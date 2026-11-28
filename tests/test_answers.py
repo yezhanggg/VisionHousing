@@ -41,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "web" / "public" / "data"
 NODE_SCRIPT = ROOT / "tests" / "js" / "answers_parity.mjs"
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
+BENCH = ["adu", "missing_middle", "tod", "parking", "fees"]
 
 # (state on screen, reforms on screen, overrides, question, intent, allowed statuses).
 # Statuses that depend on records a later export may fill (law rows, measured transit) allow
@@ -129,6 +130,48 @@ GOLD = [
     ("WY", [], {}, "Tell me a joke", "unsupported", {"unsupported"}),
     ("WY", [], {}, "Is the Wyoming parking reform law?", "law", {"answered", "unknown"}),
     ("WY", [], {}, "Why does the Wyoming baseline look the way it does?", "baseline", {"answered"}),
+    # Questions about the result on screen: scope, reversal, provenance, best reform, cost,
+    # completions, on the screens where a reader asks them.
+    ("PA", ["adu"], {}, "Does this include conversions?", "scope", {"answered"}),
+    ("PA", BENCH, {}, "Does this include conversions?", "scope", {"answered"}),
+    ("PA", BENCH, {}, "What would reverse this comparison?", "reversal", {"answered"}),
+    ("PA", ["adu"], {}, "What would reverse this comparison?", "reversal", {"answered"}),
+    ("PA", ["adu"], {}, "Where did this assumption come from?", "provenance", {"answered"}),
+    (
+        "PA",
+        ["fees"],
+        {},
+        "Where did the share of a fee cut that reaches the decision to build come from?",
+        "provenance",
+        {"answered"},
+    ),
+    ("PA", BENCH, {}, "Where did this assumption come from?", "provenance", {"unknown"}),
+    ("PA", BENCH, {}, "Which reform does the most?", "rank", {"answered"}),
+    ("PA", BENCH, {}, "Does the fee cut add more than ADUs?", "rank", {"answered"}),
+    ("PA", ["fees"], {}, "What does this cost?", "cost", {"answered"}),
+    ("PA", ["fees"], {}, "How much fee revenue is given up?", "cost", {"answered"}),
+    ("PA", ["adu"], {}, "What does this cost?", "cost", {"answered"}),
+    ("PA", BENCH, {}, "What does this cost?", "cost", {"answered"}),
+    ("PA", ["adu"], {}, "How many homes will be completed?", "completions", {"unknown"}),
+    ("PA", BENCH, {}, "How many homes will be completed?", "completions", {"unknown"}),
+    ("VT", ["adu"], {}, "Does this include conversions?", "scope", {"answered"}),
+    ("VT", BENCH, {}, "What would reverse this comparison?", "reversal", {"answered"}),
+    ("MA", ["adu"], {}, "Where did this assumption come from?", "provenance", {"answered"}),
+    ("MA", BENCH, {}, "Which reform does the most?", "rank", {"answered"}),
+    ("MA", ["fees"], {}, "What does this cost?", "cost", {"answered"}),
+    ("WY", ["parking"], {}, "What does this cost?", "cost", {"answered"}),
+    ("WY", [], {}, "How many homes will be completed?", "completions", {"unknown"}),
+    ("WY", BENCH, {}, "Which reform does the most?", "rank", {"answered"}),
+    # Wyoming transit is not measured statewide: never ranked, never replaced by another pair.
+    (
+        "WY",
+        BENCH,
+        {},
+        "Does transit-oriented density add more than fees in Wyoming?",
+        "rank",
+        {"unknown"},
+    ),
+    ("WY", ["tod"], {}, "What would reverse this comparison?", "reversal", {"unknown"}),
 ]
 
 TL_GOLD = [
@@ -145,6 +188,12 @@ TL_GOLD = [
     (["fees"], "Can I build a fourplex at my address?"),
     ([], "What will prices do?"),
     ([], "Hello"),
+    (["adu"], "Does this include conversions?"),
+    (BENCH, "What would reverse this comparison?"),
+    (["adu"], "Where did this assumption come from?"),
+    (BENCH, "Which reform does the most?"),
+    (["fees"], "What does this cost?"),
+    (["adu"], "How many homes will be completed?"),
 ]
 
 
@@ -264,6 +313,15 @@ def test_table_holds_words_and_templates_only():
         ("How many homes would missing middle add?", "result", "", ["missing_middle"]),
         ("What will rents be?", "outside", "", []),
         ("Tell me a joke", "unsupported", "", []),
+        ("Does this include conversions?", "scope", "", []),
+        ("What would reverse this comparison?", "reversal", "", []),
+        ("Where did this assumption come from?", "provenance", "", []),
+        ("Which reform does the most?", "rank", "", []),
+        ("Does the fee cut add more than ADUs?", "rank", "", ["adu", "fees"]),
+        ("What does this cost?", "cost", "", []),
+        ("How much fee revenue is given up?", "cost", "", ["fees"]),
+        ("How many homes will be completed?", "completions", "", []),
+        ("Will ADUs reach 5,000 homes with a $20 million budget?", "target", "", ["adu"]),
     ],
 )
 def test_questions_match_one_fixed_intent(question, intent, state, reforms):
@@ -295,6 +353,12 @@ def test_gold_set_spans_the_four_states_and_cases():
         "address",
         "share",
         "unsupported",
+        "scope",
+        "reversal",
+        "provenance",
+        "rank",
+        "cost",
+        "completions",
     } <= intents
 
 
@@ -347,6 +411,86 @@ def test_gold_specifics(gold_answers):
     assert "2021:" in by_q["Why does the Pennsylvania baseline look high?"]["text"]
 
 
+def test_named_questions_answer_from_their_records(gold_answers):
+    """The analyst's questions about the result on screen are answered from the right records."""
+    pairs = list(zip(GOLD, gold_answers, strict=True))
+
+    def get(st, reforms, q):
+        return next(a for g, a in pairs if (g[0], g[1], g[3]) == (st, reforms, q))
+
+    # Scope: the ADU headline against the survey-definition count and the conversions.
+    a = get("PA", ["adu"], "Does this include conversions?")
+    ids = {r["id"] for r in a["records"]}
+    assert "run:reform_results.adu.accounting.records.comparable" in ids
+    assert "run:reform_results.adu.accounting.records.work_conversion" in ids
+    assert "conversions" in a["text"] and "authorized by building permits" in a["text"]
+    # Reversal: names each input setting that flips the order, or says none does.
+    a = get("PA", BENCH, "What would reverse this comparison?")
+    assert "so the order flips" in a["text"] or "No tested setting flips it" in a["text"]
+    assert any(r["id"].startswith("ranking:PA:pairs.") for r in a["records"])
+    assert "simulated draws, not observed outcomes" in a["text"]
+    # Provenance: the ledger entry with its id, range, kind and rationale.
+    a = get("PA", ["adu"], "Where did this assumption come from?")
+    led = next(r for r in a["records"] if r["kind"] == "ledger")
+    assert f"ledger id {led['id'][7:]}" in a["text"] and "Kind:" in a["text"]
+    assert led["rationale"] and led["rationale"] in a["text"]
+    a = get(
+        "PA",
+        ["fees"],
+        "Where did the share of a fee cut that reaches the decision to build come from?",
+    )
+    assert "fees.passthrough_k" in a["text"] and "The question names no" not in a["text"]
+    # Best reform: paired win share with the simulated-share wording.
+    a = get("PA", BENCH, "Which reform does the most?")
+    assert "of the modeled draws" in a["text"] and "simulated draws" in a["text"]
+    assert "authorized by building permits" in a["text"]
+    # Cost: the fiscal records, copied.
+    a = get("PA", ["fees"], "How much fee revenue is given up?")
+    assert any(r["id"].endswith("readouts.revenue_given_up") for r in a["records"])
+    assert "Not split by recipient" in a["text"]
+    assert "No direct public cost" in get("PA", ["adu"], "What does this cost?")["text"]
+    # Completions: permits are not completions, and only the records' numbers are given.
+    for st, rf in (("PA", ["adu"]), ("PA", BENCH), ("WY", [])):
+        a = get(st, rf, "How many homes will be completed?")
+        assert "not homes completed" in a["text"], st
+        assert "authorized by building permits" in a["text"], st
+    # A reform not measured statewide (Wyoming transit) is named with its mark and status,
+    # never with a range and never in the order or a pair.
+    a = get("WY", BENCH, "Which reform does the most?")
+    assert "Transit-oriented density: not measured statewide" in a["text"]
+    assert any(r["kind"] == "status" for r in a["records"])
+    assert any(r["id"] == "ranking:WY:not_measured.tod" for r in a["records"])
+    order = next(r for r in a["records"] if r["id"] == "ranking:WY:benchmark")["order"]
+    assert "tod" not in order
+    assert not any(r["id"].startswith("ranking:WY:pairs.tod") for r in a["records"])
+    assert not any(r["id"].endswith(".tod") and ":pairs." in r["id"] for r in a["records"])
+    # A question about Wyoming transit gets the mark, never the top two reforms' pair.
+    for reforms, q in (
+        (BENCH, "Does transit-oriented density add more than fees in Wyoming?"),
+        (["tod"], "What would reverse this comparison?"),
+    ):
+        a = get("WY", reforms, q)
+        assert a["status"] == "unknown", q
+        assert "not measured" in a["text"] and "adds more homes than" not in a["text"], q
+        assert not any(":pairs." in r["id"] for r in a["records"]), q
+    # Every homes-added answer says what is counted.
+    for g, a in pairs:
+        if a["intent"] == "result" and a["status"] == "answered" and g[1]:
+            assert "authorized by building permits" in a["text"], g[3]
+
+
+def test_housing_cycle_preset_is_not_replaced_by_the_default():
+    if not (DATA / "PA" / "index.json").is_file():
+        pytest.skip("no static export in web/public/data")
+    reader = StaticReader.from_folder(DATA)
+    c = {**ctx("PA", ["fees"]), "preset": "high"}
+    a = resolve("How many homes would this add?", c, reader)
+    assert a["status"] == "unavailable" and a["records"] == []
+    assert "housing cycle" in a["text"] and "preset=high" in a["link"]
+    js = run_node(DATA, [("How many homes would this add?", c)])
+    assert js[0] == a
+
+
 def test_browser_resolver_matches_python_on_the_gold_set(gold_answers):
     js = run_node(DATA, [(q, ctx(st, r, o)) for st, r, o, q, _i, _s in GOLD])
     for g, py, browser in zip(GOLD, gold_answers, js, strict=True):
@@ -392,6 +536,83 @@ def test_testland_browser_resolver_matches_python(testland):
         assert browser == resolve(q, c, static), q
 
 
+def _mark_tod_not_measured(src: Path, dst: Path) -> None:
+    """A copy of a Testland export in which transit is not measured.
+
+    In the payload's own fields (``comparisons.ranking.not_measured``,
+    ``reform_results.tod.not_measured``); the ranking leaves it out of the order, ranges,
+    pairs and cases, as the engine does.
+    """
+    shutil.copytree(src, dst)
+    rank_path = dst / "TL" / "comparisons" / "ranking.json"
+    held = read_saved(rank_path)
+    rk = held["ranking"]
+    mark = {"label": "not measured", "reason": "a test footprint", "text": "Transit-oriented "
+            "density: not measured statewide (a test footprint). It is left out of rankings "
+            "and win shares; it is never counted as zero."}  # fmt: skip
+    rk["not_measured"] = [{"reform": "tod", "title": rk["titles"]["tod"], **mark}]
+    rk["benchmark"]["order"] = [r for r in rk["benchmark"]["order"] if r != "tod"]
+    rk["benchmark"]["ranges"].pop("tod", None)
+    rk["pairs"] = [p for p in rk["pairs"] if "tod" not in (p["higher"], p["lower"])]
+    for c in rk["cases"]:
+        c["order"] = [r for r in c["order"] if r != "tod"]
+    rank_path.write_text(json.dumps(held), encoding="utf-8")
+    run_path = dst / "TL" / "runs" / "package.json"
+    run = read_saved(run_path)
+    run["reform_results"]["tod"]["not_measured"] = mark
+    run["reform_results"]["tod"]["shown"] = False
+    run_path.write_text(json.dumps(run), encoding="utf-8")
+
+
+def test_not_measured_reform_is_never_ranked_or_replaced(testland, tmp_path):
+    folder, _call = testland
+    if not (folder / "TL" / "comparisons" / "ranking.json").is_file():
+        pytest.skip("this Testland export holds no ranking")
+    _mark_tod_not_measured(folder, tmp_path / "data")
+    reader = StaticReader.from_folder(tmp_path / "data")
+    cases = [
+        ("Does TOD add more than ADUs?", ctx("TL", BENCH)),
+        ("What would reverse this comparison?", ctx("TL", ["tod"])),
+        ("Which reform does the most?", ctx("TL", BENCH)),
+    ]
+    answers = [resolve(q, c, reader) for q, c in cases]
+    for a in answers[:2]:
+        assert a["status"] == "unknown" and "not measured statewide" in a["text"], a["text"]
+        assert not any(":pairs." in r["id"] for r in a["records"]), a["text"]
+        assert "adds more homes than" not in a["text"]
+    top = answers[2]
+    assert top["status"] == "answered" and "not measured statewide" in top["text"]
+    assert "tod" not in next(r for r in top["records"] if r["kind"] == "ranking")["order"]
+    for a in answers:
+        assert_grounded(a)
+    assert run_node(tmp_path / "data", cases) == answers
+
+
+def test_scope_and_rank_follow_the_one_scope_contract(testland):
+    """Scope words, not ids; companions beside a comparable headline; pairs on every scope."""
+    folder, _call = testland
+    reader = StaticReader.from_folder(folder)
+    run = reader.run({"state": "TL", "reforms": ["adu"], "overrides": {}, "preset": "central"})
+    head = run["reform_results"]["adu"]["accounting"]["headline"]
+    a = resolve("Does this include conversions?", ctx("TL", ["adu"]), reader)
+    assert f"(headline scope: {head['scope_label']})" in a["text"]
+    ids = {r["id"] for r in a["records"]}
+    if head["is_comparable"]:
+        for c in head["companions"]:
+            assert f"run:reform_results.adu.accounting.records.{c['record']}" in ids
+            assert c["label"] in a["text"]
+        assert "Of the headline, conversions" not in a["text"]
+    assert_grounded(a)
+    rank = reader.ranking("TL")["ranking"]
+    a = resolve("Does the fee cut add more than ADUs?", ctx("TL", BENCH), reader)
+    pair = next(p for p in rank["pairs"] if {p["higher"], p["lower"]} == {"adu", "fees"})
+    assert pair["text"] in a["text"]
+    for scope, entry in (pair.get("by_scope") or {}).items():
+        assert entry["text"] in a["text"]
+        assert any(r["id"].endswith(f".by_scope.{scope}") for r in a["records"])
+    assert_grounded(a)
+
+
 def test_answer_address_gives_the_live_answer(testland):
     _folder, call = testland
     body = {"question": "How many homes would ADUs add?", "context": ctx("TL", ["adu"])}
@@ -415,6 +636,19 @@ def test_answer_address_refuses_bad_input(testland, body):
     status, raw = call("POST", "/api/v1/answer", body)
     assert status == 400
     assert json.loads(raw)["error"] == "invalid_request"
+
+
+def test_live_preset_runs_the_chosen_housing_cycle(testland):
+    folder, call = testland
+    q = "How many homes would ADUs add?"
+    c = {**ctx("TL", ["adu"]), "preset": "low"}
+    live = resolve(q, c, LiveReader(call))
+    assert live["status"] == "answered" and "preset=low" in live["link"]
+    assert resolve(q, c, StaticReader.from_folder(folder))["status"] == "unavailable"
+    status, raw = call("POST", "/api/v1/answer", {"question": q, "context": c})
+    assert status == 200 and json.loads(raw) == live
+    status, _raw = call("POST", "/api/v1/answer", {"question": q, "context": {**c, "preset": "x"}})
+    assert status == 400
 
 
 def test_custom_scenario_is_not_replaced_by_the_default(testland):

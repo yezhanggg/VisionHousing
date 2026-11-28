@@ -7,15 +7,17 @@ Massachusetts ADU reform already in place?"). This module answers it **without a
 model**. It works in three fixed steps:
 
 1. **Match.** The question is lower-cased and stripped of punctuation. Words that name a state
-   or a reform are picked out first. Each *intent* (share, address, law, target, coverage,
-   drivers, baseline, result, outside) has a list of words in ``assumptions/answers.yaml``;
-   the intent whose words appear most often wins (the file's order breaks a tie). No word
-   at all means "unsupported", and the answer says so and lists what the box can answer.
+   or a reform are picked out first. Each *intent* (share, address, law, completions, scope,
+   reversal, provenance, target, rank, cost, coverage, drivers, baseline, result, outside)
+   has a list of words in ``assumptions/answers.yaml``; the intent whose words appear most
+   often (times its weight) wins, and the file's order breaks a tie. No word at all means
+   "unsupported", and the answer says so and lists what the box can answer.
 2. **Read.** The intent names a fixed set of read-only records: the run's own
    ``explanation.numbers`` (the same records every screen shows), the baseline validation
    reply, the permit history, the implementation-status (law) rows, the precomputed policy
-   dial targets and the data report card. Nothing is computed: a missing record makes the
-   answer say "not in this run", never a guess.
+   dial targets, the ranking-stability comparison (paired win shares and the input settings
+   that were tested), the Assumption Ledger and the data report card. Nothing is computed: a
+   missing record makes the answer say "not in this run", never a guess.
 3. **Fill.** A template from ``answers.yaml`` is filled with text copied from those records:
    their shown values (already rounded by the engine), names, units, the period, dates and
    sources. Each answer lists the records it cites (with their formulas and source ids), the
@@ -30,6 +32,17 @@ questions in ``tests/test_answers.py`` check that Python and the browser give th
 The browser never sends a question anywhere: it answers in the page. ``POST
 /api/v1/answer`` is for scripts and tests; it reads the same records through the app's own
 addresses (in memory) and keeps nothing.
+
+Questions about the result on screen
+------------------------------------
+"Does this include conversions?" reads the run's permit-scope records (the survey-definition
+count, conversions, and locally authorized units outside the survey). "What would reverse this
+comparison?" reads the ranking-stability cases and names each tested input setting that flips
+the order (or says no tested setting does). "Where did this assumption come from?" reads the
+ledger entry (id, range, kind, source, rationale). "Which reform does the most?" reads the
+paired win shares. Cost questions read the fiscal records; completion questions say plainly
+that the tool counts permits, not completions. Field names of those records are read in one
+place (the *record adapter* below), so a change to the payload is one edit here and its twin.
 
 Readers
 -------
@@ -139,7 +152,7 @@ class StaticReader:
 
     def _key(self, sc: Mapping[str, Any]) -> str:
         idx = self.index(sc["state"])
-        key = run_key(sc["reforms"], sc["overrides"], idx.get("package") or [])
+        key = run_key(sc["reforms"], sc["overrides"], idx.get("package") or [], _preset(sc))
         saved = [*(idx.get("runs") or []), *(idx.get("extra_runs") or [])]
         if key in ("", "custom") or key not in saved:
             raise UnavailableError("run")
@@ -189,11 +202,21 @@ class StaticReader:
             raise UnavailableError("adu-budget-grid")
         return self._file(f"{st}/adu-budget-grid.json")
 
+    def ranking(self, st: str) -> dict[str, Any]:
+        """The ranking-stability comparison (benchmark order, paired win shares, tested cases)."""
+        if not self.index(st).get("comparisons"):
+            raise UnavailableError("comparisons")
+        return self._file(f"{st}/comparisons/ranking.json")
+
+    def ledger(self, st: str) -> dict[str, Any]:
+        """The state's Assumption Ledger (every entry with its range, kind, source, rationale)."""
+        return self._file(f"{st}/ledger.json")
+
     def download(self, sc: Mapping[str, Any]) -> str:
         """The address of the run's CSV table, or ``""`` when the build has none."""
         try:
             idx = self.index(sc["state"])
-            key = run_key(sc["reforms"], sc["overrides"], idx.get("package") or [])
+            key = run_key(sc["reforms"], sc["overrides"], idx.get("package") or [], _preset(sc))
         except UnavailableError:
             return ""
         if key in ("", "custom") or key not in (idx.get("exports") or []):
@@ -235,6 +258,8 @@ class LiveReader:
         }
         body = {"state": sc["state"], "reforms": list(sc["reforms"]), "overrides": overrides,
                 "seed": 0, "drivers": bool(drivers)}  # fmt: skip
+        if _preset(sc) != "central":
+            body["preset"] = _preset(sc)
         return self._get("/run", body)
 
     def validation(self, st: str) -> dict[str, Any]:
@@ -262,6 +287,14 @@ class LiveReader:
         """``GET /states/ST/adu-budget-grid``: the grid and its text (``{grid, view}``)."""
         body = self._get(f"/states/{st}/adu-budget-grid")
         return {"grid": body.get("grid"), "view": body.get("view")}
+
+    def ranking(self, st: str) -> dict[str, Any]:
+        """``GET /states/ST/comparisons?part=ranking``."""
+        return self._get(f"/states/{st}/comparisons?part=ranking")
+
+    def ledger(self, st: str) -> dict[str, Any]:
+        """``GET /ledger?state=ST``."""
+        return self._get(f"/ledger?state={st}")
 
     def download(self, sc: Mapping[str, Any]) -> str:
         """The CSV export address of the scenario."""
@@ -350,9 +383,23 @@ def fill(template: str, values: Mapping[str, Any]) -> str:
     return re.sub(r"\{(\w+)\}", put, template)
 
 
-def run_key(reforms: list[str], overrides: Mapping[str, Any], package: list[str]) -> str:
-    """``baseline``, one reform id, ``package``, ``custom`` (changed assumptions) or a mix."""
-    if overrides:
+PRESETS = ("low", "central", "high")
+
+
+def _preset(sc: Mapping[str, Any]) -> str:
+    """The scenario's housing-cycle preset (``central`` when not given or not known)."""
+    p = sc.get("preset")
+    return p if isinstance(p, str) and p in PRESETS else "central"
+
+
+def run_key(
+    reforms: list[str], overrides: Mapping[str, Any], package: list[str], preset: str = "central"
+) -> str:
+    """``baseline``, one reform id, ``package``, ``custom`` or a mix.
+
+    ``custom`` means changed assumptions or another housing cycle (``preset``).
+    """
+    if overrides or preset != "central":
         return "custom"
     if not reforms:
         return "baseline"
@@ -371,6 +418,8 @@ def scenario_query(sc: Mapping[str, Any]) -> str:
     keys = sorted(sc["overrides"] or {})
     if keys:
         parts.append("a=" + ",".join(f"{k}~{sc['overrides'][k]}" for k in keys))
+    if _preset(sc) != "central":
+        parts.append(f"preset={_preset(sc)}")
     return "&".join(parts)
 
 
@@ -442,6 +491,11 @@ def ranged(view: Mapping[str, Any] | None) -> bool:
     )
 
 
+def same_range(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
+    """True when two ranged record views show the same P10, P50 and P90 text."""
+    return all(a["shown"][k] == b["shown"][k] for k in ("p10", "p50", "p90"))
+
+
 def _push_sources(out: list[dict[str, Any]], run: Mapping[str, Any] | None, ids: list[Any]) -> None:
     table = _obj(_obj((run or {}).get("explanation")).get("sources"))
     seen = {s["id"] for s in out}
@@ -458,6 +512,126 @@ def _push_sources(out: list[dict[str, Any]], run: Mapping[str, Any] | None, ids:
 def _push_url(out: list[dict[str, Any]], url: Any, citation: str) -> None:
     if isinstance(url, str) and url and all(s["id"] != url for s in out):
         out.append({"id": url, "citation": citation or url, "url": url})
+
+
+# ------------------------------------------------------------------ the record adapter
+# Every field name of the permit-scope, cost and ranking records is read here and only here
+# (twins of the same names in web/js/lib/answers.js). When the payload's field names change,
+# these functions change; the intents below do not.
+
+
+def scope_of(run: Mapping[str, Any], reform: str) -> dict[str, Any]:
+    """A reform's permit-scope block: the headline's scope, status texts and record keys."""
+    rr = _obj(_obj(run.get("reform_results")).get(reform))
+    acc = _obj(rr.get("accounting"))
+    head = _obj(acc.get("headline"))
+    base = f"reform_results.{reform}.accounting.records."
+    companions = [
+        {"label": _str(c.get("label")), "key": f"{base}{_str(c.get('record'))}"}
+        for c in _lst(head.get("companions"))
+        if isinstance(c, dict) and _str(c.get("record")) and _str(c.get("label"))
+    ]
+    return {
+        "held": bool(head),
+        "comparable_headline": head.get("is_comparable") is True,
+        # `scope` is an id since the one-scope contract; `scope_label` its words. A run saved
+        # before it has the words in `scope` and no label.
+        "scope": _str(head.get("scope")),
+        "scope_label": _str(head.get("scope_label")) or _str(head.get("scope")),
+        "companions": companions,
+        "text": _str(head.get("text")),
+        "status": _obj(acc.get("status")),
+        "added": f"reform_results.{reform}.added",
+        "comparable": f"{base}comparable",
+        "conversion": f"{base}work_conversion",
+        "outside": f"{base}local_outside_bps",
+        "net_if_completed": f"{base}net_if_completed",
+    }
+
+
+def cost_of(run: Mapping[str, Any], reform: str) -> dict[str, Any]:
+    """A reform's cost texts and the key prefix of its cost readout records."""
+    rr = _obj(_obj(run.get("reform_results")).get(reform))
+    return {
+        "texts": _obj(rr.get("readout_texts")),
+        "prefix": f"reform_results.{reform}.readouts.",
+    }
+
+
+def not_measured_of(run: Mapping[str, Any] | None, reform: str) -> dict[str, Any]:
+    """A reform's "not measured" mark: ``{title, label, reason, text}``, or ``{}`` if measured.
+
+    Read from ``reform_results.<k>.not_measured``. A run saved before that field carries the
+    same rule in ``status.statewide.shown`` (false = not measured); then ``label`` and
+    ``text`` are blank and the resolver words them from the table.
+    """
+    rr = _obj(_obj(_obj(run).get("reform_results")).get(reform))
+    mark = _obj(rr.get("not_measured"))
+    title = _str(rr.get("title"))
+    if mark:
+        return {"title": title, "label": _str(mark.get("label")),
+                "reason": _str(mark.get("reason")), "text": _str(mark.get("text"))}  # fmt: skip
+    statewide = _obj(_obj(rr.get("status")).get("statewide"))
+    if statewide.get("shown") is False:
+        return {"title": title, "label": "", "reason": _str(statewide.get("label")), "text": ""}
+    return {}
+
+
+def ranking_of(held: Mapping[str, Any], run: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """The ranking-stability block: benchmark order and ranges, pairs, tested cases.
+
+    A reform that is not measured statewide (``comparisons.ranking.not_measured``, or its
+    ``reform_results.<k>.not_measured`` in ``run``, the five reforms' run) is never ranked:
+    it is taken out of the order, the ranges, the pairs and the cases' orders, and listed
+    under ``not_measured`` (reform id -> mark) instead.
+    """
+    rk = _obj(held.get("ranking"))
+    bench = _obj(rk.get("benchmark"))
+    marks: dict[str, dict[str, Any]] = {}
+    for u in _lst(rk.get("not_measured")):
+        if isinstance(u, dict) and _str(u.get("reform")):
+            marks[_str(u.get("reform"))] = {
+                "title": _str(u.get("title")), "label": _str(u.get("label")),
+                "reason": _str(u.get("reason")), "text": _str(u.get("text")),
+            }  # fmt: skip
+    for r in _obj(_obj(run).get("reform_results")):
+        mark = not_measured_of(run, r)
+        if mark and r not in marks:
+            marks[r] = mark
+    pairs = [
+        p
+        for p in _lst(rk.get("pairs"))
+        if isinstance(p, dict) and p.get("higher") not in marks and p.get("lower") not in marks
+    ]
+    cases = [
+        {**c, "order": [r for r in _lst(c.get("order")) if r not in marks]}
+        for c in _lst(rk.get("cases"))
+        if isinstance(c, dict)
+    ]
+    return {
+        "order": [r for r in _lst(bench.get("order")) if isinstance(r, str) and r not in marks],
+        "ranges": {k: v for k, v in _obj(bench.get("ranges")).items() if k not in marks},
+        "titles": _obj(rk.get("titles")),
+        "not_measured": marks,
+        "scope": _str(rk.get("scope")),
+        "by_scope": _obj(rk.get("by_scope")),
+        "pairs": pairs,
+        "cases": cases,
+        "inputs": [i for i in _lst(rk.get("inputs")) if isinstance(i, dict)],
+        "headline": _str(rk.get("headline")),
+        "rule": _str(rk.get("rule")),
+        "seed": rk.get("seed"),
+        "draws": rk.get("draws"),
+        "assumption_ids": _lst(rk.get("assumption_ids")),
+    }
+
+
+def ledger_entry(held: Mapping[str, Any], pid: str) -> dict[str, Any]:
+    """One entry of the Assumption Ledger by id (empty when the ledger has none)."""
+    for e in _lst(held.get("parameters")):
+        if isinstance(e, dict) and e.get("id") == pid:
+            return e
+    return {}
 
 
 # ------------------------------------------------------------------ the resolver
@@ -490,6 +664,7 @@ def parse(question: str, table: Mapping[str, Any]) -> dict[str, Any]:
     for intent in table["intents"]:
         n = sum(1 for w in intent.get("words") or [] if has(rest, w))
         n += sum(1 for p in intent.get("patterns") or [] if re.search(p, rest))
+        n *= int(intent.get("weight") or 1)
         if n > score:
             best, score = intent["id"], n
     return {"norm": norm, "rest": rest, "state": state, "reforms": reforms, "intent": best}
@@ -505,8 +680,9 @@ def resolve(
 
     Args:
         question: The reader's question (at most 500 characters are read).
-        context: The view on screen: ``state``, ``reforms``, ``overrides``, ``route``,
-            ``param`` (a reform id or place code) and ``county`` (a picked county).
+        context: The view on screen: ``state``, ``reforms``, ``overrides``, ``preset`` (the
+            housing cycle, ``central`` by default), ``route``, ``param`` (a reform id or place
+            code) and ``county`` (a picked county).
         reader: A :class:`StaticReader` or :class:`LiveReader` (or any object with the same
             methods).
         table: The intent table (default ``assumptions/answers.yaml``).
@@ -525,15 +701,17 @@ def resolve(
     reforms = q["reforms"] or (ctx_reforms if state == ctx_state else [])
     same = state == ctx_state and reforms == ctx_reforms
     overrides = dict(_obj(context.get("overrides"))) if same else {}
+    preset = _preset(context) if same else "central"
     route = str(context.get("route") or "state") if same else "state"
     param = str(context.get("param") or "") if same else ""
     county = str(context.get("county") or "") if state == ctx_state else ""
-    sc = {"state": state, "reforms": reforms, "overrides": overrides}
+    sc = {"state": state, "reforms": reforms, "overrides": overrides, "preset": preset}
     a = _Answer(t, q, sc, reader, route, param, county)
     handler = {
         "result": a.result, "baseline": a.baseline, "drivers": a.drivers, "law": a.law,
         "coverage": a.coverage, "target": a.target, "address": a.address, "share": a.share,
-        "outside": a.outside,
+        "outside": a.outside, "scope": a.scope, "completions": a.completions,
+        "reversal": a.reversal, "provenance": a.provenance, "rank": a.rank, "cost": a.cost,
     }.get(q["intent"], a.unsupported)  # fmt: skip
     try:
         handler()
@@ -554,7 +732,8 @@ class _Answer:
         self.records: list[dict[str, Any]] = []
         self.sources: list[dict[str, Any]] = []
         self.run: dict[str, Any] | None = None
-        self.key = run_key(sc["reforms"], sc["overrides"], BENCHMARKS)
+        self.bench_run: dict[str, Any] = {}
+        self.key = run_key(sc["reforms"], sc["overrides"], BENCHMARKS, _preset(sc))
         self.run_id = ""
         self.period = ""
         self.download = ""
@@ -601,7 +780,7 @@ class _Answer:
         sc = sc or self.sc
         run = self.reader.run(sc, drivers)
         self.run = run
-        key = run_key(sc["reforms"], sc["overrides"], BENCHMARKS)
+        key = run_key(sc["reforms"], sc["overrides"], BENCHMARKS, _preset(sc))
         self.run_id = run_id(run, key)
         self.period = _str(_obj(run.get("contract")).get("window"))
         self.vals["period"] = self.period
@@ -1109,6 +1288,428 @@ class _Answer:
         else:
             self.say("share_no_download")
 
+    # ---------------------------------------------------------- questions about the result
+
+    def range_line(self, name: str, view: Mapping[str, Any], values: Mapping[str, Any]) -> None:
+        """Say a template with a ranged record's shown P10 / P50 / P90 and cite the record."""
+        s = view["shown"]
+        self.say(name, {**values, "p10": s["p10"], "p50": s["p50"], "p90": s["p90"]})
+        self.cite(view)
+
+    def cite_text(self, rid: str, name: str, text: str) -> None:
+        """Cite a sentence the engine wrote (a status or cost text) as a record."""
+        self.cite({"id": rid, "kind": "text", "name": name, "unit": "", "shown": text,
+                   "formula": "", "source_ids": [], "assumption_ids": []})  # fmt: skip
+
+    def scope(self) -> None:
+        run = self.load_run()
+        reforms = self.sc["reforms"]
+        if not reforms:
+            base = number_view(run, "baseline")
+            if not ranged(base):
+                raise UnavailableError("baseline")
+            b = base["shown"]
+            self.say("scope_baseline", {"b10": b["p10"], "b50": b["p50"], "b90": b["p90"]})
+            self.cite(base)
+            return
+        same: list[str] = []
+        for r in reforms:
+            title = self.title_of([r]) if r in self.t["reforms"] else self.vals["scenario_title"]
+            sc = scope_of(run, r)
+            outside = number_view(run, sc["outside"])
+            if not sc["held"]:
+                self.say("scope_none", {"title": title})
+                continue
+            none_outside = ranged(outside) and outside["p10"] == 0 and outside["p90"] == 0
+            if sc["comparable_headline"] and none_outside and len(reforms) > 1:
+                same.append(title)
+                self.cite(outside)
+                continue
+            self.say("scope_head", {"title": title, "scope": sc["scope_label"], "text": sc["text"]})
+            self.cite_text(f"run:reform_results.{r}.accounting.headline", title, sc["text"])
+            comparable = number_view(run, sc["comparable"])
+            if ranged(comparable):
+                self.range_line("scope_comparable", comparable, {"title": title})
+            if sc["comparable_headline"]:
+                # The other permit scopes stand beside the headline, never in it.
+                for c in sc["companions"]:
+                    view = number_view(run, c["key"])
+                    if ranged(view):
+                        self.range_line("scope_companion", view, {"label": c["label"]})
+            conversion = number_view(run, sc["conversion"])
+            if ranged(conversion) and not (conversion["p10"] == 0 and conversion["p90"] == 0):
+                name = (
+                    "scope_conversion_beside" if sc["comparable_headline"] else "scope_conversion"
+                )
+                self.range_line(name, conversion, {})
+            if ranged(outside) and not none_outside:
+                status = _str(sc["status"].get("local_outside_bps"))
+                if ranged(conversion) and same_range(conversion, outside):
+                    self.say("scope_outside_same", {"status": status})
+                    self.cite(outside)
+                else:
+                    self.range_line("scope_outside", outside, {"status": status})
+            elif ranged(outside):
+                self.say("scope_same", {"titles": title})
+                self.cite(outside)
+        if same:
+            self.say("scope_same", {"titles": ", ".join(same)})
+        if not self.records:
+            self.status = "unknown"
+
+    def completions(self) -> None:
+        self.status = "unknown"
+        run = self.load_run()
+        reforms = self.sc["reforms"]
+        self.say("completions_head")
+        said = False
+        for r in reforms:
+            status = scope_of(run, r)["status"]
+            for key in ("observed_completions", "modelled_deliveries"):
+                text = _str(status.get(key))
+                if text and not said:
+                    self.say("completions_status", {"text": text})
+                    self.cite_text(f"run:reform_results.{r}.accounting.status.{key}",
+                                   self.title_of([r]), text)  # fmt: skip
+            said = said or bool(_str(status.get("observed_completions")))
+        if not reforms:
+            base = number_view(run, "baseline")
+            if not ranged(base):
+                raise UnavailableError("baseline")
+            b = base["shown"]
+            self.say("completions_baseline", {"b10": b["p10"], "b50": b["p50"], "b90": b["p90"]})
+            self.cite(base)
+            return
+        added = number_view(run, self.headline_keys()[0])
+        if ranged(added):
+            self.range_line("completions_permits", added, {})
+        if len(reforms) == 1:
+            net = number_view(run, scope_of(run, reforms[0])["net_if_completed"])
+            if ranged(net):
+                self.range_line("completions_net", net, {})
+
+    def compare_link(self) -> None:
+        """Rank and reversal answers open the Compare screen of the five reforms."""
+        sc = {**self.sc, "reforms": list(BENCHMARKS)}
+        self.link = f"#/compare?{scenario_query(sc)}"
+        self.vals["link"] = self.link
+
+    def pick_pair(self, rk: Mapping[str, Any]) -> tuple[str, str]:
+        """The two reforms a comparison question is about.
+
+        Two reforms named in the question: those. One reform on screen: it and the reform
+        next to it in the benchmark order. Otherwise the top two.
+        """
+        order = rk["order"]
+        named = [r for r in self.q["reforms"] if r in order]
+        if len(named) == 2:
+            a, b = named
+        elif len(self.sc["reforms"]) == 1 and self.sc["reforms"][0] in order and len(order) > 1:
+            i = order.index(self.sc["reforms"][0])
+            a, b = (order[0], order[1]) if i == 0 else (order[i - 1], order[i])
+        elif len(order) > 1:
+            a, b = order[0], order[1]
+        else:
+            raise UnavailableError("ranking")
+        if order.index(a) > order.index(b):
+            a, b = b, a
+        return a, b
+
+    def find_pair(self, rk: Mapping[str, Any], a: str, b: str) -> dict[str, Any]:
+        for p in rk["pairs"]:
+            if {p.get("higher"), p.get("lower")} == {a, b}:
+                return p
+        return {}
+
+    def cite_pair(self, p: Mapping[str, Any]) -> None:
+        self.cite({
+            "id": f"ranking:{self.sc['state']}:pairs.{_str(p.get('higher'))}."
+            f"{_str(p.get('lower'))}",
+            "kind": "ranking", "name": _str(p.get("text")), "unit": "share of draws",
+            "shown": _str(p.get("share_text")), "share": p.get("share_draws_higher_adds_more"),
+            "se": p.get("share_draws_higher_adds_more_se"),
+            "ranges_overlap": p.get("ranges_overlap"),
+            "formula": "", "source_ids": [], "assumption_ids": [],
+        })  # fmt: skip
+
+    def ranking_block(self) -> dict[str, Any]:
+        self.compare_link()
+        held = _obj(self.reader.ranking(self.sc["state"]))
+        # The five reforms' saved run: its "not measured" marks keep an unmeasured reform out
+        # of every order and pair, also in a ranking saved before the ranking listed them.
+        run = self.maybe(lambda: self.load_run({**self.sc, "reforms": list(BENCHMARKS)}))
+        self.bench_run = _obj(run)
+        rk = ranking_of(held, self.bench_run)
+        if not rk["order"]:
+            raise UnavailableError("ranking")
+        return rk
+
+    def asked_not_measured(self, rk: Mapping[str, Any], screen: bool) -> list[str]:
+        """The not-measured reforms a comparison question is about.
+
+        One or two reforms named in the question, or (when ``screen``) the one reform on
+        screen when the question names none.
+        """
+        named = self.q["reforms"]
+        if len(named) > 2:
+            asked: list[str] = []
+        elif named:
+            asked = list(named)
+        elif screen and len(self.sc["reforms"]) == 1:
+            asked = list(self.sc["reforms"])
+        else:
+            asked = []
+        return [r for r in asked if r in rk["not_measured"]]
+
+    def say_not_measured(self, rk: Mapping[str, Any], r: str) -> None:
+        """Say that reform ``r`` is not measured (never ranked, never a zero) and cite it."""
+        mark = rk["not_measured"][r]
+        title = mark["title"] or self.rtitle(rk, r)
+        values = {"title": title, "label": mark["label"] or self.t["not_measured_word"],
+                  "reason": mark["reason"]}  # fmt: skip
+        text = mark["text"] or fill(self.t["templates"]["not_measured_words"], values)
+        self.say("not_measured", {"text": text})
+        self.cite({
+            "id": f"ranking:{self.sc['state']}:not_measured.{r}", "kind": "not_measured",
+            "name": title, "unit": "", "shown": text, "label": values["label"],
+            "reason": mark["reason"], "formula": "", "source_ids": [], "assumption_ids": [],
+        })  # fmt: skip
+        view = _obj(_obj(self.bench_run.get("status_views")).get(r))
+        if view.get("shown") is False:
+            self.cite_status(r, view)
+
+    def not_measured_answer(self, rk: Mapping[str, Any], asked: list[str]) -> None:
+        """A comparison about a not-measured reform: its mark, and no pair in its place."""
+        self.status = "unknown"
+        for r in asked:
+            self.say_not_measured(rk, r)
+        self.say("not_measured_no_pair")
+
+    def say_pair_scopes(self, rk: Mapping[str, Any], p: Mapping[str, Any]) -> None:
+        """The pair's paired-draw share on the other ADU permit scopes (``pairs[].by_scope``)."""
+        for scope, entry in _obj(p.get("by_scope")).items():
+            e = _obj(entry)
+            text = _str(e.get("text"))
+            if not text:
+                continue
+            label = _str(_obj(rk["by_scope"].get(scope)).get("label")) or scope
+            self.say("pair_scope", {"label": label, "text": text})
+            self.cite({
+                "id": f"ranking:{self.sc['state']}:pairs.{_str(p.get('higher'))}."
+                f"{_str(p.get('lower'))}.by_scope.{scope}",
+                "kind": "ranking", "name": text, "unit": "share of draws", "shown": text,
+                "scope": scope, "share": e.get("share_draws_higher_adds_more"),
+                "se": e.get("share_draws_higher_adds_more_se"),
+                "formula": "", "source_ids": [], "assumption_ids": [],
+            })  # fmt: skip
+
+    def rtitle(self, rk: Mapping[str, Any], r: str) -> str:
+        return _str(rk["titles"].get(r)) or self.title_of([r])
+
+    def reversal(self) -> None:
+        rk = self.ranking_block()
+        asked = self.asked_not_measured(rk, screen=True)
+        if asked:
+            self.not_measured_answer(rk, asked)
+            return
+        hi, lo = self.pick_pair(rk)
+        names = {"higher": self.rtitle(rk, hi), "lower": self.rtitle(rk, lo)}
+        p = self.find_pair(rk, hi, lo)
+        if not p:
+            self.status = "unknown"
+            self.say("reversal_no_pair", names)
+            return
+        hi, lo = _str(p.get("higher")), _str(p.get("lower"))
+        names = {"higher": self.rtitle(rk, hi), "lower": self.rtitle(rk, lo)}
+        self.say("reversal_pair", {"text": _str(p.get("text"))})
+        self.cite_pair(p)
+        self.say_pair_scopes(rk, p)
+        labels = {_str(i.get("parameter")): _str(i.get("label")) for i in rk["inputs"]}
+        flips = 0
+        for c in rk["cases"]:
+            order = [r for r in _lst(c.get("order")) if isinstance(r, str)]
+            if hi not in order or lo not in order or order.index(lo) > order.index(hi):
+                continue
+            flips += 1
+            if flips > 4:
+                continue
+            p50 = _obj(c.get("p50_text"))
+            par = _str(c.get("parameter"))
+            values = {**names, "label": labels.get(par) or par, "end": _str(c.get("end")),
+                      "value": _str(c.get("value_text")), "higher_p50": _str(p50.get(hi)),
+                      "lower_p50": _str(p50.get(lo))}  # fmt: skip
+            self.say("reversal_case", values)
+            self.cite({
+                "id": f"ranking:{self.sc['state']}:cases.{par}.{_str(c.get('end'))}",
+                "kind": "ranking", "name": labels.get(par) or par, "unit": "units",
+                "shown": {"value": values["value"], hi: values["higher_p50"],
+                          lo: values["lower_p50"]},
+                "order": order, "value": c.get("value"), "formula": rk["rule"],
+                "source_ids": [], "assumption_ids": [par],
+            })  # fmt: skip
+        if not flips:
+            self.say("reversal_none", names)
+        if rk["headline"]:
+            self.say("reversal_tested", {"headline": rk["headline"]})
+            self.cite({
+                "id": f"ranking:{self.sc['state']}:headline", "kind": "ranking",
+                "name": rk["headline"], "unit": "cases", "shown": rk["headline"],
+                "formula": rk["rule"], "seed": rk["seed"], "draws": rk["draws"],
+                "source_ids": [], "assumption_ids": rk["assumption_ids"],
+            })  # fmt: skip
+        self.say("reversal_note")
+
+    def rank(self) -> None:
+        rk = self.ranking_block()
+        asked = self.asked_not_measured(rk, screen=False)
+        if asked:
+            self.not_measured_answer(rk, asked)
+            return
+        named = [r for r in self.q["reforms"] if r in rk["order"]]
+        ranges = rk["ranges"]
+        shown = {r: _str(_obj(ranges.get(r)).get("likely")) for r in rk["order"]}
+        # A reform whose statewide range is hidden (transit status) is named with its
+        # status, never with a range; one not measured is not in the order at all.
+        views = _obj(self.bench_run.get("status_views"))
+        self.cite({
+            "id": f"ranking:{self.sc['state']}:benchmark", "kind": "ranking",
+            "name": "likely range of homes added by each benchmark reform, by middle estimate",
+            "unit": "units", "shown": shown, "order": rk["order"],
+            "formula": rk["rule"], "seed": rk["seed"], "draws": rk["draws"],
+            "source_ids": [], "assumption_ids": rk["assumption_ids"],
+        })  # fmt: skip
+        if len(named) == 2:
+            hi, lo = self.pick_pair(rk)
+        else:
+            hi, lo = rk["order"][0], rk["order"][1] if len(rk["order"]) > 1 else ""
+            self.say("rank_head", {"title": self.rtitle(rk, hi), "likely": shown.get(hi, "")})
+            parts = []
+            for r in rk["order"]:
+                v = _obj(views.get(r))
+                if v.get("shown") is False:
+                    parts.append(f"{self.rtitle(rk, r)} ({_str(v.get('label'))})")
+                    self.cite_status(r, v)
+                else:
+                    parts.append(f"{self.rtitle(rk, r)} {shown[r]}")
+            self.say("rank_order", {"order": "; ".join(parts)})
+            for r in rk["not_measured"]:
+                self.say_not_measured(rk, r)
+        p = self.find_pair(rk, hi, lo) if lo else {}
+        if not p:
+            self.status = "unknown"
+            self.say("rank_no_pair", {"higher": self.rtitle(rk, hi), "lower": self.rtitle(rk, lo)})
+            return
+        self.say("rank_pair", {"text": _str(p.get("text"))})
+        self.cite_pair(p)
+        self.say_pair_scopes(rk, p)
+        if p.get("ranges_overlap") is True:
+            self.say("rank_overlap")
+        self.say("rank_note")
+
+    def named_assumption(self, entries: Mapping[str, Any]) -> str:
+        """The assumption a question names: its ledger id, or the label it matches best."""
+        norm = self.q["norm"]
+        stop = set(self.t["provenance_stop_words"])
+        best, score = "", 1
+        for pid, e in entries.items():
+            if has(norm, pid):
+                return pid
+            text = f"{_str(_obj(e).get('label'))} {pid.replace('_', ' ')}"
+            words = {w for w in normalise(text).split() if len(w) >= 4}
+            n = sum(1 for w in sorted(words - stop) if has(norm, w))
+            if n > score:
+                best, score = pid, n
+        return best
+
+    def provenance(self) -> None:
+        reforms = self.sc["reforms"]
+        run = self.load_run(drivers=len(reforms) == 1)
+        entries = _obj(_obj(run.get("explanation")).get("assumptions"))
+        pid = self.named_assumption(entries)
+        if not pid and len(reforms) == 1:
+            d = _obj(_obj(_obj(run.get("explanation")).get("drivers")).get(reforms[0]))
+            top = next((i for i in _lst(d.get("items")) if isinstance(i, dict)), {})
+            pid = _str(top.get("parameter"))
+            if pid in entries:
+                self.say("provenance_top")
+        e = _obj(entries.get(pid))
+        if not e:
+            self.status = "unknown"
+            held = _obj(self.maybe(lambda: self.reader.ranking(self.sc["state"])))
+            labels = [_str(i.get("label")) for i in ranking_of(held)["inputs"]][:4]
+            if labels:
+                self.say("provenance_ask", {"labels": "; ".join(labels)})
+            else:
+                self.say("provenance_ask_none")
+            return
+        entry = ledger_entry(_obj(self.maybe(lambda: self.reader.ledger(self.sc["state"]))), pid)
+        shown = _obj(e.get("shown"))
+        kind = _str(entry.get("kind")) or _str(e.get("kind"))
+        status = _str(entry.get("status")) or _str(e.get("status"))
+        sources = [x for x in _lst(entry.get("source")) or _lst(e.get("source_ids"))
+                   if isinstance(x, str)]  # fmt: skip
+        shape = _str(entry.get("shape")) or _str(e.get("shape"))
+        self.say("provenance", {"label": _str(e.get("label")), "id": pid, "shape": shape,
+                                "low": _str(shown.get("low")),
+                                "central": _str(shown.get("central")),
+                                "high": _str(shown.get("high"))})  # fmt: skip
+        kind_text = _str(self.t["ledger_kinds"].get(kind))
+        self.say("provenance_kind", {"kind": kind, "status": status, "kind_text": kind_text})
+        self.cite({
+            "id": f"ledger:{pid}", "kind": "ledger", "name": _str(e.get("label")),
+            "unit": _str(e.get("unit")), "shown": shown,
+            "low": entry.get("low"), "central": entry.get("central"), "high": entry.get("high"),
+            "ledger_kind": kind, "status": status,
+            "rationale": _str(entry.get("rationale")), "revisit": _str(entry.get("revisit")),
+            "formula": "", "source_ids": sources, "assumption_ids": [pid],
+        })  # fmt: skip
+        if sources:
+            table = _obj(_obj(run.get("explanation")).get("sources"))
+            cites = [_str(_obj(table.get(x)).get("citation")) or x for x in sources]
+            self.say("provenance_source", {"citations": "; ".join(cites)})
+        else:
+            self.say("provenance_no_source")
+        if _str(entry.get("rationale")):
+            self.say("provenance_rationale", {"rationale": entry["rationale"]})
+        if _str(entry.get("revisit")):
+            self.say("provenance_revisit", {"revisit": entry["revisit"]})
+
+    def cost(self) -> None:
+        reforms = self.sc["reforms"]
+        if not reforms:
+            self.status = "unsupported"
+            self.try_run()
+            self.say("cost_baseline")
+            return
+        run = self.load_run()
+        for r in reforms:
+            title = self.title_of([r]) if r in self.t["reforms"] else self.vals["scenario_title"]
+            c = cost_of(run, r)
+            text = _str(c["texts"].get("cost"))
+            if text:
+                self.say("cost_text", {"title": title, "text": text})
+                self.cite_text(f"run:reform_results.{r}.readout_texts.cost", title, text)
+            rows = 0
+            for key, label in self.t["cost_records"].get(r) or []:
+                view = number_view(run, c["prefix"] + key)
+                if ranged(view):
+                    self.range_line("cost_row", view, {"label": label})
+                    rows += 1
+                elif view and isinstance(view["shown"], dict) and _str(view["shown"].get("value")):
+                    self.say("cost_value", {"label": label, "value": view["shown"]["value"]})
+                    self.cite(view)
+                    rows += 1
+            if rows:
+                for key in self.t["cost_notes"]:
+                    note = _str(c["texts"].get(key))
+                    if note:
+                        self.say("cost_note", {"text": note})
+                        self.cite_text(f"run:reform_results.{r}.readout_texts.{key}", title, note)
+            if not text and not rows:
+                self.say("cost_none", {"title": title})
+        if not self.records:
+            self.status = "unknown"
+
     def outside(self) -> None:
         self.status = "unsupported"
         self.say("outside")
@@ -1129,12 +1730,13 @@ class _Answer:
         self.lines, self.records, self.sources = [], [], []
         self.run_id, self.period, self.download = "", "", ""
         r = self.sc["reforms"]
-        reason = (
-            "custom"
-            if self.sc["overrides"]
-            else ("scenario" if len(r) == 1 else ("combo" if r else "missing"))
-        )
-        self.say(f"unavailable_{reason}")
+        if self.sc["overrides"]:
+            reason = "custom"
+        elif _preset(self.sc) != "central":
+            reason = "preset"
+        else:
+            reason = "scenario" if len(r) == 1 else ("combo" if r else "missing")
+        self.say(f"unavailable_{reason}", {"preset": _preset(self.sc)})
 
     def done(self) -> dict[str, Any]:
         title = self.t["templates"]["title"]
@@ -1164,8 +1766,8 @@ class _Answer:
 def register(app: Any, *, api: str, error: Callable[[int, str, str], Exception]) -> None:
     """Add ``POST {api}/answer`` to ``app`` (before its catch-all ``/api/v1/...`` route).
 
-    The body is ``{"question": text, "context": {state, reforms, overrides, route, param,
-    county}}``. The reply is :func:`resolve`'s answer, read through the app's own addresses
+    The body is ``{"question": text, "context": {state, reforms, overrides, preset, route,
+    param, county}}``. The reply is :func:`resolve`'s answer, read through the app's own addresses
     in memory. The question is not logged or kept.
     """
     from fastapi import Body
@@ -1193,10 +1795,14 @@ def register(app: Any, *, api: str, error: Callable[[int, str, str], Exception])
             or not re.fullmatch(r"[A-Za-z]{2}", str(context.get("state") or "TL"))
         ):  # fmt: skip
             raise error(400, "invalid_request", "context has a malformed state, reform or override")
+        preset = str(context.get("preset") or "central")
+        if preset not in PRESETS:
+            raise error(400, "invalid_request", "context preset must be low, central or high")
         ctx = {
             "state": str(context.get("state") or "TL").upper(),
             "reforms": reforms,
             "overrides": {str(k): str(v) for k, v in overrides.items()},
+            "preset": preset,
             "route": str(context.get("route") or "state")[:16],
             "param": str(context.get("param") or "")[:32],
             "county": str(context.get("county") or "")[:11],

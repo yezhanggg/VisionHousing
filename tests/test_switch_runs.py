@@ -15,6 +15,7 @@ from tests.asgi_client import AsgiClient
 from visionhousing.api import create_app
 from visionhousing.engine.core import run
 from visionhousing.engine.montecarlo import BASELINE_STREAM
+from visionhousing.explain.numbers import TABLE_SIG, show
 from visionhousing.grades import switch_payload as grade_switch
 from visionhousing.sensitivity import drivers, input_draws
 from visionhousing.sensitivity.switch_runs import (
@@ -184,6 +185,18 @@ def test_export_payload(adu):
     assert one["inputs"]["low"] <= one["inputs"]["central"] <= one["inputs"]["high"]
     assert "counties" in one["settings"]["low"]
     assert switch_payload("TL", "fees", draws=DRAWS - 1, compute=False) is None
+
+
+def test_export_payload_carries_the_engines_text(adu):
+    """Every range record has ``shown`` written by the screens' own rule, so no page rounds."""
+    body = switch_payload("TL", "adu", draws=DRAWS)
+    records = [body["run"]]
+    for driver in body["drivers"]:
+        for setting in driver["settings"].values():
+            records += [setting["state"], *setting["counties"].values()]
+    for rec in records:
+        want = {q: show(rec[q], rec["unit"], TABLE_SIG) for q in ("p10", "p50", "p90")}
+        assert rec["shown"] == want
 
 
 def test_endpoint_serves_ranges_once_cached(tmp_path_factory):

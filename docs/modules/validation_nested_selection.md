@@ -20,7 +20,7 @@ Command: `visionhousing validate-nested-selection` (permits only; a few seconds)
 | `full_record_permit_only` | the shipped rule | permit-only at o |
 | `nested` | at each o, the contest's own choosing rule applied to county cases matured by o | permit-only at o |
 
-All arms score at the same start years: those where the reliability study scores the state range (at least 8 matured state cases). Scoring is the reliability study's ([baseline](baseline.md), "Measured reliability"): the state range rebuilt from matured past state-total cases with the same widening, and the county range from other counties' matured cases in the same size class. The bias-correction choice, the small-sample prior and the growth-aware widening stay as chosen on the full record in every arm.
+All arms score at the same start years: those where the reliability study scores the state range (at least 8 matured state cases). Scoring is the reliability study's ([baseline](baseline.md), "Measured reliability"): the state range rebuilt from matured past state-total cases with the same widening, and the county range from other counties' matured cases in the same size class. The bias-correction choice, the small-sample prior and the growth-aware widening stay as chosen on the full record in every arm. Coverage, in the nested contest and in the county counts, is scored on the range shape each rule would ship (`range_scoring` in `assumptions/backtest.yaml`, 2026-11-27): centred on the projection where the rule's full-record bias correction is dropped.
 
 ## What it reports
 

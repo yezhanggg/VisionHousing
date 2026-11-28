@@ -255,6 +255,14 @@ function ChoiceCell({ p }) {
   </div>`;
 }
 
+/** Where an assumption's range comes from (the ledger's `kind`), in words. */
+const KIND_WORDS = {
+  sourced: "Published source",
+  calibrated: "Calibrated to data",
+  benchmark: "Handbook benchmark",
+  judgement: "Team judgement, no direct source",
+};
+
 function Assumptions({ id, run }) {
   const family = reformById(id)?.family || id;
   const detail = useJson(`reform:${id}`, () => api.reform(id));
@@ -264,7 +272,7 @@ function Assumptions({ id, run }) {
   const ranged = params.filter((p) => p.low !== p.high);
   const yours = Object.keys(overrides).length;
   return html`<${Card} id="assumptions" title="Assumptions"
-      sub=${html`Each comes from the <${Term} id="ledger">Assumption Ledger<//> with a sourced low, central and high value. By default the model draws each across its range.`}
+      sub=${html`Each comes from the <${Term} id="ledger">Assumption Ledger<//> with a low, central and high value; the tag says where the range comes from (a published source, a calibration to data, the handbook, or team judgement with no direct source). By default the model draws each across its range.`}
       action=${yours > 0 &&
       html`<button type="button" class="btn btn-quiet" onClick=${() => updateScenario({ overrides: {} })}>Reset all (${yours})</button>`}>
     ${IS_STATIC &&
@@ -298,7 +306,8 @@ function Assumptions({ id, run }) {
               <td class="num">${sh?.central || withUnit(p.central, p.unit)}</td>
               <td class="num">${sh?.high || withUnit(p.high, p.unit)}</td>
               <td><${ChoiceCell} key=${p.id} p=${p} /></td>
-              <td><span class="tag">${p.status}</span> <span class="tag">${p.kind}</span></td>
+              <td><span class="tag" data-kind=${p.kind} title=${p.kind}>${KIND_WORDS[p.kind] || p.kind}</span>
+                ${p.status === "draft" && html` <span class="tag" data-status="draft">Draft, to be checked</span>`}</td>
             </tr>`;
           })}
         </tbody>

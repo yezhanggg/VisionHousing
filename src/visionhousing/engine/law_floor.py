@@ -34,7 +34,11 @@ The same three rules hold in both: only facts marked ``verified`` (final bylaw
 text, quote re-found) feed a number, never drafts, guidance or superseded
 texts; a reading counts from its effective date (else ``in_force_by``, else
 its review date, :func:`visionhousing.law.local_readings.counts_from`) and
-only when that is on or before the run's as-of date; and what is not known
+only when that is on or before the run's as-of date, and (``as_of_tests:
+known_and_in_force`` in ``assumptions/outcome.yaml``) only when it was
+checked by then (:func:`visionhousing.law.local_readings.not_counted_on`);
+the state floor reads only the statewide records verified by that date
+(:func:`visionhousing.law.inforce.knowledge_date`); and what is not known
 stays on the default. A town the pack cannot place on tracts (no
 ``tract_municipalities`` table) keeps the default too, and the run's notes say
 so. For parking, a city that is a Census place but not a county subdivision
@@ -119,14 +123,17 @@ def town_tract_shares(
 
 
 def _skip_reason(place: Any, on: date, require: Iterable[str]) -> str:
-    """Why a place's reading does not count on ``on`` ("" when it counts)."""
-    from visionhousing.law.local_readings import counts_from
+    """Why a place's reading does not count on ``on`` ("" when it counts).
 
-    if place.status != "verified":
-        return f"{place.status} reading"
-    start = counts_from(place)
-    if start is None or start > on:
-        return f"counts from {start}, after the run's as-of date {on}"
+    The dates: checked by and in force on ``on``
+    (:func:`visionhousing.law.local_readings.not_counted_on`); then the facts
+    ``require`` names must be verified.
+    """
+    from visionhousing.law.local_readings import not_counted_on
+
+    why = not_counted_on(place, on)
+    if why:
+        return why
     verified = {f.topic for f in place.facts if f.review == "verified"}
     missing = [t for t in require if t not in verified]
     if missing:
@@ -158,7 +165,7 @@ def town_levels_for(
     Returns:
         ``(levels, source ids, notes)``. ``levels`` is empty when nothing counts.
     """
-    from visionhousing.law.inforce import resolve_as_of
+    from visionhousing.law.inforce import knowledge_date, resolve_as_of
     from visionhousing.law.local_readings import district_inputs, load_local_readings, places_for
     from visionhousing.law.rights import state_floor
     from visionhousing.law.timeline import load_timeline
@@ -169,6 +176,7 @@ def town_levels_for(
     if code not in {str(s).upper() for s in mm.get("states") or ()}:
         return (), (), (f"Town bylaw readings: none are used for {code}.",)
     on = resolve_as_of(as_of)
+    known = knowledge_date(on)  # statewide records verified after as-of are not seen
     recs = list(records) if records is not None else load_timeline()
     readings = readings or load_local_readings()
     table = _tract_munis(state)
@@ -186,7 +194,9 @@ def town_levels_for(
             ds = district_inputs(place)
             for when in (*sched.dates, sched.freeze_on):
                 vals = [
-                    state_floor(d, when, records=recs, provision=sched.provision).max_units_by_right
+                    state_floor(
+                        d, when, records=recs, provision=sched.provision, as_of=known
+                    ).max_units_by_right
                     for d in ds.values()
                 ]
                 if any(v is None for v in vals):
@@ -348,6 +358,7 @@ def middle_floor_for(
     choice = "none" if local in (None, "", "none") else str(local)
     if choice not in LOCAL_RIGHTS_CHOICES:
         raise ValueError(f"local_rights must be one of {LOCAL_RIGHTS_CHOICES}, got {local!r}")
+    from visionhousing.law.inforce import knowledge_date, resolve_as_of
     from visionhousing.law.rights import middle_floor_schedule
     from visionhousing.law.timeline import load_timeline
     from visionhousing.scenarios.extra_common import pack_table, table_sources
@@ -356,7 +367,10 @@ def middle_floor_for(
     first = int(ledger[YEAR_PARAMS[0]].central)
     years = range(first, first + int(ledger[YEAR_PARAMS[1]].central))
     records = load_timeline()
-    sched = middle_floor_schedule(code, years, records=records)
+    on = resolve_as_of(as_of)
+    # The floor honours the as-of date: under as_of_tests known_and_in_force it reads
+    # only statewide records verified by then (law.timeline, knowledge date).
+    sched = middle_floor_schedule(code, years, records=records, as_of=knowledge_date(on))
     if sched is None:
         return None, ()
     if method != "mix":
@@ -387,7 +401,7 @@ def middle_floor_for(
     srcs |= {r.source_id for r in records if r.record_id in wanted and r.source_id}
     floor = MiddleFloor(sched, sewer, tuple(sorted(srcs)))
     if choice == "town_bylaws":
-        levels, more, town_notes = town_levels_for(state, sched, as_of=as_of, records=records)
+        levels, more, town_notes = town_levels_for(state, sched, as_of=on, records=records)
         floor = replace(floor, local=levels, source_ids=tuple(sorted(srcs | set(more))))
         notes += list(town_notes)
     return floor, tuple(notes)

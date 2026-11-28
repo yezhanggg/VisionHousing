@@ -95,3 +95,11 @@ gap_context:
     eli_shortage: -11597
     eli_severe_burden_share: 0.68
     locator: https://nlihc.org/gap/state/vt
+
+crawl_delay_seconds:
+  # Seconds the HUD fetchers wait between two requests to the same host. HUD's
+  # file server asks every client for 10 seconds in its robots.txt
+  # ("User-agent: *", "Crawl-delay: 10"; read on 2026-11-27). Read by
+  # visionhousing.data.sources.affordability.hud_client. A host not named here
+  # is not paced.
+  www.huduser.gov: 10

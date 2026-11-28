@@ -8,6 +8,7 @@ body { margin: 0 auto; max-width: 50rem; padding: 1.5rem 1.25rem 2rem; color: va
 h1 { font-size: 1.35rem; line-height: 1.2; margin: 0 0 .5rem; }
 h2 { font-size: 1rem; margin: 1rem 0 .3rem; padding-top: .3rem;
   border-top: 2px solid var(--accent); }
+h3 { font-size: .95rem; margin: .8rem 0 .25rem; }
 p, li { margin: .2rem 0; }
 ul { margin: .2rem 0 .4rem; padding-left: 1.2rem; }
 .banner { background: var(--warn-soft); color: var(--warn); border-left: 4px solid var(--warn);
@@ -20,14 +21,21 @@ th, td { border-bottom: 1px solid var(--rule); padding: .25rem .4rem; vertical-a
 th { background: var(--soft); font-weight: 600; }
 td.r, th.r { text-align: right; white-space: nowrap; }
 .small { font-size: .85em; color: var(--muted); }
-.stamp { margin-top: 1rem; padding-top: .5rem; border-top: 1px solid var(--rule);
-  font-size: .78em; color: var(--muted); word-break: break-all; }
-.stamp code { color: var(--ink); }
+.stamp { margin-top: .6rem; font-size: .85em; color: var(--muted); }
+.stamp code { color: var(--ink); background: var(--soft); padding: 0 .2rem;
+  overflow-wrap: anywhere; font-size: .95em; }
+.appendix h2 { margin-top: 0; }
 @page { size: letter; margin: 0.5in 0.55in 0.55in; }
 @media print {
-  body { max-width: none; padding: 0; font-size: 9.5pt; }
-  .page-two { break-before: page; }
-  h2 { break-after: avoid; }
+  body { max-width: none; padding: 0; font-size: 9pt; line-height: 1.35; }
+  h1 { font-size: 13pt; }
+  h2 { font-size: 10pt; margin: .55rem 0 .2rem; padding-top: .2rem; }
+  h3 { font-size: 9.5pt; margin: .5rem 0 .15rem; }
+  table { margin: .2rem 0 .3rem; }
+  th, td { padding: .12rem .35rem; }
+  p, li { margin: .1rem 0; }
+  .appendix { break-before: page; }
+  h2, h3 { break-after: avoid; }
   tr, .lead, .banner { break-inside: avoid; }
   .banner, .lead, th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

@@ -12,7 +12,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { makePool, unpack } from "../../web/js/lib/api.js";
-import { resolve, runKey, UnavailableError, BENCHMARKS } from "../../web/js/lib/answers.js";
+import { resolve, runKey, presetOf, UnavailableError, BENCHMARKS } from "../../web/js/lib/answers.js";
 
 function staticReader(root) {
   const pools = {};
@@ -41,7 +41,7 @@ function staticReader(root) {
     async run(sc) {
       const idx = await index(sc.state);
       if (idx.seed !== 0) throw new UnavailableError("run");
-      const key = runKey(sc.reforms, sc.overrides, idx.package || []);
+      const key = runKey(sc.reforms, sc.overrides, idx.package || [], presetOf(sc));
       const saved = [...(idx.runs || []), ...(idx.extra_runs || [])];
       if (!key || key === "custom" || !saved.includes(key)) throw new UnavailableError("run");
       return file(`${sc.state}/runs/${key}.json`);
@@ -62,6 +62,11 @@ function staticReader(root) {
       return file(`${st}/comparisons/dials.json`);
     },
     reportCard: (st) => file(`${st}/report-card.json`),
+    async ranking(st) {
+      if (!(await index(st)).comparisons) throw new UnavailableError("comparisons");
+      return file(`${st}/comparisons/ranking.json`);
+    },
+    ledger: (st) => file(`${st}/ledger.json`),
     async budgetGrid(st) {
       if (!(await index(st)).adu_budget_grid) throw new UnavailableError("adu-budget-grid");
       return file(`${st}/adu-budget-grid.json`);
@@ -73,7 +78,7 @@ function staticReader(root) {
       } catch {
         return "";
       }
-      const key = runKey(sc.reforms, sc.overrides, idx.package || []);
+      const key = runKey(sc.reforms, sc.overrides, idx.package || [], presetOf(sc));
       if (!key || key === "custom" || !(idx.exports || []).includes(key)) return "";
       return `data/${sc.state}/exports/${key}.csv`;
     },

@@ -19,6 +19,11 @@ likely range in each draw, and the same draw of every uncertain input. Two runs
 then differ only because of the thing that was changed. A difference is worked
 out **draw by draw** and only then summarised as P10 / P50 / P90 (a *paired*
 difference). The middle of a difference is never the difference of two middles.
+When the thing changed is an input's range (a named variant, a user's own low
+and high, the hidden-data test), that input's draws are placed in the order of
+its benchmark draws (rank pairing): the k-th smallest new value meets the k-th
+smallest benchmark value. A range that is higher at every rank is then higher
+in every draw.
 
 The comparisons start from one prepared run (the bench). Its packages are built
 by the engine's own package rules, so the package of all five equals the
@@ -168,6 +173,28 @@ rerun and ranked again. The tool reports in how many cases the order changed,
 which reforms moved, which pairs have overlapping likely ranges (P10-P90), and
 in what share of the paired draws one reform adds more than the other.
 Overlapping ranges mean the model does not settle the order of that pair.
+
+Every reform is ranked on its headline, and the ADU headline counts only the
+ADUs its permit scope counts (by default detached ADUs, the ones the Building
+Permits Survey counts, the same universe as the baseline; `headline_scope.adu`
+in `assumptions/outcome.yaml`). The order can depend on that choice, so the
+ranking is also worked out with the ADUs on the two wider scopes (counting
+attached ADUs too; every locally authorized ADU). For each pair with an ADU
+reform, the share of paired draws in which one adds more is given on each scope,
+in the same orientation (`pairs[].by_scope`), and `order_differs_by_scope` says
+whether the order by middle estimate changes. Each share is worked out inside
+each draw; no percentile is subtracted.
+
+**Not measured is not zero.** A reform whose statewide value is not measured
+(its run says `status.statewide.shown` = false; today Wyoming's transit-oriented
+density, where too few bus stops have a counted schedule) has no defensible
+range. It is left out of the order, the pairs and their win shares and the
+tested cases, and listed under `not_measured` with its reason; the sentence
+names it. Ranking its measured part as if it were the whole would turn "we could
+not measure it" into "it adds nothing" (every other reform would "add more homes
+than" it in all the draws). The order and shares of the measured reforms do not
+change. The correlated-uncertainty ranking (`engine/correlated.py`) leaves such
+a reform out in the same way.
 
 ## What these comparisons cannot tell
 

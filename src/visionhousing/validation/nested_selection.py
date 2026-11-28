@@ -28,6 +28,10 @@ Three arms are scored at the same start years (block ``nested_selection`` in
 
 The bias-correction choice, the small-sample prior and the growth-aware
 widening stay as chosen on the full record in every arm; the results say so.
+Coverage, in the nested contest and in the county counts, is scored on the
+range shape each rule would ship (``range_scoring`` in
+``assumptions/backtest.yaml``): centred on the projection where the rule's
+full-record bias correction is dropped.
 Nothing here changes an estimate: it is descriptive.
 
 ``visionhousing validate-nested-selection`` (permits only; light) writes
@@ -151,8 +155,13 @@ def nested_pick(
     settings: Any,
     info: PlaceInfo,
     band: Sequence[float],
+    centred: bool | Mapping[str, bool] = False,
 ) -> tuple[str | None, str, list[int]]:
     """Rerun the contest on cases matured by ``origin`` only and apply its choosing rule.
+
+    ``centred`` is the range shape each rule's coverage is scored on (rule ->
+    shape, from the full-record bias-correction decisions; see
+    ``range_scoring`` in ``assumptions/backtest.yaml``).
 
     Returns:
         ``(rule name or None, reason, selection origins)``.
@@ -164,7 +173,7 @@ def nested_pick(
     sel = matured(origins, origin, lead, settings.horizon)
     if not sel:
         return None, "no matured cases", sel
-    skill = validate_baseline(table, candidates, sel, settings, info)
+    skill = validate_baseline(table, candidates, sel, settings, info, centred=centred)
     try:
         name, reason = choose_winner(skill, band, settings.tolerance)
     except ValueError as exc:
@@ -188,9 +197,14 @@ def _summary(rows: Mapping[int, tuple[float, float, float, float]]) -> dict[str,
 
 
 def _county_inside(
-    cases: pd.DataFrame, classes: Mapping[int, np.ndarray], origin: int, lead: int, horizon: int
+    cases: pd.DataFrame,
+    classes: Mapping[int, np.ndarray],
+    origin: int,
+    lead: int,
+    horizon: int,
+    centred: bool = False,
 ) -> np.ndarray:
-    scored = leave_one_county_out(cases, classes, lead, horizon)
+    scored = leave_one_county_out(cases, classes, lead, horizon, centred=centred)
     now = scored[scored["origin"].to_numpy(dtype=int) == int(origin)]
     a = now["actual"].to_numpy(dtype=float)
     return (a >= now["low"].to_numpy(dtype=float)) & (a <= now["high"].to_numpy(dtype=float))
@@ -205,7 +219,7 @@ def state_study(
     block: Mapping[str, Any],
 ) -> dict[str, Any]:
     """Score the three arms for one state (see the module docstring)."""
-    from visionhousing.baseline.contest import run_contest
+    from visionhousing.baseline.contest import run_contest, ships_centred
     from visionhousing.baseline.project import growth_widen_for
     from visionhousing.baseline.reliability import state_reliability
     from visionhousing.baseline.settings import settings_from_ledger
@@ -225,6 +239,9 @@ def state_study(
     band = tuple(float(x) for x in rules["contest"]["coverage_band"])
     by_name = {r.name: r for r in contest.rules}
     shipped = contest.rule
+    # Range shape scored (range_scoring): each rule's full-record correction choice.
+    centred = {r.name: ships_centred(contest, r.name) for r in contest.rules}
+    county_centred = ships_centred(contest)
 
     case_cache: dict[tuple[str, Any], pd.DataFrame] = {}
 
@@ -257,7 +274,9 @@ def state_study(
     audit = []
     for o in eval_origins:
         pinfo = permit_only_info(panel, o, settings.recent_window, settings.n_classes)
-        picked, reason, sel = nested_pick(table, contest.rules, origins, o, settings, pinfo, band)
+        picked, reason, sel = nested_pick(
+            table, contest.rules, origins, o, settings, pinfo, band, centred
+        )
         last_sel_target = (max(sel) + lead + horizon - 1) if sel else None
         audit.append(
             {
@@ -288,7 +307,9 @@ def state_study(
                 arms[arm]["unscored"].append(o)
             else:
                 arms[arm]["state_rows"][o] = row
-            arms[arm]["county"].append(_county_inside(cases, classes, o, lead, horizon))
+            arms[arm]["county"].append(
+                _county_inside(cases, classes, o, lead, horizon, county_centred)
+            )
 
     out_arms = {}
     for arm, a in arms.items():
@@ -321,6 +342,8 @@ def state_study(
     return {
         "shipped_rule": shipped.name,
         "bias_correction_kept": keep,
+        "range_shape": contest.shape,
+        "county_range_shape": "centred" if county_centred else "raw",
         "growth_widening": bool(growth),
         "evaluation_origins": [int(o) for o in eval_origins],
         "lead": int(lead),

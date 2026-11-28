@@ -16,8 +16,24 @@
 version: 2
 
 # The date the model is frozen at. Inputs fetched or checked after it are
-# flagged in the run's vintages ("after as-of").
-as_of: "2026-11-24"
+# flagged in the run's vintages ("after as-of"). Moved from 2026-11-24 to the
+# restatement date, 2026-11-30, so the law readings checked on 2026-11-25 and
+# 2026-11-26 count (they were checked after the old date). Set it back to
+# "2026-11-24" (with as_of_tests: in_force) to reproduce the earlier runs.
+as_of: "2026-11-30"
+
+# What the as-of date tests for a law reading (municipal rules, Vermont and
+# Wyoming local readings, the dated statewide records behind the state floor).
+# Two dates are kept apart: the date a person checked the reading (reviewed_on,
+# verified_on: the knowledge date) and the date the rule is in force
+# (effective_date, else in_force_by, else from the check itself).
+#   known_and_in_force: a reading counts only when it was checked on or before
+#     as_of and is in force on as_of; the state floor reads only records
+#     verified by as_of.
+#   in_force: only the in-force date is tested, and the state floor reads
+#     every verified record whatever its date (the rule of the runs made
+#     before the restatement).
+as_of_tests: known_and_in_force
 
 measure:
   name: "additional units authorized by building permits"
@@ -142,6 +158,59 @@ family_work_type:
   starter_home_lots: new_standalone
   fee_deferral_with_affordability: new_unsplit
 
+# Which work types a reform family's headline counts. One switch per family
+# whose module splits its units into work types of different survey status
+# (only ADUs do today). The headline, percent of baseline, package total,
+# ranking, win shares, dials, budget grid, districts and maps all read the
+# headline, so this one setting moves them together; the other scopes stay
+# beside it as companion records and Alternatives rows. Values:
+#   comparable                 only work types the Building Permits Survey
+#                              counts as new units (detached ADUs): the
+#                              baseline's own universe, so the change is
+#                              against the baseline in one unit (default)
+#   comparable_with_uncertain  also attached ADUs, whose survey status depends
+#                              on how the permit office classes them
+#   all_work_types             every work type, conversions included (the
+#                              earlier headline)
+# A family not listed keeps every work type in its headline; for those
+# families every work type is already survey-comparable. On the headline line
+# the headline reads "P50 (P10-P90) <short>" and each other scope its `line`
+# ({p50} is that scope's own record), so the bound travels with the number.
+headline_scope:
+  adu: comparable
+  scopes:
+    comparable:
+      counts: [comparable]
+      label: "counted by the permit survey (detached ADUs)"
+      short: "counted by the permit survey"
+      line: "{p50} counted by the permit survey"
+    comparable_with_uncertain:
+      counts: [comparable, uncertain]
+      label: "counting attached ADUs too (if reported as new units)"
+      short: "counting attached ADUs too"
+      line: "up to {p50} if attached ADUs are reported as new units"
+    all_work_types:
+      counts: [comparable, uncertain, outside]
+      label: "all locally authorized ADUs (incl. conversions)"
+      short: "counting every locally authorized ADU"
+      line: "{p50} counting every locally authorized ADU"
+  text:
+    comparable: >-
+      Counts new homes the Census permit survey would count, the same universe
+      as the baseline. Attached ADUs and ADUs made inside an existing house are
+      beside it, not in it (Alternatives: counting attached ADUs too; all
+      locally authorized ADUs).
+    comparable_with_uncertain: >-
+      Counts new homes the Census permit survey would count plus attached ADUs,
+      whose survey status depends on the permit office: an upper bound of the
+      survey-scope effect. ADUs made inside an existing house are beside it
+      (Alternatives).
+    all_work_types: >-
+      Counts every locally authorized ADU, including ADUs made inside an
+      existing house, which the Building Permits Survey leaves out; the
+      baseline counts only survey-scope homes. The survey-scope effect is
+      beside it (Alternatives: Census-comparable scope).
+
 # Module records read as "outside the survey" companions for a family (for
 # example adaptive reuse's conversions, which are never in its headline).
 family_local_records:
@@ -199,9 +268,12 @@ effective_dates:
 
 # Adoption curve of each reform family, by ledger id: start delay and ramp.
 # The five yearly values are the five-year total x ramp(t) / sum of ramp, so
-# they add up to the total in every draw. For the tract-level reforms the ramp
-# also sets the total (it scales take-up); for the fee cut and the parking
-# reform it only spreads the total, which comes from the supply response.
+# they add up to the total in every draw. The ramp also sets the total: the
+# tract-level reforms scale take-up by it, and the fee cut and the parking
+# reform scale the baseline units they reach by sum of ramp / horizon (the
+# same curve), so a later start or a slower ramp gives fewer homes. The fee
+# deferral with affordability scenario scales the rental baseline it reaches
+# the same way.
 timing:
   adu:
     start_delay: adu.start_delay_years
@@ -222,12 +294,12 @@ timing:
     start_delay: fees.start_delay_years
     first_year_share: fees.ramp_first_year_share
     years_to_full: fees.ramp_years_to_full
-    shapes_total: false
+    shapes_total: true
   parking:
     start_delay: parking.start_delay_years
     first_year_share: parking.ramp_first_year_share
     years_to_full: parking.ramp_years_to_full
-    shapes_total: false
+    shapes_total: true
   # Extra scenarios: each module works out its own yearly shares; these name the ids.
   transit_zoning_funded_infrastructure:
     start_delay: tod.start_delay_years
@@ -253,7 +325,7 @@ timing:
     start_delay: fees.start_delay_years
     first_year_share: fees.ramp_first_year_share
     years_to_full: fees.ramp_years_to_full
-    shapes_total: false
+    shapes_total: true
 
 # What moves an authorization in time rather than creating it. No reform in
 # this version has such a mechanism, so every added authorization is "newly
@@ -280,7 +352,7 @@ audit:
       series the back-test scores.
     conversion: "none needed"
   adu:
-    final_stage: net
+    final_stage: "counted (net x the share of ADUs on the headline scope; net when headline_scope.adu is all_work_types)"
     measure: authorizations
     calibration: >-
       Take-up evidence is counted in permits: Seattle's permitted ADUs, the
@@ -291,8 +363,9 @@ audit:
     coverage_note: >-
       Permit statistics may not count every ADU: an ADU added to an existing
       house can be filed as an addition or conversion, which the Building
-      Permits Survey leaves out. Read ADU numbers as homes added, of which some
-      may not appear in permit statistics.
+      Permits Survey leaves out. The ADU headline counts the ADUs of its scope
+      (headline_scope.adu; by default detached ADUs, the ones the survey
+      counts); attached ADUs and ADUs made inside the house are shown beside it.
   missing_middle:
     final_stage: authorized
     measure: authorizations

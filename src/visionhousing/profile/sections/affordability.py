@@ -45,7 +45,7 @@ from __future__ import annotations
 
 import contextlib
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 from visionhousing.data.sources import state_fips as to_state_fips
 from visionhousing.features import affordability as af
@@ -173,6 +173,10 @@ def _limits_row(ctx: ProfileContext, area: Area) -> dict[str, object]:
     table = ctx.table("afford_income_limits")
     if table is None:
         raise MissingDataError("no afford_income_limits table")
+    if area.level == "tract":  # New England: the tract's own towns' HUD area
+        own = _tract_area_row(ctx, area.geoid)
+        if own is not None:
+            return own
     county = area.geoid[:5]
     hit = table[table["county"].astype(str).str.zfill(5) == county]
     if hit.empty:
@@ -180,10 +184,36 @@ def _limits_row(ctx: ProfileContext, area: Area) -> dict[str, object]:
     return hit.iloc[0].to_dict()
 
 
+def _tract_area_row(ctx: ProfileContext, tract: str) -> dict[str, object] | None:
+    """The HUD area row of a New England tract (``afford_income_limits_tract``), if any."""
+    by_tract = ctx.table("afford_income_limits_tract")
+    areas = ctx.table("afford_income_limit_areas")
+    if by_tract is None or areas is None:
+        return None
+    hit = by_tract[by_tract["tract"].astype(str) == str(tract)]
+    if hit.empty:
+        return None
+    code = str(hit["hud_area_code"].iloc[0])
+    row = areas[areas["hud_area_code"].astype(str) == code]
+    return None if row.empty else row.iloc[0].to_dict()
+
+
+def _area_note(row: Mapping[str, object]) -> str:
+    """``HUD area: <name>``, plus the share of homes it covers when a county spans several."""
+    note = f"HUD area: {row.get('hud_area_name')}"
+    share = _num(row.get("homes_share_in_area"))
+    if share is not None and share < 1 and _num(row.get("areas_in_county")):
+        note += (
+            f" (holds {share:.0%} of the county's homes; HUD sets New England limits by town, "
+            f"and this county spans {int(_num(row.get('areas_in_county')) or 0)} areas)"
+        )
+    return note
+
+
 def _limit(ctx: ProfileContext, column: str) -> Callable[[Area], Measure]:
     def measure(area: Area) -> Measure:
         row = _limits_row(ctx, area)
-        return Measure(_num(row.get(column)), note=f"HUD area: {row.get('hud_area_name')}")
+        return Measure(_num(row.get(column)), note=_area_note(row))
 
     return measure
 
@@ -197,7 +227,7 @@ def _rent(ctx: ProfileContext, pct: int) -> Callable[[Area], Measure]:
         size = settings["persons_per_bedroom"][BEDROOMS]
         note = (
             f"{settings['rent_share_of_income']:.0%} of the {pct}% income limit for "
-            f"{size:g} people (1.5 per bedroom) / 12; HUD area: {row.get('hud_area_name')}"
+            f"{size:g} people (1.5 per bedroom) / 12; {_area_note(row)}"
         )
         return Measure(round(value), note=note)
 

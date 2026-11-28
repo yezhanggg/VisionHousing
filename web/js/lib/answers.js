@@ -10,8 +10,10 @@
  *             from assumptions/answers.yaml) scores one point per word it finds; the highest
  *             score wins, the table's order breaks a tie, no point means "unsupported";
  *   2. read   the intent asks a fixed reader for fixed records (the run's explanation numbers,
- *             validation, permit history, law rows, dial targets, report card); anything the
- *             build does not hold raises `UnavailableError` and the answer says so;
+ *             validation, permit history, law rows, dial targets, ranking-stability pairs and
+ *             cases, the Assumption Ledger, report card); anything the build does not hold
+ *             raises `UnavailableError` and the answer says so. Field names of the permit-scope,
+ *             cost and ranking records are read only in the record adapter below;
  *   3. fill   a template is filled with text copied from those records (shown values, names,
  *             units, period, dates, sources). Nothing is computed here.
  *
@@ -70,9 +72,17 @@ export function fill(template, values) {
   });
 }
 
-/** "baseline", one reform id, "package", "custom" (changed assumptions) or a mix. */
-export function runKey(reforms, overrides, pkg) {
-  if (size(overrides)) return "custom";
+export const PRESETS = ["low", "central", "high"];
+
+/** The scenario's housing-cycle preset ("central" when not given or not known). */
+export function presetOf(sc) {
+  const p = obj(sc).preset;
+  return typeof p === "string" && PRESETS.includes(p) ? p : "central";
+}
+
+/** "baseline", one reform id, "package", "custom" (changed assumptions or another housing cycle) or a mix. */
+export function runKey(reforms, overrides, pkg, preset = "central") {
+  if (size(overrides) || preset !== "central") return "custom";
   if (!reforms.length) return "baseline";
   if (reforms.length === 1) return reforms[0];
   if (pkg.length && reforms.length === pkg.length && pkg.every((r) => reforms.includes(r))) return "package";
@@ -85,6 +95,7 @@ export function scenarioQuery(sc) {
   if (sc.reforms.length) parts.push(`r=${sc.reforms.join(",")}`);
   const keys = Object.keys(sc.overrides || {}).sort();
   if (keys.length) parts.push(`a=${keys.map((k) => `${k}~${sc.overrides[k]}`).join(",")}`);
+  if (presetOf(sc) !== "central") parts.push(`preset=${presetOf(sc)}`);
   return parts.join("&");
 }
 
@@ -137,6 +148,11 @@ function ranged(view) {
   return isObj(shown) && ["p10", "p50", "p90"].every((k) => typeof shown[k] === "string");
 }
 
+/** True when two ranged record views show the same P10, P50 and P90 text. */
+function sameRange(a, b) {
+  return ["p10", "p50", "p90"].every((k) => a.shown[k] === b.shown[k]);
+}
+
 function pushSources(out, run, ids) {
   const table = obj(obj((run || {}).explanation).sources);
   const seen = new Set(out.map((s) => s.id));
@@ -153,6 +169,102 @@ function pushUrl(out, url, citation) {
 }
 
 const byLength = (words) => [...words].sort((a, b) => b.length - a.length);
+
+/* ------------------------------------------------------------------ the record adapter */
+/* Every field name of the permit-scope, cost and ranking records is read here and only here
+ * (twins of the same names in answers.py). When the payload's field names change, these
+ * functions change; the intents below do not. */
+
+/** A reform's permit-scope block: the headline's scope, status texts and record keys. */
+export function scopeOf(run, reform) {
+  const rr = obj(obj(run.reform_results)[reform]);
+  const acc = obj(rr.accounting);
+  const head = obj(acc.headline);
+  const base = `reform_results.${reform}.accounting.records.`;
+  const companions = lst(head.companions)
+    .filter((c) => isObj(c) && str(c.record) && str(c.label))
+    .map((c) => ({ label: str(c.label), key: `${base}${str(c.record)}` }));
+  return {
+    held: size(head) > 0,
+    comparable_headline: head.is_comparable === true,
+    // `scope` is an id since the one-scope contract; `scope_label` its words. A run saved
+    // before it has the words in `scope` and no label.
+    scope: str(head.scope),
+    scope_label: str(head.scope_label) || str(head.scope),
+    companions,
+    text: str(head.text),
+    status: obj(acc.status),
+    added: `reform_results.${reform}.added`,
+    comparable: `${base}comparable`,
+    conversion: `${base}work_conversion`,
+    outside: `${base}local_outside_bps`,
+    net_if_completed: `${base}net_if_completed`,
+  };
+}
+
+/** A reform's cost texts and the key prefix of its cost readout records. */
+export function costOf(run, reform) {
+  const rr = obj(obj(run.reform_results)[reform]);
+  return { texts: obj(rr.readout_texts), prefix: `reform_results.${reform}.readouts.` };
+}
+
+/**
+ * A reform's "not measured" mark: {title, label, reason, text}, or {} if measured
+ * (not_measured_of in Python). A run saved before `reform_results.<k>.not_measured` carries the
+ * same rule in `status.statewide.shown` (false); then label and text are blank.
+ */
+export function notMeasuredOf(run, reform) {
+  const rr = obj(obj(obj(run).reform_results)[reform]);
+  const mark = obj(rr.not_measured);
+  const title = str(rr.title);
+  if (size(mark)) return { title, label: str(mark.label), reason: str(mark.reason), text: str(mark.text) };
+  const statewide = obj(obj(rr.status).statewide);
+  if (statewide.shown === false) return { title, label: "", reason: str(statewide.label), text: "" };
+  return {};
+}
+
+/**
+ * The ranking-stability block: benchmark order and ranges, pairs, tested cases. A reform not
+ * measured statewide (`comparisons.ranking.not_measured`, or `reform_results.<k>.not_measured`
+ * in `run`, the five reforms' run) is taken out of the order, ranges, pairs and the cases'
+ * orders, and listed under `not_measured` (reform id -> mark).
+ */
+export function rankingOf(held, run = null) {
+  const rk = obj(obj(held).ranking);
+  const bench = obj(rk.benchmark);
+  const marks = {};
+  for (const u of lst(rk.not_measured)) {
+    if (isObj(u) && str(u.reform)) {
+      marks[str(u.reform)] = { title: str(u.title), label: str(u.label), reason: str(u.reason), text: str(u.text) };
+    }
+  }
+  for (const r of Object.keys(obj(obj(run).reform_results))) {
+    const mark = notMeasuredOf(run, r);
+    if (size(mark) && !has0(marks, r)) marks[r] = mark;
+  }
+  const out = (r) => has0(marks, r);
+  return {
+    order: lst(bench.order).filter((r) => typeof r === "string" && !out(r)),
+    ranges: Object.fromEntries(Object.entries(obj(bench.ranges)).filter(([k]) => !out(k))),
+    titles: obj(rk.titles),
+    not_measured: marks,
+    scope: str(rk.scope),
+    by_scope: obj(rk.by_scope),
+    pairs: lst(rk.pairs).filter((p) => isObj(p) && !out(p.higher) && !out(p.lower)),
+    cases: lst(rk.cases).filter(isObj).map((c) => ({ ...c, order: lst(c.order).filter((r) => !out(r)) })),
+    inputs: lst(rk.inputs).filter(isObj),
+    headline: str(rk.headline),
+    rule: str(rk.rule),
+    seed: val(rk.seed),
+    draws: val(rk.draws),
+    assumption_ids: lst(rk.assumption_ids),
+  };
+}
+
+/** One entry of the Assumption Ledger by id (empty when the ledger has none). */
+export function ledgerEntry(held, pid) {
+  return lst(obj(held).parameters).find((e) => isObj(e) && e.id === pid) || {};
+}
 
 /* ------------------------------------------------------------------ the resolver */
 
@@ -180,6 +292,7 @@ export function parse(question, table) {
   for (const intent of table.intents) {
     let n = (intent.words || []).filter((w) => has(rest, w)).length;
     n += (intent.patterns || []).filter((p) => new RegExp(p).test(rest)).length;
+    n *= Number(intent.weight || 1);
     if (n > score) {
       best = intent.id;
       score = n;
@@ -203,15 +316,17 @@ export async function resolve(question, context, reader, table) {
   const reforms = q.reforms.length ? q.reforms : state === ctxState ? ctxReforms : [];
   const same = state === ctxState && JSON.stringify(reforms) === JSON.stringify(ctxReforms);
   const overrides = same ? { ...obj(context.overrides) } : {};
+  const preset = same ? presetOf(context) : "central";
   const route = same ? String(context.route || "state") : "state";
   const param = same ? String(context.param || "") : "";
   const county = state === ctxState ? String(context.county || "") : "";
-  const sc = { state, reforms, overrides };
+  const sc = { state, reforms, overrides, preset };
   const a = new Answer(t, q, sc, reader, route, param, county);
   const handlers = {
     result: () => a.result(), baseline: () => a.baseline(), drivers: () => a.drivers(), law: () => a.law(),
     coverage: () => a.coverage(), target: () => a.target(), address: () => a.address(), share: () => a.share(),
-    outside: () => a.outside(),
+    outside: () => a.outside(), scope: () => a.scope(), completions: () => a.completions(),
+    reversal: () => a.reversal(), provenance: () => a.provenance(), rank: () => a.rank(), cost: () => a.cost(),
   };
   try {
     await (handlers[q.intent] || (() => a.unsupported()))();
@@ -231,6 +346,7 @@ class Answer {
     this.records = [];
     this.sources = [];
     this.run = null;
+    this.benchRun = {};
     this.runId = "";
     this.period = "";
     this.download = "";
@@ -275,7 +391,7 @@ class Answer {
   async loadRun(sc = this.sc, drivers = false) {
     const run = await this.reader.run(sc, drivers);
     this.run = run;
-    this.runId = runId(run, runKey(sc.reforms, sc.overrides, BENCHMARKS));
+    this.runId = runId(run, runKey(sc.reforms, sc.overrides, BENCHMARKS, presetOf(sc)));
     this.period = str(obj(run.contract).window);
     this.vals.period = this.period;
     const name = str(obj(obj(run.explanation).stamp).state_name);
@@ -786,6 +902,445 @@ class Answer {
     else this.say("share_no_download");
   }
 
+  /* ---------------------------------------------------------- questions about the result */
+
+  /** Say a template with a ranged record's shown P10 / P50 / P90 and cite the record. */
+  rangeLine(name, view, values) {
+    const s = view.shown;
+    this.say(name, { ...values, p10: s.p10, p50: s.p50, p90: s.p90 });
+    this.cite(view);
+  }
+
+  /** Cite a sentence the engine wrote (a status or cost text) as a record. */
+  citeText(rid, name, text) {
+    this.cite({ id: rid, kind: "text", name, unit: "", shown: text, formula: "", source_ids: [], assumption_ids: [] });
+  }
+
+  titleIn(r) {
+    return has0(this.t.reforms, r) ? this.titleOf([r]) : this.vals.scenario_title;
+  }
+
+  async scope() {
+    const run = await this.loadRun();
+    const reforms = this.sc.reforms;
+    if (!reforms.length) {
+      const base = numberView(run, "baseline");
+      if (!ranged(base)) throw new UnavailableError("baseline");
+      const b = base.shown;
+      this.say("scope_baseline", { b10: b.p10, b50: b.p50, b90: b.p90 });
+      this.cite(base);
+      return;
+    }
+    const same = [];
+    for (const r of reforms) {
+      const title = this.titleIn(r);
+      const sc = scopeOf(run, r);
+      const outside = numberView(run, sc.outside);
+      if (!sc.held) {
+        this.say("scope_none", { title });
+        continue;
+      }
+      const noneOutside = ranged(outside) && outside.p10 === 0 && outside.p90 === 0;
+      if (sc.comparable_headline && noneOutside && reforms.length > 1) {
+        same.push(title);
+        this.cite(outside);
+        continue;
+      }
+      this.say("scope_head", { title, scope: sc.scope_label, text: sc.text });
+      this.citeText(`run:reform_results.${r}.accounting.headline`, title, sc.text);
+      const comparable = numberView(run, sc.comparable);
+      if (ranged(comparable)) this.rangeLine("scope_comparable", comparable, { title });
+      if (sc.comparable_headline) {
+        // The other permit scopes stand beside the headline, never in it.
+        for (const c of sc.companions) {
+          const view = numberView(run, c.key);
+          if (ranged(view)) this.rangeLine("scope_companion", view, { label: c.label });
+        }
+      }
+      const conversion = numberView(run, sc.conversion);
+      if (ranged(conversion) && !(conversion.p10 === 0 && conversion.p90 === 0)) {
+        this.rangeLine(sc.comparable_headline ? "scope_conversion_beside" : "scope_conversion", conversion, {});
+      }
+      if (ranged(outside) && !noneOutside) {
+        const status = str(sc.status.local_outside_bps);
+        if (ranged(conversion) && sameRange(conversion, outside)) {
+          this.say("scope_outside_same", { status });
+          this.cite(outside);
+        } else {
+          this.rangeLine("scope_outside", outside, { status });
+        }
+      } else if (ranged(outside)) {
+        this.say("scope_same", { titles: title });
+        this.cite(outside);
+      }
+    }
+    if (same.length) this.say("scope_same", { titles: same.join(", ") });
+    if (!this.records.length) this.status = "unknown";
+  }
+
+  async completions() {
+    this.status = "unknown";
+    const run = await this.loadRun();
+    const reforms = this.sc.reforms;
+    this.say("completions_head");
+    let said = false;
+    for (const r of reforms) {
+      const status = scopeOf(run, r).status;
+      for (const key of ["observed_completions", "modelled_deliveries"]) {
+        const text = str(status[key]);
+        if (text && !said) {
+          this.say("completions_status", { text });
+          this.citeText(`run:reform_results.${r}.accounting.status.${key}`, this.titleOf([r]), text);
+        }
+      }
+      said = said || Boolean(str(status.observed_completions));
+    }
+    if (!reforms.length) {
+      const base = numberView(run, "baseline");
+      if (!ranged(base)) throw new UnavailableError("baseline");
+      const b = base.shown;
+      this.say("completions_baseline", { b10: b.p10, b50: b.p50, b90: b.p90 });
+      this.cite(base);
+      return;
+    }
+    const added = numberView(run, this.headlineKeys()[0]);
+    if (ranged(added)) this.rangeLine("completions_permits", added, {});
+    if (reforms.length === 1) {
+      const net = numberView(run, scopeOf(run, reforms[0]).net_if_completed);
+      if (ranged(net)) this.rangeLine("completions_net", net, {});
+    }
+  }
+
+  /** Rank and reversal answers open the Compare screen of the five reforms. */
+  compareLink() {
+    const sc = { ...this.sc, reforms: [...BENCHMARKS] };
+    this.link = `#/compare?${scenarioQuery(sc)}`;
+    this.vals.link = this.link;
+  }
+
+  /** The two reforms a comparison question is about (pick_pair in Python). */
+  pickPair(rk) {
+    const order = rk.order;
+    const named = this.q.reforms.filter((r) => order.includes(r));
+    let a;
+    let b;
+    if (named.length === 2) [a, b] = named;
+    else if (this.sc.reforms.length === 1 && order.includes(this.sc.reforms[0]) && order.length > 1) {
+      const i = order.indexOf(this.sc.reforms[0]);
+      [a, b] = i === 0 ? [order[0], order[1]] : [order[i - 1], order[i]];
+    } else if (order.length > 1) [a, b] = [order[0], order[1]];
+    else throw new UnavailableError("ranking");
+    if (order.indexOf(a) > order.indexOf(b)) [a, b] = [b, a];
+    return [a, b];
+  }
+
+  findPair(rk, a, b) {
+    return rk.pairs.find((p) => (p.higher === a && p.lower === b) || (p.higher === b && p.lower === a)) || {};
+  }
+
+  citePair(p) {
+    this.cite({
+      id: `ranking:${this.sc.state}:pairs.${str(p.higher)}.${str(p.lower)}`,
+      kind: "ranking", name: str(p.text), unit: "share of draws",
+      shown: str(p.share_text), share: val(p.share_draws_higher_adds_more),
+      se: val(p.share_draws_higher_adds_more_se),
+      ranges_overlap: val(p.ranges_overlap),
+      formula: "", source_ids: [], assumption_ids: [],
+    });
+  }
+
+  async rankingBlock() {
+    this.compareLink();
+    const held = obj(await this.reader.ranking(this.sc.state));
+    // The five reforms' saved run: its "not measured" marks keep an unmeasured reform out of
+    // every order and pair, also in a ranking saved before the ranking listed them.
+    const run = await this.maybe(() => this.loadRun({ ...this.sc, reforms: [...BENCHMARKS] }));
+    this.benchRun = obj(run);
+    const rk = rankingOf(held, this.benchRun);
+    if (!rk.order.length) throw new UnavailableError("ranking");
+    return rk;
+  }
+
+  /** The not-measured reforms a comparison question is about (asked_not_measured in Python). */
+  askedNotMeasured(rk, screen) {
+    const named = this.q.reforms;
+    let asked;
+    if (named.length > 2) asked = [];
+    else if (named.length) asked = [...named];
+    else if (screen && this.sc.reforms.length === 1) asked = [...this.sc.reforms];
+    else asked = [];
+    return asked.filter((r) => has0(rk.not_measured, r));
+  }
+
+  /** Say that reform `r` is not measured (never ranked, never a zero) and cite it. */
+  sayNotMeasured(rk, r) {
+    const mark = rk.not_measured[r];
+    const title = mark.title || this.rtitle(rk, r);
+    const values = { title, label: mark.label || this.t.not_measured_word, reason: mark.reason };
+    const text = mark.text || fill(this.t.templates.not_measured_words, values);
+    this.say("not_measured", { text });
+    this.cite({
+      id: `ranking:${this.sc.state}:not_measured.${r}`, kind: "not_measured",
+      name: title, unit: "", shown: text, label: values.label,
+      reason: mark.reason, formula: "", source_ids: [], assumption_ids: [],
+    });
+    const view = obj(obj(this.benchRun.status_views)[r]);
+    if (view.shown === false) this.citeStatus(r, view);
+  }
+
+  /** A comparison about a not-measured reform: its mark, and no pair in its place. */
+  notMeasuredAnswer(rk, asked) {
+    this.status = "unknown";
+    for (const r of asked) this.sayNotMeasured(rk, r);
+    this.say("not_measured_no_pair");
+  }
+
+  /** The pair's paired-draw share on the other ADU permit scopes (`pairs[].by_scope`). */
+  sayPairScopes(rk, p) {
+    for (const [scope, entry] of Object.entries(obj(p.by_scope))) {
+      const e = obj(entry);
+      const text = str(e.text);
+      if (!text) continue;
+      const label = str(obj(rk.by_scope[scope]).label) || scope;
+      this.say("pair_scope", { label, text });
+      this.cite({
+        id: `ranking:${this.sc.state}:pairs.${str(p.higher)}.${str(p.lower)}.by_scope.${scope}`,
+        kind: "ranking", name: text, unit: "share of draws", shown: text,
+        scope, share: val(e.share_draws_higher_adds_more),
+        se: val(e.share_draws_higher_adds_more_se),
+        formula: "", source_ids: [], assumption_ids: [],
+      });
+    }
+  }
+
+  rtitle(rk, r) {
+    return str(rk.titles[r]) || this.titleOf([r]);
+  }
+
+  async reversal() {
+    const rk = await this.rankingBlock();
+    const asked = this.askedNotMeasured(rk, true);
+    if (asked.length) {
+      this.notMeasuredAnswer(rk, asked);
+      return;
+    }
+    let [hi, lo] = this.pickPair(rk);
+    let names = { higher: this.rtitle(rk, hi), lower: this.rtitle(rk, lo) };
+    const p = this.findPair(rk, hi, lo);
+    if (!size(p)) {
+      this.status = "unknown";
+      this.say("reversal_no_pair", names);
+      return;
+    }
+    [hi, lo] = [str(p.higher), str(p.lower)];
+    names = { higher: this.rtitle(rk, hi), lower: this.rtitle(rk, lo) };
+    this.say("reversal_pair", { text: str(p.text) });
+    this.citePair(p);
+    this.sayPairScopes(rk, p);
+    const labels = Object.fromEntries(rk.inputs.map((i) => [str(i.parameter), str(i.label)]));
+    let flips = 0;
+    for (const c of rk.cases) {
+      const order = lst(c.order).filter((r) => typeof r === "string");
+      if (!order.includes(hi) || !order.includes(lo) || order.indexOf(lo) > order.indexOf(hi)) continue;
+      flips += 1;
+      if (flips > 4) continue;
+      const p50 = obj(c.p50_text);
+      const par = str(c.parameter);
+      const values = {
+        ...names, label: labels[par] || par, end: str(c.end),
+        value: str(c.value_text), higher_p50: str(p50[hi]),
+        lower_p50: str(p50[lo]),
+      };
+      this.say("reversal_case", values);
+      this.cite({
+        id: `ranking:${this.sc.state}:cases.${par}.${str(c.end)}`,
+        kind: "ranking", name: labels[par] || par, unit: "units",
+        shown: { value: values.value, [hi]: values.higher_p50, [lo]: values.lower_p50 },
+        order, value: val(c.value), formula: rk.rule,
+        source_ids: [], assumption_ids: [par],
+      });
+    }
+    if (!flips) this.say("reversal_none", names);
+    if (rk.headline) {
+      this.say("reversal_tested", { headline: rk.headline });
+      this.cite({
+        id: `ranking:${this.sc.state}:headline`, kind: "ranking",
+        name: rk.headline, unit: "cases", shown: rk.headline,
+        formula: rk.rule, seed: rk.seed, draws: rk.draws,
+        source_ids: [], assumption_ids: rk.assumption_ids,
+      });
+    }
+    this.say("reversal_note");
+  }
+
+  async rank() {
+    const rk = await this.rankingBlock();
+    const asked = this.askedNotMeasured(rk, false);
+    if (asked.length) {
+      this.notMeasuredAnswer(rk, asked);
+      return;
+    }
+    const named = this.q.reforms.filter((r) => rk.order.includes(r));
+    const ranges = rk.ranges;
+    const shown = Object.fromEntries(rk.order.map((r) => [r, str(obj(ranges[r]).likely)]));
+    // A reform whose statewide range is hidden (transit status) is named with its status, never
+    // with a range; one not measured is not in the order at all.
+    const views = obj(this.benchRun.status_views);
+    this.cite({
+      id: `ranking:${this.sc.state}:benchmark`, kind: "ranking",
+      name: "likely range of homes added by each benchmark reform, by middle estimate",
+      unit: "units", shown, order: rk.order,
+      formula: rk.rule, seed: rk.seed, draws: rk.draws,
+      source_ids: [], assumption_ids: rk.assumption_ids,
+    });
+    let hi;
+    let lo;
+    if (named.length === 2) [hi, lo] = this.pickPair(rk);
+    else {
+      [hi, lo] = [rk.order[0], rk.order.length > 1 ? rk.order[1] : ""];
+      this.say("rank_head", { title: this.rtitle(rk, hi), likely: shown[hi] ?? "" });
+      const parts = [];
+      for (const r of rk.order) {
+        const v = obj(views[r]);
+        if (v.shown === false) {
+          parts.push(`${this.rtitle(rk, r)} (${str(v.label)})`);
+          this.citeStatus(r, v);
+        } else {
+          parts.push(`${this.rtitle(rk, r)} ${shown[r]}`);
+        }
+      }
+      this.say("rank_order", { order: parts.join("; ") });
+      for (const r of Object.keys(rk.not_measured)) this.sayNotMeasured(rk, r);
+    }
+    const p = lo ? this.findPair(rk, hi, lo) : {};
+    if (!size(p)) {
+      this.status = "unknown";
+      this.say("rank_no_pair", { higher: this.rtitle(rk, hi), lower: this.rtitle(rk, lo) });
+      return;
+    }
+    this.say("rank_pair", { text: str(p.text) });
+    this.citePair(p);
+    this.sayPairScopes(rk, p);
+    if (p.ranges_overlap === true) this.say("rank_overlap");
+    this.say("rank_note");
+  }
+
+  /** The assumption a question names: its ledger id, or the label it matches best. */
+  namedAssumption(entries) {
+    const norm = this.q.norm;
+    const stop = new Set(this.t.provenance_stop_words);
+    let best = "";
+    let score = 1;
+    for (const [pid, e] of Object.entries(entries)) {
+      if (has(norm, pid)) return pid;
+      const text = `${str(obj(e).label)} ${pid.replaceAll("_", " ")}`;
+      const words = new Set(normalise(text).split(" ").filter((w) => w.length >= 4));
+      const n = [...words].filter((w) => !stop.has(w) && has(norm, w)).length;
+      if (n > score) {
+        best = pid;
+        score = n;
+      }
+    }
+    return best;
+  }
+
+  async provenance() {
+    const reforms = this.sc.reforms;
+    const run = await this.loadRun(this.sc, reforms.length === 1);
+    const entries = obj(obj(run.explanation).assumptions);
+    let pid = this.namedAssumption(entries);
+    if (!pid && reforms.length === 1) {
+      const d = obj(obj(obj(run.explanation).drivers)[reforms[0]]);
+      const top = lst(d.items).find(isObj) || {};
+      pid = str(top.parameter);
+      if (has0(entries, pid)) this.say("provenance_top");
+    }
+    const e = has0(entries, pid) ? obj(entries[pid]) : {};
+    if (!size(e)) {
+      this.status = "unknown";
+      const held = obj(await this.maybe(() => this.reader.ranking(this.sc.state)));
+      const labels = rankingOf(held).inputs.map((i) => str(i.label)).slice(0, 4);
+      if (labels.length) this.say("provenance_ask", { labels: labels.join("; ") });
+      else this.say("provenance_ask_none");
+      return;
+    }
+    const entry = ledgerEntry(obj(await this.maybe(() => this.reader.ledger(this.sc.state))), pid);
+    const shown = obj(e.shown);
+    const kind = str(entry.kind) || str(e.kind);
+    const status = str(entry.status) || str(e.status);
+    const fromLedger = lst(entry.source);
+    const sources = (fromLedger.length ? fromLedger : lst(e.source_ids)).filter((x) => typeof x === "string");
+    const shape = str(entry.shape) || str(e.shape);
+    this.say("provenance", {
+      label: str(e.label), id: pid, shape,
+      low: str(shown.low),
+      central: str(shown.central),
+      high: str(shown.high),
+    });
+    const kindText = str(obj(this.t.ledger_kinds)[kind]);
+    this.say("provenance_kind", { kind, status, kind_text: kindText });
+    this.cite({
+      id: `ledger:${pid}`, kind: "ledger", name: str(e.label),
+      unit: str(e.unit), shown,
+      low: val(entry.low), central: val(entry.central), high: val(entry.high),
+      ledger_kind: kind, status,
+      rationale: str(entry.rationale), revisit: str(entry.revisit),
+      formula: "", source_ids: sources, assumption_ids: [pid],
+    });
+    if (sources.length) {
+      const table = obj(obj(run.explanation).sources);
+      const cites = sources.map((x) => str(obj(table[x]).citation) || x);
+      this.say("provenance_source", { citations: cites.join("; ") });
+    } else {
+      this.say("provenance_no_source");
+    }
+    if (str(entry.rationale)) this.say("provenance_rationale", { rationale: entry.rationale });
+    if (str(entry.revisit)) this.say("provenance_revisit", { revisit: entry.revisit });
+  }
+
+  async cost() {
+    const reforms = this.sc.reforms;
+    if (!reforms.length) {
+      this.status = "unsupported";
+      await this.tryRun();
+      this.say("cost_baseline");
+      return;
+    }
+    const run = await this.loadRun();
+    for (const r of reforms) {
+      const title = this.titleIn(r);
+      const c = costOf(run, r);
+      const text = str(c.texts.cost);
+      if (text) {
+        this.say("cost_text", { title, text });
+        this.citeText(`run:reform_results.${r}.readout_texts.cost`, title, text);
+      }
+      let rows = 0;
+      for (const [key, label] of lst(obj(this.t.cost_records)[r])) {
+        const view = numberView(run, c.prefix + key);
+        if (ranged(view)) {
+          this.rangeLine("cost_row", view, { label });
+          rows += 1;
+        } else if (view && isObj(view.shown) && str(view.shown.value)) {
+          this.say("cost_value", { label, value: view.shown.value });
+          this.cite(view);
+          rows += 1;
+        }
+      }
+      if (rows) {
+        for (const key of this.t.cost_notes) {
+          const note = str(c.texts[key]);
+          if (note) {
+            this.say("cost_note", { text: note });
+            this.citeText(`run:reform_results.${r}.readout_texts.${key}`, title, note);
+          }
+        }
+      }
+      if (!text && !rows) this.say("cost_none", { title });
+    }
+    if (!this.records.length) this.status = "unknown";
+  }
+
   outside() {
     this.status = "unsupported";
     this.say("outside");
@@ -813,8 +1368,11 @@ class Answer {
     this.period = "";
     this.download = "";
     const r = this.sc.reforms;
-    const reason = size(this.sc.overrides) ? "custom" : r.length === 1 ? "scenario" : r.length ? "combo" : "missing";
-    this.say(`unavailable_${reason}`);
+    let reason;
+    if (size(this.sc.overrides)) reason = "custom";
+    else if (presetOf(this.sc) !== "central") reason = "preset";
+    else reason = r.length === 1 ? "scenario" : r.length ? "combo" : "missing";
+    this.say(`unavailable_${reason}`, { preset: presetOf(this.sc) });
   }
 
   done() {

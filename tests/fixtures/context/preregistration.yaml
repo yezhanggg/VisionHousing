@@ -1,0 +1,9 @@
+# Testland's Patterns example: pairs declared before anything is computed.
+# The fingerprint below was written by `visionhousing context declare --file <this file>`.
+declared_on: "2026-11-27"
+pairs:
+  - id: tl_loans_vs_rent_yield
+    x: tl_investment_loan_share
+    y: tl_gross_rent_yield
+    question: Do counties with a larger share of loans for investment properties also have a higher gross rent yield?
+sha256: 5c373a04595cb75cc40b0e1cf9db745af497799e221a3fcd1fc02469e9fe5ffe

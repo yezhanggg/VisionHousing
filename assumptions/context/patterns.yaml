@@ -1,0 +1,77 @@
+# State context layer: settings for Patterns (two measures side by side, across counties).
+#
+# A pattern is descriptive. It shows the rank correlation (Spearman) of two measures
+# across a state's counties, with its interval, the critical value for that number of
+# counties and the value with the most influential county left out. It never says
+# what causes what. The pairs themselves are declared, and fingerprinted, in
+# preregistration.yaml (this folder) before anything is computed.
+# Read by: src/visionhousing/context/patterns.py.
+
+max_pairs: 8
+seed: 20261127
+# Interval: a seeded bootstrap over counties (resample counties with replacement).
+interval_level: 0.90
+bootstrap_draws: 2000
+# Critical value: the size |rho| must reach for that n counties to be unusual if the two
+# measures were unrelated, found by a seeded permutation of ranks (two-sided).
+critical_alpha: 0.05
+permutation_draws: 20000
+# Fewer counties than this with both values: no pattern is shown.
+min_counties: 8
+
+# The only words a pattern uses.
+words:
+  moves_with: "moves with"
+  none: "no clear pattern"
+  same: "in the same direction"
+  opposite: "in the opposite direction"
+caption: "A pattern across {n} counties is a prompt for a question, not a finding."
+modeled_note: "modeled result, not an observation"
+not_declared: "No pairs have been declared yet."
+
+# Fixed sentences (the only way a pattern is put into words). {x} and {y} are the two
+# measures' titles; {direction} is one of the two direction words above.
+sentences:
+  moves: "Across {n} counties, {x} moves with {y}, {direction}."
+  none: "Across {n} counties, {x} and {y}: no clear pattern."
+  too_few: "Only {n} counties have both values (at least {min} are needed): no clear pattern."
+  leave_one_out: "Without {name}, the most influential county, rho is {rho}."
+not_built_pair: "Not built yet: {missing}."
+not_built_measure: "{title} (its source has not been read yet)"
+
+# A side of a pair named `run:<id>` is a modeled result, read from a finished run saved by
+# the static export (`saved_runs`, relative to the repository). Nothing is run here, and
+# nothing flows back to the estimate. The county value is the run's P50 per 1,000 homes,
+# the homes being the 2020 Census count carried as `n` by the denominator indicator.
+saved_runs: web/public/data
+modeled_measures:
+  adu_added_per_1000_homes:
+    title: "Modeled accessory dwelling units added per 1,000 homes, 2027-2031"
+    unit: "units per 1,000 homes (five years, middle of the modeled range)"
+    period: "2027-2031"
+    reform: adu
+    denominator: scr_permits_per_1000_homes
+    formula: "P50 of the saved run's added units authorized 2027-2031 in the county (accessory dwelling units, default assumptions) x 1,000 / homes in the 2020 Census"
+    not_saved: "the saved accessory dwelling run for this state (run `make export-static`)"
+
+# Words of the Patterns view (the screen prints these; it writes no text of its own).
+view:
+  title: "Patterns across counties"
+  intro: "Pairs of county measures set side by side. They were written down, with the date and a fingerprint, before anything was computed. Every declared pair is shown."
+  badge: "Context — not used in the estimate"
+  modeled_badge: "Modeled"
+  matrix_title: "Declared pairs"
+  matrix_note: "Each filled cell is one declared pair: rho (Spearman rank correlation) and its words. A dash is a pair that was not declared and so was not computed."
+  rho: "rho (Spearman)"
+  interval: "90% interval (seeded bootstrap)"
+  critical: "Critical value for {n} counties ({alpha} two-sided, seeded permutation)"
+  leave_one_out: "Most influential county left out"
+  counties: "Counties with both values"
+  why: "Why this pair"
+  declared: "Declared {date} · fingerprint {sha}"
+  chart_note: "Each dot is a county, placed by its rank on each measure. No line is fitted."
+  rank_x: "rank on {x}"
+  rank_y: "rank on {y}"
+  interval_to: "to"
+  cell_not_built: "not built"
+  cell_not_declared: "not declared"

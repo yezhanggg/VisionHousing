@@ -52,6 +52,22 @@
   border: 1px solid var(--notice-line);
 }
 
+.bc-tag.is-warning {
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  border: 1px solid var(--notice-text);
+  font-weight: var(--weight-bold);
+}
+
+.bc-row.is-warning {
+  border-left: 3px solid var(--notice-text);
+  padding-left: var(--space-2);
+}
+
+.bc-row.is-warning .bc-text {
+  color: var(--text);
+}
+
 .bc-tag.is-matched {
   background: var(--accent-soft);
   color: var(--accent-strong);

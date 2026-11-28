@@ -155,6 +155,8 @@ export const focusClass = signal("");
  * "added" (homes added) or "coverage" (evidence coverage). Per visit, never in the address.
  */
 export const mapMeasure = signal("change");
+/** True once the reader has picked a measure in the map key this visit (then it is kept). */
+export const measurePicked = signal(false);
 
 /** Props that make an element the tab panel of tab `tab` in the group `group`. */
 export function panelProps(group, tab, current) {

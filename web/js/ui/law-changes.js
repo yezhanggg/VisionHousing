@@ -4,8 +4,12 @@
  *
  * Every county gets one of four answers for the reform shown: already allowed, allowed with a
  * changed condition, newly allowed, or unresolved (no verified rule in force answers the
- * question). A place a bill does not reach is "outside this bill". The map shades the answers;
- * the key lists them with the statewide share of each (the server's text, with its
+ * question). A place a bill does not reach is "outside this bill". Where a state statute in
+ * force answers the question (Massachusetts c. 40A § 3, Vermont § 4412), its lots are answered
+ * too, with the split the engine itself uses (a share that rests on a drawn ledger entry is
+ * shown as its middle with the P10 to P90 range). The map shades each county by the share of
+ * its denominator that has an answer (the server's bin, `resolved.class`); the key lists those
+ * bins and the four answers with the statewide share of each (the server's text, with its
  * denominator) and switches the values shown between legal additional capacity and additional
  * units authorized (both from the server). Clicking a county opens its card: the official
  * section, the effective date, the denominator, the observed or fallback share, the model
@@ -13,6 +17,14 @@
  * county with the same values. "Read next" lists the top unread ordinances with the bounding
  * runs: statewide units if read as permissive or restrictive, whether the preferred option
  * would switch, and the review effort.
+ *
+ * "This rule changed here" (on the county card and on each municipal row) opens a small form:
+ * the municipality, the provision cited, its effective date, what the rule says now and a
+ * quote. The server (POST /states/ST/law-changes/correction?r=KEY) checks it and replies with
+ * a what-if (a named sensitivity, run on the benchmark's seed and draws; the benchmark never
+ * moves) and a draft row whose status is "proposed — not verified", offered as a YAML file to
+ * save and send for review. Nothing is applied. On the static site the button says it needs
+ * the local app.
  *
  * Data: GET /states/ST/law-changes?r=KEY and /law-changes/read-next?r=KEY (live); static:
  * data/ST/law_changes/KEY.json ({changes, read_next}) when the export holds it, else the
@@ -39,6 +51,13 @@ export const LAW_LOCAL_ONLY = "What this law changes needs the local app (make a
 
 /** Answer id to the map class id (one palette with the map's other classes, map.js). */
 export const lawClassId = (answer) => `law_${answer}`;
+
+/**
+ * Bin of the share answered (the server's `resolved.class`) to the map class it is shaded in:
+ * nothing answered keeps the grey of "unresolved"; the four bins use the sequential ramp
+ * (MEASURE_COLOURS q1..q4 in ui/map.js), lighter for less answered.
+ */
+const BIN_CLASS = { resolved_0: "law_unresolved", resolved_1: "q1", resolved_2: "q2", resolved_3: "q3", resolved_4: "q4", outside: "law_outside" };
 
 const ORDER = ["already_allowed", "changed_condition", "newly_allowed", "unresolved"];
 
@@ -88,23 +107,53 @@ export function useLawChanges(st, reform, on = true) {
   return mine ? law : { ...law, data: null };
 }
 
-/** Each county's map class under the mode. */
+/** Each county's map class under the mode: its bin of the share answered (else its answer). */
 export function lawClasses(data) {
   const out = {};
-  for (const c of data?.counties || []) out[c.fips] = lawClassId(c.answer);
+  for (const c of data?.counties || []) out[c.fips] = BIN_CLASS[c.resolved?.class] || lawClassId(c.answer);
   return out;
 }
 
-/** A shown number with its formula and ids behind a small "how" disclosure. */
+/** A shown number with its formula and ids behind a small "how" disclosure (with its range when drawn). */
 function Shown({ n, text = null, label = "" }) {
   if (!n) return html`<span class="law-none">—</span>`;
-  const value = text ?? (typeof n.shown === "string" ? n.shown : n.text ?? `${n.shown.p10} to ${n.shown.p90}`);
+  const drawn = typeof n.shown === "string" && n.range ? `${n.shown} (${n.range.p10} to ${n.range.p90})` : null;
+  const value = text ?? drawn ?? (typeof n.shown === "string" ? n.shown : n.text ?? `${n.shown.p10} to ${n.shown.p90}`);
   const ids = [...(n.source_ids || []), ...(n.assumption_ids || [])];
   return html`<span class="law-num" title=${`${label ? `${label}: ` : ""}${n.formula || ""}${ids.length ? ` [${ids.join(", ")}]` : ""}`}>${value}</span>`;
 }
 
 function Swatch({ answer }) {
   return html`<span class="key-swatch law-swatch" data-answer=${answer} aria-hidden="true"></span>`;
+}
+
+function BinSwatch({ bin }) {
+  return html`<span class="key-swatch law-swatch" data-bin=${bin} aria-hidden="true"></span>`;
+}
+
+/** The map's shading: the bins of the share answered, with how many counties fall in each. */
+function ResolvedKey({ d }) {
+  const bins = d.resolved_classes || [];
+  if (!bins.length) return null;
+  const count = (id) => d.counties.filter((c) => c.resolved?.class === id).length;
+  return html`<div class="law-resolved-key" data-testid="law-resolved-key">
+    <p class="key-hint">Map: share of ${d.denominator.label} with an answer${d.state_law ? " (a local reading or state law)" : ""}.
+      Statewide: <${Shown} n=${d.statewide.resolved_share} label="Share answered" />.</p>
+    <ol class="law-key-list law-bins" aria-label="Map shading">
+      ${bins.map((b) => html`<li class="law-key-row" data-bin=${b.id}><${BinSwatch} bin=${b.id} />
+        <span class="law-key-word">${b.word}</span><span class="law-key-share">${count(b.id)} ${count(b.id) === 1 ? "county" : "counties"}</span></li>`)}
+    </ol>
+  </div>`;
+}
+
+/** The state statute that answers the question, in the key and on the card. */
+function StateLaw({ d }) {
+  const s = d?.state_law;
+  if (!s) return null;
+  return html`<p class="key-hint law-state-law" data-testid="law-state-law"><strong>State law:</strong> ${s.citation}${s.effective_date ? ` (in force from ${s.effective_date})` : ""}.
+    ${s.text}${s.excluded?.length ? ` Not reached: ${s.excluded.join(", ")} (left unresolved).` : ""}
+    ${d.statewide.state_law_share && html` It answers for <${Shown} n=${d.statewide.state_law_share} /> of ${d.denominator.label}.`}
+    ${s.url && html` <a href=${s.url} rel="noopener noreferrer" target="_blank">Official text</a>`}</p>`;
 }
 
 function wordOf(data, answer) {
@@ -142,7 +191,7 @@ export function LawToggle() {
   </button>`;
 }
 
-/** The map key in this mode: the four answers with their statewide shares, and the value switch. */
+/** The map key in this mode: the map's bins (share answered), the four answers with their statewide shares, the state law, and the value switch. */
 export function LawKey({ state, reform }) {
   const law = useLawChanges(state, reform);
   const d = law.data;
@@ -152,7 +201,9 @@ export function LawKey({ state, reform }) {
     <h2 class="key-title" id="map-key-title">What this law changes${d ? `: ${d.title}` : ""}</h2>
     <${Status} state=${law} what="what this law changes" lines=${2} />
     ${d &&
-    html`<ol class="law-key-list" aria-label="Answers">
+    html`<${ResolvedKey} d=${d} />
+      <p class="key-hint law-answers-title">The four answers, statewide:</p>
+      <ol class="law-key-list" aria-label="Answers">
         ${ORDER.map(
           (id) => html`<li class="law-key-row" data-answer=${id}>
             <${Swatch} answer=${id} />
@@ -167,6 +218,8 @@ export function LawKey({ state, reform }) {
       </ol>
       <p class="key-hint">Shares of ${sw.denominator.shown} ${d.denominator.label === "single-family lots" ? "" : `(${d.denominator.label})`} in the reform's reach, statewide.
         ${sw.unresolved_result_share && html` Share of the added homes in unresolved places: <${Shown} n=${sw.unresolved_result_share} />.`}</p>
+      <${StateLaw} d=${d} />
+      ${sw.rules_read && html`<p class="key-hint" data-testid="law-rules-read">${sw.rules_read.text}</p>`}
       <${ViewSwitch} />
       <p class="law-key-total" data-testid="law-total">
         ${view === "capacity"
@@ -189,6 +242,9 @@ export function LawCard({ state, reform, fips, onClose }) {
   useEffect(() => card.current?.focus({ preventScroll: true }), [fips]);
   const p = d?.provision;
   const view = lawView.value.view;
+  // The correction form: null when closed, else the municipality it opened on ("" = choose).
+  const [fix, setFix] = useState(null);
+  useEffect(() => setFix(null), [fips, reform]);
   return html`<section class="card law-card" aria-labelledby="law-card-title" tabindex="-1" ref=${card} data-testid="law-card" data-fips=${fips}>
     <header class="card-head">
       <div>
@@ -213,6 +269,7 @@ export function LawCard({ state, reform, fips, onClose }) {
           )}</ul></dd></div>`}
           <div><dt>Denominator</dt><dd><${Shown} n=${c.denominator} /> ${d.denominator.label}${c.outside?.value > 0 ? html`; outside the reform: <${Shown} n=${c.outside} />` : ""}</dd></div>
           <div><dt>${view === "capacity" ? "Legal additional capacity" : "Additional units authorized"}</dt><dd>${viewValue(c, view)}</dd></div>
+          ${c.resolved && html`<div><dt>Answered</dt><dd><${Shown} n=${c.resolved.share} label="Share answered" /> of ${d.denominator.label}${c.resolved.by_state_law ? html`; by state law: <${Shown} n=${c.resolved.by_state_law} />` : ""}</dd></div>`}
           <div><dt>Observed or fallback</dt><dd>${c.observed.text}</dd></div>
           <div><dt>Engine</dt><dd>${c.engine.text}</dd></div>
         </dl>
@@ -235,9 +292,15 @@ export function LawCard({ state, reform, fips, onClose }) {
               <p class="card-sub">${m.section ? `Section: ${m.section}. ` : ""}${m.document ? `Document: ${m.document}. ` : ""}
                 Effective ${m.dates.effective_date || "not stated"}${m.dates.adopted_on ? `; adopted ${m.dates.adopted_on}` : ""}${m.dates.in_force_by ? `; in force by ${m.dates.in_force_by}` : ""}; read ${m.dates.reviewed_on || "not recorded"} (${m.status}${m.in_force ? ", in force on " + m.dates.as_of : ", not counted on " + m.dates.as_of}).
                 Weight: <${Shown} n=${m.denominator} />.</p>
+              <${RuleChangedButton} onOpen=${() => setFix(m.geoid)} label=${`This rule changed in ${m.name}`} />
             </li>`,
           )}</ul>
-        </details>`}`}
+        </details>`}
+        <div class="rule-changed-open">
+          ${fix === null
+            ? html`<${RuleChangedButton} onOpen=${() => setFix("")} />`
+            : html`<${RuleChanged} state=${state} reform=${reform} county=${fips} geoid=${fix} onClose=${() => setFix(null)} />`}
+        </div>`}
       ${d && !c && html`<p class="card-sub">This county is not in the reply.</p>`}
     </div>
   </section>`;
@@ -328,4 +391,152 @@ export function ReadNext({ state, reform }) {
       )}</ol>`}
     </div>
   </section>`;
+}
+
+/** The note on the static site: the what-if is a server run. */
+export const CORRECTION_LOCAL_ONLY = "Proposing a correction needs the local app (make app): the server runs the what-if.";
+
+const correctionUrl = (st, reform) => `${API_BASE}/states/${encodeURIComponent(st)}/law-changes/correction?r=${encodeURIComponent(reform)}`;
+
+/** What the correction form asks (GET /states/ST/law-changes/correction?r=KEY&county=FIPS). */
+export function lawCorrectionForm(st, reform, county) {
+  if (IS_STATIC) return Promise.reject(new LocalOnlyError(CORRECTION_LOCAL_ONLY));
+  return getJson(`${correctionUrl(st, reform)}${county ? `&county=${encodeURIComponent(county)}` : ""}`).then((b) => b.form);
+}
+
+/** A proposed correction: the server's draft row and what-if (POST; never applied). */
+export async function lawCorrection(st, reform, body) {
+  if (IS_STATIC) throw new LocalOnlyError(CORRECTION_LOCAL_ONLY);
+  const reply = await fetch(correctionUrl(st, reform), {
+    method: "POST",
+    headers: { accept: "application/json", "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const out = await reply.json().catch(() => null);
+  if (!reply.ok) throw new Error(out?.message || `the request failed (${reply.status})`);
+  return out.correction;
+}
+
+/** The draft as a file to save (the server's YAML text, unchanged). */
+function DraftLink({ draft }) {
+  const [href, setHref] = useState("");
+  useEffect(() => {
+    const url = URL.createObjectURL(new Blob([draft.yaml], { type: "application/yaml" }));
+    setHref(url);
+    return () => URL.revokeObjectURL(url);
+  }, [draft.yaml]);
+  return html`<a class="btn btn-xs btn-quiet" href=${href} download=${draft.file_name} data-testid="rule-changed-draft">
+    <${Icon} name="download" size=${14} /><span>Download the draft for review (${draft.file_name})</span></a>`;
+}
+
+/** The server's reply: the what-if (a named sensitivity, never the benchmark) and the draft. */
+function CorrectionReply({ r }) {
+  const w = r.what_if;
+  return html`<div class="rule-changed-reply" data-testid="rule-changed-reply" aria-live="polite">
+    <p class="rule-changed-label"><strong>${w.label}</strong> · <span class="card-sub">sensitivity ${w.id}; the benchmark is unchanged</span></p>
+    ${r.proposed.before && html`<p class="card-sub">Today: ${r.proposed.before.rule_text} (${r.proposed.before.why})</p>`}
+    ${r.proposed.after && html`<p class="card-sub">Proposed: ${r.proposed.after.rule_text} (${r.proposed.after.why})</p>`}
+    ${w.ran && html`<p class="rule-changed-effect" data-testid="rule-changed-effect">${w.text}</p>
+      <dl class="law-rn-facts">
+        <div><dt>Change, statewide</dt><dd><${Shown} n=${w.change} label="Change in statewide added homes" /></dd></div>
+        <div><dt>Draws above zero</dt><dd><${Shown} n=${w.share_above_zero} /></dd></div>
+        <div><dt>County readings today</dt><dd><${Shown} n=${w.county_coverage.before} /></dd></div>
+        <div><dt>With the correction</dt><dd><${Shown} n=${w.county_coverage.after} /></dd></div>
+      </dl>`}
+    ${w.notes.map((n) => html`<p class="card-sub rule-changed-note">${n}</p>`)}
+    <p class="card-sub">${w.words}</p>
+    <p class="card-sub">Draft status: <strong>${r.draft.status}</strong>. ${r.draft.review}</p>
+    <${DraftLink} draft=${r.draft} />
+  </div>`;
+}
+
+/**
+ * "This rule changed here": a planner names the dated provision and what the rule says now.
+ * The server checks it, writes a draft row (status "proposed — not verified") and runs the
+ * what-if; this form only collects the words and shows the reply.
+ */
+export function RuleChanged({ state, reform, county, geoid = "", onClose }) {
+  const [form, setForm] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [reply, setReply] = useState(null);
+  const [v, setV] = useState({ geoid, name: "", answer: "", citation: "", effective_date: "", quote: "", extras: {} });
+  const first = useRef(null);
+  useEffect(() => {
+    let live = true;
+    setForm(null);
+    setReply(null);
+    setError("");
+    lawCorrectionForm(state, reform, county).then(
+      (f) => live && setForm(f),
+      (e) => live && setError(e.message),
+    );
+    return () => (live = false);
+  }, [state, reform, county]);
+  useEffect(() => setV((x) => ({ ...x, geoid })), [geoid]);
+  useEffect(() => first.current?.focus({ preventScroll: true }), [form]);
+  const set = (k) => (e) => setV({ ...v, [k]: e.currentTarget.value });
+  const setExtra = (k) => (e) => setV({ ...v, extras: { ...v.extras, [k]: e.currentTarget.value } });
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setReply(null);
+    try {
+      setReply(await lawCorrection(state, reform, { ...v, county }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const a = form?.answer;
+  const lim = form?.limits || {};
+  return html`<section class="rule-changed" aria-labelledby="rule-changed-title" data-testid="rule-changed-form">
+    <header class="rule-changed-head">
+      <h3 class="sub-title" id="rule-changed-title">This rule changed here</h3>
+      <button type="button" class="btn btn-quiet btn-xs" onClick=${onClose}><${Icon} name="close" size=${14} /><span class="visually-hidden">Close the form</span></button>
+    </header>
+    ${!form && !error && html`<p class="card-sub">Loading the form…</p>`}
+    ${error && html`<p class="card-sub rule-changed-error" role="alert" data-testid="rule-changed-error">${error}</p>`}
+    ${form &&
+    html`<p class="card-sub">${form.intro}</p>
+      ${form.note && html`<p class="card-sub rule-changed-note" data-testid="rule-changed-note">${form.note}</p>`}
+      ${a &&
+      html`<form class="rule-changed-fields" onSubmit=${submit}>
+        ${form.municipalities.length > 0
+          ? html`<label>Municipality <select ref=${first} class="input input-xs" required value=${v.geoid} onChange=${set("geoid")} data-testid="rule-changed-muni">
+              <option value="">Choose…</option>
+              ${form.municipalities.map((m) => html`<option value=${m.geoid}>${m.name}</option>`)}</select></label>`
+          : html`<label>Municipality <input ref=${first} class="input input-xs" required maxlength=${lim.name_chars} value=${v.name} onInput=${set("name")} data-testid="rule-changed-name" /></label>`}
+        <label>Provision (section cited) <input class="input input-xs" required maxlength=${lim.citation_chars} value=${v.citation} onInput=${set("citation")}
+          placeholder="Zoning ordinance § 402.3, as amended by Ordinance 12 of 2026" data-testid="rule-changed-citation" /></label>
+        <label>Effective date <input class="input input-xs" type="date" required value=${v.effective_date} onInput=${set("effective_date")} data-testid="rule-changed-date" /></label>
+        ${a.kind === "choice"
+          ? html`<label>${a.label} <select class="input input-xs" required value=${v.answer} onChange=${set("answer")} data-testid="rule-changed-answer">
+              <option value="">Choose…</option>${a.choices.map((c) => html`<option value=${c.id}>${c.word}</option>`)}</select></label>`
+          : html`<label>${a.label} <input class="input input-xs" type="number" required min=${a.min} max=${a.max} step="any" value=${v.answer} onInput=${set("answer")} data-testid="rule-changed-answer" /></label>`}
+        ${(a.extras || []).map(
+          (x) => html`<label>${x.label} <select class="input input-xs" value=${v.extras[x.id] || ""} onChange=${setExtra(x.id)} data-testid=${`rule-changed-${x.id}`}>
+            ${a.flag_choices.map((c) => html`<option value=${c.id}>${c.word}</option>`)}</select></label>`,
+        )}
+        <label class="rule-changed-wide">Quote from the text (at most ${lim.quote_chars} characters)
+          <textarea class="input input-xs" required rows="3" maxlength=${lim.quote_chars} value=${v.quote} onInput=${set("quote")} data-testid="rule-changed-quote"></textarea></label>
+        <div class="rule-changed-wide"><button type="submit" class="btn btn-xs btn-primary" disabled=${busy} data-testid="rule-changed-submit">
+          ${busy ? "Running the what-if…" : "Show the effect (what-if)"}</button></div>
+      </form>`}`}
+    ${reply && html`<${CorrectionReply} r=${reply} />`}
+  </section>`;
+}
+
+/** The button that opens the form (on the static site it says it needs the local app). */
+export function RuleChangedButton({ onOpen, label = "This rule changed here" }) {
+  const [said, setSaid] = useState(false);
+  if (IS_STATIC) {
+    return html`<span class="rule-changed-static"><button type="button" class="btn btn-xs btn-quiet" data-testid="rule-changed" onClick=${() => setSaid(true)}>
+      <${Icon} name="page" size=${14} /><span>${label}</span></button>
+      ${said && html`<span class="card-sub" role="status" data-testid="rule-changed-static">${CORRECTION_LOCAL_ONLY}</span>`}</span>`;
+  }
+  return html`<button type="button" class="btn btn-xs btn-quiet" data-testid="rule-changed" onClick=${onOpen}>
+    <${Icon} name="page" size=${14} /><span>${label}</span></button>`;
 }

@@ -51,7 +51,9 @@ package:
   words: [all five, package, all reforms, every reform, all the reforms, together, combined]
 
 # The intents, in the order that breaks a tie. A question scores one point for each word or
-# pattern of an intent it contains; the highest score wins. No point at all: "unsupported".
+# pattern of an intent it contains, times the intent's `weight` (1 when not given); the
+# highest score wins. No point at all: "unsupported". The weights let a narrow question
+# ("will be completed", "include conversions") win over the broad words of a homes question.
 intents:
   - id: share
     words: [share, link, download, cite, citation, exact number, number im seeing, send this, reproduce]
@@ -60,8 +62,24 @@ intents:
     patterns: ['\b\d+\s+[a-z]+(\s+[a-z]+)?\s+(street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd|way|court|ct|place|pl)\b']
   - id: law
     words: [in place, in force, already, law, laws, legal, enacted, effective, passed, bill, bills, ordinance, statute, adopted, signed, when did, current law]
+  - id: completions
+    weight: 3
+    words: [complete, completed, completion, completions, finished, finish, delivered, deliveries, move in, occupied, occupancy, constructed, built by]
+  - id: scope
+    weight: 2
+    words: [include, includes, including, included, conversion, conversions, converted, addition, additions, scope, definition, comparable, survey definition, counted, attached adu, attached adus, outside the survey]
+  - id: reversal
+    weight: 2
+    words: [reverse, reverses, reversed, reversal, flip, flips, flipped, overturn, change the order, swap, swaps, change the ranking, change my mind, what would change, upset]
+  - id: provenance
+    weight: 2
+    words: [where did, come from, comes from, came from, source of, sourced, rationale, who decided, why this value, why that value, assumption, assumptions, ledger, evidence for, based on, this input]
   - id: target
     words: [reach, target, goal, budget, enough, meet, hit, funding, appropriation, within our]
+  - id: rank
+    words: [which reform, does the most, the most, most homes, best, rank, ranking, ranked, more than, fewer than, less than, beat, beats, bigger, winner, strongest]
+  - id: cost
+    words: [cost, costs, revenue, fiscal, who pays, who bears, given up, forgone, foregone, public money, taxpayer, taxpayers, spend, spending, price tag, how much money, backfill, lost revenue]
   - id: coverage
     words: [coverage, missing, missing data, data are missing, unknown, data gap, gap, gaps, no data, why zero, zero, not covered, unavailable, how complete, measured, not known]
   - id: drivers
@@ -78,6 +96,33 @@ intents:
 # ST/adu-budget-grid.json); without the grid it says the grid is not in this build.
 budget_words: [budget, funding, appropriation, cost, money, spend, dollars, million, grant, grants, program]
 
+# Cost answers: the readout records a reform's cost answer lists (in this order) with their
+# labels, and the readout texts it adds after them. Every figure is the record's shown value.
+cost_records:
+  fees:
+    - [fiscal_revenue_before, Fee revenue with no cut]
+    - [fiscal_revenue_after, Fee revenue with the cut]
+    - [revenue_given_up, Fee revenue given up (the cut on every permitted home)]
+    - [fiscal_paid_by_added, Fees still paid by the added homes (new revenue)]
+    - [fiscal_replacement, Replacement funding from the state (backfill)]
+    - [fiscal_net_change, Net change to the places that charge fees]
+    - [cost_per_added_home, Public cost per added home]
+    - [share_to_added_homes, Share of the revenue given up that reaches added homes]
+  parking:
+    - [private_saving_per_home, Builders' saving per home the reform reaches (private money)]
+    - [private_saving_total, Builders' saving over five years (private money)]
+    - [cost_per_space_avoided, Cost per parking space avoided]
+cost_notes: [fiscal_by_recipient, fiscal_by_year]
+
+# Provenance answers: what each ledger kind means for a reader (observed data or a judgement).
+ledger_kinds:
+  sourced: "taken from a published source (observed data or a published estimate)"
+  calibrated: "fitted to observed data for this state"
+  benchmark: "fixed by the challenge handbook's benchmark definition, not estimated"
+  judgement: "a team judgement with a wide range, not an observed value"
+# Words too common to pick out one assumption by its label.
+provenance_stop_words: [that, this, with, from, each, year, years, share, where, what, when, which, does, have, homes, home, units, unit, added, reform, come, came, assumption, assumptions, value, input, inputs, used, number]
+
 # When the question has no recognised words.
 fallback: unsupported
 
@@ -87,11 +132,19 @@ not_observed: [missing, assumed, available, imputed, suppressed, feed_failure]
 # Reform notes that say a result is a data gap rather than a measured zero (lower case).
 coverage_note_words: [gap in, unknown, no schedule feed, not a measured zero, not covered, no verified, unavailable, no eligible land]
 
+# The word for a reform whose statewide value is not measured (never ranked, never a zero),
+# used when a saved run predates the engine's own "not measured" mark.
+not_measured_word: not measured
+
 # Suggested questions shown under the box, per state (and for any other state).
 suggestions:
   PA:
     - Why does the Pennsylvania baseline look high?
     - How many homes would ADUs add in Pennsylvania?
+    - Does this include conversions?
+    - Which reform does the most?
+    - What would reverse this comparison?
+    - Where did this assumption come from?
     - Is the Pennsylvania ADU bill in place?
     - Will ADUs reach 5,000 additional homes?
     - Will ADUs reach 5,000 homes with a $20 million budget?
@@ -110,6 +163,9 @@ suggestions:
   default:
     - How many homes would ADUs add?
     - What drives the ADU result?
+    - Does this include conversions?
+    - What would reverse this comparison?
+    - Where did this assumption come from?
     - Can I share the exact number I'm seeing?
 
 # Answer templates. `{x}` is a field the resolver copies from a record.
@@ -125,8 +181,14 @@ templates:
     share: "Share this exact number"
     unsupported: "I can't answer that from this run"
     outside: "Outside what this model estimates"
+    scope: "What the count includes: {scenario_title} in {state_name}"
+    completions: "Permits, not completions: {scenario_title} in {state_name}"
+    reversal: "What would reverse the order in {state_name}"
+    provenance: "Where an assumption comes from: {state_name}"
+    rank: "Which reform adds the most in {state_name}"
+    cost: "What it costs, and who bears it: {scenario_title} in {state_name}"
     unavailable: "Not in this run"
-  result: "{scenario_title} in {state_name}, {period}: a likely range of {p10} to {p90} added (middle {p50}), on top of a no-change baseline of {b10} to {b90}."
+  result: "{scenario_title} in {state_name}, {period}: a likely range of {p10} to {p90} added, authorized by building permits (middle {p50}), on top of a no-change baseline of {b10} to {b90}."
   result_share: "As a share of the baseline: {s10} to {s90}."
   result_status: "{status_text}"
   result_status_note: "{note}"
@@ -182,9 +244,56 @@ templates:
   share_record: "Its headline record \"{name}\" is {p10} to {p90} (middle {p50}), {period}."
   share_download: "The table behind this run can be downloaded from the link with this answer."
   share_no_download: "This build has no downloadable table for this run."
+  scope_baseline: "The baseline counts new privately owned units in the Census Building Permits Survey definition: {b10} to {b90} authorized by building permits, {period} (middle {b50}). No reform is switched on, so there is nothing outside that definition to report."
+  scope_head: "{title} (headline scope: {scope}): {text}"
+  scope_comparable: "{title} in the Census Building Permits Survey definition (comparable): {p10} to {p90} authorized by building permits (middle {p50})."
+  scope_companion: "Beside the headline, never in it, {label}: {p10} to {p90} (middle {p50})."
+  scope_conversion_beside: "Conversions of space inside an existing building, outside the headline: {p10} to {p90} (middle {p50})."
+  scope_conversion: "Of the headline, conversions of space inside an existing building: {p10} to {p90} (middle {p50})."
+  scope_outside: "Locally authorized outside the survey definition (additions and conversions; a companion line, never added to the comparable total): {p10} to {p90} (middle {p50}). {status}"
+  scope_outside_same: "These conversions are all of its units outside the survey definition: a companion line, never added to the comparable total. {status}"
+  scope_same: "The headline equals the survey-definition count, with no conversions or additions, for: {titles}."
+  scope_none: "This run holds no permit-scope record for {title}."
+  completions_head: "This tool counts homes authorized by building permits, not homes completed. It cannot say how many will be finished."
+  completions_status: "{text}"
+  completions_permits: "What it does estimate for {scenario_title}, {period}: a likely range of {p10} to {p90} added, authorized by building permits (middle {p50})."
+  completions_baseline: "What it does estimate for the baseline, {period}: a likely range of {b10} to {b90} authorized by building permits (middle {b50})."
+  completions_net: "If every authorized project were finished, the housing stock would change by {p10} to {p90} (middle {p50}): an upper limit, not observed completions."
+  reversal_pair: "{text}"
+  reversal_case: "{label} at the {end} end of its range ({value}): {lower} {lower_p50} against {higher} {higher_p50} (middle estimates), so the order flips."
+  reversal_none: "No tested setting flips it: with each key input pinned at the low and the high end of its range, {higher} stays above {lower} by middle estimate."
+  reversal_tested: "{headline}"
+  reversal_note: "Each case pins one input at its ledger low or high value with the same seed. Shares count simulated draws, not observed outcomes."
+  reversal_no_pair: "This build holds no paired comparison of {higher} and {lower}."
+  pair_scope: "On another permit scope ({label}): {text}"
+  not_measured: "{text}"
+  not_measured_words: "{title}: {label} statewide ({reason}). It is left out of rankings and win shares; it is never counted as zero."
+  not_measured_no_pair: "So this build gives no paired comparison for it, and the box does not put another pair in its place. The reforms it does rank are on the Compare screen."
+  rank_head: "By middle estimate, {title} adds the most homes authorized by building permits: a likely range of {likely}."
+  rank_order: "The order by middle estimate: {order}."
+  rank_pair: "{text}"
+  rank_overlap: "Their likely ranges overlap, so the order is not settled."
+  rank_note: "The share counts simulated draws, not observed outcomes. Ask what would reverse this comparison to see the inputs that flip it."
+  rank_no_pair: "This build holds no paired comparison of {higher} and {lower}."
+  provenance_top: "The question names no assumption the box can match, so this is the input that moves {scenario_title} most."
+  provenance: "{label} (ledger id {id}): low {low}, central {central}, high {high}; drawn as {shape}."
+  provenance_kind: "Kind: {kind}, {kind_text}. Status: {status}."
+  provenance_source: "Source: {citations}."
+  provenance_no_source: "No source is listed for it in the ledger."
+  provenance_rationale: "Why this range: {rationale}"
+  provenance_revisit: "Revisit: {revisit}"
+  provenance_ask: "Name an assumption and ask again. Inputs this comparison was tested on include: {labels}."
+  provenance_ask_none: "Name an assumption (its label or ledger id) and ask again."
+  cost_text: "{title}: {text}"
+  cost_row: "{label}: {p10} to {p90} (middle {p50}), {period}."
+  cost_value: "{label}: {value}."
+  cost_note: "{text}"
+  cost_baseline: "The baseline is today's rules, so it has no reform cost. Pick a reform and ask again."
+  cost_none: "This run holds no cost record for {title}."
+  unavailable_preset: "This view uses another housing cycle for the baseline (preset {preset}), which this site does not hold. Its link opens only in the local app (make app). The box does not fall back to the default run."
   unavailable_custom: "This scenario uses changed assumptions, which this site does not hold. Its link opens only in the local app (make app). The box does not fall back to the default run."
   unavailable_scenario: "This scenario is not saved on this site; the local app (make app) runs it. The box does not fall back to the default run."
   unavailable_combo: "This mix of reforms is not saved on this site; the local app (make app) runs it. The box does not fall back to the default run."
   unavailable_missing: "The records this question needs are not in this build."
-  unsupported: "I can't answer that from this run. I answer from this run's own records: the result of a reform, the baseline, what drives a result, whether a rule is law, what data are missing, precomputed targets and budget cells, and how to share a number."
+  unsupported: "I can't answer that from this run. I answer from this run's own records: the result of a reform, the baseline, what the count includes, permits against completions, which reform adds the most and what would reverse that, where an assumption comes from, what a reform costs, what drives a result, whether a rule is law, what data are missing, precomputed targets and budget cells, and how to share a number."
   outside: "This model counts homes authorized by building permits over five years. It does not estimate rents, prices, who moves, taxes or other effects, so I can't answer that from this run."

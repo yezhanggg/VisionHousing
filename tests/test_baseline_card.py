@@ -23,8 +23,15 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 
 # Release fixture: the state components of the shipped middle values, checked
-# independently against the Census state annual files (2021-2025).
-EXPECTED = {"PA": 151_882, "MA": 66_715, "WY": 10_090}
+# independently against the Census state annual files (2021-2025). Since the
+# contest scores the range each rule ships (range_scoring, 2026-11-27) every
+# state ships the three-year mean: 5 x mean(2023-2025). Vermont reconciles too
+# (it was an outside control while it shipped county shrinkage).
+EXPECTED = {"PA": 126_398, "MA": 66_715, "WY": 10_090, "VT": 12_340}
+# The dated prior record: the middle values published before that change
+# (Pennsylvania then shipped the top-down share, 5 x mean(2021-2025); Vermont
+# shrinkage toward place-type rates, not reproducible from state totals).
+PRIOR = {"PA": 151_882, "MA": 66_715, "WY": 10_090, "VT": 12_243}
 
 
 @pytest.fixture(scope="module")
@@ -55,19 +62,21 @@ def test_shipped_rule_on_state_totals_reproduces_the_midpoint(doc, rules_by_name
     assert f"{EXPECTED[state]:,}" in entry["formula"]
 
 
-def test_pa_component_is_the_five_year_sum_and_ma_wy_five_times_three_year_mean(doc):
+def test_every_component_is_five_times_the_three_year_mean(doc):
     pa = doc["states"]["PA"]["annual"]
-    assert sum(pa.values()) == EXPECTED["PA"]
-    for s in ("MA", "WY"):
+    assert sum(pa.values()) == PRIOR["PA"]  # the earlier pick: the 2021-2025 sum
+    for s in ("PA", "MA", "WY", "VT"):
         a = doc["states"][s]["annual"]
         assert round(5 * (a[2023] + a[2024] + a[2025]) / 3) == EXPECTED[s]
 
 
-def test_vermont_is_an_outside_control(doc):
+def test_vermont_now_reconciles_and_no_state_is_a_control(doc):
+    settings = card.load_settings()
+    assert settings["controls"] == []
+    assert set(settings["reconcile"]) == set(settings["states"])
     vt = doc["states"]["VT"]
-    assert vt["role"] == "control"
-    assert "state_component" not in vt
-    assert set(vt["annual"]) == {2021, 2022, 2023, 2024, 2025}
+    assert vt["role"] == "reconciled" and vt["rule"] == "last_3_mean"
+    assert "shrinkage" not in " ".join(doc["provenance"]["limits"])
 
 
 def test_shipped_export_middle_values_match_the_fixture(doc):
@@ -77,7 +86,13 @@ def test_shipped_export_middle_values_match_the_fixture(doc):
         if not path.is_file():
             pytest.skip(f"no static export for {s}")
         p50 = json.loads(path.read_text(encoding="utf-8"))["baseline"]["p50"]
-        assert round(p50) == want
+        # An export made before the shipped-shape scoring carries the prior
+        # record; the restatement export carries the new value.
+        val = path.parent / "validation.json"
+        contest = (json.loads(val.read_text(encoding="utf-8")) if val.is_file() else {}).get(
+            "contest"
+        ) or {}
+        assert round(p50) == (want if "range_scoring" in contest else PRIOR[s])
 
 
 @pytest.mark.skipif(
@@ -101,8 +116,8 @@ def test_card_names_years_columns_release_cutoff_and_gap(doc):
     assert c["information_cutoff"] == card.information_cutoff()
     assert c["forecast_window"] == [2027, 2031]
     assert c["forecast_gap"] == [2026]
-    assert doc["states"]["PA"]["historical_years"]["level_years"] == [2021, 2025]
-    assert doc["states"]["PA"]["historical_years"]["share_years"] == [2016, 2025]
+    assert doc["states"]["PA"]["historical_years"]["level_years"] == [2023, 2025]
+    assert "share_years" not in doc["states"]["PA"]["historical_years"]  # no county shares
     assert doc["states"]["MA"]["historical_years"]["level_years"] == [2023, 2025]
 
 
@@ -137,8 +152,8 @@ def test_window_diagnostic_by_hand():
 
 def test_pa_window_sensitivity_is_recorded_only(doc):
     d = doc["diagnostics"]["baseline_pa_window_2022_2025"]
-    assert (d["annual_mean"], d["five_year"], d["difference"]) == (25_997, 129_985, -21_897)
-    assert d["difference_pct"] == pytest.approx(-0.144, abs=5e-4)
+    assert (d["annual_mean"], d["five_year"], d["difference"]) == (25_997, 129_985, 3_587)
+    assert d["difference_pct"] == pytest.approx(0.0284, abs=5e-4)
     assert d["shipped_state_component"] == EXPECTED["PA"]
     assert d["use"] == "record_only"
     assert "not pre-registered" in d["status"]
@@ -290,3 +305,103 @@ def test_bridge_unavailable_when_no_monthly_file(tmp_path):
     assert out["method"] == "carry_annual"
     assert out["nowcast"]["status"] == "unavailable"
     assert "no monthly" in out["nowcast"]["reason"]
+
+
+# ----------------------------------------------------------------- nowcast check (written rule)
+
+SPEC = {
+    "id": "chk",
+    "label": "warning",
+    "low": "low",
+    "high": "high",
+    "margin": 0.0,
+    "sensitivity": {"id": "sens", "label": "s", "level": "mid", "ends": ["low", "high"]},
+}
+
+
+def test_nowcast_check_by_hand():
+    nc = {"low": 80, "mid": 90, "high": 100, "carried_annual": 120}
+    got = card.nowcast_check(nc, SPEC, 5, 600.0, 2026)
+    assert got["status"] == "below"  # the year runs below the carried level
+    assert "running below" in got["warning"]
+    s = got["sensitivity"]
+    assert (s["p10"], s["p50"], s["p90"]) == (400, 450, 500)
+    assert s["difference"] == -150 and s["difference_pct"] == -0.25
+    assert "never subtracted" in s["formula"]
+    up = card.nowcast_check({**nc, "carried_annual": 70}, SPEC, 5, 350.0, 2026)
+    assert up["status"] == "above" and "running above" in up["warning"]
+    inside = card.nowcast_check({**nc, "carried_annual": 95}, SPEC, 5, 475.0, 2026)
+    assert inside["status"] == "inside" and "sensitivity" not in inside
+    edge = card.nowcast_check({**nc, "carried_annual": 100}, SPEC, 5, 500.0, 2026)
+    assert edge["status"] == "inside"  # on the end is inside
+    wide = card.nowcast_check(nc, {**SPEC, "margin": 0.25}, 5, 600.0, 2026)
+    assert wide["status"] == "inside"  # 120 - 30 = 90 <= 100
+
+
+def test_saved_card_warns_where_the_carried_level_is_outside_the_nowcast(doc):
+    nc = doc["bridge"]["nowcast"]
+    if nc["status"] != "available":
+        pytest.skip("no monthly file was posted by the cutoff")
+    for s, v in nc["states"].items():
+        chk = v["check"]
+        outside = v["carried_annual"] > v["high"] or v["carried_annual"] < v["low"]
+        assert (chk["status"] != "inside") == outside
+        if outside:
+            sens = chk["sensitivity"]
+            assert sens["p50"] == round(5 * v["mid"])
+            assert sens["shipped_state_component"] == doc["states"][s]["state_component"]
+            assert sens["use"] == "record_only"
+
+
+def test_window_rationale_no_longer_claims_the_shipped_window_holds_2021(doc):
+    d = doc["diagnostics"]["baseline_pa_window_2022_2025"]
+    assert "includes it" not in d["rationale"]
+    assert "no longer removes the 2021 spike" in d["rationale"]
+    spec = card.load_settings()["window_diagnostics"]["baseline_pa_window_2022_2025"]
+    assert "%" not in spec["rationale"]  # the size is computed, never typed
+    assert f"{100 * d['difference_pct']:.1f}%" in d["formula"]
+
+
+# ----------------------------------------------------------------- rule table
+
+
+def test_rule_table_reuses_the_engine_baseline_on_testland():
+    from visionhousing.baseline.contest import (
+        alternative_pick,
+        place_info_for_context,
+        rule_baselines,
+        run_contest,
+    )
+    from visionhousing.baseline.project import baseline_from_ledger
+    from visionhousing.engine.context import load_context
+
+    ctx = load_context("TL")
+    rules = load_place_rules()
+    info = place_info_for_context(ctx)
+    contest = run_contest(ctx.permits, ctx.ledger, rules, info)
+    rows = rule_baselines(ctx.permits, contest, ctx.ledger, rules, widen=False, state="TL")
+    assert [r["rule"] for r in rows] == [r.name for r in contest.rules]
+    assert sum(r["chosen"] for r in rows) == 1
+    shipped = next(r for r in rows if r["chosen"])
+    base, _ = baseline_from_ledger(ctx.permits, ctx.ledger, widen=False, places=info)
+    assert shipped["rule"] == base.rule
+    assert shipped["state"]["p50"] == pytest.approx(base.state.p50)
+    assert shipped["state"]["p10"] == pytest.approx(base.state.p10)
+    for r in rows:
+        assert r["state"]["p10"] <= r["state"]["p50"] <= r["state"]["p90"]
+    alt = alternative_pick(ctx.permits, contest, ctx.ledger, rules, widen=False, state="TL")
+    if alt["state"] is not None:
+        row = next(r for r in rows if r["rule"] == alt["rule"])
+        assert row["state"]["p50"] == pytest.approx(alt["state"]["p50"])
+
+
+def test_rule_table_file_names_the_fallback_openly():
+    path = card.RULE_TABLE_PATH
+    if not path.is_file():
+        pytest.skip("rule table not generated yet")
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    for s, e in doc["states"].items():
+        assert len(e["rules"]) == 7
+        assert sum(r["chosen"] for r in e["rules"]) == 1
+        assert (e["winner_reason"] == "in band") == bool(e["rules_in_band"])
+        assert card.rule_table_for(s)["winner"] == e["winner"] == card.shipped_rules()[s]

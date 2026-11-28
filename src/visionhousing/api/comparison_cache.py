@@ -13,8 +13,14 @@ SHA-256 fingerprint of everything the part depends on:
 
 - the state's data pack (``data_hash``), the calibration tables and scenario
   file (``calibration_hash``) and the state's ledger (``ledger.hash()``);
-- the code (every ``.py`` file of the package, ``engine.hashes.code_hash``);
-- an assumptions stamp: the bytes of every ``assumptions/**/*.yaml`` file;
+- the code (every ``.py`` file of the package but the context layer,
+  ``engine.hashes.code_hash``);
+- an assumptions stamp: the bytes of every assumption file that can change a
+  number (the ``engine`` class of the one list in ``engine.hashes``). Words-only
+  files (screen text, card settings) and the state context layer's files are
+  left out, so editing them keeps every cached number. A part that stores
+  generated text from words-only files asks for ``words=True``, which adds that
+  class to its key so its text refreshes;
 - the seed and the number of draws;
 - the part's own options (its name, and no assumption overrides: the web
   address offers none).
@@ -57,7 +63,6 @@ import math
 import os
 import tempfile
 from collections.abc import Callable, Iterable
-from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -83,7 +88,7 @@ DEFAULT_DIR = ROOT / "data" / "cache" / "comparisons"
 DEFAULT_MB = 1024.0
 """Default byte budget of the folder, in MB."""
 
-KEY_VERSION = "visionhousing-comparisons-disk-v1"
+KEY_VERSION = "visionhousing-comparisons-disk-v2"
 """Bumped when the file layout changes, so older files are never read."""
 
 _WARNED: set[str] = set()
@@ -96,38 +101,33 @@ HEADER_KEYS = ("state", "seed", "draws", "synthetic", "hashes", "county_ids")
 # ------------------------------------------------------------------ keys
 
 
-def _yaml_files(folder: Path) -> list[Path]:
-    return sorted(p for p in folder.rglob("*.yaml") if p.is_file())
+def assumptions_stamp(folder: Path | None = None, *, words: bool = False) -> str:
+    """Fingerprint of the bytes of the assumption files a cached part depends on.
 
-
-@lru_cache(maxsize=8)
-def _stamp(folder: str, signature: tuple) -> str:
-    root = Path(folder)
-    digest = hashlib.sha256(b"assumptions-stamp-v1\0")
-    for rel, _size, _mtime in signature:
-        digest.update(rel.encode() + b"\0")
-        digest.update((root / rel).read_bytes() + b"\0")
-    return digest.hexdigest()
-
-
-def assumptions_stamp(folder: Path | None = None) -> str:
-    """Fingerprint of the bytes of every ``assumptions/**/*.yaml`` file.
-
-    The files are only re-read when one's size or change time moves (the
-    hash itself is of their contents, so touching a file does not change it).
+    The ``engine`` class always; the ``words`` class too when ``words`` is true;
+    the ``context`` class never (``engine.hashes``). The hash is of file
+    contents, so touching a file, or restarting the server, does not change it;
+    files are re-read only when one's size or change time moves.
     """
+    from visionhousing.engine.hashes import ENGINE, WORDS, files_stamp
+
     root = Path(folder or ROOT / "assumptions")
-    sig = tuple(
-        (p.relative_to(root).as_posix(), p.stat().st_size, p.stat().st_mtime_ns)
-        for p in _yaml_files(root)
-    )
-    return _stamp(str(root), sig)
+    return files_stamp((ENGINE, WORDS) if words else (ENGINE,), root, "assumptions-stamp-v2")
 
 
 def fingerprint(
-    ctx: StateContext, *, seed: int, draws: int, assumptions: Path | None = None
+    ctx: StateContext,
+    *,
+    seed: int,
+    draws: int,
+    assumptions: Path | None = None,
+    words: bool = False,
 ) -> str:
-    """The shared part of the key: pack, calibration, ledger, code, assumptions, seed, draws."""
+    """The shared part of the key: pack, calibration, ledger, code, assumptions, seed, draws.
+
+    ``words=True`` adds the words-only assumption files, for a part that stores
+    text written from them.
+    """
     from visionhousing.engine.hashes import code_hash
 
     raw = json.dumps(
@@ -138,7 +138,7 @@ def fingerprint(
             "calibration": ctx.calibration_hash,
             "ledger": ctx.ledger.hash(),
             "code": code_hash(),
-            "assumptions": assumptions_stamp(assumptions),
+            "assumptions": assumptions_stamp(assumptions, words=words),
             "seed": int(seed),
             "draws": int(draws),
         },

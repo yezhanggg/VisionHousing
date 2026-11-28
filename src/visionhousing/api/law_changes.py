@@ -54,6 +54,21 @@ middle estimate) would switch, the county's reading coverage after the reading,
 and the review effort from the priority score. Results are kept in the
 comparisons disk cache, keyed by the pack, ledger, code and assumptions.
 
+**This rule changed here** (:func:`correction`): a municipal planner names a
+municipality, the dated provision (section and effective date), what the rule
+now says and a quote. A correction is a proposal, never applied. The reply
+holds (1) a draft row in the shape of ``assumptions/law/municipal_rules.yaml``
+(today's row with the corrected fields) whose status is ``proposed — not
+verified``, so the law layer would not count it even if pasted in as it is,
+and (2) a what-if, the named sensitivity ``planner_correction``: the engine run
+once more with that one row read as verified and in force from the given date,
+on the same seed and draws as the benchmark run; the change in statewide added
+homes is taken in each draw (what-if minus benchmark) and given as P10 / P50 /
+P90 with the share of draws above zero. The benchmark never moves, and the
+reply says when the change is zero because the rule is not yet in force or the
+county stays under the coverage bar. Nothing is written to disk. Form words:
+``assumptions/law_corrections.yaml``.
+
 Interface addresses (registered by :func:`register`):
 
 - ``GET /api/v1/states/{st}/law-changes?r=KEY``: the payload for one reform.
@@ -62,6 +77,10 @@ Interface addresses (registered by :func:`register`):
   is replaced by its mix of district answers from the pack's ``rule_area_weights``
   (:func:`district_view`); the default view is unchanged.
 - ``GET /api/v1/states/{st}/law-changes/read-next?r=KEY``: the bounding runs.
+- ``GET /api/v1/states/{st}/law-changes/correction?r=KEY[&county=FIPS]``: what the
+  correction form asks (answer choices, the municipalities it can name).
+- ``POST /api/v1/states/{st}/law-changes/correction?r=KEY``: a proposed correction
+  (JSON body, :func:`correction`); the reply is the draft and the what-if.
 
 Static site: :func:`write_static` writes ``<ST>/law_changes/<KEY>.json`` (the
 exporter calls it when the folder has room). Command:
@@ -97,8 +116,14 @@ __all__ = [
     "OUTSIDE",
     "SETTINGS_PATH",
     "build_payload",
+    "check_correction",
     "classify_munis",
+    "correction",
+    "correction_fields",
+    "correction_form",
     "district_view",
+    "draft_row",
+    "load_corrections",
     "load_settings",
     "read_next",
     "read_tables",
@@ -115,6 +140,8 @@ OUTSIDE = "outside"
 """A place the bill does not reach (not one of the four answers; left out of the denominator)."""
 PART = "law_read_next"
 """Name the read-next results are kept under in the comparisons disk cache."""
+CORRECTION_PART = "law_correction"
+"""Name of a correction's what-if in the server's in-memory reply cache (never on disk)."""
 TABLE_NAMES = ("muni_zoning_rules", "municipal_planning", "state_law_provisions", "counties")
 EXTRA_TABLES = {
     "typology_tract": {"geoid": str},
@@ -559,12 +586,103 @@ def _bill_row(tables: Mapping[str, pd.DataFrame], bill: str | None) -> dict[str,
     return None if hit.empty else {k: _text(v) for k, v in hit.iloc[0].items()}
 
 
+def _floor_law(floor: Mapping[str, Any]) -> dict[str, Any]:
+    """The state statute in force, as a "state law today" row (from its timeline record)."""
+    r = floor["record"]
+    return {
+        "provision_id": floor["provision_id"],
+        "record_id": r.record_id,
+        "citation": r.citation,
+        "status": r.status,
+        "effective_date": r.start.isoformat() if r.start else None,
+        "summary": " ".join(r.scope.split()),
+        "exclusions": " ".join(r.exclusions.split()) or None,
+        "url": r.sources[0] if r.sources else "",
+        "source_id": r.source_id,
+        "checked_on": r.verified_on.isoformat() if r.verified_on else "",
+    }
+
+
+def _floor_block(floor: Mapping[str, Any]) -> dict[str, Any]:
+    """The statewide ``state_law`` block: the statute, what it answers, the engine entries read."""
+    w = floor["words"]
+    return {
+        **_floor_law(floor),
+        "kind": floor["kind"],
+        "excluded": list(floor["excluded_names"]),
+        "text": " ".join(str(w.get("card_words", "")).split()),
+        "assumption_ids": list(floor["assumption_ids"]),
+        "source_ids": list(floor["source_ids"]),
+    }
+
+
+def _readings_note(has_table: bool, floor: Mapping[str, Any] | None) -> str | None:
+    if has_table:
+        return None
+    if floor is None:
+        return "This state's pack has no municipal law table: every county is unresolved."
+    r = floor["record"]
+    out = f"This state's pack has no municipal law table. State law ({r.citation}) answers"
+    if floor["excluded_names"]:
+        out += (
+            f" everywhere it reaches; {', '.join(floor['excluded_names'])} is outside it and "
+            "stays unresolved."
+        )
+    else:
+        return out + " for every county it reaches."
+    return out
+
+
+def _resolved_words(settings: Mapping[str, Any], bins: list[float]) -> list[dict[str, Any]]:
+    """The map bins of the share resolved, with their words (``resolved`` in the settings)."""
+    words = list((settings.get("resolved") or {}).get("words") or [])
+    ids = ["resolved_0", *[f"resolved_{i + 1}" for i in range(len(bins) + 1)]]
+    return [
+        {"id": cid, "word": str(words[i]) if i < len(words) else cid} for i, cid in enumerate(ids)
+    ]
+
+
+def _rules_read(ctx: Any, den_id: str) -> dict[str, Any] | None:
+    """The evidence card's "local rules read" share (any verified rule in force), same definition.
+
+    :func:`visionhousing.grades.inputs.law_inputs`: lots (or residents) under a
+    verified local reading in force, whichever question it answers. The four
+    answers count only readings that answer this reform's question, so the two
+    shares can differ; both are named on the screen.
+    """
+    from visionhousing.grades.inputs import law_inputs
+
+    measure = "lots" if den_id == "sf_lots" else "residents"
+    li = law_inputs(ctx, measure)
+    if li.get("share") is None:
+        return None
+    unit = "single-family lots" if measure == "lots" else "residents"
+    return {
+        "share": _num(
+            float(li["share"]),
+            "share",
+            f"{unit} under a verified local reading in force (any question) / all {unit} "
+            "(the evidence card's definition)",
+            [LAW_SOURCE],
+        ),
+        "text": (
+            f"Local rules read (any verified rule in force, as on the evidence card): "
+            f"{show(float(li['share']), 'share', TABLE_SIG)} of {unit}. The answers above count "
+            "only the readings that answer this reform's question."
+        ),
+    }
+
+
 def _provision_block(
-    ctx: Any, key: str, spec: Mapping[str, Any], tables: Mapping[str, pd.DataFrame]
+    ctx: Any,
+    key: str,
+    spec: Mapping[str, Any],
+    tables: Mapping[str, pd.DataFrame],
+    floor: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The state law cited: the bill (with its status and effective date) or the benchmark."""
     prov = tables.get("state_law_provisions")
-    current = []
+    current = [_floor_law(floor)] if floor is not None else []
     if prov is not None:
         for pid in spec.get("state_provisions") or []:
             hit = prov[prov["provision_id"].astype(str) == pid]
@@ -665,16 +783,34 @@ def _coverage_words(rule: str) -> str:
 
 
 def _engine_use(
-    ctx: Any, spec: Mapping[str, Any], county: str, coverage: Mapping[str, float]
+    ctx: Any,
+    spec: Mapping[str, Any],
+    county: str,
+    coverage: Mapping[str, float],
+    *,
+    floor: Mapping[str, Any] | None = None,
+    below_bar: tuple[float, float, float] | None = None,
 ) -> dict[str, Any]:
-    """Whether the engine uses this county's readings for the reform, in words."""
+    """Whether the engine uses this county's readings for the reform, in words.
+
+    With a state statute (``floor``) the text says how the engine applies it.
+    ``below_bar`` is the county's already-legal share if its readings were used
+    under the coverage bar (:func:`_with_readings`); it is shown, never used.
+    """
     law = getattr(ctx, "local_law", None)
     rule = spec["rule"]
+    floor_text = ""
+    if floor is not None:
+        floor_text = " ".join(str(floor["words"].get("engine_words", "")).split())
+        if floor["kind"] == "adu_share":
+            floor_text += " " + _fallback_text(ctx, list(floor["assumption_ids"])[:1]) + "."
     if law is None or rule not in ("adu_category", "parking_min"):
         return {
             "uses_readings": False,
             "coverage_residents": None,
-            "text": (
+            "state_law": bool(floor_text),
+            "text": floor_text
+            or (
                 "The engine uses the statewide range here: "
                 "it takes no local reading for this reform."
             ),
@@ -683,7 +819,7 @@ def _engine_use(
     used = county in (law.adu_coefficients() if rule == "adu_category" else law.parking_factors())
     bar = show(float(law.min_coverage), "share", TABLE_SIG)
     pct = show(share, "share", TABLE_SIG)
-    return {
+    out = {
         "uses_readings": bool(used),
         "coverage_residents": _num(
             share,
@@ -691,16 +827,40 @@ def _engine_use(
             f"{_coverage_words(rule)} / county residents",
             [LAW_SOURCE, "census_subcounty_pop"],
         ),
+        "state_law": bool(floor_text),
         "text": (
             f"The engine uses this county's readings: they cover {pct} of its residents (the "
             f"bar is {bar})."
             if used
             else (
                 f"The engine keeps the statewide range here: the readings it can use cover {pct} "
-                f"of residents, below the {bar} bar."
+                f"of residents, below the {bar} bar, so they do not change the estimate."
             )
-        ),
+        )
+        + (f" {floor_text}" if floor_text else ""),
+        "with_readings": None,
     }
+    p = _param(ctx, "adu.already_legal_share")
+    if not used and share > 0 and below_bar is not None and rule == "adu_category" and p:
+        lo, mid, hi = below_bar
+        rng = _range(
+            lo,
+            hi,
+            "share",
+            "(residents read as already legal + unread residents x adu.already_legal_share) / "
+            "county residents, with the coverage bar set to zero (law.hooks."
+            "county_adu_legal_share); shown only, not used by the engine",
+            [LAW_SOURCE, "census_subcounty_pop"],
+            ["adu.already_legal_share"],
+        )
+        rng["central"] = float(mid)
+        sw = _fallback_text(ctx, ["adu.already_legal_share"])
+        out["with_readings"] = rng
+        out["text"] += (
+            f" If the engine used them, this county's already-legal share would be {rng['text']} "
+            f"(central {show(float(mid), 'share', TABLE_SIG)}) instead of {sw}."
+        )
+    return out
 
 
 def _county_frame(ctx: Any, tables: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
@@ -726,6 +886,251 @@ def _county_frame(ctx: Any, tables: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
     return out
 
 
+# ------------------------------------------------------------------ state floors
+
+
+def _param_draws(ctx: Any, result: Any, pids: list[str], seed: int, draws: int) -> dict:
+    """The run's own draws of some ledger entries (its shared samples), else sampled the same way.
+
+    The engine gives every ledger id its own seeded stream
+    (:func:`visionhousing.ledger.sampling.sample`), so drawing an id again with
+    the run's seed and number of draws gives exactly the values the run used.
+    """
+    obj = getattr(result, "draws_obj", None)
+    values = dict(getattr(obj, "values", None) or {})
+    out = {p: np.asarray(values[p], dtype=float).ravel() for p in pids if p in values}
+    missing = [p for p in pids if p not in out]
+    if missing:
+        from visionhousing.ledger.sampling import sample
+
+        led = getattr(obj, "ledger", None) or ctx.ledger
+        out.update(sample(led, n=int(draws), seed=int(seed), ids=missing))
+    return out
+
+
+def state_floor(
+    ctx: Any,
+    rule: str,
+    settings: Mapping[str, Any],
+    tables: Mapping[str, pd.DataFrame],
+    when: date,
+    *,
+    result: Any = None,
+    law_state: str | None = None,
+) -> dict[str, Any] | None:
+    """The state statute that answers this reform's question without a local reading, if any.
+
+    Reads the statute objects the engine already uses, never a second copy:
+    the operative terms in ``assumptions/law/statutory_rights.yaml``
+    (:func:`visionhousing.law.rights.load_rights`), the dated records of the
+    state (:func:`visionhousing.law.states.state_records`: its state file and
+    ``timeline.yaml``), the in-force test of the law layer
+    (:func:`visionhousing.law.timeline.eligibility_status` on the as-of date,
+    with the knowledge date :func:`visionhousing.law.inforce.knowledge_date`
+    gives, as the engine reads it), and the engine's own
+    per-draw values:
+
+    - **ADU** (Massachusetts c. 40A § 3, Vermont § 4412(1)(E)): the engine
+      applies the statute through the state's already-legal range
+      (``adu.already_legal_share``, from ``already_legal_<st>.yaml``). On the
+      lots the statute reaches, the share already allowed is that entry in each
+      draw; the rest is "allowed, condition changed" (the statute's right is
+      narrower than the benchmark, or practice lags it). A municipality the
+      statute excludes (Boston, outside chapter 40A) stays unresolved.
+    - **Missing middle** (Vermont § 4412(1)(D)): the engine's dated floor
+      (:func:`visionhousing.engine.law_floor.middle_floor_for`). Every reached
+      lot already allows a duplex, and up to four homes where water and sewer
+      serve, so the reform changes a condition there; the legal increment per
+      lot is the reform's top unit count less the floor's (first window year),
+      mixed per tract and draw by the engine's served share.
+
+    Returns ``None`` when no statute of the state answers ``rule`` on ``when``.
+    ``law_state`` reads another state's statutes on this context (tests only).
+    """
+    from visionhousing.law.inforce import knowledge_date
+    from visionhousing.law.rights import load_rights
+    from visionhousing.law.states import state_records
+    from visionhousing.law.timeline import eligibility_status
+
+    cfg = (settings.get("state_floors") or {}).get(rule)
+    if not cfg:
+        return None
+    code = str(law_state or ctx.state).upper()
+    rights = load_rights()
+    htype = str(cfg["housing_type"])
+    provs = [
+        (pid, spec)
+        for pid, spec in (rights.get("provisions") or {}).items()
+        if str(spec.get("state", "")).upper() == code and spec.get("housing_type") == htype
+    ]
+    if not provs:
+        return None
+    records = state_records(code)
+    pid, spec = provs[0]
+    e = eligibility_status(
+        [r for r in records if r.provision_id == pid],
+        state=code,
+        housing_type=htype,
+        on=when,
+        as_of=knowledge_date(when),
+    )  # the knowledge date the engine reads the floor with (law_floor.middle_floor_for)
+    if not e.in_force or e.record_id not in (spec.get("versions") or {}):
+        return None
+    rec = next(r for r in records if r.record_id == e.record_id)
+    seed = int(getattr(result, "seed", settings["read_next"]["seed"]))
+    n = int(getattr(result, "draws", settings["read_next"]["draws"]))
+    tracts = ctx.tracts
+    lots = pd.to_numeric(tracts.get("units_1_detached"), errors="coerce").fillna(0.0)
+    lots = lots.to_numpy(dtype=float)
+    county = tracts["county"].astype(str).to_numpy()
+    out: dict[str, Any] = {
+        "provision_id": pid,
+        "record": rec,
+        "kind": str(cfg["kind"]),
+        "words": cfg,
+        "tract_lots": lots,
+        "tract_county": county,
+        "excluded_tract_share": np.zeros(len(tracts)),
+        "excluded_names": [],
+        "assumption_ids": [],
+        "source_ids": sorted({rec.source_id} - {""}),
+        "draws": n,
+        "seed": seed,
+    }
+    terms = (spec["versions"][e.record_id] or {}).get("adu") or {}
+    if out["kind"] == "adu_share":
+        share_pid = str(cfg["share_param"])
+        out["share"] = _param_draws(ctx, result, [share_pid], seed, n)[share_pid]
+        out["assumption_ids"] = [share_pid]
+        sp = _param(ctx, share_pid)  # the statute as the calibration table cites it
+        cited = {str(src.id) for src in (getattr(sp, "source", ()) or ()) if getattr(src, "id", "")}
+        out["source_ids"] = sorted(set(out["source_ids"]) | cited)
+        excluded = [str(m).lower() for m in terms.get("excluded_municipalities") or []]
+        app = rights.get("ma_adu_application") or {}
+        if "boston" in excluded and app.get("provision") == pid:
+            from visionhousing.law.ma_adu import boston_shares
+
+            b = app["boston"]
+            shares = boston_shares(
+                tracts, tables.get("tract_municipalities"), county=str(b["county"]),
+                cousub=str(b["cousub"]),
+            )  # fmt: skip
+            if shares is None:  # no tract-to-town table: the ledger's share of the county's lots
+                fb = str(app["ledger"]["boston_share_without_table"])
+                p = _param(ctx, fb)
+                frac = float(p.central) if p is not None else 0.0
+                shares = np.where(county == str(b["county"]), frac, 0.0)
+                out["assumption_ids"].append(fb)
+            out["excluded_tract_share"] = np.clip(np.asarray(shares, dtype=float), 0.0, 1.0)
+            out["excluded_names"] = ["Boston"]
+    elif out["kind"] == "middle_floor":
+        from visionhousing.engine.law_floor import middle_floor_for
+
+        fctx = ctx
+        if code != str(ctx.state).upper():
+            fctx = replace(ctx, state=code)
+            fctx.derived.update(getattr(ctx, "derived", {}) or {})
+        floor, _notes = middle_floor_for(fctx, ctx.ledger)
+        if floor is None:
+            return None
+        sched = floor.schedule
+        m_served = sched.comparator("served")[0]
+        m_unserved = sched.comparator("unserved")[0]
+        if m_served is None or m_unserved is None:
+            return None
+        pa, pb = (
+            str(sched.service_params[k])
+            for k in ("water_share_in_sewer_area", "served_share_no_sewer_record")
+        )
+        d = _param_draws(ctx, result, [pa, pb], seed, n)
+        sewer = np.clip(np.nan_to_num(np.asarray(floor.sewer_share, dtype=float)), 0.0, 1.0)
+        out["served"] = np.clip(
+            sewer[None, :] * d[pa][:, None] + (1.0 - sewer[None, :]) * d[pb][:, None], 0.0, 1.0
+        )  # (draws, tracts)
+        out["floor_units"] = {"served": int(m_served), "unserved": int(m_unserved)}
+        out["assumption_ids"] = [pa, pb]
+        out["source_ids"] = sorted(set(out["source_ids"]) | set(floor.source_ids))
+    else:
+        raise ValueError(f"state_floors.{rule}.kind must be adu_share or middle_floor")
+    return out
+
+
+def _floor_county(
+    floor: Mapping[str, Any], county: str, unresolved: float, full_gain: float, proposed: float
+) -> dict[str, Any]:
+    """How the state floor splits one county's unresolved weight, per draw.
+
+    ``reached`` lots (unresolved less the excluded municipality's lots) move out
+    of "unresolved". ADU: ``already`` = reached x the drawn already-legal share,
+    ``changed`` = the rest. Missing middle: every reached lot is "changed". The
+    legal increment on reached lots replaces the unresolved high end
+    (``capacity`` per draw).
+    """
+    mask = floor["tract_county"] == county
+    lots = floor["tract_lots"][mask]
+    total = float(lots.sum())
+    excluded = float((lots * floor["excluded_tract_share"][mask]).sum())
+    reached = max(0.0, float(unresolved) - min(float(unresolved), excluded))
+    n = int(floor["draws"])
+    zero = np.zeros(n)
+    if reached <= 0 or total <= 0:
+        return {"reached": 0.0, "already": zero, "changed": zero, "capacity": zero}
+    if floor["kind"] == "adu_share":
+        s = np.clip(np.asarray(floor["share"], dtype=float), 0.0, 1.0)
+        already, changed = reached * s, reached * (1.0 - s)
+        capacity = changed * float(proposed or 0.0)
+    else:
+        served = floor["served"][:, mask]  # (draws, tracts in county)
+        top = float(proposed or 0.0)
+        g_s = max(0.0, top - floor["floor_units"]["served"])
+        g_u = max(0.0, top - floor["floor_units"]["unserved"])
+        per_lot = (served * lots[None, :]).sum(axis=1) * g_s + ((1.0 - served) * lots[None, :]).sum(
+            axis=1
+        ) * g_u
+        capacity = per_lot * (reached / total)
+        already, changed = zero, np.full(n, reached)
+    return {"reached": reached, "already": already, "changed": changed, "capacity": capacity}
+
+
+def _share_num(arr: Any, unit: str, formula: str, sources: Any, assumptions: Any = ()) -> Any:
+    """A class count or share: one value when it is the same in every draw, else P10/P50/P90."""
+    a = np.atleast_1d(np.asarray(arr, dtype=float))
+    if a.size == 1 or np.allclose(a, a.flat[0]):
+        return _num(float(a.flat[0]), unit, formula, sources, assumptions)
+    return _draw_num(a, unit, formula, sources, assumptions)
+
+
+def _resolved_class(share: float, inside: float, bins: list[float]) -> str:
+    """Map bin of the share resolved: ``resolved_0`` (nothing answered) up to the top bin."""
+    if inside <= 0:
+        return OUTSIDE
+    if share <= 0:
+        return "resolved_0"
+    return f"resolved_{1 + sum(1 for b in bins if share >= float(b))}"
+
+
+def _with_readings(
+    ctx: Any, rule: str, tables: Mapping[str, pd.DataFrame], hooks: Any, when: date
+) -> dict[str, Any]:
+    """Per county, the already-legal ADU share if the engine used readings under the bar.
+
+    The law layer's own formula (:func:`visionhousing.law.hooks.county_adu_legal_share`)
+    with the coverage bar set to zero: ``(residents read as legal + unread
+    residents x s) / residents`` for the statewide ``s`` at its low, central
+    and high values. It shows what the bar holds back; the engine does not use it.
+    """
+    rules, munis = tables.get("muni_zoning_rules"), tables.get("municipal_planning")
+    p = _param(ctx, "adu.already_legal_share")
+    if rule != "adu_category" or rules is None or munis is None or rules.empty or p is None:
+        return {}
+    from visionhousing.law.hooks import county_adu_legal_share, load_hooks
+
+    h = {**(hooks or load_hooks()), "min_coverage": 0.0}
+    sw = (float(p.low), float(p.central), float(p.high))
+    t = county_adu_legal_share(rules, munis, sw, h, as_of=when)
+    return {str(r.county): (float(r.low), float(r.central), float(r.high)) for r in t.itertuples()}
+
+
 def build_payload(
     ctx: Any,
     key: str,
@@ -736,6 +1141,7 @@ def build_payload(
     hooks: dict[str, Any] | None = None,
     as_of: date | str | None = None,
     view: str = "default",
+    law_state: str | None = None,
 ) -> dict[str, Any]:
     """The "what this law changes" payload of one reform for a loaded state.
 
@@ -751,6 +1157,13 @@ def build_payload(
         as_of: The run's as-of date (default: ``assumptions/outcome.yaml``).
         view: One of :data:`VIEWS`; anything but ``default`` adds the district
             view (:func:`district_view`) and a ``view`` block.
+        law_state: Read another state's statutes (:func:`state_floor`; tests only).
+
+    Where a state statute answers the question (:func:`state_floor`), the lots
+    it reaches leave "unresolved"; a class share that rests on a drawn ledger
+    entry is given as P10 / P50 / P90 of its draws (``value`` is the P50).
+    Each county also carries ``resolved`` (the share of its denominator with an
+    answer, and the map bin it is shaded in).
 
     Raises:
         KeyError: ``key`` is not in the settings.
@@ -822,6 +1235,17 @@ def build_payload(
         tables.get("muni_zoning_rules"), tables.get("municipal_planning"), rule, hooks, when
     )
     stage = dict(spec.get("stages") or {})
+    floor = (
+        state_floor(ctx, rule, settings, tables, when, result=result, law_state=law_state)
+        if den_id == "sf_lots" and proposed is not None
+        else None
+    )
+    floor_words = dict((floor or {}).get("words") or {})
+    floor_ids = list((floor or {}).get("assumption_ids") or [])
+    floor_src = list((floor or {}).get("source_ids") or [])
+    n_floor = int(floor["draws"]) if floor else 1
+    bins = [float(b) for b in (settings.get("resolved") or {}).get("bins") or [0.25, 0.5, 0.75]]
+    below_bar = _with_readings(ctx, rule, tables, hooks, when)
     units_by_county: dict[str, Any] = {}
     draws_by_county: dict[str, np.ndarray] = {}
     state_units = None
@@ -835,8 +1259,10 @@ def build_payload(
             draws_by_county = {str(c): cd[i] for i, c in enumerate(outcome.counties)}
 
     rows = []
-    totals = dict.fromkeys((*CLASSES, OUTSIDE), 0.0)
+    totals: dict[str, Any] = {k: np.zeros(n_floor) for k in (*CLASSES, OUTSIDE)}
     cap_lo_total = cap_hi_total = 0.0
+    cap_floor_total = np.zeros(n_floor)
+    floor_reached_total = 0.0
     unres_draws: np.ndarray | None = None
     all_draws: np.ndarray | None = None
     for c in counties.itertuples(index=False):
@@ -866,13 +1292,34 @@ def build_payload(
             else:
                 parts["unresolved"] = base
                 cap_hi = base * _full_gain(rule, proposed)
+        # Per-draw class weights: constant unless a state floor splits the county by a draw.
+        pdraws = {k: np.full(n_floor, float(v)) for k, v in parts.items()}
+        cap_draws = np.zeros(n_floor)
+        reached = 0.0
+        if floor is not None and parts["unresolved"] > 0:
+            fc = _floor_county(
+                floor, county, parts["unresolved"], _full_gain(rule, proposed), float(proposed)
+            )
+            reached = fc["reached"]
+            if reached > 0:
+                pdraws["unresolved"] = pdraws["unresolved"] - reached
+                pdraws["already_allowed"] = pdraws["already_allowed"] + fc["already"]
+                pdraws["changed_condition"] = pdraws["changed_condition"] + fc["changed"]
+                cap_hi -= reached * _full_gain(rule, proposed)
+                cap_draws = fc["capacity"]
+        floor_reached_total += reached
         inside = sum(parts[k] for k in CLASSES)
-        shares = {k: (parts[k] / inside if inside > 0 else 0.0) for k in CLASSES}
+        sdraws = {k: (pdraws[k] / inside if inside > 0 else np.zeros(n_floor)) for k in CLASSES}
+        shares = {k: float(np.median(v)) for k, v in sdraws.items()}
         answer = _answer(shares, order) if inside > 0 else OUTSIDE
-        for k in parts:
-            totals[k] += parts[k]
+        for k in pdraws:
+            totals[k] = totals[k] + pdraws[k]
         cap_lo_total += cap_lo
         cap_hi_total += cap_hi
+        cap_floor_total = cap_floor_total + cap_draws
+        if reached > 0:
+            cap_lo += float(np.percentile(cap_draws, 10))
+            cap_hi += float(np.percentile(cap_draws, 90))
         unit_rec = units_by_county.get(county)
         cdraws = draws_by_county.get(county)
         if cdraws is not None:
@@ -880,6 +1327,10 @@ def build_payload(
             part = cdraws * shares["unresolved"]
             unres_draws = part if unres_draws is None else unres_draws + part
         share_sources = [*den_sources, LAW_SOURCE] if classified is not None else den_sources
+        if reached > 0:
+            share_sources = [*share_sources, *floor_src]
+        cls_ids = floor_ids if reached > 0 else []
+        resolved = 1.0 - shares["unresolved"] if inside > 0 else 0.0
         rows.append(
             {
                 "fips": county,
@@ -900,25 +1351,67 @@ def build_payload(
                 ),
                 "classes": {
                     k: {
-                        "count": _num(
-                            parts[k],
+                        "count": _share_num(
+                            pdraws[k],
                             den["unit"],
                             f"{den['label']} whose answer is '{k}'",
                             share_sources,
+                            cls_ids,
                         ),
-                        "share": _num(
-                            shares[k] if inside > 0 else None,
+                        "share": None
+                        if inside <= 0
+                        else _share_num(
+                            sdraws[k],
                             "share",
                             f"{den['label']} answered '{k}' / {den['label']} inside the "
                             "reform's reach",
                             share_sources,
+                            cls_ids,
                         ),
                     }
                     for k in CLASSES
                 },
-                "observed": _observed(shares, inside, fallback_words, fallback_ids),
-                "engine": _engine_use(ctx, spec, county, coverage),
-                "stage": {k: stage.get(k, "") for k in (*CLASSES,)},
+                "resolved": {
+                    "share": _num(
+                        resolved if inside > 0 else None,
+                        "share",
+                        f"1 - the share of {den['label']} answered 'unresolved' (a verified "
+                        "local reading in force, or a state statute in force, answers the rest)",
+                        share_sources,
+                    ),
+                    "class": _resolved_class(resolved, inside, bins),
+                    "by_state_law": _num(
+                        reached / inside if inside > 0 and reached > 0 else None,
+                        "share",
+                        f"{den['label']} the state statute answers / {den['label']} inside the "
+                        "reform's reach",
+                        share_sources,
+                        cls_ids,
+                    ),
+                },
+                "observed": _observed(
+                    shares,
+                    inside,
+                    fallback_words,
+                    fallback_ids,
+                    floor=floor_words if reached > 0 else None,
+                    floor_share=reached / inside if inside > 0 else 0.0,
+                    floor_ids=floor_ids,
+                ),
+                "engine": _engine_use(
+                    ctx,
+                    spec,
+                    county,
+                    coverage,
+                    floor=floor if reached > 0 else None,
+                    below_bar=below_bar.get(county),
+                ),
+                "stage": {
+                    k: (floor_words.get("stages") or {}).get(k) or stage.get(k, "")
+                    if reached > 0
+                    else stage.get(k, "")
+                    for k in CLASSES
+                },
                 "capacity": None
                 if proposed is None
                 else _range(
@@ -929,35 +1422,53 @@ def build_payload(
                     "unresolved lot "
                     f"at the reform's full gain ({cap_pid} = "
                     f"{show(float(proposed), cap_param.unit, TABLE_SIG)}"
-                    f"{', less the one home already there' if rule == 'max_units' else ''})",
+                    f"{', less the one home already there' if rule == 'max_units' else ''})"
+                    + (
+                        "; lots the state statute reaches: P10 (low) and P90 (high) of the "
+                        "drawn legal increment, " + str(floor_words.get("capacity_words", ""))
+                        if reached > 0
+                        else ""
+                    ),
                     share_sources,
-                    [cap_pid],
+                    [cap_pid, *cls_ids],
                 ),
                 "units": None if unit_rec is None else _record(unit_rec),
                 "municipalities": mrows,
             }
         )
 
-    inside_total = sum(totals[k] for k in CLASSES)
+    inside_total = float(np.median(sum(totals[k] for k in CLASSES)))
     state_sources = [*den_sources, LAW_SOURCE] if classified is not None else den_sources
+    st_ids: list[str] = []
+    if floor_reached_total > 0:
+        state_sources = [*state_sources, *floor_src]
+        st_ids = floor_ids
     state_classes = {
         k: {
-            "count": _num(
+            "count": _share_num(
                 totals[k],
                 den["unit"],
-                f"{den['label']} answered '{k}', summed over counties",
+                f"{den['label']} answered '{k}', summed over counties in each draw",
                 state_sources,
+                st_ids,
             ),
-            "share": _num(
-                totals[k] / inside_total if inside_total > 0 else None,
+            "share": None
+            if inside_total <= 0
+            else _share_num(
+                totals[k] / inside_total,
                 "share",
                 f"{den['label']} answered '{k}' / {den['label']} "
-                "inside the reform's reach, statewide",
+                "inside the reform's reach, statewide, in each draw",
                 state_sources,
+                st_ids,
             ),
         }
         for k in CLASSES
     }
+    unres_state = float(np.median(totals["unresolved"])) / inside_total if inside_total > 0 else 0.0
+    if floor_reached_total > 0 and proposed is not None:
+        cap_lo_total += float(np.percentile(cap_floor_total, 10))
+        cap_hi_total += float(np.percentile(cap_floor_total, 90))
     unresolved_result = None
     if all_draws is not None and unres_draws is not None:
         ok = all_draws > 0
@@ -983,7 +1494,9 @@ def build_payload(
         ],
         "outside_class": dict(settings["outside"]),
         "denominator": {"id": den_id, **den},
-        "provision": _provision_block(ctx, key, spec, tables),
+        "provision": _provision_block(
+            ctx, key, spec, tables, floor=floor if floor_reached_total > 0 else None
+        ),
         "fallback": {"text": fallback_words, "assumption_ids": fallback_ids},
         "statewide": {
             "denominator": _num(
@@ -993,13 +1506,30 @@ def build_payload(
                 state_sources,
             ),
             "outside": _num(
-                totals[OUTSIDE],
+                float(np.median(totals[OUTSIDE])),
                 den["unit"],
                 f"{den['label']} the reform does not reach, statewide",
                 state_sources,
             ),
             "classes": state_classes,
             "unresolved_share": state_classes["unresolved"]["share"],
+            "resolved_share": _num(
+                1.0 - unres_state if inside_total > 0 else None,
+                "share",
+                f"1 - the statewide share of {den['label']} answered 'unresolved'",
+                state_sources,
+            ),
+            "state_law_share": _num(
+                floor_reached_total / inside_total
+                if inside_total > 0 and floor_reached_total > 0
+                else None,
+                "share",
+                f"{den['label']} the state statute answers / {den['label']} inside the "
+                "reform's reach, statewide",
+                state_sources,
+                st_ids,
+            ),
+            "rules_read": _rules_read(ctx, den_id),
             "unresolved_result_share": unresolved_result,
             "capacity": None
             if proposed is None
@@ -1007,9 +1537,15 @@ def build_payload(
                 cap_lo_total,
                 cap_hi_total,
                 "units",
-                "sum of the counties' legal additional capacity (low and high ends)",
+                "sum of the counties' legal additional capacity (low and high ends)"
+                + (
+                    "; on lots the state statute reaches, P10 (low) and P90 (high) of the "
+                    "statewide legal increment summed over counties in each draw"
+                    if floor_reached_total > 0
+                    else ""
+                ),
                 state_sources,
-                [cap_pid],
+                [cap_pid, *st_ids],
             ),
             "capacity_note": None
             if proposed is not None
@@ -1022,10 +1558,10 @@ def build_payload(
         "readings": {
             "municipal_rows": int(sum(len(r["municipalities"]) for r in rows)),
             "source_id": LAW_SOURCE if classified is not None else None,
-            "note": None
-            if classified is not None
-            else "This state's pack has no municipal law table: every county is unresolved.",
+            "note": _readings_note(classified is not None, floor if floor_reached_total else None),
         },
+        "state_law": _floor_block(floor) if floor_reached_total > 0 else None,
+        "resolved_classes": _resolved_words(settings, bins),
         "law_assumption_ids": law_ids,
         "counties": rows,
     }
@@ -1145,11 +1681,44 @@ def district_view(
 
 
 def _observed(
-    shares: Mapping[str, float], inside: float, fallback: str, ids: list[str]
+    shares: Mapping[str, float],
+    inside: float,
+    fallback: str,
+    ids: list[str],
+    *,
+    floor: Mapping[str, Any] | None = None,
+    floor_share: float = 0.0,
+    floor_ids: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Observed (read) share versus fallback, in words."""
+    """Observed (read) share versus fallback, in words.
+
+    With a state statute (``floor``, its settings words) the statute's part is
+    named: "answered by state law" is not a local reading, and the split it
+    rests on is the engine's ledger range.
+    """
     unres = shares.get("unresolved", 0.0)
     read = 1.0 - unres if inside > 0 else 0.0
+    if floor is not None and floor_share > 0:
+        local = max(0.0, read - floor_share)
+        parts = [
+            f"State law answers for {show(floor_share, 'share', TABLE_SIG)} of the denominator: "
+            + " ".join(str(floor.get("observed_words", "")).split())
+        ]
+        if local > 1e-9:
+            parts.append(f"Local readings answer for {show(local, 'share', TABLE_SIG)}.")
+        if unres > 1e-9:
+            parts.append(
+                f"The rest ({show(unres, 'share', TABLE_SIG)}) is unresolved and uses "
+                f"{fallback or 'the statewide range'}."
+            )
+        return {
+            "kind": "state_law",
+            "read_share": _num(
+                read, "share", "1 - the county's unresolved share", [LAW_SOURCE], []
+            ),
+            "text": " ".join(parts),
+            "assumption_ids": sorted(set(ids) | set(floor_ids or [])),
+        }
     kind = "observed" if unres <= 0 and inside > 0 else ("fallback" if read <= 0 else "mixed")
     pct = show(read, "share", TABLE_SIG)
     text = {
@@ -1456,6 +2025,537 @@ def read_next(
     return head
 
 
+# ------------------------------------------------------------------ "this rule changed here"
+
+CORRECTIONS_PATH = ROOT / "assumptions" / "law_corrections.yaml"
+"""Words and form choices of the planner's correction (never read by a run)."""
+DRAFT_FIELDS = (
+    "geoid", "doc_id", "section_cite", "adu_status", "adu_detached", "adu_owner_occupancy",
+    "occupancy_restriction", "unlisted_uses", "unlisted_uses_cite",
+    "min_lot_sf_smallest_res_district", "max_units_by_right_sf_district",
+    "parking_min_per_unit_sf", "parking_min_per_unit_mf", "permitted_types",
+    "transport_impact_fee_ordinance", "evidence_quote", "evidence_offset", "adopted_on",
+    "effective_date", "in_force_by", "binding_conditions", "method", "confidence",
+    "reviewed_on", "status", "note",
+)  # fmt: skip
+"""The fields of a rule in ``assumptions/law/municipal_rules.yaml``, in its order."""
+FLAG_FIELDS = ("adu_detached", "adu_owner_occupancy", "transport_impact_fee_ordinance")
+NUMBER_FIELDS = (
+    "min_lot_sf_smallest_res_district", "max_units_by_right_sf_district",
+    "parking_min_per_unit_sf", "parking_min_per_unit_mf", "evidence_offset",
+)  # fmt: skip
+ALWAYS_FIELDS = (
+    "geoid", "section_cite", "evidence_quote", "evidence_offset", "effective_date", "method",
+    "confidence", "reviewed_on", "status", "note",
+)  # fmt: skip
+"""Draft fields written even when blank, so the reviewer sees what is left to fill."""
+
+
+def load_corrections(path: Path = CORRECTIONS_PATH) -> dict[str, Any]:
+    """Read ``assumptions/law_corrections.yaml``."""
+    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+
+
+def _muni_list(tables: Mapping[str, pd.DataFrame], county: str = "") -> list[dict[str, str]]:
+    """Every municipality the form can name (``county``: only that county's), by name."""
+    munis = tables.get("municipal_planning")
+    if munis is None or munis.empty:
+        return []
+    m = munis.copy()
+    m["geoid"] = m["county"].astype(str).str.zfill(5) + m["cousub"].astype(str).str.zfill(5)
+    if county:
+        m = m[m["geoid"].str[:5] == county]
+    m = m.sort_values("name")
+    return [{"geoid": g, "name": _text(n)} for g, n in zip(m["geoid"], m["name"], strict=True)]
+
+
+def correction_form(
+    ctx: Any,
+    key: str,
+    tables: Mapping[str, pd.DataFrame],
+    *,
+    county: str = "",
+    settings: dict[str, Any] | None = None,
+    corrections: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """What the "This rule changed here" form asks for one reform (and one county).
+
+    The answer choices are the law table's own values for the reform's question
+    (``answers`` in ``assumptions/law_corrections.yaml``); ``municipalities``
+    lists the places the form can name (empty when the pack has no municipal
+    table: then the form asks for the name in words).
+    """
+    settings = settings or load_settings()
+    corr = corrections or load_corrections()
+    rule = str(settings["reforms"][key]["rule"])
+    ans = (corr.get("answers") or {}).get(rule)
+    munis = _muni_list(tables, county)
+    note = None
+    if ans is None:
+        note = corr["words"]["not_read"]
+    elif rule not in (settings["read_next"].get("treatments") or {}):
+        note = corr["words"]["no_engine_use"]
+    elif tables.get("muni_zoning_rules") is None or not munis:
+        note = corr["words"]["no_table"]
+    return {
+        "state": ctx.state,
+        "reform": key,
+        "rule": rule,
+        "county": county or None,
+        "answer": ans,
+        "limits": dict(corr["limits"]),
+        "sensitivity": dict(corr["sensitivity"]),
+        "draft_status": str(corr["draft_status"]),
+        "intro": " ".join(str(corr["words"]["intro"]).split()),
+        "municipalities": munis,
+        "note": note,
+    }
+
+
+def _clean_correction(
+    body: Mapping[str, Any], rule: str, corr: Mapping[str, Any], munis: list[dict[str, str]]
+) -> dict[str, Any]:
+    """The posted correction checked field by field (``ValueError`` names the first problem)."""
+    lim = corr["limits"]
+    ans = (corr.get("answers") or {}).get(rule)
+    if ans is None:
+        raise ValueError(" ".join(str(corr["words"]["not_read"]).split()))
+
+    def text(name: str, most: int, *, needed: bool = True) -> str:
+        v = body.get(name)
+        v = "" if v is None else v
+        if not isinstance(v, str):
+            raise ValueError(f"{name} must be text")
+        v = " ".join(v.split())
+        if needed and not v:
+            raise ValueError(f"{name} is needed")
+        if len(v) > most:
+            raise ValueError(f"{name} must be at most {most} characters")
+        return v
+
+    citation = text("citation", int(lim["citation_chars"]))
+    quote = text("quote", int(lim["quote_chars"]))
+    raw_date = text("effective_date", 10)
+    try:
+        effective = date.fromisoformat(raw_date)
+    except ValueError:
+        raise ValueError("effective_date must be a date written YYYY-MM-DD") from None
+    geoid = text("geoid", 10, needed=False)
+    name = text("name", int(lim["name_chars"]), needed=False)
+    county = text("county", 5, needed=False)
+    if munis:
+        hit = next((m for m in munis if m["geoid"] == geoid), None)
+        if hit is None:
+            raise ValueError("geoid must name a municipality of this state (10 digits)")
+        name, county = hit["name"], geoid[:5]
+    else:
+        if geoid and not (geoid.isdigit() and len(geoid) == 10):
+            raise ValueError("geoid must be 10 digits")
+        if not name:
+            raise ValueError("name is needed: this pack has no municipal table to pick from")
+        county = geoid[:5] if geoid else county
+    answer = body.get("answer")
+    if ans["kind"] == "choice":
+        ids = [str(c["id"]) for c in ans["choices"]]
+        if str(answer) not in ids:
+            raise ValueError(f"answer must be one of {', '.join(ids)}")
+        answer = str(answer)
+    else:
+        try:
+            number = float(answer)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            raise ValueError(f"answer must be a number ({ans['unit']})") from None
+        if not np.isfinite(number) or not float(ans["min"]) <= number <= float(ans["max"]):
+            raise ValueError(f"answer must be between {ans['min']} and {ans['max']} {ans['unit']}")
+        answer = number
+    extras: dict[str, str] = {}
+    flag_ids = {str(c["id"]) for c in ans.get("flag_choices") or []}
+    for x in ans.get("extras") or []:
+        v = str((body.get("extras") or {}).get(x["id"], "") or "")
+        if v not in flag_ids:
+            raise ValueError(f"{x['id']} must be one of {', '.join(sorted(flag_ids))}")
+        extras[str(x["id"])] = v
+    return {
+        "geoid": geoid,
+        "name": name,
+        "county": county,
+        "citation": citation,
+        "quote": quote,
+        "effective_date": effective,
+        "answer": answer,
+        "extras": extras,
+    }
+
+
+def _number_text(v: float) -> str:
+    return str(int(v)) if float(v).is_integer() else f"{v:g}"
+
+
+def correction_fields(rule: str, clean: Mapping[str, Any]) -> dict[str, str]:
+    """The ``muni_zoning_rules`` columns a correction sets, as the table writes them."""
+    a = clean["answer"]
+    if rule == "adu_category":
+        return {"adu_status": str(a), **{k: str(v) for k, v in clean["extras"].items()}}
+    if rule == "max_units":
+        return {"max_units_by_right_sf_district": _number_text(float(a))}
+    if rule == "parking_min":
+        t = _number_text(float(a))
+        return {"parking_min_per_unit_sf": t, "parking_min_per_unit_mf": t}
+    if rule == "impact_fee":
+        return {"transport_impact_fee_ordinance": str(a)}
+    raise ValueError(f"no correction fields for rule {rule!r}")
+
+
+def _yaml_value(col: str, v: Any) -> Any:
+    t = _text(v)
+    if col in FLAG_FIELDS:
+        w = _flag_word(t)
+        return True if w == "yes" else (False if w == "no" else None)
+    if col in NUMBER_FIELDS:
+        f = _float(t)
+        return None if f is None else (int(f) if f.is_integer() else f)
+    return t or None
+
+
+def draft_row(
+    current: Mapping[str, Any] | None,
+    fields: Mapping[str, str],
+    clean: Mapping[str, Any],
+    corr: Mapping[str, Any],
+    note: str,
+) -> dict[str, Any]:
+    """The draft rule: today's row with the corrected fields, in the rules file's shape.
+
+    The quote, section and effective date are the planner's; the offset, the
+    review date and the document stay empty for the reviewer; the status is the
+    draft status (never ``verified``), so the law layer would not count it.
+    """
+    row = {k: (current or {}).get(k) for k in DRAFT_FIELDS}
+    row.update(fields)
+    row.update(
+        {
+            "geoid": clean["geoid"] or None,
+            "doc_id": None,  # the cited text is not in documents: yet
+            "section_cite": clean["citation"],
+            "evidence_quote": clean["quote"],
+            "evidence_offset": None,
+            "effective_date": clean["effective_date"].isoformat(),
+            "adopted_on": None,
+            "in_force_by": None,
+            "method": str(corr["draft_method"]),
+            "confidence": str(corr["draft_confidence"]),
+            "reviewed_on": None,
+            "status": str(corr["draft_status"]),
+            "note": note,
+        }
+    )
+    out: dict[str, Any] = {}
+    for k in DRAFT_FIELDS:
+        v = _yaml_value(k, row.get(k)) if k not in ("effective_date",) else row[k]
+        if v is not None or k in ALWAYS_FIELDS:
+            out[k] = v
+    return out
+
+
+def _draft_yaml(row: Mapping[str, Any], head: Mapping[str, Any], corr: Mapping[str, Any]) -> str:
+    """The downloadable draft: a comment header, the proposal block and one rule."""
+    lines = [
+        f"# Proposed correction to assumptions/law/municipal_rules.yaml: {corr['draft_status']}.",
+        "# Not applied to any number. " + " ".join(str(corr["words"]["review"]).split()),
+        "",
+    ]
+    doc = {"version": 1, "proposal": dict(head), "rules": [dict(row)]}
+    body = yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=88)
+    return "\n".join(lines) + body
+
+
+def _one_answer(
+    rules: pd.DataFrame,
+    munis: pd.DataFrame,
+    geoid: str,
+    spec: Mapping[str, Any],
+    proposed: float | None,
+    hooks: Any,
+    when: date,
+) -> dict[str, str]:
+    """The municipality's answer and rule in words under one rules table."""
+    m = _munis({"muni_zoning_rules": rules, "municipal_planning": munis})
+    if m is None:
+        return {}
+    one = m[m["geoid"] == geoid]
+    if one.empty:
+        return {}
+    c = classify_munis(one, spec, proposed=proposed, hooks=hooks, as_of=when).iloc[0]
+    return {"answer": str(c["answer"]), "rule_text": str(c["rule_text"]), "why": str(c["why"])}
+
+
+def _has_table(tables: Mapping[str, pd.DataFrame]) -> bool:
+    rules, munis = tables.get("muni_zoning_rules"), tables.get("municipal_planning")
+    return rules is not None and munis is not None and not rules.empty
+
+
+def check_correction(
+    key: str,
+    tables: Mapping[str, pd.DataFrame],
+    body: Mapping[str, Any],
+    *,
+    settings: dict[str, Any] | None = None,
+    corrections: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The posted correction checked, before any run (``ValueError`` names the problem)."""
+    settings = settings or load_settings()
+    corr = corrections or load_corrections()
+    rule = str(settings["reforms"][key]["rule"])
+    has = _has_table(tables)
+    clean = _clean_correction(body, rule, corr, _muni_list(tables) if has else [])
+    if has:
+        rules = tables["muni_zoning_rules"]
+        if not rules["geoid"].astype(str).eq(clean["geoid"]).any():
+            raise ValueError("this municipality has no row in the law table")
+    return clean
+
+
+def _engine_counties(law: Any, rule: str) -> set[str]:
+    """Counties whose own readings the engine uses for this rule (the coverage bar met)."""
+    if law is None:
+        return set()
+    return {
+        str(c)
+        for c in (law.adu_coefficients() if rule == "adu_category" else law.parking_factors())
+    }
+
+
+def correction(
+    ctx: Any,
+    key: str,
+    tables: Mapping[str, pd.DataFrame],
+    body: Mapping[str, Any],
+    run_fn: Callable[[Any, str], Any],
+    *,
+    settings: dict[str, Any] | None = None,
+    corrections: dict[str, Any] | None = None,
+    hooks: dict[str, Any] | None = None,
+    as_of: date | str | None = None,
+    today: date | None = None,
+) -> dict[str, Any]:
+    """A planner's "this rule changed here": a draft row and a what-if, never applied.
+
+    Args:
+        ctx: The state context.
+        key: The reform shown.
+        tables: :func:`read_tables` of the pack.
+        body: The posted form: ``geoid`` (or ``name`` and ``county`` when the
+            pack has no municipal table), ``citation``, ``effective_date``
+            (YYYY-MM-DD), ``answer``, ``quote`` and, for ADUs, ``extras``.
+        run_fn: As in :func:`read_next` (same seed and draws every call).
+        settings: ``assumptions/law_changes.yaml`` (read when not given).
+        corrections: ``assumptions/law_corrections.yaml`` (read when not given).
+        hooks: ``assumptions/law/hooks.yaml`` (read when not given).
+        as_of: The run's as-of date (default: ``assumptions/outcome.yaml``).
+        today: The date written on the draft (default: today).
+
+    The draft is today's row with the corrected fields and the status
+    ``draft_status`` (``proposed — not verified``), so the law layer never
+    counts it as it is. The what-if (the named sensitivity
+    ``planner_correction``) runs the engine once more with that one row read as
+    verified and in force from the given date, on the same seed and draws as
+    the benchmark run; the change in statewide added homes is worked out in
+    each draw (what-if minus benchmark) and given as its P10 / P50 / P90 with
+    the share of draws above zero. Nothing is kept: no file, no cache on disk.
+
+    Raises:
+        ValueError: A field is missing or malformed (the message names it).
+    """
+    from visionhousing.law.hooks import load_hooks, local_law_for_engine
+    from visionhousing.law.inforce import resolve_as_of
+
+    settings = settings or load_settings()
+    corr = corrections or load_corrections()
+    spec = settings["reforms"][key]
+    rule = str(spec["rule"])
+    rn = settings["read_next"]
+    when = resolve_as_of(as_of)
+    hooks = hooks or load_hooks()
+    rules, munis = tables.get("muni_zoning_rules"), tables.get("municipal_planning")
+    has_table = _has_table(tables)
+    clean = check_correction(key, tables, body, settings=settings, corrections=corr)
+    fields = correction_fields(rule, clean)
+    current = None
+    if has_table:
+        current = rules[rules["geoid"].astype(str) == clean["geoid"]].iloc[0].to_dict()
+    sens = dict(corr["sensitivity"])
+    words = corr["words"]
+    in_force = clean["effective_date"] <= when
+    cap_pid = spec.get("capacity_param")
+    cap = _param(ctx, cap_pid) if cap_pid else None
+    proposed = float(cap.central) if cap is not None else None
+    muni = {
+        "geoid": clean["geoid"] or None,
+        "name": clean["name"],
+        "county": clean["county"] or None,
+    }
+    before: dict[str, str] = {}
+    after: dict[str, str] = {}
+    treated = None
+    if has_table:
+        treated = rules.copy()
+        hit = treated["geoid"].astype(str) == clean["geoid"]
+        set_to = {
+            **fields,
+            "status": "verified",
+            "method": "hand",
+            "effective_date": clean["effective_date"].isoformat(),
+            "adopted_on": "",
+            "in_force_by": "",
+            "reviewed_on": "",  # not held back by the knowledge test: it is a what-if
+            "section_cite": clean["citation"],
+            "evidence_quote": clean["quote"],
+        }
+        for col, val in set_to.items():
+            if col not in treated.columns:
+                treated[col] = ""
+            treated[col] = treated[col].astype(object)
+            treated.loc[hit, col] = val
+        before = _one_answer(rules, munis, clean["geoid"], spec, proposed, hooks, when)
+        after = _one_answer(treated, munis, clean["geoid"], spec, proposed, hooks, when)
+    what_if: dict[str, Any] = {
+        "id": sens["id"],
+        "label": sens["label"],
+        "words": " ".join(str(sens["words"]).split()),
+        "benchmark_changed": False,
+        "seed": int(rn["seed"]),
+        "draws": int(rn["draws"]),
+        "as_of": when.isoformat(),
+        "in_force_on_as_of": in_force,
+        "ran": False,
+    }
+    notes: list[str] = []
+    if not has_table:
+        notes.append(str(words["no_table"]))
+    elif rule not in (rn.get("treatments") or {}):
+        notes.append(str(words["no_engine_use"]))
+    else:
+        if not in_force:
+            notes.append(str(words["not_in_force"]))
+        base = run_fn(ctx, key).reforms[key]
+        law = local_law_for_engine(treated, munis, hooks, as_of=when)
+        alt = run_fn(replace(ctx, local_law=law), key).reforms[key]
+        bd, ad = _state_draws(base), _state_draws(alt)
+        if bd is None or ad is None or bd.shape != ad.shape:
+            raise ValueError("the correction what-if needs the per-draw statewide results")
+        diff = ad - bd
+        ids_src = [*alt.added.source_ids, LAW_SOURCE]
+        ids_asm = list(alt.added.assumption_ids)
+        cov_before = county_answer_coverage(rules, munis, rule, hooks, when)
+        cov_after = county_answer_coverage(treated, munis, rule, hooks, when)
+        c = str(clean["county"])
+        used_after = c in _engine_counties(law, rule)
+        used_before = c in _engine_counties(ctx.local_law, rule)
+        if not used_after and not used_before:
+            notes.append(str(words["below_bar"]))
+        above = float(np.mean(diff > 0))
+        change = _draw_num(
+            diff,
+            "units",
+            "statewide added homes with the proposed reading - statewide added homes in the "
+            "benchmark, in the same draw (same seed and draws)",
+            ids_src,
+            ids_asm,
+        )
+        what_if.update(
+            {
+                "ran": True,
+                "draws": int(diff.size),
+                "benchmark": _record(base.added),
+                "with_correction": _record(alt.added),
+                "change": change,
+                "share_above_zero": _num(
+                    above,
+                    "share",
+                    "share of the draws in which the change is above zero",
+                    [LAW_SOURCE],
+                ),
+                "county_coverage": {
+                    "before": _num(
+                        cov_before.get(c, 0.0),
+                        "share",
+                        f"{_coverage_words(rule)} / county residents, today",
+                        [LAW_SOURCE, "census_subcounty_pop"],
+                    ),
+                    "after": _num(
+                        cov_after.get(c, 0.0),
+                        "share",
+                        f"{_coverage_words(rule)} / county residents, with the proposed reading",
+                        [LAW_SOURCE, "census_subcounty_pop"],
+                    ),
+                },
+                "engine_uses_county": {"before": used_before, "after": used_after},
+            }
+        )
+        rng = change["range"] if change else None
+        bench = _record(base.added)["shown"]
+        stays = f"The benchmark stays {bench['p50']} ({bench['p10']} to {bench['p90']})."
+        if rng is None:
+            what_if["text"] = f"{sens['label']}: no finite draws."
+        elif not np.any(diff):
+            what_if["text"] = (
+                f"{sens['label']}: statewide added homes do not change in any of the "
+                f"{int(diff.size):,} draws. {stays}"
+            )
+        else:
+            what_if["text"] = (
+                f"{sens['label']}: statewide added homes change by {rng['p50']} "
+                f"({rng['p10']} to {rng['p90']}) against the benchmark, worked out draw by "
+                f"draw; the change is above zero in {show(above, 'share', TABLE_SIG)} of "
+                f"{int(diff.size):,} draws. {stays}"
+            )
+    what_if["notes"] = [" ".join(n.split()) for n in notes]
+    stamp = (today or date.today()).isoformat()
+    head = {
+        "state": ctx.state,
+        "reform": key,
+        "municipality": clean["name"],
+        "county": clean["county"] or None,
+        "submitted_on": stamp,
+        "provision": clean["citation"],
+        "effective_date": clean["effective_date"].isoformat(),
+        "what_if": what_if.get("text") or " ".join(what_if["notes"]),
+        "what_if_run": {
+            "seed": what_if["seed"],
+            "draws": what_if["draws"],
+            "as_of": when.isoformat(),
+        },
+        "benchmark_changed": False,
+    }
+    note = (
+        f'Proposed on {stamp} through the tool\'s "This rule changed here" form for '
+        f"{clean['name']}. Replaces the fields {', '.join(sorted(fields))}"
+        + (f" (today: {before['rule_text']})" if before.get("rule_text") else "")
+        + ". Not verified: the quote has not been found in the text by a reviewer."
+    )
+    row = draft_row(current, fields, clean, corr, note)
+    slug = clean["geoid"] or "".join(ch for ch in clean["name"].lower() if ch.isalnum())[:40]
+    return {
+        "state": ctx.state,
+        "reform": key,
+        "rule": rule,
+        "municipality": muni,
+        "proposed": {
+            "fields": dict(fields),
+            "before": before or None,
+            "after": after or None,
+        },
+        "what_if": what_if,
+        "draft": {
+            "status": str(corr["draft_status"]),
+            "file_name": f"correction_{ctx.state}_{slug or 'place'}_{key}.yaml",
+            "row": row,
+            "yaml": _draft_yaml(row, head, corr),
+            "review": " ".join(str(words["review"]).split()),
+        },
+    }
+
+
 # ------------------------------------------------------------------ cache, static, command
 
 
@@ -1570,7 +2670,7 @@ def _keys_for(
 def register(
     app: Any, *, api: str, error: Any, context: Any, execute: Any, timed: Any, folder: Any
 ) -> None:
-    """Add the two ``law-changes`` addresses to ``app``."""
+    """Add the ``law-changes`` addresses to ``app`` (view, read next, correction)."""
     from visionhousing.api.models import LIMITS, RunRequest
     from visionhousing.api.runner import Runner
 
@@ -1601,6 +2701,46 @@ def register(
             parts += [view, table_fingerprint(folder=folder(ctx.state)) or "no-table"]
         rkey = Runner.key(*parts, key)
         body = timed(rkey, lambda: {"changes": build_payload(ctx, key, tables, result, view=view)})
+        return Response(_dumps(body), media_type="application/json")
+
+    @app.get(f"{api}/states/{{st}}/law-changes/correction")
+    def law_correction_form(st: str, request: Request) -> Response:
+        """What the "This rule changed here" form asks (answer choices, municipalities)."""
+        ctx, key, tables = checked(st, request)
+        county = str(request.query_params.get("county", ""))
+        if county and not (county.isdigit() and len(county) == 5):
+            raise error(400, "invalid_county", "county must be a five-digit code")
+        body = {"form": correction_form(ctx, key, tables, county=county)}
+        return Response(_dumps(body), media_type="application/json")
+
+    @app.post(f"{api}/states/{{st}}/law-changes/correction")
+    async def law_correction(st: str, request: Request) -> Response:
+        """A proposed correction: the draft row and the what-if run (never applied)."""
+        ctx, key, tables = checked(st, request)
+        raw = await request.body()
+        if len(raw) > LIMITS["body_bytes"]:
+            raise error(413, "body_too_large", "the correction is too long")
+        try:
+            posted = json.loads(raw or b"{}")
+        except ValueError:
+            raise error(400, "invalid_request", "the body must be JSON") from None
+        if not isinstance(posted, dict):
+            raise error(400, "invalid_request", "the body must be a JSON object")
+        rn = load_settings()["read_next"]
+        run_fn = default_run_fn(int(rn["seed"]), int(rn["draws"]))
+        try:
+            check_correction(key, tables, posted)
+        except ValueError as exc:
+            raise error(400, "invalid_correction", str(exc)) from None
+        rkey = Runner.key(
+            CORRECTION_PART, ctx.state, ctx.data_hash, ctx.calibration_hash, ctx.ledger.hash(),
+            key, posted,
+        )  # fmt: skip
+
+        def job() -> dict[str, Any]:
+            return {"correction": correction(ctx, key, tables, posted, run_fn)}
+
+        body = timed(rkey, job)
         return Response(_dumps(body), media_type="application/json")
 
     @app.get(f"{api}/states/{{st}}/law-changes/read-next")

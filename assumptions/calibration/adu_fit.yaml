@@ -63,6 +63,21 @@ provenance:
       citation: "Parcel layers published by the City of Philadelphia, Allegheny County and four further Pennsylvania counties"
       licence: "Varies by county; several state no licence. Only aggregate shares are used."
   measured_on: 2026-11-18
+  # How the table was made. It is an outside measurement: it was measured once, outside
+  # the product, and `make data` does not rebuild it. The ADU card says so
+  # (visionhousing.api.cards.data_notes). A scripted rebuild for Philadelphia and
+  # Allegheny County (open parcel layers) is deferred to after the submission.
+  measurement:
+    kind: outside_measurement
+    label: "An outside measurement, not rebuilt by make data"
+    rebuilt_by_make_data: false
+    # The hand-checked accuracy test: lots drawn from the samples above, to be labelled
+    # by hand. None is labelled yet, so the cells' ranges allow for the missing check
+    # (see each cell's evidence).
+    accuracy_check:
+      status: drawn_not_labelled
+      lots_drawn: 250
+      lots_labelled: 0
   limits:
     - "No hand-checked accuracy yet: a 250-lot check was drawn and not yet labelled."
     - "About 1 lot in 10 has low-confidence lot lines."

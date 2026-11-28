@@ -3,7 +3,8 @@
 - Reform: the folded "How much reform?" section (Decision tab) holds the policy dial; an arrow
   key moves the dial one level and the shown middle estimate becomes the server's text for it;
 - Compare: the folded "More comparisons" section draws the interaction waterfall and the
-  ranking check when opened (and asks for nothing before);
+  ranking check when opened (before that only the ranking part is asked, for the paired-draw
+  line under the bars);
 - Method: the folded "Sparse-data test and ADU sensitivity" section draws the ablation tiers
   and the 5 x 5 take-up x cost grid;
 - static site: with no `comparisons: true` in the state's index, every card says it needs
@@ -74,7 +75,12 @@ def test_compare_shows_the_waterfall_and_the_ranking(browser, base_url):
     asked = comparisons_requests(page)
     fold = page.get_by_test_id("cmp-more")
     expect(fold).to_be_visible(timeout=120000)
-    assert asked == [], "the comparisons were asked for before the section opened"
+    # The paired-draw line under the bars asks for the ranking part on the first view
+    # (test_compare_pair_line.py); every other part waits for the section to open.
+    expect(page.get_by_test_id("pair-line")).to_be_visible(timeout=SLOW)
+    assert [u for u in asked if "part=ranking" not in u] == [], (
+        "a comparisons part other than the ranking was asked for before the section opened"
+    )
     fold.locator("summary").click()
     wf = page.get_by_test_id("cmp-interactions")
     expect(wf.locator(".cmp-wf-row")).to_have_count(len(inter["waterfall"]["steps"]), timeout=SLOW)
@@ -82,6 +88,9 @@ def test_compare_shows_the_waterfall_and_the_ranking(browser, base_url):
     expect(wf.locator(".cmp-wf-num")).to_have_text(
         [s.get("signed") or "" for s in inter["waterfall"]["steps"]]
     )
+    # The bars chain the means over the draws; the title is the server's.
+    assert all("mean_shown" in s for s in inter["waterfall"]["steps"])
+    expect(wf).to_contain_text(inter["waterfall"]["title"])
     rk = page.get_by_test_id("cmp-ranking")
     order = rank["benchmark"]["order"]
     expect(rk.locator(".cmp-rank-row")).to_have_count(len(order), timeout=SLOW)

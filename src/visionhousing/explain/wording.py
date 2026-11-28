@@ -67,6 +67,12 @@ STEP_MEANINGS: tuple[tuple[str, str], ...] = (
         "build one for family anyway.",
     ),
     (
+        "ADUs counted in the headline",
+        "Of those, the ones on the headline's permit scope: by default detached ADUs, which "
+        "the Census permit survey counts as new homes, like the baseline. Attached ADUs and "
+        "ADUs made inside the house are shown beside the headline, not in it.",
+    ),
+    (
         "ADUs authorized",
         "Of those, the ones expected to get a building permit over the five years, with a "
         "slow start while owners learn about the new right.",
@@ -146,6 +152,15 @@ STEP_MEANINGS: tuple[tuple[str, str], ...] = (
         "Share of a cost saving",
         "How much of the saving reaches the decision to build, rather than land prices.",
     ),
+    (
+        "share of the full yearly response",
+        "How much of the full response the five years get: none before the reform starts, "
+        "then a slow first year while builders redesign projects, then the full rate.",
+    ),
+    (
+        "added units from the fee cut, central values, at the full",
+        "Extra homes from the fee cut if builders responded in full in every year.",
+    ),
     ("added units from the fee cut", "Extra homes from the fee cut, at central values."),
     ("transit-rich tracts", "Neighbourhoods with frequent transit nearby."),
     (
@@ -166,6 +181,10 @@ STEP_MEANINGS: tuple[tuple[str, str], ...] = (
     (
         "added units from site yield",
         "Extra homes because land once kept for parking can hold homes, at central values.",
+    ),
+    (
+        "added units from parking reform, central values, at the full",
+        "Both parking effects together if builders responded in full in every year.",
     ),
     ("added units from parking reform", "Both parking effects together, at central values."),
 )

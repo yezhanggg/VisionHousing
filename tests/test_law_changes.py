@@ -439,3 +439,191 @@ def test_static_files_and_size(ctx, tmp_path, monkeypatch):
     assert est["adu"]["raw"] == path.stat().st_size
     assert est["adu"]["gzip"] == len(gzip.compress(path.read_bytes(), 9))
     assert np.isfinite(est["total_gzip"])
+
+
+# ------------------------------------------------------------------ state floors
+
+
+def _floor_payload(ctx, key, law_state, result=None, tables=None, as_of=AS_OF):
+    return lc.build_payload(
+        ctx, key, tables or {}, result, settings=SETTINGS, hooks=HOOKS, as_of=as_of,
+        law_state=law_state,
+    )  # fmt: skip
+
+
+def test_vt_adu_statute_resolves_every_county_from_the_engines_draws(ctx):
+    """§ 4412(1)(E) answers every lot; the already-allowed share is the run's own draws."""
+    from visionhousing.engine.core import run
+
+    res = run("TL", ["adu"], context=ctx, draws=60)
+    p = _floor_payload(ctx, "adu", "VT", result=res)
+    s = res.draws_obj.values["adu.already_legal_share"]
+    sw = p["statewide"]
+    assert sw["classes"]["unresolved"]["share"]["value"] == 0.0
+    assert sw["resolved_share"]["value"] == pytest.approx(1.0)
+    assert sw["state_law_share"]["value"] == pytest.approx(1.0)
+    already = sw["classes"]["already_allowed"]["share"]
+    for q in (10, 50, 90):
+        assert already[f"p{q}"] == pytest.approx(np.percentile(s, q))
+    assert "adu.already_legal_share" in already["assumption_ids"]
+    # The two drawn shares add to 100% in every draw, so their middles add up too.
+    changed = sw["classes"]["changed_condition"]["share"]
+    assert already["value"] + changed["value"] == pytest.approx(1.0)
+    for c in p["counties"]:
+        assert c["resolved"]["class"] == "resolved_4"
+        assert c["observed"]["kind"] == "state_law"
+        assert c["engine"]["state_law"] is True
+        assert "already-legal range" in c["engine"]["text"]
+        assert c["capacity"]["low"] <= c["capacity"]["high"]
+    law = p["provision"]["current_law"][0]
+    assert law["provision_id"] == "vt_24vsa_4412_1_e" and law["effective_date"] == "2026-07-01"
+    assert p["state_law"]["record_id"] == "vt_4412_adu_act179"
+    assert "no municipal law table" in p["readings"]["note"] and "4412" in p["readings"]["note"]
+
+
+def test_vt_statute_capacity_is_the_per_draw_sum(ctx):
+    """Statewide capacity on reached lots: P10 and P90 of the per-draw sum over counties."""
+    from visionhousing.engine.core import run
+
+    res = run("TL", ["adu"], context=ctx, draws=60)
+    p = _floor_payload(ctx, "adu", "VT", result=res)
+    s = res.draws_obj.values["adu.already_legal_share"]
+    lots = sum(c["denominator"]["value"] for c in p["counties"])
+    per_lot = float(ctx.ledger["adu.units_per_lot"].central)
+    draws = lots * (1.0 - s) * per_lot
+    cap = p["statewide"]["capacity"]
+    assert cap["low"] == pytest.approx(np.percentile(draws, 10))
+    assert cap["high"] == pytest.approx(np.percentile(draws, 90))
+
+
+def test_ma_statute_leaves_boston_unresolved(ctx):
+    """Chapter 40A does not reach Boston: its lots stay unresolved; the rest is answered."""
+    tract = str(ctx.tracts["geoid"].iloc[0])
+    fips = str(ctx.tracts["county"].iloc[0])
+    tm = pd.DataFrame(
+        [{"tract": tract, "county": "25025", "cousub": "07000", "housing_units_2020": "10"}]
+    )
+    p = _floor_payload(ctx, "adu", "MA", tables={"tract_municipalities": tm})
+    c = county(p, fips)
+    lots = float(pd.to_numeric(ctx.tracts["units_1_detached"]).iloc[0])
+    assert c["classes"]["unresolved"]["count"]["value"] == pytest.approx(lots)
+    assert 0 < c["resolved"]["share"]["value"] < 1
+    assert p["state_law"]["excluded"] == ["Boston"]
+    assert "Boston" in p["readings"]["note"]
+    assert p["provision"]["current_law"][0]["citation"].startswith("M.G.L. c. 40A")
+
+
+def test_statute_counts_only_from_its_date(ctx):
+    """Before the Massachusetts ADU paragraph took effect nothing is answered."""
+    p = _floor_payload(ctx, "adu", "MA", as_of="2024-12-31")
+    assert p["statewide"]["classes"]["unresolved"]["share"]["value"] == 1.0
+    assert p["state_law"] is None and p["provision"]["current_law"] == []
+
+
+# § 4412(1)(D) was verified on 2026-11-25: the restated run's as-of date sees it.
+RUN_AS_OF = "2026-11-30"
+
+
+def test_vt_missing_middle_floor_changes_a_condition_everywhere(ctx):
+    p = _floor_payload(ctx, "missing_middle", "VT", as_of=RUN_AS_OF)
+    plain = _floor_payload(ctx, "missing_middle", None, as_of=RUN_AS_OF)  # Testland's own
+    sw = p["statewide"]
+    assert sw["classes"]["changed_condition"]["share"]["value"] == pytest.approx(1.0)
+    assert sw["classes"]["newly_allowed"]["share"]["value"] == 0.0
+    # The floor allows 2 to 4 homes already, so the legal increment is below "6 less 1" per lot.
+    assert sw["capacity"]["high"] < plain["statewide"]["capacity"]["high"]
+    assert 0 < sw["capacity"]["low"] <= sw["capacity"]["high"]
+    ids = sw["capacity"]["assumption_ids"]
+    assert "missing_middle.floor_water_share_in_sewer_area" in ids
+    for c in p["counties"]:
+        assert "floor" in c["stage"]["changed_condition"]
+
+
+def test_state_floor_reads_the_engines_knowledge_date(ctx, monkeypatch):
+    """Under known_and_in_force a statute verified after the as-of date is not seen.
+
+    § 4412(1)(D) was verified on 2026-11-25: on 2026-11-24 the view, like the engine
+    (engine.law_floor.middle_floor_for), has no floor; under in_force it reads it.
+    """
+    from visionhousing.law import inforce
+
+    early = _floor_payload(ctx, "missing_middle", "VT", as_of="2026-11-24")
+    assert early["state_law"] is None
+    monkeypatch.setattr(inforce, "as_of_tests", lambda path=None: "in_force")
+    old_rule = _floor_payload(ctx, "missing_middle", "VT", as_of="2026-11-24")
+    assert old_rule["state_law"] is not None
+
+
+def test_floor_classes_still_sum_to_one(ctx):
+    for key, st in (("adu", "VT"), ("adu", "MA"), ("missing_middle", "VT")):
+        p = _floor_payload(ctx, key, st)
+        for c in p["counties"]:
+            total = sum(c["classes"][k]["share"]["value"] for k in lc.CLASSES)
+            assert total == pytest.approx(1.0), (key, st, c["fips"])
+        nums = list(_numbers(p))
+        assert all(n["formula"] and n["source_ids"] for n in nums)
+
+
+def test_states_without_a_statute_keep_the_old_answers(ctx):
+    """Testland (and Pennsylvania) have no ADU statute: nothing moves out of unresolved."""
+    p = payload(ctx, "adu")
+    assert p["state_law"] is None
+    assert county(p, "99003")["classes"]["unresolved"]["share"]["value"] == 1.0
+
+
+def test_resolved_share_and_bins(ctx):
+    h = county(payload(ctx, "adu"), "99001")
+    # 300 of 1,000 lots are unresolved (Reef, Dune, Sand).
+    assert h["resolved"]["share"]["value"] == pytest.approx(0.7)
+    assert h["resolved"]["class"] == "resolved_3"
+    assert county(payload(ctx, "adu"), "99003")["resolved"]["class"] == "resolved_0"
+    bins = SETTINGS["resolved"]["bins"]
+    assert lc._resolved_class(0.1, 1.0, bins) == "resolved_1"
+    assert lc._resolved_class(0.75, 1.0, bins) == "resolved_4"
+    assert lc._resolved_class(0.0, 0.0, bins) == "outside"
+    words = payload(ctx, "adu")["resolved_classes"]
+    assert [w["id"] for w in words] == [f"resolved_{i}" for i in range(5)]
+
+
+def test_card_says_readings_under_the_bar_do_not_count(ctx):
+    """Harbor's readings cover 70% of residents; with a 90% bar the engine keeps the range."""
+    from dataclasses import replace
+
+    hooks = {**HOOKS, "min_coverage": 0.9}
+    c2 = replace(ctx, local_law=law_hooks.local_law_for_engine(RULES, MUNIS, hooks, as_of=AS_OF))
+    p = lc.build_payload(c2, "adu", TABLES, None, settings=SETTINGS, hooks=hooks, as_of=AS_OF)
+    e = county(p, "99001")["engine"]
+    assert e["uses_readings"] is False
+    assert "do not change the estimate" in e["text"]
+    w = e["with_readings"]
+    assert w is not None and w["low"] <= w["central"] <= w["high"]
+    assert "If the engine used them" in e["text"] and w["text"] in e["text"]
+    # Harbor and Inlet (5,000 of 10,000 residents) are read as legal; the 3,000 unread
+    # residents (Reef, Dune, Sand) take the statewide range.
+    p_led = ctx.ledger["adu.already_legal_share"]
+    assert w["central"] == pytest.approx((5000 + 3000 * p_led.central) / 10000)
+
+
+def test_rules_read_names_the_evidence_card_definition(ctx):
+    c2 = replace_law(ctx, RULES)
+    rr = lc.build_payload(c2, "adu", TABLES, None, settings=SETTINGS, hooks=HOOKS, as_of=AS_OF)[
+        "statewide"
+    ]["rules_read"]
+    from visionhousing.grades.inputs import law_inputs
+
+    assert rr["share"]["value"] == pytest.approx(law_inputs(c2, "lots")["share"])
+    assert "evidence card" in rr["text"]
+    assert payload(ctx, "adu")["statewide"]["rules_read"] is None  # Testland: no local law
+
+
+def test_implementation_card_finds_the_massachusetts_statute(tmp_path, monkeypatch):
+    """The in-force card reads the state's own law file (assumptions/law/states/ma.yaml)."""
+    monkeypatch.setenv("VISIONHOUSING_COMPARISONS_DIR", "none")
+    client = AsgiClient(create_app(packs_dir=tmp_path))
+    r = client.get("/api/v1/implementation/MA?r=adu&on=2026-11-24")
+    assert r.status == 200
+    rows = r.json()["rows"]
+    assert any(row["provision_id"] == "ma_40a_3_adu" for row in rows)
+    adu = next(row for row in rows if row["provision_id"] == "ma_40a_3_adu")
+    assert adu["legal"]["state"] == "legally_effective"
+    assert "states/ma.yaml" in r.json()["source"]

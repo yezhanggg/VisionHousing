@@ -88,16 +88,20 @@ def test_ramp_with_a_start_delay():
     assert year_shares(ramp_sum(0.5, 3, 5, delay=9)) == pytest.approx([0.2] * 5)
 
 
-def test_a_start_delay_moves_years_not_the_fee_total():
+def test_a_start_delay_lowers_the_fee_total_and_moves_its_years():
     ctx = load_context("TL")
     fixed = {"central": 1, "low": 1, "high": 1, "shape": "fixed"}
     a = run("TL", ["fees"], seed=1, draws=200, context=ctx)
     b = run("TL", ["fees"], seed=1, draws=200, context=ctx,
             overrides={"fees.start_delay_years": fixed})  # fmt: skip
-    assert np.allclose(a.reforms["fees"].state_draws, b.reforms["fees"].state_draws)
+    fa, fb = (x.reforms["fees"].result.detail.adoption for x in (a, b))
+    assert np.all(fb < fa)  # the same draws, one year fewer of the ramp
+    np.testing.assert_allclose(
+        b.reforms["fees"].state_draws, a.reforms["fees"].state_draws * fb / fa, rtol=1e-12
+    )
     assert np.all(b.reforms["fees"].annual.state_draws[:, 0] == 0)
     assert np.allclose(
-        b.reforms["fees"].annual.state_draws.sum(axis=1), a.reforms["fees"].state_draws
+        b.reforms["fees"].annual.state_draws.sum(axis=1), b.reforms["fees"].state_draws
     )
 
 

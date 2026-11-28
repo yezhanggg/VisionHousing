@@ -148,9 +148,10 @@ def test_late_stage_cache_equals_full_rerun(bench, reach):
     assert np.allclose(np.asarray(res.added) * r[:, None], rerun.added, rtol=1e-12, atol=1e-9)
 
 
-def test_late_stages_at_one_equal_the_net_stage(bench):
+def test_late_stages_at_one_equal_the_headline_stage(bench):
     detail = bench.alone("adu").detail
-    assert np.allclose(detail.late_stages(1.0), detail.stages["net"], rtol=1e-12, atol=1e-12)
+    head = detail.stages[detail.headline_stage]
+    assert np.allclose(detail.late_stages(1.0), head, rtol=1e-12, atol=1e-12)
     assert np.all(detail.late_stages(2.0) >= detail.late_stages(1.0) - 1e-12)
 
 
@@ -424,7 +425,7 @@ def test_adoption_ceiling_is_every_feasible_lot_and_answer_is_smallest(bench, cf
     from visionhousing.engine.comparisons.dials import adoption_threshold
 
     detail = bench.alone("adu").detail
-    top = (np.asarray(detail.stages["feasible"]) * detail.kept_share).sum(axis=1)
+    top = detail.scoped(np.asarray(detail.stages["feasible"]) * detail.kept_share).sum(axis=1)
     out = adoption_threshold(bench, cfg)
     assert out["ceiling"]["p50"] == pytest.approx(np.percentile(top, 50))
     # A target just under the ceiling is still found by bisection, well below the bound.
@@ -446,3 +447,12 @@ def test_masked_context_starts_from_the_contexts_own_ledger(full_ctx):
     ctx = replace(full_ctx, base_ledger=marker)
     t1 = masked_context(ctx, tiers.masked_at(1), tiers)
     assert t1.ledger["adu.ramp_years_to_full"].central == 3.5
+
+
+def test_waterfall_steps_carry_means_that_add_up(bench, cfg):
+    """Each step's mean over the draws is a record; the means add up to the package's mean."""
+    out = interaction_accounting(bench, cfg)
+    steps = out["waterfall"]["steps"]
+    means = [s["mean"]["value"] for s in steps]
+    assert all(s["mean"]["formula"].startswith("mean over the") for s in steps)
+    assert sum(means[:-1]) == pytest.approx(means[-1], abs=1e-6)

@@ -82,7 +82,7 @@ In static mode each call maps to a file written by the exporter:
 | implementationRows | `GET /implementation/ST` | `data/ST/implementation.json`, every reform and place, picked in the browser (`implementation`) |
 | grades (the slide deck reads them) | `GET /grades/ST?r=KEY` | `data/ST/grades/{baseline, each benchmark, package}.json` (`grades`) |
 | exportUrl | `GET /export/{csv,html}?s=..&r=..` | `data/ST/exports/{run key}.{csv,html}` |
-| switch ranges (read by the back end's `GET /switch/ST` from the saved folder; no screen reads them on the static site yet) | `switch_payload` in `sensitivity/switch_runs.py` | `data/ST/switch-ranges/{benchmark key}.json` (`switch_ranges` in the index lists the keys; `switch_ranges_counties: false` when the county records were left out for room) |
+| switch ranges (read by the back end's `GET /switch/ST` from the saved folder; on the static site the decision view's "What to change" step reads them: Low / Central / High for the top three drivers, each record's `shown` text as the engine wrote it) | `switch_payload` in `sensitivity/switch_runs.py` | `data/ST/switch-ranges/{benchmark key}.json` (`switch_ranges` in the index lists the keys; `switch_ranges_counties: false` when the county records were left out for room) |
 | (every screen file above) | | may say `"$shared": 1`: then blocks it shares with other files of the state are in `data/ST/pool.json`, read once (see "The exporter") |
 | reforms | `GET /reforms`, `/reforms/KEY` | `data/reforms.json`, `data/reforms/KEY.json` |
 | scenarios | `GET /scenarios` (each scenario's kind, description and `excludes`) | none (not exported, so not asked for); without it the extras keep their own short lines and nothing is greyed out for overlap (a mix is not on the static site anyway) |
@@ -139,13 +139,43 @@ both set in one place (`GZIP_LIMIT_BYTES` and `SIZE_LIMIT_BYTES` in
   size even when files compress very well.
 
 Over the budget, the exporter first drops optional extras: the law-change files are saved again
-without their read-next bounds, then the hearing briefs are kept only for the package and each
-benchmark reform (the baseline's and the state bills' briefs go). Then it saves the switch ranges
+without their read-next bounds, then the state's context file (`ST/context.json`; the index then
+says `"context": false` and the context stays in the local app), then the hearing briefs are kept
+only for the package and each benchmark reform (the baseline's and the state bills' briefs go). Then it saves the switch ranges
 without their county records, then `--tracts auto` drops the tract profiles, then `--explain auto` drops the
 run explanations. Each benchmark's headline range, citation, coverage and status, the baseline
 card, the accounting records and the reproducibility record sit in the runs and cards, which no
 step before the last one touches; the Alternatives table (about 8-9 KB compressed per state) is
 never dropped. The size table ends with both totals.
+
+**Tract sections on the static site.** A tract page on the static site keeps the sections a
+reader needs to judge a reform there; the general background facts stay in the local app. The
+list is a setting, `tract_profiles.static_sections` in `assumptions/static_site.yaml` (homes,
+permits, cost and affordability, zoning, plans, state law, transit, water and sewer, hazards,
+data quality); every other section, including one added later, is left out of the tract files
+(`--tract-sections static`, the command line's default; `--tract-sections all` keeps them all).
+Each kept section is the live reply's own, unchanged, and the profile's source list keeps only
+the sources the kept sections cite, in the live order. The index lists what was left out
+(`tract_sections_local`, key and title, and `tract_sections_note`), and the Place screen shows a
+card "In the local app" on a tract page: each left-out section with the note "In the local app.
+The county page has this section." and a button that opens the county's page. County pages keep
+every section, so each general fact is one click away. The context layer's section keys
+(`CONTEXT_SECTIONS` in `profile/registry.py`) are not profile sections, so they change no
+profile file. `export_static.update_saved_state(out, ST)` applies the list (and the context
+files) to a state already exported, without an engine run: it reads the saved tract files back,
+writes them again without the left-out sections, and lays out the state's shared pool again. Sizes, measured on 2026-11-27 by re-packing the saved profiles with each section removed:
+the eight left-out sections held 2.5 MB of the 5.5 MB compressed (8.3 of 17.6 MB uncompressed)
+that the four states' tract profiles took; the largest were People (1.2 MB compressed), Jobs and
+employers (0.7 MB) and Places like this one (0.3 MB). After the change Pennsylvania's tract files
+are 5.7 MB (1.9 MB compressed) and the whole folder 50.1 MB (9.5 MB compressed), against 58.3 MB
+(12.0 MB compressed) before.
+
+**Context files.** Each export also calls the state context layer's `write_static` (state and
+county values only, `ST/context.json`) and `write_static_us` (`US/context_state.json`, every
+state), sets `"context": true` in the index when the state's file was saved, and counts both
+files in its size table and the folder-wide check (`--context no` leaves them out; a state whose
+context is not built gets `"context": false` and a note). The context files have their own
+budget, 300 KB compressed for all states together (`assumptions/context/settings.yaml`).
 
 **Compact tract profiles.** Whole, Pennsylvania's 3,445 tract profiles take about 474 MB
 (about 138 KB each); compact, about 12.0 MB (a 0.72 MB template and 67 county files, the largest,
@@ -181,7 +211,8 @@ tracts asked, 27 so far, 0:12"). With `--tract-cache DIR` (default `data/cache/t
 git-ignored; `none` turns it off) each county's tract list and replies are saved as they arrive
 (`DIR/ST/KEY/FIPS.json.gz`, the replies exactly as sent), so an export that was stopped picks up
 at the next county ("from cache"). `KEY` is a fingerprint of the state pack, the code (the same
-fingerprint a run carries), every assumption file and the profile, law and feature files, so
+fingerprint a run carries), every assumption file (except the context layer's settings and
+`static_site.yaml`, which no profile reply reads) and the profile, law and feature files, so
 after any of them changes the old replies are never read; delete the folder to free the space.
 Each county's tract list is asked by county code (`GET /places/ST?level=tract&county=FIPS`), and
 the export stops if a list comes back cut short or holds a tract of another county.
@@ -208,7 +239,7 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `css/shell.css` | The shell's zones (one grid), the floating panels and their boxes, the resize handle, the mode switcher, legend, map controls, chat box, charts, rankings, the phone sheet |
 | `css/slides.css` | Slides view and its print rules (one slide per page) |
 | `js/main.js` | Imports the stylesheets, mounts the intro page (bare address), the shell (every mode) or the slides view |
-| `js/ui/shell.js` | The shell: the map that stays mounted, the zones, the free area it tells the map (`mapInsets`), the hover card, the map controls (with "Find a county", `/` to jump there, and "North up" in 3D), the legend (with the 2D / 3D switch, Show range and Permits by year), picking a county (centred; Esc closes), Left / Right stepping through the counties by rank while the map has focus, the phone sheet, the guided tour (mounted while `tourOpen` is true; on a phone it pulls the sheet up first), and the first-visit tour offer (`TourOffer`: a small note under the mode switcher on State, shown until `tourSeen()`; "Not now" sets the same flag; it never starts the tour by itself) |
+| `js/ui/shell.js` | The shell: the map that stays mounted, the zones, the free area it tells the map (`mapInsets`), the hover card, the map controls (with "Find a county", `/` to jump there, and "North up" in 3D), the legend (with the 2D / 3D switch, Show range and Permits by year), picking a county (centred; Esc closes), Left / Right stepping through the counties by rank while the map has focus, the phone sheet, the guided tour (mounted while `tourOpen` is true; on a phone it pulls the sheet up first), and the first-visit tour offer (`TourOffer`: a small note under the mode switcher on State, shown until `tourSeen()`; "Not now" sets the same flag; it never starts the tour by itself). Desktop grid: the left panel runs down to the question box (the map key and the map controls span the last two rows, the question box sits in the last one) and the map key is capped at `--key-max` (`min(38vh, 340px)`) and scrolls inside. "Find a county" opens, on Enter, the county whose name is the text, else the first that starts with it, else the first that contains it, and says "No county matches" in a polite status otherwise |
 | `js/ui/dock.js` | A side panel ("dock"): header, scrolling body, fold into a box (icon, title, key number) with a size morph, and the right panel's resize handle (pointer and arrow keys; width kept in this browser) |
 | `js/ui/charts.js` | Hand-written SVG charts: donut, bars, 100% stack, small range bar, sparkline, rank words, a step chart ("share of modeled draws with at least N", with each share's Monte Carlo standard error) and year columns with a likely-range whisker; each a figure with a spoken summary and a table twin. A chart's source line and method words sit behind "(i) About this chart" (`About`, a native disclosure). `ProfileChart` draws a place profile's `charts` entries |
 | `js/ui/budget-target.js` | The budget-and-target panel (Compare screen, folded) and its demo path; see "Budget and target" below |
@@ -222,7 +253,7 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `js/lib/answers.js` | The question box's resolver, the browser twin of `src/visionhousing/api/answers.py` (match a fixed intent by words, read fixed records, fill a template). Imports nothing, so a test runs it in Node |
 | `js/content/answers.json` | The intent table and templates, written from `assumptions/answers.yaml` by `uv run python -m visionhousing.api.answers` (a test checks they match) |
 | `css/ask.css` | The question box's styles (colour tokens only) |
-| `js/ui/law-changes.js` | "What this law changes" on the Reform screen (see "What this law changes" below): the toggle, the map key with the four answers and the value switch, the county card, the table twin and the "Read next" list; `lawView` signal (on, `units` or `capacity`); fetches `law-changes` (live) or `data/ST/law_changes/KEY.json` (static) |
+| `js/ui/law-changes.js` | "What this law changes" on the Reform screen (see "What this law changes" below): the toggle, the map key with the four answers and the value switch, the county card, the table twin, the "Read next" list and the "This rule changed here" form; `lawView` signal (on, `units` or `capacity`); fetches `law-changes` (live) or `data/ST/law_changes/KEY.json` (static) |
 | `css/law-changes.css` | Its styles (colour tokens only; the swatches use the same tokens as the map classes) |
 | `js/ui/topbar.js` | The floating mode switcher and the brand mark |
 | `js/lib/api.js` | The one data client: live back end or static files. A run that passes the back end's time limit (504) is asked for again a few times |
@@ -237,7 +268,7 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `js/ui/district-panel.js` | The district panel and its one-page printed brief (`css/district-brief.css`, `css/district-print-page.css`) |
 | `js/ui/county-panel.js` | The county panel: its numbers, "Past accuracy" and "Local rules read" (`notes` of the county reply), each reform alone, the SVG tract map and tract table |
 | `js/ui/panel.js` | Tabs for the side panels (arrow keys move between tabs; a pill glides to the tab that is on), `hoveredCounty` (the county pointed at on the map or in a list), `hoverPoint` (where the hover card sits; `useHoverFollow` moves the card there and returns its placement classes, which the card renders in its `class` so a re-render never drops them), `focusClass` (the class picked in the map key) and `mapMeasure` (what the map shades) |
-| `js/ui/actions.js` | The scenario's actions: Slides link, the Export menu (keyboard menu button) and Share link |
+| `js/ui/actions.js` | The scenario's actions: Slides link, the Export menu (keyboard menu button; it names the scenario it exports) and Share link. All of them, the decision view's "Use it" step and the question box use `viewScenario()`: the reform shown alone on Reform, the five benchmarks on Compare, the address's scenario elsewhere. Downloads are saved as `visionhousing-ST-<reforms>-seed0.<ext>` |
 | `js/ui/motion.js` | Rolling digits from the old engine text to the new (`Ticker`), a fade-in of the final text (`countUp`; it never shows in-between values), the entry reveal (`useReveal`), height glides and short exits for panels; the text is always the engine's exact text; off with reduced motion |
 | `js/ui/tour.js` | The guided tour (`Tour({steps, onClose})`, mounted once by `shell.js` while the `tourOpen` signal is true; styles, and the first-visit offer's, in `css/tour.css`): a veil with a spotlight cut out around one element per step (found by CSS selector, with fallbacks and an optional text match), a short card placed on the first side where it fits without covering that element, Back / Next / Skip, Enter or Right for next, Left for back, Esc to close, focus kept inside the card and given back on close. A step whose element is not on screen shows its card in the middle. No animation with reduced motion. Closing remembers "seen" in localStorage (`vh.tour.seen.v1`, inside try/catch; `tourSeen()`, `forgetTour()`). `TOUR_STEPS` is the default path: pick a reform, read the range, why (Drivers), where (map key and 3D), trust (Explain), limits, share. The words hold no numbers |
 | `js/ui/slide-face.js` | One slide's face, shared by the Slides view and the live Brief preview |
@@ -245,12 +276,12 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `js/ui/brief.js` | The Brief tab: the scenario's slides as small live cards that open the Slides view |
 | `js/ui/dials.js`, `js/ui/comparisons.js` | The policy dial and the four comparison cards, with the folded section that loads them on demand (see "Policy dials and comparisons"); styles in `css/comparisons.css` |
 | `js/ui/extras.js` | The extra scenarios (`kind: "extra"` in `GET /reforms`): `useCatalog(state)` (the engine's titles and descriptions from `GET /reforms` and `GET /scenarios`, and `blockers(id, on)`: the switched-on reforms whose family the scenario `excludes`, or that exclude it; the back end refuses such a package), `overlapReason` ("Not with ...: they reach the same lots or projects."), the folded "Extra scenarios" switch group under the benchmarks (State; Reform has the same group of pills), `OutsideCount` (adaptive reuse's `conversion_homes` record under "Outside the permit count", with the engine's name and range) and `RecordsCard` (every `reform_results.KEY.records.*` number of the explanation). Static site: an extra whose run is not in the state's index says "Needs the local app (make app)." Defaults (switches on, "All five reforms", Compare, the package, the tour) stay on the benchmarks |
-| `js/ui/static-note.js` | The static-site notes (not exported yet; custom assumptions need the local app) |
+| `js/ui/static-note.js` | The static-site notes (not exported yet; custom assumptions need the local app), and the local app's first-run note: a state with no built pack opens the first built state, else Testland, and says so (`fallbackState`) |
 | `js/state/codec.js` | Reads and writes the scenario in the address (pure, no browser globals) |
 | `js/state/store.js` | Signals for the route and scenario; navigation; the toast; `tourOpen` and `startTour()` (switches ADU on when nothing is on, then opens the tour); layout `prefs` (localStorage) and `callAttention` (draws the eye to a card) |
 | `js/content/*.js` | Words only: reform names and groups by engine key (benchmarks `adu`, `missing_middle`, `tod`, `parking`, `fees`; bills `pa_hb2186`, `pa_sb1346`; extras `transit_zoning_funded_infrastructure`, `commercial_land_housing`, `adaptive_reuse`, `starter_home_lots`, `fee_deferral_with_affordability`, so a shared link keeps them), state names (plus Testland, `s=TL`), glossary, and the reader of the engine's slide spec |
 | `js/ui/*.js` | Scenario actions, popovers (glossary and Explain), map, small parts, icons |
-| `js/screens/*.js` | Each mode's two panels (State, Reform, Compare, Place, Method & data), the intro page and the Slides view. "Take the tour" sits in the State Scenario panel's header (`state.js`) and beside "Open the tool" on the intro page (`intro.js`, through `onTour` from `main.js`) |
+| `js/screens/*.js` | Each mode's two panels (State, Reform, Compare, Place, Method & data), the intro page and the Slides view. "Take the tour" sits in the State Scenario panel's header (`state.js`) and beside "Open the tool" on the intro page (`intro.js`, through `onTour` from `main.js`). On the static site the State panel says "On this site: one reform, or all five" and greys a reform switch whose press would make a mix the export did not save, with the reason (`useUnsaved` in `state.js`, from `canShow`) |
 
 The Method & data screen's left panel lists the rules from `contestView` (the validation reply's `contest_view`): plain names, the contest's typical miss with the server's text, the rule in use, and the server's sentence when that rule is not the lowest. The data report card shows one compact block per input (name, then status, tier, edition and coverage on one line, then its limits).
 
@@ -324,7 +355,11 @@ so Back works as people expect. **Share link** copies the address, which is the 
   first), the headline says "Assumption changed: <input> at its high value", and "Back to the
   benchmark" removes exactly that change.
 - **Explain this number.** Every number is a button (`Num`) that opens the engine's explanation:
-  what it is, its likely range, formula, inputs, assumptions (with labels) and sources.
+  what it is, its likely range, formula, inputs, assumptions (with labels) and sources. A source
+  with a web address is a link (`SourceLink` in `js/ui/popover.js`) that opens the source site in
+  a new tab (`rel="noopener noreferrer"`), marked by an arrow and the screen-reader words "opens
+  source site in a new tab"; the Method screen's ledger table and its Sources table (the
+  publisher's terms) use the same link.
 - Glossary words and **Explain** open popovers by click, Enter or Space (not hover-only); Esc
   closes them and returns focus.
 - Keyboard: every control is reachable with Tab and has a visible focus ring. Tab follows the
@@ -496,14 +531,19 @@ the API builds in `src/visionhousing/api/decision.py` from the engine's records:
 
 | Field of `GET /states/ST/map` | What it holds |
 |---|---|
-| `decision` (one reform only; otherwise `null`) | `question` (measure, window, as-of date, settings, the reform's definition), `annual` (the engine's yearly state records with text, when the engine splits the result into years), `net` (net added homes when homes are removed), `top_county`, `binding` and `coverage` (counts by class) |
+| `decision` (one reform only; otherwise `null`) | `question` (measure, window, as-of date and `as_of_tests_text`, what the date tests, shown under the date chip; settings; the reform's definition), `annual` (the engine's yearly state records with text, when the engine splits the result into years), `net` (net added homes when homes are removed), `top_county`, `binding` and `coverage` (counts by class) |
 | `decision.binding` | Every funnel stage with its loss (1 − the step ÷ the step before, worked out in each draw; `lost` is the middle of the draws, `lost_p10` / `lost_p90` and `lost_range_text` the likely range, with the formula and text), who acts there, why, and the next question; the binding stage (largest loss; fees and parking name their one lever instead); the stages grouped by actor. Words and ids from `assumptions/decision.yaml` |
 | `counties[].coverage` | Three checks (local data at tier 1 or richer, verified local rules read for at least the law hook's minimum share of lots, a scored back-test within `name_few_cases_beyond`) and the class they add up to: *Good* (2–3), *Partial* (1), *Thin* (0) |
 | `counties[].measure_class`, `measures` | Each county's class of homes added per 1,000 existing homes and of homes added, by the fixed breaks in `assumptions/decision.yaml`, and the coverage classes; the map key lists them |
 
 The map key's buttons set `mapMeasure`; the shell shades by `classesFor(map, measure)`, with
 one palette for every class (`MAP_COLOURS` in `js/ui/map.js`), so changing the measure only
-changes feature state and the fill wave plays as it does for a new scenario. An older export
+changes feature state and the fill wave plays as it does for a new scenario. Until the reader
+presses a measure, the map opens on the share of the baseline unless one of its classes holds
+90% or more of the counties (`ONE_CLASS_SHARE`, `openingMeasure` in `js/ui/map.js`; a display
+rule that changes no number): then it opens on homes added per 1,000 homes, or homes added if
+that is one colour too, and the key says why (`key-auto-note`). The reader's own pick
+(`measurePicked` in `js/ui/panel.js`) is kept for the visit. An older export
 has none of these fields: the buttons and the decision view's parts that need them do not show.
 On a phone the measure buttons are one drop-down list, so nothing is cut off.
 
@@ -539,7 +579,11 @@ values, which this size handles in a frame.
 ## The funnel on the map (`js/ui/map-funnel.js`)
 
 In the county panel (and on the Reform screen, under the funnel card) a reform that works tract
-by tract gets **On the map**: tabs through its stages from `GET /states/ST/tract-funnel` (lots in
+by tract gets **On the map**. The map opens on **Homes added** (the first tab, `mapFunnel.step`
+= -1: the run's own county map and key, so the dark counties are the most homes added, never
+the most eligible lots); a stage shades the map only when the reader presses its tab, presses
+Play, or points at a funnel row, and only then does the funnel's key replace the usual key
+(`useFunnelShown`). The tabs step through its stages from `GET /states/ST/tract-funnel` (lots in
 scope, physically fit, financially feasible, expected permits; acres for transit-oriented
 density's land steps), Left / Right between them, and **Play** (1,100 ms a stage; any key or press
 stops it; hidden with reduced motion). The county's likely range (the API's county values,
@@ -551,7 +595,8 @@ place over 560 ms, starting west to east across 240 ms. A unit change says "Scal
 homes, not lots." in the panel and the key. Pointing at a tract shows a card with a bar per stage.
 Pointing at a row of the Reform screen's funnel card previews that stage on the map (the land
 and lot rows are the stages in order; every later homes row is the last stage) and dims the
-other rows to 0.45. Fees and parking have no tract funnel: the panel shows the API's sentence.
+other rows to 0.45. Fees and parking have no tract funnel: the panel shows the API's sentence
+and the map key keeps the run's classes and measure buttons, as on the State screen.
 
 ## The year slider (`js/ui/years.js`)
 
@@ -616,7 +661,7 @@ is the API's value or text; a bar or point only places it.
 | `js/ui/confidence.js` | `ConfidencePanel({state, reform?, h?})` | `confidenceSignals(st)`: `GET /confidence/ST` · `ST/confidence.json` | Two signals side by side, never merged: baseline performance (grade word, the back-test sentence) and reform evidence per reform type (grade word, verified records, records with an observed result, records in this state). Three pips stand for the grade word's step |
 | `js/ui/plausibility.js` | `PlausibilityCard({state, reform, h?})` | `plausibilityCard(st, r)`: `GET /plausibility/ST?r=` · `ST/plausibility.json` | The rule-written sentence, then a strip: our P10–P90 rate as a bar with the P50 mark, the observed band shaded and each observed rate as a point (a button: pointing at or focusing it shows its place, period, design and caveat). A log scale when values span more than twenty-fold. "No observed rate in this unit yet" when there is none |
 | `js/ui/lever.js` | `LeverCard({state, county?, reform, h?})` | `leverCard(st, r, county)`: `GET /lever/ST?r=&county=` · `ST/lever/KEY.json` (state only) | The binding factor and who can act, each named variant's effect as a range around zero (variant minus benchmark, paired draw by draw; the county's when `county` is given), the evidence grade and one "Check next" step |
-| `js/ui/implementation.js` | `ImplementationRows({state, geoid?, reform, h?})` | `implementationRows(st, r, geoid)`: `GET /implementation/ST?r=&geoid=` · `ST/implementation.json` (rows picked by reform and place) | One row per provision: "Legally effective · local guidance issued · permit results not yet published" as three pills; a pending bill shows as pending; "Sources and dates" folds open every step's dates (took effect, verified on) and sources, and earlier versions |
+| `js/ui/implementation.js` | `ImplementationRows({state, geoid?, reform, h?})` | `implementationRows(st, r, geoid)`: `GET /implementation/ST?r=&geoid=` · `ST/implementation.json` (rows picked by reform and place) | One row per provision: "Legally effective · local guidance issued · permit results not yet published" as three pills; a pending bill shows as pending; "Sources and dates" folds open every step's dates (took effect, verified on) and sources, and earlier versions; each row names the day its record was last checked (`checked_on`), and provisions with nothing in force on the day shown (`ended`) fold under "Earlier rules" |
 | `js/ui/cards-common.js` | `useCard`, `CardFrame`, `GradeChip`, `SourceLink` | | The shared loader, the card frame (heading level `h`, default 2) and small parts; imports `css/cards.css` |
 
 The server side is `src/visionhousing/api/cards.py` (confidence, lever, implementation; the
@@ -650,8 +695,9 @@ number shown is the server's text (`shown`, `likely`, `headline`, `sentence`, `*
 | Component | Part | Shows | Mounted |
 |---|---|---|---|
 | `PolicyDial({state, reform, h?})` | `dials` | "How much reform?": a slider that snaps to the levels the engine ran (benchmark marked), the middle estimate and likely range at that level, "each step adds about ..." and the diminishing-return note, the dose-response line and band, the target seeker ("What would it take to add N homes?", "out of reach" where the curve tops out), and for ADUs a switch between its two dials and the take-up sentence. Arrow keys, Home and End move one level | Reform screen, Decision tab, after the lever and plausibility cards, in the folded "How much reform?" section (benchmark reforms only) |
-| `InteractionWaterfall({state, h?})` | `interactions` | The reforms alone added up, each named overlap or saving, the package (a waterfall); last in vs alone behind "(i)" | Compare, right panel, folded "More comparisons" under the table |
+| `InteractionWaterfall({state, h?})` | `interactions` | The reforms alone added up, each named overlap or saving, the package (a waterfall). The bars chain each step's mean over the draws (means add up; middles do not); the title and column name are the server's (`waterfall.title`, `bar_column`, from `api/comparison_text.py`), and a reply saved before the means chains the middles and says so. Last in vs alone behind "(i)" | Compare, right panel, folded "More comparisons" under the table |
 | `RankingStability({state, h?})` | `ranking` | The reforms in order with their likely ranges, where the order changed when an input moved to its low or high end, and the paired win shares | Compare, same folded section |
+| `PairLine` (in `js/screens/compare.js`) | `ranking` | One line under the Compare bars on the first view: the leading pair's paired win share as the server's `pairs[].text` ("in X% of the modeled draws", with its Monte Carlo standard error), scope buttons that swap it to `pairs[].by_scope.<scope>.text`, "Their likely ranges overlap" when they do, and the inputs that would reverse it with a link to the ranking card | Compare, right panel, under the bars |
 | `AblationCard({state, h?})` | `ablation` | The sparse-data test: tiers 2 / 1 / 0 as likely-range bars per reform, the four measures and which missing dataset hurts most | Method & data, folded "Sparse-data test and ADU sensitivity" under the confidence card (also in the left panel's list; jumping there opens it) |
 | `TakeupCostMatrix({state, h?})` | `matrix` | ADU take-up x construction cost: a 5 x 5 heat grid with the middle estimate in each cell, the likely range on hover or focus, the benchmark cell marked. The focused cell and the pointed-at cell are kept apart, so the live line names the focused cell even if the pointer sits over the grid or the page shifts under it | Method & data, same folded section |
 
@@ -700,11 +746,12 @@ comparison file.
 
 ## What this law changes (`js/ui/law-changes.js`)
 
-On the Reform screen, for the five benchmarks and the two Pennsylvania ADU bills, the button **What this law changes** under "Add to scenario" turns on a map mode (`lawView.on`). The shell then shades each county by its answer (`lawClasses`, class ids `law_<answer>` in `MEASURE_COLOURS`: already allowed `--seq-2`, condition changed `--seq-4`, newly allowed `--seq-6`, unresolved `--no-data`, outside the bill `--not-modelled`), and the map key's body becomes `LawKey`: the four answers with the statewide share of each (the server's `shown` text, formula and ids in the title), the share of added homes in unresolved places, and a two-way switch, **Units authorized** / **Legal capacity**, that changes the values in the key, the table and the card. The switch, the table and the card show only server values; nothing is added up in the browser.
+On the Reform screen, for the five benchmarks and the two Pennsylvania ADU bills, the button **What this law changes** under "Add to scenario" turns on a map mode (`lawView.on`). The shell then shades each county by the share of its denominator that has an answer, a verified local reading or a state statute in force (`lawClasses` reads the server's bin `resolved.class`: nothing answered `law_unresolved` `--no-data`; under 25%, 25-50%, 50-75%, 75% or more the ramp `q1`..`q4` in `MEASURE_COLOURS`; outside the bill `law_outside`; a reply without bins falls back to its answer, `law_<answer>`), and the map key's body becomes `LawKey`: the bins with how many counties fall in each, the state statute when one answers (citation, date, the share it answers, the official text), the evidence card's "local rules read" share named beside the answers' own, the four answers (their swatches, `--seq-2`/`--seq-4`/`--seq-6`/`--no-data`, mark the answers in the key, table and card) with the statewide share of each (the server's `shown` text, with its P10 to P90 range where the share rests on a drawn ledger entry; formula and ids in the title), the share of added homes in unresolved places, and a two-way switch, **Units authorized** / **Legal capacity**, that changes the values in the key, the table and the card. The switch, the table and the card show only server values; nothing is added up in the browser.
 
-- **Card.** With the mode on, a picked county (map click, "Find a county", the table) opens `LawCard` in the right panel instead of the county panel: its answer and what it means, the proposal's citation and sections, the effective date (a benchmark has none and says so), the state law today, the denominator, the chosen value, observed or fallback, whether the engine uses the county's readings (the 50% bar), a table of the four answers' shares and the model stage each changes, and the municipal rows read (rule, why, section, document, dates, weight). Esc closes it.
+- **Card.** With the mode on, a picked county (map click, "Find a county", the table) opens `LawCard` in the right panel instead of the county panel: its answer and what it means, the proposal's citation and sections, the effective date (a benchmark has none and says so), the state law today, the denominator, the chosen value, the share answered (and the part state law answers), observed, state law or fallback, whether the engine uses the county's readings (the 50% bar; under it, what the county's already-legal share would be if they were used), a table of the four answers' shares and the model stage each changes, and the municipal rows read (rule, why, section, document, dates, weight). Esc closes it.
 - **Table twin.** "County table" in the key opens `LawTable`: every county with its answer, the four shares, the denominator and the chosen value; sortable by name or by most unresolved; a county name opens its card. Keyboard and screen reader users get every value the map shows.
 - **Read next.** Under the toggle, `ReadNext` asks for the bounding runs only when pressed (they take about 20 seconds the first time on Pennsylvania): for each top unread ordinance the unread lots, the review effort, the change in statewide added homes if read as permissive and as restrictive, and whether the preferred option would switch.
+- **This rule changed here.** The county card has a button **This rule changed here**, and each municipal row one for its municipality. It opens `RuleChanged`, a small form (municipality, provision cited, effective date, what the rule says now, a quote; the choices come from `GET /states/ST/law-changes/correction`). Submitting posts it; the reply shows the what-if (a named sensitivity; the benchmark is unchanged), the county's coverage before and after, the server's notes, and a link to save the draft row as YAML for review (the server's text, saved unchanged). The browser works nothing out. On the static site the button says "Proposing a correction needs the local app (make app)".
 - **Static site.** It reads `data/ST/law_changes/KEY.json`; when the export holds no such file the key and card say "What this law changes needs the local app (make app)."
 - **Motion.** Only a colour fade on the key rows and list items, and only without reduced motion.
 
@@ -775,9 +822,13 @@ fold, `BudgetDemo`.
   the key figures (its summary shows the reconciliation status); the Method screen shows it
   open (section "Baseline card"). Data: `lib/api.js` `baselineCard(st)`: live from
   `GET /states/ST/summary`, static from `ST/baseline-card.json`.
-- **Headline scope.** `ScopeNote` says what a reform's headline counts (outcome accounting,
-  `reform_results.<k>.accounting.headline.scope`, e.g. ADU "all work types") with the
-  Census-comparable range beside it (`reform_results.<k>.accounting.records.comparable`).
+- **Headline scope.** `ScopeNote` says what a reform's headline counts in the server's words
+  (`reform_results.<k>.accounting.headline.scope_label`, e.g. ADU "counted by the permit survey
+  (detached ADUs)"; `headline.scope` is the id) with each other scope's range beside it
+  (`headline.companions[]`, each read from `accounting.records.<record>`). An export written
+  before the scope switch has words in `scope` and only the Census-comparable range
+  (`accounting.records.comparable`); the note then shows those. The Alternatives sheet's
+  benchmark line uses the same `scope_label`.
 - **Hearing brief.** `HearingButton` (State screen, Results panel foot) and the Export menu's
   "Hearing brief (PDF)" open the two-page brief of the scenario in a new tab to print:
   `GET /export/hearing` live, `ST/exports/<key>.hearing.html` static. When this build cannot

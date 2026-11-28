@@ -126,21 +126,39 @@ def _interactions(i: dict[str, Any]) -> None:
             f"{_signed(net['shown']['p50'])} homes (likely range {net['shown']['p10']} to "
             f"{net['shown']['p90']})."
         )
-    # Where each bar sits in the drawing (homes): a start or end bar from 0 to its P50,
-    # a step from where the previous bar ended. Drawing positions only; the step P50s
-    # need not add up to the package's P50 (the reply's note says why).
+    # Where each bar sits in the drawing (homes): a start or end bar from 0 to its value,
+    # a step from where the previous bar ended. The bars chain each step's mean over the
+    # draws (``mean``), because means add up step by step and middles do not. A reply
+    # saved before the means existed chains the P50s, and its title says so.
+    wf = i.get("waterfall") or {}
+    steps = wf.get("steps", [])
+    on_means = bool(steps) and all(_finite((s.get("mean") or {}).get("value")) for s in steps)
+    if steps:
+        wf["title"] = (
+            "From the reforms alone to the package (mean of each step over the draws; means add up)"
+            if on_means
+            else "From the reforms alone to the package (middle of each step; middles do "
+            "not add up)"
+        )
+        wf["bar_column"] = "Homes (mean over the draws)" if on_means else "Homes (P50)"
     at = 0.0
-    for step in (i.get("waterfall") or {}).get("steps", []):
+    for step in steps:
         r = step.get("record") or {}
-        if "shown" in r:
-            step["signed"] = (
-                _signed(r["shown"]["p50"]) if step.get("kind") == "step" else r["shown"]["p50"]
-            )
-        if _finite(r.get("p50")):
+        m = step.get("mean") or {}
+        v = m.get("value") if on_means else r.get("p50")
+        if on_means:
+            m["shown"] = homes_text(float(v))
+            step["mean_shown"] = m["shown"]
+            shown = m["shown"]
+        else:
+            shown = (r.get("shown") or {}).get("p50")
+        if shown is not None:
+            step["signed"] = _signed(shown) if step.get("kind") == "step" else shown
+        if _finite(v):
             if step.get("kind") == "step":
-                step["bar"] = {"from": at, "to": at + r["p50"]}
+                step["bar"] = {"from": at, "to": at + v}
             else:
-                step["bar"] = {"from": 0.0, "to": r["p50"]}
+                step["bar"] = {"from": 0.0, "to": v}
             at = step["bar"]["to"]
 
 

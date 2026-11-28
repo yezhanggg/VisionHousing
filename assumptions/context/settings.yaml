@@ -1,0 +1,76 @@
+# State context layer: settings (rules and words only).
+#
+# The state context layer shows background facts about a state and its counties
+# (migration, jobs at large firms, home-purchase loans, prices and rents, sun and
+# shade). It is never read by the estimate: no model package imports it (the
+# import-wall test in tests/test_context_contract.py), and this folder is left out
+# of every run fingerprint and cache stamp (src/visionhousing/engine/hashes.py).
+#
+# Nothing measured lives here. Every value shown is a record written by
+# `visionhousing context build` into data/context/<ST>/ from files fetched by script.
+# Read by: src/visionhousing/context/ (schema.py, build.py, store.py, static.py, wording.py).
+
+# Words printed with every context value.
+badge: "Context — not used in the estimate"
+banner: "Background facts. Not used in the estimate."
+not_built: "Context not built: run `make context STATE={state}`"
+not_built_indicator: "Not built: its source has not been fetched or read yet"
+static_only_note: "Context is in the local app"
+
+# Privacy: a value built from fewer than this many units (loans, filers, homes)
+# is withheld and shown as "withheld", never as a number or a zero.
+suppress_below: 20
+
+# The thin-data rule, used when an indicator pools years: widen the window
+# (years pooled, ending at the latest year) until the count reaches min_count.
+# A value that never reaches it is kept, flagged "thin", and shows its window.
+# An indicator may set its own rule in indicators.yaml.
+thin_data:
+  min_count: 30
+  windows: [1, 2, 3, 5, 8]
+
+# Size limits. Per state: every file under data/context/<ST>/. Static site: the
+# context files of every state plus US/context_state.json, gzip level 6, summed.
+state_budget_bytes: 3000000
+static_budget_gzip_bytes: 300000
+# Only these levels reach the static site; tract values stay in the local app.
+static_levels: [state, county]
+
+# The groups an indicator may belong to (the profile section keys reserved for context).
+groups:
+  migration: "Migration"
+  employers: "Jobs at large firms"
+  buyers: "Home-purchase loans by occupancy"
+  market: "Prices, rents and growth"
+  sun: "Sun and shade"
+
+# Labels a value may carry, with the words printed beside it.
+labels:
+  proxy: "stands in for something not measured directly"
+  floor: "at least this much (part of the count is withheld)"
+  at_least: "this much or more (the publisher caps the value)"
+  assumed: "built on an assumed setting, not a measurement"
+
+# Words that never appear in context text (titles, definitions, captions,
+# replies). Each entry is a regular expression, matched whole-word and ignoring case.
+wording:
+  everywhere:
+    - "scor(e|es|ed|ing)"
+    - "best"
+    - "drives"
+    - "driven by"
+    - "caus(e|es|ed|ing|al|ation)"
+    - "predict(s|ed|ing|ion|ions|ive)?"
+  outside_caveats:
+    - "cap rates?"
+    - "institutional"
+  # Extra words never used in the text of a pattern (two measures side by side):
+  # a pattern is descriptive and must not read as a cause or an effect.
+  patterns:
+    - "effects?"
+    - "impacts?"
+    - "leads? to"
+    - "results? in"
+    - "due to"
+    - "because"
+    - "explains?"

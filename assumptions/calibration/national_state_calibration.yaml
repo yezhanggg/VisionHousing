@@ -15,7 +15,7 @@ use: 'If decision.outcome is ''adopt'', the baseline''s STATE range is the state
 provenance:
   summary: How often a state range built from every state's earlier state-total errors caught the real
     five-year total, out of time.
-  measured_on: '2026-11-25'
+  measured_on: '2026-11-27'
   method: National county panel from the BPS annual county files (the donor-pool study's cache); visionhousing.validation.national_state;
     settings in assumptions/backtest.yaml (national_state_calibration).
   generated_by: visionhousing validate-national-state-calibration
@@ -44,8 +44,8 @@ settings:
   - 1999
   - 2019
   rules:
-    PA: top_down_share
-    VT: shrink_to_group
+    PA: last_3_mean
+    VT: last_3_mean
     MA: last_3_mean
     WY: last_3_mean
   other_rule: last_3_mean
@@ -54,25 +54,25 @@ variants:
   pooled:
     pooled:
       cases: 408
-      covered: 283
-      coverage: 0.6936
-      width: 1.0931
-      above: 123
+      covered: 282
+      coverage: 0.6912
+      width: 1.095
+      above: 124
       below: 2
     named_states:
       PA:
         cases: 8
-        covered: 7
-        coverage: 0.875
-        width: 1.0469
-        above: 1
+        covered: 8
+        coverage: 1.0
+        width: 1.095
+        above: 0
         below: 0
       VT:
         cases: 8
-        covered: 8
-        coverage: 1.0
-        width: 1.0469
-        above: 0
+        covered: 6
+        coverage: 0.75
+        width: 1.095
+        above: 2
         below: 0
       MA:
         cases: 8
@@ -92,100 +92,100 @@ variants:
       PA:
       - origin: 2012
         actual: 117125.0
-        low: 39201.964
-        p50: 96355.0
-        high: 136593.4536
+        low: 34651.2418
+        p50: 89171.6667
+        high: 122982.6115
         pool_cases: 408
       - origin: 2013
         actual: 115605.0
-        low: 34072.2125
-        p50: 93428.0
-        high: 130104.287
+        low: 33815.7944
+        p50: 92355.0
+        high: 126576.5587
         pool_cases: 459
       - origin: 2014
         actual: 118457.0
-        low: 36546.2662
-        p50: 100212.0
-        high: 138933.9795
+        low: 41151.907
+        p50: 109175.0
+        high: 148546.8716
         pool_cases: 510
       - origin: 2015
         actual: 143048.0
-        low: 39737.8139
-        p50: 103326.0
-        high: 142532.4565
+        low: 45021.4014
+        p50: 115938.3333
+        high: 154037.2261
         pool_cases: 561
       - origin: 2016
         actual: 148613.0
-        low: 43735.1189
-        p50: 111662.0
-        high: 153379.2516
+        low: 47715.9317
+        p50: 118693.3333
+        high: 168247.1995
         pool_cases: 612
       - origin: 2017
         actual: 150608.0
-        low: 46355.2276
-        p50: 115450.0
-        high: 163938.6274
+        low: 46787.5206
+        p50: 114568.3333
+        high: 179781.756
         pool_cases: 663
       - origin: 2018
         actual: 151879.0
-        low: 48207.6416
-        p50: 117125.0
-        high: 176750.9574
+        low: 47924.6589
+        p50: 115353.3333
+        high: 199357.5458
         pool_cases: 714
       - origin: 2019
         actual: 151882.0
-        low: 48318.4974
-        p50: 115605.0
-        high: 189630.2924
+        low: 48567.9301
+        p50: 115746.6667
+        high: 205030.9973
         pool_cases: 765
       VT:
       - origin: 2012
         actual: 9144.0
-        low: 2738.0958
-        p50: 6730.0
-        high: 9540.4903
+        low: 2538.1421
+        p50: 6531.6667
+        high: 9008.2585
         pool_cases: 408
       - origin: 2013
         actual: 9399.0
-        low: 2474.4184
-        p50: 6785.0
-        high: 9448.5335
+        low: 2501.4156
+        p50: 6831.6667
+        high: 9363.0974
         pool_cases: 459
       - origin: 2014
         actual: 9478.0
-        low: 2539.6978
-        p50: 6964.0
-        high: 9654.894
+        low: 2730.2677
+        p50: 7243.3333
+        high: 9855.5027
         pool_cases: 510
       - origin: 2015
         actual: 10026.0
-        low: 2939.3968
-        p50: 7643.0
-        high: 10543.0924
+        low: 3263.8461
+        p50: 8405.0
+        high: 11166.9958
         pool_cases: 561
       - origin: 2016
         actual: 10680.0
-        low: 3178.4357
-        p50: 8115.0
-        high: 11146.7879
+        low: 3561.1404
+        p50: 8858.3333
+        high: 12556.6427
         pool_cases: 612
       - origin: 2017
         actual: 11056.0
-        low: 3438.1967
-        p50: 8563.0
-        high: 12159.4324
+        low: 3755.7431
+        p50: 9196.6667
+        high: 14431.4998
         pool_cases: 663
       - origin: 2018
         actual: 11909.0
-        low: 3763.5917
-        p50: 9144.0
-        high: 13799.0246
+        low: 3877.6237
+        p50: 9333.3333
+        high: 16130.1834
         pool_cases: 714
       - origin: 2019
         actual: 12126.0
-        low: 3928.4249
-        p50: 9399.0
-        high: 15417.457
+        low: 3937.2976
+        p50: 9383.3333
+        high: 16621.422
         pool_cases: 765
       MA:
       - origin: 2012
@@ -295,7 +295,7 @@ variants:
     - 2018
     - 2019
     judged:
-      pooled_coverage: 0.6936
+      pooled_coverage: 0.6912
       pooled_cases: 408
       short_states: []
       passes: false
@@ -305,7 +305,7 @@ variants:
       cases: 408
       covered: 358
       coverage: 0.8775
-      width: 1.6059
+      width: 1.6096
       above: 49
       below: 1
     named_states:
@@ -313,14 +313,14 @@ variants:
         cases: 8
         covered: 8
         coverage: 1.0
-        width: 1.5146
+        width: 1.6096
         above: 0
         below: 0
       VT:
         cases: 8
         covered: 8
         coverage: 1.0
-        width: 1.5146
+        width: 1.6096
         above: 0
         below: 0
       MA:
@@ -341,100 +341,100 @@ variants:
       PA:
       - origin: 2012
         actual: 117125.0
-        low: 29816.7943
-        p50: 96355.0
-        high: 163181.5691
+        low: 26888.3175
+        p50: 89171.6667
+        high: 146646.4685
         pool_cases: 408
       - origin: 2013
         actual: 115605.0
-        low: 28764.5965
-        p50: 93428.0
-        high: 158337.3961
+        low: 27848.2017
+        p50: 92355.0
+        high: 151881.5909
         pool_cases: 459
       - origin: 2014
         actual: 118457.0
-        low: 30853.2532
-        p50: 100212.0
-        high: 169998.4657
+        low: 32920.0089
+        p50: 109175.0
+        high: 180184.9943
         pool_cases: 510
       - origin: 2015
         actual: 143048.0
-        low: 31973.9514
-        p50: 103326.0
-        high: 175281.0189
+        low: 34956.8553
+        p50: 115938.3333
+        high: 191347.3591
         pool_cases: 561
       - origin: 2016
         actual: 148613.0
-        low: 34378.4772
-        p50: 111662.0
-        high: 189239.5248
+        low: 35751.4128
+        p50: 118693.3333
+        high: 224910.6737
         pool_cases: 612
       - origin: 2017
         actual: 150608.0
-        low: 35544.726
-        p50: 115450.0
-        high: 205206.8522
+        low: 34508.9287
+        p50: 114568.3333
+        high: 259175.14
         pool_cases: 663
       - origin: 2018
         actual: 151879.0
-        low: 36060.4247
-        p50: 117125.0
-        high: 244504.6281
+        low: 34780.4705
+        p50: 115353.3333
+        high: 263246.4683
         pool_cases: 714
       - origin: 2019
         actual: 151882.0
-        low: 35564.0628
-        p50: 115605.0
-        high: 259213.3081
+        low: 34901.5919
+        p50: 115746.6667
+        high: 261520.127
         pool_cases: 765
       VT:
       - origin: 2012
         actual: 9144.0
-        low: 2082.5803
-        p50: 6730.0
-        high: 11397.5607
+        low: 1969.5216
+        p50: 6531.6667
+        high: 10741.5941
         pool_cases: 408
       - origin: 2013
         actual: 9399.0
-        low: 2088.9646
-        p50: 6785.0
-        high: 11498.9
+        low: 2059.9819
+        p50: 6831.6667
+        high: 11234.9564
         pool_cases: 459
       - origin: 2014
         actual: 9478.0
-        low: 2144.0751
-        p50: 6964.0
-        high: 11813.6482
+        low: 2184.1136
+        p50: 7243.3333
+        high: 11954.5681
         pool_cases: 510
       - origin: 2015
         actual: 10026.0
-        low: 2365.1057
-        p50: 7643.0
-        high: 12965.4959
+        low: 2534.2125
+        p50: 8405.0
+        high: 13871.8102
         pool_cases: 561
       - origin: 2016
         actual: 10680.0
-        low: 2498.4448
-        p50: 8115.0
-        high: 13752.9217
+        low: 2668.2032
+        p50: 8858.3333
+        high: 16785.557
         pool_cases: 612
       - origin: 2017
         actual: 11056.0
-        low: 2636.375
-        p50: 8563.0
-        high: 15220.3229
+        low: 2770.112
+        p50: 9196.6667
+        high: 20804.5915
         pool_cases: 663
       - origin: 2018
         actual: 11909.0
-        low: 2815.2531
-        p50: 9144.0
-        high: 19088.5833
+        low: 2814.1166
+        p50: 9333.3333
+        high: 21299.4889
         pool_cases: 714
       - origin: 2019
         actual: 12126.0
-        low: 2891.4547
-        p50: 9399.0
-        high: 21074.7449
+        low: 2829.397
+        p50: 9383.3333
+        high: 21200.8743
         pool_cases: 765
       MA:
       - origin: 2012
@@ -554,24 +554,6 @@ decision:
   variant: null
   reason: no variant passes
 production_ends:
-  top_down_share:
-    pooled:
-      low: 0.4495
-      high: 1.6631
-    shock:
-      low: 0.3148
-      high: 2.0324
-    pool_cases: 1071
-    pool_origins: 21
-  shrink_to_group:
-    pooled:
-      low: 0.4495
-      high: 1.6631
-    shock:
-      low: 0.3148
-      high: 2.0324
-    pool_cases: 1071
-    pool_origins: 21
   last_3_mean:
     pooled:
       low: 0.4524

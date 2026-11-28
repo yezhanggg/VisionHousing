@@ -15,6 +15,7 @@ from visionhousing.engine.context import TESTLAND_DIR, load_context
 from visionhousing.engine.core import cache_info, clear_cache, compute, normalise_reforms, run
 from visionhousing.engine.hashes import code_hash
 from visionhousing.engine.montecarlo import baseline_positions, scale_at
+from visionhousing.engine.outcome import headline_scope, scope_work_types
 from visionhousing.engine.registry import REGISTRY, ReformResult
 from visionhousing.ledger import apply_overrides, sample, scenario_ledger
 from visionhousing.scenarios.adu import adu_funnel, scope_from_scenario
@@ -110,10 +111,13 @@ def test_adu_outcome_equals_a_direct_call(ctx, package):
         scope_from_scenario("adu", scenario, ctx.legal),
         draws=DRAWS,
         seed=3,
+        headline_scope=headline_scope("adu"),
+        scope_types=scope_work_types(headline_scope("adu")),
     )
     out = package.reforms["adu"]
-    assert np.allclose(out.state_draws, direct.stages["net"].sum(axis=1))
-    assert out.added.p50 == pytest.approx(direct.records["net"].p50)
+    stage = direct.headline_stage
+    assert np.allclose(out.state_draws, direct.stages[stage].sum(axis=1))
+    assert out.added.p50 == pytest.approx(direct.records[stage].p50)
 
 
 def test_fee_outcome_equals_a_direct_call_with_the_baseline_scale(ctx, package):

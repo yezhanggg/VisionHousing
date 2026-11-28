@@ -9,7 +9,7 @@ Screens and documents quote counts such as "caught 8 of 8", "10 of 11" or "6 of 
 | Quote | Card | Study | Geography | Start years |
 |---|---|---|---|---|
 | 8/8 | `baseline_reliability.state.PA` | Measured reliability of the baseline range | Pennsylvania state total | 2012-2019 |
-| 545/1,004 | `baseline_reliability.county.PA` | Same study, county ranges | Every Pennsylvania county | 2005-2019 |
+| 614/996 (545/1,004 before the shipped-shape scoring) | `baseline_reliability.county.PA` | Same study, county ranges | Every Pennsylvania county | 2005-2019 |
 | 10/11 | `state_holdouts.state.WY` | State confidence check | Wyoming state total | 2009-2019 |
 | 6/11 | `state_holdouts.state.MA` | State confidence check | Massachusetts state total | 2009-2019 |
 | 7/8, 6/8 | `national_state_calibration.*.state.*` | National state-total calibration (not adopted) | One state total | 2012-2019 |
@@ -34,6 +34,7 @@ Then, per card:
 
 ## What it discloses
 
+- **County ranges are rebuilt in the shape the engine ships** (`range_scoring` in `assumptions/backtest.yaml`, 2026-11-27): centred on the rule's projection where the bias correction is dropped. Before that block they were rebuilt from raw pool ratios, a shape the engine did not ship; parity is with the reliability study either way.
 - **The rule was chosen on the full record.** Each study scores a rule (and the baseline's bias-correction and widening settings) that was picked using all years, including the evaluation years of every fold. The fold timeline flags this overlap. The counts are therefore somewhat favourable.
 - **Present-day place types.** The baseline contest that chose each state's rule describes counties with today's typology and tract mix, not what was known at each start year. County ranges use size classes computed at each start year. Origin-specific typologies are not rebuilt in this release.
 - **Measured, not only disclosed.** A pre-registered nested rolling-origin test re-chooses the rule at each start year from matured cases only, with permit-only place types, and scores it the same way: [validation_nested_selection.md](validation_nested_selection.md).

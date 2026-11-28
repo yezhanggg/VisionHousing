@@ -145,7 +145,10 @@ def test_voluntary_variant_runs_and_differs(ctx):
 def test_window_sensitivity_is_pennsylvania_only_and_reads_the_diagnostic(ctx):
     f, entry = window_factor("baseline_pa_window_2022_2025", "PA")
     assert f == pytest.approx(entry["five_year"] / entry["shipped_state_component"])
-    assert 0.5 < f < 1.0
+    # Since the shipped rule is the 2023-2025 mean, the window only adds 2022, so the
+    # factor sits near one (either side); it is the diagnostic's own difference.
+    assert f == pytest.approx(1 + entry["difference_pct"], abs=1e-3)
+    assert 0.5 < f < 1.5
     with pytest.raises(ValueError):
         window_factor("baseline_pa_window_2022_2025", "TL")
     with pytest.raises(ValueError):

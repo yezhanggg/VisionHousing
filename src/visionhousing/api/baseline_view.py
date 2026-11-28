@@ -5,8 +5,12 @@ Plain-language summary
 The baseline card (``visionhousing.baseline.card``) says what the baseline is
 built from: the past years it reads, the permit columns, the data release and
 its date, the information cutoff, the five projected years and the gap year
-2026, a 2026 nowcast (diagnostic only), Pennsylvania's window sensitivity
-(``baseline_pa_window_2022_2025``, disclosed, never subtracted) and the state
+2026, a 2026 nowcast, the nowcast warning and the sensitivity at the nowcast
+level when the carried level is outside the nowcast range (the written rule in
+``assumptions/baseline_card.yaml``; never the headline, never subtracted),
+Pennsylvania's window sensitivity (``baseline_pa_window_2022_2025``, disclosed,
+never subtracted), the state baseline under each contest rule (with why the
+shipped rule won: in band, or the closest-coverage fallback) and the state
 reconciliation (the shipped rule applied to the state's own yearly totals).
 
 :func:`card_view` turns that card into an ordered list of **rows**. Each row has
@@ -35,8 +39,9 @@ from typing import Any
 
 __all__ = ["VIEW_VERSION", "card_view", "main", "view_for", "write_static"]
 
-VIEW_VERSION = 1
-"""Version of the row layout (bumped when a row changes meaning)."""
+VIEW_VERSION = 2
+"""Version of the row layout (bumped when a row changes meaning; 2 adds the nowcast
+warning, the nowcast-level sensitivity and the rule table)."""
 
 DASH = "\u2013"
 MINUS = "\u2212"
@@ -183,6 +188,7 @@ def card_view(
                 assumption_ids=st.get("assumption_ids", ()),
             )
         )
+        rows.extend(_nowcast_check_rows(st, nc))
     elif nc:
         rows.append(
             _row(
@@ -211,6 +217,9 @@ def card_view(
                 assumption_ids=d.get("assumption_ids", ()),
             )
         )
+    table_row = _rule_table_row(card.get("rule_table"))
+    if table_row:
+        rows.append(table_row)
     recon = _reconciliation(card, baseline)
     rows.append(recon["row"])
     return {
@@ -219,6 +228,99 @@ def card_view(
         "rows": rows,
         "reconciliation": {k: v for k, v in recon.items() if k != "row"},
         "source": card.get("source", ""),
+    }
+
+
+def _pct_signed(x: Any) -> str:
+    pct = float(x) * 100
+    return f"{MINUS if pct < 0 else '+'}{abs(pct):.1f}%"
+
+
+def _nowcast_check_rows(st: Mapping[str, Any], nc: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The warning and the nowcast-level sensitivity (only when the check fired)."""
+    chk = dict(st.get("check") or {})
+    if not chk or chk.get("status") == "inside" or not chk.get("warning"):
+        return []
+    out = [
+        _row(
+            chk.get("id", "baseline_nowcast_check_2026"),
+            str(chk.get("label", "Nowcast warning")),
+            f"{chk['warning']} Rule: {chk.get('rule', '')}.",
+            kind="warning",
+            status=f"warning: {nc.get('year', '')} running {chk['status']} the carried level",
+            formula=str(st.get("formula", "")),
+            sources=st.get("sources", ()),
+            assumption_ids=chk.get("assumption_ids", ()),
+        )
+    ]
+    sens = dict(chk.get("sensitivity") or {})
+    if sens:
+        diff = (
+            ""
+            if sens.get("shipped_state_component") is None
+            else (
+                f" against the shipped {_n(sens['shipped_state_component'])} "
+                f"({_n(sens['difference'])}, {_pct_signed(sens['difference_pct'])})"
+            )
+        )
+        out.append(
+            _row(
+                str(sens.get("id", "baseline_at_nowcast_level_2026")),
+                str(sens.get("label", "Baseline at the nowcast level")),
+                f"Five years at the nowcast's pace: {_n(sens['p50'])} homes "
+                f"({_n(sens['p10'])} to {_n(sens['p90'])}){diff}. A named alternative shown "
+                "beside the baseline: never the headline, never subtracted from a reform.",
+                kind="sensitivity",
+                status="named alternative; record only",
+                formula=str(sens.get("formula", "")),
+                sources=sens.get("sources", ()),
+                assumption_ids=sens.get("assumption_ids", ()),
+            )
+        )
+    return out
+
+
+def _rule_table_row(table: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """The state baseline under each contest rule, and why the shipped rule won."""
+    if not table or not table.get("rules"):
+        return None
+    rules = list(table["rules"])
+    band = list(table.get("coverage_band") or [])
+    band_s = f"{100 * band[0]:.0f}{DASH}{100 * band[-1]:.0f}%" if band else "the band"
+    shipped = next((r for r in rules if r.get("chosen")), None)
+    if table.get("winner_reason") == "in band":
+        why = f"its coverage was inside {band_s} and it had the lowest typical miss"
+    else:
+        why = (
+            f"no rule's coverage was inside {band_s}, so the rule closest to 80% won "
+            "(the closest-coverage fallback)"
+        )
+    parts = []
+    for r in rules:
+        st = r.get("state") or {}
+        mark = " (shipped)" if r.get("chosen") else " (prior pick)" if r.get("alternative") else ""
+        parts.append(
+            f"{r.get('name', r['rule'])}{mark} {_n(st.get('p50', 0))} "
+            f"({_n(st.get('p10', 0))} to {_n(st.get('p90', 0))}), caught "
+            f"{r['covered_cases']:,} of {r['coverage_cases']:,}"
+        )
+    head = f"Shipped: {shipped.get('name', shipped['rule'])}, because {why}. " if shipped else ""
+    ids = sorted({i for r in rules for i in (r.get("state") or {}).get("assumption_ids", [])})
+    return {
+        **_row(
+            str(table.get("id", "baseline_rule_table")),
+            "Baseline under each rule",
+            head
+            + "State middle value (P10 to P90) and past county totals caught, by rule: "
+            + "; ".join(parts)
+            + ". The other rules are shown beside the baseline, never subtracted.",
+            kind="check",
+            status="in band" if table.get("winner_reason") == "in band" else "fallback pick",
+            formula=str(table.get("choosing_rule", "")),
+            sources=["bps_county_annual"],
+            assumption_ids=ids,
+        ),
+        "table": rules,
     }
 
 

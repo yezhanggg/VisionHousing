@@ -103,11 +103,15 @@ export function InteractionWaterfall({ state, h = 2, hidden = {} }) {
   const hi = Math.max(0, ...ends);
   const summary = steps.map((s) => `${s.label} ${s.signed ?? s.record?.shown?.p50 ?? ""}`).join("; ");
   const rows = steps.map((s) => [s.label, s.signed ?? "", s.record?.likely ?? ""]);
+  // The bars chain each step's mean over the draws when the server sent it (means add up;
+  // middles do not); the title and the column name come from the server (api/comparison_text).
+  const wfTitle = wf?.title || "From the reforms alone to the package (middle of each step)";
+  const wfColumn = wf?.bar_column || "Homes (P50)";
   return html`<${CardFrame} id=${`cmp-interactions-${state}`} testid="cmp-interactions" title="How the reforms add up"
       h=${h} state=${st} what="the interaction accounting" className="cmp-card" wait=${COMPARISONS_WAIT} line=${i?.headline || ""}>
     ${steps.length > 0 &&
-    html`<${ChartFrame} title="From the reforms alone to the package (middle of each step)"
-        summary=${`Waterfall: ${summary}.`} cols=${["Step", "Homes (P50)", "Likely range (P10 to P90)"]} rows=${rows}
+    html`<${ChartFrame} title=${wfTitle}
+        summary=${`Waterfall: ${summary}.`} cols=${["Step", wfColumn, "Likely range (P10 to P90)"]} rows=${rows}
         className="cmp-chart">
       <ol class="cmp-wf" aria-hidden="true">
         ${steps.map((s, k) => {

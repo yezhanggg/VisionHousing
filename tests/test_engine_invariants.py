@@ -63,7 +63,8 @@ def test_tracts_roll_up_to_their_counties(package):
     detail = adu.result.detail
     for i, county in enumerate(package.county_ids):
         mask = detail.counties == county
-        assert np.allclose(adu.county_draws[i], detail.stages["net"][:, mask].sum(axis=1))
+        stage = detail.headline_stage
+        assert np.allclose(adu.county_draws[i], detail.stages[stage][:, mask].sum(axis=1))
 
 
 def test_package_is_at_most_the_sum_of_parts_plus_stated_interactions(package):

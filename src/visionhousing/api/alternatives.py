@@ -261,6 +261,43 @@ def _row_ok(base: dict[str, Any], nums: dict[str, Any], status: str = "built") -
     return {**base, "status": status, **nums}
 
 
+FLOOR_APPLIED = "State floor by date"
+"""Start of the note a missing-middle run writes when the dated state floor is applied
+(``engine.law_floor.middle_floor_for``)."""
+FLOOR_DROPPED = "not applied under the"
+"""Words of the note a missing-middle run writes when its method leaves the floor out."""
+NOT_COMPARABLE = (
+    "Not comparable: the state floor is not applied in this method, so the row also counts "
+    "buildings the state floor already allows by right. The gap is not a method effect."
+)
+"""Default words of the ``not_comparable`` note (``assumptions/alternatives.yaml``)."""
+
+
+def _floor_applied(outcome: Any) -> bool:
+    return any(str(n).startswith(FLOOR_APPLIED) for n in getattr(outcome, "notes", ()) or ())
+
+
+def _floor_dropped(outcome: Any) -> bool:
+    return any(
+        str(n).startswith("State floor") and FLOOR_DROPPED in str(n)
+        for n in getattr(outcome, "notes", ()) or ()
+    )
+
+
+def _comparability(row: dict[str, Any], dropped: bool, words: Mapping[str, Any]) -> dict[str, Any]:
+    """Mark a row the benchmark's state floor does not reach as not comparable.
+
+    The benchmark missing-middle mix counts only buildings above what the dated
+    state floor already allows; a method that leaves the floor out (prototype
+    choice, the package's project choice) also counts buildings already allowed
+    by right, so its difference from the benchmark is not a method effect.
+    """
+    if not dropped or row.get("status") != "built":
+        return row
+    text = _words((words.get("not_comparable") or {}).get("text") or NOT_COMPARABLE)
+    return {**row, "comparable": False, "not_comparable": {"label": "not comparable", "text": text}}
+
+
 def _row_absent(base: dict[str, Any], reason: str) -> dict[str, Any]:
     return {**base, "status": "not_built", "absent": _words(reason)}
 
@@ -341,6 +378,8 @@ def build_alternatives(
             row = _one_row(
                 spec, key, o, b, hidden, bench, markets, known, kinds, rules, go, scope, corr
             )
+            if row is not None and row.pop("_floor_dropped", False):
+                row = _comparability(row, _floor_applied(o), kinds)
             if row is not None:
                 rows.append(row)
                 say(f"{state} {key}: {row['id']} {row['status']}")
@@ -352,6 +391,7 @@ def build_alternatives(
                 **head,
                 "hidden": hidden,
                 "scope": _words(scope.get("scope") or ""),
+                "scope_label": _words(scope.get("scope_label") or ""),
                 "scope_text": _words(scope.get("text") or ""),
                 "what": "added units authorized by building permit, 2027-2031, state",
                 "ref": f"reform_results.{key}.added",
@@ -407,7 +447,8 @@ def _one_row(
         nums = paired_row(vo.state_draws, b, hidden=hidden)
         a, s = _beyond(o.added, vo.added)
         ids = sorted({f"variants.{name}", *v.overrides.keys(), *v.overrides.values(), *a})
-        return _row_ok(base, {**nums, "assumption_ids": ids, "source_ids": s})
+        row = _row_ok(base, {**nums, "assumption_ids": ids, "source_ids": s})
+        return {**row, "_floor_dropped": _floor_dropped(vo)}
     kind = str(spec.get("kind", ""))
     if kind == "planned":
         base = {"id": str(spec.get("id", "planned")), "kind": "planned",
@@ -457,7 +498,10 @@ def _one_row(
         # market option's own entries (the package run's record holds the rest).
         mode_id = "market.modes.choice" if mode == "choice" else "market.modes.choice_capacity"
         a = sorted({mode_id, *(i for i in a if i.startswith("market."))})
-        return _row_ok(base, {**nums, "assumption_ids": a, "source_ids": s})
+        row = _row_ok(base, {**nums, "assumption_ids": a, "source_ids": s})
+        # Project choice prices 2-6 unit buildings by prototype, a method the state
+        # floor does not reach (engine.law_floor.middle_floor_for).
+        return {**row, "_floor_dropped": _family_of(key) == "missing_middle"}
     if kind == "correlated":
         words = kinds.get("correlated") or {}
         base = {"id": "correlated_stress", "kind": kind, "title": _words(words.get("title")),
@@ -472,6 +516,8 @@ def _one_row(
         a = sorted({"uncertainty_structure.correlated", *a})
         return _row_ok(base, {**paired_row(co.state_draws, b, hidden=hidden),
                               "assumption_ids": a, "source_ids": s})  # fmt: skip
+    if kind == "scope":
+        return _scope_row(spec, o, b, hidden, kinds, rules, scope)
     if kind == "comparable":
         if scope.get("is_comparable", True):
             return None
@@ -492,6 +538,43 @@ def _one_row(
     return None
 
 
+def _scope_row(
+    spec: Mapping[str, Any],
+    o: Any,
+    b: np.ndarray,
+    hidden: bool,
+    kinds: Mapping[str, Any],
+    rules: Mapping[str, Any],
+    scope: Mapping[str, Any],
+) -> dict[str, Any] | None:
+    """The reform's added units on another permit scope, paired with the headline per draw.
+
+    ``None`` when the scope is the headline's own. The draws come from the module's
+    work types (``engine.outcome.scope_draws``), the same draws the accounting record
+    of that scope summarises.
+    """
+    from visionhousing.engine.outcome import SCOPE_RECORDS, scope_draws
+
+    which = str(spec.get("scope", ""))
+    if which == scope.get("scope") or which not in SCOPE_RECORDS:
+        return None
+    words = kinds.get(f"scope_{which}") or {}
+    base = {"id": str(spec.get("id") or f"scope_{which}"), "kind": "scope",
+            "title": _words(words.get("title")), "reason": _words(words.get("reason"))}  # fmt: skip
+    detail = getattr(getattr(o, "result", None), "detail", None)
+    draws = scope_draws(detail, which, rules)
+    rec = (o.accounting.records or {}).get(SCOPE_RECORDS[which]) if o.accounting else None
+    if (
+        draws is None
+        or rec is None
+        or not np.isclose(float(np.percentile(draws, 50)), float(rec.p50), rtol=1e-9, atol=1e-6)
+    ):
+        return _row_absent(base, "Not built: the work-type draws are not available.")
+    a, s = _beyond(o.added, rec)
+    return _row_ok(base, {**paired_row(draws, b, hidden=hidden),
+                          "assumption_ids": a, "source_ids": s})  # fmt: skip
+
+
 def _correlated_run(ctx: Any, keys: Sequence[str], seed: int, draws: int, cfg: Mapping) -> Any:
     """The correlated sensitivity run of the five reforms, or the error that stopped it."""
     if not any(r.get("kind") == "correlated" for r in cfg.get("common") or []):
@@ -508,12 +591,26 @@ def _correlated_run(ctx: Any, keys: Sequence[str], seed: int, draws: int, cfg: M
     return result
 
 
+def _family_of(key: str) -> str:
+    from visionhousing.engine.registry import get_reform
+
+    try:
+        return get_reform(key).family
+    except KeyError:
+        return key
+
+
 def _reform_summary(
     title: str, head: Mapping[str, Any], rows: Sequence[Mapping[str, Any]], hidden: bool
 ) -> dict[str, Any]:
     """The one-line summary the deck shows: headline, how many alternatives, widest swing."""
     built = [r for r in rows if r["status"] == "built"]
-    widest = max(built, key=lambda r: abs(r["diff"]["p50"]), default=None)
+    # A row marked not comparable is not a swing of the method; it never names the widest.
+    widest = max(
+        (r for r in built if r.get("comparable", True)),
+        key=lambda r: abs(r["diff"]["p50"]),
+        default=None,
+    )
     headline = (
         f"Measured contribution only: middle {head['mid']}"
         if hidden
@@ -584,8 +681,20 @@ def reform_view(body: Mapping[str, Any], key: str) -> dict[str, Any] | None:
     return {**shared, **part}
 
 
+DIFF_NOTE = (
+    "Change from benchmark is the middle of the draw-by-draw differences (alternative minus "
+    "benchmark in the same draw), with their likely range; it need not equal the "
+    "alternative's middle minus the benchmark's middle."
+)
+"""The appendix footnote: why a row's change need not be the gap between the two middles."""
+
+
 def hearing_rows(view: Mapping[str, Any] | None) -> dict[str, Any] | None:
-    """The hearing brief's appendix: the headline line and one short row per alternative."""
+    """The hearing brief's appendix: the headline line and one short row per alternative.
+
+    ``note`` is :data:`DIFF_NOTE` (the footnote under the table) followed by the
+    view's formula.
+    """
     if not view:
         return None
     head = view["headline"]
@@ -593,16 +702,18 @@ def hearing_rows(view: Mapping[str, Any] | None) -> dict[str, Any] | None:
     rows = []
     for r in view.get("rows") or []:
         if r["status"] == "built":
+            built = words.get("built", "Built")
+            if r.get("comparable") is False:
+                built += "; not comparable"
             rows.append([r["title"], f"{r['added']['mid']} ({r['added']['range']})",
-                         f"{r['diff']['mid']} ({r['diff']['range']})",
-                         words.get("built", "Built")])  # fmt: skip
+                         f"{r['diff']['mid']} ({r['diff']['range']})", built])  # fmt: skip
         else:
             rows.append([r["title"], "-", "-", words.get(r["status"], r["status"])])
     return {
         "headline": f"Benchmark: {view['summary']['headline']}; "
         + (head.get("scope_text") or head.get("what") or ""),
         "rows": rows,
-        "note": view.get("formula", ""),
+        "note": " ".join(t for t in (DIFF_NOTE, view.get("formula", "")) if t),
     }
 
 

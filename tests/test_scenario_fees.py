@@ -80,6 +80,9 @@ PINS = {
     "multifamily.operating_cost_share": 0.38,
     "missing_middle.cap_rate": 0.06,
     "missing_middle.operating_cost_share": 0.35,
+    # Full yearly response in every year (adoption factor 1); timing has its own tests.
+    "fees.ramp_first_year_share": 1.0,
+    "fees.ramp_years_to_full": 1.0,
 }
 
 
@@ -232,6 +235,8 @@ def test_funnel_steps_are_in_order_with_formulas(central):
         "ratio",
         "elasticity",
         "passthrough",
+        "full",
+        "timing",
         "added",
     ]
     assert all(s.record.formula for s in central.steps)

@@ -79,6 +79,9 @@ Files written under ``--out`` (``ST`` is the state code)::
     ST/alternatives.json              the benchmarks' Alternatives table (compact), from the
                                       disk cache only; ``alternatives: true`` in the index
     ST/pool.json                      the state's shared pool (see "Packed files")
+    ST/context.json                   the state context layer's state and county values
+                                      (``context`` in the index; only when built)
+    US/context_state.json             the context layer's values for every state
 
 Each card, the comparisons and the districts are flagged in ``index.json`` (``confidence``,
 ``plausibility``, ``lever``, ``implementation``, ``grades``, ``comparisons``, ``districts``)
@@ -117,7 +120,11 @@ that change, as the server wrote them (:mod:`visionhousing.compact_profiles`). T
 rebuilds every tract from those files and checks it equals the live reply; ``index.json``
 says which form was saved (``tract_profile_format``). County profiles are saved the same
 way (one template and one file for all counties) whenever that is smaller compressed than the
-whole files (``county_profile_format``). The tract profiles of a large state take a long
+whole files (``county_profile_format``). With ``tract_sections="static"`` (the command line's
+default) a tract profile keeps only the sections listed in ``assumptions/static_site.yaml``;
+the general background sections stay in the local app, the index lists them
+(``tract_sections_local``) and the Place screen links the county page, which keeps them all.
+The tract profiles of a large state take a long
 time to ask for (about 15 minutes for Pennsylvania); with ``tract_cache`` each county's
 replies are kept on disk as they arrive, so a stopped export picks up where it was (see
 :func:`fetch_tract_profiles`).
@@ -134,6 +141,12 @@ The whole ``--out`` folder must stay under two limits, both set here and checked
   they shrink to about a quarter or less.
 * :data:`SIZE_LIMIT_BYTES` (60 MB), a hard ceiling on the folder **uncompressed**, so a
   checkout and the built site stay a sensible size even for files that compress very well.
+
+Over the budget the exporter drops, in this order: the law-change read-next bounds, the
+state's context file, the hearing briefs other than the package's and each benchmark's, the
+switch ranges' county records, the tract profiles (``--tracts auto``), the run explanations
+(``--explain auto``). Headlines, ranges, citations, status views, the baseline card, the
+accounting, the reproducibility record and the Alternatives table are never dropped.
 
 The tract columns (``tract-points``, ``tracts``, ``tract-funnel``) are saved with the maps,
 before tract profiles, so when the folder is over the limit the profiles go first. Each
@@ -172,8 +185,11 @@ __all__ = [
     "pack_json",
     "read_saved",
     "share_state_pool",
+    "static_tract_sections",
+    "strip_tract_profile",
     "to_columns",
     "unpack",
+    "update_saved_state",
 ]
 
 API = "/api/v1"
@@ -516,6 +532,8 @@ class ExportReport:
     notes: list[str] = field(default_factory=list)
     tract_profiles: bool = False
     tract_format: str = ""
+    tract_local: list[dict[str, str]] = field(default_factory=list)
+    context: bool = False
 
     def add(self, kind: str, size: int, count: int = 1) -> None:
         """Count one file of ``kind`` with ``size`` bytes (negative values take it away)."""
@@ -749,6 +767,9 @@ def export_static(
     law_changes: bool = False,
     budget_grid: bool = False,
     alternatives: bool = False,
+    tract_sections: str = "all",
+    context: bool = True,
+    context_root: Path | None = None,
 ) -> ExportReport:
     """Write the static-site files for ``state`` into ``out``.
 
@@ -785,6 +806,17 @@ def export_static(
             numbers and standard errors are left out, their text kept), from the disk cache
             only (warm it with ``python -m visionhousing.api.alternatives --state ST``); left
             out with a note if not cached. No size step ever drops it.
+        tract_sections: ``all`` keeps every section of each tract profile, as the live app
+            sends it; ``static`` (the command line's default) keeps only the sections listed
+            in ``assumptions/static_site.yaml`` and lists the others in the index
+            (``tract_sections_local``), so the tract page says they are in the local app
+            and links its county's page, which keeps every section.
+        context: Also save the state context layer's static files
+            (:func:`visionhousing.context.static.write_static`: ``ST/context.json`` and
+            ``US/context_state.json``; ``context`` in the index), when that state's context
+            is built.
+        context_root: The context layer's folder (default: its own, ``data/context``; for
+            Testland the test fixture).
 
     Returns:
         The report: files and bytes per kind, and notes.
@@ -797,6 +829,8 @@ def export_static(
 
     code = state.upper()
     draws = draws or DEFAULT_DRAWS
+    if tract_sections not in ("all", "static"):
+        raise ExportError(f"tract_sections must be 'all' or 'static', not {tract_sections!r}")
     out = Path(out)
     report = ExportReport(code, out)
     # One whole run held at a time, whatever its size (the export asks for each run's
@@ -892,11 +926,14 @@ def export_static(
     if alternatives:
         flags["alternatives"] = _export_alternatives(w, app, code, seed=seed, draws=draws)
 
+    report.context = flags["context"] = context and _export_context(w, code, context_root)
+
+    kept, local_note = static_tract_sections() if tract_sections == "static" else (None, "")
     cache = None
     if tract_cache is not None and county_bodies:
         cache = Path(tract_cache) / code / _cache_key(json.loads(county_bodies[0][1]))
     tract_files = _export_tracts(
-        w, code, counties, tracts, tract_budget_mb, cache=cache, progress=progress
+        w, code, counties, tracts, tract_budget_mb, cache=cache, progress=progress, keep=kept
     )
     report.tract_profiles = tract_files is not None
     explained = explain != "no"
@@ -906,13 +943,19 @@ def export_static(
     # then run explanations (auto).
     why = over_limit(out)
     # Optional extras go before anything the switch ranges, tract or run screens need: the
-    # read-next bounds, then the hearing briefs other than the package and each benchmark.
+    # read-next bounds, then the context file, then the hearing briefs other than the
+    # package and each benchmark.
     if why and flags.get("law_changes"):
         flags["law_changes"] = _export_law_changes(
             w, app, code, seed=seed, draws=draws, read_next=False
         )
         w.share(code)
         report.notes.append(f"law changes saved without the read-next bounds ({why})")
+        why = over_limit(out)
+    if why and flags.get("context"):
+        _drop_context(w, code)
+        report.context = flags["context"] = False
+        report.notes.append(f"context left to the local app ({why})")
         why = over_limit(out)
     if why:
         keep = {"package", *BENCHMARK_PACKAGE}
@@ -965,6 +1008,8 @@ def export_static(
         "tract_profiles": report.tract_profiles,
         "tract_profile_format": report.tract_format if report.tract_profiles else "",
         "county_profile_format": county_format,
+        "tract_sections_local": report.tract_local if report.tract_profiles else [],
+        "tract_sections_note": local_note if report.tract_profiles and report.tract_local else "",
         **flags,
         "note": "Default assumptions only. Changing assumptions needs the local app (make app).",
     }
@@ -1177,6 +1222,58 @@ def _export_alternatives(w: _Writer, app: Any, code: str, *, seed: int, draws: i
     return True
 
 
+def _export_context(w: _Writer, code: str, root: Path | None) -> bool:
+    """Save the state context layer's static files; ``True`` when the state's file was saved.
+
+    ``ST/context.json`` is the state's own reply (state and county values only) and
+    ``US/context_state.json`` every state's values (written again by each export, so it
+    is always the latest). Both count in this export's size table and in the folder-wide
+    check. A state whose context is not built gets a note and ``"context": false``. When
+    the context files together pass their own budget (``static_budget_gzip_bytes`` in
+    ``assumptions/context/settings.yaml``), the state's file is left out with a note.
+    """
+    from visionhousing.context.static import (
+        STATE_FILE,
+        US_FILE,
+        over_budget,
+        write_static,
+        write_static_us,
+    )
+    from visionhousing.context.store import US, context_root
+
+    base = Path(root) if root is not None else context_root(code)
+
+    def keep(rel: str, size: int) -> None:  # each file is written once per export
+        w.written.add(rel)
+        w.kinds[rel] = "context"
+        w.report.add("context", size)
+
+    res = write_static(code, w.out, root=base, us_root=base)
+    if not res["written"]:
+        w.report.notes.append(f"context not saved: {res.get('message', '')}")
+        return False
+    keep(f"{code}/{STATE_FILE}", res["bytes"])
+    us = write_static_us(w.out, root=base)
+    if us["written"]:
+        keep(f"{US}/{US_FILE}", us["bytes"])
+    if over_budget(w.out):
+        _drop_context(w, code)
+        w.report.notes.append("context left to the local app: the context files are over "
+                              "their own static budget")  # fmt: skip
+        return False
+    return True
+
+
+def _drop_context(w: _Writer, code: str) -> None:
+    """Remove the state's context file (and the all-states file once no state uses it)."""
+    from visionhousing.context.static import STATE_FILE, US_FILE
+    from visionhousing.context.store import US
+
+    w.drop(f"{code}/{STATE_FILE}", "context")
+    if not list(w.out.glob(f"*/{STATE_FILE}")):
+        w.drop(f"{US}/{US_FILE}", "context")
+
+
 def _export_switch_ranges(w: _Writer, code: str, *, seed: int, draws: int) -> list[str]:
     """Save each benchmark reform's switch ranges (``ST/switch-ranges/{key}.json``).
 
@@ -1265,6 +1362,10 @@ def _cache_key(
     ``profile/``, ``law/`` and ``features/`` folders plus ``data/sources.yaml`` (read
     directly, so a data file next to the code counts too). Any change gives a new folder,
     so an old cache is never read by mistake; folders under old keys are simply unused.
+    Two kinds of file are left out because no profile reply reads them: the state context
+    layer's settings (``assumptions/context/``; its code is already outside the code
+    fingerprint) and ``assumptions/static_site.yaml``, which only says which sections the
+    static site keeps (applied after the cache, which holds the replies whole).
 
     Args:
         profile: One live profile reply (its ``pack_hash`` is read).
@@ -1279,7 +1380,10 @@ def _cache_key(
     digest = hashlib.sha256(b"tract-cache-v2\0")
     digest.update(str(profile.get("pack_hash")).encode() + b"\0")
     digest.update(code_hash(package).encode() + b"\0")
-    files = [("assumptions", p) for p in sorted(assume.rglob("*.yaml"))]
+    files = [
+        ("assumptions", p) for p in sorted(assume.rglob("*.yaml"))
+        if p.relative_to(assume).parts[0] not in ("context", STATIC_SITE_FILE)
+    ]  # fmt: skip
     for name in ("profile", "law", "features"):
         files += [
             (name, p) for p in sorted((here / name).rglob("*"))
@@ -1369,6 +1473,77 @@ def print_progress(line: str) -> None:
     print(line, file=sys.stderr, flush=True)
 
 
+STATIC_SITE_FILE = "static_site.yaml"
+"""Settings of the static export under ``assumptions/`` (which tract sections it keeps)."""
+
+
+def static_tract_sections(path: Path | None = None) -> tuple[tuple[str, ...], str]:
+    """The tract-profile sections the static site keeps, and the note beside the others.
+
+    Read from ``assumptions/static_site.yaml`` (``tract_profiles.static_sections`` and
+    ``local_note``): settings, not code, so the choice is reviewed with the other
+    assumptions. Any section not listed (one added later too) stays in the local app.
+    """
+    from visionhousing.ledger.loader import ROOT, read_yaml
+
+    raw = read_yaml(Path(path) if path is not None else ROOT / "assumptions" / STATIC_SITE_FILE)
+    block = (raw or {}).get("tract_profiles") or {}
+    keep = tuple(str(k) for k in block.get("static_sections") or ())
+    if not keep:
+        raise ExportError(f"{STATIC_SITE_FILE}: tract_profiles.static_sections is empty")
+    return keep, str(block.get("local_note") or "")
+
+
+def _cited(node: Any, acc: set[str]) -> None:
+    """Every text anywhere under ``node`` (source ids are texts)."""
+    stack = [node]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, dict):
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+        elif isinstance(item, str):
+            acc.add(item)
+
+
+def strip_tract_profile(profile: dict[str, Any], keep: Any) -> dict[str, Any]:
+    """A tract profile with only the sections in ``keep`` (the static site's form).
+
+    Every kept section is the live reply's own, untouched. The source list keeps the
+    sources the kept sections (and the ranks) still cite, in the live order, so the
+    page's numbered notes match what is shown. Nothing else changes.
+    """
+    keep = set(keep)
+    sections = profile.get("sections") or []
+    if all(s.get("key") in keep for s in sections):
+        return profile
+    out = dict(profile)
+    out["sections"] = [s for s in sections if s.get("key") in keep]
+    if isinstance(profile.get("sources"), dict):
+        used: set[str] = set()
+        _cited(out["sections"], used)
+        _cited(profile.get("ranks"), used)
+        out["sources"] = {k: v for k, v in profile["sources"].items() if k in used}
+    return out
+
+
+def _left_out(profile: dict[str, Any], keep: Any, seen: dict[str, str]) -> None:
+    """Note the key and title of each section ``keep`` leaves out of this profile."""
+    for s in profile.get("sections") or []:
+        if s.get("key") not in keep and s.get("key") not in seen:
+            seen[s["key"]] = s.get("title") or s["key"]
+
+
+def _local_sections(seen: dict[str, str]) -> list[dict[str, str]]:
+    """The sections left out, in the profile's display order (``profile.registry``)."""
+    from visionhousing.profile.registry import section_keys
+
+    order = {k: i for i, k in enumerate(section_keys())}
+    keys = sorted(seen, key=lambda k: (order.get(k, len(order)), k))
+    return [{"key": k, "title": seen[k]} for k in keys]
+
+
 def _export_tracts(
     w: _Writer,
     code: str,
@@ -1378,13 +1553,16 @@ def _export_tracts(
     *,
     cache: Path | None = None,
     progress: Callable[[str], None] | None = None,
+    keep: tuple[str, ...] | None = None,
 ) -> list[tuple[str, str]] | None:
     """Save tract lists and tract profiles; ``None`` if left out (``no``).
 
     ``yes`` saves every profile whole; ``compact`` saves them as one template and one file
     per county (see :mod:`visionhousing.compact_profiles`); ``auto`` saves them whole while
-    they fit the budget, else compact. Returns the saved files as ``(path, kind)`` so they
-    can be dropped later.
+    they fit the budget, else compact. With ``keep`` (section keys), each profile keeps only
+    those sections (:func:`strip_tract_profile`); the others are listed in
+    ``w.report.tract_local`` for the index. The tract cache always holds the live replies
+    whole. Returns the saved files as ``(path, kind)`` so they can be dropped later.
     """
     from visionhousing.compact_profiles import TemplateBuilder, encode_county
 
@@ -1396,17 +1574,33 @@ def _export_tracts(
     bodies: dict[str, list[tuple[str, bytes]]] = {}  # county -> (geoid, compressed reply)
     builder = TemplateBuilder()
     used = 0
+    seen: dict[str, str] = {}
     fetched = fetch_tract_profiles(
         lambda path: w.fetch("GET", path), code, counties, cache=cache, progress=progress
     )
     for fips, (data, items) in fetched.items():
         lists.append((f"{code}/places/tracts-{fips}.json", data))
+        if keep is not None:
+            stripped = []
+            for geoid, packed in items:
+                live = json.loads(zlib.decompress(packed))
+                _left_out(live, keep, seen)
+                small = strip_tract_profile(live, keep)
+                if small is not live:
+                    packed = zlib.compress(_dumps(small).encode("utf-8"))
+                stripped.append((geoid, packed))
+            items = stripped
         bodies[fips] = items
         for _, packed in items:
             body = zlib.decompress(packed)
             used += len(body)
             if mode != "yes":
                 builder.add(json.loads(body))
+    w.report.tract_local = _local_sections(seen)
+    if seen:
+        w.report.notes.append(
+            "tract profiles keep their static sections only; in the local app: " + ", ".join(seen)
+        )
     compact = mode == "compact" or (mode == "auto" and used > budget)
     saved: list[tuple[str, str]] = []
     for rel, data in lists:
@@ -1442,6 +1636,86 @@ def _export_tracts(
         w.report.notes.append(f"{whole} tract profiles did not fit the template; saved whole")
     w.report.tract_format = "compact"
     return saved
+
+
+def update_saved_state(
+    out: Path,
+    state: str,
+    *,
+    tract_sections: str = "static",
+    context: bool = True,
+    context_root: Path | None = None,
+) -> dict[str, Any]:
+    """Apply the tract section list and the context files to a state already exported.
+
+    No engine run and no profile request: the saved tract profiles are read back
+    (:func:`visionhousing.compact_profiles.assemble`, exactly the replies the export
+    checked), the sections ``assumptions/static_site.yaml`` leaves out are taken away
+    (:func:`strip_tract_profile`), the tract files are written again in the same form,
+    the state's shared pool is laid out again (:func:`share_state_pool`), and the
+    state's ``index.json`` gets ``tract_sections_local``, ``tract_sections_note`` and
+    ``context``. Every kept section rebuilds to the value it had. A full export does all
+    this itself; this is for a folder that is otherwise up to date.
+
+    Returns:
+        ``{"tracts": n, "local": [...], "context": bool}``.
+    """
+    from visionhousing.compact_profiles import TemplateBuilder, assemble, encode_county
+
+    code = state.upper()
+    folder = Path(out) / code
+    index_path = folder / "index.json"
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    report = ExportReport(code, Path(out))
+    w = _Writer(None, Path(out), report)  # type: ignore[arg-type]  # writes only, never asks
+    done: dict[str, Any] = {"tracts": 0, "local": index.get("tract_sections_local") or []}
+    if tract_sections == "static" and index.get("tract_profiles"):
+        keep, note = static_tract_sections()
+        profiles = folder / "profiles"
+        counties: dict[str, list[dict[str, Any]]] = {}
+        compact = index.get("tract_profile_format") == "compact"
+        if compact:
+            template = read_saved(profiles / TRACT_TEMPLATE)
+            for path in sorted(profiles.glob("tracts-*.json")):
+                data = read_saved(path)
+                fips = path.stem.split("-", 1)[1]
+                counties[fips] = [assemble(template, data, g) for g in data["geoids"]]
+        else:
+            for path in sorted((folder / "places").glob("tracts-*.json")):
+                fips = path.stem.split("-", 1)[1]
+                listed = read_saved(path)["places"]
+                counties[fips] = [read_saved(profiles / f"{p['geoid']}.json") for p in listed]
+        seen = {d["key"]: d["title"] for d in done["local"]}
+        for fips, items in counties.items():
+            for p in items:
+                _left_out(p, keep, seen)
+            counties[fips] = [strip_tract_profile(p, keep) for p in items]
+        if compact:
+            builder = TemplateBuilder()
+            for items in counties.values():
+                for p in items:
+                    builder.add(p)
+            template_bytes = _dumps(builder.template()).encode("utf-8")
+            w.save(f"{code}/profiles/{TRACT_TEMPLATE}", template_bytes, "profiles (tract template)")
+            for fips, items in counties.items():
+                data = encode_county(builder, [p["geoid"] for p in items], items)
+                w.save(f"{code}/profiles/tracts-{fips}.json", _dumps(data).encode("utf-8"),
+                       "profiles (tract, compact)")  # fmt: skip
+        else:
+            for items in counties.values():
+                for p in items:
+                    w.save(f"{code}/profiles/{p['geoid']}.json", _dumps(p).encode("utf-8"),
+                           "profiles (tract)")  # fmt: skip
+        share_state_pool(folder)
+        done["tracts"] = sum(len(v) for v in counties.values())
+        done["local"] = _local_sections(seen)
+        index["tract_sections_local"] = done["local"]
+        index["tract_sections_note"] = note if done["local"] else ""
+    index["context"] = context and _export_context(w, code, context_root)
+    done["context"] = index["context"]
+    done["notes"] = report.notes
+    index_path.write_bytes(json.dumps(index, indent=1).encode("utf-8"))
+    return done
 
 
 def _merge_states(w: _Writer, code: str) -> None:

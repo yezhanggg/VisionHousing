@@ -516,8 +516,12 @@ def test_every_pack_column_is_described():
         "counties": _counties(),
     }
     out = af.affordability_tables(inputs, tables, "50", [], SETTINGS)
-    assert set(out) == set(af.TABLES)
+    # the town tables (a county spanning HUD areas) and the rents file are optional;
+    # their columns are checked in test_small_data_truths.py
+    optional = {"afford_income_limit_areas", "afford_income_limits_tract", "afford_fmr"}
+    assert set(af.TABLES) - optional <= set(out) <= set(af.TABLES)
     registry = load_registry()
+    assert all(s in registry for t in optional for s in af.TABLES[t]["sources"])
     for name, frame in out.items():
         assert all(s in registry for s in af.TABLES[name]["sources"])
         for col in frame.columns:

@@ -62,48 +62,77 @@ Open the HTML file in a browser and print it to PDF.
 ## The two-page hearing brief (`hearing.py`)
 
 For an analyst preparing a hearing memo: one state and one reform (or the package) on two US
-Letter pages, written from the same run records the screens read.
+Letter pages, written from the same run records the screens read, with the detail on a
+labelled appendix page after them.
 
 ```
-visionhousing hearing-brief --state PA --reforms adu [--format html|md] [--out PATH]
-                            [--seed 0] [--draws 2000] [--date YYYY-MM-DD]
-visionhousing hearing-brief --state PA --reforms adu --static web/public/data
-visionhousing hearing-brief --state PA,MA,VT,WY --refresh-static web/public/data
+uv run visionhousing hearing-brief --state PA --reforms adu --static web/public/data
+uv run visionhousing hearing-brief --state PA --reforms adu [--format html|md] [--out PATH]
+                                   [--seed 0] [--draws 2000] [--date YYYY-MM-DD]
+uv run visionhousing hearing-brief --state PA,MA,VT,WY --refresh-static web/public/data
 ```
 
-`--reforms` takes reform ids, `package` (all five benchmarks) or `none`. The first form runs the
-engine; the second reads a saved static export (its run file and `baseline-card.json`), so no
-state pack is needed; the third writes every saved run's brief and the baseline card into an
-export and records `schema_version`, `baseline_card` and `hearing_briefs` in its `index.json`.
-The API serves the same page at `GET /export/hearing?s=PA&r=adu`. The file the CLI writes keeps
-its style rules inline (self-contained, opened from disk); the web copies (the API and the static
-site) link them instead (`GET /export/hearing.css`, static `data/hearing.css`), because the
-site's Content Security Policy allows styles only from the site itself.
+`--reforms` takes reform ids, `package` (all five benchmarks) or `none`. The first form reads the
+saved static export (its run file, `baseline-card.json`, `alternatives.json` and, for ADUs,
+`adu-budget-grid.json`), so it works on a fresh copy of the repository after `make setup`, in
+about a second; it holds the default runs only (no overrides, seed 0, 2,000 draws). The second
+runs the engine and needs the state's data pack (`make data STATE=PA`); without the pack it
+stops with a plain message that names the first form, not a traceback. The third writes every
+saved run's brief and the baseline card into an export and records `schema_version`,
+`baseline_card` and `hearing_briefs` in its `index.json`. The API serves the same page at
+`GET /export/hearing?s=PA&r=adu`. The file the CLI writes keeps its style rules inline
+(self-contained, opened from disk); the web copies (the API and the static site) link them
+instead (`GET /export/hearing.css`, static `data/hearing.css`), because the site's Content
+Security Policy allows styles only from the site itself.
 
-Page one: **the question** (how many more homes the state would likely authorize by building
-permit over the five projected years); **the answer** (the engine's sentence and the likely
-ranges of the baseline, homes added and change, as the headline's `shown` text) with **what the
-headline counts** (outcome accounting: the scope, e.g. ADU "all work types", and the
-Census-comparable range beside it); **the baseline** (the baseline card rows from
-`api/baseline_view.py`: years, permit columns, release and date, cutoff, projected years and the
-2026 gap, the 2026 nowcast, the PA window sensitivity, the reconciliation).
+The brief (at most two printed pages):
 
-Page two: **what the law changes** (only when the "what this law changes" payload exists for the
-reform: the statewide share in each answer, the provision, the unresolved share); **main drivers**
-(the top inputs moved one at a time; for a package, the waterfall); **what is unknown** (where the
-uncertainty comes from, the outcome-accounting statuses, unresolved local rules); **what the
-model cannot tell you**; and the **reproduce** block: run id (state, run key, the three hashes,
-seed, draws), the full hashes, the command that writes the brief again and the link that
-reopens the view.
+1. **The question**: how many more homes the state would likely authorize by building permit
+   over the five projected years.
+2. **The answer**: the engine's sentence and the likely ranges of the baseline, homes added and
+   change (the headline's `shown` text), with **what the headline counts** (outcome accounting:
+   the scope words, e.g. ADU "counted by the permit survey (detached ADUs)", and the other
+   scopes' ranges beside it).
+3. **What it costs, and who bears it**, for every reform. The fee cut: fee revenue with no cut
+   and with the cut, the change before any backfill, the part waived on homes that would be built
+   anyway, fees still paid by the added homes, replacement funding (none by default), the net
+   change, the public cost and net revenue lost per added home, and the share that reaches the
+   added homes, all from the fiscal records (`fiscal_*`, `revenue_given_up`,
+   `cost_per_added_home`); then who pays (the places that charge the fees, unless replacement
+   funding is set), what the records cannot split (by recipient), and the backfill options run
+   as named alternatives. Parking: the builders' private saving. ADU, missing middle and
+   transit-oriented density: the engine's "No direct public cost" sentence. The ADU brief adds
+   the budget-capped finance program tested on the same draws (the budget grid cell of the
+   illustrative appropriation and award in the ledger, law change plus program): the
+   appropriation, the net public cost paid by the state budget, the ADUs the program adds and the
+   awards to owners who would have built anyway. In a package brief the reforms with no public
+   cost share one list and the fee table keeps its key rows; the full table is in the appendix.
+   Every cost field the brief reads is named once in `COST_ROWS` (the adapter), so a change in
+   the engine's field names is one edit.
+4. **What the law changes** (only when the "what this law changes" payload exists for the
+   reform: the statewide share in each answer, the provision with its effective-date sentence,
+   the unresolved share).
+5. **Main drivers** (the top inputs moved one at a time; for a package, the waterfall),
+   **what is unknown** (the first five) and **what the model cannot tell you** (the first six).
+6. **Reproduce**: the run id; the quick check on a fresh copy (`--static web/public/data`, offered
+   for the default runs of a real state); the full rerun after `make setup && make data
+   STATE=..`; and the link that reopens the view.
 
-Appendix (one benchmark reform): **alternatives at a glance**, the reform's named alternatives
-with their likely range, the paired change from the benchmark and the status
-(`api.alternatives.hearing_rows`). It is added only when the table is already on disk (the API
-and the CLI read the comparisons disk cache, never run it) or in the export
-(`ST/alternatives.json`, read by `--refresh-static`); otherwise the brief has no appendix.
+The appendix starts on its own page and says so: **A. the baseline** card rows
+(`api/baseline_view.py`), **B. alternatives at a glance** (the reform's named alternatives with
+their likely range, the paired change from the benchmark and the status; added only when the
+table is on disk or in the export; the old uncapped financing variants carry "old uncapped
+variant: no appropriation limit" and the warning from `assumptions/cards.yaml`; a footnote,
+`api.alternatives.DIFF_NOTE`, says the change is the middle of the draw-by-draw differences, so it
+need not equal the gap between the two middles), **C. run
+fingerprints** (the three hashes, seed, draws, cycle, the card's source), **D.** any further
+unknowns and limits, and **E.** the full money tables of a package.
 
-Nothing is typed by hand: every number is a `shown` text or a card row from the records.
-`tests/test_hearing_brief.py` checks that every number in the brief is a number of the run
-reply, that the answer table and scope equal the records, that the HTML is self-contained with
-two-page print rules, that `GET /export/hearing` equals the CLI, and that the committed static
-briefs hold their run's id; `tests/e2e/test_hearing_links.py` prints it and counts two pages.
+Nothing is typed by hand: every number is a `shown` text, a card row, a table row or a budget-grid
+cell. `tests/test_hearing_brief.py` checks that every number in the brief is a number of the run
+reply (and, for every saved Pennsylvania run, of the run, card, table or grid), that the answer
+table, scope and fee money rows equal the records, that every brief has its cost section, that
+the provision line reads as sentences, that the quick reproduce command runs as printed, that a
+missing pack gives a plain message, that `GET /export/hearing` equals the CLI, and that the
+committed static briefs hold their run's id. `tests/e2e/test_hearing_links.py` prints the live
+briefs and every saved Pennsylvania brief and counts at most two pages before the appendix.

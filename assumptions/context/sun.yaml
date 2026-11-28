@@ -1,0 +1,147 @@
+# State context layer: sun geometry settings. Settings only, nothing measured.
+#
+# Read by src/visionhousing/context/sun_geometry.py, which writes
+# data/context/<ST>/sun_geometry.json with `visionhousing context-sun-geometry --state ST`.
+# These are context settings, not ledger entries: they never enter the estimate and
+# this folder is left out of every run fingerprint (src/visionhousing/engine/hashes.py).
+# The latitudes and longitudes used are not typed here: they are worked out from the
+# state pack's 2020 census blocks, weighted by residents (see `places` below).
+
+# The four days, as month and day. The year is a setting too, because the sun's
+# position on a calendar day moves a little from year to year.
+year: 2027
+days:
+  dec21: {month: 12, day: 21, label: "December 21 (shortest day)"}
+  mar20: {month: 3, day: 20, label: "March 20 (spring equinox)"}
+  jun21: {month: 6, day: 21, label: "June 21 (longest day)"}
+  sep22: {month: 9, day: 22, label: "September 22 (autumn equinox)"}
+
+# Where in each state: residents-weighted quantiles of block latitude. Each block's
+# residents = its 2020 housing units x its tract's residents per housing unit.
+# 0.1 and 0.9 give the band that holds the middle 80% of residents; 0.5 the middle.
+places:
+  quantiles: {south: 0.1, middle: 0.5, north: 0.9}
+
+# Prototype buildings: height in metres from the ground to the mean roof line
+# (the height that sets the shadow tip). Judgement settings; change them here.
+buildings:
+  adu_one_storey:
+    label: "One-storey ADU"
+    height_m: 4.5
+    why: "One storey of about 3 m plus half the rise of a pitched roof."
+  adu_two_storey:
+    label: "Two-storey ADU"
+    height_m: 7.5
+    why: "Two storeys of about 3 m plus half the rise of a pitched roof."
+  missing_middle_three_storey:
+    label: "Three-storey missing-middle building"
+    height_m: 11.0
+    why: "Three storeys of about 3.3 m plus a parapet or low roof; the benchmark allows up to three storeys."
+
+# Hours of direct sun counted inside a window of local solar time (solar noon = 12:00),
+# with the sun at least this many degrees above the horizon. The window leaves out
+# early and late sun, which nearby buildings and trees block in most places.
+window_solar_hours: {start: 9.0, end: 15.0}
+min_altitudes_deg: [3, 15]
+step_minutes: 1
+
+# Sun lost at a point this many metres north of a prototype building, inside the
+# window above. The building is treated as a long east-west wall of its height
+# (the most shade it could cast), on flat ground.
+north_distances_m: [3, 6, 10, 15]
+
+# Sun position method: NOAA's solar calculator equations (after Meeus, Astronomical
+# Algorithms, chapter 25, low-accuracy method) with NOAA's standard refraction.
+method_source: "NOAA Global Monitoring Laboratory, solar calculation details (https://gml.noaa.gov/grad/solcalc/calcdetails.html)"
+refraction: true
+
+# Words printed with the table.
+title: "Sun height and shadow length on four days"
+caveat: >-
+  Worked out from the sun's position only: flat ground, clear sky, no trees and no
+  other buildings. A real yard gets less sun. The latitudes are where most residents
+  live, not every place in the state.
+
+# ---------------------------------------------------------------------------
+# Sunny yards (sampled). Read by src/visionhousing/context/sun_yard.py and
+# sun_sources.py: `visionhousing context-sun-yard sample|aggregate --state ST`.
+# Sample design and thresholds only: no measured share is stored here. The
+# shares are written to data/context/<ST>/sun_yard.json by the scripted step.
+yard:
+  measure_words: >-
+    Share of single-family lots where at least half the yard (the lot's open
+    ground, at ground level) gets the day's hours of direct sun or more:
+    2 hours on 21 December, 20 March and 22 September; 6 hours on 21 June.
+  yardstick_source: >-
+    BRE BR 209, Site layout planning for daylight and sunlight (third edition,
+    2022): at least half of a garden should get at least two hours of sun on
+    21 March. The December test reuses it on the hardest day (our choice); the
+    June six-hour test is the usual "full sun" for lawns and planting (our choice).
+  thresholds_h: {dec21: 2, mar20: 2, jun21: 6, sep22: 2}
+  half_share: 0.5
+  # Sample: tiles drawn in proportion to single-family homes within strata of
+  # area type x the tract's main single-family type. The plan's full design is
+  # 600-900 tiles; the pilot measures fewer and reports how many.
+  seed: 20261127
+  tiles_per_stratum: 20
+  min_lots_per_tile: 5
+  bootstrap: {draws: 2000, band: [0.05, 0.95]}
+  # Tile geometry (ground metres) and sun steps.
+  core_m: 400
+  buffer_m: 150
+  cell_m: 1.0
+  step_minutes: 30
+  min_altitude_deg: 3
+  # Low reading only: sun lower than atan(far_obstruction_m / buffer_m) is
+  # counted as blocked by something beyond the margin (a 20 m tree at 150 m).
+  far_obstruction_m: 20
+  # Yards: a lot needs this much open ground to be measured; where lot lines are
+  # not open, the yard is the open ground within proxy_distance_m of a
+  # single-family building and nearer to it than to any other building.
+  min_yard_m2: 9
+  proxy_distance_m: 15
+  # Trees: canopy model cells this tall or more are crowns. The central reading
+  # lets a crown pass this share of direct sun (judgement settings; published
+  # measurements of urban crowns put leafless deciduous crowns near one half
+  # and crowns in leaf near one tenth; to be checked against a primary source).
+  tree_min_height_m: 2
+  transmissivity: {leaf_off: 0.5, leaf_on: 0.1}
+  leaves: {dec21: leaf_off, mar20: leaf_off, jun21: leaf_on, sep22: leaf_on}
+  # Building heights (m). Preference order per state; spread = the low and high
+  # readings as a share of the central height, by where the height came from.
+  height_order:
+    PA: [usa_structures, ms_model]
+    MA: [usa_structures, parcel_storeys, ms_model]
+  heights:
+    storey_m: 3.0
+    roof_m: 1.5
+    house_m: 7.5
+    other_m: 9.0
+    small_m: 3.0
+    small_m2: 30
+    # usa_structures and ms_model widened after the Philadelphia validation (heights there
+    # ran 1.4 m and 2.6 m below the City's measured heights on average).
+    spread: {usa_structures: 0.2, parcel_storeys: 0.2, ms_model: 0.35, imputed: 0.35}
+  use_ms_heights: true
+  # Lot lines read where they are open (with the counties they cover; empty = all).
+  lots:
+    MA: {layer: massgis_l3_parcels, counties: []}
+    PA: {layer: phl_pwd_parcels, counties: ["42101"]}
+  # Validation: tiles in a county with measured building heights.
+  validation: {state: PA, county: "42101", tiles: 6}
+  sources:
+    PA: [usgs_3dep_dem_1m, usa_structures, ms_global_buildings, meta_chm_v2, phl_pwd_parcels]
+    MA: [usgs_3dep_dem_1m, usa_structures, ms_global_buildings, meta_chm_v2, massgis_l3_parcels]
+  limits:
+    - "Trees are the largest uncertainty: tree heights come from an imagery model, and the share of sun a crown lets through is a setting. The range runs from no trees to solid crowns."
+    - "Building heights are measured in few places; elsewhere they are a model estimate, storeys on the parcel record, or a typical height."
+    - "Lot lines are real only in Massachusetts and Philadelphia; elsewhere the yard is estimated from the ground around each house."
+    - "Clear sky: direct sun that is possible, not sun that is received."
+    - "Four days only; hills farther than the tile margin are not seen."
+    - "Modelled for each tract from a sample of tiles, not measured in every tract."
+  # Yard-estimate correction: in tiles with real lot lines both answers are
+  # measured; estimated-yard tiles are moved by the mean gap (estimate minus
+  # real lots) and their range set by its 10th and 90th percentiles. By area
+  # type when at least this many tiles measured it, else pooled.
+  yard_calibration_states: [PA, MA]
+  yard_calibration_min_tiles: 5

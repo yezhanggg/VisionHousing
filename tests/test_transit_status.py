@@ -132,9 +132,11 @@ def test_ledger_has_the_display_share():
 def test_register_lists_wyoming_feeds_with_legal_records():
     reg = tr.load_feed_register()
     wy = tr.register_feeds("WY", reg)
-    assert {f["id"] for f in wy if f["read"]} == {"tl-jackson-wy", "tl-cheyenne-wy"}
+    assert {f["id"] for f in wy if f["read"]} == {
+        "tl-jackson-wy", "tl-cheyenne-wy", "tl-casper-wy", "tl-uwyo-wy", "tl-fremont-wy"
+    }  # fmt: skip
     for f in wy:
-        assert f["legal"]["status"] in ("usable", "forbidden", "not_reviewed")
+        assert f["legal"]["status"] in ("usable", "forbidden", "host_refused", "not_reviewed")
         if f["read"]:
             assert f["legal"]["status"] == "usable" and f["legal"]["checked_on"]
     assert set(reg["status"]["values"]) == set(ts.VALUES)

@@ -45,9 +45,11 @@ __all__ = [
     "DISTANCE_CHOICES_MILES",
     "EARTH_RADIUS_MILES",
     "FEATURE_COLUMNS",
+    "STALE",
     "TransitRule",
     "block_distances",
     "great_circle_miles",
+    "is_stale_stop",
     "major_stop_table",
     "nearest_stop",
     "points_in_polygons",
@@ -253,17 +255,43 @@ def major_stop_table(stops: pd.DataFrame, rule: TransitRule) -> pd.DataFrame:
 
     A stop is major when its mode is ``rail`` (any fixed guideway), or its mode
     is ``bus`` and its counted weekday departures reach the rule's minimum. Bus
-    stops whose frequency is unknown (no schedule feed) are not major.
+    stops whose frequency is unknown (no schedule feed) are not major, and
+    neither are **stale** stops: those whose only matched schedule had ended
+    before it was fetched (``frequency`` = ``stale`` in the pack's stop table).
+    Their departures are kept for reference, but an expired timetable says
+    nothing about today's service, so they never count toward eligible land.
+    This is the same rule as the pack's ``major`` flag
+    (``data.sources.transit.build_stop_table``), recomputed so a changed
+    departure minimum still applies.
     """
     if stops.empty:
         return stops.assign(kind=pd.Series(dtype=str)).reset_index(drop=True)
     mode = stops["mode"].astype(str).str.lower()
     deps = pd.to_numeric(stops["weekday_departures"], errors="coerce")
     rail = mode == FIXED_GUIDEWAY
-    bus = (mode == FREQUENT_BUS) & (deps >= rule.min_bus_departures)
+    current = ~is_stale_stop(stops)
+    bus = (mode == FREQUENT_BUS) & (deps >= rule.min_bus_departures) & current
     out = stops.loc[rail | bus].copy()
     out["kind"] = np.where(rail[rail | bus], FIXED_GUIDEWAY, FREQUENT_BUS)
     return out.reset_index(drop=True)
+
+
+STALE = "stale"
+"""The stop table's ``frequency`` word for a stop counted only from an expired schedule."""
+
+
+def is_stale_stop(stops: pd.DataFrame) -> pd.Series:
+    """True for each stop whose only matched schedule had ended before it was fetched.
+
+    Read from the ``frequency`` column (``stale``) or, when a table carries one, a
+    boolean ``stale`` column. A table with neither has no stale stops.
+    """
+    out = pd.Series(False, index=stops.index)
+    if "frequency" in stops:
+        out |= stops["frequency"].astype(str).str.lower() == STALE
+    if "stale" in stops:
+        out |= stops["stale"].fillna(False).astype(bool)
+    return out
 
 
 def block_distances(blocks: pd.DataFrame, major: pd.DataFrame) -> pd.DataFrame:

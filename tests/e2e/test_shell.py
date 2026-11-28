@@ -164,7 +164,11 @@ def static_url(tmp_path_factory) -> Iterator[str]:
     # The build copies whatever web/public/data holds (a real state export can be
     # 25 MB+); clear it so Testland is measured against the size limit on its own.
     shutil.rmtree(dist / "data", ignore_errors=True)
-    export_static("TL", dist / "data", packs_dir=tmp_path_factory.mktemp("packs"), draws=100)
+    # As the command line exports: tract pages keep their static sections only.
+    export_static(
+        "TL", dist / "data", packs_dir=tmp_path_factory.mktemp("packs"), draws=100,
+        tract_sections="static",
+    )  # fmt: skip
     handler = functools.partial(QuietHandler, directory=str(dist))
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -975,6 +979,22 @@ def test_static_site_says_what_needs_the_local_app(browser, static_url):
     # profile files above were put back from it with no console error.
     shared = json.loads(urllib.request.urlopen(f"{static_url}data/TL/runs/adu.json").read())  # noqa: S310
     assert shared.get("$shared") == 1 and static_file(static_url, "TL/runs/adu.json")["reforms"]
+    # A tract page lists the sections this site leaves to the local app and opens its county.
+    index = static_file(static_url, "TL/index.json")
+    local = index["tract_sections_local"]
+    assert local and index["tract_sections_note"]
+    tract = static_file(static_url, "TL/places/tracts-99001.json")["places"][0]["geoid"]
+    page.goto(f"{static_url}#/place/{tract}?v=1&s=TL")
+    card = page.get_by_test_id("local-sections")
+    expect(card).to_be_visible(timeout=15000)
+    expect(card.get_by_role("heading", level=3)).to_have_text(f"In the local app ({len(local)})")
+    expect(card.locator(".coverage-item")).to_have_count(len(local))
+    expect(card.locator(".coverage-item").first).to_contain_text(index["tract_sections_note"])
+    for d in local:
+        expect(page.locator(f"#sec-{d['key']}")).to_have_count(0)
+    card.get_by_role("button", name=re.compile(r"^Open the page for ")).click()
+    expect(page).to_have_url(re.compile(r"#/place/99001\?"))
+    expect(page.get_by_test_id("local-sections")).to_have_count(0)
     page.goto(f"{static_url}#/state?v=1&s=TL&a=adu.takeup~h")
     expect(page.locator(".static-note")).to_contain_text(
         "Changing assumptions needs the local app (make app)"
@@ -1266,6 +1286,10 @@ def test_decision_view_equals_the_api(browser, base_url):
     ro = run["explanation"]["readouts"]["adu"]
     d = api(base_url, "states/TL/map?s=TL&r=adu")["decision"]
     expect(view.locator("[data-step]")).to_have_count(5)
+    # What the as-of date tests: the server's words beside the date (run contract).
+    if d["question"].get("as_of") and d["question"].get("as_of_tests_text"):
+        assert d["question"]["as_of_tests_text"] == run["contract"]["as_of_tests_text"]
+        expect(page.get_by_test_id("as-of-tests")).to_have_text(d["question"]["as_of_tests_text"])
     expect(page.get_by_test_id("frequency")).to_have_text(ro["frequency"]["text"])
     if d["annual"]:
         expect(view.locator(".year-value")).to_have_text(
@@ -1435,7 +1459,14 @@ def test_map_funnel_step_changes_the_counts(browser, base_url):
     expect(funnel).to_be_visible(timeout=30000)
     steps = api(base_url, "states/TL/tract-funnel?s=TL&r=adu")["funnel"]["adu"]["steps"]
     tabs = funnel.get_by_role("tab")
-    expect(tabs).to_have_count(len(steps))
+    # "Homes added" first, then one tab per stage; the map opens on the homes added.
+    expect(tabs).to_have_count(len(steps) + 1)
+    expect(tabs.first).to_have_text("Homes added")
+    expect(tabs.first).to_have_attribute("aria-selected", "true")
+    expect(funnel.get_by_test_id("funnel-homes-added")).to_be_visible()
+    expect(page.locator(".map-legend .funnel-key")).to_have_count(0)
+    expect(page.locator(".map-legend .key-ramp")).to_be_visible()
+    tabs.nth(1).click()
     state = funnel.locator(".map-funnel-counts > div").nth(1).locator("dd")
     here = funnel.locator(".map-funnel-counts > div").first.locator("dd")
 
@@ -1445,16 +1476,16 @@ def test_map_funnel_step_changes_the_counts(browser, base_url):
     expect(state).to_have_text(say(steps[0]))
     first = here.inner_text()
     last = len(steps) - 1
-    tabs.nth(last).click()
-    expect(tabs.nth(last)).to_have_attribute("aria-selected", "true")
+    tabs.nth(last + 1).click()
+    expect(tabs.nth(last + 1)).to_have_attribute("aria-selected", "true")
     expect(state).to_have_text(say(steps[last]))
     expect(here).not_to_have_text(first)
     if steps[last]["unit"] != steps[last - 1]["unit"]:
         expect(funnel.locator(".map-funnel-unit")).to_contain_text("Scale changes: now")
     # Left / Right move between stages.
-    tabs.nth(last).focus()
+    tabs.nth(last + 1).focus()
     page.keyboard.press("ArrowLeft")
-    expect(tabs.nth(last - 1)).to_have_attribute("aria-selected", "true")
+    expect(tabs.nth(last)).to_have_attribute("aria-selected", "true")
     expect(state).to_have_text(say(steps[last - 1]))
     legend = page.locator(".map-legend .funnel-key .key-title")
     expect(legend).to_contain_text(steps[last - 1]["words"])
@@ -1563,6 +1594,10 @@ def test_explanation_cards_equal_the_api(browser, base_url):
         expect(why).to_have_text(lever["grade"]["sentence"])  # visible, not only a tooltip
         chip = page.get_by_test_id("lever").locator(".ec-chip")
         assert chip.get_attribute("aria-describedby") == why.get_attribute("id")
+    for note in lever.get("notes") or []:  # the data notes, as the API wrote them
+        expect(page.get_by_test_id("lever").locator(f'[data-note="{note["id"]}"]')).to_have_text(
+            note["text"]
+        )
     impl = api(base_url, "implementation/TL?r=adu")
     line = impl["none_text"] if not impl["rows"] else "Where each rule stands"
     expect(page.get_by_test_id("implementation").first).to_contain_text(line, timeout=30000)

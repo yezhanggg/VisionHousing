@@ -72,7 +72,10 @@ window, units newly created,
 net public cost, unused funds, loan repayments, cost per additional comparable
 unit (only in draws with a gain; the share of zero-gain draws is reported
 beside it, never folded into a ratio of percentiles), and the awards, award
-take-up and appropriation a target would need.
+take-up and appropriation a target would need. In the grid, a program's cost
+per unit and zero-gain share always use the program's own gain against the
+matching arm without the program (law only when the law also changes), never
+the law's homes.
 
 :func:`budget_grid` runs a small grid of appropriations x awards x arms on the
 same draws for the budget-and-target comparison (``assumptions/adu_budget_grid.yaml``);
@@ -267,6 +270,12 @@ class HazardInputs:
         values: The run's sampled lever and budget ids, per draw.
         program: ``(award, loan_share, appropriation) -> Program`` on these draws.
         assumption_ids: Ledger ids behind every number.
+        scope_share: Each tract's share of its ADUs on the headline scope, draws x
+            tracts (``AduResult.scope_share``: the sum of the scope's work-type
+            shares), or ``None`` for every work type. The sites, the hazard and
+            the money are simulated for every work type (the program pays every
+            ADU); every unit count (applications, permits, sites, moved, new)
+            is then taken on the scope tract by tract.
     """
 
     years: tuple[int, ...]
@@ -286,6 +295,7 @@ class HazardInputs:
     values: Mapping[str, np.ndarray]
     program: Callable[[float, float, Any], Program]
     assumption_ids: tuple[str, ...] = ()
+    scope_share: np.ndarray | None = None
 
     @property
     def draws(self) -> int:
@@ -351,10 +361,16 @@ def calibration(
 class Sim:
     """One arm of the hazard simulation, ``(draws, span)`` state series.
 
+    Unit counts (``apps``, ``apps_group1``, ``tract_window``, ``remaining_end``,
+    ``sites_start``, ``groups``) are on the headline scope: each tract's value
+    x its scope share (:attr:`HazardInputs.scope_share`; every work type when
+    that is ``None``). Awards and dollars are for every work type.
+
     Attributes:
         apps: Applications per year (both pools; eventually issued).
         apps_group1: Applications from sites feasible without the award.
         apps_comparable: Applications x the tract's detached share.
+        tract_all: In-window permits per tract, every work type (when kept).
         awards: Awards made per year.
         windfall: Awards to owners who would have filed that year anyway.
         demand: Awards asked for per year (before the money runs out).
@@ -378,6 +394,7 @@ class Sim:
     remaining_end: np.ndarray | None = None
     sites_start: np.ndarray | None = None
     groups: Mapping[str, np.ndarray] | None = None
+    tract_all: np.ndarray | None = None
 
 
 def simulate(
@@ -412,6 +429,12 @@ def simulate(
     median = inp.median if lag_median is None else lag_median
     w = in_window_share(median, inp.log_sd, pull, h, span, d) if keep_tracts else None
     cs = inp.comparable_share
+    ws = inp.scope_share
+
+    def on_scope(a: np.ndarray) -> np.ndarray:
+        """Tract values (draws x tracts, every work type) on the headline scope."""
+        return a if ws is None else a * ws
+
     lam_new = np.clip(inp.kappa_new[:, None] * inp.hazard * inp.ramp, 0.0, 1.0)
     lam_old = np.broadcast_to(np.clip(inp.kappa_old[:, None] * inp.hazard, 0.0, 1.0), (d, span))
     pools: list[dict[str, Any]] = []
@@ -430,9 +453,10 @@ def simulate(
             groups[f"g2_{name}"] = zeros.copy()
     n_tracts = inp.p.shape[1]
     tract = np.zeros((d, n_tracts)) if keep_tracts else None
-    start = sum((pl["r1"].sum(1) for pl in pools), np.zeros(d))
+    tract_all = np.zeros((d, n_tracts)) if keep_tracts and ws is not None else None
+    start = sum((on_scope(pl["r1"]).sum(1) for pl in pools), np.zeros(d))
     if program is not None:
-        start = start + sum((pl["r2"].sum(1) for pl in pools), np.zeros(d))
+        start = start + sum((on_scope(pl["r2"]).sum(1) for pl in pools), np.zeros(d))
     funds = program.funds.astype(float).copy() if program is not None else np.zeros(d)
     eu = program.eligible * program.takeup if program is not None else np.zeros(d)
     for t in range(span):
@@ -468,24 +492,28 @@ def simulate(
                 out["windfall"][:, t] += (q * lam * pl["r1"]).sum(1)
                 spent += (awarded * program.spend_per_award).sum(1)
                 pl["r2"] = pl["r2"] - a2
-                groups[f"g2_{pl['name']}"][:, t] += a2.sum(1)
+                groups[f"g2_{pl['name']}"][:, t] += on_scope(a2).sum(1)
             else:
                 a2 = 0.0
-            groups[f"g1_{pl['name']}"][:, t] += a1.sum(1)
+            a1_scope = on_scope(a1)
+            groups[f"g1_{pl['name']}"][:, t] += a1_scope.sum(1)
             pl["r1"] = pl["r1"] - a1
             apps = a1 + a2
-            out["apps"][:, t] += apps.sum(1)
-            out["g1"][:, t] += a1.sum(1)
+            apps_scope = on_scope(apps)
+            out["apps"][:, t] += apps_scope.sum(1)
+            out["g1"][:, t] += a1_scope.sum(1)
             if cs is not None:
                 out["cmp"][:, t] += (apps * cs).sum(1)
             if tract is not None and t < h:
-                tract += apps * w[:, t : t + 1]
+                tract += apps_scope * w[:, t : t + 1]
+                if tract_all is not None:
+                    tract_all += apps * w[:, t : t + 1]
         if program is not None:
             out["spend"][:, t] = spent
             funds = np.maximum(funds - spent, 0.0)
-    end = sum((pl["r1"].sum(1) for pl in pools), np.zeros(d))
+    end = sum((on_scope(pl["r1"]).sum(1) for pl in pools), np.zeros(d))
     if program is not None:
-        end = end + sum((pl["r2"].sum(1) for pl in pools), np.zeros(d))
+        end = end + sum((on_scope(pl["r2"]).sum(1) for pl in pools), np.zeros(d))
     return Sim(
         apps=out["apps"],
         apps_group1=out["g1"],
@@ -498,6 +526,7 @@ def simulate(
         remaining_end=end,
         sites_start=start,
         groups=groups,
+        tract_all=tract if tract_all is None else tract_all,
     )
 
 
@@ -659,6 +688,12 @@ def hazard_variant(
     (``L``, the hazard reference) and the variant (``V``: the law with the
     pulled lag and/or the program). Every number is ``V`` against ``L`` or
     against ``Z``; the linear benchmark is reported beside it.
+
+    Every unit count is on the headline scope (:attr:`HazardInputs.scope_share`,
+    tract by tract and draw by draw), the benchmark's too (``bench_net_tract``
+    x the scope share), so the variant's headline, its paired change and the
+    funnel's ``counted`` stage are one number. The funnel's every-work-type
+    stages are in ``extra["all_work_types"]`` when a scope share is given.
     """
     from visionhousing.scenarios.adu_levers import LeverResult
 
@@ -675,10 +710,12 @@ def hazard_variant(
     ref = simulate(inp, law=True, old_pool=old, keep_tracts=True)
     var = simulate(inp, law=True, program=program, pull=pull, old_pool=old, keep_tracts=True)
     kept = inp.kept
+    ws = inp.scope_share
     z_tract = z.tract_window if old else 0.0
     ref_tract = (ref.tract_window - z_tract) * kept  # law only, net, today's lag
-    var_tract = (var.tract_window - z_tract) * kept
-    bench_state = bench_net_tract.sum(1)
+    var_tract = (var.tract_window - z_tract) * kept  # both on the headline scope
+    bench_tract = bench_net_tract if ws is None else bench_net_tract * ws
+    bench_state = bench_tract.sum(1)
     ref_state = ref_tract.sum(1)
     var_state = var_tract.sum(1)
     total = var_state - ref_state  # the lever's paired change (hazard method on both sides)
@@ -706,9 +743,17 @@ def hazard_variant(
     moved_by_year = timing_year + fin_year * fin_moved_share[:, None]
     newly_by_year = fin_year - fin_year * fin_moved_share[:, None]
 
-    # Stages and year shares of the variant (against no change).
-    built = np.maximum(var_tract / np.where(kept > 0, kept, 1.0), 0.0)
-    feasible = inp.fit_new * inp.p
+    # Stages and year shares of the variant (against no change), on the headline
+    # scope; the funnel's every-work-type stages beside them.
+    keep_div = np.where(kept > 0, kept, 1.0)
+    built = np.maximum(var_tract / keep_div, 0.0)
+    feasible_all = inp.fit_new * inp.p
+    feasible = feasible_all if ws is None else feasible_all * ws
+    if ws is None:
+        net_all, built_all = var_tract, built
+    else:
+        net_all = (var.tract_all - (z.tract_all if old else 0.0)) * kept
+        built_all = np.maximum(net_all / keep_div, 0.0)
     perm_z = permits_by_year(z.apps, inp, pull) if old else 0.0
     add_year = k[:, None] * (perm_var - perm_z)[:, :h]
     yt = add_year.sum(1, keepdims=True)
@@ -716,7 +761,9 @@ def hazard_variant(
     share = np.clip(share, 0.0, None)
     share = share / np.where(share.sum(1, keepdims=True) > 0, share.sum(1, keepdims=True), 1.0)
     with np.errstate(divide="ignore", invalid="ignore"):
-        tf = np.where(feasible > 0, built / np.where(feasible > 0, feasible, 1.0), 0.0)
+        tf = np.where(
+            feasible_all > 0, built_all / np.where(feasible_all > 0, feasible_all, 1.0), 0.0
+        )
 
     cids = tuple(sorted({str(c) for c in inp.counties}))
     cmask = [np.asarray(inp.counties).astype(str) == c for c in cids]
@@ -767,6 +814,8 @@ def hazard_variant(
         "lifetime_reference": k * (ref.apps - z.apps).sum(1),
         "lifetime_variant": k * (var.apps - z.apps).sum(1),
     }
+    if ws is not None:
+        extra["all_work_types"] = {"feasible": feasible_all, "built": built_all, "net": net_all}
     if program is not None:
         extra["program"] = {
             "awards": vs.awards,
@@ -843,6 +892,11 @@ def _variant_records(
         "applications(t); permits = applications convolved with the application-to-permit lag "
         f"({LABEL})"
     )
+    if inp.scope_share is not None:
+        hz += (
+            "; sites and money for every work type, units on the headline scope (each "
+            "tract's value x its share of the scope's work types, in each draw)"
+        )
     put = _rec
     put(
         out,
@@ -851,7 +905,12 @@ def _variant_records(
         bench,
         "units",
         "the benchmark funnel's added units, summed over tracts (feasible lots x take-up x sum "
-        "of the ramp, capped at the feasible lots, x (1 - displacement))",
+        "of the ramp, capped at the feasible lots, x (1 - displacement))"
+        + (
+            ""
+            if inp.scope_share is None
+            else ", on the headline scope (x each tract's scope share)"
+        ),
         ids,
         sources,
     )
@@ -1344,11 +1403,22 @@ def grid_from_inputs(
 ) -> dict[str, Any]:
     """The budget-and-target grid on one run's draws (pure: inputs in, JSON-ready dict out).
 
-    Every cell is against no change on the same draws: ``law_only`` (no
-    money), ``finance_only`` (today's law with the program) and ``both``. For
-    each target the share of draws that meet it, its Monte Carlo standard
-    error and a Pareto flag (no other tested cell has a lower median net cost
-    and an equal or higher share, or an equal cost and a higher share).
+    Every cell's ``added`` and ``target_met`` are against no change on the same
+    draws: ``law_only`` (no money), ``finance_only`` (today's law with the
+    program) and ``both``. For each target the share of draws that meet it, its
+    Monte Carlo standard error and a Pareto flag (no other tested cell has a
+    lower median net cost and an equal or higher share, or an equal cost and a
+    higher share).
+
+    The program's own effect is measured against the matching no-program arm,
+    paired per draw (``program_compared_with``): law only for ``both``, no change
+    for ``finance_only``. ``program_added`` and ``program_added_comparable`` are
+    that difference; ``cost_per_added_comparable`` and ``cost_per_added_unit``
+    are net public cost / that difference inside each draw with a gain of at
+    least ``adu.budget_min_gain_units``; ``zero_gain_share`` (comparable) and
+    ``zero_gain_share_added`` are the shares of draws without one. So a "both"
+    cell's cost per unit equals the program's cost on top of the law, and the
+    law's own homes stay the law's (the ``law_only`` cell, same draws).
     """
     ids = sorted({*inp.assumption_ids, "adu_budget_grid"})
     d = inp.draws
@@ -1364,7 +1434,15 @@ def grid_from_inputs(
     law_arm = arm_against(inp, law, z, None)
     cells: list[dict[str, Any]] = []
 
-    def cell(arm: str, budget: float, award: float, res: ArmResult, extra: dict) -> None:
+    def cell(arm: str, budget: float, award: float, res: ArmResult, own: ArmResult | None) -> None:
+        """One cell. ``res`` is the arm against no change (``added``, ``target_met``).
+
+        ``own`` is the program against the matching no-program arm on the same
+        draws (law only for ``both``, no change for ``finance_only``; ``None``
+        for ``law_only``): the program's own added homes, its zero-gain share
+        and its cost per unit come from ``own``, so the law's homes are never
+        credited to the program.
+        """
         met = {}
         for t in targets:
             s = float(np.mean(res.added >= t))
@@ -1373,17 +1451,43 @@ def grid_from_inputs(
                 "mc_se": float(np.sqrt(s * (1 - s) / d)),
                 "draws_met": int((res.added >= t).sum()),
             }
-        ok = res.comparable >= min_gain
+        eff = res if own is None else own
+        ok = eff.comparable >= min_gain
+        ok_all = eff.added >= min_gain
         what = {
             "law_only": "the law change, no program",
             "finance_only": f"today's law and a ${budget:,.0f} program of ${award:,.0f} awards",
             "both": f"the law change and a ${budget:,.0f} program of ${award:,.0f} awards",
         }[arm]
+        against = {"law_only": "no_change", "finance_only": "no_change", "both": "law_only"}[arm]
+        base_words = {"no_change": "no change", "law_only": "the law change alone"}[against]
+        prog_words = f"${budget:,.0f} of ${award:,.0f} awards"
+        own_fields: dict[str, Any] = {"program_added": None, "program_added_comparable": None}
+        if own is not None:
+            own_fields = {
+                "program_added": _r(
+                    f"added ADU authorizations from the program on top of {base_words}, "
+                    + prog_words,
+                    own.added,
+                    "units",
+                    f"{arm} minus {against} in the same draw",
+                    ids,
+                ),
+                "program_added_comparable": _r(
+                    f"added comparable (detached) ADU authorizations from the program on top "
+                    f"of {base_words}, {prog_words}",
+                    own.comparable,
+                    "units",
+                    f"{arm} minus {against} in the same draw, detached share",
+                    ids,
+                ),
+            }
         c: dict[str, Any] = {
             "arm": arm,
             "appropriation": budget,
             "award": award,
             "label": what,
+            "program_compared_with": None if own is None else against,
             "added": _r(
                 f"added ADU authorizations 2027-2031, {what}",
                 res.added,
@@ -1448,23 +1552,39 @@ def grid_from_inputs(
             ),
             "target_met": met,
             "zero_gain_share": float(np.mean(~ok)),
+            "zero_gain_share_added": float(np.mean(~ok_all)),
             "cost_per_added_comparable": (
                 _r(
-                    f"net public cost per added comparable ADU (draws with a gain), {what}",
-                    res.net_cost[ok] / res.comparable[ok],
+                    "net public cost per comparable ADU the program adds on top of "
+                    f"{base_words} (draws with a gain), {what}",
+                    res.net_cost[ok] / eff.comparable[ok],
                     "$/unit",
-                    "net public cost / added comparable units in each draw with a gain",
+                    f"net public cost / ({arm} minus {against}) comparable units, in each "
+                    "draw with a gain",
                     ids,
                 )
-                if ok.any() and budget > 0
+                if own is not None and ok.any() and budget > 0
                 else None
             ),
-            **extra,
+            "cost_per_added_unit": (
+                _r(
+                    f"net public cost per added home the program adds on top of {base_words} "
+                    f"(draws with a gain), {what}",
+                    res.net_cost[ok_all] / eff.added[ok_all],
+                    "$/unit",
+                    f"net public cost / ({arm} minus {against}) added units, in each draw "
+                    "with a gain",
+                    ids,
+                )
+                if own is not None and ok_all.any() and budget > 0
+                else None
+            ),
+            **own_fields,
         }
         cells.append(c)
 
     if "law_only" in arms:
-        cell("law_only", 0.0, 0.0, law_arm, {"program_added": None})
+        cell("law_only", 0.0, 0.0, law_arm, None)
     for award in settings["awards"]:
         award = float(award)
         for budget in settings["appropriations"]:
@@ -1472,33 +1592,16 @@ def grid_from_inputs(
             prog = inp.program(award, loan, np.full(d, budget))
             if "finance_only" in arms:
                 f = simulate(inp, law=False, program=prog, old_pool=has_old)
-                cell(
-                    "finance_only",
-                    budget,
-                    award,
-                    arm_against(inp, f, z, prog),
-                    {"program_added": None},
-                )
+                fin = arm_against(inp, f, z, prog)
+                cell("finance_only", budget, award, fin, fin)
             if "both" in arms:
                 b = simulate(inp, law=True, program=prog, old_pool=has_old)
-                both = arm_against(inp, b, z, prog)
-                own = arm_against(inp, b, law, prog)
                 cell(
                     "both",
                     budget,
                     award,
-                    both,
-                    {
-                        "program_added": _r(
-                            "added ADU authorizations from the program on top of the law, "
-                            f"${budget:,.0f}"
-                            f" of ${award:,.0f} awards",
-                            own.added,
-                            "units",
-                            "both minus law only in the same draw",
-                            ids,
-                        )
-                    },
+                    arm_against(inp, b, z, prog),
+                    arm_against(inp, b, law, prog),
                 )
     _pareto(cells, targets)
     monotone = _monotone(cells, targets)
@@ -1548,6 +1651,9 @@ def grid_from_inputs(
             "a bracket, and a value outside them is 'outside the tested range'.",
             "Awards go to owners who would have built anyway as well as to owners the award "
             "brings in; a fully used budget funds no further award.",
+            "A program's own added homes and its cost per home are measured against the same "
+            "option without the program, draw by draw: against the law change alone when the "
+            "law also changes, against no change otherwise. The law's homes are the law's.",
         ],
     }
 

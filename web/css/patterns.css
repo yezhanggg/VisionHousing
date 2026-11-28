@@ -1,0 +1,265 @@
+/* Patterns view inside the Place context area (js/ui/patterns.js). Tokens only. */
+
+.pt {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.pt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pt-head h5 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.pt-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+
+.pt-badge-modeled {
+  border-color: var(--notice-line);
+  color: var(--notice-text);
+  background: var(--notice-bg);
+}
+
+.pt-intro,
+.pt-declared,
+.pt-note,
+.pt-why,
+.pt-caption,
+.pt-missing,
+.pt-modeled-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+  color: var(--text-muted);
+}
+
+.pt-declared {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-quiet);
+}
+
+.pt-matrix-wrap {
+  display: grid;
+  gap: var(--space-2);
+  overflow-x: auto;
+}
+
+.pt-matrix {
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+  width: 100%;
+}
+
+.pt-matrix caption {
+  text-align: left;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--text);
+  padding-bottom: var(--space-2);
+}
+
+.pt-matrix th {
+  text-align: left;
+  font-weight: var(--weight-medium);
+  color: var(--text);
+  padding: var(--space-1) var(--space-2);
+  vertical-align: bottom;
+  border-bottom: 1px solid var(--line);
+}
+
+.pt-matrix tbody th {
+  vertical-align: middle;
+  max-width: 14rem;
+}
+
+.pt-cell {
+  border-bottom: 1px solid var(--line);
+  padding: 0;
+  text-align: center;
+  min-width: 4.5rem;
+}
+
+.pt-cell-none {
+  color: var(--text-quiet);
+}
+
+.pt-cell-btn {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.pt-cell-btn:hover,
+.pt-cell-btn[aria-pressed="true"] {
+  background: var(--surface-2);
+}
+
+.pt-cell-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.pt-cell-rho {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.pt-cell-word {
+  color: var(--text-muted);
+}
+
+.pt-cell-moves .pt-cell-rho {
+  font-weight: var(--weight-bold);
+}
+
+.pt-cards {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pt-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.pt-card-open {
+  border-color: var(--accent);
+}
+
+.pt-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.pt-q {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  color: var(--text);
+}
+
+.pt-sentence {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+  color: var(--text);
+}
+
+.pt-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.pt-stats div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pt-stats .pt-wide {
+  grid-column: 1 / -1;
+}
+
+.pt-stats dt {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.pt-stats dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.pt-stats .pt-wide dd {
+  font-family: var(--font-sans);
+}
+
+.pt-chart {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  margin: 0;
+}
+
+.pt-chart svg {
+  width: 10rem;
+  height: 10rem;
+}
+
+.pt-frame {
+  fill: none;
+  stroke: var(--line);
+}
+
+.pt-dot {
+  fill: var(--accent);
+  fill-opacity: 0.7;
+}
+
+.pt-dot-loo {
+  fill: none;
+  stroke: var(--accent-strong);
+  stroke-width: 1.5;
+}
+
+.pt-chart figcaption {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.pt-axis {
+  color: var(--text);
+}
+
+.pt-skeleton {
+  height: 12rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+@media (max-width: 480px) {
+  .pt-chart {
+    grid-template-columns: 1fr;
+  }
+}

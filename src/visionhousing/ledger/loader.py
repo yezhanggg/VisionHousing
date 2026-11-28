@@ -7,6 +7,16 @@ on its own, so an error message always names the parameter that is wrong.
 when a user picks the high end of a range or types their own value. The original
 ledger is never modified.
 
+**Paired entries.** ``apply_overrides(..., paired=True)`` is for a change that
+asks "what if this range were different?" (a named variant, a user's own range,
+a hidden-data test). The new ledger remembers, for each id, the entry it was
+compared against (its *pairing base*, normally the benchmark's entry), and
+``ledger.sampling.sample`` places the new entry's draws in the order of the base
+entry's draws. An ordinary ``apply_overrides`` (a scenario's own overrides, a
+package's changes) is applied to the pairing base as well, so it never counts as
+a difference. ``pair_with`` sets the pairing base by hand. Neither changes
+``Ledger.hash``.
+
 ``Ledger.hash`` is a fingerprint of the whole assumption set. The same values give
 the same hash on any machine, whatever order the file lists them in; change any
 value and the hash changes. Every run and every export prints it.
@@ -100,9 +110,34 @@ class Ledger:
         version: The ledger file's format version.
     """
 
-    def __init__(self, parameters: Mapping[str, Parameter], version: int = 1):
+    def __init__(
+        self,
+        parameters: Mapping[str, Parameter],
+        version: int = 1,
+        pairing: Mapping[str, Parameter] | None = None,
+    ):
         self._params = dict(sorted(parameters.items()))
         self.version = version
+        self._pairing = dict(pairing) if pairing is not None else None
+
+    @property
+    def pairing(self) -> dict[str, Parameter] | None:
+        """The entries this ledger's draws are paired with (``None``: not paired)."""
+        return None if self._pairing is None else dict(self._pairing)
+
+    def pairing_base(self, parameter_id: str) -> Parameter | None:
+        """The entry whose draws order this one's, or ``None`` when there is nothing to pair.
+
+        ``None`` unless the ledger has a pairing base for the id and the two
+        entries differ in shape, low, central or high (words never count).
+        """
+        if self._pairing is None:
+            return None
+        base = self._pairing.get(parameter_id)
+        own = self._params.get(parameter_id)
+        if base is None or own is None or _same_range(base, own):
+            return None
+        return base
 
     def __getitem__(self, parameter_id: str) -> Parameter:
         try:
@@ -150,6 +185,10 @@ class Ledger:
     def short_hash(self) -> str:
         """Return the first 12 characters of ``hash()``, for footers and labels."""
         return self.hash()[:12]
+
+
+def _same_range(a: Parameter, b: Parameter) -> bool:
+    return (a.shape, a.low, a.central, a.high) == (b.shape, b.low, b.central, b.high)
 
 
 def parse_ledger(data: Any, name: str = "parameters.yaml") -> Ledger:
@@ -235,7 +274,16 @@ def _merged_entry(pid: str, param: Parameter, change: Override) -> dict[str, Any
     return entry
 
 
-def apply_overrides(ledger: Ledger, overrides: Mapping[str, Override] | None) -> Ledger:
+def _changed(params: Mapping[str, Parameter], pid: str, change: Override) -> Parameter:
+    try:
+        return Parameter.model_validate(_merged_entry(pid, params[pid], change))
+    except ValidationError as exc:
+        raise LedgerError(f"override for parameter '{pid}': {describe_errors(exc)}") from exc
+
+
+def apply_overrides(
+    ledger: Ledger, overrides: Mapping[str, Override] | None, *, paired: bool = False
+) -> Ledger:
     """Return a new ledger with some parameters changed.
 
     A number pins the parameter at that value (shape ``fixed``). ``"low"``,
@@ -246,6 +294,12 @@ def apply_overrides(ledger: Ledger, overrides: Mapping[str, Override] | None) ->
     Args:
         ledger: The ledger to start from. It is not modified.
         overrides: Parameter id to its change.
+        paired: ``True`` for a "what if this range were different?" change
+            (a variant, a user's range). The changed entries keep the entries
+            they replaced as their pairing base (or the ledger's existing
+            pairing base), so their draws fall in the same order as the
+            base's draws. ``False`` (the default) applies the change to the
+            pairing base too, so it is never a difference.
 
     Returns:
         A new ledger.
@@ -256,11 +310,33 @@ def apply_overrides(ledger: Ledger, overrides: Mapping[str, Override] | None) ->
     if not overrides:
         return ledger
     params = dict(ledger.items())
+    pairing = ledger.pairing
+    if paired and pairing is None:
+        pairing = dict(params)
     for pid, change in overrides.items():
         if pid not in params:
             raise LedgerError(f"override for parameter '{pid}': not in the ledger")
-        try:
-            params[pid] = Parameter.model_validate(_merged_entry(pid, params[pid], change))
-        except ValidationError as exc:
-            raise LedgerError(f"override for parameter '{pid}': {describe_errors(exc)}") from exc
-    return Ledger(params, version=ledger.version)
+        params[pid] = _changed(params, pid, change)
+        if not paired and pairing is not None and pid in pairing:
+            pairing[pid] = _changed(pairing, pid, change)
+    return Ledger(params, version=ledger.version, pairing=pairing)
+
+
+def pair_with(ledger: Ledger, base: Ledger) -> Ledger:
+    """Return ``ledger`` with its draws paired with ``base``'s draws, id by id.
+
+    Used when a whole ledger is rebuilt from another start (the hidden-data
+    test rebuilds the state's calibration), so each entry that ends up with a
+    different range is still placed in the order of ``base``'s draws. When
+    ``base`` is itself paired, its own pairing base is used.
+
+    Args:
+        ledger: The ledger to pair. It is not modified.
+        base: The ledger whose entries order the draws (normally the
+            full-data benchmark ledger).
+
+    Returns:
+        A new ledger with the same entries.
+    """
+    ref = base.pairing if base.pairing is not None else dict(base.items())
+    return Ledger(dict(ledger.items()), version=ledger.version, pairing=ref)

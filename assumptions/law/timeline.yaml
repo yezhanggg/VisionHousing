@@ -405,28 +405,47 @@ records:
       not stated in Act 179 (start_unknown), so it counts only from
       verified_on, which is after its end: it applies on no date and is kept
       for the supersession link.
+  # Re-read by script on 2026-11-28 (robots and disclaimers page checked
+  # first): the statute page's section text is unchanged (same fingerprint as
+  # the § 4412(1)(D) records) and no longer has "on an owner-occupied lot";
+  # its history note reads "2025, No. 179 (Adj. Sess.), § 9, eff. July 1,
+  # 2026". The only owner-occupied words left in § 4412 are the duplex rule,
+  # subdivision (16). A town's owner-occupancy condition therefore does not
+  # bind the one protected ADU from that date (law/local_readings.py,
+  # owner_condition_void_from). verified_on stays the first confirmation so
+  # earlier as-of runs reproduce; last_checked_on is the re-reading.
   - record_id: vt_4412_adu_act179
     provision_id: vt_24vsa_4412_1_e
     citation: "24 V.S.A. § 4412(1)(E), as amended by Act 179 of 2026 (S.328), Sec. 9"
+    section: "§ 4412(1)(E)"
     jurisdiction: VT
     housing_type: adu
     status: legally_effective
+    version_state: final
     start: 2026-07-01
     verified_on: 2026-11-24
+    last_checked_on: 2026-11-28
     supersedes: vt_4412_adu_before_act179
-    text_version: "Act 179 As Enacted (signed June 18, 2026)"
-    retrieved_on: 2026-11-24
+    published_on: 2026-06-18
+    text_version: "Act 179 As Enacted (signed June 18, 2026); statute page current text"
+    retrieved_on: 2026-11-28
     scope: One ADU within or appurtenant to a single-family dwelling; no owner-occupancy test
+    higher_law_floor: "State floor on municipal bylaws (24 V.S.A. § 4412, notwithstanding any existing bylaw)"
+    source_fingerprint: "sha256:09ce4dfb281595f4b16aeb07e3789db5a19e967bf8965a9152586e589b187566 (statute page section text from '(Cite as' to the history note, white space collapsed)"
+    excerpt_locator: "Section text offset 3369 ('(E) Except for flood hazard'), 3856 ('The criteria for conversion of an existing detached'), 79 ('Notwithstanding any existing bylaw'), 21714 ('2025, No. 179 (Adj. Sess.), § 9, eff. July 1, 2026', history note); Act 179 As Enacted p. 19 (Sec. 9, struck words, text offset 24581), Sec. 14 p. 26"
     agency: Municipalities (bylaws); Vermont Department of Housing and Community Development
     sources:
+      - "https://legislature.vermont.gov/statutes/section/24/117/04412"
       - "https://legislature.vermont.gov/bill/status/2026/S.328"
       - "https://legislature.vermont.gov/Documents/2026/Docs/ACTS/ACT179/ACT179%20As%20Enacted.pdf"
     source_id: vt_acts_2026
     note: >-
-      "no bylaw shall have the effect of excluding as a permitted use one
-      accessory dwelling unit that is located within or appurtenant to a
-      single-family dwelling" (owner-occupancy words struck). Sec. 9a (from
-      January 1, 2028) does not reverse the ADU change.
+      "(E) Except for flood hazard and fluvial erosion area bylaws adopted
+      pursuant to section 4424 of this title, no bylaw shall have the effect of
+      excluding as a permitted use one accessory dwelling unit that is located
+      within or appurtenant to a single-family dwelling." Act 179 Sec. 14:
+      "This act shall take effect on July 1, 2026". Sec. 9a (from January 1,
+      2028) does not reverse the ADU change.
 
   # 24 V.S.A. § 4412(1)(D): two versions on the statute page (read by script
   # on legislature.vermont.gov, 2026-11-25; robots allow it, crawl delay 30 s
@@ -458,7 +477,7 @@ records:
       allows residential development
     higher_law_floor: "State floor on municipal bylaws (24 V.S.A. § 4412, notwithstanding any existing bylaw)"
     source_fingerprint: "sha256:09ce4dfb281595f4b16aeb07e3789db5a19e967bf8965a9152586e589b187566 (statute page section text from '(Cite as' to the history note, white space collapsed)"
-    excerpt_locator: "Section text offset 1539, '[Subdivision (1)(D) effective until January 1, 2028 ...]'; Act 179 As Enacted p. 18-19 (Sec. 9), effective date Sec. 14"
+    excerpt_locator: "Section text offset 1526 ('[Subdivision (1)(D) effective until January 1, 2028 ...]'); Act 179 As Enacted p. 18-19 (Sec. 9), effective date Sec. 14"
     agency: Municipalities (bylaws); Vermont Department of Housing and Community Development
     sources:
       - "https://legislature.vermont.gov/statutes/section/24/117/04412"
@@ -490,7 +509,7 @@ records:
       dwelling units
     higher_law_floor: "State floor on municipal bylaws (24 V.S.A. § 4412, notwithstanding any existing bylaw)"
     source_fingerprint: "sha256:09ce4dfb281595f4b16aeb07e3789db5a19e967bf8965a9152586e589b187566 (statute page section text from '(Cite as' to the history note, white space collapsed)"
-    excerpt_locator: "Section text offset 2419 ('[Subdivision (1)(D) effective January 1, 2028 ...]') and 3298 ('unless that district specifically requires'); Act 179 As Enacted p. 19-20 (Sec. 9a)"
+    excerpt_locator: "Section text offset 2396 ('[Subdivision (1)(D) effective January 1, 2028 ...]') and 3266 ('unless that district specifically requires'); Act 179 As Enacted p. 19-20 (Sec. 9a)"
     agency: Municipalities (bylaws); Vermont Department of Housing and Community Development
     sources:
       - "https://legislature.vermont.gov/statutes/section/24/117/04412"

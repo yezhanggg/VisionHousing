@@ -10,7 +10,7 @@
 |---|---|
 | Tract table | State pack in the Testland schema: `geoid`, `county`, `area_type`, `population`, `units_1_detached`, `units_1_attached`, `units_2`, `units_3_4`, `median_gross_rent`, `median_rent_b1`, the `rent_*` bracket columns; optional `cost_factor` |
 | Ledger | `assumptions/parameters.yaml`, with the scenario's overrides applied (`scenario_ledger`) |
-| Fit table | `assumptions/calibration/adu_fit.yaml` via `load_fit_table()` |
+| Fit table | `assumptions/calibration/adu_fit.yaml` via `load_fit_table()`. An outside measurement, not rebuilt by `make data`; `provenance.measurement` records that and its hand accuracy check (drawn, none labelled yet), and the ADU lever card prints both (`api/cards.py` `data_notes`) |
 | Legal share and place scope | `assumptions/calibration/adu_legal_share.yaml` via `load_legal_share()`; every state's table (`adu_legal_share*.yaml`, `already_legal_*.yaml`) via `load_legal_shares()` |
 | County shares from read local law | `local_legal={county: (a, b)}` from `visionhousing.law.hooks` (the engine passes `StateContext.local_law`) |
 | Scope | `scope_from_scenario(id, scenario, legal)`, from `assumptions/scenarios.yaml` |

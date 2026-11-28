@@ -48,7 +48,12 @@ counties zero; costlier conversions fewer conversions; conversions stay outside 
 package; a smaller minimum lot gives more splittable lots; a split legal today is not
 credited; the binding appraisal case never adds; no sewer no lots; a bigger set-aside never
 adds homes; no set-aside no restricted homes; HUD limits are used when present; deferred
-cash is conserved; the `/scenarios` endpoint. The "no table" notes are checked on Testland
+cash is conserved; the `/scenarios` endpoint.
+
+`tests/test_fee_affordability_timing.py`: the fee relief's adoption factor is the fee cut's on
+the same draws; totals are the full response times the factor in every draw; a delay as long
+as the window gives zero homes and zero public cost; no year is above the full yearly
+response. The "no table" notes are checked on Testland
 with its optional tables hidden.
 
 `tests/test_testland_extras.py` runs each extra on Testland's own synthetic tables at

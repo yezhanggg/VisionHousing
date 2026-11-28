@@ -408,9 +408,15 @@ class MarketOutcome:
 # ---------------------------------------------------------------- the build
 
 
-def _merged_interactions(key: str, keys: Sequence[str], ledger: Any) -> dict[str, Any]:
+def _merged_interactions(
+    key: str,
+    keys: Sequence[str],
+    run_context: Any,
+    shared: Any,
+    chosen: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
     out: dict[str, Any] = {}
-    for change in interaction_options(key, keys, ledger).values():
+    for change in interaction_options(key, keys, run_context, shared, chosen).values():
         out.update(change)
     return out
 
@@ -514,7 +520,10 @@ def build_market(
         exposed_pencil = np.zeros((n, n_t))
         exposed = np.zeros((n, n_t))
         if adu_key is not None:
-            opts = {**dict(chosen[adu_key]), **_merged_interactions(adu_key, keys, shared.ledger)}
+            opts = {
+                **dict(chosen[adu_key]),
+                **_merged_interactions(adu_key, keys, run_context, shared, chosen),
+            }
             opts[OPTION_LOT_DETAIL] = True
             adu_res = get_reform(adu_key).adapter(run_context, shared, opts)
             adu_detail = adu_res.detail
@@ -533,7 +542,7 @@ def build_market(
             ids |= set(adu_res.headline.assumption_ids)
         mm_opts = {
             **dict(chosen[mm_key]),
-            **_merged_interactions(mm_key, keys, shared.ledger),
+            **_merged_interactions(mm_key, keys, run_context, shared, chosen),
             "method": s.middle_method,
             OPTION_RIVALS: MiddleRivals(
                 adu_share=a, adu_uplift=uplift, adu_cost=cost, conventional=s.conventional
@@ -561,7 +570,7 @@ def build_market(
                     "this rule",
                 )
             )
-        lift = _merged_interactions(mm_key, keys, shared.ledger)
+        lift = _merged_interactions(mm_key, keys, run_context, shared, chosen)
         mix_c = no_overlap_today
         if overlap is not None and lift:
             # Today's fee and parking lift on missing middle was worked out on the run
@@ -614,7 +623,7 @@ def build_market(
             d = adu_detail.lot_detail
             on_types = sum(d.unit_share[t] for t in mm_scope_types if t in d.unit_share)
             lost_share = on_types * zoned * ch.win_share  # share of each tract's ADUs that go
-            lost_units = to_c(adu_detail.stages["net"] * lost_share)
+            lost_units = to_c(adu_detail.scoped(adu_detail.stages["net"]) * lost_share)
             lost_lots = to_c(adu_detail.stages["built"] * lost_share)
             if tuple(adu_res.geoids) != tuple(mm_res.geoids):
                 raise ValueError("the ADU and missing-middle reruns have other tracts")

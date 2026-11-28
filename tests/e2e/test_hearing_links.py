@@ -6,8 +6,8 @@ On Testland, live (the back end) and static (the exported files):
   API sent (``baseline_card.view``), word for word. Testland has no card, so the test answers
   the summary with a real state's card from ``api.baseline_view``; without it the screen says
   plainly that the state has none;
-- headline scope: with ADU on, the note says what the headline counts and shows the
-  Census-comparable range of the run's own accounting record;
+- headline scope: with ADU on, the note says what the headline counts (the server's scope
+  words) and each other scope's range from the run's own accounting records;
 - share links: a link with the retired ``p`` preset reopens the same scenario, says what was
   left out, and its canonical address round-trips; a link from a newer version says so instead
   of quietly opening the default view; on the static site a custom scenario gets its own
@@ -15,7 +15,10 @@ On Testland, live (the back end) and static (the exported files):
 - empty profile sections: each is listed with the coverage text the server generated
   (``web/js/content/coverage.json``) instead of an empty block;
 - hearing brief: the button opens a page that holds the run id of the same run and its
-  headline numbers, live and static; printed, it is two pages.
+  headline numbers, live and static; printed, the brief is at most two pages and the appendix
+  starts on its own labelled page after it. Every saved Pennsylvania brief (with a law section
+  of the size the live brief prints) is also printed and counted: at most two pages before
+  the appendix.
 
 Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
 """
@@ -35,6 +38,7 @@ from test_shell import DESKTOP, SHOTS, api, open_route, run_of, static_file, wai
 from visionhousing.api.answers import run_id
 from visionhousing.api.baseline_view import view_for
 from visionhousing.profile.coverage import coverage_table
+from visionhousing.report import hearing
 
 base_url = shell.base_url
 static_url = shell.static_url
@@ -106,18 +110,22 @@ def test_state_without_a_card_says_so(browser, base_url):
     context.close()
 
 
-def test_scope_note_shows_the_census_comparable_record(browser, base_url):
+def test_scope_note_shows_the_scope_words_and_the_other_scopes(browser, base_url):
     run = run_of(base_url, ["adu"])
     head = run["reform_results"]["adu"]["accounting"]["headline"]
-    comp = run["explanation"]["numbers"]["reform_results.adu.accounting.records.comparable"]
+    numbers = run["explanation"]["numbers"]
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     note = page.get_by_test_id("scope-note")
-    expect(note).to_contain_text(f"headline counts {head['scope']}")
-    expect(note).to_contain_text(
-        f"Census-comparable: {comp['shown']['p10']} to {comp['shown']['p90']} "
-        f"(middle {comp['shown']['p50']})"
-    )
+    # The server's words for the scope, never its id.
+    title = run["reform_results"]["adu"].get("title") or "adu"
+    words = f"{title}: headline counts {head['scope_label']}"
+    expect(note.locator(".scope-key")).to_have_text(words)
+    for c in head["companions"]:
+        shown = numbers[f"reform_results.adu.accounting.records.{c['record']}"]["shown"]
+        expect(note.locator(f'.scope-comp[data-scope="{c["scope"]}"]')).to_have_text(
+            f"{c['label']}: {shown['p10']} to {shown['p90']} (middle {shown['p50']})"
+        )
     assert watch.problems == []
     context.close()
 
@@ -213,13 +221,72 @@ def test_live_hearing_brief_matches_the_api_and_prints_on_two_pages(browser, bas
         )
         assert doc_watch.problems == []
         doc.screenshot(path=str(OUT / f"u16-hearing-{key}.png"), full_page=True)
-        pdf = doc.pdf(format="Letter", print_background=True)
+        expect(doc.locator(".appendix h2")).to_have_text(hearing.APPENDIX_TITLE)
         OUT.mkdir(parents=True, exist_ok=True)
-        (OUT / f"u16-hearing-{key}.pdf").write_bytes(pdf)
-        pages = len(re.findall(rb"/Type\s*/Page[^s]", pdf))
-        assert pages == 2, f"{key}: the hearing brief printed on {pages} pages"
+        full = doc.pdf(format="Letter", print_background=True)
+        (OUT / f"u16-hearing-{key}.pdf").write_bytes(full)
+        doc.evaluate("document.querySelector('.appendix').remove()")  # the brief alone
+        brief_pages = pdf_pages(doc.pdf(format="Letter", print_background=True))
+        assert brief_pages <= 2, f"{key}: the hearing brief printed on {brief_pages} pages"
+        assert pdf_pages(full) > brief_pages, f"{key}: the appendix is not on its own page"
         assert watch.problems == []
         context.close()
+
+
+def pdf_pages(pdf: bytes) -> int:
+    """Pages in a PDF Chromium printed (its page objects)."""
+    return len(re.findall(rb"/Type\s*/Page[^s]", pdf))
+
+
+LAW = {
+    "classes": [{"id": f"c{i}", "word": f"Answer class {w}"} for i, w in enumerate("ABCD")],
+    "denominator": {"label": "single-family lots"},
+    "statewide": {
+        "classes": {
+            f"c{i}": {"share": {"shown": "89.8%"}, "count": {"shown": "2,950,000 lots"}}
+            for i in range(4)
+        },
+        "unresolved_share": {"shown": "89.8%"},
+        "capacity": {"text": "184,000 units to 3,140,000 units"},
+        "unresolved_result_share": {"shown": "90.1%"},
+    },
+    "provision": {
+        "citation": "Benchmark reform as the Challenge defines it",
+        "status": "hypothetical",
+        "effective_text": "A benchmark is not a bill: it has no section or effective date. The "
+        "model applies it from the start of the five-year window.",
+    },
+}
+"""A law section as long as the live Pennsylvania briefs print (four classes, three lines);
+the saved export does not hold that payload, so the page count adds one of the same size."""
+
+
+def test_saved_pa_briefs_print_on_two_pages_then_the_appendix(browser, tmp_path):
+    data = Path(hearing.STATIC_DATA)
+    data = data if data.is_absolute() else Path(__file__).resolve().parents[2] / data
+    idx = json.loads((data / "PA" / "index.json").read_text())
+    keys = [k for k in idx["runs"] if (data / "PA" / "runs" / f"{k}.json").is_file()]
+    assert {"adu", "fees", "package"} <= set(keys)
+    context = browser.new_context()
+    page = context.new_page()
+    counts = {}
+    for key in keys:
+        reforms = hearing._reforms_arg("none" if key == "baseline" else key)
+        run, card = hearing.from_static(data, "PA", reforms)
+        alts, budget = hearing.static_extras(data, "PA", key)
+        law = LAW if len(reforms) == 1 else None
+        doc = hearing.hearing_doc(run, card, law, alternatives=alts, budget=budget)
+        for name, html in (
+            ("brief", hearing.to_html(doc, appendix=False)),
+            ("full", hearing.to_html(doc)),
+        ):
+            path = tmp_path / f"{key}.{name}.html"
+            path.write_text(html, encoding="utf-8")
+            page.goto(path.as_uri())
+            counts[key, name] = pdf_pages(page.pdf(format="Letter", print_background=True))
+        assert counts[key, "brief"] <= 2, f"PA {key}: brief printed on {counts[key, 'brief']}"
+        assert counts[key, "full"] > counts[key, "brief"], f"PA {key}: no appendix page"
+    context.close()
 
 
 def test_empty_profile_sections_show_coverage_text(browser, base_url):

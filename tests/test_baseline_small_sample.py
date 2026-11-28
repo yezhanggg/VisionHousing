@@ -49,7 +49,16 @@ def test_prior_is_interpolated_for_any_cycle_quantile():
     assert hi == pytest.approx(math.log(1.5) - centre)
 
 
-def test_widening_on_testland_data_says_why_and_only_widens():
+def test_widening_on_testland_data_says_why_and_only_widens(monkeypatch):
+    # A prior wider than Testland's own range, so the widening must act (the
+    # shipped prior may already be narrower than Testland's own ends).
+    from visionhousing.baseline import places
+
+    real = places.load_place_rules()
+    small = dict(real["small_sample"])
+    wide = {0.1: 0.2, 0.2: 0.4, 0.5: 1.0, 0.8: 1.8, 0.9: 2.5}
+    small["prior"] = {**small["prior"], "ratio_quantiles": wide}
+    monkeypatch.setattr(places, "load_place_rules", lambda: {**real, "small_sample": small})
     ctx = load_context("TL")
     plain, _ = baseline_from_ledger(ctx.permits, ctx.ledger)
     wide, _ = baseline_from_ledger(ctx.permits, ctx.ledger, widen=True)
@@ -172,4 +181,8 @@ def test_growth_widening_on_testland_data_only_widens_the_state_range(monkeypatc
     assert "growth-aware widening" in wide.state.formula
     assert "baseline.growth_widen" in wide.state.assumption_ids
     assert any("growth class" in i.name for i in wide.state.inputs)
-    assert wide.counties == plain.counties
+    # County values are not widened (their formulas may carry the named state's
+    # measured reliability, which the plain run without a state does not).
+    for c, rec in plain.counties.items():
+        got = wide.counties[c]
+        assert (got.p10, got.p50, got.p90) == (rec.p10, rec.p50, rec.p90)

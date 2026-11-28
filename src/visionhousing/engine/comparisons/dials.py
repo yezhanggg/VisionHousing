@@ -290,6 +290,12 @@ def _diminishing(
     return out
 
 
+def _scoped(detail: Any, units: np.ndarray) -> np.ndarray:
+    """ADU units on the headline's permit scope (``AduResult.scoped``; unchanged without one)."""
+    fn = getattr(detail, "scoped", None)
+    return units if fn is None else fn(units)
+
+
 def adoption_threshold(bench: Bench, cfg: Comparisons, key: str = "adu") -> dict[str, Any]:
     """The annual ADU take-up rate needed for each target, from the cached feasible stage."""
     res = bench.alone(key)
@@ -304,7 +310,8 @@ def adoption_threshold(bench: Bench, cfg: Comparisons, key: str = "adu") -> dict
         return detail.late_stages(m).sum(axis=1)
 
     # Ceiling: every feasible lot builds one ADU (net of displacement).
-    top = (np.asarray(detail.stages["feasible"]) * detail.kept_share).sum(axis=1)
+    # (On the headline's permit scope, like every other ADU count here.)
+    top = _scoped(detail, np.asarray(detail.stages["feasible"]) * detail.kept_share).sum(axis=1)
     ceiling = {q: float(np.percentile(top, q)) for q in (10, 50)}
     tol = cfg.adoption_tolerance
     rows = []

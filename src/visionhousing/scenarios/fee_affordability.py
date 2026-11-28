@@ -23,12 +23,21 @@ its homes at a rent affordable at ``fee_aff.ami_level`` of area median income fo
                        waiver:   fee x fee_aff.waiver_share
     net gain         = relief - affordability cost
 
+The deal reaches only the baseline homes of the years it is in force and
+acted on: the rental baseline is scaled by the fee cut's **adoption factor**
+(sum over the years of a(t) x ramp(k(t)) / horizon, from ``fees.start_delay_years``,
+``fees.ramp_first_year_share`` and ``fees.ramp_years_to_full``;
+:func:`visionhousing.scenarios.fees.adoption_factor`, the same draws as the fee
+benchmark). A delay as long as the window gives zero homes and zero public
+cost; each year is at most the full yearly response.
+
 Where the net gain is positive the deal is worth taking:
 
-- **induced homes** (added units authorized) = baseline units x elasticity x
-  (net gain / value of a new home) x pass-through (the fee channel B);
-- **opted-in baseline homes** = baseline units x ``fee_aff.optin_share`` (projects
-  that would be built anyway and take the deal);
+- **induced homes** (added units authorized) = baseline units in the active
+  years x elasticity x (net gain / value of a new home) x pass-through (the fee
+  channel B);
+- **opted-in baseline homes** = baseline units in the active years x
+  ``fee_aff.optin_share`` (projects that would be built anyway and take the deal);
 - **restricted homes** = restricted share x (opted-in baseline homes + induced homes).
 
 Where it is not positive nobody opts in: no added homes, no restricted homes,
@@ -53,7 +62,8 @@ Fiscal lines (both modes always reported; the option ``mode`` picks the headline
   ``fees.cost_per_added_min_share`` of draws add homes);
 - cash-flow timing: fees collected per year 2027-2031 at permit (today) and
   under the deferral (each year's fees move ``months / 12`` years later); the
-  part pushed past 2031 is reported.
+  part pushed past 2031 is reported. Participating homes (opted-in baseline and
+  induced) are spread over the years by the same ramp.
 """
 
 from __future__ import annotations
@@ -73,7 +83,10 @@ from visionhousing.scenarios.extra_common import per_draw_ratio, ramp_years, tab
 from visionhousing.scenarios.fees import (
     ELASTICITY,
     FEE_K,
+    FEE_TIMING_IDS,
     VALUE_IDS,
+    adoption_factor,
+    adoption_record,
     baseline_array,
     channel_b,
     market_from_tracts,
@@ -125,6 +138,8 @@ class FeeAffordabilityResult:
         records: State records by name.
         steps: Funnel records in order.
         year_share: ``(draws, years)`` of the induced homes.
+        adoption: The fee adoption factor by draw, ``(draws,)``: the share of
+            the rental baseline the deal reaches (start delay and ramp).
         mode: The headline mode.
         limits_source: ``hud`` (the pack's income limits) or ``fallback``.
     """
@@ -138,6 +153,7 @@ class FeeAffordabilityResult:
     year_share: np.ndarray
     mode: str
     limits_source: str
+    adoption: np.ndarray | None = None
 
 
 def _limits(
@@ -203,7 +219,17 @@ def fee_affordability(
     scale = np.ones((len(counties), n_draws)) if baseline_scale is None else baseline_scale
     base = base * np.asarray(scale, dtype=float)[:, None, :]  # (c, 4, d)
     rental = np.array([t in RENTAL for t in STRUCTURE_TYPES], dtype=float)[None, :, None]
-    base_r = base * rental
+    base_all = base * rental
+    years_n = int(ledger["baseline.horizon_years"].central)
+    first = int(ledger["baseline.first_year"].central)
+    years = tuple(range(first, first + years_n))
+    _ramp, year_share = ramp_years(v, FIRST, FULL, DELAY, years_n)
+    # The start delay and the ramp: the deal reaches the baseline rental homes of
+    # the years (and the share of each year) it is in force and acted on.
+    adopt = adoption_factor(v, FEE_TIMING_IDS, years_n)
+    if adopt is None:  # pragma: no cover - the ramp ids are in IDS
+        adopt = np.ones(n_draws)
+    base_r = base_all * adopt[None, None, :]
     market = market_from_tracts(tracts, counties)
     value = value_per_unit(market, v)  # (c, 4, d)
 
@@ -225,11 +251,6 @@ def fee_affordability(
         "deferral": v[FEE] * v[LOAN] * v[MONTHS] / 12.0,
         "waiver": v[FEE] * v[WAIVER],
     }
-    years_n = int(ledger["baseline.horizon_years"].central)
-    first = int(ledger["baseline.first_year"].central)
-    years = tuple(range(first, first + years_n))
-    _ramp, year_share = ramp_years(v, FIRST, FULL, DELAY, years_n)
-
     added_by: dict[str, np.ndarray] = {}
     restricted_by: dict[str, np.ndarray] = {}
     optin_by: dict[str, np.ndarray] = {}
@@ -250,8 +271,9 @@ def fee_affordability(
 
     records, steps = _records(
         ledger, v, mode, added_by, optin_by, restricted_by, gain_by, aff_cost, restricted_rent,
-        market_rent, base_r, year_share, years, limits_source, table_sources(limits),
+        market_rent, base_all, base_r, year_share, years, limits_source, table_sources(limits),
     )  # fmt: skip
+    records["adoption_factor"] = adoption_record(ledger, FEE_TIMING_IDS, adopt, reform="fee relief")
     return FeeAffordabilityResult(
         county_ids=counties,
         added=added_by[mode],
@@ -262,6 +284,7 @@ def fee_affordability(
         year_share=year_share,
         mode=mode,
         limits_source=limits_source,
+        adoption=adopt,
     )
 
 
@@ -295,6 +318,7 @@ def _records(
     aff_cost: np.ndarray,
     restricted_rent: np.ndarray,
     market_rent: np.ndarray,
+    base_all: np.ndarray,
     base_r: np.ndarray,
     year_share: np.ndarray,
     years: Sequence[int],
@@ -317,7 +341,8 @@ def _records(
         "waiver": (FEE, WAIVER),
     }
     channel = (ELASTICITY, FEE_K, *VALUE_IDS)
-    base_state = base_r.sum(axis=(0, 1))
+    base_state = base_all.sum(axis=(0, 1))
+    timing_ids = (FIRST, FULL, DELAY)
     limit_words = (
         "HUD income limit (afford_income_limits, 3 people, AMI level / 50% x the 50% limit)"
         if limits_source == "hud"
@@ -331,7 +356,7 @@ def _records(
             assumption_ids=sorted(set(ids)), source_ids=src, tier=0,
         )  # fmt: skip
 
-    w = np.maximum(base_r.sum(axis=1), 1e-12)  # baseline rental homes per county, weights
+    w = np.maximum(base_all.sum(axis=1), 1e-12)  # baseline rental homes per county, weights
     out: dict[str, Record] = {}
     out["eligible_baseline"] = r(
         f"baseline rental homes (2+ units) permitted {period}, eligible to opt in",
@@ -339,6 +364,14 @@ def _records(
         "units",
         "the sum over counties of baseline units_2 + units_3_4 + units_5plus",
         (),
+    )
+    out["eligible_active"] = r(
+        f"baseline rental homes (2+ units) the deal reaches {period} (years in force and acted on)",
+        base_r.sum(axis=(0, 1)),
+        "units",
+        "eligible baseline rental homes x adoption factor (sum over the years of a(t) x "
+        "ramp(k(t)) / years in the window; start delay and ramp of the fee cut)",
+        timing_ids,
     )
     out["restricted_rent"] = r(
         "affordable monthly rent of a restricted two-bedroom home (baseline-weighted mean)",
@@ -366,7 +399,7 @@ def _records(
     fee, loss = v[FEE], v[LOSS]
     discount = 1.0 - 1.0 / (1.0 + v[PUBLIC_RATE]) ** (v[MONTHS] / 12.0)
     for m in MODES:
-        ids = (*mode_ids[m], *aff_ids, *channel, OPTIN)
+        ids = (*mode_ids[m], *aff_ids, *channel, OPTIN, *timing_ids)
         add = added_by[m].sum(axis=0)
         optin = optin_by[m].sum(axis=0)
         restricted = restricted_by[m].sum(axis=0)
@@ -407,7 +440,7 @@ def _records(
             add,
             "units",
             "the sum over counties and rental types, where the net gain > 0, of baseline units x "
-            "elasticity x (net gain / value of a new home) x pass-through k",
+            "elasticity x (net gain / value of a new home) x pass-through k x adoption factor",
             ids,
         )
         out[f"{m}_optin_baseline"] = r(
@@ -415,7 +448,7 @@ def _records(
             optin,
             "units",
             "the sum over counties, where the net gain > 0, of baseline rental homes x "
-            "fee_aff.optin_share",
+            "adoption factor x fee_aff.optin_share",
             ids,
         )
         out[f"{m}_restricted"] = r(
@@ -478,10 +511,12 @@ def _records(
                 (*ids, MIN_SHARE),
             )
 
-    # Cash-flow timing of the deferral: participating homes spread by year.
-    part = (optin_by["deferral"].sum(axis=0)[:, None] / len(years)) + added_by["deferral"].sum(
-        axis=0
-    )[:, None] * year_share
+    # Cash-flow timing of the deferral: participating homes spread by year. Both the
+    # opted-in baseline homes and the induced homes follow the ramp: each year's share
+    # of the (even) baseline is a(t) x ramp(k(t)), so year t holds total x year share.
+    part = (optin_by["deferral"].sum(axis=0) + added_by["deferral"].sum(axis=0))[
+        :, None
+    ] * year_share
     at_permit = part * fee[:, None]
     deferred = _deferred_cash(part, fee * (1.0 - loss), v[MONTHS])  # less the share never collected
     ids_t = (*mode_ids["deferral"], *aff_ids, *channel, OPTIN, FIRST, FULL, DELAY)
@@ -490,8 +525,8 @@ def _records(
             f"fees from participating homes due in {y} if paid at permit",
             at_permit[:, j],
             "$",
-            "fee x participating homes permitted that year (opted-in baseline spread evenly, "
-            "induced homes by the fee ramp)",
+            "fee x participating homes permitted that year (opted-in baseline and induced "
+            "homes spread by the fee ramp)",
             ids_t,
         )
         out[f"cash_{y}_deferred"] = r(
@@ -513,7 +548,8 @@ def _records(
     steps = tuple(
         out[k]
         for k in (
-            "eligible_baseline", "affordability_cost", f"{mode}_net_gain", f"{mode}_added",
+            "eligible_baseline", "eligible_active", "affordability_cost", f"{mode}_net_gain",
+            f"{mode}_added",
             f"{mode}_restricted", f"{mode}_net_public_cost",
         )
     )  # fmt: skip

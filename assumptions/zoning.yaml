@@ -22,3 +22,25 @@ multi_municipal_min_members: 2
 # against both lists on 2026-11-22.
 name_overrides:
   "541865": "79120"  # Upper Mahantango Twp (DCED) = Upper Mahantongo township (Census), Schuylkill
+
+# County subdivisions whose Census code changed after the 2020 Census (a change
+# of municipal type or name). The 2020 block assignment files, the tract pieces
+# (tract_municipalities) and the law files keep the 2020 codes, while the
+# newer subcounty population estimates and HUD's town files use the new ones.
+# Each newer code is read as its 2020 code, so the two join.
+# Key: "<5-digit county> <current code>"; value: the 2020 code. Found on
+# 2026-11-27 by comparing the Vintage 2025 estimates and HUD's FY2026 income
+# limits with the 2020 block assignment files: every newer code that the
+# 2020 files lack is listed, each matched to the one 2020 code in its county
+# that the newer files lack, with the same name.
+# Not listed: Wheatland borough (42085 84376) has no Vintage 2025 row (it
+# merged after 2020), so its 2020 tract pieces get no population; Essex
+# Junction city (50007 24400) was part of Essex town in 2020, and both lie in
+# one HUD area.
+subdivision_code_changes:
+  "25009 01185": "01260"  # Amesbury city
+  "25009 40675": "40710"  # Methuen city
+  "25015 19365": "19370"  # Easthampton city
+  "25017 73405": "73440"  # Watertown city
+  "42003 51794": "51696"  # Mount Lebanon (township, now home rule municipality)
+  "42003 59040": "59032"  # Penn Hills (township, now home rule municipality)

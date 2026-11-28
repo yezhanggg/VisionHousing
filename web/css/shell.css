@@ -3,9 +3,14 @@
  * in fixed zones of one grid, so nothing covers anything else.
  *
  *   columns: left (--lw)  ·  middle (the rest)  ·  right (--rw, dragged by its edge)
- *   rows:    top (brand, mode switcher)  ·  middle (panels)  ·  bottom (chat, map controls, legend)
+ *   rows:    top (brand, mode switcher)  ·  middle (panels)  ·  key (the map key's upper part)
+ *            ·  bottom (chat, and the lower part of the map controls and the map key)
  *
- * The right panel spans the top and middle rows. A panel folded into its box makes its
+ * The left panel runs down to the question box: the map key and the map controls span the
+ * last two rows, and only the question box sits in the last one, so a tall key no longer
+ * leaves an empty cell under the left panel. The key itself is capped (`--key-max`) and
+ * scrolls inside, so the right panel keeps most of the height. The right panel spans the top
+ * and middle rows. A panel folded into its box makes its
  * column shrink to the box. Colours, sizes and timings are the tokens of tokens.css.
  */
 
@@ -16,6 +21,8 @@
   --hud-gap: 12px;
   --hud-pad: 16px;
   --glass: rgb(255 255 255 / 0.94);
+  /* The tallest the map key may be on a desktop screen; it scrolls inside beyond that. */
+  --key-max: min(38vh, 340px);
 }
 
 @media (max-width: 1366px) {
@@ -46,10 +53,11 @@
   z-index: 5;
   display: grid;
   grid-template-columns: var(--lw) minmax(0, 1fr) var(--rw);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   grid-template-areas:
     "brand switch right"
     "left  centre right"
+    "left  ctrl   legend"
     "chat  ctrl   legend";
   gap: var(--hud-gap);
   padding: var(--hud-pad);
@@ -625,6 +633,15 @@ body.is-resizing .dock-grip {
   box-shadow: var(--shadow-2);
   -webkit-backdrop-filter: blur(14px) saturate(1.5);
   backdrop-filter: blur(14px) saturate(1.5);
+}
+
+@media (min-width: 768px) {
+  .hud .map-legend {
+    max-height: var(--key-max);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
 }
 
 .hud:has(.dock-right.is-min) .map-legend {
@@ -1419,6 +1436,7 @@ button.hbar-btn:hover .hbar-fill {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-height: 44px;
   }
   .map-legend .key-title,
   .map-legend .key-hint,
@@ -1428,6 +1446,10 @@ button.hbar-btn:hover .hbar-fill {
   }
   .map-legend .key-ramp {
     margin-top: 0;
+    /* Touch targets stay 44 px wide: a five-class key (Compare) wraps its last chip to a
+       second row instead of squeezing five chips into the 220 px key; auto-fit keeps a
+       three-class key on one row, full width. */
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
   }
   .map-legend .key-foot {
     margin-top: 4px;
@@ -2625,4 +2647,28 @@ button.hbar-btn:hover .hbar-fill {
 .assume-flag svg {
   flex: 0 0 auto;
   margin-top: 1px;
+}
+
+/* "Find a county" with no match: a short line above the box (a polite status). */
+.map-find {
+  position: relative;
+}
+
+/* Kept in the page while empty, so the status is announced when the words arrive. */
+.map-find-none:empty {
+  padding: 0;
+  box-shadow: none;
+}
+
+.map-find-none {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  font-size: var(--text-xs);
+  color: var(--notice-text);
+  white-space: nowrap;
 }

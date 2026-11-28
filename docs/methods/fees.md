@@ -21,6 +21,28 @@ the decision to build; the rest is captured by landowners as higher land prices.
 formula is applied to every county and structure type of the baseline, in every
 Monte Carlo draw.
 
+## Timing: start delay and ramp
+
+The formula is the full response: the saving reaches every baseline unit of
+2027–2031. A cut that starts late, or that builders take time to act on,
+reaches fewer. So the total is multiplied by the **adoption factor**, the
+curve the zoning reforms use (see [outcome.md](outcome.md)):
+
+```
+adoption factor = Σ over the five years of a(t) × ramp(k(t)) ÷ 5
+added units     = baseline units × adoption factor × ε × (ΔC ÷ V) × k
+```
+
+The inputs are `fees.start_delay_years` (0 in the benchmark),
+`fees.ramp_first_year_share` (0.5, 0.3–0.9) and `fees.ramp_years_to_full`
+(2, 1–3), drawn per draw. At central values the factor is 0.9: half the full
+response in 2027, the full response from 2028. Each year then gets the full
+yearly response times its ramp factor, and the five years add up to the
+total. The revenue given up and the fiscal lines below count the baseline
+homes the cut reaches (baseline × factor); every added home gets the whole
+cut. The funnel shows the factor as its own step (`timing`), and the tornado
+swings the two ramp inputs.
+
 ## The supply elasticity ε
 
 `supply.elasticity_medium_run` (central 1.0, range 0.3–2.0, draft judgement). Two
@@ -110,7 +132,9 @@ is fixed at zero (the benchmark names no backfill); a user can set it.
 
 Let `B` be the baseline units that pay the fee (the homes built anyway), `A`
 the added units, `F` the fee before the cut and `F'` the fee after. With the
-same collection timing and no backfill:
+same collection timing and no backfill (and the cut in force all five years;
+with a start delay or ramp, `F'` applies to `B` × the adoption factor and `F`
+to the rest):
 
     revenue before = F × B
     revenue after  = F' × (B + A)

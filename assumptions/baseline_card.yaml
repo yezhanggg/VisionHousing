@@ -26,15 +26,20 @@ version: 1
 #    is applied to the STATE total series from the state annual files, origin =
 #    the last full data year, targets = the five projected years. For mean-type
 #    rules this is the state component of the shipped midpoint. A state in
-#    `controls` is reported only: its shipped midpoint comes from county
-#    shrinkage, which a state series cannot reproduce.
+#    `controls` is reported only: use it for a state whose shipped rule is
+#    county shrinkage (shrink_to_group), which a state series cannot reproduce.
+#    Since the contest scores the range each rule ships (range_scoring,
+#    2026-11-27) every state ships the three-year mean, so all four reconcile
+#    and the list is empty. Vermont was a control while it shipped shrinkage.
 # 3. Window diagnostic (one per entry in `window_diagnostics`). The state
 #    series' mean over the listed years, times the horizon, compared with the
 #    shipped rule's state component. HONEST STATUS: the Pennsylvania window
 #    2022-2025 was named in the 2026-11-25 review after the 2021 spike had been
-#    seen. It is a disclosed historical-window sensitivity, not a pre-registered
-#    test and not a replacement baseline. It is recorded only and is never
-#    subtracted from any reform or package result.
+#    seen, when the shipped rule read 2021-2025. It is a disclosed
+#    historical-window sensitivity, not a pre-registered test and not a
+#    replacement baseline. It is recorded only and is never subtracted from any
+#    reform or package result. Its size is computed in the results file, never
+#    written here.
 # 4. Bridge across the gap. The shipped method carries the rule's annual level
 #    flat through the gap year (carry_annual). A separate nowcast diagnostic
 #    uses only the monthly year-to-date state files released on or before the
@@ -45,12 +50,24 @@ version: 1
 #    files differ in reporting and imputation, and s absorbs that difference
 #    as well as seasonality. When no monthly file is available by the cutoff
 #    the nowcast is recorded as unavailable.
+# 5. Nowcast check (`bridge.check`). Written rule (2026-11-27): when a state's
+#    carried yearly level is outside its nowcast range (below `low` or above
+#    `high`, by more than `margin`, a share of the carried level), the card
+#    shows a warning and a sensitivity at the nowcast level: the horizon times
+#    the nowcast middle (ends: horizon times low and high), beside the shipped
+#    state component. The sensitivity is a named alternative on the card
+#    (record only): it is never the headline and never subtracted from a
+#    reform or package result. Inside the range: no warning, no sensitivity.
+# 6. Rule table (`rule_table`). The state baseline under each of the contest's
+#    rules, built exactly as the engine builds it (contest.rule_baselines).
+#    Command `visionhousing baseline-card --rule-table` (heavy: loads each state
+#    context and runs the contest); results in `rule_table.results`.
 baseline_card:
   written_on: 2026-11-25
   unit_fields: [est_1_units, est_2_units, est_3-4_units, est_5+_units]
   unit_fields_label: "Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey)"
-  reconcile: [PA, MA, WY]
-  controls: [VT]
+  reconcile: [PA, MA, WY, VT]
+  controls: []
   states: [PA, MA, WY, VT]
   shown_years: [2021, 2022, 2023, 2024, 2025]
   window_diagnostics:
@@ -65,9 +82,12 @@ baseline_card:
           citation: "U.S. Census Bureau, Building Permits Survey, state annual files 2021-2025"
           url: https://www2.census.gov/econ/bps/State/
       rationale: >-
-        Pennsylvania's 2021 total is far above 2022-2025, and the shipped rule's
-        five-year window includes it. Showing the four-year mean makes the effect of
-        that one model choice visible. Named after the spike was seen, so it is a
+        Pennsylvania's 2021 total is far above 2022-2025. The window was named when
+        the shipped rule (then the top-down share) read 2021-2025, to show what that
+        one year did to the middle value. The shipped rule is now the mean of
+        2023-2025, which does not read 2021, so this window no longer removes the
+        2021 spike: it differs from the shipped level only by adding 2022, and the
+        difference shown is that. Named after the spike was seen, so it is a
         disclosed sensitivity, not a pre-registered test or a replacement baseline.
       use: record_only
   bridge:
@@ -82,8 +102,35 @@ baseline_card:
           citation: "U.S. Census Bureau, Building Permits Survey, state monthly year-to-date files"
           url: https://www2.census.gov/econ/bps/State/
       rationale: >-
-        The same five years the shipped Pennsylvania rule reads. Each year gives one
-        seasonal share s; the nowcast's range uses their spread, so a year with an
-        unusual first part shows up as a wider range rather than a hidden bias.
+        The five most recent full years (the window the shipped Pennsylvania rule
+        read when the nowcast was set up). Each year gives one seasonal share s; the
+        nowcast's range uses their spread, so a year with an unusual first part shows
+        up as a wider range rather than a hidden bias.
       use: record_only
+    check:
+      id: baseline_nowcast_check_2026
+      label: "2026 running outside the carried level (warning)"
+      compare: carried_annual
+      low: low
+      high: high
+      margin: 0.0
+      sensitivity:
+        id: baseline_at_nowcast_level_2026
+        label: "Baseline at the 2026 nowcast level (sensitivity; not the headline)"
+        level: mid
+        ends: [low, high]
+        kind: judgement
+        use: record_only
+      rationale: >-
+        A carried level outside the whole nowcast range means the year already under
+        way is running at a pace the baseline does not carry. The card says so and
+        shows the five-year baseline at the nowcast's pace, so a reader can see how
+        much that one assumption (carry the rule's level through 2026) matters. The
+        nowcast rests on part of a year and on revised history files, so it is shown
+        beside the baseline, never in its place.
+  rule_table:
+    id: baseline_rule_table
+    label: "State baseline under each contest rule (the shipped rule and the rest)"
+    cycle: typical
+    results: assumptions/calibration/baseline_rule_table.yaml
   results: assumptions/calibration/baseline_reconciliation.yaml

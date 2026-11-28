@@ -1,0 +1,743 @@
+# Calibration (validation): state baseline under each contest rule (generated; do not edit).
+# Written by `visionhousing baseline-card --rule-table` (heavy: loads each state's
+# context and runs the rule contest). The shipped rule's row is the engine's
+# baseline; the other rows are shown beside it and never subtracted from a reform.
+# Changes no estimate (settings: assumptions/baseline_card.yaml, rule_table).
+# Method: docs/modules/baseline.md ("Baseline card").
+
+version: 1
+id: baseline_rule_table
+label: State baseline under each contest rule (the shipped rule and the rest)
+status: validation
+use: 'Shown on the baseline card and in the Overview beside the shipped baseline. The other rules'' baselines
+  are never subtracted from a reform. Changes no estimate. Method: docs/modules/baseline.md.'
+provenance:
+  generated_by: visionhousing baseline-card --rule-table
+  method: 'visionhousing.baseline.contest.rule_baselines on each state''s context: each rule''s own pools
+    and bias-correction decision and the engine''s small-sample and growth-aware widening; typical housing
+    cycle.'
+  sources:
+  - id: bps_county_annual
+choosing_rule: Rules whose P10-P90 ranges caught the actual total in 75% to 85% of back-test cases are
+  eligible. Among them the lowest median absolute error is the best; the simplest eligible rule within
+  5% of that error wins. If no rule is eligible, the rule whose coverage is closest to 80% wins. This
+  rule was written in assumptions/backtest.yaml before any score was computed. The coverage it reads was
+  redefined twice after scores had been seen (earlier origins only, 2026-11-25; the range each rule ships,
+  2026-11-27), and each change is recorded with its fingerprint.
+states:
+  PA:
+    winner: last_3_mean
+    winner_reason: closest coverage
+    alternative: top_down_share
+    alternative_id: baseline_prior_pick
+    range_shape: shipped
+    coverage_band:
+    - 0.75
+    - 0.85
+    rules_in_band: []
+    rules:
+    - rule: last_5_mean
+      name: five-year mean
+      chosen: false
+      alternative: false
+      coverage_80: 0.5855855855855856
+      coverage_80_raw: 0.4984984984984985
+      coverage_80_shipped: 0.5855855855855856
+      covered_cases: 585
+      coverage_cases: 999
+      median_abs_log_ratio: 0.33258166946475615
+      bias_correction_kept: false
+      state:
+        p10: 71363
+        p50: 151882
+        p90: 192239
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: last_3_mean
+      name: three-year mean
+      chosen: true
+      alternative: false
+      coverage_80: 0.6164658634538153
+      coverage_80_raw: 0.5210843373493976
+      coverage_80_shipped: 0.6164658634538153
+      covered_cases: 614
+      coverage_cases: 996
+      median_abs_log_ratio: 0.3059809638923839
+      bias_correction_kept: false
+      state:
+        p10: 55887
+        p50: 126398
+        p90: 153628
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: median_5
+      name: median of five years
+      chosen: false
+      alternative: false
+      coverage_80: 0.5963855421686747
+      coverage_80_raw: 0.5120481927710844
+      coverage_80_shipped: 0.5963855421686747
+      covered_cases: 594
+      coverage_cases: 996
+      median_abs_log_ratio: 0.3198906732852112
+      bias_correction_kept: false
+      state:
+        p10: 55056
+        p50: 125335
+        p90: 151219
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: damped_trend
+      name: damped trend
+      chosen: false
+      alternative: false
+      coverage_80: 0.5386158475426279
+      coverage_80_raw: 0.42126379137412234
+      coverage_80_shipped: 0.5386158475426279
+      covered_cases: 537
+      coverage_cases: 997
+      median_abs_log_ratio: 0.37827400742124934
+      bias_correction_kept: false
+      state:
+        p10: 62900
+        p50: 146044
+        p90: 211801
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+        - baseline.trend_damping
+    - rule: shrink_to_group
+      name: shrink to place type
+      chosen: false
+      alternative: false
+      coverage_80: 0.5870646766169154
+      coverage_80_raw: 0.5184079601990049
+      coverage_80_shipped: 0.5870646766169154
+      covered_cases: 590
+      coverage_cases: 1005
+      median_abs_log_ratio: 0.36495785686196314
+      bias_correction_kept: false
+      state:
+        p10: 72425
+        p50: 154142
+        p90: 195099
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: top_down_share
+      name: top-down share
+      chosen: false
+      alternative: true
+      coverage_80: 0.5786852589641435
+      coverage_80_raw: 0.5428286852589641
+      coverage_80_shipped: 0.5786852589641435
+      covered_cases: 581
+      coverage_cases: 1004
+      median_abs_log_ratio: 0.3423079912681615
+      bias_correction_kept: false
+      state:
+        p10: 71363
+        p50: 151882
+        p90: 192239
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: average
+      name: average of the six rules
+      chosen: false
+      alternative: false
+      coverage_80: 0.5980099502487563
+      coverage_80_raw: 0.5064676616915423
+      coverage_80_shipped: 0.5980099502487563
+      covered_cases: 601
+      coverage_cases: 1005
+      median_abs_log_ratio: 0.3214400351615778
+      bias_correction_kept: false
+      state:
+        p10: 62331
+        p50: 142614
+        p90: 170240
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+        - baseline.trend_damping
+  MA:
+    winner: last_3_mean
+    winner_reason: closest coverage
+    alternative: last_3_mean
+    alternative_id: baseline_prior_pick
+    range_shape: shipped
+    coverage_band:
+    - 0.75
+    - 0.85
+    rules_in_band: []
+    rules:
+    - rule: last_5_mean
+      name: five-year mean
+      chosen: false
+      alternative: false
+      coverage_80: 0.6142857142857143
+      coverage_80_raw: 0.3952380952380952
+      coverage_80_shipped: 0.6142857142857143
+      covered_cases: 129
+      coverage_cases: 210
+      median_abs_log_ratio: 0.29781959253837664
+      bias_correction_kept: false
+      state:
+        p10: 34554
+        p50: 76712
+        p90: 132910
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: last_3_mean
+      name: three-year mean
+      chosen: true
+      alternative: false
+      coverage_80: 0.6333333333333333
+      coverage_80_raw: 0.46190476190476193
+      coverage_80_shipped: 0.6333333333333333
+      covered_cases: 133
+      coverage_cases: 210
+      median_abs_log_ratio: 0.274502693358974
+      bias_correction_kept: false
+      state:
+        p10: 29911
+        p50: 66715
+        p90: 114793
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: median_5
+      name: median of five years
+      chosen: false
+      alternative: false
+      coverage_80: 0.580952380952381
+      coverage_80_raw: 0.4095238095238095
+      coverage_80_shipped: 0.580952380952381
+      covered_cases: 122
+      coverage_cases: 210
+      median_abs_log_ratio: 0.3056711769681516
+      bias_correction_kept: false
+      state:
+        p10: 31620
+        p50: 70800
+        p90: 127971
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: damped_trend
+      name: damped trend
+      chosen: false
+      alternative: false
+      coverage_80: 0.4857142857142857
+      coverage_80_raw: 0.3619047619047619
+      coverage_80_shipped: 0.4857142857142857
+      covered_cases: 102
+      coverage_cases: 210
+      median_abs_log_ratio: 0.39462646709759736
+      bias_correction_kept: false
+      state:
+        p10: 32605
+        p50: 71310
+        p90: 139175
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+        - baseline.trend_damping
+    - rule: shrink_to_group
+      name: shrink to place type
+      chosen: false
+      alternative: false
+      coverage_80: 0.6
+      coverage_80_raw: 0.3952380952380952
+      coverage_80_shipped: 0.6
+      covered_cases: 126
+      coverage_cases: 210
+      median_abs_log_ratio: 0.30053302150346595
+      bias_correction_kept: false
+      state:
+        p10: 34573
+        p50: 76753
+        p90: 132982
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: top_down_share
+      name: top-down share
+      chosen: false
+      alternative: false
+      coverage_80: 0.5761904761904761
+      coverage_80_raw: 0.44761904761904764
+      coverage_80_shipped: 0.5761904761904761
+      covered_cases: 121
+      coverage_cases: 210
+      median_abs_log_ratio: 0.2556149832875365
+      bias_correction_kept: false
+      state:
+        p10: 34554
+        p50: 76712
+        p90: 132910
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: average
+      name: average of the six rules
+      chosen: false
+      alternative: false
+      coverage_80: 0.5952380952380952
+      coverage_80_raw: 0.4095238095238095
+      coverage_80_shipped: 0.5952380952380952
+      covered_cases: 125
+      coverage_cases: 210
+      median_abs_log_ratio: 0.3032906966501119
+      bias_correction_kept: false
+      state:
+        p10: 33261
+        p50: 73167
+        p90: 131078
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+        - baseline.trend_damping
+  WY:
+    winner: last_3_mean
+    winner_reason: closest coverage
+    alternative: last_3_mean
+    alternative_id: baseline_prior_pick
+    range_shape: shipped
+    coverage_band:
+    - 0.75
+    - 0.85
+    rules_in_band: []
+    rules:
+    - rule: last_5_mean
+      name: five-year mean
+      chosen: false
+      alternative: false
+      coverage_80: 0.6180758017492711
+      coverage_80_raw: 0.5247813411078717
+      coverage_80_shipped: 0.6180758017492711
+      covered_cases: 212
+      coverage_cases: 343
+      median_abs_log_ratio: 0.5108256237659907
+      bias_correction_kept: false
+      state:
+        p10: 5643
+        p50: 11765
+        p90: 20354
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: last_3_mean
+      name: three-year mean
+      chosen: true
+      alternative: false
+      coverage_80: 0.7352941176470589
+      coverage_80_raw: 0.6029411764705882
+      coverage_80_shipped: 0.7352941176470589
+      covered_cases: 250
+      coverage_cases: 340
+      median_abs_log_ratio: 0.5074051464511589
+      bias_correction_kept: false
+      state:
+        p10: 4860
+        p50: 10090
+        p90: 17764
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: median_5
+      name: median of five years
+      chosen: false
+      alternative: false
+      coverage_80: 0.6706231454005934
+      coverage_80_raw: 0.5489614243323442
+      coverage_80_shipped: 0.6706231454005934
+      covered_cases: 226
+      coverage_cases: 337
+      median_abs_log_ratio: 0.507461191780636
+      bias_correction_kept: false
+      state:
+        p10: 5262
+        p50: 11025
+        p90: 20481
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: damped_trend
+      name: damped trend
+      chosen: false
+      alternative: false
+      coverage_80: 0.5935672514619883
+      coverage_80_raw: 0.5116959064327485
+      coverage_80_shipped: 0.5935672514619883
+      covered_cases: 203
+      coverage_cases: 342
+      median_abs_log_ratio: 0.5349319202058407
+      bias_correction_kept: false
+      state:
+        p10: 5427
+        p50: 11847
+        p90: 17375
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+        - baseline.trend_damping
+    - rule: shrink_to_group
+      name: shrink to place type
+      chosen: false
+      alternative: false
+      coverage_80: 0.5101449275362319
+      coverage_80_raw: 0.5043478260869565
+      coverage_80_shipped: 0.5101449275362319
+      covered_cases: 176
+      coverage_cases: 345
+      median_abs_log_ratio: 0.6141432283479199
+      bias_correction_kept: false
+      state:
+        p10: 6118
+        p50: 12745
+        p90: 22050
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: top_down_share
+      name: top-down share
+      chosen: false
+      alternative: false
+      coverage_80: 0.6347826086956522
+      coverage_80_raw: 0.518840579710145
+      coverage_80_shipped: 0.6347826086956522
+      covered_cases: 219
+      coverage_cases: 345
+      median_abs_log_ratio: 0.5616474112260733
+      bias_correction_kept: false
+      state:
+        p10: 5648
+        p50: 11765
+        p90: 20354
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: average
+      name: average of the six rules
+      chosen: false
+      alternative: false
+      coverage_80: 0.6260869565217392
+      coverage_80_raw: 0.5304347826086957
+      coverage_80_shipped: 0.6260869565217392
+      covered_cases: 216
+      coverage_cases: 345
+      median_abs_log_ratio: 0.5178770625014103
+      bias_correction_kept: false
+      state:
+        p10: 5464
+        p50: 11540
+        p90: 19185
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+        - baseline.trend_damping
+  VT:
+    winner: last_3_mean
+    winner_reason: closest coverage
+    alternative: shrink_to_group
+    alternative_id: baseline_prior_pick
+    range_shape: shipped
+    coverage_band:
+    - 0.75
+    - 0.85
+    rules_in_band: []
+    rules:
+    - rule: last_5_mean
+      name: five-year mean
+      chosen: false
+      alternative: false
+      coverage_80: 0.6
+      coverage_80_raw: 0.4523809523809524
+      coverage_80_shipped: 0.6
+      covered_cases: 126
+      coverage_cases: 210
+      median_abs_log_ratio: 0.39398509545749283
+      bias_correction_kept: false
+      state:
+        p10: 5061
+        p50: 12126
+        p90: 17350
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: last_3_mean
+      name: three-year mean
+      chosen: true
+      alternative: false
+      coverage_80: 0.6333333333333333
+      coverage_80_raw: 0.4714285714285714
+      coverage_80_shipped: 0.6333333333333333
+      covered_cases: 133
+      coverage_cases: 210
+      median_abs_log_ratio: 0.37054108934865937
+      bias_correction_kept: false
+      state:
+        p10: 5481
+        p50: 12340
+        p90: 17656
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: median_5
+      name: median of five years
+      chosen: false
+      alternative: false
+      coverage_80: 0.5666666666666667
+      coverage_80_raw: 0.44285714285714284
+      coverage_80_shipped: 0.5666666666666667
+      covered_cases: 119
+      coverage_cases: 210
+      median_abs_log_ratio: 0.4052115584069907
+      bias_correction_kept: false
+      state:
+        p10: 4790
+        p50: 11520
+        p90: 16475
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: damped_trend
+      name: damped trend
+      chosen: false
+      alternative: false
+      coverage_80: 0.5285714285714286
+      coverage_80_raw: 0.37142857142857144
+      coverage_80_shipped: 0.5285714285714286
+      covered_cases: 111
+      coverage_cases: 210
+      median_abs_log_ratio: 0.49212142051753893
+      bias_correction_kept: false
+      state:
+        p10: 5059
+        p50: 12743
+        p90: 19108
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+        - baseline.trend_damping
+    - rule: shrink_to_group
+      name: shrink to place type
+      chosen: false
+      alternative: true
+      coverage_80: 0.5904761904761905
+      coverage_80_raw: 0.49047619047619045
+      coverage_80_shipped: 0.5904761904761905
+      covered_cases: 124
+      coverage_cases: 210
+      median_abs_log_ratio: 0.3828598131775932
+      bias_correction_kept: false
+      state:
+        p10: 5110
+        p50: 12243
+        p90: 17517
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: top_down_share
+      name: top-down share
+      chosen: false
+      alternative: false
+      coverage_80: 0.6190476190476191
+      coverage_80_raw: 0.48095238095238096
+      coverage_80_shipped: 0.6190476190476191
+      covered_cases: 130
+      coverage_cases: 210
+      median_abs_log_ratio: 0.3575318499890785
+      bias_correction_kept: false
+      state:
+        p10: 5061
+        p50: 12126
+        p90: 17350
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+    - rule: average
+      name: average of the six rules
+      chosen: false
+      alternative: false
+      coverage_80: 0.5857142857142857
+      coverage_80_raw: 0.45714285714285713
+      coverage_80_shipped: 0.5857142857142857
+      covered_cases: 123
+      coverage_cases: 210
+      median_abs_log_ratio: 0.3823707467842198
+      bias_correction_kept: false
+      state:
+        p10: 4858
+        p50: 12183
+        p90: 17408
+        unit: units
+        assumption_ids:
+        - baseline.cycle_quantile_typical
+        - baseline.first_year
+        - baseline.growth_widen
+        - baseline.horizon_years
+        - baseline.long_window_years
+        - baseline.recent_window_years
+        - baseline.size_classes
+        - baseline.trend_damping

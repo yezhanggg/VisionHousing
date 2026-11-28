@@ -37,7 +37,7 @@ import { Dock } from "../ui/dock.js";
 import { Icon } from "../ui/icons.js";
 import { reducedMotion } from "../ui/motion.js";
 import { ERROR_COLOURS } from "../ui/map.js";
-import { Term } from "../ui/popover.js";
+import { SourceLink, sourceLink, Term } from "../ui/popover.js";
 import { AblationCard, ComparisonFold, TakeupCostMatrix } from "../ui/comparisons.js";
 import { BaselineCard } from "../ui/baseline-card.js";
 
@@ -116,7 +116,8 @@ function Provenance({ state }) {
           ${rows.map(
             (r) => html`<tr>
               <th scope="row">${r.source}<code class="param-id">${r.id}</code></th>
-              <td>${r.version}</td><td>${r.access_date}</td><td>${r.licence}</td>
+              <td>${r.version}</td><td>${r.access_date}</td>
+              <td>${r.licence}${r.terms && html`<br /><${SourceLink} url=${r.terms}>Publisher's terms<//>`}</td>
               <td>${r.cleaning}</td><td>${r.limits}</td>
             </tr>`,
           )}
@@ -160,7 +161,7 @@ function Ledger({ state }) {
               <td class="num">${withUnit(p.central, p.unit)}</td>
               <td class="num">${withUnit(p.high, p.unit)}</td>
               <td><span class="tag">${p.status}</span></td>
-              <td>${(p.source || []).map((s) => s.citation).join("; ")}${p.rationale ? ` ${p.rationale}` : ""}</td>
+              <td>${(p.source || []).map((s, i) => [i > 0 ? "; " : "", sourceLink(s.url, s.citation)])}${p.rationale ? ` ${p.rationale}` : ""}</td>
             </tr>`,
           )}
         </tbody>

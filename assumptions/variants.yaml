@@ -125,7 +125,7 @@ variants:
   parking_baseline_window_pa_2022_2025:
     reform: parking
     title: "Parking reform under the 2022-2025 Pennsylvania baseline window (sensitivity)"
-    question: "If the Pennsylvania baseline used the 2022-2025 mean instead of the shipped window (which includes the 2021 spike), how many homes would parking reform add? Shown as a sensitivity, never subtracted. Pennsylvania only."
+    question: "If the Pennsylvania baseline used the 2022-2025 mean instead of the shipped window, how many homes would parking reform add? The window was named to take out the 2021 spike when the shipped rule read 2021-2025; the shipped three-year mean no longer reads 2021, so the window now only adds 2022, and the run's baseline_window_factor record says by how much. Shown as a sensitivity, never subtracted. Pennsylvania only."
     overrides: {}
     options:
       baseline_window: baseline_pa_window_2022_2025
@@ -133,7 +133,7 @@ variants:
   fees_baseline_window_pa_2022_2025:
     reform: fees
     title: "Fee cut under the 2022-2025 Pennsylvania baseline window (sensitivity)"
-    question: "If the Pennsylvania baseline used the 2022-2025 mean instead of the shipped window (which includes the 2021 spike), how many homes would the fee cut add, and what would it cost? Shown as a sensitivity, never subtracted. Pennsylvania only."
+    question: "If the Pennsylvania baseline used the 2022-2025 mean instead of the shipped window, how many homes would the fee cut add, and what would it cost? The window was named to take out the 2021 spike when the shipped rule read 2021-2025; the shipped three-year mean no longer reads 2021, so the window now only adds 2022, and the run's baseline_window_factor record says by how much. Shown as a sensitivity, never subtracted. Pennsylvania only."
     overrides: {}
     options:
       baseline_window: baseline_pa_window_2022_2025
@@ -355,6 +355,21 @@ variants:
     overrides: {}
     options:
       legal: zoning_districts_guidance
+
+  # ---------------------------------------------------------------- municipal readings, no county bar
+  # engine/municipal_scope.py; the pack tables muni_zoning_rules and
+  # tract_municipalities. Each verified, in-force, checked municipal ADU reading
+  # is placed on its own tracts by 2020 housing-unit share; unread places keep
+  # the statewide range. A pack without the tables gives the benchmark draw for
+  # draw. The parking counterpart is parking_verified_minimums.
+
+  adu_readings_by_municipality:
+    reform: adu
+    title: "ADUs with every verified municipal reading on its own tracts (no 50% county bar)"
+    question: "If every verified municipal ADU reading in force on the as-of date counts on the tracts that municipality covers (by 2020 housing units), instead of only in counties whose readings cover half their residents, how many ADUs does the benchmark add? Already permitted counts as legal, by right with conditions as partly legal, a hearing or a prohibition as not legal; every municipality not read keeps the statewide range."
+    overrides: {}
+    options:
+      legal: municipal_readings
 
   # ---------------------------------------------------------------- practical capacity
   # The same reform with its added homes screened for sewer service, FEMA flood

@@ -26,7 +26,15 @@ What each feature is
 - Margins of error: every count and median above has a ``<name>_moe`` column.
   A sum of cells (``units_20_plus``) uses the Bureau's approximation, the square
   root of the sum of squared margins. ``share_age_65plus_moe`` uses the Bureau's
-  formula for a proportion.
+  formula for a proportion; a margin above 1 (possible only in tracts with a
+  handful of residents, where the formula breaks down) is left blank, because
+  a share cannot be off by more than all of it.
+- Top-coded medians: the Bureau publishes a median above its table's ceiling as
+  the ceiling plus one dollar (income 250,001; home value 2,000,001; rent
+  3,501; :data:`TOP_CODES`). The value is kept, since it is the published
+  figure, and ``<median>_topcoded`` is 1, meaning "this much or more". A
+  bedroom rent filled by the county ratio from a top-coded tract rent is
+  flagged too.
 
 Rent by bedrooms (``median_rent_b0`` ... ``median_rent_b3``)
 ------------------------------------------------------------
@@ -54,7 +62,9 @@ from visionhousing.features import brackets as br
 __all__ = [
     "BEDROOM_CELLS",
     "COLUMNS",
+    "SHARE_MOE_MAX",
     "SIMPLE",
+    "TOP_CODES",
     "county_rent_ratios",
     "tract_features",
 ]
@@ -98,6 +108,22 @@ BEDROOM_CELLS = {0: "B25031_002", 1: "B25031_003", 2: "B25031_004", 3: "B25031_0
 """B25031 cell used for each ``median_rent_b{k}``."""
 
 _AGE_65 = tuple(f"B01001_{i:03d}" for i in (*range(20, 26), *range(44, 50)))
+
+TOP_CODES: dict[str, float] = {
+    "median_household_income": 250_001,
+    "median_home_value": 2_000_001,
+    "median_gross_rent": 3_501,
+    **{f"median_rent_b{k}": 3_501 for k in BEDROOM_CELLS},
+}
+"""Published top codes of the ACS median cells (B19013, B25077, B25064, B25031).
+
+These are facts of the Bureau's table layout, like the cell codes above, not
+model parameters: the 5-year tables print a median above the ceiling as the
+ceiling plus one (ACS "Code Lists", median top-coding notes).
+"""
+
+SHARE_MOE_MAX = 1.0
+"""A margin of error on a share above this is impossible and is left blank."""
 
 COLUMNS = (
     "geoid",
@@ -186,7 +212,8 @@ def tract_features(raw: pd.DataFrame) -> pd.DataFrame:
     under = older_moe**2 - share**2 * tracts["B01001_001M"].fillna(0) ** 2
     # The Bureau's rule: if the term under the root is negative, use the ratio formula (+).
     under = under.where(under >= 0, older_moe**2 + share**2 * tracts["B01001_001M"].fillna(0) ** 2)
-    moe["share_age_65plus_moe"] = np.sqrt(under) / people.where(people > 0)
+    share_moe = np.sqrt(under) / people.where(people > 0)
+    moe["share_age_65plus_moe"] = share_moe.where(share_moe <= SHARE_MOE_MAX)
 
     ratios = county_rent_ratios(raw).reindex(out["county"]).reset_index(drop=True)
     methods: dict[str, pd.Series] = {}
@@ -205,6 +232,31 @@ def tract_features(raw: pd.DataFrame) -> pd.DataFrame:
             out[name] = tracts[var]
             moe[f"{name}_moe"] = tracts[var[:-1] + "M"]
 
+    flags = topcoded_flags(out, methods)
     extra = [c for c in out.columns if c not in COLUMNS]
     out = out[[*COLUMNS, *extra]]
-    return pd.concat([out, pd.DataFrame(methods), pd.DataFrame(moe)], axis=1).reset_index(drop=True)
+    parts = [out, pd.DataFrame(methods), flags, pd.DataFrame(moe)]
+    return pd.concat(parts, axis=1).reset_index(drop=True)
+
+
+def topcoded_flags(
+    features: pd.DataFrame, methods: dict[str, pd.Series] | None = None
+) -> pd.DataFrame:
+    """``<median>_topcoded``: 1 where the median is the published top code, else 0.
+
+    A bedroom rent filled by the county ratio (``median_rent_b{k}_method`` is
+    ``county_ratio``) inherits the flag of the tract's ``median_gross_rent``.
+    A missing median gives 0.
+    """
+    methods = methods or {}
+    gross_top = features["median_gross_rent"] >= TOP_CODES["median_gross_rent"]
+    out = {}
+    for name, code in TOP_CODES.items():
+        if name not in features.columns:
+            continue
+        flag = features[name] >= code
+        method = methods.get(f"{name}_method")
+        if method is not None:
+            flag = flag | ((method == "county_ratio") & gross_top)
+        out[f"{name}_topcoded"] = flag.fillna(False).astype(int)
+    return pd.DataFrame(out, index=features.index)

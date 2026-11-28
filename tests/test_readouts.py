@@ -136,9 +136,10 @@ def test_fee_revenue_counties_sum_to_state_in_every_draw(result):
     o = result.reforms["fees"]
     params = result.draws_obj.ledger
     cut = params["fees.fee_total_per_unit"].central * params["fees.fee_cut_share"].central
-    rev_c = cut * (result.baseline_county_draws + o.county_draws)
+    adopt = o.result.detail.adoption  # the cut reaches baseline homes x the adoption factor
+    rev_c = cut * (result.baseline_county_draws * adopt[None, :] + o.county_draws)
     state = rev_c.sum(axis=0)
-    assert np.allclose(state, cut * (result.baseline_draws + o.state_draws))
+    assert np.allclose(state, cut * (result.baseline_draws * adopt + o.state_draws))
     r = o.readouts["revenue_given_up"]
     assert r.p50 == pytest.approx(float(np.percentile(state, 50)))
     counties = o.readout_counties["revenue_given_up"]
@@ -256,7 +257,10 @@ def test_adu_wording_carries_the_permit_caveat(explained):
 
 def test_paired_sentence_and_agenda(explained):
     paired = explained["readouts"]["fees"]["paired"]["text"]
-    assert paired.startswith("The future level of building is uncertain")
+    # The lead is chosen by relative widths (each range against its own middle); the fee
+    # cut scales the baseline's draws, so the reason given is that part of it cancels.
+    assert paired.startswith(("The future level of building is uncertain", "For its size"))
+    assert "cancels" in paired
     agenda = explained["narrowing"]["fees"]["agenda"]
     assert agenda and all(a["text"].startswith("Knowing ") for a in agenda)
     assert len(agenda) <= 3

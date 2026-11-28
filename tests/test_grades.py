@@ -142,7 +142,8 @@ def test_adu_funnel_order_and_ids(result):
     t = trace(result, "reform_results.adu.added")
     assert t["kind"] == "funnel"
     assert t["steps"][0]["name"].startswith("eligible lots")
-    assert t["steps"][-1]["name"].startswith("added units authorized")
+    # The headline scope (comparable) ends the funnel on its "counted" step.
+    assert t["steps"][-1]["name"].startswith(("ADUs counted in the headline", "added units"))
     assert t["steps"][-1]["p50"] == pytest.approx(result.reforms["adu"].added.p50)
     assert all(s["assumption_ids"] or s["n"] == 1 for s in t["steps"])
     assert t["steps"][1]["record_id"] == "reform_results.adu.steps.1"

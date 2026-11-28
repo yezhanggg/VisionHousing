@@ -82,27 +82,30 @@ name_few_cases_beyond: 0.33
 #
 # A state with at least full_weight_cases cases keeps its own range exactly.
 # The prior is the ratio quantiles of Pennsylvania's state back-test with the
-# rule the contest below picks for Pennsylvania (rule "top-down share": the
-# state's five-year mean times each county's ten-year share; origins 1999-2019,
-# 21 cases; data of November 2026; ratio = actual / projected five-year state
-# units), the largest back-test the tool has. The winner changed from "mean of
-# the last three years" when the contest's coverage began to use earlier
-# origins only; the prior followed it.
+# rule the contest below picks for Pennsylvania (rule "mean of the last three
+# years"; origins 1999-2019, 21 cases; data of November 2026; ratio = actual /
+# projected five-year state units), the largest back-test the tool has. The
+# winner changed to "top-down share" when the contest's coverage began to use
+# earlier origins only (2026-11-25), and back to "mean of the last three years"
+# when coverage was scored on the range each rule ships (range_scoring,
+# 2026-11-27); the prior followed it each time. Values computed by the same
+# steps as tests/test_baseline_small_sample.py (the earlier top_down_share
+# prior was 0.4877 / 0.6028 / 1.038 / 1.2967 / 1.3138).
 # tests/test_baseline_small_sample.py checks the values, and that the rule is
 # still Pennsylvania's winner, against the Pennsylvania pack when it is built.
 # Quantiles in between are read by straight-line interpolation of the log ratios.
 small_sample:
   full_weight_cases: 1000
   prior:
-    source: "Pennsylvania state back-test, rule top_down_share, 21 origins (BPS 1990-2025)"
+    source: "Pennsylvania state back-test, rule last_3_mean, 21 origins (BPS 1990-2025)"
     state: PA
-    rule: top_down_share
+    rule: last_3_mean
     ratio_quantiles:
-      0.1: 0.4877
-      0.2: 0.6028
-      0.5: 1.038
-      0.8: 1.2967
-      0.9: 1.3138
+      0.1: 0.4778
+      0.2: 0.6175
+      0.5: 1.0807
+      0.8: 1.3074
+      0.9: 1.3135
 
 # Growth-aware widening of the state baseline range (sparse states only).
 #
@@ -173,6 +176,54 @@ contest:
     damped_trend: 3
     shrink_to_group: 3
     average: 4
+
+# Range shape the contest and the reliability counts score (written 2026-11-27).
+#
+# Why: the engine ships one of two range shapes. With the bias correction kept
+# (bias_correction, below), a county's range is projection x q10 to projection x
+# q90 (the pool's 10th and 90th percentile ratios of actual to projected). With
+# it dropped, the ends are divided by the pool's median ratio: projection x
+# q10 / q50 to projection x q90 / q50, centred on the rule's own projection.
+# Until this block, the contest's coverage, the county reliability counts, the
+# county validation card, the nested-selection test and the by-place breakdown
+# all scored the first shape, even where the engine ships the second (every
+# state so far drops the correction).
+#
+# Rule (fixed before the shipped-shape scores were seen; this block records it
+# after a same-day check of what it changes):
+#   1. Every contest rule gets its own bias-correction decision, by the
+#      bias_correction rule below, on its own out-of-time test.
+#   2. Its coverage is scored on the shape it would ship: centred where its
+#      correction is dropped, raw where it is kept.
+#   3. The choosing rule (contest, above) is applied word for word to those
+#      coverages. Whichever rule it picks ships.
+#   4. The pick on the earlier shape (raw ratios for every rule) is kept as the
+#      named alternative baseline_prior_pick, with its own P50 and range built as
+#      the engine would build them, shown beside the shipped baseline and never
+#      subtracted from a reform.
+#   5. The county reliability counts, the county validation card, the nested
+#      test and the by-place breakdown score the same shipped shape; their
+#      earlier counts stay in their results files as a dated prior record.
+# shape: shipped | scored. "scored" restores the earlier shape for every rule
+# (and then names the shipped-shape pick as the alternative).
+# The reliability wording below replaces the percent-only label of
+# baseline_reliability: the count, how many of its windows overlap, and the
+# county figure beside the state figure.
+range_scoring:
+  written_on: 2026-11-27
+  shape: shipped
+  centred_when: bias_correction_dropped
+  centred_ends: "projection x q10 / q50 to projection x q90 / q50"
+  raw_ends: "projection x q10 to projection x q90"
+  per_rule_correction: each_rule_own_out_of_time_decision
+  choosing_rule: contest
+  alternative: baseline_prior_pick
+  applies_to: [contest_coverage, county_reliability, county_validation_card, nested_selection, place_breakdown]
+  prior_record_kept: true
+  independent_windows: "start years at least horizon years apart, counted from the earliest"
+  sentence: "In past years, ranges like this caught the real five-year total in {covered} of {cases} cases (out of time); the cases overlap, so they hold about {independent} independent five-year periods."
+  label: "range (caught {covered} of {cases} overlapping past windows, about {independent} independent)"
+  county_beside_state: "County ranges built the same way caught {county_covered} of {county_cases} past county totals."
 
 # Place type: the grouping used by shrink_to_group, by the bias correction and
 # by the per-place-type ranges. The first grouping the state's pack supports is

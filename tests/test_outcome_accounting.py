@@ -130,27 +130,30 @@ def test_every_reform_carries_the_five_record_types(result):
             assert r.formula, (key, name)
 
 
-def test_work_types_add_up_to_the_headline_in_every_draw(result):
+def test_work_types_add_up_to_every_work_type_and_the_scope_to_the_headline(result):
     o = result.reforms["adu"]
     work = o.result.detail.work_types
     assert set(work) == set(WORK_TYPES)
-    assert np.allclose(sum(work.values()), o.state_draws)
+    assert np.allclose(sum(work.values()), o.result.detail.stages["net"].sum(axis=1))
+    # The default headline scope counts the detached ADUs (the survey's work type).
+    assert np.allclose(work["new_standalone"], o.state_draws)
 
 
-def test_adu_headline_is_kept_and_the_comparable_record_sits_beside_it(result):
+def test_adu_headline_is_comparable_and_the_wider_counts_sit_beside_it(result):
     o = result.reforms["adu"]
     books = o.accounting
-    assert books.headline["is_comparable"] is False
+    assert books.headline["is_comparable"] is True
     recs = books.records
     detail = o.result.detail
     detached = detail.work_types["new_standalone"]
     assert recs["comparable"].p50 == pytest.approx(np.percentile(detached, 50))
-    diff = o.state_draws - detail.work_types["new_standalone"]
-    assert recs["headline_minus_comparable"].p50 == pytest.approx(np.percentile(diff, 50))
+    assert recs["comparable"].p50 == pytest.approx(o.added.p50)
+    every = sum(detail.work_types.values())
+    assert recs["added_all_work_types"].p50 == pytest.approx(np.percentile(every, 50))
     assert recs["local_outside_bps"].p50 == pytest.approx(
         np.percentile(detail.work_types["conversion"], 50)
     )
-    assert recs["comparable"].p50 <= o.added.p50
+    assert recs["added_all_work_types"].p50 > o.added.p50
     for other in ("fees", "parking", "tod", "missing_middle"):
         b = result.reforms[other].accounting
         assert b.headline["is_comparable"] is True, other
@@ -178,8 +181,10 @@ def test_all_conversion_case_has_no_comparable_units():
     o = res.reforms["adu"]
     books = o.accounting
     assert books.records["comparable"].p90 == 0
-    assert books.records["local_outside_bps"].p50 == pytest.approx(o.added.p50)
-    assert o.added.p50 > 0
+    every = books.records["added_all_work_types"]
+    assert books.records["local_outside_bps"].p50 == pytest.approx(every.p50)
+    assert every.p50 > 0
+    assert o.added.p90 == 0  # nothing the survey counts, so nothing in the headline
     assert "Bound" in books.status["local_outside_bps"]
 
 
@@ -196,7 +201,7 @@ def test_records_have_ids_and_serialise(result):
     ref = "reform_results.adu.accounting.records.comparable"
     assert ref in index
     assert resolve(data, ref)["p50"] == pytest.approx(index[ref].p50)
-    assert data["reform_results"]["adu"]["accounting"]["headline"]["scope"] == "all work types"
+    assert data["reform_results"]["adu"]["accounting"]["headline"]["scope"] == "comparable"
 
 
 def test_rules_name_every_work_type_once():

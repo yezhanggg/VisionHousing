@@ -77,7 +77,9 @@ def _law_phrase(law: Mapping[str, Any], state_law: str | None) -> str:
     if law["share"] is None or law["share"] <= 0:
         text = "local rules unread"
     else:
-        text = f"local rules read for {_pct(law['share'])} of {unit}"
+        # One definition everywhere (grades.inputs.law_inputs): the law view prints the
+        # same share with the same words beside its question-specific answers.
+        text = f"local rules read for {_pct(law['share'])} of {unit} (any verified rule in force)"
     return text + (", state law read" if state_law else "")
 
 

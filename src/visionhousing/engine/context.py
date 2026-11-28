@@ -11,7 +11,9 @@ read-only object, the *state context*:
   transit test),
 - the Assumption Ledger, the scenario file, and the ADU calibration tables,
 - a fingerprint (hash) of the data files, so every result says which data it
-  came from.
+  came from, and one of every assumption file that can change a number
+  (``calibration_hash``; which files count is listed once, in
+  ``engine.hashes``).
 
 States with thinner data
 ------------------------
@@ -59,7 +61,8 @@ from typing import Any
 
 import pandas as pd
 
-from visionhousing.law.hooks import HOOKS_PATH, LocalLaw, local_law_for_engine
+from visionhousing.engine.hashes import engine_files_hash
+from visionhousing.law.hooks import LocalLaw, local_law_for_engine
 from visionhousing.ledger import (
     Ledger,
     Scenario,
@@ -70,12 +73,10 @@ from visionhousing.ledger import (
 from visionhousing.ledger.loader import ROOT
 from visionhousing.paths import safe_child, state_code
 from visionhousing.scenarios.adu import (
-    FIT_PATH,
     LEGAL_PARAM,
     FitTable,
     LegalShare,
     legal_share_override,
-    legal_share_paths,
     load_fit_table,
     load_legal_share,
     load_legal_shares,
@@ -139,10 +140,6 @@ COUNTIES_TABLE = "counties.csv"
 """Optional pack tables for the county groups (``StateContext.county_types``)."""
 
 TRANSFER_PATH = ROOT / "assumptions" / "transfer.yaml"
-BACKTEST_PATH = ROOT / "assumptions" / "backtest.yaml"
-GROWTH_PATH = ROOT / "assumptions" / "calibration" / "growth_coverage.yaml"
-RELIABILITY_PATH = ROOT / "assumptions" / "calibration" / "baseline_reliability.yaml"
-"""Back-test rules, including the small-sample widening of the state baseline range."""
 """Rules that widen borrowed calibrations for states without their own."""
 
 BOUNDARIES = "boundaries.geojson"
@@ -176,7 +173,8 @@ class StateContext:
         fit: ADU physical-fit calibration table.
         legal: ADU already-legal share table (and the bills' place scope).
         data_hash: SHA-256 of the data files, in a fixed order.
-        calibration_hash: SHA-256 of the calibration and scenario files.
+        calibration_hash: SHA-256 of every assumption file that can change a number
+            (the ``engine`` class in :mod:`visionhousing.engine.hashes`).
         source: Where the data were read from (text, for provenance).
         synthetic: True for Testland.
         local_law: County values from verified municipal rules, or ``None``
@@ -627,19 +625,9 @@ def load_context(state: str = TESTLAND, *, folder: Path | str | None = None) -> 
     ledger = load_ledger()
     scenarios = load_scenarios(ledger)
     legal = state_legal_share(code)
-    calibration = [FIT_PATH, *legal_share_paths(), ROOT / "assumptions" / "scenarios.yaml"]
-    if (ROOT / "assumptions" / "variants.yaml").is_file():
-        calibration.append(ROOT / "assumptions" / "variants.yaml")
-    if TRANSFER_PATH.is_file():
-        calibration.append(TRANSFER_PATH)
-    if local_law is not None:
-        calibration.append(HOOKS_PATH)
-    if BACKTEST_PATH.is_file():
-        calibration.append(BACKTEST_PATH)
-    if GROWTH_PATH.is_file():
-        calibration.append(GROWTH_PATH)
-    if RELIABILITY_PATH.is_file():
-        calibration.append(RELIABILITY_PATH)  # its counts appear in the baseline's formula
+    # Every assumption file that can change a number (the ``engine`` class of the one
+    # list in ``engine.hashes``); words-only and context files are left out.
+    calibration_hash = engine_files_hash()
     ctx = context_from_tables(
         code,
         tracts=tables["tracts"],
@@ -652,7 +640,7 @@ def load_context(state: str = TESTLAND, *, folder: Path | str | None = None) -> 
         fit=load_fit_table(),
         legal=legal,
         data_hash=_hash_files(data_files, f"visionhousing-data-v1\n{code}"),
-        calibration_hash=_hash_files(calibration, "visionhousing-calibration-v1"),
+        calibration_hash=calibration_hash,
         source=str(where.relative_to(ROOT)) if where.is_relative_to(ROOT) else where.name,
         local_law=local_law,
         county_types=county_types,

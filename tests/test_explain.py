@@ -166,11 +166,14 @@ def test_golden_sentence_on_testland(explained):
     time, so the baseline is the rule's own projection and the fee and parking
     reforms, which act on baseline permits, move with it. Updated again when the
     contest's ranges began to use earlier origins only and size classes as they
-    stood at each origin: the out-of-time pools moved Testland's baseline.
+    stood at each origin: the out-of-time pools moved Testland's baseline. Updated
+    again when the ADU headline moved to the permit survey's scope (detached ADUs
+    only, like the baseline) and the fee and parking totals began to follow their
+    start delay and ramp.
     """
     assert explained["headline"]["sentence"]["text"] == (
-        "Over 2027\u20132031, Testland would likely permit between 160 and 560 more homes "
-        "(6\u201316%) with accessory dwelling units (ADUs) allowed, development fees cut "
+        "Over 2027\u20132031, Testland would likely permit between 120 and 460 more homes "
+        "(4.6\u201312%) with accessory dwelling units (ADUs) allowed, development fees cut "
         "in half and parking minimums removed, on top of a baseline of 1,400\u20135,100 homes "
         "expected under today's rules."
     )
@@ -181,12 +184,14 @@ def test_golden_verdicts_on_testland(explained):
 
     The ADU share rose from 2.1% to 2.5% when the bias-correction rule dropped the
     baseline's P50 correction (a smaller baseline, the same ADU permits), and
-    fell to 2.4% when the contest's ranges began to use earlier origins only.
+    fell to 2.4% when the contest's ranges began to use earlier origins only. It
+    fell to 1.4% when the ADU headline moved to the permit survey's scope (detached
+    ADUs only); the fee cut fell below 5% when its total began to follow its ramp.
     """
     words = {k: v["word"] for k, v in explained["verdicts"].items()}
-    assert words == {"adu": "Adds some", "fees": "Adds a lot", "parking": "Adds some"}
+    assert words == {"adu": "Adds some", "fees": "Adds some", "parking": "Adds some"}
     assert explained["verdicts"]["adu"]["why"]["text"] == (
-        "Middle estimate: 2.4% more homes than the baseline. “Adds some” means 1% to under 5%."
+        "Middle estimate: 1.4% more homes than the baseline. “Adds some” means 1% to under 5%."
     )
 
 
@@ -229,7 +234,8 @@ def test_every_slide_number_is_in_the_result(result, explained):
 
 def test_the_check_fails_on_a_hand_typed_number(result, explained):
     sentence = dict(explained["headline"]["sentence"])
-    sentence["text"] = sentence["text"].replace("160", "200")
+    first = sentence["text"].split("between ", 1)[1].split(" ", 1)[0]
+    sentence["text"] = sentence["text"].replace(first, str(int(first.replace(",", "")) + 37), 1)
     with pytest.raises(AssertionError):
         check_cites([sentence], make_resolver(result, explained))
     bad = json.loads(json.dumps(explained["headline"]["sentence"]))
@@ -257,7 +263,7 @@ def test_verdict_thresholds_live_in_the_ledger(result):
     for pid in ("explain.verdict_a_lot_pct", "explain.verdict_some_pct"):
         assert led[pid].kind == "judgement" and led[pid].shape == "fixed"
     moved = explain(
-        run("TL", REFORMS, overrides={"explain.verdict_a_lot_pct": 2.0}, seed=0),
+        run("TL", REFORMS, overrides={"explain.verdict_a_lot_pct": 1.2}, seed=0),
         with_drivers=False,
         numbers=False,
     )

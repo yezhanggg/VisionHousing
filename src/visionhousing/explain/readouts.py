@@ -11,9 +11,12 @@ sentences, by rule, with every number cited to the record it came from:
   futures, between X and Y homes" (eight in ten draws fall between the 10th
   and the 90th percentile, so the words carry no typed figure);
 - **paired sentence**: "The future level of building is uncertain; the
-  reform's effect on it is much less so", with the two widths. The qualifier
-  ("much less", "less", "about as") is chosen by the width ratio and the
-  ledger threshold ``explain.paired_much_less_ratio``;
+  reform's effect on it is much less so, for its size", with the two widths.
+  The qualifier ("much less", "less", "at least as") is chosen by the ratio of
+  the two **relative** widths (each range's P90 - P10 over its own P50) and the
+  ledger threshold ``explain.paired_much_less_ratio``; the reason "same
+  draws, so part of the uncertainty cancels" is given only for the fee cut
+  and the parking reform, whose homes scale the baseline's draws;
 - **draw shares**: "Adds at least N homes in P% of the modeled draws (Monte
   Carlo standard error S percentage points)" for each ledger threshold;
 - **what it costs**: the fee cut's revenue given up and cost per added home
@@ -101,32 +104,101 @@ def headline_frequency(result: Any) -> dict:
     )
 
 
+CANCELS_FAMILIES = ("fees", "parking")
+"""Reform families whose added homes are worked out from the baseline's own draws
+(baseline units x a response), so part of the baseline's uncertainty cancels in
+the paired difference. ADUs, missing middle and TOD take no baseline draw."""
+
+
+STATE_FEE_PREFIX, STATE_FEE_SUFFIX = "fees.", "_assumed_fee_per_unit_judgement"
+"""A state's own fee-level entry is ``fees.<state code>_assumed_fee_per_unit_judgement``."""
+
+
+def fee_level_owner(ids: Any) -> str | None:
+    """The state whose assumed fee-level entry a record uses (``"PA"``), or ``None``."""
+    for pid in ids or ():
+        pid = str(pid)
+        if pid.startswith(STATE_FEE_PREFIX) and pid.endswith(STATE_FEE_SUFFIX):
+            return pid[len(STATE_FEE_PREFIX) : -len(STATE_FEE_SUFFIX)].upper() or None
+    return None
+
+
+def _family(key: str) -> str:
+    from visionhousing.engine.registry import get_reform
+
+    try:
+        return get_reform(key).family
+    except KeyError:
+        return key
+
+
 def _paired(result: Any, key: str, o: Any) -> dict:
+    """The paired sentence, chosen by the ratio of **relative** widths.
+
+    Each range is measured against its own middle ((P90 - P10) / P50), so a
+    reform with few homes is not called less uncertain only because its range
+    is narrow in homes. The reason "worked out from the same draws" is given
+    only for the fee cut and the parking reform, whose homes scale the
+    baseline's draws.
+    """
     ref = f"reform_results.{key}.readouts"
     r = o.readouts
     bw = _cite(f"{ref}.baseline_width", "value", r["baseline_width"].value)
     aw = _cite(f"{ref}.added_width", "value", r["added_width"].value)
     ledger = _run_ledger(result)
     limit = float(ledger[MUCH_LESS_ID].central) if ledger and MUCH_LESS_ID in ledger else 0.25
-    ratio = r["width_ratio"].value if "width_ratio" in r else None
+    rel = r.get("relative_width_ratio")
+    ratio = rel.value if rel is not None else None
     if ratio is not None and ratio < limit:
         lead = (
-            "The future level of building is uncertain; the reform's effect on it is much less so."
+            "The future level of building is uncertain; the reform's effect on it is much "
+            "less so, for its size."
         )
     elif ratio is not None and ratio < 1:
-        lead = "The future level of building is uncertain; the reform's effect on it is less so."
+        lead = (
+            "The future level of building is uncertain; the reform's effect on it is less so, "
+            "for its size."
+        )
+    elif ratio is not None:
+        lead = (
+            "For its size, the reform's effect is at least as uncertain as the future level "
+            "of building."
+        )
     else:
-        lead = "The reform's effect is about as uncertain as the future level of building."
+        lead = "The reform's range and the baseline's range are shown side by side."
+    cites: list[Cite] = [bw, aw]
+    widths = (
+        f"Across the simulated futures the baseline's range is {bw.shown} homes wide; the "
+        f"homes this reform adds range over {aw.shown}."
+    )
+    if "baseline_relative_width" in r and "added_relative_width" in r:
+        br = _cite(f"{ref}.baseline_relative_width", "value", r["baseline_relative_width"].value)
+        ar = _cite(f"{ref}.added_relative_width", "value", r["added_relative_width"].value)
+        cites += [br, ar]
+        widths = (
+            f"Across the simulated futures the baseline's range is {bw.shown} homes wide, "
+            f"{br.shown} times its middle; the homes this reform adds range over "
+            f"{aw.shown}, {ar.shown} times their middle."
+        )
+    if _family(key) in CANCELS_FAMILIES:
+        why = (
+            " Each future is worked out with and without the reform from the same baseline "
+            "draws, so part of the baseline's uncertainty cancels."
+        )
+    else:
+        why = (
+            " This reform's homes are not worked out from the baseline's draws, so the two "
+            "ranges are separate uncertainties."
+        )
     pct = o.pct_change
     s_lo = _cite(f"reform_results.{key}.pct_change", "p10", pct.p10)
     s_hi = _cite(f"reform_results.{key}.pct_change", "p90", pct.p90)
+    cites += [s_lo, s_hi]
     text = (
-        f"{lead} Across the simulated futures the baseline's range is {bw.shown} homes "
-        f"wide; the homes this reform adds vary over only {aw.shown}, because each future is "
-        f"worked out with and without the reform from the same draws. As a share of the "
-        f"baseline in the same future, it adds {s_lo.shown}% to {s_hi.shown}%."
+        f"{lead} {widths}{why} As a share of the baseline in the same future, it adds "
+        f"{s_lo.shown}% to {s_hi.shown}%."
     )
-    return Text(text, (bw, aw, s_lo, s_hi)).to_dict()
+    return Text(text, tuple(cites)).to_dict()
 
 
 def _chances(result: Any, key: str, o: Any) -> list[dict]:
@@ -188,7 +260,7 @@ def _group_label(ref: str, rec: Any, name: str) -> tuple[str, tuple[Cite, ...]]:
     return name, ()
 
 
-def _fee_costs(key: str, o: Any) -> dict:
+def _fee_costs(key: str, o: Any, state: str = "") -> dict:
     base = f"reform_results.{key}.readouts"
     r = o.readouts
     texts: list[dict] = []
@@ -227,10 +299,22 @@ def _fee_costs(key: str, o: Any) -> dict:
             r["fee_cut_per_unit_state_fees"].p50,
             "$/unit",
         )
+        owner = fee_level_owner(r["fee_cut_per_unit_state_fees"].assumption_ids)
+        here = str(state or "")
+        if owner is not None and owner != here:
+            name = w.STATE_NAMES.get(owner, owner)
+            level = (
+                f"With {name}'s assumed fee level instead of the benchmark (borrowed from "
+                f"{name}: this state has no fee-level entry of its own; a draft judgement, "
+                "not yet sourced from fee schedules)"
+            )
+        else:
+            level = (
+                "With the state fee level instead of the benchmark (a draft judgement, not yet "
+                "sourced from fee schedules)"
+            )
         variant = Text(
-            f"With the state fee level instead of the benchmark (a draft judgement, not yet "
-            f"sourced from fee schedules), the cut is about {cut.shown} and the public cost "
-            f"per added home is {words}.",
+            f"{level}, the cut is about {cut.shown} and the public cost per added home is {words}.",
             (cut, *cites),
         ).to_dict()
     elif "cost_per_added_home_state_fees" in o.readout_texts:
@@ -315,7 +399,7 @@ def reform_readouts(result: Any, key: str) -> dict[str, Any]:
     }
     framing = o.readout_texts.get("cost")
     if key == "fees" or (o.result is not None and getattr(o.result.detail, "reform", "") == "fees"):
-        cost = _fee_costs(key, o)
+        cost = _fee_costs(key, o, str(getattr(result, "state", "") or ""))
     elif "private_saving_per_home" in o.readouts:
         cost = _parking_costs(key, o)
     else:

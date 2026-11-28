@@ -6,42 +6,48 @@ A legislative or agency analyst preparing a hearing memo needs one short,
 printable page pair that answers the question and shows how far to trust it.
 This module writes that brief from the **same run records the screens read**:
 the run reply (``POST /run``: the engine's result plus its explanation), the
-state's baseline card (``api.baseline_view``) and, when it exists, the
-"what this law changes" payload (``api.law_changes``). Nothing in it is worked
-out here: every number is the engine's own text (``shown``) or a card row.
+state's baseline card (``api.baseline_view``), when they exist the "what this
+law changes" payload (``api.law_changes``), the alternatives table and the ADU
+budget grid. Nothing in it is worked out here: every number is the engine's own
+text (``shown``) or a card or grid row.
 
-Page one
+The brief (two printed US Letter pages)
   1. **The question**: how many more homes the state would likely authorize by
      building permit over the five projected years with this reform.
   2. **The answer**: the engine's sentence, the likely ranges (baseline, homes
      added, change), and the **scope** of the headline: which work types it
      counts and the Census-comparable figure beside it (outcome accounting).
-  3. **The baseline**: the baseline card in short (years, permit columns,
-     release, cutoff, projected years and the 2026 gap, the 2026 nowcast, any
-     window sensitivity, the state reconciliation).
-
-Page two
+  3. **What it costs, and who bears it**: for every reform, the public money
+     involved and who pays. The fee cut shows fee revenue before and after the
+     cut, the change, the net loss per added home, who carries the loss and the
+     backfill options; the ADU brief adds the appropriation and net public cost
+     of the budget-capped finance program tested on the same draws; reforms
+     with no public cost say "No direct public cost".
   4. **What the law changes** (only when that payload exists for the reform).
-  5. **Main drivers**: the top inputs moved one at a time.
-  6. **What is unknown**: where the uncertainty comes from and what is not
-     observed (statuses of the outcome accounting, unresolved local rules).
-  7. **Limits**: what the model cannot tell a policymaker.
-  8. **Reproduce**: the run id, the three hashes, seed, draws, the command that
-     writes this brief again and the link that reopens the view.
+  5. **Main drivers**, 6. **What is unknown**, 7. **What the model cannot tell you**.
+  8. **Reproduce**: the run id, the quick check that works on a fresh copy of the
+     repository (``--static web/public/data``, reads the saved export) and the full
+     rerun after ``make data``, and the link that reopens the view.
 
-Appendix (one benchmark reform, when its table is on disk or in the static export)
-  **Alternatives at a glance**: the reform's named alternatives, each with its likely
-  range and its paired difference from the benchmark (``api.alternatives.hearing_rows``).
+Appendix (its own page, labelled "Appendix", after the two pages)
+  A. **The baseline** card in full; B. **Alternatives at a glance** (named
+  alternatives with their likely range and paired difference from the
+  benchmark; the old uncapped financing variants keep their warning);
+  C. **Run fingerprints** (the three hashes, cycle, baseline-card source).
+
+All reads of cost records go through one small adapter (:data:`COST_ROWS`,
+:func:`_cost_blocks`), so a change in the engine's field names is one edit here.
 
 Formats: ``html`` (one self-contained page, no scripts or outside requests,
-print rules for two US Letter pages) and ``md``.
+print rules: the brief on two US Letter pages, the appendix from page three) and ``md``.
 
 Command::
 
-    visionhousing hearing-brief --state PA --reforms adu [--out FILE] [--format html|md]
-    visionhousing hearing-brief --state PA --reforms adu --static web/public/data
+    uv run visionhousing hearing-brief --state PA --reforms adu --static web/public/data
+    uv run visionhousing hearing-brief --state PA --reforms adu [--out FILE] [--format html|md]
 
-The second form reads a saved static export instead of running the engine.
+The first form reads a saved static export (works on a fresh copy after ``make setup``);
+the second runs the engine and needs the state's data pack (``make data STATE=PA``).
 """
 
 from __future__ import annotations
@@ -78,6 +84,55 @@ PACKAGE = ("adu", "missing_middle", "tod", "parking", "fees")
 
 MAX_ITEMS = 3
 """Items kept per list (drivers, unknowns, limits per group), so the brief stays two pages."""
+
+STATIC_DATA = "web/public/data"
+"""The saved static export in the repository (the quick reproduce check reads it)."""
+
+# ------------------------------------------------------------------ cost records (adapter)
+# The one place the brief names the engine's cost record fields. Each row is
+# (record field under ``reform_results.<key>.readouts``, words for the row). A field the
+# run does not hold is left out; the shown text comes from ``explanation.numbers``.
+COST_ROWS: dict[str, tuple[tuple[str, str], ...]] = {
+    "fees": (
+        ("fiscal_revenue_before", "Fee revenue with no cut, five years"),
+        ("fiscal_revenue_after", "Fee revenue with the cut"),
+        ("fiscal_revenue_change", "Change in fee revenue, before any backfill"),
+        ("fiscal_waived_on_baseline", "Of which waived on homes that would be built anyway"),
+        ("fiscal_paid_by_added", "Fees still paid by the added homes (new revenue)"),
+        ("fiscal_replacement", "Replacement funding from the state (backfill)"),
+        ("fiscal_net_change", "Net change to the places that charge fees"),
+        ("revenue_given_up", "Fee revenue given up (the cut on every permitted home)"),
+        ("cost_per_added_home", "Public cost per added home (given up / added, each draw)"),
+        ("fiscal_net_loss_per_added_home", "Net revenue lost per added home"),
+        ("share_to_added_homes", "Share of the revenue given up that reaches added homes"),
+    ),
+    "parking": (
+        ("private_saving_per_home", "Builders' saving per home the reform reaches (private)"),
+        ("private_saving_total", "Builders' saving, five years (private, not public money)"),
+    ),
+}
+KEY_COST_FIELDS = (
+    "fiscal_revenue_before",
+    "fiscal_revenue_after",
+    "fiscal_revenue_change",
+    "fiscal_replacement",
+    "fiscal_net_loss_per_added_home",
+    "private_saving_total",
+)
+"""Rows kept in the brief when several reforms share it (the full tables go to the appendix)."""
+FEE_REPLACEMENT = "fiscal_replacement"
+FEE_ZERO_GAIN = "fiscal_zero_gain_share"
+FEE_RECIPIENT_TEXT = "fiscal_by_recipient"
+COST_TEXT = "cost"
+BUDGET_REFORM = "adu"
+"""The reform whose brief carries the budget-capped finance program (the ADU budget grid)."""
+BUDGET_ARM = "both"
+"""Grid arm shown: the law change and the program together (what the program variant runs)."""
+BUDGET_LEDGER = ("adu.budget_appropriation_illustrative", "adu.budget_award_amount_illustrative")
+"""Ledger ids of the illustrative appropriation and award the program variant uses."""
+UNCAPPED = ("adu_financing_access", "adu_both")
+"""Old financing variants with no appropriation limit (same list as ``web/js/ui/lever.js``)."""
+UNCAPPED_TAG = " (old uncapped variant: no appropriation limit)"
 
 DASH = "\u2013"
 
@@ -138,19 +193,163 @@ def _scope_lines(run: Mapping[str, Any]) -> list[str]:
             )
             continue
         head = acc.get("headline") or {}
-        scope = str(head.get("scope") or "")
+        # The scope's words (payload contract: `scope` is an id, `scope_label` its words);
+        # a run saved before the contract has words in `scope` and no label.
+        scope = str(head.get("scope_label") or head.get("scope") or "")
         line = f"{title}: the headline counts {scope}." if scope else f"{title}:"
+        records = f"reform_results.{k}.accounting.records."
         if head.get("is_comparable") is False:
-            rng, mid = _shown_range(
-                numbers.get(f"reform_results.{k}.accounting.records.comparable")
-            )
+            rng, mid = _shown_range(numbers.get(f"{records}comparable"))
             if rng:
                 line += (
                     f" Census-comparable (Building Permits Survey definition): {rng}, middle {mid}."
                 )
         elif head.get("is_comparable") is True:
             line += " It is the Census-comparable figure."
+        # The other scopes beside the headline, never in it (each a record of the run).
+        for c in head.get("companions") or []:
+            rng, mid = _shown_range(numbers.get(f"{records}{c.get('record', '')}"))
+            if rng and c.get("label"):
+                line += f" Beside it, {c['label']}: {rng}, middle {mid}."
         out.append(line)
+    return out
+
+
+def _number_row(run: Mapping[str, Any], key: str, field: str, label: str) -> list[str] | None:
+    """``[label, "P10 to P90", "P50"]`` of one readout record's shown text, or ``None``."""
+    numbers = (run.get("explanation") or {}).get("numbers") or {}
+    rng, mid = _shown_range(numbers.get(f"reform_results.{key}.readouts.{field}"))
+    return [label, rng, mid] if rng or mid else None
+
+
+def _readout(run: Mapping[str, Any], key: str, field: str) -> Mapping[str, Any]:
+    r = ((run.get("reform_results") or {}).get(key) or {}).get("readouts") or {}
+    return r.get(field) or {}
+
+
+def _readout_text(run: Mapping[str, Any], key: str, name: str) -> str:
+    r = ((run.get("reform_results") or {}).get(key) or {}).get("readout_texts") or {}
+    return str(r.get(name) or "")
+
+
+def _budget_lines(budget: Mapping[str, Any] | None) -> list[str]:
+    """The ADU finance program's appropriation and net public cost (one budget-grid cell)."""
+    if not budget:
+        return []
+    from visionhousing.api.budget_view import cell_key
+    from visionhousing.ledger import load_ledger
+
+    ledger = load_ledger()
+    appropriation, award = (float(ledger[pid].central) for pid in BUDGET_LEDGER)
+    want = cell_key({"arm": BUDGET_ARM, "appropriation": appropriation, "award": award})
+    cell = next((c for c in budget.get("cells") or [] if c.get("key") == want), None)
+    if cell is None or not (cell.get("net_cost") or {}).get("shown"):
+        return []
+
+    def rng(name: str) -> str:
+        rec = cell.get(name) or {}
+        sh = rec.get("shown") or {}
+        return f"{sh.get('p50', '')} (likely {rec.get('likely', '')})" if sh else ""
+
+    out = [
+        "Paired with a state finance program (the budget-capped grant tested on the same "
+        f"draws; an illustrative setting, not a proposal): appropriation "
+        f"{cell.get('appropriation_text', '')} in awards of {cell.get('award_text', '')}; "
+        f"net public cost {rng('net_cost')}, paid by the state budget."
+    ]
+    if rng("program_added"):
+        out.append(
+            f"The program adds {rng('program_added')} ADU authorizations on top of the law"
+            + (
+                f"; {rng('windfall')} awards go to owners who would have filed anyway."
+                if rng("windfall")
+                else "."
+            )
+        )
+    return out
+
+
+def _uncapped_note(alternatives: Mapping[str, Any] | None) -> str:
+    """The warning printed under the appendix table when it lists an old uncapped variant."""
+    rows = (alternatives or {}).get("rows") or []
+    if not any(str(r[0]).endswith(UNCAPPED_TAG) for r in rows):
+        return ""
+    from visionhousing.api.cards import load_cards
+
+    note = (load_cards().get("budget_target") or {}).get("uncapped_note") or ""
+    return " ".join(str(note).split())
+
+
+def _cost_blocks(
+    run: Mapping[str, Any], budget: Mapping[str, Any] | None = None
+) -> list[dict[str, Any]]:
+    """What each reform costs, and who bears it: one block per reform of the run.
+
+    Each block is ``{"title", "lines", "rows"}``; ``rows`` are ``[label, range, middle]``
+    of the cost records (:data:`COST_ROWS`); ``lines`` are the engine's cost sentence and
+    who pays. A reform with no public cost keeps the engine's "No direct public cost".
+    """
+    reforms = list(run.get("reforms") or [])
+    if not reforms:
+        return [
+            {
+                "title": "Today's rules",
+                "lines": ["No reform, so no public cost and no change in fee revenue."],
+                "rows": [],
+            }
+        ]
+    out = []
+    for k in reforms:
+        res = (run.get("reform_results") or {}).get(k) or {}
+        kind = "fees" if k == "fees" or _readout(run, k, FEE_REPLACEMENT) else k
+        rows = [
+            row
+            for field, label in COST_ROWS.get(kind, ())
+            if (row := _number_row(run, k, field, label)) is not None
+        ]
+        lines = [x for x in [_readout_text(run, k, COST_TEXT)] if x]
+        if kind == "fees" and rows:
+            rep = _readout(run, k, FEE_REPLACEMENT)
+            none = all(float(rep.get(q) or 0.0) == 0.0 for q in ("p10", "p50", "p90"))
+            lines.append(
+                "Who pays: no replacement funding is assumed (the backfill row), so the "
+                "places that charge the fees carry the whole loss."
+                if none
+                else "Who pays: the state replaces part of the revenue (the backfill row); "
+                "the places that charge the fees carry the rest."
+            )
+            recip = _readout_text(run, k, FEE_RECIPIENT_TEXT)
+            if recip:
+                lines.append(recip)
+            numbers = (run.get("explanation") or {}).get("numbers") or {}
+            zero = ((numbers.get(f"reform_results.{k}.readouts.{FEE_ZERO_GAIN}") or {})
+                    .get("shown") or {}).get("value")  # fmt: skip
+            if zero:
+                lines.append(
+                    f"In {zero} of the modeled draws the cut adds no homes; the revenue is "
+                    "given up in those draws too."
+                )
+            lines.append(
+                "Backfill options, each run as a named alternative on the same draws: a "
+                "funded state backfill (the state budget pays instead), a cut that delays "
+                "fee-funded water and sewer capacity, and deferring fees to occupancy "
+                "instead of cutting them."
+            )
+        if k == BUDGET_REFORM and len(reforms) == 1:
+            lines += _budget_lines(budget)
+        key_rows = [
+            row
+            for field, label in COST_ROWS.get(kind, ())
+            if field in KEY_COST_FIELDS and (row := _number_row(run, k, field, label)) is not None
+        ]
+        out.append(
+            {
+                "title": str(res.get("title") or k),
+                "lines": lines,
+                "rows": rows,
+                "key_rows": key_rows,
+            }
+        )
     return out
 
 
@@ -170,13 +369,19 @@ def _law_block(law: Mapping[str, Any] | None) -> dict[str, Any] | None:
     prov = law.get("provision") or {}
     lines = []
     if prov.get("citation"):
-        when = prov.get("effective_text") or prov.get("effective_date") or ""
-        lines.append(
-            f"Provision: {prov['citation']}"
-            + (f" ({prov.get('status')})" if prov.get("status") else "")
-            + (f", effective {when}" if when else "")
-            + "."
+        # The payload's effective text is a whole sentence ("Effective <date>.", or why a
+        # benchmark has none), so it follows the citation as its own sentence.
+        line = f"Provision: {str(prov['citation']).rstrip('. ')}" + (
+            f" ({prov.get('status')})" if prov.get("status") else ""
         )
+        text = " ".join(str(prov.get("effective_text") or "").split()).rstrip(". ")
+        if text:
+            line += f". {text}."
+        elif prov.get("effective_date"):
+            line += f", effective {prov['effective_date']}."
+        else:
+            line += "."
+        lines.append(line)
     cap = sw.get("capacity")
     if isinstance(cap, Mapping) and cap.get("text"):
         lines.append(f"Legal additional capacity statewide: {cap['text']}.")
@@ -264,6 +469,7 @@ def hearing_doc(
     *,
     run_date: str | None = None,
     alternatives: Mapping[str, Any] | None = None,
+    budget: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The hearing brief as data (both formats draw this).
 
@@ -273,6 +479,7 @@ def hearing_doc(
         law: The "what this law changes" payload for the reform, or ``None`` (left out).
         run_date: Date to print, or ``None``.
         alternatives: The appendix rows (``api.alternatives.hearing_rows``), or ``None``.
+        budget: The ADU budget grid's text view (``api.budget_view.grid_view``), or ``None``.
     """
     from visionhousing.api.answers import run_id
 
@@ -324,15 +531,25 @@ def hearing_doc(
     view = (card or {}).get("view") if card else None
     baseline_rows = [[r["label"], r["text"]] for r in (view or {}).get("rows", [])]
     hashes = run.get("hashes") or {}
-    reforms_arg = ",".join(reforms) or "none"
+    reforms_arg = "package" if key == "package" else (",".join(reforms) or "none")
     cmd = (
-        f"visionhousing hearing-brief --state {state} --reforms {reforms_arg} "
+        f"uv run visionhousing hearing-brief --state {state} --reforms {reforms_arg} "
         f"--seed {run.get('seed')} --draws {run.get('draws')}"
     )
     if run.get("overrides"):
         cmd += " --overrides " + ",".join(
             f"{k}~{v}" for k, v in sorted(dict(run["overrides"]).items())
         )
+    from visionhousing.ledger import DEFAULT_DRAWS
+
+    # The saved export holds the default runs only (no overrides, seed 0, default draws).
+    saved = not run.get("overrides") and run.get("seed") == 0 and run.get("draws") == DEFAULT_DRAWS
+    quick = (
+        f"uv run visionhousing hearing-brief --state {state} --reforms {reforms_arg} "
+        f"--static {STATIC_DATA}"
+        if saved and not run.get("synthetic")
+        else ""
+    )
     return {
         "title": f"Hearing brief: {title}, {name}",
         "banner": str(stamp.get("disclaimer") or ""),
@@ -351,7 +568,9 @@ def hearing_doc(
         "drivers": [] if hidden else _drivers(run, key),
         "unknowns": _unknowns(run, law),
         "limits": _limits(run),
+        "cost": _cost_blocks(run, budget),
         "alternatives": dict(alternatives) if alternatives else None,
+        "uncapped_note": _uncapped_note(alternatives),
         "stamp": {
             "run_id": run_id(run, key),
             "code": hashes.get("code", ""),
@@ -362,6 +581,10 @@ def hearing_doc(
             "cycle": run.get("cycle"),
             "run_date": run_date,
             "command": cmd,
+            "quick": quick,
+            "data_step": "make setup"
+            if run.get("synthetic")
+            else f"make setup && make data STATE={state}",
             "link": f"#/state?{_query(run)}",
             "card_source": (card or {}).get("source", ""),
             "disclaimer": str(stamp.get("disclaimer") or ""),
@@ -382,6 +605,7 @@ body { margin: 0 auto; max-width: 50rem; padding: 1.5rem 1.25rem 2rem; color: va
 h1 { font-size: 1.35rem; line-height: 1.2; margin: 0 0 .5rem; }
 h2 { font-size: 1rem; margin: 1rem 0 .3rem; padding-top: .3rem;
   border-top: 2px solid var(--accent); }
+h3 { font-size: .95rem; margin: .8rem 0 .25rem; }
 p, li { margin: .2rem 0; }
 ul { margin: .2rem 0 .4rem; padding-left: 1.2rem; }
 .banner { background: var(--warn-soft); color: var(--warn); border-left: 4px solid var(--warn);
@@ -394,14 +618,21 @@ th, td { border-bottom: 1px solid var(--rule); padding: .25rem .4rem; vertical-a
 th { background: var(--soft); font-weight: 600; }
 td.r, th.r { text-align: right; white-space: nowrap; }
 .small { font-size: .85em; color: var(--muted); }
-.stamp { margin-top: 1rem; padding-top: .5rem; border-top: 1px solid var(--rule);
-  font-size: .78em; color: var(--muted); word-break: break-all; }
-.stamp code { color: var(--ink); }
+.stamp { margin-top: .6rem; font-size: .85em; color: var(--muted); }
+.stamp code { color: var(--ink); background: var(--soft); padding: 0 .2rem;
+  overflow-wrap: anywhere; font-size: .95em; }
+.appendix h2 { margin-top: 0; }
 @page { size: letter; margin: 0.5in 0.55in 0.55in; }
 @media print {
-  body { max-width: none; padding: 0; font-size: 9.5pt; }
-  .page-two { break-before: page; }
-  h2 { break-after: avoid; }
+  body { max-width: none; padding: 0; font-size: 9pt; line-height: 1.35; }
+  h1 { font-size: 13pt; }
+  h2 { font-size: 10pt; margin: .55rem 0 .2rem; padding-top: .2rem; }
+  h3 { font-size: 9.5pt; margin: .5rem 0 .15rem; }
+  table { margin: .2rem 0 .3rem; }
+  th, td { padding: .12rem .35rem; }
+  p, li { margin: .1rem 0; }
+  .appendix { break-before: page; }
+  h2, h3 { break-after: avoid; }
   tr, .lead, .banner { break-inside: avoid; }
   .banner, .lead, th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
@@ -437,89 +668,191 @@ ALT_HEAD = ("Alternative", "Added, middle (likely range)", "Change from benchmar
 
 
 def _alternatives_html(alt: Mapping[str, Any] | None) -> str:
-    """The appendix section: the benchmark line and one row per named alternative."""
+    """The appendix part "alternatives at a glance" on its own (the headline line, the rows)."""
     if not alt:
         return ""
     return (
-        '<section aria-labelledby="h-x"><h2 id="h-x">Appendix: alternatives at a glance</h2>'
+        "<section><h3>B. Named alternatives at a glance</h3>"
         f"<p>{escape(alt['headline'])}</p>"
         + _table(ALT_HEAD, alt["rows"], "lrrl")
         + f'<p class="small">{escape(alt["note"])}</p></section>'
     )
 
 
-def _stamp_lines(s: Mapping[str, Any]) -> list[str]:
+def _stamp_lines(s: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """The reproduce block: ``(words, command or id)`` pairs (the second part is code)."""
+    lines = [("Run id:", str(s["run_id"]))]
+    if s.get("quick"):
+        lines.append(
+            (
+                "Quick check on a fresh copy of the repository (after `make setup`; reads the "
+                "saved export in about a second):",
+                str(s["quick"]),
+            )
+        )
+    lines.append((f"Full rerun (after `{s['data_step']}`; runs the engine):", str(s["command"])))
+    lines.append(
+        (
+            "Reopen the view: add this to the tool's address (`make app` serves it locally):",
+            str(s["link"]),
+        )
+    )
+    return lines
+
+
+def _fingerprint_lines(s: Mapping[str, Any]) -> list[str]:
     lines = [
-        f"Run id: {s['run_id']}",
         f"Code version: {s['code']}",
         f"Data manifest: {s['data']}",
         f"Assumption set: {s['assumptions']}",
         f"Seed: {s['seed']} \u00b7 Draws: {s['draws']} \u00b7 Cycle: {s['cycle']}"
         + (f" \u00b7 Run date: {s['run_date']}" if s.get("run_date") else ""),
-        f"Reproduce: {s['command']}",
-        f"Reopen the view: {s['link']}",
     ]
     if s.get("card_source"):
         lines.append(f"Baseline card: {s['card_source']}")
     return lines
 
 
-def to_html(doc: Mapping[str, Any], css_href: str | None = None) -> str:
-    """The hearing brief as one print-ready HTML page (two US Letter pages).
+COST_HEAD = ("Money, five years", "Likely range", "Middle")
+MAIN_UNKNOWNS = 5
+"""Unknowns printed in the brief; the rest go to the appendix (so it stays two pages)."""
+MAIN_LIMITS = 6
+"""Limits printed in the brief; the rest go to the appendix."""
+APPENDIX_TITLE = "Appendix: detail behind the two-page brief"
+APPENDIX_NOTE = (
+    "This page and any after it are an appendix. The brief itself is the two pages before it."
+)
+
+
+def _parts(doc: Mapping[str, Any], appendix: bool = True) -> list[tuple[str, Any]]:
+    """The brief as an ordered list of drawing steps; both formats draw the same list.
+
+    Steps: ``("h1"|"h2"|"h3"|"p"|"lead"|"question"|"strong"|"small"|"banner", text)``,
+    ``("ul", items)``, ``("table", (head, rows, align))``, ``("stamp", lines)``,
+    ``("appendix", None)`` (the page break before the appendix), ``("section", id)``.
+    """
+    o: list[tuple[str, Any]] = [("h1", doc["title"])]
+    if doc["banner"]:
+        o.append(("banner", doc["banner"]))
+    o += [("section", "q"), ("h2", "The question"), ("question", doc["question"])]
+    o += [("section", "a"), ("h2", "The answer, as a likely range"), ("lead", doc["sentence"])]
+    if doc["answer_rows"]:
+        o.append(("table", (("Figure", "Likely range", "Middle"), doc["answer_rows"], "lrr")))
+    if doc["frequency"]:
+        o.append(("p", doc["frequency"]))
+    if doc["scope"]:
+        o += [("strong", "What the headline counts"), ("ul", doc["scope"])]
+    if appendix:
+        o.append(("small", "The baseline card (what the baseline uses) is in Appendix A."))
+    o += [("section", "c"), ("h2", "What it costs, and who bears it")]
+    many = len(doc["cost"]) > 1
+    # Several reforms: the no-cost ones share one list; money tables keep their key rows here
+    # and appear in full in the appendix.
+    plain = [b for b in doc["cost"] if many and not b["rows"]]
+    if plain:
+        o.append(("ul", [f"{b['title']}: {' '.join(b['lines'])}" for b in plain]))
+    for block in doc["cost"]:
+        if block in plain:
+            continue
+        if many:
+            o.append(("strong", block["title"]))
+        if block["lines"]:
+            o.append(("ul", block["lines"]))
+        rows = block["key_rows"] if many else block["rows"]
+        if rows:
+            o.append(("table", (COST_HEAD, rows, "lrr")))
+    law = doc.get("law")
+    if law:
+        o += [("section", "l"), ("h2", "What the law changes")]
+        if law["rows"]:
+            head = ("Answer", f"Share of {law['denominator']}", "Count")
+            o.append(("table", (head, law["rows"], "lrr")))
+        if law["lines"]:
+            o.append(("ul", law["lines"]))
+    for sid, head, items in (
+        ("d", "Main drivers", doc["drivers"]),
+        ("u", "What is unknown", doc["unknowns"][:MAIN_UNKNOWNS]),
+        ("m", "What the model cannot tell you", doc["limits"][:MAIN_LIMITS]),
+    ):
+        if items:
+            o += [("section", sid), ("h2", head), ("ul", items)]
+    more = doc["unknowns"][MAIN_UNKNOWNS:] + doc["limits"][MAIN_LIMITS:]
+    if more and appendix:
+        o.append(("small", "More unknowns and limits are in Appendix D."))
+    o.append(("stamp", _stamp_lines(doc["stamp"])))
+    if not appendix:
+        return o
+    o += [("appendix", None), ("h2", APPENDIX_TITLE), ("small", APPENDIX_NOTE)]
+    o.append(("h3", "A. The baseline"))
+    if doc["baseline_rows"]:
+        o.append(("table", (("Item", "What the baseline uses"), doc["baseline_rows"], "ll")))
+    else:
+        o.append(("p", doc["baseline_note"]))
+    alt = doc.get("alternatives")
+    if alt:
+        o += [("h3", "B. Named alternatives at a glance"), ("p", alt["headline"])]
+        o += [("table", (ALT_HEAD, alt["rows"], "lrrl")), ("small", alt["note"])]
+        if doc.get("uncapped_note"):
+            o.append(("p", f"Old uncapped variants: {doc['uncapped_note']}"))
+    o += [("h3", "C. Run fingerprints"), ("ul", _fingerprint_lines(doc["stamp"]))]
+    if more:
+        o += [("h3", "D. More unknowns and limits"), ("ul", more)]
+    full = [b for b in doc["cost"] if many and len(b["rows"]) > len(b["key_rows"])]
+    for block in full:
+        o += [("h3", f"E. {block['title']}: the money in full")]
+        o.append(("table", (COST_HEAD, block["rows"], "lrr")))
+    return o
+
+
+def to_html(doc: Mapping[str, Any], css_href: str | None = None, *, appendix: bool = True) -> str:
+    """The hearing brief as one print-ready HTML page (two US Letter pages, then the appendix).
 
     With no ``css_href`` the style rules are inline, so the file is self-contained (the CLI's
     file, opened from disk). A web page under a Content Security Policy that allows styles
     only from its own site (the app and the static site) gets ``css_href`` instead: a link
-    to the same rules saved as a file (:data:`CSS_FILE`), never an inline block.
+    to the same rules saved as a file (:data:`CSS_FILE`), never an inline block. With
+    ``appendix=False`` the appendix is left out (the page-count check prints the brief alone).
     """
-    p: list[str] = [f"<h1>{escape(doc['title'])}</h1>"]
-    if doc["banner"]:
-        p.append(f'<p class="banner">{escape(doc["banner"])}</p>')
-    p.append('<section aria-labelledby="h-q"><h2 id="h-q">The question</h2>')
-    p.append(f'<p class="question">{escape(doc["question"])}</p></section>')
-    p.append('<section aria-labelledby="h-a"><h2 id="h-a">The answer, as a likely range</h2>')
-    p.append(f'<p class="lead">{escape(doc["sentence"])}</p>')
-    if doc["answer_rows"]:
-        p.append(_table(["Figure", "Likely range", "Middle"], doc["answer_rows"], "lrr"))
-    if doc["frequency"]:
-        p.append(f"<p>{escape(doc['frequency'])}</p>")
-    if doc["scope"]:
-        p.append("<p><strong>What the headline counts</strong></p>" + _ul(doc["scope"]))
-    p.append("</section>")
-    p.append('<section aria-labelledby="h-b"><h2 id="h-b">The baseline</h2>')
-    if doc["baseline_rows"]:
-        p.append(_table(["Item", "What the baseline uses"], doc["baseline_rows"], "ll"))
-    else:
-        p.append(f"<p>{escape(doc['baseline_note'])}</p>")
-    p.append("</section>")
-    p.append('<div class="page-two">')
-    law = doc.get("law")
-    if law:
-        p.append('<section aria-labelledby="h-l"><h2 id="h-l">What the law changes</h2>')
-        if law["rows"]:
+    p: list[str] = []
+    open_section = False
+    sid = ""
+    for kind, value in _parts(doc, appendix):
+        if kind in ("section", "appendix", "stamp") and open_section:
+            p.append("</section>")
+            open_section = False
+        if kind == "section":
+            sid = str(value)
+            p.append(f'<section aria-labelledby="h-{sid}">')
+            open_section = True
+        elif kind == "appendix":
+            sid = "x"
+            p.append('<section class="appendix" aria-labelledby="h-x">')
+            open_section = True
+        elif kind == "h1":
+            p.append(f"<h1>{escape(value)}</h1>")
+        elif kind == "h2":
+            p.append(f'<h2 id="h-{sid}">{escape(value)}</h2>')
+        elif kind == "h3":
+            p.append(f"<h3>{escape(value)}</h3>")
+        elif kind in ("banner", "lead", "question", "small"):
+            p.append(f'<p class="{kind}">{escape(value)}</p>')
+        elif kind == "p":
+            p.append(f"<p>{escape(value)}</p>")
+        elif kind == "strong":
+            p.append(f"<p><strong>{escape(value)}</strong></p>")
+        elif kind == "ul":
+            p.append(_ul(value))
+        elif kind == "table":
+            p.append(_table(*value))
+        elif kind == "stamp":
             p.append(
-                _table(["Answer", f"Share of {law['denominator']}", "Count"], law["rows"], "lrr")
+                '<footer class="stamp" aria-label="Reproduce this brief">'
+                '<h2 id="h-r">Reproduce</h2>'
+                + "".join(f"<p>{escape(t)} <code>{escape(c)}</code></p>" for t, c in value)
+                + f"<p><strong>{escape(doc['stamp']['disclaimer'])}</strong></p></footer>"
             )
-        if law["lines"]:
-            p.append(_ul(law["lines"]))
+    if open_section:
         p.append("</section>")
-    for hid, head, items in (
-        ("h-d", "Main drivers", doc["drivers"]),
-        ("h-u", "What is unknown", doc["unknowns"]),
-        ("h-m", "What the model cannot tell you", doc["limits"]),
-    ):
-        if items:
-            p.append(
-                f'<section aria-labelledby="{hid}"><h2 id="{hid}">{head}</h2>{_ul(items)}</section>'
-            )
-    p.append(_alternatives_html(doc.get("alternatives")))
-    lines = _stamp_lines(doc["stamp"])
-    p.append(
-        '<footer class="stamp" aria-label="Reproduce this brief"><p>'
-        + "<br>".join(escape(x) for x in lines)
-        + f"</p><p><strong>{escape(doc['stamp']['disclaimer'])}</strong></p></footer>"
-    )
-    p.append("</div>")
     return (
         "<!doctype html>\n"
         '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -545,51 +878,33 @@ def _md_table(head: Sequence[str], rows: Sequence[Sequence[str]]) -> list[str]:
     return out
 
 
-def to_markdown(doc: Mapping[str, Any]) -> str:
+def to_markdown(doc: Mapping[str, Any], *, appendix: bool = True) -> str:
     """The hearing brief as Markdown (same content as the HTML page)."""
-    o: list[str] = [f"# {doc['title']}", ""]
-    if doc["banner"]:
-        o += [f"> **{doc['banner']}**", ""]
-    o += ["## The question", "", f"**{doc['question']}**", ""]
-    o += ["## The answer, as a likely range", "", doc["sentence"], ""]
-    if doc["answer_rows"]:
-        o += [*_md_table(["Figure", "Likely range", "Middle"], doc["answer_rows"]), ""]
-    if doc["frequency"]:
-        o += [doc["frequency"], ""]
-    if doc["scope"]:
-        o += ["**What the headline counts**", "", *[f"- {x}" for x in doc["scope"]], ""]
-    o += ["## The baseline", ""]
-    if doc["baseline_rows"]:
-        o += [*_md_table(["Item", "What the baseline uses"], doc["baseline_rows"]), ""]
-    else:
-        o += [doc["baseline_note"], ""]
-    law = doc.get("law")
-    if law:
-        o += ["## What the law changes", ""]
-        if law["rows"]:
-            o += [
-                *_md_table(["Answer", f"Share of {law['denominator']}", "Count"], law["rows"]),
-                "",
-            ]
-        o += [*[f"- {x}" for x in law["lines"]], ""]
-    for head, items in (
-        ("Main drivers", doc["drivers"]),
-        ("What is unknown", doc["unknowns"]),
-        ("What the model cannot tell you", doc["limits"]),
-    ):
-        if items:
-            o += [f"## {head}", "", *[f"- {x}" for x in items], ""]
-    alt = doc.get("alternatives")
-    if alt:
-        o += ["## Appendix: alternatives at a glance", "", alt["headline"], ""]
-        o += [*_md_table(ALT_HEAD, alt["rows"]), "", alt["note"], ""]
-    o += [
-        "---",
-        "",
-        *[f"{x}  " for x in _stamp_lines(doc["stamp"])],
-        f"**{doc['stamp']['disclaimer']}**",
-    ]
-    return "\n".join(o) + "\n"
+    o: list[str] = []
+    for kind, value in _parts(doc, appendix):
+        if kind == "h1":
+            o += [f"# {value}", ""]
+        elif kind == "h2":
+            o += [f"## {value}", ""]
+        elif kind == "h3":
+            o += [f"### {value}", ""]
+        elif kind == "banner":
+            o += [f"> **{value}**", ""]
+        elif kind in ("question", "strong"):
+            o += [f"**{value}**", ""]
+        elif kind in ("lead", "p", "small"):
+            o += [value, ""]
+        elif kind == "ul":
+            o += [*[f"- {x}" for x in value], ""]
+        elif kind == "table":
+            head, rows, _ = value
+            o += [*_md_table(head, rows), ""]
+        elif kind == "stamp":
+            o += ["## Reproduce", "", *[f"{t} `{c}`  " for t, c in value]]
+            o += [f"**{doc['stamp']['disclaimer']}**", ""]
+        elif kind == "appendix":
+            o += ["---", ""]
+    return "\n".join(o).rstrip("\n") + "\n"
 
 
 def render(
@@ -601,11 +916,12 @@ def render(
     run_date: str | None = None,
     css_href: str | None = None,
     alternatives: Mapping[str, Any] | None = None,
+    budget: Mapping[str, Any] | None = None,
 ) -> str:
     """The hearing brief of a run reply as ``html`` or ``md`` text (see :func:`to_html`)."""
     if fmt not in FORMATS:
         raise ValueError(f"format must be one of {', '.join(FORMATS)}")
-    doc = hearing_doc(run, card, law, run_date=run_date, alternatives=alternatives)
+    doc = hearing_doc(run, card, law, run_date=run_date, alternatives=alternatives, budget=budget)
     return to_html(doc, css_href) if fmt == "html" else to_markdown(doc)
 
 
@@ -618,6 +934,7 @@ def hearing_from_result(
     run_date: str | None = None,
     css_href: str | None = None,
     alternatives: Mapping[str, Any] | None = None,
+    budget: Mapping[str, Any] | None = None,
 ) -> str:
     """Render from an engine result: the run reply is built exactly as ``POST /run`` builds it."""
     from visionhousing.api import service
@@ -628,7 +945,7 @@ def hearing_from_result(
         service.dumps({**result.to_dict(), "explanation": payload, "explanation_status": status})
     )
     return render(reply, fmt, card=card, law=law, run_date=run_date, css_href=css_href,
-                  alternatives=alternatives)  # fmt: skip
+                  alternatives=alternatives, budget=budget)  # fmt: skip
 
 
 def hearing_reply(ctx: Any, folder: Path, result: Any) -> bytes:
@@ -652,8 +969,30 @@ def hearing_reply(ctx: Any, folder: Path, result: Any) -> bytes:
     )
     alts = _cached_alternatives(ctx, result) if len(reforms) == 1 else None
     return hearing_from_result(
-        result, card=card, law=law, css_href=API_CSS_HREF, alternatives=alts
-    ).encode("utf-8")
+        result, card=card, law=law, css_href=API_CSS_HREF, alternatives=alts,
+        budget=_cached_budget(ctx, result),
+    ).encode("utf-8")  # fmt: skip
+
+
+def _cached_budget(ctx: Any, result: Any) -> dict[str, Any] | None:
+    """The ADU budget grid's text view, from the disk cache only (never a run).
+
+    Only for a default real-state ADU benchmark run (the grid is worked out on its draws).
+    """
+    from visionhousing.ledger import DEFAULT_DRAWS
+
+    if list(result.reform_ids) != [BUDGET_REFORM] or result.synthetic or result.overrides:
+        return None
+    if result.seed != 0 or result.draws != DEFAULT_DRAWS:
+        return None
+    try:
+        from visionhousing.api.budget_grid import grid_payload
+        from visionhousing.api.budget_view import grid_view
+
+        grid = grid_payload(ctx, seed=result.seed, draws=result.draws, compute=False)
+        return json.loads(json.dumps(grid_view(grid), default=str)) if grid else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def _cached_alternatives(ctx: Any, result: Any) -> dict[str, Any] | None:
@@ -670,7 +1009,20 @@ def _cached_alternatives(ctx: Any, result: Any) -> dict[str, Any] | None:
         body = alt.payload(ctx, seed=result.seed, draws=result.draws, compute=False)
     except (OSError, ValueError, KeyError):
         return None
-    return alt.hearing_rows(alt.reform_view(body, key)) if body else None
+    return _appendix(alt.reform_view(body, key)) if body else None
+
+
+def _appendix(view: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """The appendix rows of a reform's alternatives view; old uncapped variants say so."""
+    from visionhousing.api import alternatives as alt
+
+    if not view:
+        return None
+    rows = [
+        {**r, "title": f"{r['title']}{UNCAPPED_TAG}"} if r.get("id") in UNCAPPED else r
+        for r in view.get("rows") or []
+    ]
+    return alt.hearing_rows({**view, "rows": rows})
 
 
 def context_folder(ctx: Any) -> Path:
@@ -800,8 +1152,6 @@ def refresh_static(data: Path, state: str) -> list[Path]:
     written.append(css)
     card_path = folder / "baseline-card.json"
     card = read_saved(card_path) if card_path.is_file() else None
-    alt_path = folder / "alternatives.json"
-    alts = read_saved(alt_path) if alt_path.is_file() else None
     briefs: list[str] = []
     for key in [*(index.get("runs") or []), *(index.get("extra_runs") or [])]:
         run_path = folder / "runs" / f"{key}.json"
@@ -812,9 +1162,9 @@ def refresh_static(data: Path, state: str) -> list[Path]:
             continue
         out = folder / "exports" / f"{key}.hearing.html"
         out.parent.mkdir(parents=True, exist_ok=True)
-        appendix = _static_alternatives(alts, key)
+        appendix, budget = static_extras(Path(data), code, key)
         out.write_text(render(run, "html", card=card, css_href=STATIC_CSS_HREF,
-                              alternatives=appendix), encoding="utf-8")  # fmt: skip
+                              alternatives=appendix, budget=budget), encoding="utf-8")  # fmt: skip
         written.append(out)
         briefs.append(key)
     new = {"schema_version": STATIC_SCHEMA_VERSION}
@@ -832,7 +1182,36 @@ def _static_alternatives(body: Mapping[str, Any] | None, key: str) -> dict[str, 
         return None
     from visionhousing.api import alternatives as alt
 
-    return alt.hearing_rows(alt.reform_view(body, key))
+    return _appendix(alt.reform_view(body, key))
+
+
+def static_extras(data: Path, state: str, key: str) -> tuple[dict | None, dict | None]:
+    """The appendix rows and (ADU only) the budget grid view saved in a static export."""
+    from visionhousing.api.budget_view import STATIC_FILE
+    from visionhousing.export_static import read_saved
+
+    folder = Path(data) / state.upper()
+    alt_path = folder / "alternatives.json"
+    alts = _static_alternatives(read_saved(alt_path), key) if alt_path.is_file() else None
+    grid_path = folder / STATIC_FILE
+    budget = None
+    if key == BUDGET_REFORM and grid_path.is_file():
+        budget = (read_saved(grid_path) or {}).get("view")
+    return alts, budget
+
+
+def _no_pack(state: str, reforms_arg: str, err: Exception) -> int:
+    """Say plainly that the state's data pack is missing, and how to proceed (no traceback)."""
+    import sys
+
+    print(
+        f"{err}\n\nThis copy has no data pack for {state}. Either rebuild the brief from the "
+        f"saved export (no data needed):\n  uv run visionhousing hearing-brief --state {state} "
+        f"--reforms {reforms_arg} --static {STATIC_DATA}\nor build the pack first "
+        f"(downloads public data):\n  make data STATE={state}",
+        file=sys.stderr,
+    )
+    return 2
 
 
 def command(args: Any) -> int:
@@ -845,25 +1224,39 @@ def command(args: Any) -> int:
     reforms = _reforms_arg(args.reforms)
     state = args.state.upper()
     if args.static is not None:
-        run, card = from_static(args.static, state, reforms)
-        text = render(run, args.format, card=card, run_date=args.date)
+        try:
+            run, card = from_static(args.static, state, reforms)
+        except FileNotFoundError as err:
+            import sys
+
+            print(f"{err}: the saved export holds the default runs only "
+                  "(no overrides, seed 0, 2,000 draws).", file=sys.stderr)  # fmt: skip
+            return 2
+        alts, budget = static_extras(args.static, state, run_key(reforms))
+        text = render(run, args.format, card=card, run_date=args.date, alternatives=alts,
+                      budget=budget)  # fmt: skip
     else:
         from visionhousing.api.baseline_view import view_for
         from visionhousing.engine import run as engine_run
 
         overrides = _overrides_arg(args.overrides)
-        result = engine_run(state, reforms, overrides, seed=args.seed, draws=args.draws)
+        try:
+            result = engine_run(state, reforms, overrides, seed=args.seed, draws=args.draws)
+        except FileNotFoundError as err:
+            return _no_pack(state, args.reforms, err)
         baseline = result.baseline.model_dump(mode="json")
         card = None if result.synthetic else view_for(state, baseline)
         law = None
         alts = None
+        budget = None
         rc = getattr(result, "run_context", None)
         if len(reforms) == 1 and not result.synthetic and rc is not None:
             law = law_payload(rc.state, context_folder(rc.state), reforms[0], result)
         if len(reforms) == 1 and rc is not None:
             alts = _cached_alternatives(rc.state, result)
+            budget = _cached_budget(rc.state, result)
         text = hearing_from_result(result, card=card, law=law, fmt=args.format, run_date=args.date,
-                                   alternatives=alts)  # fmt: skip
+                                   alternatives=alts, budget=budget)  # fmt: skip
     out = (
         args.out
         or Path("outputs") / "reports" / f"{state}-{run_key(reforms)}-hearing.{args.format}"

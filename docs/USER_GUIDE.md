@@ -6,21 +6,32 @@
 
 You need Python 3.12 with [uv](https://docs.astral.sh/uv/) and Node.js 22.12 or newer (with npm).
 
+**Quickest start.** `make setup && make site`, then open http://127.0.0.1:4173. This shows the
+saved results for Pennsylvania, Vermont, Massachusetts and Wyoming with no data download, in
+about a minute once the tools are installed.
+
 | What you want | Command | Then open |
 |---|---|---|
 | Install everything once | `make setup` | |
-| Build a state's data | `make data STATE=PA` (or `STATE=VT`) | |
-| Use the tool (engine and interface) | `make app` | http://localhost:8000 |
+| See every state's saved results (no download) | `make site` | http://127.0.0.1:4173 |
+| Use the tool on Testland (no download) | `make app` | http://localhost:8000 |
+| Build a state's data | `make data STATE=PA` (or `VT`, `MA`, `WY`) | |
+| Work out the slower cards in advance | `make warm STATE=PA` (Pennsylvania 30–40 minutes) | |
+| Use the tool on that state | `make app` | http://localhost:8000 |
 | Change the interface with live reload | `make dev` (Ctrl-C stops both servers) | http://127.0.0.1:5173 |
 | Save results for the no-server site | `make export-static STATE=PA` | writes `web/public/data/` |
-| Build and try the no-server site | `make site` | http://127.0.0.1:4173 |
 
 - `make app` builds the interface with Vite (`cd web && npm run build`) and then starts the
   engine's server, which also serves the built pages.
 - The no-server site is what the public web address shows. It holds the default results only.
   Changing assumptions there shows a note: "Changing assumptions needs the local app (make app)."
-- Without the state data, try the tool on Testland, the small made-up test state: open
-  `http://localhost:8000/#/place/99001?v=1&s=TL`.
+- Before any state's data is built, `make app` opens Testland, the small made-up test state,
+  and says so in one line at the top of the screen, with the commands that show the real state.
+  Every control works on Testland. Its place page: `http://localhost:8000/#/place/99001?v=1&s=TL`.
+- Without `make warm`, the first visit to each comparison, switch-range, alternatives,
+  read-next or budget card on a large state waits while the engine works it out (one to three
+  minutes each for Pennsylvania). The card waits and asks again by itself; the answer is
+  kept, so the next visit is instant.
 
 ## The layout
 
@@ -35,8 +46,9 @@ fixed places, so nothing covers anything else:
   open the panel again. Drag the right panel's inner edge (or focus it and press Left / Right)
   to make it wider or narrower. This browser remembers both choices.
 - **Bottom left:** "Ask about this run", the question box (see [Ask about this run](#ask-about-this-run)).
-- **Bottom centre:** "Find a county" (press **/** to jump there; type a county name and press
-  Enter to open it), zoom out, zoom in, "Fit view" (the open county or the whole state) and the
+- **Bottom centre:** "Find a county" (press **/** to jump there; type a county name, or its
+  first letters, and press Enter to open the first county that matches; with no match it says
+  "No county matches"), zoom out, zoom in, "Fit view" (the open county or the whole state) and the
   Basemap switch. Two more appear when they apply:
   - **Districts**, where the state has legislative districts. It shows the district view (see
     "My district" below).
@@ -157,14 +169,18 @@ number to see where it comes from.
 The home screen.
 
 - **Left panel (Scenario):** pick a state. Turn reforms on and off. "All five reforms" switches
-  on the five benchmark reforms together; "Back to baseline" turns everything off. In
+  on the five benchmark reforms together; "Back to baseline" turns everything off. On the
+  static website the panel says "On this site: one reform, or all five", and a switch whose
+  press would make another mix is greyed with the reason (that mix needs the local app). In
   Pennsylvania two bills (HB 2186 and SB 1346) are offered too. Each bill reaches the same lots
   as the ADU reform, so switching one on switches the ADU reform off.
 - **Legend (bottom right):** its top row holds the **2D / 3D** switch (2D is the default),
   **Show range** (3D only) and **Permits by year** (see below). With a reform on, it shows the
   three classes; press one to fade the
   other classes on the map (press it again to show all). The County table button sits there too.
-  A row of buttons (one drop-down list on a phone) switches what the map shades: *% of baseline* (the default),
+  A row of buttons (one drop-down list on a phone) switches what the map shades: *% of baseline* (the default;
+  when nearly every county falls in one of its classes, so the map would be one colour, the map
+  opens on *Per 1,000 homes* instead and the key says so),
   *Per 1,000 homes* (homes added per 1,000 existing homes), *Homes added*, or *Coverage* (how
   much evidence stands behind each county: local data, verified local rules read, and a
   baseline back-test that was not far off; *Good* is two or three of these, *Partial* one,
@@ -211,20 +227,23 @@ The home screen.
   the county in past years (how far off, and how often its range caught the real total). Where
   the county's zoning rules have been read and checked for most residents, "Local rules read"
   says the ADU estimate uses them instead of the statewide guess, and lists the rules.
-  **On the map, stage by stage:** for a reform that works tract by tract, tabs step through its
+  **On the map, stage by stage:** the map opens on **Homes added**, the homes this reform alone
+  adds. For a reform that works tract by tract, the next tabs step through its
   funnel (lots in scope → physically fit → financially feasible → expected permits; for
   transit-oriented density the first three are acres of land). The map shades every county,
   and the open county's tracts, by that stage; the panel shows the county's and the state's
   likely range for it. Left / Right move between stages and **Play** steps through them (any key
   or click stops it). Shading compares stages of the same unit only; when the unit changes the
   key says "Scale changes: now homes, not lots." Point at a tract for a small bar per stage. For
-  fees and parking, which work by county, the panel says so instead.
+  fees and parking, which work by county, the panel says so instead and the map key shows the
+  same classes as the State screen.
 - **Right panel (Results):** tabs.
   - *Results* leads with one number (the homes added, a likely range) and one sentence. With one
     reform on, the decision view follows (see Reform below). Then the three key figures
     (baseline homes, homes added, change from the baseline), each reform alone as bars, and a
     verdict for each reform that is on. Under each reform's headline a small line says what it
-    counts (for ADUs: all work types) with the Census-comparable range beside it, and a folded
+    counts (for ADUs, by default the homes the permit survey counts: detached ADUs) with the
+    other counts beside it (attached ADUs too; all locally authorized ADUs), and a folded
     **What the baseline is built from** card shows the baseline card (see Method & data) with its
     reconciliation status.
   - *Rankings* lists the counties by homes added, by homes added per 1,000 existing homes, or by
@@ -295,7 +314,9 @@ evidence and the brief.
   [How much reform?](#how-much-reform)).
 
 **What this law changes.** The button under "Add to scenario" (the benchmarks and the two
-Pennsylvania ADU bills) shades each county by one of four answers: **already allowed** (the rule
+Pennsylvania ADU bills) shades each county by how much of it has an answer (a rule read there,
+or a state law in force, such as the Massachusetts and Vermont ADU laws), and gives one of four
+answers: **already allowed** (the rule
 in force already gives what the reform gives, so it adds nothing there), **allowed, condition
 changed** (allowed today, but behind a hearing, an owner or size rule, a parking minimum or a fee
 the reform removes or cuts), **newly allowed** (the rule in force does not allow it), and
@@ -314,6 +335,15 @@ ordinances that matter most, with how much the statewide number would move if ea
 permissive or restrictive, whether that would change which option adds more homes, and the
 review effort. The static website shows this only when it was exported; otherwise it says it
 needs the local app.
+
+**This rule changed here.** If you know a rule has changed, press **This rule changed here** on
+the county card (or on a municipality's row). Give the section, its effective date, what the
+rule says now and a short quote. The tool does not change the estimate. It shows a what-if: how
+the statewide number would move with that reading, worked out draw by draw on the same draws as
+the benchmark, and why it may not move (the rule is not in force yet, or the county's readings
+stay under the 50% bar). It also gives you a draft row to save, marked "proposed — not
+verified", to send for review. The correction counts only after someone checks the text and
+marks the row verified. This needs the local app.
 
 ### Transit status (transit-oriented density)
 
@@ -436,8 +466,9 @@ it ran high). The left panel lists the sections; pressing one scrolls the right 
 - **Validation:** the baseline backtest: each simple projection rule scored on years it did not
   see, and the rule the baseline uses.
 - **Baseline rule contest:** every rule's typical miss, typical error, how often its range caught
-  the real total and how wide the range was, with the winner and the choosing rule that was
-  fixed before any score was computed. Below it: the stress ranges (the baseline's range if the
+  the real total and how wide the range was, with the winner and the choosing rule (written
+  before any score was computed; the coverage it reads was redefined twice since, and every
+  state's rule is the "closest coverage" fallback because no rule reached the band). Below it: the stress ranges (the baseline's range if the
   next five years look like past slump years, or past boom years) and the surge-year note.
 - **Sparse-data test and ADU sensitivity** (folded, under the confidence card): the method with
   less data, and ADU take-up with construction cost (see [Comparisons](#comparisons)).
@@ -445,10 +476,12 @@ it ran high). The left panel lists the sections; pressing one scrolls the right 
   permit columns it counts (the Census Building Permits Survey's estimated units in 1-, 2-, 3-4
   and 5+ unit buildings), the data release and the date it was posted, the information cutoff
   (nothing released after it is used), the projected years 2027-2031 and the gap year 2026, a
-  2026 nowcast from this year's monthly permits (a diagnostic: no estimate uses it), for
-  Pennsylvania the 2022-2025 window sensitivity (disclosed, never subtracted from any result),
-  and the state reconciliation (the rule applied to the state's own yearly totals, "matched"
-  when it equals the baseline's middle value; Vermont is an outside control). Each row opens to
+  2026 nowcast from this year's monthly permits (no estimate uses it; when the level the baseline
+  carries is outside the nowcast range, a warning and the baseline at the nowcast's pace are
+  shown beside it, never in its place), for Pennsylvania the 2022-2025 window sensitivity
+  (disclosed, never subtracted from any result), the baseline under each of the seven rules, and
+  the state reconciliation (the rule applied to the state's own yearly totals, "matched" when it
+  equals the baseline's middle value). Each row opens to
   its formula, sources and assumption ids. The State screen shows the same card folded under the
   key figures.
 - **Glossary** and **Downloads** (the results table, the brief and the data files).
@@ -485,8 +518,10 @@ the (i).
   saved; the local app (`make app`) always can.
 - **Is the rule in force?** One row per law or bill that touches the reform here, for example
   "Legally effective · local guidance issued · permit results not yet published". A pending bill
-  shows as pending and does not change the baseline. "Sources and dates" lists every step's date
-  and source.
+  shows as pending and does not change the baseline. Each row says the day its record was last
+  checked against the official text. A rule no longer in force on the day shown (for example a
+  bill whose text now lives in the amended code section) is folded under "Earlier rules".
+  "Sources and dates" lists every step's date and source.
 
 Where they appear: on the **Reform** screen's Decision tab (what would move it, is this rate
 plausible, is the rule in force; for a Pennsylvania bill, only "is the rule in force", under the
@@ -547,8 +582,9 @@ The Export menu offers:
 - **Slides (PDF):** opens the slides and the print dialog.
 - **Table (CSV):** every state and county result of the current scenario with its range.
 - **Hearing brief (PDF):** two pages for a hearing memo, opened in a new tab to print: the
-  question, the answer as a likely range with what the headline counts (for ADUs, all work types,
-  with the Census-comparable range beside it), the baseline card, what the law changes (when
+  question, the answer as a likely range with what the headline counts (for ADUs, by default the
+  homes the permit survey counts, with the counts that include attached ADUs and every locally
+  authorized ADU beside it), the baseline card, what the law changes (when
   known), the main drivers, what is unknown, the limits, and the run id with the command that
   rebuilds it. The State screen's Results panel has a **Hearing brief** button too; when the
   brief is not available (for example custom assumptions on the website) the button is greyed

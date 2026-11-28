@@ -1,0 +1,992 @@
+# State context layer: the indicator registry.
+#
+# One entry per context indicator. Each item that adds an indicator appends its
+# entries here (in its own id namespace) and writes one module under
+# src/visionhousing/context/indicators/. Checked by src/visionhousing/context/schema.py
+# when loaded; unknown fields are rejected. Field meanings (docs/modules/context.md):
+#
+#   id           short lower-case name, unique
+#   title        what is measured, in plain words ("loans", "tax filers", "jobs at large
+#                firms"), never what it stands in for
+#   what         one sentence: what it is
+#   unit         the unit of the value ("share of loans", "people per 1,000 residents")
+#   group        one of the groups in settings.yaml
+#   levels       any of state, county, tract
+#   sources      source ids in src/visionhousing/data/sources.yaml (licence comes from there)
+#   period       the years or edition the value covers
+#   formula      how it is calculated, in words
+#   denominator  what it is divided by ("" when it is a count)
+#   caveat       what it cannot tell you; the only field where "cap rate" may appear
+#   feeds_model  always false: context never enters the estimate
+#   basis        observed (measured by the publisher) or modeled (worked out here)
+#   label        "" or one of the labels in settings.yaml (proxy, floor, at_least, assumed)
+#   thin_data    optional {min_count, windows}; else the rule in settings.yaml
+#   static       true if its state and county values go to the static site
+#   module       the module that builds it (visionhousing.context.indicators.<name>)
+#
+# Entries acs_*: American Community Survey cells (src/visionhousing/context/indicators/acs.py).
+indicators:
+  - id: acs_renter_one_unit_homes
+    title: "Renter-occupied one-unit homes"
+    what: "Occupied detached and attached one-unit homes (single-family houses and row houses) whose household rents."
+    unit: "homes"
+    group: buyers
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "B25032 renter-occupied 1, detached + 1, attached"
+    denominator: ""
+    caveat: "Counts homes, not owners: it cannot say who owns the rented homes. A survey estimate with a 90% margin of error; tract values are often very uncertain."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  - id: acs_renter_one_unit_share
+    title: "Share of occupied one-unit homes that are rented"
+    what: "Of the occupied detached and attached one-unit homes, the share whose household rents."
+    unit: "share of occupied one-unit homes"
+    group: buyers
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "renter-occupied one-unit homes ÷ all occupied one-unit homes (B25032)"
+    denominator: "occupied one-unit homes, owned or rented"
+    caveat: "Counts homes, not owners: it cannot say who owns the rented homes. Vacant homes are left out. A survey estimate with a 90% margin of error; tract values are often very uncertain."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  - id: acs_renter_one_unit_share_change
+    title: "Change in the share of occupied one-unit homes that are rented"
+    what: "The rented share of occupied one-unit homes in 2020-2024 minus the same share in 2015-2019."
+    unit: "change in share (0.01 = 1 percentage point)"
+    group: buyers
+    levels: [state, county]
+    sources: [acs5_context_2019, acs5_context_2024]
+    period: "2015-2019 to 2020-2024"
+    formula: "share in 2020-2024 − share in 2015-2019 (B25032, both periods)"
+    denominator: "occupied one-unit homes in each period"
+    caveat: "County and state only: tracts were redrawn in 2020. The two five-year periods share no year; the margin of the change combines both margins. A survey estimate, not a count of sales."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  - id: acs_median_home_value
+    title: "Median home value"
+    what: "The middle value owners put on their homes: half are worth more, half less."
+    unit: "dollars"
+    group: market
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "B25077 as published"
+    denominator: ""
+    caveat: "Owners' own estimates of what their home would sell for, not sale prices. A value marked 'this much or more' is the top of the published range (for example 2,000,000 or more). A survey estimate with a 90% margin of error; tract values are often very uncertain."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  - id: acs_median_family_income
+    title: "Median family income"
+    what: "The middle yearly income of families (two or more related people living together)."
+    unit: "dollars a year (2024 dollars)"
+    group: market
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "B19113 as published"
+    denominator: ""
+    caveat: "Families only; people living alone or with roommates are left out. A value marked 'this much or more' is the top of the published range. A survey estimate with a 90% margin of error; tract values are often very uncertain."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  - id: acs_median_household_income
+    title: "Median household income"
+    what: "The middle yearly income of all households."
+    unit: "dollars a year (2024 dollars)"
+    group: market
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "B19013 as published"
+    denominator: ""
+    caveat: "A value marked 'this much or more' is the top of the published range. A survey estimate with a 90% margin of error; tract values are often very uncertain."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  - id: acs_median_gross_rent
+    title: "Median gross rent"
+    what: "The middle monthly rent plus utilities paid by renting households that pay cash rent."
+    unit: "dollars a month"
+    group: market
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "B25064 as published"
+    denominator: ""
+    caveat: "What sitting tenants pay, often below asking rents for vacant homes. A value marked 'this much or more' is the top of the published range. A survey estimate with a 90% margin of error; tract values are often very uncertain."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  - id: acs_home_value_to_family_income
+    title: "Home value to family income"
+    what: "How many years of the middle family income the middle home value equals."
+    unit: "ratio (years of income)"
+    group: market
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "median home value (B25077) ÷ median family income (B19113), from the place's own cells"
+    denominator: "median family income"
+    caveat: "A ratio of two medians, not the middle of each family's own ratio; owners' home values set against all families' incomes. Left blank when the income is at the top of its published range; marked 'at least' when the home value is. The margin combines both margins."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  - id: acs_rent_to_household_income
+    title: "Rent to household income"
+    what: "A year of the middle gross rent as a share of the middle household income."
+    unit: "share of income"
+    group: market
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "12 × median gross rent (B25064) ÷ median household income (B19013)"
+    denominator: "median household income"
+    caveat: "Renters' rent set against all households' incomes, so it is not the rent burden of any one household. Left blank when the income is at the top of its published range."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  - id: acs_gross_rent_yield
+    title: "Gross rent yield"
+    what: "A year of the middle gross rent as a share of the middle home value."
+    unit: "share of home value per year"
+    group: market
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "12 × median gross rent (B25064) ÷ median home value (B25077)"
+    denominator: "median home value"
+    caveat: "Not a cap rate: no vacancy, taxes or upkeep, and rented homes differ from owned homes. Rent includes utilities. Left blank when either median is at the top or bottom of its published range."
+    feeds_model: false
+    label: proxy
+    module: visionhousing.context.indicators.acs
+  - id: acs_moved_from_other_county_share
+    title: "Share of residents who lived in another county of the state a year ago"
+    what: "Of residents aged one or older, the share who lived in a different county of the same state a year earlier."
+    unit: "share of residents aged 1 or older"
+    group: migration
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "moved from a different county within the same state ÷ all residents aged 1 or older (B07003)"
+    denominator: "residents aged 1 or older"
+    caveat: "Moves in only; people who moved away are not counted here. A survey estimate with a 90% margin of error; tract values are often very uncertain."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  - id: acs_moved_from_other_state_share
+    title: "Share of residents who lived in another state a year ago"
+    what: "Of residents aged one or older, the share who lived in a different state a year earlier."
+    unit: "share of residents aged 1 or older"
+    group: migration
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "moved from a different state ÷ all residents aged 1 or older (B07003)"
+    denominator: "residents aged 1 or older"
+    caveat: "Moves in only; people who moved away are not counted here. A survey estimate with a 90% margin of error; tract values are often very uncertain."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  - id: acs_moved_from_abroad_share
+    title: "Share of residents who lived abroad a year ago"
+    what: "Of residents aged one or older, the share who lived outside the United States a year earlier."
+    unit: "share of residents aged 1 or older"
+    group: migration
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "moved from abroad ÷ all residents aged 1 or older (B07003)"
+    denominator: "residents aged 1 or older"
+    caveat: "Includes people returning from abroad. A survey estimate with a 90% margin of error; tract values are often very uncertain."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  - id: acs_owned_without_mortgage_share
+    title: "Share of owned homes with no mortgage"
+    what: "Of owner-occupied homes, the share with no mortgage or similar debt."
+    unit: "share of owner-occupied homes"
+    group: market
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "homes without a mortgage ÷ all owner-occupied homes (B25081)"
+    denominator: "owner-occupied homes"
+    caveat: "Says nothing about how a home was bought or who owns it. A survey estimate with a 90% margin of error; tract values are often very uncertain."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  - id: acs_seasonal_vacant_share
+    title: "Share of homes held for seasonal or occasional use"
+    what: "Of all homes, the share that stand vacant because they are kept for seasonal, recreational or occasional use."
+    unit: "share of all homes"
+    group: buyers
+    levels: [state, county, tract]
+    sources: [acs5_context_2024]
+    period: "2020-2024"
+    formula: "vacant for seasonal, recreational or occasional use (B25004) ÷ all homes (B25002)"
+    denominator: "all homes, occupied or vacant"
+    caveat: "A home is counted where it stands, on the survey's reference rules; a second home lived in at the time of the survey counts as occupied. A survey estimate with a 90% margin of error; tract values are often very uncertain."
+    feeds_model: false
+    module: visionhousing.context.indicators.acs
+  # ---- Migration (B-C1 namespace: mig_). Census components of change and IRS tax-filer flows.
+  - id: mig_domestic_rate_5y
+    title: "Net domestic migration, five years"
+    what: "People who moved in from elsewhere in the United States minus people who moved out to elsewhere in the country, July 2020 to July 2025."
+    unit: "people per 1,000 residents"
+    group: migration
+    levels: [state, county]
+    sources: [census_popest_county_components]
+    period: "July 2020 to July 2025 (Vintage 2025)"
+    formula: "1,000 × sum of the five yearly net domestic migration estimates ÷ population on July 1, 2020"
+    denominator: "residents on July 1, 2020"
+    caveat: "A Census Bureau estimate built from tax, Medicare and other records, not a count; each new vintage revises earlier years. A state's value counts only moves across its border; a county's also counts moves to and from the rest of the state. Says how many moved, not why."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_international_rate_5y
+    title: "Net international migration, five years"
+    what: "People who moved in from abroad minus people who moved abroad, July 2020 to July 2025."
+    unit: "people per 1,000 residents"
+    group: migration
+    levels: [state, county]
+    sources: [census_popest_county_components]
+    period: "July 2020 to July 2025 (Vintage 2025)"
+    formula: "1,000 × sum of the five yearly net international migration estimates ÷ population on July 1, 2020"
+    denominator: "residents on July 1, 2020"
+    caveat: "A Census Bureau estimate from survey and administrative data, the least certain of the components; each new vintage revises earlier years. Says how many moved, not why."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_natural_change_rate_5y
+    title: "Natural change (births minus deaths), five years"
+    what: "Births minus deaths among residents, July 2020 to July 2025."
+    unit: "people per 1,000 residents"
+    group: migration
+    levels: [state, county]
+    sources: [census_popest_county_components]
+    period: "July 2020 to July 2025 (Vintage 2025)"
+    formula: "1,000 × (sum of the five yearly births − sum of the five yearly deaths) ÷ population on July 1, 2020"
+    denominator: "residents on July 1, 2020"
+    caveat: "Census Bureau estimates from birth and death records; the latest year is partly estimated before final records arrive."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_births_rate_5y
+    title: "Births, five years"
+    what: "Babies born to residents, July 2020 to July 2025."
+    unit: "births per 1,000 residents"
+    group: migration
+    levels: [state, county]
+    sources: [census_popest_county_components]
+    period: "July 2020 to July 2025 (Vintage 2025)"
+    formula: "1,000 × sum of the five yearly births ÷ population on July 1, 2020"
+    denominator: "residents on July 1, 2020"
+    caveat: "Census Bureau estimates from birth records, counted where the mother lives."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_deaths_rate_5y
+    title: "Deaths, five years"
+    what: "Deaths of residents, July 2020 to July 2025."
+    unit: "deaths per 1,000 residents"
+    group: migration
+    levels: [state, county]
+    sources: [census_popest_county_components]
+    period: "July 2020 to July 2025 (Vintage 2025)"
+    formula: "1,000 × sum of the five yearly deaths ÷ population on July 1, 2020"
+    denominator: "residents on July 1, 2020"
+    caveat: "Census Bureau estimates from death records. Places with many older residents have more deaths per 1,000; the value is not adjusted for age."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_domestic_rate_latest
+    title: "Net domestic migration, latest year"
+    what: "People who moved in from elsewhere in the United States minus people who moved out to elsewhere in the country, July 2024 to July 2025."
+    unit: "people per 1,000 residents"
+    group: migration
+    levels: [state, county]
+    sources: [census_popest_county_components]
+    period: "July 2024 to July 2025 (Vintage 2025)"
+    formula: "1,000 × net domestic migration ÷ average of the July 1, 2024 and July 1, 2025 populations (the Census Bureau's own rate)"
+    denominator: "average residents over the year"
+    caveat: "A Census Bureau estimate, not a count; the latest year is the most likely to be revised. One year can swing; read it beside the five-year value. Says how many moved, not why."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_international_rate_latest
+    title: "Net international migration, latest year"
+    what: "People who moved in from abroad minus people who moved abroad, July 2024 to July 2025."
+    unit: "people per 1,000 residents"
+    group: migration
+    levels: [state, county]
+    sources: [census_popest_county_components]
+    period: "July 2024 to July 2025 (Vintage 2025)"
+    formula: "1,000 × net international migration ÷ average of the July 1, 2024 and July 1, 2025 populations (the Census Bureau's own rate)"
+    denominator: "average residents over the year"
+    caveat: "A Census Bureau estimate, the least certain of the components; the latest year is the most likely to be revised. Says how many moved, not why."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_natural_change_rate_latest
+    title: "Natural change (births minus deaths), latest year"
+    what: "Births minus deaths among residents, July 2024 to July 2025."
+    unit: "people per 1,000 residents"
+    group: migration
+    levels: [state, county]
+    sources: [census_popest_county_components]
+    period: "July 2024 to July 2025 (Vintage 2025)"
+    formula: "1,000 × (births − deaths) ÷ average of the July 1, 2024 and July 1, 2025 populations (the Census Bureau's own rate)"
+    denominator: "average residents over the year"
+    caveat: "Census Bureau estimates; the latest year is partly estimated before final birth and death records arrive."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_returns_in
+    title: "Tax filers moving in (returns)"
+    what: "Individual income tax returns whose address moved into the county from another county or from abroad between the 2023 and 2024 filing seasons."
+    unit: "returns"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_inflow]
+    period: "Filing years 2023-2024"
+    formula: "the IRS county total row 'Total Migration-US and Foreign' of the inflow file, number of returns"
+    denominator: ""
+    caveat: "Tax filers only: people who do not file are missing, and one return can cover a household. Marked 'at least' when the IRS removed a part under 20 returns. Says how many moved, not why."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_returns_out
+    title: "Tax filers moving out (returns)"
+    what: "Individual income tax returns whose address moved out of the county to another county or abroad between the 2023 and 2024 filing seasons."
+    unit: "returns"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_outflow]
+    period: "Filing years 2023-2024"
+    formula: "the IRS county total row 'Total Migration-US and Foreign' of the outflow file, number of returns"
+    denominator: ""
+    caveat: "Tax filers only. Marked 'at least' when the IRS removed a part under 20 returns. Says how many moved, not why."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_people_in
+    title: "People on tax returns moving in"
+    what: "People (filers and dependents) on the returns that moved into the county between the 2023 and 2024 filing seasons."
+    unit: "people"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_inflow]
+    period: "Filing years 2023-2024"
+    formula: "the IRS county total row 'Total Migration-US and Foreign' of the inflow file, number of individuals"
+    denominator: ""
+    caveat: "Only people on a tax return; non-filers are missing. Marked 'at least' when the IRS removed a part under 20 returns."
+    feeds_model: false
+    static: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_people_out
+    title: "People on tax returns moving out"
+    what: "People (filers and dependents) on the returns that moved out of the county between the 2023 and 2024 filing seasons."
+    unit: "people"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_outflow]
+    period: "Filing years 2023-2024"
+    formula: "the IRS county total row 'Total Migration-US and Foreign' of the outflow file, number of individuals"
+    denominator: ""
+    caveat: "Only people on a tax return; non-filers are missing. Marked 'at least' when the IRS removed a part under 20 returns."
+    feeds_model: false
+    static: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_in_out_ratio
+    title: "Tax filers moving in for each one moving out"
+    what: "Returns that moved into the county divided by returns that moved out, between the 2023 and 2024 filing seasons."
+    unit: "returns in per return out"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_inflow, irs_soi_county_outflow]
+    period: "Filing years 2023-2024 (earlier pairs added only under the thin-data rule)"
+    formula: "returns moving in ÷ returns moving out (IRS county total rows)"
+    denominator: "returns moving out"
+    caveat: "Tax filers only. Above 1 means more filers arrived than left. Says how many moved, not why."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_net_people_rate
+    title: "Net people on tax returns, latest year"
+    what: "People on returns moving in minus people on returns moving out, per 1,000 people on the county's first-year returns."
+    unit: "people per 1,000 people on tax returns"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_inflow, irs_soi_county_outflow]
+    period: "Filing years 2023-2024 (earlier pairs added only under the thin-data rule)"
+    formula: "1,000 × (people moving in − people moving out) ÷ (people on returns that stayed + people moving out)"
+    denominator: "people on the county's 2023 returns (stayers and leavers)"
+    caveat: "Tax filers and their dependents only; people who do not file are missing, so it differs from the Census Bureau's migration estimate. Says how many moved, not why."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_net_people_rate_5pairs
+    title: "Net people on tax returns, five filing-year pairs"
+    what: "People on returns moving in minus people on returns moving out, summed over the five pairs of filing years 2019-2020 to 2023-2024."
+    unit: "people per 1,000 people on tax returns"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_inflow, irs_soi_county_outflow]
+    period: "Filing years 2019-2024 (five pairs)"
+    formula: "1,000 × sum over the five pairs of (people moving in − people moving out) ÷ people on the county's 2019 returns (stayers and leavers)"
+    denominator: "people on the county's 2019 returns"
+    caveat: "Tax filers and their dependents only. The IRS changed how it matches returns from the 2022-2023 pair (about 5% more returns matched), so pairs are not fully comparable. Says how many moved, not why."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_other_state_share_in
+    title: "Share of tax filers moving in who came from another state or abroad"
+    what: "Of the returns that moved into the county, the share whose earlier address was in another state or another country."
+    unit: "share of returns moving in"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_inflow]
+    period: "Filing years 2023-2024 (earlier pairs added only under the thin-data rule)"
+    formula: "(returns from another state + returns from abroad) ÷ all returns moving in"
+    denominator: "returns moving in"
+    caveat: "Tax filers only. Marked 'at least' when the IRS removed the count from abroad (under 20 returns)."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_other_state_share_out
+    title: "Share of tax filers moving out who went to another state or abroad"
+    what: "Of the returns that moved out of the county, the share whose new address was in another state or another country."
+    unit: "share of returns moving out"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_outflow]
+    period: "Filing years 2023-2024 (earlier pairs added only under the thin-data rule)"
+    formula: "(returns to another state + returns abroad) ÷ all returns moving out"
+    denominator: "returns moving out"
+    caveat: "Tax filers only. Marked 'at least' when the IRS removed the count going abroad (under 20 returns)."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_agi_per_return_in
+    title: "Income per tax return of filers moving in"
+    what: "Adjusted gross income on the returns that moved into the county, divided by the number of those returns."
+    unit: "dollars per return"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_inflow]
+    period: "Filing years 2023-2024 (income earned in 2023)"
+    formula: "1,000 × AGI in thousands of dollars ÷ returns moving in (IRS county total row)"
+    denominator: "returns moving in"
+    caveat: "An average, pulled up by a few very high incomes; income is from the second year's return, after the move. Tax filers only. The IRS leaves out a return that is a large share of a cell."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_agi_per_return_out
+    title: "Income per tax return of filers moving out"
+    what: "Adjusted gross income on the returns that moved out of the county, divided by the number of those returns."
+    unit: "dollars per return"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_outflow]
+    period: "Filing years 2023-2024 (income earned in 2023)"
+    formula: "1,000 × AGI in thousands of dollars ÷ returns moving out (IRS county total row)"
+    denominator: "returns moving out"
+    caveat: "An average, pulled up by a few very high incomes; income is from the second year's return, after the move, wherever it was earned. Tax filers only."
+    feeds_model: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_pooled_share_in
+    title: "Share of tax filers moving in that the IRS reports only in pooled rows"
+    what: "Of the returns that moved into the county, the share the IRS reports only in its 'Other flows' rows, because each origin county sent fewer than 20 returns."
+    unit: "share of returns moving in"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_inflow]
+    period: "Filing years 2023-2024 (earlier pairs added only under the thin-data rule)"
+    formula: "returns in the 'Other flows' rows (same state, other states, abroad) ÷ all returns moving in"
+    denominator: "returns moving in"
+    caveat: "A measure of how much the named origins leave out; high values mean the top origins cover few of the arrivals."
+    feeds_model: false
+    static: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_flow_returns
+    title: "Tax filers moving between two counties (returns)"
+    what: "Returns whose address moved from one county to another between the 2023 and 2024 filing seasons, for every pair the IRS names."
+    unit: "returns"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_inflow, irs_soi_county_outflow]
+    period: "Filing years 2023-2024"
+    formula: "the IRS county-to-county row, number of returns (each pair from the destination county's inflow file; a pair only the outflow file names comes from there)"
+    denominator: ""
+    caveat: "Pairs under 20 returns are not named by the IRS and are not listed; they are in the pooled share. Local app only."
+    feeds_model: false
+    static: false
+    module: visionhousing.context.indicators.migration
+  - id: mig_irs_flow_people
+    title: "People on tax returns moving between two counties"
+    what: "People on the returns that moved from one county to another between the 2023 and 2024 filing seasons, for every pair the IRS names."
+    unit: "people"
+    group: migration
+    levels: [county]
+    sources: [irs_soi_county_inflow, irs_soi_county_outflow]
+    period: "Filing years 2023-2024"
+    formula: "the IRS county-to-county row, number of individuals"
+    denominator: ""
+    caveat: "Only pairs of 20 returns or more. Local app only."
+    feeds_model: false
+    static: false
+    module: visionhousing.context.indicators.migration
+  # ---- Home-purchase and home-improvement loans (namespace: hmda_). HMDA public loan
+  # records, counted by src/visionhousing/context/indicators/hmda.py. Tract values pool 2022
+  # onward only (2020 tracts); county and state values may pool 2018 onward.
+  - id: hmda_purchase_loans
+    title: "Home-purchase loans made"
+    what: "Originated first-lien loans to buy a home of one to four units, reported by lenders under the Home Mortgage Disclosure Act, in the latest year."
+    unit: "loans"
+    group: buyers
+    levels: [state, county, tract]
+    sources: [cfpb_hmda_lar]
+    period: "Latest activity year (2025)"
+    formula: "count of records with loan purpose 1 (home purchase), action taken 1 (originated), lien status 1 (first lien), total units 1 to 4"
+    denominator: ""
+    caveat: "Counts financed purchases only: purchases paid in cash are not in loan records. Small lenders below the reporting thresholds are missing. A state's count includes the few records with no county code."
+    feeds_model: false
+    module: visionhousing.context.indicators.hmda
+  - id: hmda_investment_purchase_share
+    title: "Share of home-purchase loans for investment properties"
+    what: "Investor-financed purchases (a floor — misses all-cash buyers): of the home-purchase loans made, the share where the borrower declared the home an investment property, not a home to live in."
+    unit: "share of home-purchase loans"
+    group: buyers
+    levels: [state, county, tract]
+    sources: [cfpb_hmda_lar]
+    period: "Latest year, or the latest years pooled until there are enough loans (window shown)"
+    formula: "home-purchase loans with occupancy type 3 (investment property) ÷ all home-purchase loans made (first lien, one to four units, originated)"
+    denominator: "home-purchase loans made (first lien, one to four units)"
+    caveat: "Financed purchases only. Large investors mostly pay cash and do not appear, so the true share of purchases by investors is likely higher: read it as a floor. It is not a measure of who owns the homes. Occupancy is as the borrower declared it."
+    feeds_model: false
+    label: floor
+    module: visionhousing.context.indicators.hmda
+  - id: hmda_second_home_purchase_share
+    title: "Share of home-purchase loans for second homes"
+    what: "Of the home-purchase loans made, the share where the borrower declared the home a second residence (for example a vacation home)."
+    unit: "share of home-purchase loans"
+    group: buyers
+    levels: [state, county, tract]
+    sources: [cfpb_hmda_lar]
+    period: "Latest year, or the latest years pooled until there are enough loans (window shown)"
+    formula: "home-purchase loans with occupancy type 2 (second residence) ÷ all home-purchase loans made (first lien, one to four units, originated)"
+    denominator: "home-purchase loans made (first lien, one to four units)"
+    caveat: "Financed purchases only; second homes bought with cash do not appear, so read it as a floor. Occupancy is as the borrower declared it. Set it beside the share of homes held for seasonal use, which counts the stock rather than purchases."
+    feeds_model: false
+    label: floor
+    module: visionhousing.context.indicators.hmda
+  - id: hmda_entity_borrower_purchase_share
+    title: "Share of home-purchase loans made to borrowers who are not people"
+    what: "Of the home-purchase loans made, the share whose borrower is a company, trust or other entity rather than a person, as far as the public records show it."
+    unit: "share of home-purchase loans"
+    group: buyers
+    levels: [state, county, tract]
+    sources: [cfpb_hmda_lar]
+    period: "Latest year, or the latest years pooled until there are enough loans (window shown)"
+    formula: "home-purchase loans whose applicant sex is 4 (not applicable) and applicant age is 8888 (not applicable) ÷ all home-purchase loans made (first lien, one to four units, originated)"
+    denominator: "home-purchase loans made (first lien, one to four units)"
+    caveat: "The public records carry no borrower type. Lenders report sex and age as 'not applicable' when the applicant is not a natural person, so this share stands in for that type. Financed purchases only; companies that pay cash do not appear. It is not a measure of who owns the homes."
+    feeds_model: false
+    label: proxy
+    module: visionhousing.context.indicators.hmda
+  - id: hmda_home_improvement_loans_per_1000_owner_homes
+    title: "Home-improvement loans per 1,000 owner-occupied homes"
+    what: "Loans made each year to improve a one-to-four-unit home the borrower lives in, per 1,000 owner-occupied homes: background for how often owners borrow to build or improve, for example an accessory dwelling unit."
+    unit: "loans a year per 1,000 owner-occupied homes"
+    group: buyers
+    levels: [state, county, tract]
+    sources: [cfpb_hmda_lar, acs5_context_2024]
+    period: "Latest year, or the latest years pooled until there are enough loans (window shown); owner homes 2020-2024"
+    formula: "1,000 × home-improvement loans made (loan purpose 2, originated, occupancy type 1, one to four units) ÷ years pooled ÷ owner-occupied homes (ACS B25003)"
+    denominator: "owner-occupied homes (ACS 5-year estimate, 2020-2024)"
+    caveat: "Counts loans, not projects: most home improvements are paid from savings or with credit cards, and some are financed by refinancing, which is not counted here. The owner-home count is a survey estimate with its own margin of error."
+    feeds_model: false
+    module: visionhousing.context.indicators.hmda
+  - id: hmda_home_improvement_denial_rate
+    title: "Denial rate of home-improvement loan applications"
+    what: "Of the applications for a loan to improve a one-to-four-unit home the borrower lives in that reached a decision, the share the lender denied."
+    unit: "share of decided applications"
+    group: buyers
+    levels: [state, county, tract]
+    sources: [cfpb_hmda_lar]
+    period: "Latest year, or the latest years pooled until there are enough applications (window shown)"
+    formula: "applications denied (action taken 3) ÷ applications originated, approved but not accepted, or denied (action taken 1, 2, 3); loan purpose 2, occupancy type 1, one to four units"
+    denominator: "home-improvement applications that reached a decision"
+    caveat: "Withdrawn and incomplete applications are left out, as in the publisher's own reports. A denial may reflect the home, the loan asked for or the applicant; the records cannot say which, or whether the project went ahead another way."
+    feeds_model: false
+    module: visionhousing.context.indicators.hmda
+  # ---- Jobs at large firms (B-C2 namespace: emp_). Census Business Dynamics Statistics by
+  # firm size and County Business Patterns establishment-size columns, read by
+  # src/visionhousing/context/indicators/employers.py. County values only.
+  - id: emp_bds_large_firm_jobs
+    title: "Jobs at large firms (500 or more employees)"
+    what: "Jobs in the county at establishments of firms that employ 500 or more people across the country, on March 12."
+    unit: "jobs"
+    group: employers
+    levels: [county]
+    sources: [bds_county_firm_size]
+    period: "2023"
+    formula: "BDS employment, firm-size class 500 or more"
+    denominator: ""
+    caveat: "No public file names employers; layoff notices are linked, not read. A firm's size counts all its locations, so a small branch of a national firm counts here. Firms can move between size classes from year to year. Withheld cells are shown as withheld."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_bds_large_firm_jobs_share
+    title: "Share of the county's jobs that are at large firms"
+    what: "Jobs at firms with 500 or more employees, as a share of all the county's jobs at employer firms, on March 12."
+    unit: "share of jobs"
+    group: employers
+    levels: [county]
+    sources: [bds_county_firm_size, bds_county]
+    period: "2023"
+    formula: "BDS employment at firms with 500 or more employees ÷ BDS employment at all firms"
+    denominator: "jobs at all employer firms in the county"
+    caveat: "Private employer firms only: government, self-employed and most farm work are left out. A firm's size counts all its locations."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_bds_large_firm_establishments
+    title: "Establishments of large firms (500 or more employees)"
+    what: "Locations in the county that belong to firms employing 500 or more people across the country, on March 12."
+    unit: "establishments"
+    group: employers
+    levels: [county]
+    sources: [bds_county_firm_size]
+    period: "2023"
+    formula: "BDS establishments, firm-size class 500 or more"
+    denominator: ""
+    caveat: "Counts locations, not companies: one large firm with ten stores counts ten times. No employer is named."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_bds_large_firm_jobs_created
+    title: "Jobs created at large firms in the latest year"
+    what: "Jobs added at establishments of firms with 500 or more employees that opened or grew, from March 2022 to March 2023."
+    unit: "jobs"
+    group: employers
+    levels: [county]
+    sources: [bds_county_firm_size]
+    period: "2022-2023 (March to March)"
+    formula: "BDS job creation, firm-size class 500 or more"
+    denominator: ""
+    caveat: "Shown beside jobs destroyed, never netted silently. Counts jobs, not people hired. One year only; the five-year sum is shown beside it."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_bds_large_firm_jobs_destroyed
+    title: "Jobs destroyed at large firms in the latest year"
+    what: "Jobs lost at establishments of firms with 500 or more employees that closed or shrank, from March 2022 to March 2023."
+    unit: "jobs"
+    group: employers
+    levels: [county]
+    sources: [bds_county_firm_size]
+    period: "2022-2023 (March to March)"
+    formula: "BDS job destruction, firm-size class 500 or more"
+    denominator: ""
+    caveat: "Shown beside jobs created, never netted silently. Counts jobs, not people laid off. One year only; the five-year sum is shown beside it."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_bds_large_firm_jobs_created_5y
+    title: "Jobs created at large firms over five years"
+    what: "The sum of the five yearly counts of jobs created at establishments of firms with 500 or more employees, March 2018 to March 2023."
+    unit: "jobs"
+    group: employers
+    levels: [county]
+    sources: [bds_county_firm_size]
+    period: "2018-2023"
+    formula: "sum of BDS job creation, firm-size class 500 or more, years 2019 to 2023"
+    denominator: ""
+    caveat: "Withheld if any of the five years is withheld. Shown beside jobs destroyed over the same years."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_bds_large_firm_jobs_destroyed_5y
+    title: "Jobs destroyed at large firms over five years"
+    what: "The sum of the five yearly counts of jobs destroyed at establishments of firms with 500 or more employees, March 2018 to March 2023."
+    unit: "jobs"
+    group: employers
+    levels: [county]
+    sources: [bds_county_firm_size]
+    period: "2018-2023"
+    formula: "sum of BDS job destruction, firm-size class 500 or more, years 2019 to 2023"
+    denominator: ""
+    caveat: "Withheld if any of the five years is withheld. Shown beside jobs created over the same years."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_bds_large_firm_net_jobs_created_5y
+    title: "Net jobs created at large firms over five years"
+    what: "Jobs created minus jobs destroyed at establishments of firms with 500 or more employees, summed over March 2018 to March 2023."
+    unit: "jobs (negative: more destroyed than created)"
+    group: employers
+    levels: [county]
+    sources: [bds_county_firm_size]
+    period: "2018-2023"
+    formula: "sum of BDS net job creation (job creation minus job destruction), firm-size class 500 or more, years 2019 to 2023"
+    denominator: ""
+    caveat: "Always shown with the two counts it comes from. Not the change in jobs at large firms: a firm that grows past 500 employees moves its jobs into this class without creating any. Withheld if any year is withheld."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_bds_large_firm_openings_5y
+    title: "Openings of large-firm establishments over five years"
+    what: "Locations of firms with 500 or more employees that opened in the county, summed over March 2018 to March 2023."
+    unit: "establishments"
+    group: employers
+    levels: [county]
+    sources: [bds_county_firm_size]
+    period: "2018-2023"
+    formula: "sum of BDS establishment entry, firm-size class 500 or more, years 2019 to 2023"
+    denominator: ""
+    caveat: "An opening is a new location with employees, of any size. Shown beside closings. Withheld if any year is withheld."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_bds_large_firm_closings_5y
+    title: "Closings of large-firm establishments over five years"
+    what: "Locations of firms with 500 or more employees that closed in the county, summed over March 2018 to March 2023."
+    unit: "establishments"
+    group: employers
+    levels: [county]
+    sources: [bds_county_firm_size]
+    period: "2018-2023"
+    formula: "sum of BDS establishment exit, firm-size class 500 or more, years 2019 to 2023"
+    denominator: ""
+    caveat: "A closing is a location that stopped having employees, of any size. Shown beside openings. Withheld if any year is withheld."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_bds_large_firm_opening_rate
+    title: "Opening rate of large-firm establishments"
+    what: "Locations of firms with 500 or more employees that opened from March 2022 to March 2023, as a share of the average count of such locations in the two years."
+    unit: "share of establishments"
+    group: employers
+    levels: [county]
+    sources: [bds_county_firm_size]
+    period: "2022-2023"
+    formula: "BDS establishment entry rate, firm-size class 500 or more, ÷ 100"
+    denominator: "average of the establishments in 2022 and 2023"
+    caveat: "One year only; small counties swing from year to year. Withheld under the layer's minimum count of establishments."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_bds_large_firm_closing_rate
+    title: "Closing rate of large-firm establishments"
+    what: "Locations of firms with 500 or more employees that closed from March 2022 to March 2023, as a share of the average count of such locations in the two years."
+    unit: "share of establishments"
+    group: employers
+    levels: [county]
+    sources: [bds_county_firm_size]
+    period: "2022-2023"
+    formula: "BDS establishment exit rate, firm-size class 500 or more, ÷ 100"
+    denominator: "average of the establishments in 2022 and 2023"
+    caveat: "One year only; small counties swing from year to year. Withheld under the layer's minimum count of establishments."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_cbp_establishments_250plus
+    title: "Establishments with 250 or more employees"
+    what: "Private locations in the county that each employ 250 or more people in mid-March, all industries."
+    unit: "establishments"
+    group: employers
+    levels: [county]
+    sources: [cbp_county_size_classes]
+    period: "2023"
+    formula: "CBP all-sector establishments in the size classes of 250 or more employees; establishments in withheld classes added when every withheld class is at or above 250"
+    denominator: ""
+    caveat: "Counts single locations by their own size, not firms: a large firm with many small locations has none here. When the publisher withholds size classes on both sides of 250, the count is shown as at least this many, with its possible range."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_cbp_establishments_250plus_change
+    title: "Change in establishments with 250 or more employees"
+    what: "Establishments with 250 or more employees in 2023 minus the same count in 2018."
+    unit: "establishments"
+    group: employers
+    levels: [county]
+    sources: [cbp_county_size_classes]
+    period: "2018-2023"
+    formula: "2023 count minus 2018 count of CBP all-sector establishments with 250 or more employees"
+    denominator: ""
+    caveat: "A location that grows past 250 employees adds one without any opening. Withheld when either year's count is only a range."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_cbp_establishments_500plus
+    title: "Establishments with 500 or more employees"
+    what: "Private locations in the county that each employ 500 or more people in mid-March, all industries."
+    unit: "establishments"
+    group: employers
+    levels: [county]
+    sources: [cbp_county_size_classes]
+    period: "2023"
+    formula: "CBP all-sector establishments in the size classes of 500 or more employees; establishments in withheld classes added when every withheld class is at or above 500"
+    denominator: ""
+    caveat: "Counts single locations by their own size, not firms: a large firm with many small locations has none here. When the publisher withholds size classes on both sides of 500, the count is shown as at least this many, with its possible range."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_cbp_establishments_500plus_change
+    title: "Change in establishments with 500 or more employees"
+    what: "Establishments with 500 or more employees in 2023 minus the same count in 2018."
+    unit: "establishments"
+    group: employers
+    levels: [county]
+    sources: [cbp_county_size_classes]
+    period: "2018-2023"
+    formula: "2023 count minus 2018 count of CBP all-sector establishments with 500 or more employees"
+    denominator: ""
+    caveat: "A location that grows past 500 employees adds one without any opening. Withheld when either year's count is only a range."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_cbp_establishments_1000plus
+    title: "Establishments with 1,000 or more employees"
+    what: "Private locations in the county that each employ 1,000 or more people in mid-March, all industries."
+    unit: "establishments"
+    group: employers
+    levels: [county]
+    sources: [cbp_county_size_classes]
+    period: "2023"
+    formula: "CBP all-sector establishments in the size classes of 1,000 or more employees; establishments in withheld classes added when every withheld class is at or above 1,000"
+    denominator: ""
+    caveat: "Counts single locations by their own size, not firms: a large firm with many small locations has none here. When the publisher withholds size classes on both sides of 1,000, the count is shown as at least this many, with its possible range."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  - id: emp_cbp_establishments_1000plus_change
+    title: "Change in establishments with 1,000 or more employees"
+    what: "Establishments with 1,000 or more employees in 2023 minus the same count in 2018."
+    unit: "establishments"
+    group: employers
+    levels: [county]
+    sources: [cbp_county_size_classes]
+    period: "2018-2023"
+    formula: "2023 count minus 2018 count of CBP all-sector establishments with 1,000 or more employees"
+    denominator: ""
+    caveat: "A location that grows past 1,000 employees adds one without any opening. Withheld when either year's count is only a range."
+    feeds_model: false
+    module: visionhousing.context.indicators.employers
+  # ---- County screen (B-C4 namespace: scr_). Growth parts, growth rank and two cross-checks
+  # beside the acs_ ratios; settings in assumptions/context/screen.yaml.
+  - id: scr_population_change_rate
+    title: "Population change per year"
+    what: "How fast the county's resident population changed each year on average, July 2020 to July 2025."
+    unit: "share per year (compound)"
+    group: market
+    levels: [county]
+    sources: [census_popest_county_components]
+    period: "July 2020 to July 2025 (Vintage 2025)"
+    formula: "(population on July 1, 2025 ÷ population on July 1, 2020) ^ (1/5) − 1"
+    denominator: "population on July 1, 2020"
+    caveat: "A Census Bureau estimate built from births, deaths and migration records, not a count; each new vintage revises earlier years. One part of the growth rank."
+    feeds_model: false
+    module: visionhousing.context.indicators.screen
+  - id: scr_jobs_change_rate
+    title: "Paid private jobs change per year"
+    what: "How fast the number of paid private jobs located in the county changed each year on average, mid-March 2018 to mid-March 2023."
+    unit: "share per year (compound)"
+    group: market
+    levels: [county]
+    sources: [cbp_county]
+    period: "mid-March 2018 to mid-March 2023"
+    formula: "(paid jobs in March 2023 ÷ paid jobs in March 2018) ^ (1/5) − 1, County Business Patterns all-sector county rows"
+    denominator: "paid private jobs in March 2018"
+    caveat: "Counts jobs where people work, not where they live. Government, self-employed and most farm jobs are left out; the publisher adds noise to small counts. Its period differs from the other two parts of the growth rank. One part of the growth rank."
+    feeds_model: false
+    module: visionhousing.context.indicators.screen
+  - id: scr_permits_per_1000_homes
+    title: "Units authorized by permit per 1,000 homes, 2021-2025"
+    what: "Homes authorized by building permits in the county over five years, for every 1,000 homes it had in the 2020 Census."
+    unit: "units per 1,000 homes (five years)"
+    group: market
+    levels: [county]
+    sources: [bps_county_annual, tiger_2020_tabblock]
+    period: "2021-2025"
+    formula: "1,000 × units authorized 2021-2025 (all building sizes, Building Permits Survey, the state pack's permit table) ÷ homes in the 2020 Census"
+    denominator: "homes (housing units) in the 2020 Census"
+    caveat: "Read from the state pack's permit table; it is a background fact here, not an input to any reform. Counts units authorized, not built. The Census Bureau estimates part of some counties' years for permit offices that did not report. One part of the growth rank."
+    feeds_model: false
+    module: visionhousing.context.indicators.screen
+  - id: scr_growth_composite
+    title: "Growth composite (mean percentile of three parts)"
+    what: "The weighted mean of the county's within-state percentile ranks on population change, paid jobs change and permits per 1,000 homes."
+    unit: "percentile mean (0 lowest, 1 highest)"
+    group: market
+    levels: [county]
+    sources: [census_popest_county_components, cbp_county, bps_county_annual, tiger_2020_tabblock]
+    period: "parts: population 2020-2025, jobs 2018-2023, permits 2021-2025"
+    formula: "Σ weight × percentile rank of each part ÷ Σ weights; percentile rank = (counties below + (ties − 1) ÷ 2) ÷ (counties ranked − 1); weights in assumptions/context/screen.yaml (equal)"
+    denominator: "counties of the state with all three parts"
+    caveat: "Orders counties by three measured changes; it says nothing about why they changed or what comes next. The weights are a judgement; the range shown is the lowest and highest value when one part is left out. Counties lacking a part are not ranked."
+    feeds_model: false
+    basis: modeled
+    module: visionhousing.context.indicators.screen
+  - id: scr_growth_rank
+    title: "Growth rank within the state"
+    what: "Where the county's growth composite sits among the state's counties: 1 is the highest."
+    unit: "rank (1 = highest)"
+    group: market
+    levels: [county]
+    sources: [census_popest_county_components, cbp_county, bps_county_annual, tiger_2020_tabblock]
+    period: "parts: population 2020-2025, jobs 2018-2023, permits 2021-2025"
+    formula: "rank of the growth composite among the counties with all three parts (ties share the higher place); always shown with its three parts"
+    denominator: "counties of the state with all three parts"
+    caveat: "A rank, not a measure of size: neighbouring ranks can be very close. The range is the rank band (lowest and highest rank with equal weights and with each part left out in turn); other weights are in the sensitivity report. Says nothing about why a county grew."
+    feeds_model: false
+    basis: modeled
+    module: visionhousing.context.indicators.screen
+  - id: scr_net_migration_rate_5y
+    title: "Net migration, five years"
+    what: "People who moved into the county from elsewhere in the country or abroad minus people who moved out, July 2020 to July 2025."
+    unit: "people per 1,000 residents"
+    group: migration
+    levels: [county]
+    sources: [census_popest_county_components]
+    period: "July 2020 to July 2025 (Vintage 2025)"
+    formula: "1,000 × sum of the five yearly net domestic plus net international migration estimates ÷ population on July 1, 2020"
+    denominator: "residents on July 1, 2020"
+    caveat: "A Census Bureau estimate, not a count; each new vintage revises earlier years. Equals the net domestic plus net international five-year rates in the migration section. Says how many moved, not why."
+    feeds_model: false
+    module: visionhousing.context.indicators.screen
+  - id: scr_fmr_two_bedroom_yield
+    title: "Two-bedroom Fair Market Rent to home value"
+    what: "A year of HUD's two-bedroom Fair Market Rent as a share of the middle home value: a cross-check on the gross rent yield."
+    unit: "share of home value per year"
+    group: market
+    levels: [county]
+    sources: [hud_fmr_county, acs5_context_2024]
+    period: "FY2027 rents; 2020-2024 home values"
+    formula: "12 × two-bedroom Fair Market Rent ÷ median home value (B25077); where HUD sets rents by town, the median of the county's town rents"
+    denominator: "median home value"
+    caveat: "Not a cap rate: no vacancy, taxes or upkeep, and a two-bedroom rent set for vouchers (the 40th percentile of recent movers' rents) is set against all owners' home values. The two periods differ. Left blank when the home value is at the top or bottom of its published range."
+    feeds_model: false
+    label: proxy
+    module: visionhousing.context.indicators.screen
+
+# Entries sun_yard_*: sunny yards, modelled from sampled tiles (src/visionhousing/context/indicators/sun.py;
+# the sample is measured by `visionhousing context-sun-yard`, src/visionhousing/context/sun_yard.py).
+  - id: sun_yard_mar20
+    title: "Single-family lots with a sunny yard, March 20, leaves off"
+    what: "Share of single-family lots where at least half the yard (the lot's open ground, at ground level) gets 2 hours or more of direct sun on 20 March (spring equinox, trees bare), on a clear day."
+    unit: "share of single-family lots"
+    group: sun
+    levels: [state, county, tract]
+    sources: [usgs_3dep_dem_1m, usa_structures, ms_global_buildings, meta_chm_v2, massgis_l3_parcels, phl_pwd_parcels, acs5_summary_file]
+    period: "sun on the 2027 day; footprints, lots and tree heights as read November 2026; homes 2020-2024"
+    formula: "tract: detached homes × share for its area type and detached lots + attached homes × the same for attached lots, ÷ single-family homes; each share = mean over sampled tiles of sunny lots ÷ lots with a measurable yard (sun cast every 30 minutes on a 1 m grid of ground, buildings and tree crowns; leaf-off crown share 0.5); county and state add tracts up by single-family homes"
+    denominator: "single-family lots with at least 9 m² of open ground"
+    caveat: "Modelled from a sample of tiles, not measured in every place. Range: low = buildings at the top of their height range, solid tree crowns and very low sun blocked; high = buildings at the bottom of their range and no trees; both widened by sampling error and, where lot lines are not open, by the yard estimate's error. Trees are the largest uncertainty. Clear sky only: sun that is possible, not sun that is received. Yardstick from BRE BR 209 (2022)."
+    feeds_model: false
+    basis: modeled
+    module: visionhousing.context.indicators.sun
+  - id: sun_yard_sep22
+    title: "Single-family lots with a sunny yard, September 22, leaves on"
+    what: "Share of single-family lots where at least half the yard (the lot's open ground, at ground level) gets 2 hours or more of direct sun on 22 September (autumn equinox, trees in leaf), on a clear day."
+    unit: "share of single-family lots"
+    group: sun
+    levels: [state, county, tract]
+    sources: [usgs_3dep_dem_1m, usa_structures, ms_global_buildings, meta_chm_v2, massgis_l3_parcels, phl_pwd_parcels, acs5_summary_file]
+    period: "sun on the 2027 day; footprints, lots and tree heights as read November 2026; homes 2020-2024"
+    formula: "tract: detached homes × share for its area type and detached lots + attached homes × the same for attached lots, ÷ single-family homes; each share = mean over sampled tiles of sunny lots ÷ lots with a measurable yard (sun cast every 30 minutes on a 1 m grid of ground, buildings and tree crowns; leaf-on crown share 0.1); county and state add tracts up by single-family homes"
+    denominator: "single-family lots with at least 9 m² of open ground"
+    caveat: "Modelled from a sample of tiles, not measured in every place. Range: low = buildings at the top of their height range, solid tree crowns and very low sun blocked; high = buildings at the bottom of their range and no trees; both widened by sampling error and, where lot lines are not open, by the yard estimate's error. Trees are the largest uncertainty. Clear sky only: sun that is possible, not sun that is received. Yardstick from BRE BR 209 (2022)."
+    feeds_model: false
+    basis: modeled
+    module: visionhousing.context.indicators.sun
+  - id: sun_yard_dec21
+    title: "Single-family lots with a sunny yard, December 21"
+    what: "Share of single-family lots where at least half the yard (the lot's open ground, at ground level) gets 2 hours or more of direct sun on 21 December (shortest day), on a clear day."
+    unit: "share of single-family lots"
+    group: sun
+    levels: [state, county, tract]
+    sources: [usgs_3dep_dem_1m, usa_structures, ms_global_buildings, meta_chm_v2, massgis_l3_parcels, phl_pwd_parcels, acs5_summary_file]
+    period: "sun on the 2027 day; footprints, lots and tree heights as read November 2026; homes 2020-2024"
+    formula: "tract: detached homes × share for its area type and detached lots + attached homes × the same for attached lots, ÷ single-family homes; each share = mean over sampled tiles of sunny lots ÷ lots with a measurable yard (sun cast every 30 minutes on a 1 m grid of ground, buildings and tree crowns; leaf-off crown share 0.5); county and state add tracts up by single-family homes"
+    denominator: "single-family lots with at least 9 m² of open ground"
+    caveat: "Modelled from a sample of tiles, not measured in every place. Range: low = buildings at the top of their height range, solid tree crowns and very low sun blocked; high = buildings at the bottom of their range and no trees; both widened by sampling error and, where lot lines are not open, by the yard estimate's error. Trees are the largest uncertainty. Clear sky only: sun that is possible, not sun that is received. Yardstick from BRE BR 209 (2022)."
+    feeds_model: false
+    basis: modeled
+    module: visionhousing.context.indicators.sun
+  - id: sun_yard_jun21
+    title: "Single-family lots with a sunny yard, June 21"
+    what: "Share of single-family lots where at least half the yard (the lot's open ground, at ground level) gets 6 hours or more of direct sun on 21 June (longest day), on a clear day."
+    unit: "share of single-family lots"
+    group: sun
+    levels: [state, county, tract]
+    sources: [usgs_3dep_dem_1m, usa_structures, ms_global_buildings, meta_chm_v2, massgis_l3_parcels, phl_pwd_parcels, acs5_summary_file]
+    period: "sun on the 2027 day; footprints, lots and tree heights as read November 2026; homes 2020-2024"
+    formula: "tract: detached homes × share for its area type and detached lots + attached homes × the same for attached lots, ÷ single-family homes; each share = mean over sampled tiles of sunny lots ÷ lots with a measurable yard (sun cast every 30 minutes on a 1 m grid of ground, buildings and tree crowns; leaf-on crown share 0.1); county and state add tracts up by single-family homes"
+    denominator: "single-family lots with at least 9 m² of open ground"
+    caveat: "Modelled from a sample of tiles, not measured in every place. Range: low = buildings at the top of their height range, solid tree crowns and very low sun blocked; high = buildings at the bottom of their range and no trees; both widened by sampling error and, where lot lines are not open, by the yard estimate's error. Trees are the largest uncertainty. Clear sky only: sun that is possible, not sun that is received. Yardstick from BRE BR 209 (2022)."
+    feeds_model: false
+    basis: modeled
+    module: visionhousing.context.indicators.sun

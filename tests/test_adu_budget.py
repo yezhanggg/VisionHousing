@@ -135,6 +135,28 @@ def test_depletion_lowers_the_window_below_the_linear_total():
     assert np.all(sim.tract_window < linear)
 
 
+def test_scope_share_takes_units_on_the_scope_but_money_for_every_work_type():
+    import dataclasses
+
+    inp = make_inputs()
+    prog = inp.program(20_000, 0.0, 2e6)
+    every = ab.simulate(inp, law=True, program=prog, keep_tracts=True)
+    ones = dataclasses.replace(inp, scope_share=np.ones_like(inp.p))
+    same = ab.simulate(ones, law=True, program=prog, keep_tracts=True)
+    assert np.allclose(same.apps, every.apps) and np.allclose(same.spend, every.spend)
+    half = dataclasses.replace(inp, scope_share=np.full_like(inp.p, 0.4))
+    on = ab.simulate(half, law=True, program=prog, keep_tracts=True)
+    # Units on the scope, tract by tract; the program's awards and money unchanged.
+    assert np.allclose(on.apps, 0.4 * every.apps)
+    assert np.allclose(on.tract_window, 0.4 * every.tract_window)
+    assert np.allclose(on.tract_all, every.tract_window)
+    assert np.allclose(on.awards, every.awards) and np.allclose(on.spend, every.spend)
+    # With the scope equal to the detached share, the headline gain is the comparable one.
+    z = ab.simulate(half, law=True)
+    res = ab.arm_against(half, on, z, prog)
+    assert np.allclose(res.added, res.comparable)
+
+
 def test_tract_and_state_window_permits_agree():
     inp = make_inputs()
     prog = inp.program(20_000, 0.0, 1e7)
@@ -393,12 +415,29 @@ def test_budget_variant_records(runs):
     assert loan["budget_net_public_cost"].p50 < r["budget_net_public_cost"].p50
 
 
+def test_hazard_variants_are_exact_on_the_headline_scope(runs):
+    for name in NEW:
+        o = runs[name]
+        lv, detail = lever_of(o.result), o.result.detail
+        every = lv.extra["all_work_types"]
+        assert np.allclose(lv.net, every["net"] * detail.scope_share)
+        assert np.allclose(detail.stages["net"], every["net"])
+        assert np.allclose(lv.net.sum(1), o.state_draws)
+        assert "scoped_moved" not in lv.extra  # no scaled fallback
+
+
 def test_budget_variant_accounting_has_a_comparable_record(runs):
     o = runs["adu_finance_budget"]
     books = o.accounting
-    assert books.records["comparable"].p50 <= o.added.p50
+    # On the default (comparable) scope the two are the same number worked out in two
+    # orders (tract by tract vs by work type), so equal up to rounding.
+    assert books.records["comparable"].p50 <= o.added.p50 * (1 + 1e-12)
     work = o.result.detail.work_types
-    assert np.allclose(sum(work.values()), o.state_draws)
+    # The work types add up to the funnel's every-work-type stage; the headline is
+    # that stage on the headline scope (the scope's work types).
+    detail = o.result.detail
+    assert np.allclose(sum(work.values()), detail.stages["net"].sum(1))
+    assert np.allclose((detail.stages["net"] * detail.scope_share).sum(1), o.state_draws)
 
 
 def test_budget_with_faster_review_compares_the_program_at_one_lag(ctx):
@@ -453,7 +492,10 @@ def test_all_conversion_case_has_no_comparable_program_units(ctx):
               draws=DRAWS, context=ctx, use_cache=False).reforms["adu"]  # fmt: skip
     r = lever_of(res.result).records
     assert r["budget_additional_comparable"].p90 == 0
-    assert r["budget_additional_units"].p50 > 0
+    # The headline scope (comparable by default) counts no conversion either; the
+    # program still pays owners and adds conversions outside the survey.
+    assert r["budget_additional_units"].p90 == 0
+    assert r["budget_applicants_served"].p50 > 0
     assert r["budget_zero_gain_share"].value == 1.0
     assert "budget_cost_per_additional_comparable_unit" not in r
     books = res.accounting
@@ -537,3 +579,90 @@ def test_grid_address_answers_with_flags(tmp_path, monkeypatch):
     assert "budget_exceeded" in body["query"]["flags"]
     bad = client.get("/api/v1/states/TL/adu-budget-grid?accept=2")
     assert bad.status == 400
+
+
+# ---------------------------------------------------------------- the program's own homes
+
+
+def _grid_inputs(takeup: float = 1.0) -> ab.HazardInputs:
+    """Hand-made inputs whose draws differ (so per-draw ratios are tested, not one value)."""
+    from dataclasses import replace
+
+    inp = make_inputs(takeup=takeup)
+    return replace(inp, hazard=np.array([[0.01], [0.02], [0.03], [0.05]]))
+
+
+GRID_SETTINGS = {
+    "arms": ["law_only", "finance_only", "both"],
+    "appropriations": [2_000_000.0],
+    "awards": [20_000.0],
+    "targets": [10.0, 100.0],
+    "loan_share": 0,
+}
+
+
+def _cells(grid: dict) -> dict[str, dict]:
+    return {c["arm"]: c for c in grid["cells"]}
+
+
+def _summary(draws: np.ndarray) -> tuple[float, float, float]:
+    r = ab._r("x", draws, "$/unit", "x", ())
+    return r["p10"], r["p50"], r["p90"]
+
+
+def test_law_and_program_cost_per_unit_is_the_program_on_top_of_the_law():
+    inp = _grid_inputs()
+    grid = ab.grid_from_inputs(inp, GRID_SETTINGS, bench_net=np.zeros(inp.draws))
+    both = _cells(grid)["both"]
+    prog = inp.program(20_000.0, 0.0, np.full(inp.draws, 2e6))
+    z = ab.simulate(inp, law=False, old_pool=True)
+    law = ab.simulate(inp, law=True, old_pool=True)
+    b = ab.simulate(inp, law=True, program=prog, old_pool=True)
+    own = ab.arm_against(inp, b, law, prog)
+    vs_none = ab.arm_against(inp, b, z, prog)
+    law_arm = ab.arm_against(inp, law, z, None)
+    # The cell's headline stays against no change; the law's homes and the program's add up.
+    assert np.allclose(vs_none.added, law_arm.added + own.added)
+    assert both["added"]["p50"] == pytest.approx(_summary(vs_none.added)[1])
+    assert both["program_compared_with"] == "law_only"
+    assert both["program_added_comparable"]["p50"] == pytest.approx(_summary(own.comparable)[1])
+    # Cost per unit = the program's cost / its own comparable gain, inside each draw.
+    want = _summary(own.net_cost / own.comparable)
+    got = both["cost_per_added_comparable"]
+    assert (got["p10"], got["p50"], got["p90"]) == pytest.approx(want)
+    law_credited = _summary(vs_none.net_cost / vs_none.comparable)[1]
+    assert got["p50"] > 2 * law_credited  # the old ratio credited the law's homes
+    added = both["cost_per_added_unit"]
+    assert (added["p10"], added["p50"], added["p90"]) == pytest.approx(
+        _summary(own.net_cost / own.added)
+    )
+    assert both["zero_gain_share"] == 0.0 and both["zero_gain_share_added"] == 0.0
+
+
+def test_program_only_cost_per_unit_is_against_no_change_as_before():
+    inp = _grid_inputs()
+    grid = ab.grid_from_inputs(inp, GRID_SETTINGS, bench_net=np.zeros(inp.draws))
+    fin = _cells(grid)["finance_only"]
+    prog = inp.program(20_000.0, 0.0, np.full(inp.draws, 2e6))
+    z = ab.simulate(inp, law=False, old_pool=True)
+    f = ab.arm_against(inp, ab.simulate(inp, law=False, program=prog, old_pool=True), z, prog)
+    got = fin["cost_per_added_comparable"]
+    assert (got["p10"], got["p50"], got["p90"]) == pytest.approx(
+        _summary(f.net_cost / f.comparable)
+    )
+    assert fin["program_compared_with"] == "no_change"
+    assert fin["program_added"]["p50"] == fin["added"]["p50"]
+    assert fin["program_added_comparable"]["p50"] == fin["added_comparable"]["p50"]
+    law = _cells(grid)["law_only"]
+    assert law["program_added"] is None and law["cost_per_added_comparable"] is None
+
+
+def test_zero_gain_share_counts_draws_where_the_program_adds_nothing():
+    # Nobody takes an award: the law still adds homes, the program adds none. The old
+    # ratio (law + program against no change) had a gain in every draw by construction.
+    inp = _grid_inputs(takeup=0.0)
+    grid = ab.grid_from_inputs(inp, GRID_SETTINGS, bench_net=np.zeros(inp.draws))
+    both = _cells(grid)["both"]
+    assert both["added"]["p10"] > 0
+    assert both["zero_gain_share"] == 1.0 and both["zero_gain_share_added"] == 1.0
+    assert both["cost_per_added_comparable"] is None and both["cost_per_added_unit"] is None

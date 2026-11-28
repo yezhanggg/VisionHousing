@@ -13,6 +13,19 @@ whether they have the same data.
 one row per source with the columns the provenance table needs: source, version,
 access date, licence, terms, cleaning steps and known limits. The documentation
 and the interface both build their tables from these rows, so they cannot drift.
+
+That list covers the whole machine. A state's own list comes from its pack:
+:func:`pack_provenance` turns the pack's ``inputs`` (one row per file the pack
+was built from: source id, file, checksum, read date, edition) into one row per
+source the pack really used. Its read date is the latest recorded for that
+source's files; a file saved by hand shows "hand-saved, edition X", a rule file
+read by hand says so, and a file whose date was never written down shows "date
+not recorded" rather than a guess. "not yet fetched" appears only in the
+machine-wide list, for a source with no download at all.
+
+:func:`stale_entries` and :func:`prune_missing` find (and remove, keeping a
+note under ``removed``) manifest entries whose file is no longer in the cache,
+so a file that was deleted never lends its date to the provenance list.
 """
 
 from __future__ import annotations
@@ -33,6 +46,11 @@ ROOT = Path(__file__).resolve().parents[3]
 MANIFEST_PATH = ROOT / "data" / "manifest.json"
 SCHEMA_VERSION = 1
 NOT_FETCHED = "not yet fetched"
+DATE_NOT_RECORDED = "date not recorded"
+"""A source the pack used whose read date was never written down (never a guessed date)."""
+HAND_SAVED = "hand_saved"
+HAND_READ = "hand_read"
+"""Values of an input row's ``route``: a copy a person saved, or a rule file read by hand."""
 
 
 class ManifestError(ValueError):
@@ -107,11 +125,25 @@ def load_manifest(path: Path = MANIFEST_PATH) -> list[ManifestEntry]:
         raise ManifestError(f"{path.name}: bad entry ({err})") from None
 
 
-def save_manifest(entries: Iterable[ManifestEntry], path: Path = MANIFEST_PATH) -> Path:
-    """Write the manifest atomically (temporary file, then rename), sorted for stable diffs."""
+def save_manifest(
+    entries: Iterable[ManifestEntry],
+    path: Path = MANIFEST_PATH,
+    *,
+    removed: list[dict[str, object]] | None = None,
+) -> Path:
+    """Write the manifest atomically (temporary file, then rename), sorted for stable diffs.
+
+    The ``removed`` notes already in the file are kept unless ``removed`` is given.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"schema": SCHEMA_VERSION, "entries": [asdict(e) for e in _sorted(entries)]}
+    payload: dict[str, object] = {
+        "schema": SCHEMA_VERSION,
+        "entries": [asdict(e) for e in _sorted(entries)],
+    }
+    removed = load_removed(path) if removed is None else removed
+    if removed:
+        payload["removed"] = removed  # the notes on pruned entries are never dropped
     text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".part")
     try:
@@ -121,6 +153,16 @@ def save_manifest(entries: Iterable[ManifestEntry], path: Path = MANIFEST_PATH) 
     finally:
         Path(tmp).unlink(missing_ok=True)
     return path
+
+
+def load_removed(path: Path = MANIFEST_PATH) -> list[dict[str, object]]:
+    """The notes on entries taken out of the manifest (``removed``), oldest first."""
+    path = Path(path)
+    if not path.exists():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    rows = data.get("removed", []) if isinstance(data, dict) else []
+    return [dict(r) for r in rows if isinstance(r, dict)]
 
 
 def record(entry: ManifestEntry, path: Path = MANIFEST_PATH) -> list[ManifestEntry]:
@@ -142,6 +184,51 @@ def manifest_hash(entries: Iterable[ManifestEntry]) -> str:
     for e in _sorted(entries):
         digest.update(f"{e.id}\t{e.file}\t{e.url}\t{e.sha256}\n".encode())
     return digest.hexdigest()
+
+
+def stale_entries(entries: Iterable[ManifestEntry], root: Path = ROOT) -> list[ManifestEntry]:
+    """Entries whose file is no longer on disk under ``root``.
+
+    Only entries that name a folder path (``data/raw/...``) can be checked; an
+    entry holding a bare file name is kept, since where it lives is not known.
+
+    Raises:
+        ManifestError: ``root/data/raw`` is missing (for example the external
+            drive is not mounted), when every file would look gone.
+    """
+    root = Path(root)
+    if not (root / "data" / "raw").is_dir():
+        raise ManifestError("the raw-data cache (data/raw) is not there; is the drive mounted?")
+    return [e for e in _sorted(entries) if "/" in e.file and not (root / e.file).exists()]
+
+
+def prune_missing(
+    path: Path = MANIFEST_PATH,
+    root: Path = ROOT,
+    *,
+    write: bool = False,
+    today: str | None = None,
+) -> list[ManifestEntry]:
+    """Find manifest entries whose file is gone; with ``write``, move them to ``removed``.
+
+    Each removed entry is kept under ``removed`` with ``removed_on`` and a
+    reason, so the manifest says what was taken out and when. Without
+    ``write`` nothing changes (a dry run).
+
+    Returns:
+        The stale entries (removed only when ``write`` is true).
+    """
+    entries = load_manifest(path)
+    gone = stale_entries(entries, root)
+    if write and gone:
+        when = today or now_utc()[:10]
+        notes = load_removed(path)
+        notes += [
+            {**asdict(e), "removed_on": when, "reason": "file no longer in the raw-data cache"}
+            for e in gone
+        ]
+        save_manifest([e for e in entries if e not in gone], path, removed=notes)
+    return gone
 
 
 # --------------------------------------------------------------------------- provenance
@@ -195,3 +282,83 @@ def provenance_rows(
             )
         )
     return rows
+
+
+def _source_access(rows: list[Mapping[str, object]]) -> str:
+    """The read date shown for one source, from its input rows in a pack."""
+    dated = [
+        str(r["accessed"])[:10]
+        for r in rows
+        if r.get("accessed") and r.get("route") not in (HAND_SAVED, HAND_READ)
+    ]
+    if dated:
+        return max(dated)
+    hand = [r for r in rows if r.get("route") == HAND_SAVED]
+    if hand:
+        editions = sorted({str(r.get("edition") or "") for r in hand})
+        shown = ", ".join(e or "unknown" for e in editions)
+        return f"hand-saved, edition {shown}"
+    read = sorted({str(r.get("file")) for r in rows if r.get("route") == HAND_READ})
+    if read:
+        return f"read by hand; dates in {', '.join(read)}"
+    return DATE_NOT_RECORDED
+
+
+def pack_provenance(
+    inputs: Iterable[Mapping[str, object]],
+    sources: Mapping[str, Source] | None = None,
+    *,
+    with_files: bool = False,
+) -> list[dict[str, object]]:
+    """One provenance row per source a pack really used, from the pack's ``inputs``.
+
+    Only sources with at least one input row are listed, in registry order (an
+    id missing from the registry comes last, with its id as its name). The
+    descriptive text (name, licence, terms, cleaning, limits) is read from the
+    registry; the read date from the pack's own rows (:func:`_source_access`).
+    ``with_files`` adds each source's files: path, checksum, read date and,
+    where the download log gave one, the edition fetched.
+    """
+    sources = load_registry() if sources is None else sources
+    by_source: dict[str, list[Mapping[str, object]]] = {}
+    for r in inputs:
+        by_source.setdefault(str(r.get("source")), []).append(r)
+    order = [sid for sid in sources if sid in by_source]
+    order += sorted(sid for sid in by_source if sid not in sources)
+    out = []
+    for sid in order:
+        rows = by_source[sid]
+        s = sources.get(sid)
+        row: dict[str, object] = {
+            "id": sid,
+            "source": f"{s.name} ({s.publisher})" if s else sid,
+            "version": s.vintage if s else "",
+            "access_date": _source_access(rows),
+            "licence": s.licence if s else "",
+            "terms": s.terms_url if s else "",
+            "cleaning": (s.cleaning or "None beyond parsing.") if s else "",
+            "limits": s.limits if s else "",
+            "tier": s.tier if s else 0,
+            "publisher": s.publisher if s else "",
+        }
+        if with_files:
+            row["files"] = [
+                {
+                    k: r.get(k)
+                    for k in ("file", "sha256", "accessed", "vintage", "route", "edition")
+                    if r.get(k) is not None
+                }
+                for r in sorted(rows, key=lambda r: str(r.get("file")))
+            ]
+        out.append(row)
+    return out
+
+
+if __name__ == "__main__":  # python -m visionhousing.data.manifest [--write]
+    import sys
+
+    write = "--write" in sys.argv[1:]
+    gone = prune_missing(write=write)
+    for e in gone:
+        print(f"{'removed' if write else 'stale'}: {e.id} {e.file} (accessed {e.accessed[:10]})")
+    print(f"stale entries: {len(gone)}{'' if write else ' (dry run; --write removes them)'}")

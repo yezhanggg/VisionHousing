@@ -35,6 +35,12 @@ can be changed per run. If both are 1, nothing changes and the effect is exactly
    gain (central 5%, range 0–15%) is the extra units a site could hold if all its
    parking land were freed; it is scaled by the share actually freed, so it is small
    away from transit.
+7. Timing: both parts are multiplied by the reform's adoption factor, Σ year
+   factors ÷ 5 from `parking.start_delay_years` (0), `parking.ramp_first_year_share`
+   (0.4, 0.2–0.8) and `parking.ramp_years_to_full` (3, 2–4), the same curve as the
+   zoning reforms ([outcome.md](outcome.md)). At central values it is 0.82, because
+   projects must be redesigned before the saving shows in a permit. The builders'
+   saving counts the same reached homes; a delay as long as the window gives zero.
 
 ## Spaces before and after, in matched prototypes
 
@@ -202,21 +208,25 @@ option `minimums: local_readings` and `readings_state` (`VT` or `WY`):
 
 Since D6 (2026-11-26) the Vermont pack has `tract_municipalities` and the
 Wyoming pack `tract_places` (see [pack](../modules/pack.md)), so every reading
-in force is placed on tracts. Runs, seed 0, 2,000 draws, P50 (P10-P90), as-of
-2026-11-24:
+in force is placed on tracts. A reading counts when it was checked by the
+run's as-of date and is in force on it (`as_of_tests` in
+`assumptions/outcome.yaml`). Runs, seed 0, 2,000 draws, P50 (P10-P90), as-of
+2026-11-30 (every town read on 2026-11-26 counts):
 
-- `vt_parking_town_bylaws`: benchmark 82.5 (33.6-166.4), variant 82.5
-  (33.7-166.0), paired difference -0.7 (-3.3 to +1.7). Barre and Montpelier (1
-  space per home) sit below the 1.5 / 2.0 default, so their homes avoid fewer
-  spaces; Colchester (1.5) changes little.
-- `wy_parking_local`: 21.2 (8.4-48.0), equal to the benchmark (paired 0):
-  Laramie counts from its review date, 2026-11-26, after the as-of date.
+- `vt_parking_town_bylaws`: benchmark 71.0 (30.1-143.4), variant 25.9
+  (10.6-54.7), paired difference -44.4 (-88.0 to -18.9), below the benchmark in
+  every draw. Eight towns: Barre, Bennington, Burlington, Colchester, Milton,
+  Montpelier, South Burlington and Winooski. Most of the drop is Burlington's
+  zero minimum (nothing left to remove there); the others sit at or below the
+  default. Essex and Hartford keep the default (flagged facts), Rutland too (a
+  draft fact).
+- `wy_parking_local`: benchmark 17.4 (6.8-39.7), variant 17.4 (6.8-39.6),
+  paired -0.03 (-0.06 to -0.01): Laramie's 1 space per home in 2-4 unit
+  buildings is below the default, and its apartments keep the default.
 
-The same runs with the readings read on 2026-11-26 (a check, not shipped):
-Vermont parking 29.3 (11.4-63.1), paired -51.5 (-105.2 to -21.1), mostly
-Burlington's zero minimum (nothing left to remove there); Wyoming 21.2
-(8.3-48.0), paired -0.03 (-0.07 to -0.01): Laramie's 1 space per home in 2-4
-unit buildings is below the default, and its apartments keep the default.
+With the earlier as-of date (2026-11-24, only the in-force date tested) the
+Vermont variant used Barre, Colchester and Montpelier only: 70.7 (30.3-141.3);
+the Wyoming variant used nothing and equalled the benchmark.
 
 ## Baseline-window sensitivity
 

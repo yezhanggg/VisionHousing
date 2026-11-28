@@ -8,6 +8,19 @@
  * that feed another reform, equals all five together) and the table behind both, with a
  * CSV download.
  *
+ * Order in the left panel: a one-line caption, the bars, the paired-draw line, then the
+ * headline sentence and the scale note (the comparison is seen first at 1280 x 720).
+ *
+ * Under the bars, the paired-draw line (`PairLine`): how often the leading reform adds more
+ * than the runner-up in the same modeled draws, the server's own sentence from the ranking
+ * part's `pairs[]` (on the headline permit scope), with the other ADU scopes one press away
+ * (`pairs[].by_scope.<scope>.text`) and "What would reverse it": the tested inputs whose
+ * range end swaps the two (the ranking part's `cases`), with a button that opens the ranking
+ * card. Verdict words alone never carry the comparison. A reform not measured statewide
+ * (`reform_results.<k>.not_measured`, `comparisons.ranking.not_measured`) carries the label
+ * "not measured" in the bars and the table, is never the "Most" chip or one of the pair, and
+ * its mark is said under the line.
+ *
  * Below the table, "More comparisons" (folded; drawn and asked for only when opened) holds the
  * interaction accounting (ui/comparisons.js InteractionWaterfall: the reforms alone, each named
  * overlap or saving, the package; last in vs alone) and the ranking check (RankingStability).
@@ -25,7 +38,8 @@ import { BENCHMARK_IDS, REFORMS, reformById, reformsFor } from "../content/refor
 import { stateName } from "../content/states.js";
 import { learn, numberOf, useRun } from "../lib/data.js";
 import { downloadCsv } from "../lib/exports.js";
-import { html, useEffect } from "../lib/html.js";
+import "../../css/compare.css";
+import { html, useEffect, useState } from "../lib/html.js";
 import { scenario } from "../state/store.js";
 import { ScenarioActions } from "../ui/actions.js";
 import { Card, RangeBar, scaleOf, Status } from "../ui/bits.js";
@@ -34,11 +48,25 @@ import { Dock } from "../ui/dock.js";
 import { Ticker } from "../ui/motion.js";
 import { Icon } from "../ui/icons.js";
 import { Num, Term } from "../ui/popover.js";
-import { ComparisonFold, InteractionWaterfall, RankingStability } from "../ui/comparisons.js";
+import { ComparisonFold, InteractionWaterfall, RankingStability, useComparison } from "../ui/comparisons.js";
 import { BudgetFold } from "../ui/budget-target.js";
 import { PackageNotes, statusView } from "../ui/tod-status.js";
 
 const BILL_IDS = REFORMS.filter((r) => r.group === "bill").map((r) => r.id);
+
+/**
+ * A reform's "not measured" mark ({label, reason, text}) or null: the engine's
+ * `reform_results.<k>.not_measured`; a run saved before that field carries the same rule as a
+ * hidden status view (`shown` false), whose words stand in. Not measured is never a zero: such
+ * a reform gets no bar, no "Most" chip and no place in the paired-draw line.
+ */
+export function notMeasuredOf(run, key) {
+  const mark = run?.reform_results?.[key]?.not_measured;
+  if (mark && mark.label) return mark;
+  const view = statusView(run, key);
+  if (view && view.shown === false) return { label: "not measured", reason: view.label, text: view.text };
+  return null;
+}
 
 /** One row: a reform alone, read from the run that holds it. */
 function rowOf(run, key) {
@@ -48,17 +76,24 @@ function rowOf(run, key) {
   // The transit status (api/status_view.py): `hidden` rows show no range.
   const view = statusView(run, key);
   const hidden = view && view.shown === false ? view : null;
-  return added ? { key, added, pct, verdict, view, hidden } : null;
+  const nm = notMeasuredOf(run, key);
+  return added ? { key, added, pct, verdict, view, hidden, nm } : null;
 }
 
 function Bars({ rows, current }) {
-  const [lo, hi] = scaleOf(rows.filter((r) => !r.hidden).map((r) => r.added));
+  const [lo, hi] = scaleOf(rows.filter((r) => !r.hidden && !r.nm).map((r) => r.added));
   return html`<ul class="bars">
     ${rows.map((r, i) => {
       const name = reformById(r.key)?.name || r.key;
+      if (r.nm && !r.hidden) {
+        return html`<li class=${`bar-row stagger ${current.includes(r.key) ? "is-on" : ""}`} data-key=${r.key} data-hidden="true" style=${`--i: ${i}`}>
+          <span class="bar-label">${name} <span class="tod-badge" title=${r.nm.text} data-testid="not-measured-label">${r.nm.label}</span></span>
+          <span class="headline-sub">${r.nm.text}</span>
+        </li>`;
+      }
       if (r.hidden) {
         return html`<li class=${`bar-row stagger ${current.includes(r.key) ? "is-on" : ""}`} data-key=${r.key} data-hidden="true" style=${`--i: ${i}`}>
-          <span class="bar-label">${name}</span>
+          <span class="bar-label">${name}${r.nm && html` <span class="tod-badge" title=${r.nm.text} data-testid="not-measured-label">${r.nm.label}</span>`}</span>
           <span class="tod-badge" data-testid="tod-compare-hidden">${r.hidden.hidden_word}</span>
           <${Num} of=${`${name}: homes added, measured contribution`} n=${{ ...r.added, shown: r.hidden.measured.text }} text=${r.hidden.measured.text} />
         </li>`;
@@ -98,6 +133,118 @@ function Waterfall({ run }) {
       </ul></details>`}`;
 }
 
+/**
+ * The reforms the ranking must not rank: the ranking part's `not_measured` list, and any reform
+ * the run marks not measured (a ranking saved before that list). Reform id -> {title, label,
+ * reason, text}.
+ */
+export function unmeasured(rank, run) {
+  const out = {};
+  for (const u of rank?.not_measured || []) if (u?.reform) out[u.reform] = u;
+  for (const k of Object.keys(run?.reform_results || {})) {
+    const m = notMeasuredOf(run, k);
+    if (m && !out[k]) out[k] = { reform: k, title: run.reform_results[k].title || k, ...m };
+  }
+  return out;
+}
+
+/**
+ * The leading pair: the first two measured reforms of the ranking part's benchmark order, and
+ * their paired-draw record (`pairs[]`, same orientation). Picks records only; computes nothing.
+ * A reform not measured statewide is never one of the two.
+ */
+export function leadingPair(rank, skip = {}) {
+  const order = (rank?.benchmark?.order || []).filter((k) => !skip[k]);
+  if (order.length < 2) return null;
+  return (rank.pairs || []).find((p) => p.higher === order[0] && p.lower === order[1]) || null;
+}
+
+/** Tested input ends that swap the two reforms of a pair (the ranking part's `cases`). */
+function reversals(rank, pair) {
+  const swaps = (rank.cases || []).filter((c) => {
+    if (!c.changed || !Array.isArray(c.order)) return false;
+    const a = c.order.indexOf(pair.higher);
+    const b = c.order.indexOf(pair.lower);
+    return a >= 0 && b >= 0 && b < a;
+  });
+  const label = (pid) => (rank.inputs || []).find((x) => x.parameter === pid)?.label || pid;
+  return swaps.map((c) => ({ key: `${c.parameter}:${c.end}`, text: `${label(c.parameter)} at its ${c.end} end (${c.value_text})` }));
+}
+
+/** Open "More comparisons" and bring the ranking card into view. */
+function openRanking(state) {
+  const fold = document.getElementById("cmp-more");
+  if (!fold) return;
+  fold.open = true;
+  const id = `cmp-ranking-${String(state || "").toUpperCase()}`;
+  let tries = 0;
+  const go = () => {
+    const card = document.getElementById(id) || document.querySelector(`[id="cmp-ranking-${state}"]`);
+    if (card) {
+      // Twice: once now, once after the card's body has drawn (its height moves the page).
+      card.scrollIntoView({ block: "start" });
+      setTimeout(() => card.scrollIntoView({ block: "start" }), 120);
+      const head = card.querySelector(".card-title");
+      if (head) {
+        head.setAttribute("tabindex", "-1");
+        head.focus({ preventScroll: true });
+      }
+    } else if (tries++ < 60) requestAnimationFrame(go);
+  };
+  requestAnimationFrame(go);
+}
+
+/**
+ * One plain line for the leading pair, from the server's paired win-share records: the share
+ * of modeled draws in which the leader adds more, with its Monte Carlo standard error, on the
+ * headline permit scope; the other ADU scopes are one press away. Every word with a number is
+ * the server's text (`pairs[].text`, `pairs[].by_scope.<scope>.text`).
+ */
+export function PairLine({ state, run, canOpen = true }) {
+  const st = useComparison(state, "ranking");
+  const [scope, setScope] = useState("");
+  const rank = st.data?.ranking;
+  const skip = unmeasured(rank, run);
+  const pair = leadingPair(rank, skip);
+  if (st.localOnly) return null;
+  if (st.loading || st.error) {
+    return html`<p class="pair-line is-quiet" data-testid="pair-line-wait" aria-live="polite">${st.loading
+      ? "Working out how often the leading reform adds more than the next, draw by draw…"
+      : "The paired-draw comparison could not be read; see More comparisons."}</p>`;
+  }
+  if (!pair) return null;
+  const others = Object.entries(pair.by_scope || {}).filter(([, v]) => v?.text);
+  const adu = [pair.higher, pair.lower].find((k) => run?.reform_results?.[k]?.accounting?.headline?.setting);
+  const headLabel = run?.reform_results?.[adu]?.accounting?.headline?.scope_label || "Headline count";
+  const shown = others.find(([s]) => s === scope);
+  const text = shown ? shown[1].text : pair.text;
+  const flips = reversals(rank, pair);
+  return html`<section class="pair-box" data-testid="pair-line" data-higher=${pair.higher} data-lower=${pair.lower}
+      data-scope=${shown ? shown[0] : rank.scope || ""} aria-label="How often the leading reform adds more">
+    <p class="pair-line" data-testid="pair-line-text" aria-live="polite">${text}</p>
+    ${pair.ranges_overlap && html`<p class="pair-note">Their likely ranges overlap, so the order between these two is not settled.</p>`}
+    ${Object.entries(skip).map(([k, u]) => html`<p class="pair-note" key=${k} data-testid="pair-not-measured" data-key=${k}>
+      <span class="tod-badge">${u.label}</span> ${u.text}</p>`)}
+    ${others.length > 0 &&
+    html`<div class="seg-row pair-scopes" role="group" aria-labelledby="pair-scopes-label">
+      <span class="pair-sub" id="pair-scopes-label">Which ADUs to count</span>
+      <button type="button" class="seg" data-scope=${rank.scope || "headline"} aria-pressed=${shown ? "false" : "true"}
+        onClick=${() => setScope("")}>${headLabel}</button>
+      ${others.map(([s]) => html`<button type="button" class="seg" data-scope=${s} aria-pressed=${shown?.[0] === s ? "true" : "false"}
+        onClick=${() => setScope(s)}>${rank.by_scope?.[s]?.label || s}</button>`)}
+    </div>`}
+    <div class="pair-reverse">
+      <p class="pair-sub">What would reverse it</p>
+      ${flips.length
+        ? html`<ul class="pair-flips" data-testid="pair-flips">${flips.slice(0, 3).map((f) => html`<li key=${f.key}>${f.text}</li>`)}</ul>`
+        : html`<p class="pair-note" data-testid="pair-flips-none">No tested input, moved alone to either end of its range, swaps these two.</p>`}
+      ${canOpen &&
+      html`<button type="button" class="btn btn-quiet btn-xs" data-testid="pair-open-ranking" onClick=${() => openRanking(state)}>
+        Open the ranking test</button>`}
+    </div>
+  </section>`;
+}
+
 export function CompareMode({ map, mapScenario, picked, close }) {
   const sc = scenario.value;
   const pkgScenario = { state: sc.state, reforms: [...BENCHMARK_IDS], overrides: sc.overrides, preset: sc.preset };
@@ -115,17 +262,21 @@ export function CompareMode({ map, mapScenario, picked, close }) {
     ...billRuns.map(([id, r]) => rowOf(r.data, id)),
   ].filter(Boolean);
   const total = run.data?.explanation?.waterfall?.steps?.find((st) => st.kind === "total");
-  const best = [...bench].sort((a, b) => (b.added.p50 ?? 0) - (a.added.p50 ?? 0))[0];
+  // "Most" is read among measured reforms only: not measured is never a zero, nor a winner.
+  const best = [...bench].filter((r) => !r.nm).sort((a, b) => (b.added.p50 ?? 0) - (a.added.p50 ?? 0))[0];
   const row = map.data?.counties.find((c) => c.fips === picked);
   return html`<${Dock} side="left" mode="compare" title="Which reform does the most?" icon="compare"
       sub=${`${stateName(sc.state)} · each reform run alone`}
       chip=${best ? `Most: ${reformById(best.key)?.short || best.key}` : ""} busy=${run.loading}>
       <${Status} state=${run} what="the comparison">Running all five reforms… A large state can take a few minutes.<//>
       ${run.data &&
-      html`<p class="sentence">${run.data.explanation?.headline?.sentence?.text}</p>
-        <p class="card-sub">Homes added over five years against the <${Term} id="baseline">baseline<//>, each as a
-          <${Term} id="range">likely range<//> (P10 to P90, the mark is the middle). Every bar uses the same scale.</p>
-        <${Bars} rows=${bench} current=${sc.reforms} />`}
+      html`<p class="bars-caption" data-testid="bars-caption">Homes added over five years, each reform alone:
+          <${Term} id="range">likely range<//>, one scale.</p>
+        <${Bars} rows=${bench} current=${sc.reforms} />
+        <${PairLine} state=${sc.state} run=${run.data} canOpen=${!picked} />
+        <p class="sentence compare-sentence" data-testid="compare-sentence">${run.data.explanation?.headline?.sentence?.text}</p>
+        <p class="card-sub">Each bar is against the <${Term} id="baseline">baseline<//>: the bar runs from P10 to P90 and
+          the mark is the middle (P50). Every bar uses the same scale.</p>`}
     <//>
     <${Dock} side="right" mode=${picked ? "county" : "compare"} title=${picked ? "County" : "All five together"} icon="chart"
       sub=${picked ? "All five reforms together" : "How the package adds up, and the table"}
@@ -156,6 +307,13 @@ export function CompareMode({ map, mapScenario, picked, close }) {
                 <tbody>
                   ${bench.map((r) => {
                     const name = reformById(r.key)?.name || r.key;
+                    if (r.nm && !r.hidden) {
+                      return html`<tr data-key=${r.key} data-hidden="true">
+                        <th scope="row">${name}<span class="headline-sub">${r.nm.text}</span></th>
+                        <td class="num" colspan="4">${r.nm.label}</td>
+                        <td data-testid="not-measured-verdict">${r.nm.label}</td>
+                      </tr>`;
+                    }
                     if (r.hidden) {
                       return html`<tr data-key=${r.key} data-hidden="true">
                         <th scope="row">${name}<span class="headline-sub">${r.hidden.label}</span></th>
@@ -163,7 +321,7 @@ export function CompareMode({ map, mapScenario, picked, close }) {
                         <td class="num"><${Num} of=${`${name}: measured contribution`} n=${{ ...r.added, shown: r.hidden.measured.text }} text=${r.hidden.measured.text} /></td>
                         <td class="num">${r.hidden.not_shown}</td>
                         <td class="num">${r.hidden.not_shown}</td>
-                        <td>${r.hidden.hidden_word}</td>
+                        <td data-testid=${r.nm ? "not-measured-verdict" : null}>${r.nm ? r.nm.label : r.hidden.hidden_word}</td>
                       </tr>`;
                     }
                     return html`<tr data-key=${r.key}>

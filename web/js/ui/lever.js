@@ -6,7 +6,10 @@
  *   Visual     each named variant's effect as a range around zero: the paired difference,
  *              draw by draw, between the variant run and the benchmark run (same seed and
  *              draws), P10 to P90 with a mark at P50; the county's when a county is given
- *   Then       the evidence grade (A–D) and one next check that would narrow the range
+ *   Then       the evidence grade (A–D) and one next check that would narrow the range, then
+ *              the reform's data notes (how many bus stops had schedules counted; how often the
+ *              one-bedroom rent is a county-ratio fill; the lot-fit table as an outside
+ *              measurement), each with its formula under (i)
  *   (i)        the binding stage's loss and formula, every actor's loss, the rule, the
  *              variants' own ranges and the grade's sentence
  *
@@ -78,6 +81,7 @@ export function LeverCard({ state, county = "", reform, h = 2 }) {
         ${d.grade ? html`<${GradeChip} text=${`Grade ${d.grade.grade}`} tone=${GRADE_TONE[d.grade.grade] || ""} label=${d.grade.sentence} />` : html`<span class="ec-quiet">not graded</span>`}
       </p>
       ${d.verify && html`<p class="ec-next"><strong>Check next:</strong> ${d.verify}</p>`}
+      ${(d.notes || []).map((n) => html`<p class="ec-quiet" data-note=${n.id}>${n.text}</p>`)}
       <${About} label="How this card is built">
         ${b && html`<p>${b.sentence}</p>`}
         ${b?.formula && html`<p><code>${b.formula}</code></p>`}
@@ -85,6 +89,7 @@ export function LeverCard({ state, county = "", reform, h = 2 }) {
         html`<ul class="ec-actor-list">${d.by_actor.map((g) => html`<li><strong>${g.word}</strong> (${g.who})${g.lost_text ? `: up to ${g.lost_text} lost at ${g.stages.join(", ")}` : `: ${g.stages.join(", ")}`}</li>`)}</ul>`}
         <p>Benchmark: ${d.added?.shown?.p10} to ${d.added?.shown?.p90}, middle ${d.added?.shown?.p50}${d.county?.added ? `; ${where}: ${d.county.added.shown.p10} to ${d.county.added.shown.p90}, middle ${d.county.added.shown.p50}` : ""}.</p>
         ${effects.map((x) => html`<p><strong>${x.title}.</strong> ${x.question} Variant alone: ${x.added.shown.p10} to ${x.added.shown.p90}, middle ${x.added.shown.p50}. <code>${x.use.formula}</code></p>`)}
+        ${(d.notes || []).map((n) => html`<p class="ec-quiet"><code>${n.formula}</code> (${n.source})</p>`)}
         <p class="ec-quiet">${d.rule} (${d.rule_id}; ${d.scenario?.draws} draws, seed ${d.scenario?.seed})</p>
       <//>`}
   <//>`;

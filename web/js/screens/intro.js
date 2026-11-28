@@ -33,6 +33,7 @@ import { useJson, useRun } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { hrefFor } from "../state/store.js";
 import { Icon, Mark } from "../ui/icons.js";
+import { fallbackState } from "../ui/static-note.js";
 import { countUp, reducedMotion, Ticker } from "../ui/motion.js";
 
 /* ------------------------------------------------------------------ copy */
@@ -298,7 +299,10 @@ function StateSwitch({ value, onChange }) {
 }
 
 function Figures() {
-  const [st, setSt] = useState(START_STATE);
+  const [picked, setSt] = useState(START_STATE);
+  // A fresh checkout has no Pennsylvania pack yet: show the first built state (or Testland).
+  const list = useJson("states", () => api.states());
+  const st = fallbackState(picked, list.data?.states) || picked;
   const run = useRun({ state: st, reforms: BENCHMARK_IDS, overrides: {} });
   const summary = useJson(`summary:${st}`, () => api.summary(st));
   const box = useRef(null);

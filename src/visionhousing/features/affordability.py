@@ -32,7 +32,12 @@ table                      one row per
                            with margins of error.
 ``afford_chas_tract``      tract: the same renter cells collapsed to three income groups
                            (:func:`collapse_renters`), no margins, to keep the pack small.
-``afford_income_limits``   county: AMI and the 30/50/80% limits for 1-8 people.
+``afford_income_limits``   county: AMI and the 30/50/80% limits for 1-8 people (New
+                           England: the area holding most of the county's homes).
+``afford_income_limit_areas`` New England HUD area: AMI and the limits.
+``afford_income_limits_tract`` New England tract: the area of its own towns, joined by
+                           town code through ``tract_municipalities``.
+``afford_fmr``             county: HUD Fair Market Rents, 0-4 bedrooms (context only).
 ``afford_assisted``        state, county and tract: assisted homes by program, units
                            whose contract or restriction ends within 5 and 10 years,
                            voucher households.
@@ -84,6 +89,7 @@ import pandas as pd
 import yaml
 
 from visionhousing.data.sources.affordability import AffordInputs, parse_expiration
+from visionhousing.data.sources.munstats import to_2020_codes
 
 __all__ = [
     "ASSUMPTIONS",
@@ -96,14 +102,18 @@ __all__ = [
     "affordability_cmd",
     "affordability_tables",
     "ami_long",
+    "area_pieces",
     "assisted_table",
     "chas_table",
     "chas_tract_table",
     "collapse_renters",
     "describe",
+    "fmr_table",
     "gap_context",
     "income_limit",
+    "income_limit_areas_table",
     "income_limits_table",
+    "income_limits_tract_table",
     "load_settings",
     "max_rent",
     "stock_ledger",
@@ -275,20 +285,94 @@ def chas_tract_table(raw: pd.DataFrame, tract_ids: set[str] | None = None) -> pd
 LIMIT_COLUMNS = tuple(f"l{p}_{s}" for p in (30, 50, 80) for s in range(1, 9))
 
 
-def income_limits_table(raw: pd.DataFrame) -> pd.DataFrame:
+def _town_rows(raw: pd.DataFrame) -> pd.DataFrame:
+    """The New England town rows of an income-limit or rent extract (``town_code`` filled)."""
+    if "town_code" not in raw.columns:
+        return raw.iloc[0:0]
+    codes = raw["town_code"]
+    keep = codes.notna() & (codes.astype(str).str.strip() != "")
+    out = raw[keep].copy()
+    out["county"] = out["county"].astype(str).str.zfill(5)
+    out["town_code"] = out["town_code"].astype(str).str.zfill(5)
+    return out
+
+
+def area_pieces(
+    raw: pd.DataFrame,
+    crosswalk: pd.DataFrame | None,
+    changes: Mapping[tuple[str, str], str] | None = None,
+) -> pd.DataFrame:
+    """Tract pieces (``tract_municipalities``) with the HUD area of the town they lie in.
+
+    Each piece is one tract's part in one town, with its 2020 housing units.
+    It is matched to the extract by county and 5-digit town code. HUD uses the
+    current town codes and the pieces the 2020 ones, so a town recoded since
+    2020 (``subdivision_code_changes`` in ``assumptions/zoning.yaml``; ``changes``
+    in tests) is read under its 2020 code. A piece whose town is not in the
+    extract keeps a blank ``hud_area_code``.
+
+    Returns:
+        Columns ``tract``, ``county``, ``cousub``, ``housing_units_2020`` and
+        ``hud_area_code``; empty when the extract has no town rows or there is
+        no crosswalk.
+    """
+    towns = _town_rows(raw)
+    cols = ["tract", "county", "cousub", "housing_units_2020", "hud_area_code"]
+    if towns.empty or crosswalk is None or crosswalk.empty:
+        return pd.DataFrame(columns=cols)
+    towns = to_2020_codes(towns, code="town_code", changes=changes)
+    pieces = crosswalk.copy()
+    pieces["tract"] = pieces["tract"].astype(str)
+    pieces["county"] = pieces["county"].astype(str).str.zfill(5)
+    pieces["cousub"] = pieces["cousub"].astype(str).str.zfill(5)
+    pieces["housing_units_2020"] = pd.to_numeric(pieces["housing_units_2020"], errors="coerce")
+    lookup = towns.drop_duplicates(["county", "town_code"])[
+        ["county", "town_code", "hud_area_code"]
+    ]
+    out = pieces.merge(
+        lookup.rename(columns={"town_code": "cousub"}), on=["county", "cousub"], how="left"
+    )
+    return out[cols]
+
+
+def _best(weights: pd.Series) -> tuple[str, float]:
+    """The key with the largest weight (ties: the lower key) and its share of the total."""
+    weights = weights[weights.index.notna()]
+    total = float(weights.sum())
+    key, value = sorted(weights.items(), key=lambda kv: (-kv[1], str(kv[0])))[0]
+    return key, (float(value) / total if total > 0 else float("nan"))
+
+
+def income_limits_table(raw: pd.DataFrame, crosswalk: pd.DataFrame | None = None) -> pd.DataFrame:
     """The ``afford_income_limits`` table: one row per county.
 
     Outside New England the file already has one row per county. In New England
-    (rows per town) a county takes the HUD area that covers most of its towns
-    (ties: the lower area code), and ``areas_in_county`` says how many areas it
-    spans.
+    HUD sets the limits by town, so a county can span several HUD areas
+    (``areas_in_county``). The county row then takes the area that holds the
+    most of the county's 2020 homes, read from the tract-to-town pieces
+    (``crosswalk``, the pack's ``tract_municipalities``), and says which share
+    of the county's homes lie in that area (``homes_share_in_area``). Without a
+    crosswalk it falls back to the area covering most of the county's towns
+    (ties: the lower area code). ``area_basis`` names the rule used. The two
+    extra columns appear only for New England extracts; the tract table
+    (:func:`income_limits_tract_table`) gives every tract its own town's area.
     """
     frame = raw.copy()
     frame["county"] = frame["county"].astype(str).str.zfill(5)
+    towns = _town_rows(frame)
+    pieces = area_pieces(frame, crosswalk)
+    matched = pieces[pieces["hud_area_code"].notna()]
     rows = []
     for county, group in frame.groupby("county", sort=True):
         counts = group.groupby("hud_area_code").size()
-        best = sorted(counts.items(), key=lambda kv: (-kv[1], str(kv[0])))[0][0]
+        mine = matched[matched["county"] == county]
+        if not mine.empty:
+            best, share = _best(mine.groupby("hud_area_code")["housing_units_2020"].sum())
+            basis = "most homes" if len(counts) > 1 else "one area"
+        else:
+            best = sorted(counts.items(), key=lambda kv: (-kv[1], str(kv[0])))[0][0]
+            one = len(counts) == 1
+            share, basis = (1.0 if one else float("nan")), ("one area" if one else "most towns")
         row = group[group["hud_area_code"] == best].iloc[0]
         rec = {
             "county": county,
@@ -298,6 +382,113 @@ def income_limits_table(raw: pd.DataFrame) -> pd.DataFrame:
             "median": row["median"],
         }
         rec.update({c: row[c] for c in LIMIT_COLUMNS})
+        if not towns.empty:
+            rec["area_basis"] = basis
+            rec["homes_share_in_area"] = round(share, 4) if share == share else None
+        rows.append(rec)
+    return pd.DataFrame(rows)
+
+
+def income_limit_areas_table(raw: pd.DataFrame) -> pd.DataFrame:
+    """``afford_income_limit_areas``: one row per HUD area (New England town extracts only).
+
+    Columns ``hud_area_code``, ``hud_area_name``, ``towns`` (how many towns it
+    covers in the state), ``median`` and the 30/50/80% limits for 1 to 8 people.
+    Empty outside New England, where the county table already holds every area.
+    """
+    towns = _town_rows(raw)
+    if towns.empty:
+        return pd.DataFrame()
+    rows = []
+    for code, group in towns.groupby("hud_area_code", sort=True):
+        first = group.iloc[0]
+        rec = {
+            "hud_area_code": code,
+            "hud_area_name": first["hud_area_name"],
+            "towns": len(group),
+            "median": first["median"],
+        }
+        rec.update({c: first[c] for c in LIMIT_COLUMNS})
+        rows.append(rec)
+    return pd.DataFrame(rows)
+
+
+def income_limits_tract_table(raw: pd.DataFrame, crosswalk: pd.DataFrame | None) -> pd.DataFrame:
+    """``afford_income_limits_tract``: each tract's HUD income-limit area (New England only).
+
+    A tract takes the area of the towns holding most of its 2020 homes; most
+    tracts lie in one town, and a tract split between towns of two areas says
+    so (``areas_in_tract`` above 1, ``area_homes_share`` below 1). Pieces whose
+    town is not in HUD's file are counted in ``homes_unmatched`` and never
+    given an area; a tract with no matched piece is left out.
+
+    Returns:
+        Columns ``tract``, ``county``, ``hud_area_code``, ``area_homes_share``,
+        ``areas_in_tract`` and ``homes_unmatched``; empty when the extract has no
+        town rows or there is no crosswalk.
+    """
+    pieces = area_pieces(raw, crosswalk)
+    if pieces.empty:
+        return pd.DataFrame()
+    rows = []
+    for tract, group in pieces.groupby("tract", sort=True):
+        matched = group[group["hud_area_code"].notna()]
+        if matched.empty:
+            continue
+        weights = matched.groupby("hud_area_code")["housing_units_2020"].sum()
+        if float(weights.sum()) <= 0:  # no homes in any piece: count pieces instead
+            weights = matched.groupby("hud_area_code").size().astype(float)
+        best, share = _best(weights)
+        unmatched = group.loc[group["hud_area_code"].isna(), "housing_units_2020"].sum()
+        rows.append(
+            {
+                "tract": tract,
+                "county": str(group["county"].iloc[0]),
+                "hud_area_code": best,
+                "area_homes_share": round(share, 4),
+                "areas_in_tract": int(weights.index.nunique()),
+                "homes_unmatched": int(unmatched),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+FMR_COLUMNS = tuple(f"fmr_{k}" for k in range(5))
+
+
+def fmr_table(raw: pd.DataFrame, crosswalk: pd.DataFrame | None = None) -> pd.DataFrame:
+    """``afford_fmr``: HUD Fair Market Rents, one row per county.
+
+    The same rule as :func:`income_limits_table`: one area per county outside
+    New England; in New England the area holding most of the county's 2020
+    homes (``homes_share_in_area``), else most towns. Rents are monthly gross
+    rents in dollars for 0 to 4 bedrooms.
+    """
+    frame = raw.copy()
+    frame["county"] = frame["county"].astype(str).str.zfill(5)
+    pieces = area_pieces(frame, crosswalk)
+    matched = pieces[pieces["hud_area_code"].notna()]
+    rows = []
+    for county, group in frame.groupby("county", sort=True):
+        counts = group.groupby("hud_area_code").size()
+        mine = matched[matched["county"] == county]
+        if not mine.empty:
+            best, share = _best(mine.groupby("hud_area_code")["housing_units_2020"].sum())
+            basis = "most homes" if len(counts) > 1 else "one area"
+        else:
+            best = sorted(counts.items(), key=lambda kv: (-kv[1], str(kv[0])))[0][0]
+            one = len(counts) == 1
+            share, basis = (1.0 if one else float("nan")), ("one area" if one else "most towns")
+        row = group[group["hud_area_code"] == best].iloc[0]
+        rec = {
+            "county": county,
+            "hud_area_code": best,
+            "hud_area_name": row["hud_area_name"],
+            "areas_in_county": len(counts),
+            "area_basis": basis,
+            "homes_share_in_area": round(share, 4) if share == share else None,
+        }
+        rec.update({c: row[c] for c in FMR_COLUMNS})
         rows.append(rec)
     return pd.DataFrame(rows)
 
@@ -827,7 +1018,36 @@ TABLES: dict[str, dict[str, object]] = {
         "sources": ["hud_income_limits"],
         "description": (
             "County: HUD area median family income and the 30%, 50% and 80% income limits for "
-            "households of 1 to 8 people (fiscal year 2026)."
+            "households of 1 to 8 people (fiscal year 2026). In New England, where HUD sets "
+            "areas by town, the area holding most of the county's homes; the tract table "
+            "afford_income_limits_tract gives each tract its own town's area."
+        ),
+    },
+    "afford_income_limit_areas": {
+        "key": ["hud_area_code"],
+        "sources": ["hud_income_limits"],
+        "description": (
+            "HUD income-limit area (New England only, where areas are set by town): area "
+            "median family income and the 30%, 50% and 80% limits for 1 to 8 people "
+            "(fiscal year 2026)."
+        ),
+    },
+    "afford_income_limits_tract": {
+        "key": ["tract"],
+        "sources": ["hud_income_limits", "census_baf_2020_mcd"],
+        "description": (
+            "Tract (New England only): the HUD income-limit area of the towns holding most of "
+            "the tract's 2020 homes, joined by town code through tract_municipalities; the "
+            "limits are in afford_income_limit_areas."
+        ),
+    },
+    "afford_fmr": {
+        "key": ["county"],
+        "sources": ["hud_fmr_county"],
+        "description": (
+            "County: HUD Fair Market Rents for homes of 0 to 4 bedrooms (fiscal year 2027), "
+            "monthly gross rent. In New England, the area holding most of the county's homes. "
+            "A cross-check and context; no estimate reads it."
         ),
     },
     "afford_assisted": {
@@ -865,6 +1085,33 @@ _FIXED: dict[str, tuple[str, str]] = {
     "hud_area_code": ("code", "HUD income-limit area code"),
     "hud_area_name": ("text", "HUD income-limit area name"),
     "areas_in_county": ("count", "HUD areas the county spans (above 1 only in New England)"),
+    "area_basis": (
+        "category",
+        "How the county's one HUD area was chosen: one area (the county has one), most homes "
+        "(the area holding most of its 2020 homes, New England) or most towns (no town "
+        "crosswalk)",
+    ),
+    "homes_share_in_area": (
+        "share",
+        "Share of the county's 2020 homes that lie in the chosen HUD area (blank when not "
+        "measured); the rest live under another area's figures",
+    ),
+    "towns": ("count", "Towns (county subdivisions) the HUD area covers in the state"),
+    "tract": ("code", "Tract code (11 digits)"),
+    "area_homes_share": (
+        "share",
+        "Share of the tract's 2020 homes in towns of this HUD area",
+    ),
+    "areas_in_tract": ("count", "HUD areas the tract's towns belong to (above 1: a split tract)"),
+    "homes_unmatched": (
+        "units",
+        "2020 homes in tract pieces whose town is not in HUD's file (given no area)",
+    ),
+    "fmr_0": ("dollars per month", "HUD Fair Market Rent, studio (0 bedrooms), fiscal year 2027"),
+    "fmr_1": ("dollars per month", "HUD Fair Market Rent, 1 bedroom, fiscal year 2027"),
+    "fmr_2": ("dollars per month", "HUD Fair Market Rent, 2 bedrooms, fiscal year 2027"),
+    "fmr_3": ("dollars per month", "HUD Fair Market Rent, 3 bedrooms, fiscal year 2027"),
+    "fmr_4": ("dollars per month", "HUD Fair Market Rent, 4 bedrooms, fiscal year 2027"),
     "median": ("dollars per year", "HUD area median family income (AMI), fiscal year 2026"),
     "rent_lacking": ("units", "Renter homes lacking a complete kitchen or plumbing, any rent"),
     "mf_properties": ("count", "Properties with project-based rental assistance"),
@@ -1006,7 +1253,8 @@ def affordability_tables(
 
     Args:
         inputs: The fetched extracts.
-        tables: The pack's tables (``tracts``, ``counties``, ``permits_county_year``).
+        tables: The pack's tables (``tracts``, ``counties``, ``permits_county_year``,
+            and ``tract_municipalities`` where the pack has it, for New England towns).
         state_fips: Two-digit state code.
         shapes: Tract outlines for placing assisted-housing points.
         settings: The assumptions (default: read from the file).
@@ -1018,8 +1266,18 @@ def affordability_tables(
     if inputs.chas is not None:
         out["afford_chas"] = chas_table(inputs.chas)
         out["afford_chas_tract"] = chas_tract_table(inputs.chas, tract_ids)
+    crosswalk = tables.get("tract_municipalities")
     if inputs.income_limits is not None:
-        out["afford_income_limits"] = income_limits_table(inputs.income_limits)
+        out["afford_income_limits"] = income_limits_table(inputs.income_limits, crosswalk)
+        # Tract areas are needed only where a county spans several HUD areas.
+        if (out["afford_income_limits"]["areas_in_county"] > 1).any():
+            areas = income_limit_areas_table(inputs.income_limits)
+            by_tract = income_limits_tract_table(inputs.income_limits, crosswalk)
+            if not areas.empty and not by_tract.empty:
+                out["afford_income_limit_areas"] = areas
+                out["afford_income_limits_tract"] = by_tract
+    if inputs.fmr is not None and not inputs.fmr.empty:
+        out["afford_fmr"] = fmr_table(inputs.fmr, crosswalk)
     out["afford_assisted"] = assisted_table(inputs, state_fips, shapes, counties, cfg)
     if "afford_chas" in out:
         out["stock_ledger_county"] = stock_ledger(

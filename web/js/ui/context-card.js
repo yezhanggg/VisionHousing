@@ -1,0 +1,366 @@
+/**
+ * The "State context" panel on the Place screen: background facts one click from the decision.
+ *
+ *   no place picked   the state's own values, each beside its place among the states, and
+ *                     "Counties side by side" (every county's key values, colour by fifth)
+ *   a county          the county's values beside the state's, with its place among the
+ *                     state's counties
+ *   a tract           the tract's values beside its county's (local app only: the static
+ *                     site keeps tracts out, and says so)
+ *
+ * Under the groups: Patterns (ui/patterns.js), the pre-declared pairs of county measures.
+ *
+ * Grouped by tabs: Migration, Jobs at large firms, Housing costs, Buyers, Growth rank (and Sun
+ * and shade once built). Each value carries its label ("a floor", "a stand-in"), a short caveat
+ * beside it ("not a cap rate", "tax filers"), and an (i) button that opens its period, formula,
+ * denominator, caveat, source, licence and download address.
+ *
+ * Nothing here computes a number. Every printed value, range and note comes from the server
+ * (src/visionhousing/context/panel.py, through GET /states/ST/context or the static
+ * ST/context.json); the browser only picks fields and fills the server's own sentence
+ * templates with the server's own ranks. A withheld or missing value is printed as such
+ * through one component, ContextGap, and is grey, never "last". The panel is context: it is
+ * never shown on the State, Reform or Compare screens and never read by the estimate.
+ */
+import { api, LocalOnlyError } from "../lib/api.js";
+import { html, useEffect, useId, useRef, useState } from "../lib/html.js";
+import { navigate } from "../state/store.js";
+import { Icon } from "./icons.js";
+import { PatternsView } from "./patterns.js";
+import "../../css/context-card.css";
+
+const replies = new Map();
+
+/** Load one context reply (cached per state and county). */
+function loadContext(state, county) {
+  const key = `${state}/${county || ""}`;
+  if (!replies.has(key)) {
+    const ask = api.context(state, { county }).catch((err) => {
+      replies.delete(key);
+      throw err;
+    });
+    replies.set(key, ask);
+  }
+  return replies.get(key);
+}
+
+function useContext(state, county, on) {
+  const [st, setSt] = useState({ data: null, error: "", local: false, loading: on });
+  useEffect(() => {
+    if (!on) return undefined;
+    let live = true;
+    setSt({ data: null, error: "", local: false, loading: true });
+    loadContext(state, county)
+      .then((data) => live && setSt({ data, error: "", local: false, loading: false }))
+      .catch((err) => live && setSt({
+        data: null,
+        error: String(err.message || err),
+        local: err instanceof LocalOnlyError,
+        loading: false,
+      }));
+    return () => {
+      live = false;
+    };
+  }, [state, county, on]);
+  return st;
+}
+
+/**
+ * The one mark and word for "no number here": not built, in the local app, withheld by the
+ * publisher, no data, or not published at this level. Hatched grey; never a zero.
+ */
+export function ContextGap({ kind = "missing", children }) {
+  return html`<span class="ctx-gap" data-kind=${kind} data-testid="ctx-gap">
+    <span class="ctx-gap-mark" aria-hidden="true"></span><span class="ctx-gap-text">${children}</span>
+  </span>`;
+}
+
+/** Fill a server sentence template ("rank {rank} of {of} ...") with the server's own values. */
+function fill(template, values) {
+  return String(template || "").replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
+}
+
+/** One place's entry in a column-by-column value block, or null. */
+function entry(cols, geoid) {
+  if (!cols) return null;
+  const i = geoid == null ? 0 : cols.geoid.indexOf(geoid);
+  if (i < 0) return null;
+  const at = (k) => (Array.isArray(cols[k]) ? cols[k][i] : undefined);
+  return {
+    text: at("text"),
+    range: at("range_text") || "",
+    note: at("note_text") || "",
+    state: at("value_state"),
+    label: at("label") || "",
+    bin: at("bin"),
+    rank: at("rank"),
+    of: cols.of,
+    period: at("period"),
+    sources: at("source_ids") || [],
+    usRank: at("us_rank"),
+    usOf: cols.us_of,
+    usBin: at("us_bin"),
+  };
+}
+
+const HAS_VALUE = new Set(["observed", "true_zero", "imputed"]);
+const gapKind = (state) => (state === "suppressed" ? "withheld" : "missing");
+
+function Swatch({ bin }) {
+  return html`<span class="ctx-swatch" data-bin=${bin == null ? "none" : String(bin)} aria-hidden="true"></span>`;
+}
+
+function Value({ e, words, tags }) {
+  if (!e) return html`<${ContextGap} kind="missing">${words.empty_value}<//>`;
+  if (!HAS_VALUE.has(e.state)) return html`<${ContextGap} kind=${gapKind(e.state)}>${e.text}<//>`;
+  return html`<span class="ctx-value" data-testid="ctx-value">${e.text}</span>
+    ${e.label && tags[e.label] && html`<span class="ctx-tag" data-label=${e.label}>${tags[e.label]}</span>`}
+    ${e.range && html`<span class="ctx-sub">${e.range}</span>`}
+    ${e.note && html`<span class="ctx-sub ctx-note">${e.note}</span>`}`;
+}
+
+function Position({ e, level, panel, isRank }) {
+  const w = panel;
+  if (!e || !HAS_VALUE.has(e.state)) return html`<span class="ctx-pos"><${Swatch} bin=${null} />${w.no_rank}</span>`;
+  if (level === "state") {
+    if (e.usRank == null || e.usBin == null) return html`<span class="ctx-pos"><${Swatch} bin=${null} />${w.no_rank}</span>`;
+    return html`<span class="ctx-pos"><${Swatch} bin=${e.usBin} />${fill(w.rank_words.state, { rank: e.usRank, of: e.usOf, bin: w.bin_words[e.usBin] })}</span>`;
+  }
+  if (e.bin == null) return html`<span class="ctx-pos"><${Swatch} bin=${null} />${w.no_rank}</span>`;
+  // A value that is itself a rank (growth rank) prints only its fifth; its colour comes from its composite.
+  const text = isRank
+    ? w.bin_words[e.bin]
+    : fill(w.rank_words[level] || w.rank_words.county, { rank: e.rank, of: e.of, bin: w.bin_words[e.bin] });
+  return html`<span class="ctx-pos"><${Swatch} bin=${e.bin} />${text}</span>`;
+}
+
+function Details({ def, e, panel, id }) {
+  const w = panel.words;
+  const basis = def.basis === "modeled" ? w.basis_modeled : w.basis_observed;
+  return html`<div class="ctx-details" id=${id} data-testid="ctx-details">
+    ${def.what && html`<p>${def.what}</p>`}
+    <dl class="ctx-dl">
+      <dt>${w.period}</dt><dd>${(e && e.period) || def.period}</dd>
+      <dt>${w.how}</dt><dd>${def.formula} (${basis})</dd>
+      ${def.denominator && html`<dt>${w.denominator}</dt><dd>${def.denominator}</dd>`}
+      ${def.caveat && html`<dt>${w.caveat}</dt><dd data-caveat="">${def.caveat}</dd>`}
+      <dt>${w.source}</dt>
+      <dd><ul class="ctx-sources">
+        ${(def.sources || []).map((s) => {
+          const link = panel.sources[s.id] || {};
+          return html`<li>${s.name} (${s.publisher})${link.vintage ? `, ${link.vintage}` : ""}. ${w.licence}: ${s.licence}.
+            ${link.url && html` <a href=${link.url} rel="noopener noreferrer" target="_blank">${w.file}</a>`}
+            ${link.terms_url && html` <a href=${link.terms_url} rel="noopener noreferrer" target="_blank">${w.terms}</a>`}
+            <code>${s.id}</code></li>`;
+        })}
+      </ul></dd>
+    </dl>
+  </div>`;
+}
+
+/** One measure: its value here, the comparison, where it sits, and its (i) details. */
+function Row({ id, reply, level, geoid, county, cols }) {
+  const [open, setOpen] = useState(false);
+  const did = useId();
+  const panel = reply.panel;
+  const w = panel.words;
+  const def = reply.indicators.find((d) => d.id === id);
+  const v = reply.values;
+  const mine = level === "state" ? entry(v.state?.[id], null) : entry(v[level]?.[id], geoid);
+  const published = level === "state" ? Boolean(v.state?.[id]) : Boolean(v[level]?.[id]);
+  const other = level === "county" ? entry(v.state?.[id], null) : level === "tract" ? entry(v.county?.[id], county) : null;
+  const short = panel.short_caveats?.[id]?.caveat;
+  const isRank = (panel.value_is_rank || []).includes(id);
+  return html`<tr role="row" data-indicator=${id}>
+      <th scope="row" role="rowheader" class="ctx-measure">
+        <span class="ctx-title">${def.title}</span>
+        ${short && html`<span class="ctx-short" data-caveat="">${short}</span>`}
+        <button type="button" class="ctx-info" aria-expanded=${open ? "true" : "false"} aria-controls=${did}
+          aria-label=${`${w.details}: ${def.title}`} title=${w.details} onClick=${() => setOpen(!open)}>
+          <${Icon} name="info" size=${15} />
+        </button>
+      </th>
+      <td role="cell" data-th=${w.value_column} class="ctx-cell">
+        ${published ? html`<${Value} e=${mine} words=${w} tags=${panel.label_tags} />`
+          : html`<${ContextGap} kind="no_level">${w.no_level}<//>`}
+      </td>
+      ${cols.compare && html`<td role="cell" data-th=${cols.compare} class="ctx-cell">
+        ${other ? html`<${Value} e=${other} words=${w} tags=${panel.label_tags} />` : html`<${ContextGap} kind="no_level">${w.no_compare}<//>`}
+      </td>`}
+      <td role="cell" data-th=${w.position} class="ctx-cell">
+        ${published ? html`<${Position} e=${mine} level=${level} panel=${panel} isRank=${isRank} />` : ""}
+      </td>
+    </tr>
+    ${open && html`<tr role="row" class="ctx-details-row"><td role="cell" colspan=${cols.compare ? 4 : 3}>
+      <${Details} def=${def} e=${mine} panel=${panel} id=${did} />
+    </td></tr>`}`;
+}
+
+function shownAt(reply, level, ids) {
+  const v = reply.values;
+  if (level === "state") return ids.filter((id) => v.state?.[id]);
+  if (level === "tract") return ids.filter((id) => v.tract?.[id] || v.county?.[id]);
+  return ids.filter((id) => v.county?.[id] || v.state?.[id]);
+}
+
+function GroupTable({ ids, reply, level, geoid, county, caption }) {
+  const w = reply.panel.words;
+  const compare = level === "county" ? w.state_column : level === "tract" ? w.county_column : "";
+  return html`<div class="ctx-table-wrap"><table class="ctx-table" role="table" aria-label=${caption}
+      data-level=${level} data-cols=${compare ? "3" : "2"}>
+    <caption class="visually-hidden">${caption}</caption>
+    <thead role="rowgroup"><tr role="row">
+      <th scope="col" role="columnheader">${w.measure}</th><th scope="col" role="columnheader">${w.value_column}</th>
+      ${compare && html`<th scope="col" role="columnheader">${compare}</th>`}
+      <th scope="col" role="columnheader">${w.position}</th>
+    </tr></thead>
+    <tbody role="rowgroup">
+      ${ids.map((id) => html`<${Row} key=${id} id=${id} reply=${reply} level=${level} geoid=${geoid}
+        county=${county} cols=${{ compare }} />`)}
+    </tbody>
+  </table></div>`;
+}
+
+function Group({ group, reply, level, geoid, county, where }) {
+  const w = reply.panel.words;
+  const main = shownAt(reply, level, group.indicators);
+  const more = shownAt(reply, level, group.more || []);
+  const built = group.indicators.length + (group.more || []).length > 0;
+  return html`<div class="ctx-group" data-group=${group.id}>
+    ${group.caveat && html`<p class="ctx-caveat" data-caveat="">${group.caveat}</p>`}
+    ${!built && html`<p><${ContextGap} kind="not_built">${w.empty_group}<//></p>`}
+    ${built && !main.length && !more.length && html`<p><${ContextGap} kind="no_level">${w.county_only}<//></p>`}
+    ${main.length > 0 && html`<${GroupTable} ids=${main} reply=${reply} level=${level} geoid=${geoid} county=${county}
+      caption=${`${group.title}: ${where}`} />`}
+    ${(group.missing || []).length > 0 && html`<div class="ctx-missing" data-testid="ctx-missing">
+      <${ContextGap} kind="not_built">${w.not_built_list}<//>
+      <ul>${group.missing.map((m) => html`<li data-indicator=${m.id}>${m.title}</li>`)}</ul>
+    </div>`}
+    ${more.length > 0 && html`<details class="ctx-more">
+      <summary>${w.more} (${more.length})</summary>
+      <${GroupTable} ids=${more} reply=${reply} level=${level} geoid=${geoid} county=${county}
+        caption=${`${group.title}, more: ${where}`} />
+    </details>`}
+    ${(group.links || []).length > 0 && html`<ul class="ctx-links">
+      ${group.links.map((l) => html`<li><a href=${l.url} rel="noopener noreferrer" target="_blank">${l.title}</a></li>`)}
+    </ul>`}
+  </div>`;
+}
+
+function Tabs({ groups, current, onChange, label, base }) {
+  const row = useRef(null);
+  const move = (e) => {
+    const i = groups.findIndex((g) => g.id === current);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: groups.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = groups[(to + groups.length) % groups.length];
+    onChange(next.id);
+    requestAnimationFrame(() => row.current?.querySelector(`#${base}-tab-${next.id}`)?.focus());
+  };
+  return html`<div class="ctx-tabs" role="tablist" aria-label=${label} ref=${row} onKeyDown=${move}>
+    ${groups.map((g) => html`<button type="button" role="tab" class="ctx-tab" id=${`${base}-tab-${g.id}`}
+      aria-selected=${g.id === current ? "true" : "false"} aria-controls=${`${base}-panel`}
+      tabindex=${g.id === current ? "0" : "-1"} onClick=${() => onChange(g.id)}>${g.title}</button>`)}
+  </div>`;
+}
+
+/** Every county's key values side by side (state view), in name order, colour by fifth. */
+function CountyTable({ reply, names, csv }) {
+  const panel = reply.panel;
+  const w = panel.words;
+  const ids = (panel.county_table || []).filter((id) => reply.values.county?.[id]);
+  if (!ids.length) return null;
+  const geoids = [...new Set(ids.flatMap((id) => reply.values.county[id].geoid))];
+  const name = (g) => names?.[g] || g;
+  geoids.sort((a, b) => name(a).localeCompare(name(b)));
+  const def = (id) => reply.indicators.find((d) => d.id === id);
+  return html`<section class="ctx-county-table" data-testid="ctx-county-table" aria-labelledby="ctx-county-title">
+    <h4 id="ctx-county-title">${w.county_table}</h4>
+    <p class="ctx-sub">${w.county_table_note}</p>
+    ${csv && html`<p><a class="btn btn-quiet btn-xs" href=${csv} download="">
+      <${Icon} name="download" size=${15} /><span>${w.csv}</span></a></p>`}
+    <div class="ctx-scroll" tabindex="0" role="region" aria-label=${w.county_table}>
+      <table class="ctx-table ctx-wide">
+        <caption class="visually-hidden">${w.county_table}</caption>
+        <thead><tr><th scope="col">${w.county_column}</th>
+          ${ids.map((id) => html`<th scope="col">${def(id).title}
+            ${panel.short_caveats?.[id] && html`<span class="ctx-short" data-caveat="">${panel.short_caveats[id].caveat}</span>`}</th>`)}
+        </tr></thead>
+        <tbody>
+          ${geoids.map((g) => html`<tr data-geoid=${g}>
+            <th scope="row"><button type="button" class="ctx-link" onClick=${() => navigate("place", g)}>${name(g)}</button></th>
+            ${ids.map((id) => {
+              const e = entry(reply.values.county[id], g);
+              return html`<td data-th=${def(id).title} data-indicator=${id}>
+                ${e && HAS_VALUE.has(e.state)
+                  ? html`<${Swatch} bin=${e.bin} /><span class="ctx-value">${e.text}</span>`
+                  : html`<${ContextGap} kind=${e ? gapKind(e.state) : "missing"}>${e ? e.text : w.empty_value}<//>`}
+              </td>`;
+            })}
+          </tr>`)}
+        </tbody>
+      </table>
+    </div>
+  </section>`;
+}
+
+/**
+ * The panel. `level` is "state", "county" or "tract"; `geoid` the place (county or tract);
+ * `names` maps county codes to names (for the county table). With `collapsible`, the panel
+ * starts closed behind one button and `open` / `onToggle` control it.
+ */
+export function ContextPanel({ state, level = "state", geoid = "", names = null, collapsible = false, open = true, onToggle }) {
+  const county = geoid ? geoid.slice(0, 5) : "";
+  const wantTract = level === "tract";
+  const shown = !collapsible || open;
+  const ctx = useContext(state, wantTract ? county : "", shown);
+  const [tab, setTab] = useState("");
+  const [csv, setCsv] = useState("");
+  const base = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  useEffect(() => {
+    if (level === "state" && shown) api.contextScreenCsv(state).then(setCsv).catch(() => setCsv(""));
+  }, [state, level, shown]);
+  const reply = ctx.data;
+  const ok = reply && reply.status === "ok";
+  const panel = ok ? reply.panel : null;
+  // The static site has no tract values: show the county, and say so.
+  const tractLocal = ok && wantTract && !reply.values.tract;
+  const lvl = tractLocal ? "county" : level;
+  const place = tractLocal ? county : geoid;
+  const groups = panel ? panel.groups : [];
+  const current = groups.find((g) => g.id === tab) || groups[0];
+  const title = panel?.title || "State context";
+  const where = lvl === "state" ? state : place;
+  return html`<section class="card place-card ctx-card" id="sec-context" aria-labelledby="ctx-title"
+      data-testid="context-panel" data-level=${lvl}>
+    <header class="card-head"><div>
+      <h3 class="card-title" id="ctx-title" tabindex="-1">${title}</h3>
+      ${ok && html`<p class="ctx-banner"><span class="ctx-badge">${reply.badge}</span> ${reply.banner}</p>`}
+    </div>
+    ${collapsible && html`<button type="button" class="btn btn-quiet btn-xs ctx-toggle" aria-expanded=${open ? "true" : "false"}
+      aria-controls="ctx-body" onClick=${() => onToggle?.(!open)}>
+      <span>${open ? (panel?.words.close_panel || "Hide") : (panel?.words.open_panel || "Open the state context")}</span></button>`}
+    </header>
+    ${shown && html`<div class="card-body" id="ctx-body">
+      ${ctx.loading && html`<p role="status"><${ContextGap} kind="loading">Loading the state context…<//></p>`}
+      ${ctx.error && html`<p><${ContextGap} kind=${ctx.local ? "local" : "missing"}>${ctx.error}<//></p>`}
+      ${reply && !ok && html`<p><${ContextGap} kind="not_built">${reply.message}<//></p>`}
+      ${ok && html`
+        <p class="ctx-intro">${panel.intro}</p>
+        ${tractLocal && html`<p><${ContextGap} kind="local">${panel.words.local_only}<//></p>`}
+        ${lvl === "tract" && html`<p class="ctx-sub">${panel.words.tract_note}</p>`}
+        <p class="ctx-sub">${lvl === "state" ? panel.words.us_note : panel.words.county_note}</p>
+        <${Tabs} groups=${groups} current=${current?.id} onChange=${setTab} label=${title} base=${base} />
+        <div role="tabpanel" id=${`${base}-panel`} aria-labelledby=${current ? `${base}-tab-${current.id}` : undefined}>
+          ${current && html`<${Group} key=${`${current.id}-${lvl}-${place}`} group=${current} reply=${reply} level=${lvl}
+            geoid=${place} county=${county} where=${where} />`}
+        </div>
+        ${lvl === "state" && html`<${CountyTable} reply=${reply} names=${names} csv=${csv} />`}`}
+      ${!ctx.loading && html`<section class="ctx-patterns" data-testid="ctx-patterns" aria-labelledby="ctx-patterns-title">
+        <h4 id="ctx-patterns-title">Patterns (pre-declared, descriptive)</h4>
+        <${PatternsView} state=${state} />
+      </section>`}
+    </div>`}
+  </section>`;
+}

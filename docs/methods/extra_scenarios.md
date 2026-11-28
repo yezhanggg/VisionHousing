@@ -198,10 +198,18 @@ affordability cost = restricted share × max(market rent − restricted rent, 0)
                      × (1 − (1 + cap rate)^−duration) / cap rate
 relief             = deferral: fee × construction-loan rate × months / 12; waiver: fee × fee_aff.waiver_share
 net gain           = relief − affordability cost
-induced homes      = baseline rental units × ε × (net gain / V) × k      (only where net gain > 0)
-opted-in baseline  = baseline rental units × fee_aff.optin_share          (only where net gain > 0)
+reached baseline   = baseline rental units × adoption factor
+adoption factor    = Σ over the years of a(t) × ramp(k(t)) / 5   (start delay and ramp of the fee cut)
+induced homes      = reached baseline × ε × (net gain / V) × k        (only where net gain > 0)
+opted-in baseline  = reached baseline × fee_aff.optin_share           (only where net gain > 0)
 restricted homes   = restricted share × (opted-in baseline + induced homes)
 ```
+
+The deal reaches only the baseline homes of the years it is in force and acted on, the
+same way as the fee cut (`fees.start_delay_years`, `fees.ramp_first_year_share`,
+`fees.ramp_years_to_full`, on the same draws as the fee benchmark; records
+`adoption_factor` and `eligible_active`). A delay as long as the window gives zero homes and
+zero public cost, and no year is above the full yearly response.
 
 Both modes run on the same draws (records `deferral_*`, `waiver_*`); option `mode` (variant
 `fee_waiver_with_affordability`) chooses the headline. Fiscal records:
@@ -225,7 +233,8 @@ rule as the fee benchmark's fiscal split. Net public cost per added home and per
 home are per-draw ratios, shown only when at least `fees.cost_per_added_min_share` of draws
 add homes. The **cash-flow timing** gives the fees due each year at permit
 (`cash_<year>_at_permit`), collected under the deferral after the share never collected
-(`cash_<year>_deferred`) and collected after 2031 (`cash_after_window`).
+(`cash_<year>_deferred`) and collected after 2031 (`cash_after_window`); the participating
+homes (opted-in and induced) are spread over the years by the same ramp.
 
 **Drivers and sensitivity.** The rent gap (market rent against the HUD limit), the set-aside,
 duration and AMI level, the elasticity and pass-through, the opt-in share.

@@ -22,6 +22,19 @@
 #   visionhousing.law.rights.District; null = not known. Water service is
 #   unknown unless the bylaw itself says a district is served.
 #
+# - adu_reading (a place, optional): the ADU fact in the municipal rules
+#   table's terms (adu_status, adu_detached, adu_owner_occupancy, conditions,
+#   citation, quotes, reviewed_on), only where the text re-read in the saved
+#   copy answers the ADU question without doubt; by_right_basis state_floor
+#   when the permission comes from 24 V.S.A. § 4412(1)(E) and the town's text
+#   only adds conditions. Read by the named variant adu_readings_by_municipality
+#   (engine/municipal_scope.py, through law.local_readings.adu_rules_table).
+#   Places with only draft or unclear ADU text (Burlington, Hartford,
+#   Winooski) have none and keep the statewide range. Where a town's text still
+#   names an owner-occupancy condition, the answer reports that text: Act 179
+#   of 2026 removed the condition from the state protection from July 1, 2026,
+#   and no finding about the conflict is made here.
+#
 # Unknown stays unknown. Adoption, amendment and effective dates are kept
 # apart; with no effective date a reading counts from its reviewed_on date.
 # These readings enter only named variants (vt_missing_middle_town_bylaws,
@@ -469,6 +482,24 @@ places:
       municipal_sewer: null
       required_min_units: 0
       local_max_units: 4
+  adu_reading:
+    adu_status: by_right
+    by_right_basis: state_floor
+    adu_detached: null
+    adu_owner_occupancy: true
+    conditions:
+    - owner_occupancy
+    citation: Barre City UDO Sec. 3202.A(1); permitted use under 24 V.S.A. § 4412(1)(E)
+    review: verified
+    reviewed_on: '2026-11-28'
+    evidence:
+    - doc_id: barre_udo_2024
+      locator: Sec. 3202.A(1)
+      quote: Be located within or appurtenant to a single-family dwelling on an owner-occupied lot
+      offset: 306460
+      page: 121
+    note: The use table marks the ADU row P in most districts, but its columns are not read here (column
+      layout); the by-right permission is taken from the state floor, the condition from the local text.
 - place_id: vt_bennington
   state: VT
   name: Bennington (town)
@@ -561,6 +592,35 @@ places:
       quote: connect to the Bennington municipal wastewater treatment facility and municipal water supply
       offset: 85348
       page: 32
+  adu_reading:
+    adu_status: by_right
+    by_right_basis: local_text
+    adu_detached: true
+    adu_owner_occupancy: true
+    conditions:
+    - owner_occupancy
+    - two_occupants_at_most
+    - one_bedroom
+    - one_parking_space
+    citation: Bennington LUDR Sec. 4.2(A) and 4.2(B)
+    review: verified
+    reviewed_on: '2026-11-28'
+    evidence:
+    - doc_id: benn_ludr_2024
+      locator: Sec. 4.2(A)
+      quote: may be allowed in any district subject to review by the Administrative Officer
+      offset: 270400
+      page: 92
+    - doc_id: benn_ludr_2024
+      locator: Sec. 4.2(A)(1)
+      quote: the owner shall reside on the property in either the primary or accessory dwelling unit
+      offset: 270519
+      page: 92
+    - doc_id: benn_ludr_2024
+      locator: Sec. 4.2(B)
+      quote: Accessory apartments may be sited as attached, detached, or interior units.
+      offset: 271321
+      page: 92
 - place_id: vt_brattleboro
   state: VT
   name: Brattleboro (town)
@@ -775,6 +835,35 @@ places:
       quote: Class I = Municipal water and either municipal sewer or community septic
       offset: 584071
       page: 236
+  adu_reading:
+    adu_status: by_right
+    by_right_basis: local_text
+    adu_detached: true
+    adu_owner_occupancy: true
+    conditions:
+    - owner_occupancy
+    - one_parking_space
+    citation: Colchester Development Regulations Sec. 2.09-B(1)
+    review: verified
+    reviewed_on: '2026-11-28'
+    evidence:
+    - doc_id: colch_devregs_s47
+      locator: Sec. 2.09-B(1)
+      quote: An accessory dwelling unit (ADU) may be approved that is accessory to a conforming residential
+        use
+      offset: 44041
+      page: 20
+    - doc_id: colch_devregs_s47
+      locator: Sec. 2.09-B(1)(a)
+      quote: The owner shall occupy either the principal dwelling or the ADU.
+      offset: 44321
+      page: 20
+    - doc_id: colch_devregs_s47
+      locator: Sec. 2.09-B(1)(c)
+      quote: whether located in the principal or an accessory structure
+      offset: 44460
+      page: 20
+    note: Reviewed for a zoning permit (administrative), not a hearing.
 - place_id: vt_essex
   state: VT
   name: Essex (town, outside the City of Essex Junction)
@@ -902,6 +991,29 @@ places:
       municipal_sewer: true
       required_min_units: 0
       local_max_units: null
+  adu_reading:
+    adu_status: by_right
+    by_right_basis: local_text
+    adu_detached: null
+    adu_owner_occupancy: true
+    conditions:
+    - owner_occupancy
+    - wastewater_capacity_evidence
+    citation: Essex Zoning Regulations Sec. 4.1(A)
+    review: verified
+    reviewed_on: '2026-11-28'
+    evidence:
+    - doc_id: essex_zr_2023
+      locator: Sec. 4.1(A)
+      quote: an accessory dwelling unit as defined in Section 8.1 shall be allowed as a permitted use in
+        any district in which a single-unit residence is allowed
+      offset: 231295
+      page: 85
+    - doc_id: essex_zr_2023
+      locator: Sec. 4.1(A)(2)
+      quote: must be occupied by the owner of the property
+      offset: 231659
+      page: 85
 - place_id: vt_hartford
   state: VT
   name: Hartford (town)
@@ -1077,6 +1189,25 @@ places:
         the municipal system.
       offset: 390981
       page: 164
+  adu_reading:
+    adu_status: by_right
+    by_right_basis: local_text
+    adu_detached: null
+    adu_owner_occupancy: true
+    conditions:
+    - owner_occupancy
+    - two_bedrooms_at_most
+    - residential_parking
+    citation: Milton UDR Sec. 1110.A
+    review: verified
+    reviewed_on: '2026-11-28'
+    evidence:
+    - doc_id: milton_udr_2026
+      locator: Sec. 1110.A
+      quote: a landowner must obtain a zoning permit for one accessory dwelling unit (ADU) within or associated
+        with any owner-occupied, single-family dwelling
+      offset: 61649
+      page: 18
 - place_id: vt_montpelier
   state: VT
   name: Montpelier (city)
@@ -1206,6 +1337,29 @@ places:
   note: '''local_max_units'' = 4 is the use-table ceiling of the 1-4 row; density (e.g. RES 6: 1 du/6,000
     sf) and the six-unit served-parcel rule also apply. Purpose statements describe districts in general,
     not each lot.'
+  adu_reading:
+    adu_status: by_right
+    by_right_basis: local_text
+    adu_detached: null
+    adu_owner_occupancy: false
+    conditions:
+    - one_parking_space
+    citation: Montpelier UDR Sec. 3104.A and Figure 3-13
+    review: verified
+    reviewed_on: '2026-11-28'
+    evidence:
+    - doc_id: mpv_udr_2025
+      locator: Sec. 3104.A
+      quote: Any parcel classified as a single dwelling-unit may have one accessory dwelling unit (ADU)
+      offset: 280913
+      page: 108
+    - doc_id: mpv_udr_2025
+      locator: Figure 3-13 Minimum Parking Ratios
+      quote: Residential dwelling units including accessory dwelling units 1.0 per DU
+      offset: 250508
+      page: 98
+    note: '''Within, or appurtenant to'' does not by itself say a detached unit is allowed, so detached
+      is left unknown.'
 - place_id: vt_rutland
   state: VT
   name: Rutland (city)
@@ -1248,8 +1402,9 @@ places:
       offset: 25526
       page: 11
   - topic: adu
-    value: one ADU within or appurtenant to a single-unit dwelling permitted; needs wastewater capacity
-      per City DPW; no owner-occupancy condition seen
+    value: one ADU within or appurtenant to a single-unit dwelling permitted, also in a detached accessory
+      structure; needs wastewater capacity per City DPW; local text requires the owner to live in one of
+      the two units (§ 31-412(C)4, re-read 2026-11-28)
     review: verified
     evidence:
     - &id009
@@ -1263,11 +1418,24 @@ places:
       quote: Must have sufficient wastewater capacity, as determined by Rutland City DPW.
       offset: 79249
       page: 32
+    - doc_id: rutland_ldr_2025
+      locator: § 31-412(C)3
+      quote: If located in a detached accessory structure
+      offset: 79701
+      page: 33
+    - &id_rutland_owner
+      doc_id: rutland_ldr_2025
+      locator: § 31-412(C)4
+      quote: The owner of the principal dwelling unit shall be a permanent resident of either the principal
+        or accessory dwelling unit.
+      offset: 79860
+      page: 33
   - topic: adu_owner_occupancy_text
-    value: no owner-occupancy condition in the section read
+    value: 'yes: the local text still names an owner-occupancy condition (corrected 2026-11-28; the 2026-11-26
+      reading had missed § 31-412(C)4)'
     review: verified
     evidence:
-    - *id009
+    - *id_rutland_owner
   - topic: parking
     value: no residential off-street parking ratio found in Title 31 text (home occupations may get parking
       conditions)
@@ -1288,6 +1456,34 @@ places:
       municipal_sewer: null
       required_min_units: 0
       local_max_units: 4
+  adu_reading:
+    adu_status: by_right
+    by_right_basis: local_text
+    adu_detached: true
+    adu_owner_occupancy: true
+    conditions:
+    - owner_occupancy
+    - wastewater_capacity
+    citation: Rutland LDR § 31-412(C)
+    review: verified
+    reviewed_on: '2026-11-28'
+    evidence:
+    - doc_id: rutland_ldr_2025
+      locator: § 31-412(C)
+      quote: One Accessory Dwelling Unit located within or appurtenant to a single-unit dwelling is permitted.
+      offset: 79093
+      page: 32
+    - doc_id: rutland_ldr_2025
+      locator: § 31-412(C)3
+      quote: If located in a detached accessory structure
+      offset: 79701
+      page: 33
+    - doc_id: rutland_ldr_2025
+      locator: § 31-412(C)4
+      quote: The owner of the principal dwelling unit shall be a permanent resident of either the principal
+        or accessory dwelling unit.
+      offset: 79860
+      page: 33
 - place_id: vt_south_burlington
   state: VT
   name: South Burlington (city)
@@ -1405,6 +1601,29 @@ places:
       local_max_units: 4
   note: 'Open: Confirm Table C-1 column alignment on the PDF; Ask DPW for the Water and Wastewater Service
     Area map named in Art. 15.A'
+  adu_reading:
+    adu_status: by_right
+    by_right_basis: local_text
+    adu_detached: null
+    adu_owner_occupancy: true
+    conditions:
+    - owner_occupancy
+    - wastewater_allocation
+    citation: South Burlington LDR Sec. 3.11.A
+    review: verified
+    reviewed_on: '2026-11-28'
+    evidence:
+    - doc_id: sbvt_ldr_2026
+      locator: Sec. 3.11.A
+      quote: One (1) accessory dwelling unit that is clearly subordinate to a single-family dwelling shall
+        be permitted
+      offset: 175095
+      page: 65
+    - doc_id: sbvt_ldr_2026
+      locator: Sec. 3.11.A(1)
+      quote: The lot is owner-occupied.
+      offset: 175329
+      page: 65
 - place_id: vt_st_albans_city
   state: VT
   name: St. Albans (city)

@@ -10,8 +10,12 @@
 # A feed listed here was found in the Transitland Atlas catalogue (CC-BY 4.0), read at
 # the pinned commit below. "read: true" means the build fetches the operator's own
 # static schedule address by script; "read: false" means the feed is only recorded as
-# discovered. The legal fields record what was checked and when; a feed whose terms
-# forbid reuse is never read.
+# discovered. The legal fields record what was checked and when. Legal status words:
+# usable (read), forbidden (terms forbid reuse; never read), host_refused (the host's
+# robots.txt or a bot check refuses scripts; never read), terms_unclear and not_reviewed
+# (not read). "attribution" is the notice the feed's terms ask derived data to carry.
+# Agencies searched for in the catalogue but not found there are listed under
+# not_found; they have no feed, so their bus stops stay "frequency unknown".
 
 version: 1
 
@@ -62,20 +66,44 @@ feeds:
     agency: Casper Area Transit
     atlas_file: feeds/passio3.com.dmfr.json
     onestop_id: f-casper~wy~us
-    read: false
+    read: true
     legal:
-      status: not_reviewed
-      basis: Discovered in the catalogue; not read in this build, so its terms were not reviewed.
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's scheduling vendor at a public, keyless address for
+        trip planners. No licence or terms of use are attached to the feed or recorded in
+        the catalogue; the host has no robots.txt (HTTP 404) and the city's own terms page
+        was not read. Only per-stop counts of scheduled departures (facts) are kept; the
+        feed itself is not stored or redistributed.
   - id: tl-uwyo-wy
     state: WY
     ntd_id: "80140"
     agency: University of Wyoming Transportation Services
     atlas_file: feeds/nationalrtap.org.dmfr.json
     onestop_id: f-universityofwyoming~wy~us
-    read: false
+    read: true
     legal:
-      status: not_reviewed
-      basis: Discovered in the catalogue; not read in this build, so its terms were not reviewed.
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Uploaded by the operator to the National RTAP feed builder, which publishes it at a
+        public, keyless address. No licence is attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404). Only per-stop counts are kept.
+  - id: tl-fremont-wy
+    state: WY
+    ntd_id: "80121"
+    agency: Fremont County Association of Governments (Wind River Transportation Authority)
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-fremont~county~association~of~governments
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Uploaded by the operator to the National RTAP feed builder, which publishes it at a
+        public, keyless address. No licence is attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404). Only per-stop counts are kept.
   - id: tl-sheridan-wy
     state: WY
     ntd_id: "80193"
@@ -84,10 +112,527 @@ feeds:
     onestop_id: f-sheridan~wy~us
     read: false
     legal:
-      status: not_reviewed
+      status: host_refused
+      checked_on: 2026-11-27
       basis: >-
-        Discovered in the catalogue (its catalogue entry says use without attribution and
-        derived products are allowed); not read in this build.
+        The catalogue entry allows use without attribution and derived products, but the
+        current address is on thehubsheridan.org, which answers even robots.txt with a
+        browser check (HTTP 403). Not read; its bus stops stay "frequency unknown".
+  # Pennsylvania (paired 2026-11-27). The Mobility Database catalog has no keyless,
+  # current feed for these agencies, so their bus stops had an unknown frequency.
+  - id: tl-lanta-pa
+    state: PA
+    ntd_id: "30010"
+    agency: Lehigh and Northampton Transportation Authority (LANTA)
+    atlas_file: feeds/realtimelanta.availtec.com.dmfr.json
+    onestop_id: f-dr4r-lanta
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-rabbittransit-pa
+    state: PA
+    ntd_id: "30206"
+    agency: Susquehanna Regional Transportation Authority (rabbittransit, York area)
+    atlas_file: feeds/rabbittransit.org.dmfr.json
+    onestop_id: f-dr1-rabbittransit
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-cat-pa
+    state: PA
+    ntd_id: "30206"
+    agency: Susquehanna Regional Transportation Authority (Capital Area Transit, Harrisburg)
+    atlas_file: feeds/findmycatbus.com.dmfr.json
+    onestop_id: f-capitalareatransit~pa
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-colts-pa
+    state: PA
+    ntd_id: "30025"
+    agency: County of Lackawanna Transit System (COLTS)
+    atlas_file: feeds/coltsbus.com.dmfr.json
+    onestop_id: f-county~of~lackawanna~transit
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-emta-pa
+    state: PA
+    ntd_id: "30013"
+    agency: Erie Metropolitan Transit Authority (EMTA)
+    atlas_file: feeds/availtec.com.dmfr.json
+    onestop_id: f-dprp-eriemetropolitantransitauthority
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        EMTA's Developer License Agreement (read 2026-11-27 on ride-the-e.com;
+        robots.txt sets only a crawl delay) grants a free, non-exclusive, revocable
+        right to use, reproduce and redistribute its GTFS data, on condition that the
+        data are reproduced accurately, no sublicence is given, EMTA marks are not used,
+        and every derived version carries EMTA's notice (below). Only per-stop counts of
+        scheduled departures are kept, and the notice goes with them.
+      attribution: >-
+        Reproduced with permission granted by Erie Metropolitan Transit Authority
+        (EMTA). The information has been provided by means of a nonexclusive, limited,
+        and revocable license granted by EMTA. EMTA does not guarantee the accuracy,
+        adequacy, completeness, or usefulness of any information. EMTA provides this
+        information "as is" without warranty of any kind, express or implied, including,
+        but not limited to, warranties of merchantability or fitness for a particular
+        purpose and assumes no responsibility for anyone's use of the information.
+      terms_url: https://ride-the-e.com/developerlicenseagreement/
+  - id: tl-rvt-pa
+    state: PA
+    ntd_id: "30207"
+    agency: River Valley Transit Authority (Williamsport)
+    atlas_file: feeds/ridervt.com.dmfr.json
+    onestop_id: f-river~valley~transit~authority
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host's robots.txt is
+        empty (no rule) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-wcta-pa
+    state: PA
+    ntd_id: "30044"
+    agency: Westmoreland County Transit Authority
+    atlas_file: feeds/wcta.rideralerts.com.dmfr.json
+    onestop_id: f-westmoreland~pa~us
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-lcta-pa
+    state: PA
+    ntd_id: "30015"
+    agency: Luzerne County Transportation Authority
+    atlas_file: feeds/lctabus.dmfr.json
+    onestop_id: f-luzerne~county~transit~authority
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-camtran-pa
+    state: PA
+    ntd_id: "30012"
+    agency: Cambria County Transit Authority (CamTran)
+    atlas_file: feeds/camtranbus.com.dmfr.json
+    onestop_id: f-cambria~county~transit~authority
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-amtran-pa
+    state: PA
+    ntd_id: "30011"
+    agency: Altoona Metro Transit (AMTRAN)
+    atlas_file: feeds/amtran.org.dmfr.json
+    onestop_id: f-altoona~metro~transit
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-sts-pa
+    state: PA
+    ntd_id: "30127"
+    agency: Schuylkill Transportation System
+    atlas_file: feeds/go-sts.com.dmfr.json
+    onestop_id: f-schuylkill~transportation~system
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-indigo-pa
+    state: PA
+    ntd_id: "30177"
+    agency: Indiana County Transit Authority (IndiGO)
+    atlas_file: feeds/indigobus.com.dmfr.json
+    onestop_id: f-indiana~county~transit~authority
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-cata-centre-pa
+    state: PA
+    ntd_id: "30054"
+    agency: Centre Area Transportation Authority (CATA)
+    atlas_file: feeds/catabus.com.dmfr.json
+    onestop_id: f-dr28-wwwcatabuscom
+    read: false
+    legal:
+      status: host_refused
+      checked_on: 2026-11-27
+      basis: >-
+        The only listed address is under catabus.com/wp-content/uploads/, and
+        catabus.com's robots.txt (read 2026-11-27) disallows /wp-content/uploads/ for
+        all agents. Not read; its bus stops stay "frequency unknown".
+      terms_url: https://catabus.com/robots.txt
+  - id: tl-mmvta-pa
+    state: PA
+    ntd_id: "30061"
+    agency: Mid Mon Valley Transit Authority
+    atlas_file: feeds/mmvta.rideralerts.com.dmfr.json
+    onestop_id: f-mid~mon~valley~transit~authority~pa
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-cata-crawford-pa
+    state: PA
+    ntd_id: "30185"
+    agency: Crawford Area Transportation Authority
+    atlas_file: feeds/catabus.org.dmfr.json
+    onestop_id: f-crawford~area~transportation~authority~pa
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-butler-pa
+    state: PA
+    ntd_id: "30141"
+    agency: Butler Transit Authority
+    atlas_file: feeds/butlertransitauthority.com.dmfr.json
+    onestop_id: f-butler~transit~authority~pa
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-svss-pa
+    state: PA
+    ntd_id: "30055"
+    agency: Mercer County Regional Council of Governments (Shenango Valley Shuttle Service)
+    atlas_file: feeds/mcrcog.com.dmfr.json
+    onestop_id: f-shenango~valley~shuttle~service~pa
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-lebanon-pa
+    state: PA
+    ntd_id: "30095"
+    agency: County of Lebanon Transit Authority (Lebanon Transit)
+    atlas_file: feeds/lebanontransit.org.dmfr.json
+    onestop_id: f-lebanon~transit~pa~us
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-fact-pa
+    state: PA
+    ntd_id: "30087"
+    agency: County of Fayette (Fayette Area Coordinated Transportation)
+    atlas_file: feeds/factbus.com.dmfr.json
+    onestop_id: f-fayette~area~coordinated~transportation
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-best-pa
+    state: PA
+    ntd_id: "30170"
+    agency: Endless Mountains Transportation Authority (BeST)
+    atlas_file: feeds/gobesttransit.com.dmfr.json
+    onestop_id: f-endless~mountains~transportation~authority
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-freedom-pa
+    state: PA
+    ntd_id: "30111"
+    agency: Washington County Transportation Authority (Freedom Transit)
+    atlas_file: feeds/freedom.rideralerts.com.dmfr.json
+    onestop_id: f-freedom~transit~pa~us
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-hazleton-pa
+    state: PA
+    ntd_id: "30093"
+    agency: City of Hazleton (Hazleton Public Transit)
+    atlas_file: feeds/ridehpt.com.dmfr.json
+    onestop_id: f-hazleton~public~transit
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-tawc-pa
+    state: PA
+    ntd_id: "30124"
+    agency: Warren County Transit Authority (Transit Authority of Warren County)
+    atlas_file: feeds/tawc.rideralerts.com.dmfr.json
+    onestop_id: f-warren~county~transit~authority~oh~us
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-part-pa
+    state: PA
+    ntd_id: "30077"
+    agency: Borough of Pottstown (Pottstown Area Rapid Transit)
+    atlas_file: feeds/pottstownarearapidtransit.com.dmfr.json
+    onestop_id: f-pottstown~area~rapid~transit
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  - id: tl-tact-pa
+    state: PA
+    ntd_id: "30194"
+    agency: Mid-County Transit Authority (Town and Country Transit)
+    atlas_file: feeds/tact.rideralerts.com.dmfr.json
+    onestop_id: f-mid~county~transit~authority
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+  # Massachusetts. The catalog's copies of these schedules had ended when fetched.
+  - id: tl-wrta-ma
+    state: MA
+    ntd_id: "10014"
+    agency: Worcester Regional Transit Authority (WRTA)
+    atlas_file: feeds/cadavl.com.dmfr.json
+    onestop_id: f-drsb-wrta
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        The operator's current address at its scheduling vendor (the catalog's copy
+        ended 2026-08-11). The catalogue records the MassDOT Developers License
+        Agreement for it: use without further permission and derived products allowed,
+        with MassDOT acknowledged as the provider of the data. The licence PDF itself
+        could not be read by script (www.massdot.state.ma.us timed out, www.mass.gov
+        refuses scripts); the same licence is already recorded for the Massachusetts
+        feeds read through the Mobility Database. The host has no robots.txt (HTTP 404).
+        Only per-stop counts are kept.
+      attribution: >-
+        Clearly acknowledge MassDOT as the provider of the Data.
+      terms_url: https://www.massdot.state.ma.us/Portals/0/docs/developers/develop_license_agree.pdf
+  - id: tl-lrta-ma
+    state: MA
+    ntd_id: "10005"
+    agency: Lowell Regional Transit Authority (LRTA)
+    atlas_file: feeds/cadavl.com.dmfr.json
+    onestop_id: f-drt6-lowellregionaltransitauthority
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        The operator's current address at its scheduling vendor (the catalog's copy
+        ended 2026-11-14). The catalogue records the MassDOT Developers License
+        Agreement for it: use without further permission and derived products allowed,
+        with MassDOT acknowledged as the provider of the data. The licence PDF itself
+        could not be read by script (www.massdot.state.ma.us timed out, www.mass.gov
+        refuses scripts); the same licence is already recorded for the Massachusetts
+        feeds read through the Mobility Database. The host has no robots.txt (HTTP 404).
+        Only per-stop counts are kept.
+      attribution: >-
+        Clearly acknowledge MassDOT as the provider of the Data.
+      terms_url: https://www.massdot.state.ma.us/Portals/0/docs/developers/develop_license_agree.pdf
+  - id: tl-gatra-ma
+    state: MA
+    ntd_id: "10064"
+    agency: Greater Attleboro-Taunton Regional Transit Authority (GATRA)
+    atlas_file: feeds/cadavl.com.dmfr.json
+    onestop_id: f-drm-thegreaterattleborotauntonregionaltransitauthority
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        The operator's current address at its scheduling vendor (the catalog's copy
+        ended 2025-04-20). The catalogue records the MassDOT Developers License
+        Agreement for it: use without further permission and derived products allowed,
+        with MassDOT acknowledged as the provider of the data. The licence PDF itself
+        could not be read by script (www.massdot.state.ma.us timed out, www.mass.gov
+        refuses scripts); the same licence is already recorded for the Massachusetts
+        feeds read through the Mobility Database. The host has no robots.txt (HTTP 404).
+        Only per-stop counts are kept.
+      attribution: >-
+        Clearly acknowledge MassDOT as the provider of the Data.
+      terms_url: https://www.massdot.state.ma.us/Portals/0/docs/developers/develop_license_agree.pdf
+  - id: tl-lexpress-ma
+    state: MA
+    ntd_id: "10181"
+    agency: Town of Lexington (Lexpress)
+    atlas_file: feeds/lexingtonma.gov.dmfr.json
+    onestop_id: f-lexpress~lexington~ma
+    read: false
+    legal:
+      status: usable
+      checked_on: 2026-11-27
+      basis: >-
+        Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and the operator's own terms
+        page was not read. Only per-stop counts of scheduled departures (facts) are
+        kept; the feed itself is not stored or redistributed.
+      address_note: >-
+        The catalogue's current address (rtaalerts.com/gtfs/lexpress/) answered HTTP 404 on
+        2026-11-27, so the feed is recorded as discovered and not read.
+
+# Agencies with bus stops in the National Transit Map that were searched for in the
+# catalogue at the pinned commit (by name, initials and operator site) on 2026-11-27 and
+# not found, or found only behind terms that need an agreement first. Listed so the gap is
+# named; no feed is read for them.
+not_found:
+  - {state: PA, ntd_id: "30196", agency: Area Transportation Authority of North Central PA, bus_stops: 204, status: not_published}
+  - {state: PA, ntd_id: "30151", agency: New Castle Area Transit Authority, bus_stops: 127, status: not_published}
+  - {state: PA, ntd_id: "30116", agency: Borough of Mt. Carmel, bus_stops: 71, status: not_published}
+  - {state: PA, ntd_id: "20080", agency: New Jersey Transit Corporation (stops in Pennsylvania), bus_stops: 24, status: terms_unclear, note: "listed feeds sit behind NJ TRANSIT developer terms that need registration"}
+  - {state: PA, ntd_id: "20169", agency: Trans-Bridge Lines, bus_stops: 12, status: terms_unclear, note: "listed through NJ TRANSIT developer terms that need registration"}
+  - {state: PA, ntd_id: "50142", agency: Steel Valley Regional Transit Authority, bus_stops: 5, status: not_reviewed, note: "an Ohio operator with five stops in Pennsylvania"}
+  - {state: PA, ntd_id: "30089", agency: Monongalia County Urban Mass Transit Authority, bus_stops: 4, status: not_reviewed, note: "a West Virginia operator with four stops in Pennsylvania"}
+  - {state: PA, ntd_id: "20005", agency: Chemung County, bus_stops: 2, status: not_published}
+  - {state: MA, ntd_id: "10182", agency: Mission Hill Link Inc, bus_stops: 20, status: not_published}
+  - {state: MA, ntd_id: "10001", agency: Rhode Island Public Transit Authority (stops in Massachusetts), bus_stops: 10, status: not_reviewed, note: "a Rhode Island operator with ten stops in Massachusetts"}
+  - {state: WY, ntd_id: "70200", agency: Kimball County Public Transit, bus_stops: 11, status: not_published, note: "the catalogue lists only a demand-response (flex) feed with no fixed stops"}
 
 # The status ladder. Each stage is reported per county and for the state, and each
 # answer is one of the words in "values". "unknown" is never written as zero.

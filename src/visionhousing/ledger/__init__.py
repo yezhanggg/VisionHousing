@@ -12,6 +12,7 @@ from visionhousing.ledger.loader import (
     LedgerError,
     apply_overrides,
     load_ledger,
+    pair_with,
     parse_ledger,
 )
 from visionhousing.ledger.sampling import DEFAULT_DRAWS, draw, percentiles, sample, stream
@@ -30,6 +31,7 @@ __all__ = [
     "draw",
     "load_ledger",
     "load_scenarios",
+    "pair_with",
     "parse_ledger",
     "percentiles",
     "sample",

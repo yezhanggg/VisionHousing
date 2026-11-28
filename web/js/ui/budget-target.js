@@ -10,6 +10,8 @@
  *             tested option meets both", each with its own mark and words.
  *   Table     every allowed tested cell: five-year added homes (likely range), share of modeled
  *             draws meeting the target with its Monte Carlo standard error, net public cost,
+ *             the program's own homes and cost per home against the same option without the
+ *             program (`cells[].program.text`, so the law's homes stay the law's),
  *             upfront appropriation, award, units taken from later years, owners funded, key
  *             lever, Pareto mark and status (meets / below the accepted share / over budget).
  *   Chart     cost against share meeting the target, the Pareto set joined; its table twin.
@@ -123,6 +125,7 @@ function CellTable({ rows, tkey, caption }) {
         <th scope="col" class="num">Added homes, 2027–2031 (likely range)</th>
         <th scope="col" class="num">Share of modeled draws meeting the target</th>
         <th scope="col" class="num">Net public cost (middle)</th>
+        <th scope="col">The program's own homes and cost</th>
         <th scope="col" class="num">Taken from later years (middle)</th>
         <th scope="col" class="num">Owners funded (middle)</th>
         <th scope="col">Key lever</th>
@@ -139,6 +142,7 @@ function CellTable({ rows, tkey, caption }) {
             <td class="num" data-col="added" title=${c.added?.formula || ""}>${c.added?.likely}<span class="bt-sub">middle ${c.added?.shown.p50}</span></td>
             <td class="num" data-col="share" title=${t.draws_text}><strong>${t.share_text}</strong><span class="bt-sub">standard error ${t.se_text}</span></td>
             <td class="num" data-col="cost" title=${c.net_cost?.formula || ""}>${c.net_cost?.shown.p50}<span class="bt-sub">${c.net_cost?.likely}</span></td>
+            <td data-col="program" class="bt-program">${c.program?.text || "—"}</td>
             <td class="num" data-col="moved" title=${c.moved_note}>${c.moved?.shown.p50}</td>
             <td class="num" data-col="served">${c.served?.shown.p50}</td>
             <td data-col="lever" title=${c.key_lever?.text}>${c.key_lever?.word}</td>
@@ -381,7 +385,7 @@ export function BudgetDemo({ state, h = 3 }) {
       <li class="bt-step" data-step="benchmark">
         <${H} class="bt-step-title">1. The ADU benchmark<//>
         ${added
-          ? html`<p><strong>${added.shown.p10} to ${added.shown.p90}</strong>, middle ${added.shown.p50}: ${audit?.measure || "authorizations"}, ${c?.window || "2027-2031"}, as of ${c?.as_of}.</p>
+          ? html`<p><strong>${added.shown.p10} to ${added.shown.p90}</strong>, middle ${added.shown.p50}: ${audit?.measure || "authorizations"}, ${c?.window || "2027-2031"}, as of ${c?.as_of}.${c?.as_of_tests_text ? ` ${c.as_of_tests_text}` : ""}</p>
             ${audit?.coverage_note && html`<p class="ec-quiet">Outcome scope: ${audit.coverage_note}</p>`}`
           : html`<p class="ec-quiet">${run.error || "Loading the ADU run…"}</p>`}
       </li>

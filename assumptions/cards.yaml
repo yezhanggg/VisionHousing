@@ -127,3 +127,52 @@ budget_target:
     The original financing variant has no appropriation limit: every owner who wants help
     gets it. Its paired change is a scenario difference under that assumption, never the
     result of a budget-capped program.
+
+# ------------------------------------------------------------------ data notes on the lever card
+# Plain sentences the lever card adds under "Check next" for some reforms, so a reader sees
+# how thin an input is before trusting the range. Words only: every number in them is counted
+# by visionhousing.api.cards.data_notes from the state's pack (transit_feeds, tracts), the feed
+# register (assumptions/transit_feeds.yaml) or the fit table's own record
+# (assumptions/calibration/adu_fit.yaml). None of them changes a model number.
+data_notes:
+  id: cards.data_notes_2026_11
+  transit_coverage:
+    # The transit and parking cards: bus stops whose weekday departures were counted.
+    reforms: [tod, parking]
+    text: >-
+      Schedules counted for {share} of bus stops ({counted} of {total} bus stops in the
+      National Transit Map); the rest have an unknown frequency (missing, not zero), so
+      they cannot count as major transit stops.
+    formula: "sum of bus_stops_counted / sum of bus_stops over the pack's transit_feeds rows"
+    not_read: "Feeds found but not read: {agencies}."
+    not_found: "Agencies with no schedule feed found: {agencies}."
+    # Why a listed feed was not read (assumptions/transit_feeds.yaml legal status).
+    reason_words:
+      host_refused: the host refuses scripts
+      forbidden: terms forbid reuse
+      terms_unclear: terms need an agreement first
+      not_reviewed: terms not reviewed
+      address_failed: the published address did not answer
+      not_published: no feed published
+      other: not read
+  rent_fill:
+    # The ADU card: the one-bedroom rent the ADU rent test reads (median_rent_b1_method).
+    reforms: [adu]
+    text: >-
+      The one-bedroom rent the ADU rent test reads is filled from a county ratio in {share}
+      of tracts ({filled} of {total}): the tract's median gross rent times the county's
+      one-bedroom-to-all rent ratio, because the tract reports no one-bedroom median.
+      {missing} tracts have neither.
+    formula: "count of tracts with median_rent_b1_method = county_ratio / count of tracts in the pack"
+  fit_measurement:
+    # The ADU card: the lot-fit table is measured outside the product (its own record says so).
+    reforms: [adu]
+    text: >-
+      The share of lots with room for an ADU is an outside measurement, not rebuilt by
+      `make data`: measured once on {measured_on} on {lots} lots ({places}), and kept as
+      shares only.
+    accuracy_open: >-
+      Its accuracy check is not done: {drawn} lots drawn, {labelled} labelled by hand so
+      far, so the fit has no hand-checked accuracy yet.
+    accuracy_done: "Its accuracy check: {labelled} of {drawn} lots labelled by hand."
+    formula: "assumptions/calibration/adu_fit.yaml: provenance.samples, measured_on, measurement.accuracy_check"

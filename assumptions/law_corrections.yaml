@@ -1,0 +1,93 @@
+# "This rule changed here": the words and choices of the planner's correction form.
+#
+# Read by visionhousing.api.law_changes (correction_form, correction). A
+# correction is a proposal. It is never applied to the benchmark or to any
+# file: the server writes a draft row (the fields of a row in
+# assumptions/law/municipal_rules.yaml, with the status below) for a person to
+# check, and runs the engine once with the row as if it were verified, as a
+# named what-if beside the benchmark.
+#
+# This file holds words and form choices only (the "words" class in
+# visionhousing.engine.hashes): editing it changes no number and no run id.
+# The what-if runs on the seed and draws of read_next in law_changes.yaml.
+
+version: 1
+
+# The status every draft row carries. The law layer counts a row only when its
+# status is exactly "verified" (visionhousing.law.inforce.read_flags), so a
+# draft pasted into the rules file as it is still counts as unread.
+draft_status: "proposed — not verified"
+draft_method: hand
+draft_confidence: low
+
+# The named sensitivity the what-if is reported as.
+sensitivity:
+  id: planner_correction
+  label: "What-if: the proposed correction"
+  words: >-
+    A what-if, not the benchmark. The engine is run once more with this one
+    municipality's row set to the proposed reading, on the same seed and draws
+    as the benchmark run, and the change is worked out draw by draw. The
+    benchmark and every published number stay as they are until a person
+    checks the text and marks the row verified.
+
+# Form choices per question (the reform's rule in law_changes.yaml). The ids
+# are the law table's own values (visionhousing.law.tables.COLUMNS).
+answers:
+  adu_category:
+    kind: choice
+    label: "What the rule allows now"
+    choices:
+      - {id: by_right, word: "ADUs allowed by right"}
+      - {id: conditional, word: "Allowed as a conditional use (hearing)"}
+      - {id: special_exception, word: "Allowed by special exception (hearing)"}
+      - {id: prohibited, word: "Not allowed"}
+      - {id: not_addressed, word: "The ordinance does not mention ADUs"}
+    extras:
+      - id: adu_detached
+        label: "Detached ADU allowed?"
+      - id: adu_owner_occupancy
+        label: "Owner must live on the lot?"
+    flag_choices:
+      - {id: "", word: "Not stated"}
+      - {id: "1", word: "Yes"}
+      - {id: "0", word: "No"}
+  max_units:
+    kind: number
+    label: "Homes allowed by right on one lot in the single-family district"
+    unit: "homes"
+    min: 1
+    max: 20
+  parking_min:
+    kind: number
+    label: "Parking spaces required per home (single-family and apartments)"
+    unit: "spaces per home"
+    min: 0
+    max: 6
+  impact_fee:
+    kind: choice
+    label: "Is there a transportation impact fee ordinance?"
+    choices:
+      - {id: "1", word: "Yes"}
+      - {id: "0", word: "No"}
+
+limits:
+  citation_chars: 200
+  quote_chars: 300
+  name_chars: 120
+
+words:
+  intro: >-
+    Tell us the dated provision that changed. Nothing is changed in the
+    estimate: the reply shows what the correction would do, as a what-if, and
+    a draft row to send for review.
+  static: "Proposing a correction needs the local app (make app): the server runs the what-if."
+  not_read: "No reading answers this question for this reform (height or floor area near transit), so there is nothing to correct here."
+  no_table: "This state's pack has no municipal law table, so the engine cannot place the municipality. The draft is still written; no what-if is run."
+  no_engine_use: "The engine takes no local reading for this reform yet, so the correction changes no number. The draft is still written for review."
+  not_in_force: "The proposed rule takes effect after the run's as-of date, so on that date the old reading stands and the what-if is the same as the benchmark."
+  below_bar: "Even with this reading, the readings the engine can use in this county stay below the coverage bar, so it keeps the statewide range there and the statewide number does not move."
+  review: >-
+    To make it count, a person opens the cited text, finds the quote, records
+    the character offset and the review date, and changes the status to
+    verified in assumptions/law/municipal_rules.yaml.

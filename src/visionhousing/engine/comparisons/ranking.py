@@ -19,6 +19,23 @@ useful if it does not flip as soon as one uncertain input moves. This module:
 
 Overlapping ranges mean the order between those two is not settled by the
 model, even when the P50s differ.
+
+Permit scope. Every reform is ranked on its headline, and the ADU headline
+counts only the work types its scope counts (``headline_scope.adu`` in
+``assumptions/outcome.yaml``; by default the ADUs the permit survey counts, the
+baseline's own universe). Because the order can depend on that choice, the
+payload also ranks the ADUs on the other scopes (``by_scope``), gives every
+pair with an ADU reform its paired-draw share on each scope (same orientation
+as the headline pair) and flags when the order differs
+(``order_differs_by_scope``).
+
+Not measured is not zero. A reform whose statewide value is not measured (its
+run's ``status.statewide.shown`` is false: Wyoming's transit-oriented density,
+where too few bus stops have a counted schedule) has no defensible range, so it
+is **left out** of the order, the pairs and their win shares, and the tested
+cases. It is listed under ``not_measured`` with its reason, and the sentence
+says so. Ranking its measured contribution as if it were the whole would rank
+"we could not measure it" as "it adds nothing".
 """
 
 from __future__ import annotations
@@ -28,9 +45,11 @@ from typing import Any
 
 import numpy as np
 
+from visionhousing.engine import outcome as oc
 from visionhousing.engine.comparisons.bench import BENCHMARKS, Bench
 from visionhousing.engine.comparisons.common import share
 from visionhousing.engine.comparisons.settings import Comparisons, load_comparisons
+from visionhousing.engine.core import not_measured
 from visionhousing.engine.readouts import draw_share_words, mc_standard_error
 from visionhousing.engine.registry import get_reform
 from visionhousing.ledger import sample
@@ -70,6 +89,85 @@ def _order(p50: dict[str, float]) -> list[str]:
     return sorted(p50, key=lambda k: (-p50[k], k))
 
 
+def _by_scope(
+    bench: Bench,
+    keys: tuple[str, ...],
+    base: dict[str, np.ndarray],
+    order: list[str],
+    pairs: list[dict[str, Any]],
+    titles: dict[str, str],
+) -> tuple[str | None, dict[str, Any]]:
+    """The benchmark order and the ADU pairs on the other permit scopes, per draw.
+
+    Each ADU-family reform's draws on a scope come from its own work-type draws
+    (``engine.outcome.scope_draws``); every other reform keeps its headline
+    draws. Each pair's share is worked out in each paired draw, with the same
+    orientation as the headline pair. Adds ``by_scope`` to the pairs in place.
+    """
+    rules = oc.load_rules()
+    details = {}
+    for k in keys:
+        if get_reform(k).family != "adu":
+            continue
+        detail = bench.alone(k).detail
+        if getattr(detail, "work_types", None):
+            details[k] = detail
+    if not details:
+        return None, {}
+    head_scope = str(getattr(next(iter(details.values())), "headline_scope", oc.ALL_WORK_TYPES))
+    out: dict[str, Any] = {}
+    for scope in oc.SCOPES:
+        if scope == head_scope:
+            continue
+        draws = dict(base)
+        for k, detail in details.items():
+            draws[k] = oc.scope_draws(detail, scope, rules)
+        q = {k: np.percentile(v, [10, 50, 90]) for k, v in draws.items()}
+        new = _order({k: float(v[1]) for k, v in q.items()})
+        words = oc.scope_words(scope, rules)
+        out[scope] = {
+            "label": words["label"],
+            "order": new,
+            "ranges": {
+                k: {"p10": float(v[0]), "p50": float(v[1]), "p90": float(v[2])}
+                for k, v in q.items()
+            },
+            "order_differs": new != order,
+        }
+        for pair in pairs:
+            a, b = pair["higher"], pair["lower"]
+            if a not in details and b not in details:
+                continue
+            more = float(np.mean(draws[a] > draws[b]))
+            n_pair = int(np.asarray(draws[a]).size)
+            pair.setdefault("by_scope", {})[scope] = {
+                "share_draws_higher_adds_more": more,
+                "share_draws_higher_adds_more_se": mc_standard_error(more, n_pair),
+                "text": f"{titles[a]} adds more homes than {titles[b]} "
+                f"{draw_share_words(more, n_pair)} ({words['short']}).",
+            }
+    return head_scope, out
+
+
+def _scope_sentence(
+    head_scope: str | None, order: list[str], by_scope: dict[str, Any], titles: dict[str, str]
+) -> str:
+    """One sentence: the order on the headline scope and on each other scope."""
+    if head_scope is None:
+        return ""
+    rules = oc.load_rules()
+
+    def names(o: list[str]) -> str:
+        return " > ".join(titles[k] for k in o)
+
+    parts = [f"Order by middle estimate, ADUs {oc.scope_words(head_scope, rules)['short']}: "
+             f"{names(order)}"]  # fmt: skip
+    for scope, v in by_scope.items():
+        tail = "a different order" if v["order_differs"] else "the same order"
+        parts.append(f"{oc.scope_words(scope, rules)['short']}: {names(v['order'])} ({tail})")
+    return "; ".join(parts) + "."
+
+
 def ranking_stability(
     bench: Bench,
     cfg: Comparisons | None = None,
@@ -77,12 +175,15 @@ def ranking_stability(
 ) -> dict[str, Any]:
     """Rankings at the benchmark and at each top input's low and high end."""
     cfg = cfg or load_comparisons()
-    keys = tuple(reforms)
+    every = tuple(reforms)
+    titles = {k: bench.alone(k).title for k in every}
+    marks = {k: not_measured(bench.alone(k).status, titles[k]) for k in every}
+    unmeasured = [{"reform": k, "title": titles[k], **m} for k, m in marks.items() if m]
+    keys = tuple(k for k in every if marks[k] is None)
     base = {k: np.asarray(bench.alone_county(k)).sum(axis=0) for k in keys}
     p = {k: np.percentile(v, [10, 50, 90]) for k, v in base.items()}
     p50 = {k: float(v[1]) for k, v in p.items()}
     order = _order(p50)
-    titles = {k: bench.alone(k).title for k in keys}
 
     chosen: dict[str, dict[str, Any]] = {}
     for k in keys:
@@ -139,6 +240,7 @@ def ranking_stability(
                 f"{draw_share_words(more, n_pair)}.",
             }
         )
+    head_scope, by_scope = _by_scope(bench, keys, base, order, pairs, titles)
     changed = sum(c["changed"] for c in cases)
     overlapping = [
         f"{titles[x['higher']]} and {titles[x['lower']]}" for x in pairs if x["ranges_overlap"]
@@ -153,8 +255,15 @@ def ranking_stability(
         if overlapping
         else " No two reforms have overlapping likely ranges."
     )
+    if unmeasured:
+        sentence += (
+            " Not measured, so not ranked (never counted as zero): "
+            + "; ".join(f"{u['title']} ({u['reason']})" for u in unmeasured)
+            + "."
+        )
     return {
         "reforms": list(keys),
+        "not_measured": unmeasured,
         "titles": titles,
         "benchmark": {
             "order": order,
@@ -167,6 +276,10 @@ def ranking_stability(
         "cases": cases,
         "changed_cases": changed,
         "pairs": pairs,
+        "scope": head_scope,
+        "by_scope": by_scope,
+        "order_differs_by_scope": any(v["order_differs"] for v in by_scope.values()),
+        "scope_sentence": _scope_sentence(head_scope, order, by_scope, titles),
         "sentence": sentence,
         "share_changed": share(changed / len(cases)) if cases else share(0),
         "rule": "inputs: each reform's top uncertain ledger inputs by |Spearman rho| with its "

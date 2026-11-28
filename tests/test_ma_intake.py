@@ -564,8 +564,9 @@ def test_massachusetts_local_tables_build_with_refused_lists(tmp_path, monkeypat
 
 def test_cached_local_files_belong_to_their_own_state(tmp_path):
     files = (
-        "census/sub-est2024_42.csv",
-        "census/sub-est2024_25.csv",
+        f"census/sub-est{local.munstats.POP_YEAR}_42.csv",
+        f"census/sub-est{local.munstats.POP_YEAR}_25.csv",
+        "census/sub-est2019_25.csv",  # an earlier vintage left in the cache is not listed
         "ma/mbta3a_categories.csv",
         "phfa/awards_2024.csv",
     )
@@ -576,8 +577,9 @@ def test_cached_local_files_belong_to_their_own_state(tmp_path):
     pa, ma_out = local.LocalTables(), local.LocalTables()
     local._cached_files(pa, tmp_path, "PA")
     local._cached_files(ma_out, tmp_path, "MA")
-    assert {p.name for _, p in pa.files} == {"sub-est2024_42.csv", "awards_2024.csv"}
-    assert {p.name for _, p in ma_out.files} == {"sub-est2024_25.csv", "mbta3a_categories.csv"}
+    year = local.munstats.POP_YEAR
+    assert {p.name for _, p in pa.files} == {f"sub-est{year}_42.csv", "awards_2024.csv"}
+    assert {p.name for _, p in ma_out.files} == {f"sub-est{year}_25.csv", "mbta3a_categories.csv"}
 
 
 # --------------------------------------------------------------------------- law rows

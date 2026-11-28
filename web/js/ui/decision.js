@@ -8,8 +8,16 @@
  *                    3 Where & why    the county that gains most, the binding constraint, the top
  *                                     driver, and evidence coverage across the counties
  *                    4 What to change one variation on the same draws (an input at its high value)
- *                                     and the next question to ask
- *                    5 Use it         the one-page brief, the table and the share link
+ *                                     and the next question to ask. On the static site there is no
+ *                                     engine to re-run, so the step reads the saved switch ranges
+ *                                     (`ST/switch-ranges/<reform>.json`): Low / Central / High for
+ *                                     each of the top three drivers, each with the state's likely
+ *                                     range (and the top county's, when the export kept counties)
+ *                                     as the engine wrote it. Only a reform with no saved file
+ *                                     says it needs the local app
+ *                    5 Use it         the one-page brief, the table and the share link, of the
+ *                                     scenario on screen (on Reform: this reform alone, with any
+ *                                     input moved in step 4), never the address's other reforms
  *   HowSure        the paired readouts: "share of modeled draws in which it adds at least N" as a
  *                  step chart with each share's Monte Carlo standard error, the share
  *                  of the baseline as a range, and the cost row (fees: revenue given up, cost per
@@ -30,11 +38,12 @@
 import { signal } from "@preact/signals";
 import { reformById } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
-import { IS_STATIC, LOCAL_ONLY, narrowing, readoutSentences } from "../lib/api.js";
+import { IS_STATIC, LOCAL_ONLY, narrowing, readoutSentences, switchRanges, switchRangeText } from "../lib/api.js";
 import { downloadCsv, openBrief } from "../lib/exports.js";
-import { html } from "../lib/html.js";
-import { scenario, updateScenario } from "../state/store.js";
-import { shareLink } from "./actions.js";
+import { withUnit } from "../lib/format.js";
+import { html, useEffect, useState } from "../lib/html.js";
+import { route, scenario, updateScenario } from "../state/store.js";
+import { shareLink, viewScenario } from "./actions.js";
 import { RangeBar, scaleOf } from "./bits.js";
 import { About, HBars, StackBar, StepChart, YearBars } from "./charts.js";
 import { Icon } from "./icons.js";
@@ -119,6 +128,8 @@ export function DecisionView({ run, map, id, onTab = null, compact = false }) {
   const added = head.added;
   const sc = scenario.value;
   const q = d?.question;
+  // What the as-of date tests: the server's words (decision question, else the run contract).
+  const asOfTests = q?.as_of_tests_text || data?.contract?.as_of_tests_text || "";
   const b = d?.binding?.binding;
   const top = e?.drivers?.[id]?.items?.[0];
   const lever = leverOf(nar, sc, id);
@@ -136,6 +147,9 @@ export function DecisionView({ run, map, id, onTab = null, compact = false }) {
   };
   if (!data) return null;
   const hidden = hiddenView(data, id);
+  // Step 5 exports the run this view shows: on Reform the reform alone (with any moved input);
+  // elsewhere (the State screen's compact view) the scenario in view.
+  const shownSc = route.value.name === "reform" ? { ...sc, reforms: [id] } : viewScenario();
   const years = d?.annual?.years || [];
   return html`<section class="decision" aria-labelledby="decision-title" data-testid="decision-view">
     <h2 class="section-head" id="decision-title">Decision view</h2>
@@ -144,8 +158,9 @@ export function DecisionView({ run, map, id, onTab = null, compact = false }) {
         line=${html`<strong>${reform?.name || id}</strong> in ${stateName(sc.state)}: ${`${q?.measure || "additional homes authorized by building permits"}, ${q?.window || e?.span || "2027–2031"}.`}`}>
         <ul class="chip-row">
           ${q?.settings && html`<li class="chip">${q.settings}</li>`}
-          ${q?.as_of && html`<li class="chip">As of ${q.as_of}</li>`}
+          ${q?.as_of && html`<li class="chip" title=${asOfTests || null}>As of ${q.as_of}</li>`}
         </ul>
+        ${q?.as_of && asOfTests && html`<p class="card-sub" data-testid="as-of-tests">${asOfTests}</p>`}
         ${q?.definition?.text && html`<${About} label="The reform as modelled">
           <p>${q.definition.text}</p>${q.definition.handbook_text && html`<p>Benchmark: ${q.definition.handbook_text}</p>`}<//>`}
       <//>
@@ -185,22 +200,93 @@ export function DecisionView({ run, map, id, onTab = null, compact = false }) {
         html`<div class="decision-links">
           <button type="button" class="btn btn-ghost btn-xs" onClick=${() => onTab("assumptions")}>Assumptions<${Icon} name="chevronRight" size=${14} /></button>
         </div>`}
-        ${lever &&
-        (IS_STATIC
-          ? html`<p class="decision-hint" role="note">Try “${lever.label}” at its high value: ${LOCAL_ONLY}</p>`
-          : html`<p class="decision-hint">${moved ? "The input moved:" : "The input that matters most:"} “${lever.label}” (<code>${lever.parameter}</code>)${moved ? ", now at its high value." : "."}</p>
+        ${IS_STATIC && !hidden && html`<${SavedSwitches} state=${sc.state} id=${id} lever=${lever} span=${e?.span}
+          county=${d?.top_county} />`}
+        ${IS_STATIC && hidden && lever &&
+          html`<p class="decision-hint" role="note">Try “${lever.label}” at its high value: ${LOCAL_ONLY}</p>`}
+        ${lever && !IS_STATIC &&
+        (html`<p class="decision-hint">${moved ? "The input moved:" : "The input that matters most:"} “${lever.label}” (<code>${lever.parameter}</code>)${moved ? ", now at its high value." : "."}</p>
             <button type="button" class=${`btn btn-xs decision-try ${moved ? "btn-quiet" : "btn-primary"}`} aria-pressed=${moved ? "true" : "false"}
               onClick=${toggleLever}>${moved ? html`<${Icon} name="chevronLeft" size=${14} /><span>Back to the benchmark</span>` : "Try it at its high value (same futures)"}</button>`)}
       <//>
       <${Step} n=${5} title="Use it" testid="use">
         <div class="decision-links">
-          <button type="button" class="btn btn-quiet btn-xs" onClick=${() => openBrief(sc)}><${Icon} name="page" size=${14} /><span>One-page brief</span></button>
-          <button type="button" class="btn btn-quiet btn-xs" onClick=${() => downloadCsv(sc)}><${Icon} name="download" size=${14} /><span>Table (CSV)</span></button>
+          <button type="button" class="btn btn-quiet btn-xs" onClick=${() => openBrief(shownSc)}><${Icon} name="page" size=${14} /><span>One-page brief</span></button>
+          <button type="button" class="btn btn-quiet btn-xs" onClick=${() => downloadCsv(shownSc)}><${Icon} name="download" size=${14} /><span>Table (CSV)</span></button>
           <button type="button" class="btn btn-quiet btn-xs" onClick=${shareLink}><${Icon} name="link" size=${14} /><span>Share link</span></button>
         </div>
       <//>
     </ol>
   </section>`;
+}
+
+const SETTINGS = [
+  ["low", "Low"],
+  ["central", "Central"],
+  ["high", "High"],
+];
+
+/**
+ * Static site, step 4: the saved switch ranges of this reform. Each of the top three drivers has
+ * a Low / Central / High switch; the chosen one shows the state's likely range at that setting
+ * (and the top county's, when the export kept county records), copied from the file's records.
+ * The headline above stays the benchmark. With no saved file for the reform, the step says
+ * plainly that changing an input needs the local app.
+ */
+export function SavedSwitches({ state, id, lever, span = "", county = null }) {
+  const [saved, setSaved] = useState({ key: "", body: null, why: "" });
+  const [pick, setPick] = useState(null);
+  const key = `${state}/${id}`;
+  useEffect(() => {
+    let live = true;
+    setPick(null);
+    switchRanges(state, id).then(
+      (body) => live && setSaved({ key, body, why: "" }),
+      (err) => live && setSaved({ key, body: null, why: err?.message || LOCAL_ONLY }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  if (saved.key !== key) return html`<p class="decision-hint" role="status">Reading the saved switch ranges…</p>`;
+  const drivers = (saved.body?.drivers || []).filter((x) => x?.settings);
+  if (!drivers.length) {
+    return html`<p class="decision-hint" role="note" data-testid="switch-missing">
+      ${lever ? `Try “${lever.label}” at another value: ` : ""}${saved.why || LOCAL_ONLY}</p>`;
+  }
+  const driver = pick && drivers.find((x) => x.parameter === pick.parameter);
+  const rec = driver?.settings?.[pick.setting];
+  const stateText = switchRangeText(rec?.state);
+  const countyRec = county?.fips ? rec?.counties?.[county.fips] : null;
+  const countyText = switchRangeText(countyRec);
+  const word = SETTINGS.find(([s]) => s === pick?.setting)?.[1].toLowerCase();
+  return html`<div class="saved-switches" data-testid="saved-switches">
+    <p class="decision-hint">Fix one input at its low, central or high value, on the same simulated futures.
+      The headline above stays the benchmark.</p>
+    ${drivers.map(
+      (x) => html`<div class="switch-row" data-parameter=${x.parameter}>
+        <p class="readout-label" id=${`sw-${x.parameter}`}>${x.rank}. ${x.label}</p>
+        <div class="choice" role="group" aria-labelledby=${`sw-${x.parameter}`}>
+          ${SETTINGS.map(
+            ([s, label]) => html`<button type="button" class="seg" data-setting=${s}
+              aria-pressed=${pick?.parameter === x.parameter && pick?.setting === s ? "true" : "false"}
+              disabled=${!x.settings[s]?.state}
+              onClick=${() => setPick(pick?.parameter === x.parameter && pick?.setting === s ? null : { parameter: x.parameter, setting: s })}>
+              ${label}${x.inputs?.[s] !== undefined ? html`<span class="visually-hidden">: ${withUnit(x.inputs[s], x.unit)}</span>` : ""}</button>`,
+          )}
+        </div>
+      </div>`,
+    )}
+    <div class="switch-result" role="status" aria-live="polite" data-testid="switch-result">
+      ${!driver
+        ? html`<p class="decision-hint">Pick Low, Central or High for one input to see its likely range.</p>`
+        : html`<p class="decision-sentence"><strong>${driver.label}</strong>${` at its ${word} value (${withUnit(driver.inputs?.[pick.setting], driver.unit)}): `}${stateText
+              ? html`statewide <strong data-testid="switch-state">${stateText.p10} to ${stateText.p90}</strong>${` added, middle ${stateText.p50}${span ? `, ${span}` : ""}.`}`
+              : "this file holds no range for that setting."}${" Not the benchmark."}</p>
+          ${countyText && html`<p class="decision-hint" data-testid="switch-county">${county.name}: ${countyText.p10} to ${countyText.p90}, middle ${countyText.p50}.</p>`}
+          <${About} label="How these ranges are made"><p>${saved.body.note}</p>${rec?.state?.formula && html`<p><code>${pick.parameter}</code>: ${rec.state.formula}</p>`}<//>`}
+    </div>
+  </div>`;
 }
 
 /** Cost row titles by readout name (the engine's ref ending). */

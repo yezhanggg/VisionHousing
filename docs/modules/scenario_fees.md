@@ -54,7 +54,8 @@ The county's tract bracket counts are added up and the median is read from them
 |---|---|
 | `counties`, `state`, `by_type` | Added units as P10 / P50 / P90 records with formula, ledger ids, source ids and tier |
 | `crosscheck`, `crosscheck_share` | The pro-forma cross-check: implied added units, and the percentage points of sites that become feasible |
-| `steps` | The explanation funnel at central values: saving → baseline → value → ratio → ε → k → added |
+| `steps` | The explanation funnel at central values: saving → baseline → value → ratio → ε → k → full (the full response) → timing (adoption factor) → added |
+| `adoption` | The adoption factor by draw (start delay and ramp, `fees.start_delay_years`, `fees.ramp_first_year_share`, `fees.ramp_years_to_full`): Σ year factors ÷ 5, already applied to `added` and `per_unit["base"]`; record `adoption_factor` |
 | `swing` | One-at-a-time swing table (tornado), largest first |
 | `added`, `parts` | Draws, shape (counties, structure types, draws) |
 | `notes` | Plain statements, including which inputs are drafts |
@@ -74,7 +75,7 @@ central-value total exactly.
 
 ## What the fee cut costs
 
-`ChannelBResult.per_unit` keeps the per-draw baseline homes reached and the saving per unit, and `engine.readouts` turns them into the public cost: revenue given up = fee cut per unit × (baseline homes + added homes), county by county, and cost per added home = revenue given up ÷ added homes, in each draw. A cut applies to every permitted home, so most of the revenue goes to homes that would be built anyway. The state-fee-level variant reruns this module once in its `state` view; the targeted variant sums the same counties' draws within one group of similar counties (no rerun). See [engine.md](engine.md#readouts-from-the-paired-draws-readoutspy).
+`ChannelBResult.per_unit` keeps the per-draw baseline homes reached and the saving per unit, and `engine.readouts` turns them into the public cost: revenue given up = fee cut per unit × (baseline homes × adoption factor + added homes), county by county, and cost per added home = revenue given up ÷ added homes, in each draw. A cut applies to every permitted home, so most of the revenue goes to homes that would be built anyway. The state-fee-level variant reruns this module once in its `state` view; the targeted variant sums the same counties' draws within one group of similar counties (no rerun). See [engine.md](engine.md#readouts-from-the-paired-draws-readoutspy).
 
 ## Documented local view
 

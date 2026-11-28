@@ -30,6 +30,7 @@ from visionhousing.profile.model import Section
 
 __all__ = [
     "BUILT",
+    "CONTEXT_SECTIONS",
     "RESERVED",
     "SECTIONS",
     "build_section",
@@ -85,6 +86,21 @@ RESERVED: tuple[str, ...] = (
     "hazards",
 )
 """Keys kept for sections other modules will add (built where the pack has their tables)."""
+
+CONTEXT_SECTIONS: tuple[tuple[str, str], ...] = (
+    ("migration", "Migration"),
+    ("employers", "Jobs at large firms"),
+    ("buyers", "Home-purchase loans by occupancy"),
+    ("market", "Prices, rents and growth"),
+    ("sun", "Sun and shade"),
+)
+"""Keys and titles reserved for the state context layer (``visionhousing.context``).
+
+They are not in :data:`SECTIONS`, so no profile (and no static profile file)
+changes: the Place screen reads these from the context layer's own address,
+``/states/{st}/context``, with the badge "Context — not used in the estimate".
+They match the ``groups`` in ``assumptions/context/settings.yaml``.
+"""
 
 _TITLES = dict(SECTIONS)
 PACKAGE = "visionhousing.profile.sections"

@@ -365,3 +365,13 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* The program's own homes and cost per home (server sentence), beside the net cost. */
+.bt-program {
+  min-width: 220px;
+  max-width: 320px;
+  font-size: var(--text-xs);
+  line-height: var(--leading);
+  color: var(--text-muted);
+  white-space: normal;
+}

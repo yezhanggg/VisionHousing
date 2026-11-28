@@ -164,7 +164,8 @@ def _applied_text(ratio: Mapping[str, Any], what: str) -> str:
 
 
 def _funnel(outcome: Any, county: str | None, cfg: Mapping[str, Any]) -> dict[str, Any]:
-    start = str(cfg["headline_step_starts"]).lower()
+    starts = cfg["headline_step_starts"]
+    starts = [starts] if isinstance(starts, str) else list(starts)
     base = f"reform_results.{outcome.key}"
     rows = []
     if county is None:
@@ -182,8 +183,16 @@ def _funnel(outcome: Any, county: str | None, cfg: Mapping[str, Any]) -> dict[st
     draws = step_draws(outcome, county)
     if draws is None or len(draws) != len(rows):
         raise TraceError(f"the {outcome.key} run kept no per-draw funnel arrays to trace")
+    # The headline step: the first name in ``headline_step_starts`` (in order) that a step
+    # starts with; an ADU run on a narrower permit scope ends on its "counted" step.
     end = next(
-        (i for i, r in enumerate(rows) if r[1].name.lower().startswith(start)), len(rows) - 1
+        (
+            i
+            for start in (str(x).lower() for x in starts)
+            for i, r in enumerate(rows)
+            if r[1].name.lower().startswith(start)
+        ),
+        len(rows) - 1,
     )
     steps, seen = [], set()
     chain = draws[0].copy()

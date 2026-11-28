@@ -24,17 +24,25 @@ Paired readouts (every reform)
     - **Added homes as a share of the baseline**, per draw, by county (the
       state figure is the reform's ``pct_change``).
     - **Widths**: the width of the baseline's likely range (P90 - P10) and the
-      width of the reform's added homes, and their ratio. The explanation layer
-      writes the sentence "The future level of building is uncertain; the
-      reform's effect on it is much less so" from these, by rule
-      (``explain.paired_much_less_ratio``).
+      width of the reform's added homes, and their ratio. Also each range's
+      **relative width**, its width over its own middle ((P90 - P10) / P50 of
+      the same draws), and the ratio of the two relative widths. The
+      explanation layer writes the sentence "The future level of building is
+      uncertain; the reform's effect on it is much less so" from the ratio of
+      **relative** widths, by rule (``explain.paired_much_less_ratio``), so a
+      reform that adds few homes is not called less uncertain only because
+      its range is narrow in homes.
 
 What it costs (by reform)
     - **Fee cut.** A fee cut applies to every permitted home, not only the
       extra ones. In each draw and county::
 
-          revenue given up = fee cut per unit x (baseline homes + added homes)
+          revenue given up = fee cut per unit x (baseline homes x adoption + added homes)
           cost per added home = revenue given up / added homes
+
+      The adoption factor is the fee reform's own start delay and ramp (the
+      share of the window's baseline homes the cut reaches); a cut that starts
+      in the last year of the window gives up revenue on that year only.
 
       County revenue adds up to the state in every draw. Cost per added home
       is summarised only over draws where the reform adds homes, and the
@@ -393,8 +401,38 @@ def paired_readouts(
         ratio = rec.div(
             out["added_width"], out["baseline_width"], name=f"width ratio, {title}", unit="ratio"
         )
-        out["width_ratio"] = ratio.model_copy(
-            update={"assumption_ids": tuple(sorted({*ratio.assumption_ids, MUCH_LESS_ID}))}
+        out["width_ratio"] = ratio
+    # Relative widths: each range's width against its own middle, so a small reform is
+    # not called "less uncertain" only because its homes are few. Each is a summary of
+    # one set of draws (never two quantities' percentiles combined).
+    rel: dict[str, Record] = {}
+    for name, arr, src, label in (
+        ("baseline", base_state, baseline, "baseline units"),
+        ("added", state_draws, added, f"added units, {title}"),
+    ):
+        mid = float(np.percentile(np.asarray(arr, dtype=float), 50))
+        if mid > 0:
+            w_ = b_width if name == "baseline" else a_width
+            rel[name] = _value(
+                f"relative width of the likely range of {label} ((P90 minus P10) / P50), state",
+                w_ / mid,
+                "ratio",
+                (
+                    f"(P90 {rec.MINUS} P10) / P50 of the same {n:,} draws of {label} {SPAN}, "
+                    f"state = {rec.format_number(w_, 'units')} / {rec.format_number(mid, 'units')}"
+                    f" = {w_ / mid:.3f} (one range against its own middle)"
+                ),
+                src.assumption_ids,
+                src.source_ids,
+                src.tier,
+            )
+            out[f"{name}_relative_width"] = rel[name]
+    if "baseline" in rel and "added" in rel and rel["baseline"].point() > 0:
+        r_ratio = rec.div(
+            rel["added"], rel["baseline"], name=f"relative width ratio, {title}", unit="ratio"
+        )
+        out["relative_width_ratio"] = r_ratio.model_copy(
+            update={"assumption_ids": tuple(sorted({*r_ratio.assumption_ids, MUCH_LESS_ID}))}
         )
     share = np.where(
         base_county > 0, 100.0 * county_draws / np.where(base_county > 0, base_county, 1.0), 0.0
@@ -441,7 +479,10 @@ def _cost_records(
             f"fee revenue given up {SPAN}, {label}",
             revenue,
             "$",
-            expression="fee cut per unit x (baseline units + added units)",
+            expression=(
+                "fee cut per unit x (baseline units x adoption factor (start delay and ramp) "
+                "+ added units)"
+            ),
             assumption_ids=ids,
             source_ids=sources,
             tier=0,
@@ -482,6 +523,7 @@ def cost_readouts(
     variant: tuple[str, np.ndarray, np.ndarray] | None = None,
     fiscal_seed: int = 0,
     local: Mapping[str, np.ndarray] | None = None,
+    adoption: np.ndarray | None = None,
 ) -> tuple[dict[str, Record], dict[str, dict[str, Record]], dict[str, str]]:
     """What a fee cut costs: revenue given up and cost per added home.
 
@@ -506,6 +548,11 @@ def cost_readouts(
             draw (shape ``(counties, draws)``): ``fee`` and ``cut`` of the
             baseline homes, ``fee_added`` and ``cut_added`` of the added homes
             (see :func:`local_per_unit`). ``cut_per_unit`` is then ignored.
+        adoption: The fee reform's adoption factor by draw, shape ``(draws,)``
+            (start delay and ramp; ``ChannelBResult.adoption``). The cut reaches
+            only that share of the baseline homes: revenue is given up on
+            ``baseline units x adoption`` (and on every added home, which exists
+            only while the cut is in force). ``None`` means 1.
 
     Returns:
         ``(state records, {"revenue_given_up" | "cost_per_added_home": county ->
@@ -515,14 +562,18 @@ def cost_readouts(
     """
     ids = sorted({*added.assumption_ids, fee_id, FEE_CUT})
     sources = sorted({*added.source_ids, *_sources(ledger, [fee_id, FEE_CUT]), "bps_county_annual"})
+    # The baseline homes the cut reaches: those of the years (and the share of
+    # each year) it is in force and acted on.
+    reach = np.ones(county_draws.shape[-1]) if adoption is None else np.asarray(adoption, float)
+    reached_c = np.asarray(base_county, dtype=float) * reach[None, :]
     if local is not None:
         cut = np.asarray(local["cut"], dtype=float)
         cut_a = np.asarray(local["cut_added"], dtype=float)
-        rev_c = cut * base_county + cut_a * county_draws
+        rev_c = cut * reached_c + cut_a * county_draws
     else:
         cut = np.asarray(cut_per_unit, dtype=float)[None, :]
         cut_a = cut
-        rev_c = cut * (base_county + county_draws)
+        rev_c = cut * (reached_c + county_draws)
     state_rev = rev_c.sum(axis=0)
     state_add = county_draws.sum(axis=0)
     floor = min_added_share(ledger)
@@ -573,8 +624,10 @@ def cost_readouts(
         tier=0,
     )
     if local is not None:
+        # The cut per baseline home over the window is the cut x the adoption
+        # factor; every added home gets the whole cut.
         fiscal = fiscal_split(
-            cut,
+            cut * reach[None, :],
             np.asarray(local["fee"], dtype=float),
             base_county,
             county_draws,
@@ -587,7 +640,7 @@ def cost_readouts(
         )
     else:
         fiscal = fiscal_split(
-            cut[0],
+            cut[0] * reach,
             fee_per_unit(ledger, fee_id, state_add.size, seed=fiscal_seed),
             base_county.sum(axis=0),
             state_add,
@@ -595,6 +648,7 @@ def cost_readouts(
             ids=ids,
             sources=sources,
             seed=fiscal_seed,
+            cut_added=cut[0],
         )
     out.update(fiscal)
     fiscal_words = load_cost_settings()["fiscal"]
@@ -627,7 +681,7 @@ def cost_readouts(
         label, v_cut, v_added = variant
         v_ids = sorted({*ids, FEE_STATE})
         v_sources = sorted({*sources, *_sources(ledger, [FEE_STATE])})
-        v_rev = np.asarray(v_cut, dtype=float)[None, :] * (base_county + v_added)
+        v_rev = np.asarray(v_cut, dtype=float)[None, :] * (reached_c + v_added)
         recs, v_missing = _cost_records(
             label, v_rev.sum(axis=0), v_added.sum(axis=0), ids=v_ids, sources=v_sources,
             key="_state_fees", min_share=floor,
@@ -721,7 +775,11 @@ def fiscal_split(
     (the documented local view, where fees differ by county). ``cut_added``
     and ``fee_added`` are the per-unit cut and fee of the added homes when
     they differ from the baseline's (the added homes' mix of building types
-    differs); by default the same as ``cut`` and ``fee``.
+    differs); by default the same as ``cut`` and ``fee``. When the cut has a
+    start delay or a ramp, ``cut`` is the cut per baseline home over the
+    window, fee cut x adoption factor (:func:`cost_readouts`), and
+    ``cut_added`` the whole cut: added homes exist only while the cut is in
+    force.
 
     In each draw::
 
@@ -839,7 +897,10 @@ def fiscal_split(
             f"fee revenue waived on homes that would be built anyway {SPAN}",
             waived_base,
             "$",
-            expression="fee cut per unit x baseline units",
+            expression=(
+                "fee cut per unit x baseline units the cut reaches (baseline units x the "
+                "adoption factor of its start delay and ramp)"
+            ),
             assumption_ids=ids,
             **common,
         ),
@@ -890,12 +951,15 @@ def deferral_readouts(
     ledger: Ledger,
     *,
     seed: int,
+    adoption: np.ndarray | None = None,
 ) -> dict[str, Record]:
     """The fiscal line of fee deferral: time value given up, no permanent revenue loss.
 
-    In each draw::
+    ``adoption`` is the reform's adoption factor by draw (start delay and
+    ramp, ``ChannelBResult.adoption``): deferral reaches only that share of
+    the baseline homes (``None`` means 1). In each draw::
 
-        fees deferred      = fees per unit x (baseline units + added units)
+        fees deferred      = fees per unit x (baseline units x adoption + added units)
         time value lost    = fees deferred x (1 - 1 / (1 + public rate) ^ (months / 12))
         collection loss    = fees deferred x share never collected
         public cost        = time value lost + collection loss
@@ -908,6 +972,8 @@ def deferral_readouts(
     v = sample(ledger, n=n, seed=seed, ids=ids)
     fee = v[FEE_TOTAL]
     base = np.asarray(base_county, dtype=float).sum(axis=0)
+    if adoption is not None:
+        base = base * np.asarray(adoption, dtype=float)
     add = np.asarray(county_draws, dtype=float).sum(axis=0)
     deferred = fee * (base + add)
     discount = 1.0 - 1.0 / (1.0 + v[PUBLIC_RATE]) ** (v[DEFER_MONTHS] / 12.0)
@@ -923,7 +989,10 @@ def deferral_readouts(
             f"fees deferred to occupancy {SPAN}",
             deferred,
             "$",
-            expression="fees per unit x (baseline units + added units)",
+            expression=(
+                "fees per unit x (baseline units x adoption factor (start delay and ramp) + "
+                "added units)"
+            ),
             **common,
         ),
         "deferral_public_cost": rec.from_draws(
@@ -1135,9 +1204,12 @@ def build_readouts(
     window = (getattr(res, "records", None) or {}).get("baseline_window_factor")
     if window is not None:  # a baseline-window sensitivity: the fiscal B is the scaled baseline
         base_county = np.asarray(base_county, dtype=float) * float(window.value)
+    adoption = getattr(detail, "adoption", None)  # fee cut: start delay and ramp
     if family == "fees" and detail is not None and getattr(detail, "view", "") == "deferral":
         records.update(
-            deferral_readouts(outcome.added, county_draws, base_county, r_ledger, seed=seed)
+            deferral_readouts(
+                outcome.added, county_draws, base_county, r_ledger, seed=seed, adoption=adoption
+            )
         )
     elif family == "fees" and detail is not None and getattr(detail, "view", "") == "local":
         params = sample(r_ledger, n=n, seed=seed, ids=[FEE_STATE, FEE_CUT])
@@ -1145,7 +1217,7 @@ def build_readouts(
         more, more_c, more_t = cost_readouts(
             outcome.title, outcome.added, county_draws, base_county, county_ids,
             params[FEE_STATE] * params[FEE_CUT], fee_id=FEE_STATE, ledger=r_ledger,
-            groups=groups, fiscal_seed=seed, local=local,
+            groups=groups, fiscal_seed=seed, local=local, adoption=adoption,
         )  # fmt: skip
         records.update(more)
         counties.update(more_c)
@@ -1167,6 +1239,7 @@ def build_readouts(
         more, more_c, more_t = cost_readouts(
             outcome.title, outcome.added, county_draws, base_county, county_ids, cut,
             fee_id=fee_id, ledger=r_ledger, groups=groups, variant=variant, fiscal_seed=seed,
+            adoption=adoption,
         )  # fmt: skip
         records.update(more)
         counties.update(more_c)

@@ -146,6 +146,11 @@ _ZIP_LINE = re.compile(
 _MONEY = re.compile(r"\$\s*([\d,]+)")
 _EMAIL = re.compile(r"\S+@\S+")
 _HEADER = re.compile(r"(?i)housing finance agency|tax credit.*awards|awards\s+\w+ \d{1,2}, \d{4}")
+_MONTH_NAMES = (
+    "January|February|March|April|May|June|July|August|September|October|November|December"
+)
+DATE_LINE = re.compile(rf"^(?:{_MONTH_NAMES})\s+\d{{1,2}},\s*\d{{4}}$")
+"""A line holding only a date (the board meeting date some lists print under the title)."""
 
 
 def county_fips(name: str) -> str:
@@ -211,6 +216,8 @@ def parse_awards(text: str, year: int) -> pd.DataFrame:
         if _HEADER.search(line):
             buf = []  # a page title: whatever came before it is not part of a record
             continue
+        if DATE_LINE.match(line):
+            continue  # a meeting date under the title, never a development name
         buf.append(line)
         if not _MONEY.search(line):
             continue

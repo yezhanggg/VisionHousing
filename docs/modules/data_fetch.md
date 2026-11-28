@@ -113,8 +113,9 @@ Two findings from the check:
 - The Census Data API answered a call **without a key** with a "Missing Key" page.
   The summary files give the same estimates without a key, so they are the default.
 - The HUD site answered scripted requests with status 202 and an empty body (a bot
-  check). The Fair Market Rent address follows HUD's published naming and must be
-  confirmed by hand before the first fetch.
+  check); the HUD fetchers name themselves in the form it accepts and wait its 10-second
+  crawl delay. The Fair Market Rent file (FY2027) answered at HUD's published address on
+  2026-11-27.
 
 ## Manifest and provenance (`manifest.py`)
 
@@ -139,8 +140,19 @@ Two findings from the check:
   folders), and `url` is always redacted.
 - `provenance_rows(sources, entries)` returns one row per registry source with:
   source, version, access date (latest in the manifest, or "not yet fetched"),
-  licence, terms, cleaning and limits. `DATA_PROVENANCE.md` and the interface are
-  built from these rows.
+  licence, terms, cleaning and limits. `DATA_PROVENANCE.md` and the machine-wide
+  source list are built from these rows.
+- `pack_provenance(inputs)` returns one row per source a state's pack really used,
+  from the pack's own `inputs` rows (never every source the code knows). The access
+  date is the latest recorded for that source's files; a copy saved by hand shows
+  "hand-saved, edition X"; a rule file read by hand says so; a file whose date was
+  never written down shows "date not recorded", never a guessed date. The state's
+  source list (`/provenance?state=`) and the pack manifest use these rows.
+- `stale_entries` / `prune_missing` find manifest entries whose file is no longer in
+  the raw-data cache. `python -m visionhousing.data.manifest` lists them;
+  `--write` moves them to a `removed` list with the date and the reason, so a
+  deleted file never lends its date to a source. It refuses to run when `data/raw`
+  is missing (drive not mounted).
 
 ## Limits
 

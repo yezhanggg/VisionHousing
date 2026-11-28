@@ -73,7 +73,14 @@ from visionhousing.engine.context import TESTLAND, StateContext, load_context
 from visionhousing.engine.hashes import Hashes, assumption_hash, code_hash
 from visionhousing.engine.market import MARKET_MODES, build_market
 from visionhousing.engine.montecarlo import baseline_scale
-from visionhousing.engine.packages import interaction_options, lot_overlap, overlap_pair
+from visionhousing.engine.packages import (
+    FEE_K_ID,
+    PASSTHROUGH_FAMILIES,
+    changes_nothing,
+    interaction_options,
+    lot_overlap,
+    overlap_pair,
+)
 from visionhousing.engine.readouts import build_readouts
 from visionhousing.engine.records import Record
 from visionhousing.engine.registry import (
@@ -96,6 +103,7 @@ __all__ = [
     "clear_cache",
     "compute",
     "normalise_reforms",
+    "not_measured",
     "prepare",
     "reform_total",
     "run",
@@ -103,6 +111,42 @@ __all__ = [
 
 SPAN = "2027-2031"
 PCT = "% of baseline"
+
+NOT_MEASURED_LABEL = "not measured"
+"""The word a reform carries when its statewide value is not measured (never a zero)."""
+
+
+def not_measured(status: Mapping[str, Any] | None, title: str) -> dict[str, Any] | None:
+    """The "not measured" mark of a reform whose statewide range must not be shown.
+
+    A reform's ``status`` (today only transit-oriented density, from
+    :mod:`visionhousing.features.transit_status`) says ``statewide.shown`` false when
+    too little of its input was measured to bound the unmeasured part (Wyoming's
+    bus schedules). Such a reform is **not measured**, not zero: it is left out of
+    every ranking, win share and "which reform adds most" line, and a package that
+    holds it counts its measured contribution only, with a note.
+
+    Args:
+        status: The reform result's status, or ``None``.
+        title: The reform's plain name, for the text.
+
+    Returns:
+        ``None`` when the statewide value is measured (or the reform has no status);
+        otherwise ``{"label", "reason", "text"}``: the word "not measured", the
+        completeness label behind it, and one sentence for screens and files.
+    """
+    statewide = (status or {}).get("statewide") or {}
+    if statewide.get("shown") is not False:
+        return None
+    reason = str(statewide.get("label", "")) or "too little of its input was measured"
+    return {
+        "label": NOT_MEASURED_LABEL,
+        "reason": reason,
+        "text": f"{title}: not measured statewide ({reason}). It is left out of rankings and "
+        "win shares; it is never counted as zero.",
+    }
+
+
 CACHE_SIZE = 16
 """Most results the engine cache keeps."""
 
@@ -163,7 +207,10 @@ class ReformOutcome:
         key: Registry key.
         title: Plain name.
         options: Options it ran with.
-        added: State added units 2027-2031 (P10 / P50 / P90).
+        added: State added units 2027-2031 (P10 / P50 / P90): the headline, on the
+            reform family's permit scope (``headline_scope`` in
+            ``assumptions/outcome.yaml``; for ADUs, by default only the work types
+            the Building Permits Survey counts).
         pct_change: Added units as a percentage of the baseline, in each draw.
         counties: County id to its added-units record.
         county_draws: Added units by county and draw, shape ``(counties, draws)``.
@@ -217,6 +264,17 @@ class ReformOutcome:
     net_stock_counties: Mapping[str, Record] = field(default_factory=dict)
     annual: oc.AnnualSeries | None = field(default=None, compare=False)
     accounting: oc.Accounting | None = field(default=None, compare=False)
+
+    @property
+    def not_measured(self) -> dict[str, Any] | None:
+        """The "not measured" mark (:func:`not_measured`), or ``None`` when measured."""
+        status = None if self.result is None else self.result.status
+        return not_measured(status, self.title)
+
+    @property
+    def shown(self) -> bool:
+        """False when the statewide range is not measured and must not be shown or ranked."""
+        return self.not_measured is None
 
     def tract_annual(self, county: str | None = None) -> oc.AnnualTable | None:
         """The headline by tract and year (P10 / P50 / P90), or ``None`` for a county-level reform.
@@ -383,6 +441,17 @@ class PackageOutcome:
             draws gives ``county_draws``.
         tract_combined: State record of ``tract_draws`` summed over tracts in
             each draw (``None`` with no tract-level reform).
+        headline_scope: The ADU headline scope the package counts
+            (``headline_scope.adu``), or ``None`` without an ADU-family reform.
+        scopes: Scope id to the package total with the ADUs counted on that
+            scope, per draw: combined - ADU headline + ADU on the scope (the
+            overlap and the interactions stay as run). The headline scope's
+            entry equals ``combined``. Empty without an ADU-family reform.
+        means: The waterfall as means over the draws, which add exactly
+            (middles do not): ``sum_of_parts``, ``overlap``, ``interaction``,
+            ``combined`` and ``part_<key>`` for each reform run alone. In every
+            run the parts' means add up to ``sum_of_parts`` and
+            ``combined = sum_of_parts - overlap + interaction``, up to rounding.
     """
 
     reforms: tuple[str, ...]
@@ -410,6 +479,9 @@ class PackageOutcome:
     interaction_draws_by_name: Mapping[str, np.ndarray] = field(
         default_factory=dict, repr=False, compare=False
     )
+    headline_scope: str | None = None
+    scopes: Mapping[str, Record] = field(default_factory=dict)
+    means: Mapping[str, Record] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -481,6 +553,11 @@ class Result:
         """The as-of date the run is frozen at (``assumptions/outcome.yaml``)."""
         return self.contract.get("as_of")
 
+    @property
+    def as_of_tests(self) -> str | None:
+        """What the as-of date tests (``as_of_tests`` in ``assumptions/outcome.yaml``)."""
+        return self.contract.get("as_of_tests")
+
     def records(self) -> list[Record]:
         """Return every record in the result, baseline first."""
         out = [self.baseline, *self.baseline_counties.values()]
@@ -498,6 +575,7 @@ class Result:
         if self.package is not None:
             p = self.package
             out += [*p.waterfall, *p.interactions.values(), p.pct_change, *p.counties.values()]
+            out += [*p.scopes.values()]
         if self.market is not None:
             out += self.market.records()
         if self.capacity is not None:
@@ -545,6 +623,8 @@ class Result:
                 "net_stock_counties": {c: r(x) for c, x in o.net_stock_counties.items()},
                 "annual": None if o.annual is None else o.annual.to_dict(),
                 "accounting": None if o.accounting is None else o.accounting.to_dict(),
+                "shown": o.shown,
+                "not_measured": o.not_measured,
             }
 
         package = None
@@ -561,6 +641,9 @@ class Result:
                 "counties": {c: r(x) for c, x in p.counties.items()},
                 "waterfall": [r(x) for x in p.waterfall],
                 "notes": list(p.notes),
+                "headline_scope": p.headline_scope,
+                "scopes": {k: r(x) for k, x in p.scopes.items()},
+                "means": {k: r(x) for k, x in p.means.items()},
             }
         out = {
             "state": self.state,
@@ -584,6 +667,7 @@ class Result:
             "total": None if self.total is None else r(self.total),
             "notes": list(self.notes),
             "as_of": self.as_of,
+            "as_of_tests": self.as_of_tests,
             "contract": _jsonable(dict(self.contract)),
             "annual": {
                 name: None if series is None else series.to_dict()
@@ -682,7 +766,10 @@ def prepare(
     if seed < 0:
         raise ValueError("seed must be a non-negative integer")
     overrides = dict(overrides or {})
-    ledger = apply_overrides(context.ledger, overrides)
+    # A user's range is a "what if this range were different?" change: paired with the
+    # entry it replaces, so its draws fall in the benchmark's order (ledger.sampling),
+    # as the reform ledgers already do (engine.adapters.reform_ledger).
+    ledger = apply_overrides(context.ledger, overrides, paired=True)
     baseline, _ = baseline_from_ledger(
         context.permits,
         ledger,
@@ -997,12 +1084,22 @@ def _package(
     notes = (
         "A lot is used once: when ADU and missing middle are both on, the lots the ADU reform "
         "builds on leave the missing-middle pool (missing_middle.adu_lot_overlap_share).",
-        "When the fee cut is on, the ADU and 2-6 unit pro formas' fee lines are cut by the "
-        "same share; when parking reform is on, their parking lines are scaled by the share "
-        "of spaces still built outside transit-rich tracts.",
+        "When the fee cut is on, the ADU pro forma's fee lines are cut by the fee reform's "
+        "cut share, and the 2-6 unit pro forma's fee line by that share times the fee "
+        "reform's pass-through share, in each draw (a deferral cuts no fee and adds "
+        "nothing); when parking reform is on, their parking lines are scaled by the parking "
+        "reform's share of spaces still built outside transit-rich tracts, in each draw.",
         "Fee and parking savings on baseline production are added; their cross term is "
         "not modelled.",
     )
+    for k in keys:
+        mark = outcomes[k].not_measured
+        if mark is not None:
+            notes += (
+                f"The package total counts {outcomes[k].title} by its measured contribution "
+                f"only ({mark['reason']}); that reform's statewide range is not measured and "
+                "not shown.",
+            )
     state = combined_c.sum(axis=0)
     tract_keys = [k for k in keys if outcomes[k].level == "tract"]
     t_ids, t_sources, t_tier = _ids([outcomes[k].added for k in tract_keys])
@@ -1014,6 +1111,17 @@ def _package(
         }
     )
     tract = _tract_part(keys, outcomes, extras, overlap_rows, county_ids, t_ids, t_sources, t_tier)
+    head_scope, scopes = _package_scopes(keys, outcomes, state, names, state_rec, combined_ids)
+    means = _package_means(
+        keys,
+        outcomes,
+        {
+            "sum_of_parts": (s_parts, parts_c.sum(axis=0)),
+            "overlap": (s_overlap, overlap_c.sum(axis=0)),
+            "interaction": (s_inter, inter_c.sum(axis=0)),
+            "combined": (s_combined, state),
+        },
+    )
     return PackageOutcome(
         reforms=keys,
         sum_of_parts=s_parts,
@@ -1041,8 +1149,94 @@ def _package(
         interaction_draws_by_name={n: _frozen(d.sum(axis=0)) for n, (d, _i, _t) in extras.items()},
         waterfall=(s_parts, s_overlap, s_inter, s_combined),
         notes=notes,
+        headline_scope=head_scope,
+        scopes=scopes,
+        means=means,
         **tract,
     )
+
+
+def _package_means(
+    keys: tuple[str, ...],
+    outcomes: Mapping[str, ReformOutcome],
+    steps: Mapping[str, tuple[Record, np.ndarray]],
+) -> dict[str, Record]:
+    """The waterfall as means over the draws (they add exactly; middles do not).
+
+    A middle (P50) of a sum is not the sum of the middles, so a sentence that
+    chains middles reads as if the steps added up when they do not. A mean of a
+    sum is the sum of the means, so these records add up: the parts' means give
+    ``sum_of_parts``, and ``sum_of_parts - overlap + interaction = combined``.
+    """
+    out: dict[str, Record] = {}
+
+    def one(name: str, of: Record, draws: np.ndarray) -> Record:
+        arr = np.asarray(draws, dtype=float)
+        return rec.quantity(
+            f"mean of {of.name}",
+            float(arr.mean()),
+            "units",
+            formula=(
+                f"mean over the {arr.size} draws of: {of.name} (means add up across the "
+                "waterfall; middles do not)"
+            ),
+            assumption_ids=of.assumption_ids,
+            source_ids=of.source_ids,
+            tier=of.tier,
+        )
+
+    for name, (of, draws) in steps.items():
+        out[name] = one(name, of, draws)
+    for k in keys:
+        out[f"part_{k}"] = one(k, outcomes[k].added, outcomes[k].state_draws)
+    return out
+
+
+def _package_scopes(
+    keys: tuple[str, ...],
+    outcomes: Mapping[str, ReformOutcome],
+    state: np.ndarray,
+    names: str,
+    state_rec: Any,
+    ids: Sequence[str],
+) -> tuple[str | None, dict[str, Record]]:
+    """The package total with the ADUs counted on each headline scope, per draw.
+
+    In each draw: combined - the ADU reform's headline + its added units on the
+    scope (``engine.outcome.scope_draws``). The overlap and the interactions stay
+    as run on the headline scope. The headline scope's own entry is the combined
+    draws themselves.
+    """
+    adu = [
+        k
+        for k in keys
+        if get_reform(k).family == "adu"
+        and outcomes[k].result is not None
+        and getattr(outcomes[k].result.detail, "work_types", None)
+    ]
+    if not adu:
+        return None, {}
+    head_scope = str(getattr(outcomes[adu[0]].result.detail, "headline_scope", oc.ALL_WORK_TYPES))
+    rules = oc.load_rules()
+    out: dict[str, Record] = {}
+    for scope in oc.SCOPES:
+        arr = state
+        if scope != head_scope:
+            arr = state.copy()
+            for k in adu:
+                o = outcomes[k]
+                arr = (
+                    arr - np.asarray(o.state_draws) + oc.scope_draws(o.result.detail, scope, rules)
+                )
+        words = oc.scope_words(scope, rules)
+        out[scope] = state_rec(
+            f"combined added units, {names}, ADUs {words['short']}",
+            arr,
+            "in each draw, combined added units - the ADU headline + the ADUs on this scope "
+            f"({words['label']}); overlap and interactions as run",
+            assumption_ids=ids,
+        )
+    return head_scope, out
 
 
 # ---------------------------------------------------------------- the core
@@ -1064,7 +1258,7 @@ def _interactions(
     """
     out: dict[str, Extra] = {}
     for key in keys:
-        steps = interaction_options(key, keys, draws.ledger)
+        steps = interaction_options(key, keys, run_context, draws, reforms)
         if not steps:
             continue
         spec = get_reform(key)
@@ -1099,11 +1293,7 @@ def _interactions(
 
 
 def _changes_nothing(family: str, ledger: Ledger, change: Mapping[str, Any]) -> bool:
-    edits = _adapters.package_changes(family, ledger, change)
-    return all(
-        all(getattr(ledger[pid], f) == v for f, v in fields.items() if f != "shape")
-        for pid, fields in edits.items()
-    )
+    return changes_nothing(family, ledger, change)
 
 
 def _interaction_ids(res: ReformResult, name: str) -> tuple[str, ...]:
@@ -1111,6 +1301,8 @@ def _interaction_ids(res: ReformResult, name: str) -> tuple[str, ...]:
     fee_ids, parking_ids = _adapters.PACKAGE_LINES.get(get_reform(res.reform).family, ((), ()))
     if name.startswith("fees"):
         ids |= {"fees.fee_cut_share", *fee_ids}
+        if get_reform(res.reform).family in PASSTHROUGH_FAMILIES:
+            ids.add(FEE_K_ID)
     if name.startswith("parking"):
         ids |= {"parking.share_still_built_elsewhere", *parking_ids}
     return tuple(sorted(ids))
@@ -1516,11 +1708,17 @@ _STATS = {"hits": 0, "misses": 0}
 
 
 def _signature(state: str) -> tuple:
+    """Sizes and change times of the pack and assumption files: only the trigger to reload.
+
+    The loaded context's fingerprints are of file contents; this only says when to
+    look again. Only ``engine``-class assumption files count (``engine.hashes``):
+    words-only and context files are never read into a context.
+    """
     from visionhousing.engine.context import pack_dir
-    from visionhousing.ledger.loader import ROOT
+    from visionhousing.engine.hashes import ENGINE, assumption_files
 
     paths = [p for p in sorted(pack_dir(state).rglob("*")) if p.is_file()]
-    paths += sorted((ROOT / "assumptions").rglob("*.yaml"))
+    paths += assumption_files((ENGINE,))
     return tuple((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in paths)
 
 

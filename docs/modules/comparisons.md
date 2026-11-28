@@ -27,7 +27,7 @@ a policymaker asks next.
 |---|---|
 | `settings.py` | Reads and checks `assumptions/comparisons.yaml` and `assumptions/data_tiers.yaml` |
 | `bench.py` | `Bench`: the prepared run, `alone(key, options)`, `package(keys)` by the engine's own package rules (overlap first, then each interaction), with every rerun cached |
-| `interactions.py` | Net interaction (state and county), last-in effects and interaction shares, the ordered allocation, the named mechanisms with rule-written sentences, the waterfall payload and its exactness check |
+| `interactions.py` | Net interaction (state and county), last-in effects and interaction shares, the ordered allocation, the named mechanisms with rule-written sentences, the waterfall payload (each step's range and its mean over the draws) and its exactness check |
 | `dials.py` | Each dial's levels (state record and county table), paired steps, "each step adds about X homes", the diminishing-return level, the target seeker (`invert_curve`) and the ADU adoption threshold |
 | `matrix.py` | ADU take-up × construction cost: P10 / P50 / P90 per cell, one funnel run per cost column, take-up from the cached feasible stage |
 | `ablation.py` | `masked_context` (hide data inputs so fallbacks fire; the masked context keeps the folder its state was read from), `context_at_tier`, the four measures (middle shift paired per draw), tiers 2/1/0, one-input masks and the "hurts most" ranking |
@@ -89,7 +89,8 @@ Engine hooks used by the dials and the matrix (benchmark behaviour unchanged):
 
 `tests/test_comparisons.py` on Testland: the bench equals `engine.run` draw by
 draw (each reform and the package); the waterfall and the ordered allocation add
-up to the package in every draw; a reform without partners has last-in equal to
+up to the package in every draw; each waterfall step carries its mean over the
+draws (`mean`, a record), and the means add up to the package's mean; a reform without partners has last-in equal to
 alone; parking with TOD counts nothing twice; every dial's benchmark level is
 the headline exactly; more generous levels never give fewer homes (ADU, fees,
 parking); the late-stage cache equals a full rerun; target inversion; adoption

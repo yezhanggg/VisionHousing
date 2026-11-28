@@ -8,6 +8,8 @@ are not all zero; the panel reads whatever grid the server holds.
   (keyboard), the rows marked "meets", "below" and "over budget" are exactly the API's options
   and over-budget cells for the same question (GET /states/TL/adu-budget-grid?target=&budget=
   &accept=), in the API's order, and every number in a row is the server's text;
+- program column: each row shows the cell's program sentence (`cells[].program.text`: the
+  program's own homes and cost per home against the same option without the program);
 - Pareto: the chart's table twin lists the API's Pareto set for that question, cheapest first;
 - bracket: a target between two tested ones is shown as the two tested cells, never a third,
   and the API also has no option for it;
@@ -79,8 +81,20 @@ def grid_reply(base: str, **q) -> dict:
     return api(base, f"states/TL/adu-budget-grid{'?' + qs if qs else ''}")
 
 
+# Compare's paired-draw line asks for the ranking part on the first view. This module runs
+# with the comparisons disk cache off, and the server computes one engine job at a time, so a
+# real ranking would hold the grid request back for minutes; the line is tested in
+# test_compare_pair_line.py, so here it gets an empty ranking (no pair, nothing drawn).
+EMPTY_RANKING = json.dumps({"ranking": {"benchmark": {"order": []}, "pairs": []}})
+
+
 def open_panel(browser, base: str, viewport=DESKTOP):
     context, page, watch = open_route(browser, base, "compare", viewport, query="v=1&s=TL")
+    page.route(
+        "**/comparisons?part=ranking*",
+        lambda r: r.fulfill(status=200, content_type="application/json", body=EMPTY_RANKING),
+    )
+    # In place before the line asks: it asks only after the five-reform run has answered.
     wait_results(page)
     fold = page.get_by_test_id("budget-fold")
     fold.locator("summary").click()
@@ -130,6 +144,8 @@ def test_inputs_give_the_api_cells_flags_and_pareto(browser, base_url):
         expect(row.locator("[data-col=added]")).to_contain_text(c["added"]["likely"])
         expect(row.locator("[data-col=cost]")).to_contain_text(c["net_cost"]["shown"]["p50"])
         expect(row.locator("[data-col=moved]")).to_have_text(c["moved"]["shown"]["p50"])
+        # The program's own homes and cost per home: the server's sentence, word for word.
+        expect(row.locator("[data-col=program]")).to_have_text(c["program"]["text"] or "—")
     # Flags: the API's, each with its own mark.
     flags = card.get_by_test_id("bt-flags").locator(".bt-flag")
     shown = flags.evaluate_all("fs => fs.map(f => f.dataset.flag)")

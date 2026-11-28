@@ -1,0 +1,42 @@
+{
+ "built_on": null,
+ "bytes": 2208,
+ "context_hash": null,
+ "feeds_model": false,
+ "indicators": [
+  "tl_filer_flows",
+  "tl_gross_rent_yield",
+  "tl_homes_per_100",
+  "tl_investment_loan_share",
+  "tl_large_firm_jobs_created",
+  "tl_net_migration_per_1000",
+  "tl_sunny_yard_share"
+ ],
+ "missing": [],
+ "registry": "tests/fixtures/context/indicators.yaml",
+ "registry_sha256": "956888d3b9be4c8d7bb1cf0a905152855cb4fa2dd1d8d9c2d6687f9e5c1ebfcf",
+ "schema": "visionhousing-context-v1",
+ "settings_sha256": "71533032eb151a78037d55bd3c2dd9ab577ca43e418c53e68aaf3bf4de3866ec",
+ "sources": [
+  "testland_context"
+ ],
+ "state": "TL",
+ "state_fips": "99",
+ "tables": {
+  "context_county.csv.gz": {
+   "bytes": 586,
+   "rows": 24,
+   "sha256": "493a3f67bbf745c3da15bee17486ccc9f78873727241010558b3466188abfb70"
+  },
+  "context_tract.csv.gz": {
+   "bytes": 1394,
+   "rows": 120,
+   "sha256": "8decb1f2306446ca160c6474833761e63dc8e44f763d1474509ed633f4f65364"
+  },
+  "flows_county.csv.gz": {
+   "bytes": 228,
+   "rows": 12,
+   "sha256": "82c7a65124809e281129d2cdaa612b0768d8a0dfd426781b7dc5cc49230448b3"
+  }
+ }
+}

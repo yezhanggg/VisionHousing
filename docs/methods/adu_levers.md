@@ -128,6 +128,8 @@ A site used in one year cannot file again. Applications then reach a permit afte
 
 **Why `kappa`.** The take-up evidence is counted in permits, so it already carries today's lag. `kappa` is set once per draw so that, with no depletion and today's lag, permits in 2027–2031 equal the benchmark's take-up x the ramp's sum. It is set with no start delay and today's lag. So a delayed start or a longer lag lowers permits in the window; it is not normalised away (tested).
 
+**Units on the headline scope.** Sites, the hazard and the program's money are simulated for every ADU work type, because a program pays every owner who applies and the money runs out for all of them together. Every unit count is then taken on the headline scope (`headline_scope.adu` in `assumptions/outcome.yaml`; by default the survey-comparable detached ADUs): in each tract and draw, applications, permits, sites, moved and new projects are multiplied by the tract's share of the scope's work types. Inside a tract every work type faces the same rent test, hazard and award, so this split is exact, not an approximation. The benchmark beside the variant is taken on the same scope, so a hazard variant's headline, its paired change and the funnel's last step ("counted") are one number in every draw. Awards, spending and net public cost stay for every work type; the cost per unit therefore divides the whole program's cost by the homes on the scope.
+
 **The benchmark keeps its method.** Using sites up can only lower the window, so the hazard method moves the benchmark's headline a little. The benchmark headline is therefore unchanged. Each hazard variant reports `hazard_reference_net` (law only, hazard method) and `hazard_method_difference` (that minus the benchmark, in the same draw) beside it. Every hazard variant's `lever_paired_change` is against the hazard reference, so the lever effect is never mixed with the method change; `lever_paired_change_vs_benchmark` adds the two.
 
 ### Predictable review, with projects conserved
@@ -201,7 +203,19 @@ Both arms use the same review lag. When a run also turns on faster review, the p
 | `finance_only` | today's | on already legal lots |
 | `both` | changed | on newly and already legal lots |
 
-Every cell is against no change in the same draws. Each gives the added authorizations (headline scope and comparable), net public cost, applicants served, awards to owners building anyway, unused money, and for each target the share of draws meeting it with its Monte Carlo standard error (`sqrt(s (1 - s) / n)`). A cell is on the Pareto set for a target when no other tested cell has a lower median net cost and an equal or higher share (or the same cost and a higher share); cells that meet the target in no draw are left off. `both` also reports the program's own addition on top of the law.
+Every cell is against no change in the same draws. Each gives the added authorizations (on the headline scope, as above, and comparable; on the default scope the two are equal), net public cost, applicants served, awards to owners building anyway, unused money, and for each target the share of draws meeting it with its Monte Carlo standard error (`sqrt(s (1 - s) / n)`). A cell is on the Pareto set for a target when no other tested cell has a lower median net cost and an equal or higher share (or the same cost and a higher share); cells that meet the target in no draw are left off.
+
+**The program's own homes and cost.** The added authorizations and the targets are against no change, so a `both` cell's headline includes the law's homes. The program's cost-effectiveness is not: in every cell it is measured against the matching arm without the program, paired draw by draw (`program_compared_with`): the law change alone for `both`, no change for `finance_only`.
+
+```
+program_added              = (arm - matching arm without the program), same draw
+program_added_comparable   = the same, comparable (detached) ADUs
+cost_per_added_comparable  = net public cost / program_added_comparable, in each draw with a gain of at least adu.budget_min_gain_units
+cost_per_added_unit        = net public cost / program_added, in each draw with such a gain
+zero_gain_share            = share of draws without a comparable gain (zero_gain_share_added: without a gain in added homes)
+```
+
+So a `both` cell's cost per unit is the program's cost on top of the law, and the law's homes are reported as the law's (the `law_only` cell, same draws; in every draw `both` against no change = law only + the program on top of it). A `finance_only` cell's numbers are as before. The ratio is worked out inside each draw and then summarised; the zero-gain draws are counted beside it, never folded into a ratio of percentiles. Awards to owners building anyway are counted in each cell (`awards_to_owners_building_anyway`; in `both` "anyway" means under the changed law). The Pareto set stays on net public cost against the share meeting a target (both against no change), because the target question asks for homes from any source.
 
 Each cell also splits what happens beyond the window into two records, both against no change on the same draws:
 

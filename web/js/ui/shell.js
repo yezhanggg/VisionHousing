@@ -30,7 +30,10 @@
  * The map key can switch what the counties are shaded by (`mapMeasure`): the homes added as a
  * share of each county's baseline (the default), per 1,000 existing homes, the homes added,
  * or evidence coverage (api/decision.py puts each county in its class; the county table in
- * State and Reform is the twin). One palette holds every class (`MAP_COLOURS`).
+ * State and Reform is the twin). One palette holds every class (`MAP_COLOURS`). Until the
+ * reader picks one, the map opens on the share of the baseline unless nearly every county is
+ * in one of its classes; then it opens on per 1,000 homes (or homes added) and the key says
+ * why (`openingMeasure` in ui/map.js).
  *
  * Clicking a county centres it (and opens it in the right panel; on Place it opens its
  * profile). Esc closes it.
@@ -49,7 +52,7 @@ import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { api } from "../lib/api.js";
 import { useJson, useMap } from "../lib/data.js";
-import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
+import { html, useEffect, useId, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { navigate, route, scenario, startTour, tourOpen } from "../state/store.js";
 import { RangeBar, scaleOf, useMedia } from "./bits.js";
 import { AskBox } from "./ask.js";
@@ -57,10 +60,10 @@ import { Icon } from "./icons.js";
 import { ColumnPatch, columnScale, DialHoverLines, DialKey, levelValues, MapColumns, TRACT_LEGEND_ZOOM } from "./columns.js";
 import { DistrictFind, DistrictKey, DistrictLayer, DistrictToggle } from "./districts-layer.js";
 import { DistrictPanel } from "./district-panel.js";
-import { BasemapToggle, camera, CLASS_COLOURS, classesFor, ERROR_COLOURS, MAP_COLOURS, MapLegend, mapInsets, MapView, MEASURE_COLOURS, stateFrame } from "./map.js";
-import { FunnelKey, MapFunnelLayer } from "./map-funnel.js";
+import { BasemapToggle, camera, CLASS_COLOURS, classesFor, ERROR_COLOURS, MAP_COLOURS, MapLegend, mapInsets, MapView, MEASURE_COLOURS, openingMeasure, stateFrame } from "./map.js";
+import { FunnelKey, MapFunnelLayer, useFunnelShown } from "./map-funnel.js";
 import { bearing, dialView, districtView, mapFunnel, mapZoom, showRange, view3d, yearView } from "./map-state.js";
-import { focusClass, hoveredCounty, hoverPoint, mapMeasure, useHoverFollow } from "./panel.js";
+import { focusClass, hoveredCounty, hoverPoint, mapMeasure, measurePicked, useHoverFollow } from "./panel.js";
 import { usePermitYears, yearCell, yearClasses, YearKey, YearToggle } from "./years.js";
 import { StaticNote } from "./static-note.js";
 import { markTourSeen, Tour, tourSeen } from "./tour.js";
@@ -205,10 +208,26 @@ function MapControls({ state, counties, onFind, sc }) {
 
 /**
  * "Find a county": a search box over the county names (press / to jump to it). Picking a
- * name opens the county, as a click on the map does.
+ * name opens the county, as a click on the map does. Enter opens the first county whose name
+ * is the text, else starts with it, else contains it ("Allegheny" opens Allegheny County);
+ * with no match a short line says "No county matches" (a polite status).
  */
+export function findCounty(counties, text) {
+  const want = String(text || "").trim().toLowerCase();
+  if (!want) return null;
+  const names = counties.map((c) => [c, String(c.name || "").toLowerCase()]);
+  return (
+    names.find(([c, n]) => n === want || c.fips === want)?.[0] ||
+    names.find(([, n]) => n.startsWith(want))?.[0] ||
+    names.find(([, n]) => n.includes(want))?.[0] ||
+    null
+  );
+}
+
 function MapFind({ counties = [], onFind }) {
   const box = useRef(null);
+  const id = useId();
+  const [none, setNone] = useState("");
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== "/" || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -219,25 +238,31 @@ function MapFind({ counties = [], onFind }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const go = (text) => {
-    const want = String(text || "").trim().toLowerCase();
-    const hit = want && counties.find((c) => c.name.toLowerCase() === want || c.fips === want);
+  // `loose`: Enter takes the first partial match; a pick from the list (change) needs the name.
+  const go = (text, loose) => {
+    const want = String(text || "").trim();
+    const exact = counties.find((c) => String(c.name || "").toLowerCase() === want.toLowerCase() || c.fips === want);
+    const hit = loose ? findCounty(counties, want) : exact;
     if (hit) {
+      setNone("");
       onFind(hit.fips);
       if (box.current) box.current.value = "";
-    }
+    } else if (loose && want) setNone(`No county matches "${want}"`);
   };
-  return html`<label class="map-find">
+  return html`<div class="map-find">
     <${Icon} name="search" size=${14} />
-    <span class="visually-hidden">Find a county (press / to jump here)</span>
-    <input ref=${box} type="search" class="map-find-input" list="map-find-list" placeholder="Find a county  /"
-      onChange=${(e) => go(e.currentTarget.value)}
+    <label class="visually-hidden" for=${id}>Find a county (press / to jump here)</label>
+    <input ref=${box} id=${id} type="search" class="map-find-input" list="map-find-list" placeholder="Find a county  /"
+      aria-describedby=${none ? `${id}-none` : undefined}
+      onInput=${() => none && setNone("")}
+      onChange=${(e) => go(e.currentTarget.value, false)}
       onKeyDown=${(e) => {
-        if (e.key === "Enter") go(e.currentTarget.value);
+        if (e.key === "Enter") go(e.currentTarget.value, true);
         if (e.key === "Escape") e.currentTarget.blur();
       }} />
     <datalist id="map-find-list">${counties.map((c) => html`<option value=${c.name} />`)}</datalist>
-  </label>`;
+    <span class="map-find-none" id=${`${id}-none`} role="status" data-testid="map-find-none">${none}</span>
+  </div>`;
 }
 
 /**
@@ -507,7 +532,10 @@ export function Shell({ modes, hidden = false }) {
       setTable(false);
     }
   };
-  const measure = mapMeasure.value;
+  // The reader's pick wins; until then the map opens on the share of the baseline unless that
+  // map would be one colour (`openingMeasure` in ui/map.js).
+  const opening = openingMeasure(map.data);
+  const measure = measurePicked.value ? mapMeasure.value : opening.measure;
   // "What this law changes" (Reform screen, ui/law-changes.js) shades the four answers.
   const lawOn = name === "reform" && lawView.value.on && LAW_REFORMS.includes(r.param) && !bp && !yearsOn && !districtView.value.on && !dialView.value;
   const law = useLawChanges(sc.state, r.param, lawOn);
@@ -518,7 +546,10 @@ export function Shell({ modes, hidden = false }) {
     : yearsOn && years.data
       ? yearClasses(years.data, yearView.value.year || years.data.latest)
       : classesFor(map.data, measure === "coverage" || any ? measure : "change");
-  const funnelOn = Boolean(mapFunnel.value.reform) && !bp && !yearsOn && !lawOn;
+  // The funnel's key only while a funnel stage is on the map; otherwise (fees, parking, or no
+  // stage pressed yet) the usual key with its classes shows.
+  const funnelShown = useFunnelShown(sc.state, mapSc.overrides);
+  const funnelOn = Boolean(mapFunnel.value.reform) && funnelShown && !bp && !yearsOn && !lawOn;
   useRankKeys(map.data, (f) => pick(f), say);
   const tableModes = name === "state" || name === "reform";
   const Mode = modes[name];
@@ -529,7 +560,11 @@ export function Shell({ modes, hidden = false }) {
         setTable(!table);
         setPicked("");
         if (phone) setSheet(true);
-      } : null} tableOpen=${table} measure=${measure} onMeasure=${(m) => (mapMeasure.value = m)}
+      } : null} tableOpen=${table} measure=${measure} autoNote=${!measurePicked.value && opening.auto}
+        onMeasure=${(m) => {
+          mapMeasure.value = m;
+          measurePicked.value = true;
+        }}
         top=${html`<${ViewSwitch} years=${yearsOn} />`}
         grey=${lawOn ? [] : null}
         body=${lawOn ? html`<${LawKey} state=${sc.state} reform=${r.param} />` : dialView.value ? html`<${DialKey} dv=${dialView.value} />` : districtView.value.on && !yearsOn ? html`<${DistrictKey} sc=${mapSc} />` : yearsOn ? html`<${YearKey} state=${sc.state} />` : funnelOn && !view3d.value ? html`<${FunnelKey} state=${sc.state} overrides=${mapSc.overrides} />` : null}

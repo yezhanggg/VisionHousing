@@ -15,6 +15,8 @@
 #   visionhousing evidence-retro current-pool (retro_design, retro_treatment_audit, retro_current_pool)
 #   visionhousing validate-cards            (validation_card_scores)
 #   visionhousing validate-nested-selection (nested_selection)
+#   visionhousing validate-baseline-reliability, validate-cards, validate-nested-selection
+#                                             (also range_scoring and contest)
 #
 # Fingerprint: SHA-256 of json.dumps(block, sort_keys=True, separators=(",", ":"),
 # default=str), where block is the YAML as read by yaml.safe_load. Comments and layout
@@ -145,6 +147,32 @@ blocks:
       state_holdout_check. Written, fingerprinted here and logged in the decision log
       (2026-11-25 18:02Z) before any of these scores was computed; the coverage counts
       themselves were already published by their own studies.
+  contest:
+    file: assumptions/backtest.yaml
+    key: contest
+    sha256: 12e15424a7b01c1c9aa56ba77140e33d506a2cd4163b981f0c8c78fa8890ae4d
+    recorded_on: 2026-11-27
+    logged_before_first_score: false
+    note: >-
+      The baseline rule contest: the seven rules, their settings and the choosing rule.
+      Fingerprinted on 2026-11-27, long after its first scores, so the record shows only
+      that the choosing rule is not changed from now on. The coverage definition it reads
+      changed twice: to earlier origins only (2026-11-25) and to the range shape each rule
+      ships (range_scoring, 2026-11-27).
+  range_scoring:
+    file: assumptions/backtest.yaml
+    key: range_scoring
+    sha256: c6b788d3e8dea6884c70d967c5304d7621446b9faaf6ef4cac471ffbefa17b7d
+    recorded_on: 2026-11-27
+    logged_before_first_score: false
+    note: >-
+      Range shape scored by the contest, the county reliability counts, the county
+      validation card, the nested test and the by-place breakdown: the shape each rule
+      ships. The rule (score the shipped shape; apply the choosing rule as written; keep
+      the earlier pick as baseline_prior_pick) was fixed before the shipped-shape scores
+      were seen; the block itself was written after a same-day check of what it changes
+      (the contest's coverage on both shapes for the four states), so it is not logged
+      before a first score. Read by the engine at run time.
   nested_selection:
     file: assumptions/validation_nested_selection.yaml
     key: nested_selection

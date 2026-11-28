@@ -229,6 +229,19 @@ export function runKey({ reforms = [], overrides = {}, preset = "central" } = {}
   return same ? "package" : "";
 }
 
+/**
+ * The file name a download of a scenario is saved under, so each reform keeps its own file:
+ * "visionhousing-PA-fees-seed0.csv", "...-package-...", "...-adu+fees-..." and, with
+ * assumption changes or another housing cycle, "...-fees-changed-seed0.csv".
+ */
+export function downloadName(fmt, { state, reforms = [], overrides = {}, preset = "central" } = {}, all = []) {
+  const list = Array.isArray(reforms) ? reforms : [];
+  const same = all.length && list.length === all.length && all.every((r) => list.includes(r));
+  const what = !list.length ? "baseline" : same ? "package" : list.join("+");
+  const changed = Object.keys(overrides || {}).length || (preset && preset !== "central") ? "-changed" : "";
+  return `visionhousing-${code(state)}-${what}${changed}-seed0.${fmt}`;
+}
+
 /** Every run key a state's export holds (the benchmark runs and any state bills). */
 function savedRuns(idx) {
   return [...(idx.runs || []), ...(idx.extra_runs || [])];
@@ -252,6 +265,19 @@ export const COMPARISONS_LOCAL_ONLY = "These comparisons need the local app (mak
 async function comparisonsSaved(st) {
   const idx = await stateIndex(code(st)).catch(() => ({}));
   if (idx?.comparisons !== true) throw new LocalOnlyError(COMPARISONS_LOCAL_ONLY);
+}
+
+/** The note when the static site holds no context file for a state (or no tract values). */
+export const CONTEXT_LOCAL_ONLY = "Context is in the local app (make app).";
+
+/**
+ * Static site: the state context (ST/context.json) is read only when the state's index says
+ * `context: true`; otherwise the local-app note. Tract values are never on this site.
+ */
+async function contextSaved(st) {
+  const idx = await stateIndex(code(st)).catch(() => ({}));
+  if (idx?.context !== true) throw new LocalOnlyError(CONTEXT_LOCAL_ONLY);
+  return file(`${code(st)}/context.json`, CONTEXT_LOCAL_ONLY);
 }
 
 const tractFiles = {};
@@ -409,6 +435,46 @@ export async function hearingBrief(sc) {
   return { url: `${DATA_BASE}/${st}/exports/${key}.hearing.html`, reason: "" };
 }
 
+/** The note when the static site holds no switch ranges for a reform. */
+export const SWITCH_LOCAL_ONLY =
+  "This site saved no low / central / high ranges for this reform; changing an input needs the local app (make app).";
+
+/**
+ * Static site: a benchmark reform's saved switch ranges (`ST/switch-ranges/<reform>.json`, listed
+ * under `switch_ranges` in the index): its top three drivers, each fixed at its low, central and
+ * high value on the run's own draws, with the state's likely range (`settings.<s>.state`) and,
+ * when the export kept them, each county's (`settings.<s>.counties`). The records are the
+ * engine's, copied as they are. A reform the index does not list, or a live build (which re-runs
+ * the engine instead), gives a `LocalOnlyError`.
+ */
+export async function switchRanges(st, reform) {
+  if (!IS_STATIC) throw new LocalOnlyError(SWITCH_LOCAL_ONLY);
+  const s = code(st);
+  const idx = await stateIndex(s).catch(() => ({}));
+  if (!(idx.switch_ranges || []).includes(reform)) throw new LocalOnlyError(SWITCH_LOCAL_ONLY);
+  return file(`${s}/switch-ranges/${encodeURIComponent(reform)}.json`, SWITCH_LOCAL_ONLY);
+}
+
+/**
+ * The likely range of one switch-range record as text, `{p10, p50, p90}`: the record's own
+ * `shown` text when it carries one, otherwise the three values the engine wrote at the end of
+ * its formula ("... = 1,245 units, 2,258 units, 3,700 units"). Nothing is rounded or worked out
+ * here; a record with neither gives null, and the screen says the range is not in the file.
+ */
+export function switchRangeText(record) {
+  const shown = record?.shown;
+  if (shown && typeof shown === "object" && shown.p10 && shown.p50 && shown.p90) {
+    return { p10: String(shown.p10), p50: String(shown.p50), p90: String(shown.p90) };
+  }
+  // The tail after the last "=" lists the three values with their unit. A comma inside a
+  // number has no space after it; the comma between two values does.
+  const formula = String(record?.formula || "");
+  if (!formula.includes("=")) return null;
+  const parts = formula.slice(formula.lastIndexOf("=") + 1).trim().split(/,\s+(?=-?\$?\d)/);
+  if (parts.length !== 3 || !parts.every((x) => /\d/.test(x))) return null;
+  return { p10: parts[0].trim(), p50: parts[1].trim(), p90: parts[2].trim() };
+}
+
 /** True when the scenario (state, reforms, overrides) can be shown in this build. */
 export async function canShow(scenario) {
   if (!IS_STATIC) return true;
@@ -504,6 +570,17 @@ const live = {
   /** Where to download the scenario as `csv` or `html` (the brief); "" if not available. */
   exportUrl: async (fmt, sc) => `${API_BASE}/export/${fmt}?${scenarioQuery(sc)}`,
   tractsAvailable: async () => true,
+  tractLocalSections: async () => ({ sections: [], note: "" }),
+  /**
+   * The state context (GET /states/ST/context): definitions once, state and county values
+   * column by column with the server's printed texts, ranks and bins, and the panel's
+   * groups and words. `county` adds that county's tracts. Background facts, never read by
+   * the estimate.
+   */
+  context: (st, { county = "" } = {}) =>
+    getJson(`${API_BASE}/states/${code(st)}/context${county ? `?level=tract&county=${encodeURIComponent(county)}` : ""}`),
+  /** Where to download the county screen as CSV; "" when not available. */
+  contextScreenCsv: async (st) => `${API_BASE}/states/${code(st)}/context/screen?format=csv`,
 };
 
 const fixed = {
@@ -648,6 +725,21 @@ const fixed = {
       return false;
     }
   },
+  /**
+   * The tract-profile sections this site leaves to the local app ({key, title} each, from
+   * the export's index) and the note printed beside them; the county page keeps them all.
+   */
+  tractLocalSections: async (st) => {
+    try {
+      const idx = await stateIndex(code(st));
+      return { sections: idx.tract_sections_local || [], note: idx.tract_sections_note || "" };
+    } catch {
+      return { sections: [], note: "" };
+    }
+  },
+  /** The saved state context (state and county values only; tracts stay in the local app). */
+  context: (st) => contextSaved(st),
+  contextScreenCsv: async () => "",
 };
 
 /** The client for this build. Every screen imports this, never `fetch` directly. */

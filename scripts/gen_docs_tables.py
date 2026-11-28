@@ -27,6 +27,9 @@ What it fills (only the text between ``<!-- generated: NAME -->`` and
   Massachusetts and Wyoming headline results (appendix G.3 and G.4), from their saved runs.
 - ``docs/POLICY_SCENARIO_COMPARISON.md``: the headline results per state, the package
   arithmetic and the top inputs per reform, from the same saved runs.
+- ``docs/restatement_2026-12.md``: the restatement's old -> new table and its cause
+  lines, from ``docs/restatement_2026-12.json`` (written by ``scripts/restatement.py
+  --step table``) and ``assumptions/restatement_causes.yaml``.
 
 When the static export is refreshed (``make export-static``), rerun this script and
 every results table follows it.
@@ -61,6 +64,11 @@ try:  # the audit's own licence logic, so the table and the audit always agree
     import licence_audit as _audit
 except ImportError:  # pragma: no cover - only when scripts/ is not on the path
     _audit = None
+
+try:  # the restatement's own table writer, so the document and its table always agree
+    import restatement as _restate
+except ImportError:  # pragma: no cover - only when scripts/ is not on the path
+    _restate = None
 
 try:  # the secret scan, to mark long public web addresses it would mistake for keys
     import secret_scan as _scan
@@ -576,6 +584,19 @@ def _run_range(run: dict[str, Any], key: str) -> dict[str, Any]:
     return run["reform_results"][key]["added"]
 
 
+def _run_pct(run: dict[str, Any], key: str) -> dict[str, Any] | None:
+    """The run's own percent-of-baseline record (per-draw ``pct_change``), or None.
+
+    The share is read, never rebuilt from two middles: the P50 of added units divided by
+    the P50 of the baseline is not the middle of the per-draw shares.
+    """
+    if key == "baseline":
+        return None
+    if key == "package":
+        return run["package"].get("pct_change")
+    return run["reform_results"][key].get("pct_change")
+
+
 def _width(r: dict[str, Any]) -> float | None:
     """Range width as a multiple of the middle value: (P90 - P10) / P50."""
     p10, p50, p90 = r.get("p10"), r.get("p50"), r.get("p90")
@@ -593,7 +614,7 @@ def sparse_state_comparison(root: Path) -> str:
         if any(r is None for r in runs.values()):
             continue
         ranges = {st: _run_range(r, key) for st, r in runs.items()}
-        base = {st: r["baseline"]["p50"] for st, r in runs.items()}
+        pcts = {st: _run_pct(r, key) for st, r in runs.items()}
         widths = {st: _width(ranges[st]) for st in SPARSE_STATES}
         cells = [
             runs[a]["reform_results"][key]["title"]
@@ -602,7 +623,8 @@ def sparse_state_comparison(root: Path) -> str:
         ]
         for st in SPARSE_STATES:
             r = ranges[st]
-            share = "" if key == "baseline" else f" ({100 * r['p50'] / base[st]:.1f}% of baseline)"
+            pct = pcts[st]
+            share = "" if not pct or pct.get("p50") is None else f" ({pct['p50']:.1f}% of baseline)"
             cells.append(
                 f"{number(round(r['p10']))} to {number(round(r['p90']))}, "
                 f"middle {number(round(r['p50']))}{share}"
@@ -626,7 +648,9 @@ def sparse_state_comparison(root: Path) -> str:
     note = (
         "*Generated from the default runs saved in `web/public/data/{PA,VT}/runs/` "
         "(seed 0, default draws). Width = (P90 - P10) / P50. Added units for a reform; "
-        "permitted units for the baseline.*"
+        "permitted units for the baseline. The percent of baseline is the run's own "
+        "per-draw record (`pct_change`, the middle of 100 x added / baseline in each draw), "
+        "not one middle divided by another.*"
     )
     return note + "\n\n" + table(header, rows)
 
@@ -720,6 +744,14 @@ def _run_stamp(run: dict[str, Any], folder: str) -> str:
     return note + "*"
 
 
+def _not_measured(o: dict[str, Any]) -> str | None:
+    """The completeness label when a saved reform's statewide value is not measured, else None."""
+    statewide = (o.get("status") or {}).get("statewide") or {}
+    if statewide.get("shown") is not False:
+        return None
+    return str(statewide.get("label") or "too little of its input was measured")
+
+
 def headline_table(state: str) -> Builder:
     """Build the headline table for one state from its saved runs."""
 
@@ -729,6 +761,7 @@ def headline_table(state: str) -> Builder:
         if base_run is None:
             return f"*No saved runs for {state}: run `make export-static STATE={state}`.*"
         rows = [["Baseline (no reform): homes permitted", _span(base_run["baseline"]), "-", "-"]]
+        unmeasured: list[tuple[str, str]] = []
         keys = [*BENCHMARKS, *(BILLS if state == "PA" else ())]
         for key in keys:
             run = _saved_run(root, state, key)
@@ -736,12 +769,20 @@ def headline_table(state: str) -> Builder:
                 continue
             o = run["reform_results"][key]
             net = (o.get("gross_net") or {}).get("net_stock")
+            hidden = _not_measured(o)
+            if hidden is not None:
+                unmeasured.append((o["title"], hidden))
+                rows.append([f"{o['title']} (not measured statewide)",
+                             f"not measured; measured part only: {_span(o['added'])}",
+                             "not shown", "-"])  # fmt: skip
+                continue
             rows.append([o["title"], _span(o["added"]), _pct_span(o.get("pct_change")),
                          _span(net)])  # fmt: skip
         pkg = _saved_run(root, state, "package")
         if pkg is not None and pkg.get("package"):
             p = pkg["package"]
-            rows.append(["All five together", _span(p["combined"]),
+            label = "All five together" + (" (measured parts only)" if unmeasured else "")
+            rows.append([label, _span(p["combined"]),
                          _pct_span(p.get("pct_change")), "-"])  # fmt: skip
         header = [
             "Run",
@@ -755,6 +796,12 @@ def headline_table(state: str) -> Builder:
             "homes are shown where the saved run carries them (missing middle and transit-"
             "oriented density replace some existing homes); `-` means not in the saved run.*"
         )
+        for title, reason in unmeasured:
+            tail += (
+                f"\n\n*{title} is not measured statewide here ({reason}). Its range is not "
+                "shown and it is not a zero: only the measured part is counted, in its row and "
+                "in the package, and it is left out of every ranking.*"
+            )
         return _run_stamp(base_run, folder) + "\n\n" + table(header, rows) + tail
 
     return build
@@ -869,6 +916,63 @@ def baseline_contest(state: str) -> Builder:
         return note + "\n\n" + table(header, rows)
 
     return build
+
+
+def baseline_rule_table(root: Path) -> str:
+    """The state baseline under each contest rule, and why each state's rule won."""
+    path = root / "assumptions" / "calibration" / "baseline_rule_table.yaml"
+    if not path.is_file():
+        return "*No rule table: run `visionhousing baseline-card --rule-table`.*"
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    states = data.get("states") or {}
+    if not states:
+        return "*The rule table holds no state.*"
+    order = [r["rule"] for r in next(iter(states.values()))["rules"]]
+    rows = []
+    for rule in order:
+        line = [f"`{rule}`"]
+        for st in states.values():
+            r = next((x for x in st["rules"] if x["rule"] == rule), None)
+            if r is None:
+                line.append("-")
+                continue
+            mark = " **(shipped)**" if r["chosen"] else " (prior pick)" if r["alternative"] else ""
+            v = r["state"]
+            line.append(
+                f"{number(v['p50'])} ({number(v['p10'])}-{number(v['p90'])}); caught "
+                f"{100 * float(r['coverage_80']):.1f}%{mark}"
+            )
+        rows.append(line)
+    why = []
+    for code, st in states.items():
+        band = st.get("coverage_band") or []
+        b = f"{100 * band[0]:.0f}-{100 * band[-1]:.0f}%" if band else "the band"
+        why.append(
+            f"{code}: `{st['winner']}`, "
+            + (
+                "inside the band"
+                if st.get("winner_reason") == "in band"
+                else f"closest-coverage fallback (no rule inside {b})"
+            )
+        )
+    note = (
+        "*Generated from `assumptions/calibration/baseline_rule_table.yaml` (command "
+        "`visionhousing baseline-card --rule-table`). Each cell: the state baseline's middle "
+        "value (P10-P90) over 2027-2031 under that rule, built as the engine builds it (the "
+        "rule's own pools and bias-correction decision, the same widening; typical cycle), and "
+        "the share of past county totals its range caught, on the range each rule ships. Only "
+        "the shipped rule enters an estimate; the others are shown beside it and never "
+        "subtracted from a reform.*"
+    )
+    header = ["Rule", *states]
+    return (
+        note
+        + "\n\n"
+        + table(header, rows)
+        + "\n\n**Why each state's rule won.** "
+        + "; ".join(why)
+        + "."
+    )
 
 
 def baseline_calibration(root: Path) -> str:
@@ -1030,7 +1134,19 @@ def baseline_reconciliation(root: Path) -> str:
             if "shrinkage" in str(v.get("carried_annual_basis")):
                 carried += " (state-series mean)"
             low_high = f"{number(v['low'])}-{number(v['high'])}"
-            nrows.append([state, number(v["ytd"]), low_high, number(v["mid"]), carried])
+            chk = v.get("check") or {}
+            sens = chk.get("sensitivity") or {}
+            if chk.get("status") in ("below", "above"):
+                pct = sens.get("difference_pct")
+                flag = (
+                    f"**warning: {nc['year']} running {chk['status']} the carried level**; "
+                    f"at the nowcast level `{sens.get('id')}`: {number(sens.get('p50') or 0)} "
+                    f"({number(sens.get('p10') or 0)}-{number(sens.get('p90') or 0)})"
+                    + ("" if pct is None else f", {100 * pct:+.1f}% against the shipped")
+                )
+            else:
+                flag = "inside the range: no warning" if chk else "-"
+            nrows.append([state, number(v["ytd"]), low_high, number(v["mid"]), carried, flag])
         out.append(
             f"**{nc['year']} bridge, nowcast `{nc['id']}`** (diagnostic only; no estimate "
             f"uses it). Latest monthly file released by the cutoff: `{nc['file']}` (posted "
@@ -1047,8 +1163,18 @@ def baseline_reconciliation(root: Path) -> str:
             "Nowcast low-high",
             "Nowcast middle",
             "Carried yearly level",
+            "Check (written rule)",
         ]
         out.append(table(header2, nrows))
+        chk = (data.get("bridge") or {}).get("check") or {}
+        if chk:
+            out.append(
+                f"*Check `{chk.get('id')}`: when the carried yearly level is outside the nowcast "
+                "low-high range, the baseline card shows a warning and the five-year baseline at "
+                "the nowcast's pace (the horizon times the nowcast middle; ends at its low and "
+                "high). That sensitivity is a named alternative on the card: never the headline "
+                "and never subtracted from a reform.*"
+            )
     elif nc:
         reason = cell(nc.get("reason", ""))
         out.append(f"**Gap-year bridge, nowcast `{nc.get('id')}`**: {nc.get('status')} ({reason}).")
@@ -1132,6 +1258,35 @@ def law_readings(root: Path) -> str:
     return lead + "; ".join(parts) + tail
 
 
+RESTATEMENT_TABLE = "docs/restatement_2026-12.json"
+RESTATEMENT_PENDING = (
+    "*Not run yet. This table is written by `scripts/restatement.py --step table "
+    f"--docs-copy {RESTATEMENT_TABLE}`.*"
+)
+
+
+def _restatement(root: Path) -> dict[str, Any] | None:
+    f = root / RESTATEMENT_TABLE
+    return json.loads(f.read_text("utf-8")) if f.is_file() else None
+
+
+def restatement_table(root: Path) -> str:
+    """The restatement's old -> new table per state, from its saved repository copy."""
+    table = _restatement(root)
+    if table is None or _restate is None:
+        return RESTATEMENT_PENDING
+    return _restate.table_markdown(table, level=2).strip()
+
+
+def restatement_causes(root: Path) -> str:
+    """One line per cause the restatement table names, from the cause register."""
+    table = _restatement(root)
+    if table is None or _restate is None:
+        return RESTATEMENT_PENDING
+    reg = yaml.safe_load((root / "assumptions/restatement_causes.yaml").read_text("utf-8"))
+    return _restate.causes_markdown(table, reg)
+
+
 # --------------------------------------------------------------------------- driver
 
 Builder = Callable[[Path], str]
@@ -1153,6 +1308,7 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "ledger_summary": ledger_summary,
         "sparse_state_comparison": sparse_state_comparison,
         "baseline_contest_pa": baseline_contest("PA"),
+        "baseline_rule_table": baseline_rule_table,
         "baseline_reliability": baseline_reliability,
         "baseline_reconciliation": baseline_reconciliation,
         "headline_table_pa": headline_table("PA"),
@@ -1173,6 +1329,10 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "baseline_calibration": baseline_calibration,
         "headline_table_ma": headline_table("MA"),
         "headline_table_wy": headline_table("WY"),
+    },
+    "docs/restatement_2026-12.md": {
+        "restatement_table": restatement_table,
+        "restatement_causes": restatement_causes,
     },
     "docs/POLICY_SCENARIO_COMPARISON.md": {
         "headline_table_pa": headline_table("PA"),

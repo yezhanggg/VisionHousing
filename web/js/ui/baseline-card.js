@@ -10,8 +10,13 @@
  *                    value). Rows come from `baseline_card.view` (src/visionhousing/api/
  *                    baseline_view.py); each opens to its formula, source ids and assumption ids.
  *                    `compact` folds it (State screen); the Method screen shows it open.
- *   `ScopeNote`      what a reform's headline counts (outcome accounting): for example ADU
- *                    "all work types", with the Census-comparable range beside it.
+ *                    A row of kind `warning` (the 2026 nowcast check, when the carried level
+ *                    falls outside the nowcast range) carries a "Warning" tag, and the folded
+ *                    summary shows the same tag so the warning is seen before opening.
+ *   `ScopeNote`      what a reform's headline counts (outcome accounting): the server's scope
+ *                    words (`accounting.headline.scope_label`, for ADUs by default "counted by
+ *                    the permit survey (detached ADUs)"), with the other scopes' ranges beside
+ *                    it (`accounting.headline.companions`, each read from its own record).
  *   `HearingButton`  opens the two-page hearing brief of the scenario (GET /export/hearing, or
  *                    the exported file); disabled, with the reason in words, when this build
  *                    cannot give it.
@@ -26,6 +31,7 @@ import { Empty, Status } from "./bits.js";
 import { Icon } from "./icons.js";
 
 const TAGS = {
+  warning: "Warning",
   diagnostic: "Diagnostic only",
   sensitivity: "Disclosed sensitivity",
   check: "Check",
@@ -37,10 +43,12 @@ function Ids({ label, ids }) {
 }
 
 function Row({ row }) {
-  const more = row.formula || row.sources?.length || row.assumption_ids?.length;
+  // A boolean: `sources.length` of 0 would otherwise be rendered as the text "0".
+  const more = Boolean(row.formula || row.sources?.length || row.assumption_ids?.length);
   return html`<div class=${`bc-row is-${row.kind}`} data-row=${row.id}>
     <dt class="bc-label">${row.label}
-      ${TAGS[row.kind] && html`<span class=${`bc-tag is-${row.kind}`}>${row.status || TAGS[row.kind]}</span>`}</dt>
+      ${TAGS[row.kind] && html`<span class=${`bc-tag is-${row.kind}`} data-testid=${`bc-tag-${row.kind}`}
+        title=${row.kind === "warning" ? row.status || "" : undefined}>${row.kind === "warning" ? TAGS.warning : row.status || TAGS[row.kind]}</span>`}</dt>
     <dd class="bc-text">
       <span data-testid="bc-text">${row.text}</span>
       ${more &&
@@ -59,6 +67,7 @@ export function BaselineCard({ state, compact = false, h = 2 }) {
   const reply = useJson(`baseline-card:${state}`, () => baselineCard(state));
   const view = reply.data?.view;
   const recon = view?.rows?.find((r) => r.id === "reconciliation");
+  const warned = view?.rows?.some((r) => r.kind === "warning");
   const Heading = `h${h}`;
   const body = html`
     ${(reply.loading || reply.error) && html`<${Status} state=${reply} what="the baseline card" lines=${2} />`}
@@ -70,6 +79,7 @@ export function BaselineCard({ state, compact = false, h = 2 }) {
   if (compact) {
     return html`<details class="bc bc-fold" data-testid="baseline-card">
       <summary><span class="bc-sum-title">What the baseline is built from</span>
+        ${warned && html`<span class="bc-tag is-warning" data-testid="bc-fold-warning">Warning</span>`}
         ${recon && html`<span class=${`bc-tag is-check is-${recon.status.replace(/\s+/g, "-")}`}>Reconciliation: ${recon.status}</span>`}</summary>
       ${body}
     </details>`;
@@ -83,16 +93,22 @@ export function BaselineCard({ state, compact = false, h = 2 }) {
   </section>`;
 }
 
-/** What one reform's headline counts, with the Census-comparable figure beside it. */
+/** What one reform's headline counts, with the other scopes' ranges beside it. */
 export function ScopeNote({ run, id }) {
   const acc = run?.reform_results?.[id]?.accounting;
   const head = acc?.headline;
   if (!head?.scope) return null;
-  const comp = numberOf(run, `reform_results.${id}.accounting.records.comparable`);
+  // `scope` is an id since the one-scope change; older exports wrote the words there.
+  const words = head.scope_label || head.scope;
   const name = run.reform_results[id].title || id;
+  const comps = (head.companions || [])
+    .map((c) => ({ c, rec: numberOf(run, `reform_results.${id}.accounting.records.${c.record}`) }))
+    .filter((x) => x.rec?.shown);
+  const comp = !comps.length && head.is_comparable === false ? numberOf(run, `reform_results.${id}.accounting.records.comparable`) : null;
   return html`<p class="scope-note" data-testid="scope-note" data-reform=${id} title=${head.text || ""}>
-    <span class="scope-key">${name}: headline counts ${head.scope}</span>
-    ${head.is_comparable === false && comp?.shown &&
+    <span class="scope-key">${name}: headline counts ${words}</span>
+    ${comps.map(({ c, rec }) => html`<span class="scope-comp" data-scope=${c.scope}>${c.label}: <strong>${rec.shown.p10} to ${rec.shown.p90}</strong> (middle ${rec.shown.p50})</span>`)}
+    ${comp?.shown &&
     html`<span class="scope-comp">Census-comparable: <strong>${comp.shown.p10} to ${comp.shown.p90}</strong> (middle ${comp.shown.p50})</span>`}
   </p>`;
 }

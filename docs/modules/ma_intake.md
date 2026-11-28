@@ -58,7 +58,7 @@ The build notes say which of these happened, and the state data report card mark
 
 ## Limits
 
-- The atlas holds only compliant districts. Its capacity fields are the compliance model's estimates and are filled unevenly (`capacity_cleaned` and `capacity_parcels` are often 0 where `capacity_district` is filled).
+- The atlas holds only compliant districts. Its capacity fields are the compliance model's estimates and are filled unevenly (`capacity_cleaned` and `capacity_parcels` are often 0 where `capacity_district` is filled). `capacity_cleaned` is the publisher's own field (`MFUC_CLN`) and is negative in 8 districts (down to -432); the value is kept as published and `capacity_cleaned_negative` is 1 there. Read it as not known. No estimate reads this column.
 - A district's submission date is not its adoption or compliance date.
 - Outlines are simplified and are not legal boundaries, so tract overlaps are approximate and slivers under 2% of a district are dropped.
 - The ADU survey is self-reported by building officials and not every town answered every wave; totals are a floor.

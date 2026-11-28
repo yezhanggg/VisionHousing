@@ -61,7 +61,11 @@ The reforms read as "accessory dwelling units (ADUs) allowed", "development fees
 
 A P10–P90 range holds eight in ten draws, so it is also written "In eight of ten simulated futures, between X and Y homes". The words carry no typed figure; X and Y cite the record's P10 and P90.
 
-The paired sentence picks its first clause by the width ratio of `engine.readouts`: under `explain.paired_much_less_ratio`, "The future level of building is uncertain; the reform's effect on it is much less so"; under one, "… less so"; otherwise "The reform's effect is about as uncertain as the future level of building". It then gives both widths and the share of the baseline.
+The paired sentence picks its first clause by the ratio of **relative** widths of `engine.readouts` (`relative_width_ratio`: each range's P90 − P10 over its own P50): under `explain.paired_much_less_ratio`, "The future level of building is uncertain; the reform's effect on it is much less so, for its size"; under one, "… less so, for its size"; otherwise "For its size, the reform's effect is at least as uncertain as the future level of building". It then gives both widths with their relative widths, a reason (for the fee cut and parking, `CANCELS_FAMILIES`: "worked out from the same baseline draws, so part of the baseline's uncertainty cancels"; for the others: "not worked out from the baseline's draws, so the two ranges are separate uncertainties") and the share of the baseline.
+
+The package waterfall (`payload.waterfall`) gives each step and part its likely range and its mean over the draws (`mean`, `mean_ref` = `package.means.<step>`). The sentence and the brief's chained bars use the means, which add up step by step; middles do not.
+
+The fee cut's "state fee level" sentence names whose fee level it uses: in a state without its own `fees.<state>_assumed_fee_per_unit_judgement` entry it says the level is borrowed from Pennsylvania.
 
 ### ADU wording
 

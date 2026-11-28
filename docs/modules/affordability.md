@@ -23,7 +23,8 @@
 | Source id | What | Terms | Used how |
 |---|---|---|---|
 | `hud_chas` | CHAS 2018-2022, Tables 8, 12, 15C, state, county, tract | Public domain (U.S. government work) | Fetched; state, county and tract aggregates kept |
-| `hud_income_limits` | Section 8 income limits, FY2026 | Public domain | Fetched; one row per county kept |
+| `hud_income_limits` | Section 8 income limits, FY2026 (FY2027 not posted on 2026-11-27) | Public domain | Fetched; one row per county, or per town in New England (with the town code) |
+| `hud_fmr_county` | Fair Market Rents, FY2027 (effective 2026-10-01) | Public domain | Fetched; one row per county (`afford_fmr`); context and cross-check only, no estimate reads it |
 | `hud_mf_assisted` | HUD Multifamily Properties - Assisted (map service) | Public domain | Fetched; only county and tract totals kept |
 | `hud_public_housing` | HUD Public Housing Developments (map service) | Public domain | Fetched; only county and tract totals kept |
 | `hud_hcv_tract` | Housing Choice Vouchers by tract (map service) | Public domain | Fetched; tract and county totals kept |
@@ -33,7 +34,7 @@
 
 **Left out: the National Housing Preservation Database (NHPD).** Its terms of use (preservationdatabase.org, "Terms of Use", April 2020) require an account and forbid transferring, distributing or republishing the data or extracts without a separate licence. An open tool that publishes county aggregates would need that licence, so NHPD is not used. HUD's own lists above give contract end dates for assisted properties; what NHPD adds (state and local programs, USDA rural housing, a cross-program property match) is named in the limits instead.
 
-HUD's file server (`www.huduser.gov`) answers clients that do not name themselves in the common `Mozilla/5.0 (compatible; ...)` form with an empty "202" page. The fetcher names itself `Mozilla/5.0 (compatible; visionhousing/1.0; open-source research tool)`: it says who it is and does not pretend to be a browser.
+HUD's file server (`www.huduser.gov`) answers clients that do not name themselves in the common `Mozilla/5.0 (compatible; ...)` form with an empty "202" page. The fetcher names itself `Mozilla/5.0 (compatible; visionhousing/1.0; open-source research tool)`: it says who it is and does not pretend to be a browser. Its `robots.txt` asks every client to wait 10 seconds between requests (`Crawl-delay: 10`, read 2026-11-27); `hud_client` wraps the opener in a `PacedOpener` that waits that long between two requests to the same host (`crawl_delay_seconds` in `assumptions/affordability.yaml`). Reading CHAS by range requests therefore takes a few minutes the first time; the extracts are cached after that.
 
 ## Tables
 
@@ -41,7 +42,10 @@ HUD's file server (`www.huduser.gov`) answers clients that do not name themselve
 |---|---|---|
 | `afford_chas` | state, county | `owner_<income>_<burden>` and `renter_<income>_<burden>` for 5 income bands (`le30`, `30_50`, `50_80`, `80_100`, `gt100` % of AMI) x 4 burdens (`lt30`, `30_50`, `gt50`, `nc`); `rent_le30`, `rent_30_50`, `rent_50_80`, `rent_gt80` (renter homes by the income their rent is affordable to), `rent_lacking`; `renter_built_<period>` and `renter_built_<period>_le50` for 1960-1979, 1940-1959, 1939 or earlier; each with `_moe` |
 | `afford_chas_tract` | tract | renter cells collapsed to 3 income groups (`le30`, `30_80`, `gt80`) x 3 burdens; `renter_nc`; the 4 rent bands; `older_rental`, `older_rental_le50`. No margins |
-| `afford_income_limits` | county | `hud_area_code`, `hud_area_name`, `areas_in_county`, `median` (AMI), `l30_1`..`l30_8`, `l50_1`..`l50_8`, `l80_1`..`l80_8` |
+| `afford_income_limits` | county | `hud_area_code`, `hud_area_name`, `areas_in_county`, `median` (AMI), `l30_1`..`l30_8`, `l50_1`..`l50_8`, `l80_1`..`l80_8`; in New England also `area_basis` and `homes_share_in_area` |
+| `afford_income_limit_areas` | New England HUD area (only where a county spans areas) | `hud_area_code`, `hud_area_name`, `towns`, `median`, the 30/50/80% limits |
+| `afford_income_limits_tract` | New England tract (same condition) | `tract`, `county`, `hud_area_code`, `area_homes_share`, `areas_in_tract`, `homes_unmatched` |
+| `afford_fmr` | county | `hud_area_code`, `hud_area_name`, `areas_in_county`, `area_basis`, `homes_share_in_area`, `fmr_0`..`fmr_4` (monthly gross rent, 0 to 4 bedrooms) |
 | `afford_assisted` | state, county, tract with any | `mf_properties`, `mf_units`, `mf_units_exp_5y`, `mf_units_exp_10y`, `mf_units_exp_past`, `ph_developments`, `ph_units`, `lihtc_projects`, `lihtc_li_units`, `lihtc_li_units_end_5y`, `lihtc_li_units_end_10y`, `lihtc_year_unknown`, `at_risk_overlap_5y`, `at_risk_overlap_10y`, `at_risk_unchecked_5y`, `at_risk_unchecked_10y`, `at_risk_5y`, `at_risk_10y`, `hcv_households`, `as_of` |
 | `stock_ledger_county` | state, county | `housing_units`, `renter_households`, `owner_households`, `authorized_recent` (+ `authorized_years`), `assisted_units`, `at_risk_5y`, `at_risk_10y`, `at_risk_basis`, `lower_rent_units`, `older_rental`, `older_rental_le50`, `severe_le50_renters`, `as_of` |
 
@@ -51,7 +55,8 @@ Tract CHAS rows are collapsed to keep the Pennsylvania pack under its size budge
 
 - **CHAS cells** are published counts, rounded by the Census Bureau. A band is a sum of published cells; its margin is the square root of the sum of squared cell margins. Which cell is which is checked against HUD's data dictionary in the tests.
 - **Shares** (profile): households in the numerator bands / households in the denominator bands. The margin uses the Bureau's formula for a proportion. "Not computed" households are left out of cost-burden shares.
-- **Income limits**: published 30%, 50% and 80% limits. Other levels come from the 50% limit: 60% = 1.2x, 100% = 2x, 120% = 2.4x (`derived_limit_multiples`, the convention HUD uses for tax-credit limits). In New England the file lists towns; a county takes the HUD area that covers most of its towns, and `areas_in_county` says how many areas it spans.
+- **Income limits**: published 30%, 50% and 80% limits. Other levels come from the 50% limit: 60% = 1.2x, 100% = 2x, 120% = 2.4x (`derived_limit_multiples`, the convention HUD uses for tax-credit limits). In New England HUD sets areas by town (county subdivision), so one county can span several areas. Each tract takes the area of the towns that hold most of its 2020 homes: the town rows are joined to the pack's `tract_municipalities` pieces by county and 5-digit town code (`afford_income_limits_tract`, limits in `afford_income_limit_areas`). Towns recoded since 2020 (Amesbury, Methuen, Easthampton and Watertown in Massachusetts) are read under their 2020 code (`subdivision_code_changes` in `assumptions/zoning.yaml`). The county row takes the area holding most of the county's homes and says what share that is (`homes_share_in_area`); without a crosswalk it falls back to the area covering most towns (`area_basis` names the rule). The tract tables are written only where some county spans more than one area (Massachusetts; not Vermont, Pennsylvania or Wyoming). The add-on step runs after the tract-crosswalk step for this reason.
+- **Fair Market Rents**: HUD's published FY2027 rents for 0 to 4 bedrooms, one area per county by the same rule. Shown as a cross-check; no estimate reads them.
 - **Highest affordable rent** for a home with `b` bedrooms at `p`% of AMI: `0.30 x limit(p, size) / 12`, with size = 1 person for a studio and 1.5 people per bedroom (`persons_per_bedroom`, the tax-credit rule); a half size is the mean of the two whole sizes. The result is gross rent (contract rent plus tenant-paid utilities).
 - **Contract units**: a property's assisted units, capped at its total units. Each of its first two contracts carries units and an end date; units ending after the read date and within N years count as "expiring within N years". Dates already passed are counted apart (`mf_units_exp_past`).
 - **Tax-credit units**: low-income units (all units when the low-income count is blank). The restriction ends `lihtc_extended_use_years` (30) after the year placed in service. A restriction ending in the year the lists were read still counts in both windows (only the year is known, so it has not certainly ended). Unknown years (8888, 9999) are left out and counted.
@@ -77,6 +82,7 @@ It prints each table's rows and bytes and the pack total against its budget, and
 
 ## Limits
 
+- Massachusetts, checked 2026-11-27 on the FY2026 file and the pack's town pieces: 647,449 of 2,998,537 homes (21.6%) lie in a town whose HUD area differs from the one the county row carries; seven of 14 counties span areas. Tract figures use the tract's own area; a county figure is one area's and says what share of homes it covers. One tract is split between two areas and takes the larger.
 - CHAS describes 2018-2022; it is older than the ACS 2020-2024 figures elsewhere in the profile and is not comparable with them cell by cell.
 - Tract CHAS figures are small, rounded and very uncertain; tract rows carry no margins.
 - Income limits and affordable rents are for the county's HUD area, not the tract.

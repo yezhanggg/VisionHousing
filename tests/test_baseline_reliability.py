@@ -207,7 +207,9 @@ def test_shipped_results_match_the_block(rules):
     doc = yaml.safe_load(rel.RESULTS_PATH.read_text(encoding="utf-8"))
     assert doc["preregistration"]["sha256"] == load_registry()["blocks"][
         "baseline_reliability"]["sha256"]  # fmt: skip
-    assert doc["sentence"] == rules["baseline_reliability"]["sentence"]
+    # The wording is range_scoring's (it replaced the percent-only label).
+    want = (rules.get("range_scoring") or rules["baseline_reliability"])["sentence"]
+    assert doc["sentence"] == want
     for st in doc["states"].values():
         c = st["county_ranges"]
         assert sum(g["cases"] for g in c["groups"].values()) == c["all"]["cases"]

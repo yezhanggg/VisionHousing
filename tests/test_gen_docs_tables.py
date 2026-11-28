@@ -17,6 +17,8 @@ INPUTS = [
     "docs/TECHNICAL_APPENDIX.md",
     "docs/modules/baseline.md",
     "docs/methods/fees.md",
+    "docs/restatement_2026-12.md",
+    "assumptions/restatement_causes.yaml",
     "src/visionhousing/data/sources.yaml",
     "assumptions/parameters.yaml",
     "assumptions/fee_schedules.yaml",
@@ -34,12 +36,14 @@ INPUTS = [
     "web/public/data/VT/pool.json",
     "web/public/data/VT/report-card.json",
 ]
+# Written once by the restatement run; before it, the block says the table is to come.
+WHEN_PRESENT = ["docs/restatement_2026-12.json"]
 
 
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
     """A copy of the documents and the records they are built from."""
-    for rel in INPUTS:
+    for rel in INPUTS + [r for r in WHEN_PRESENT if (ROOT / r).exists()]:
         src, dst = ROOT / rel, tmp_path / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         if src.is_dir():
@@ -229,3 +233,21 @@ def test_results_blocks_read_the_current_run_format(tmp_path):
     assert "| 2028 | 4 to 6 (middle 5) | 4 to 6 (middle 5) |" in g.annual_table("PA")(tmp_path)
     assert "Equals all five together | 1 to 3 (middle 2)" in g.package_waterfall("PA")(tmp_path)
     assert "No saved runs for VT" in g.headline_table("VT")(tmp_path)
+
+
+def test_sparse_state_share_reads_the_per_draw_record(tmp_path):
+    """Percent of baseline comes from ``pct_change.p50``, never P50 / P50."""
+    import json
+
+    for st in g.SPARSE_STATES:
+        runs = tmp_path / "web" / "public" / "data" / st / "runs"
+        runs.mkdir(parents=True)
+        base = {"seed": 0, "draws": 10, "baseline": _rec(10, 100, 300),
+                "reform_results": {}, "package": None}  # fmt: skip
+        adu = {"title": "Accessory dwelling units", "added": _rec(1, 4, 9),
+               "pct_change": _rec(1.0, 7.25, 12.0)}  # fmt: skip
+        (runs / "baseline.json").write_text(json.dumps(base))
+        (runs / "adu.json").write_text(json.dumps({**base, "reform_results": {"adu": adu}}))
+    text = g.sparse_state_comparison(tmp_path)
+    assert "middle 4 (7.2% of baseline)" in text or "middle 4 (7.3% of baseline)" in text
+    assert "4.0% of baseline" not in text  # 100 x 4 / 100 would be the divided middles

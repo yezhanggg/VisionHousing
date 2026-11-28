@@ -28,7 +28,7 @@ dropped silently, and a test checks the match rate.
 
 Census inputs, both small public files from the Census Bureau:
 
-- the 2024 subcounty population estimates (``sub-est2024_{fips}.csv``): the
+- the Vintage 2025 subcounty population estimates (``sub-est2025_{fips}.csv``): the
   name, county and code of every county subdivision, with its population;
 - the 2020 block assignment file for county subdivisions (``BlockAssign``),
   which says which county subdivision every 2020 block lies in. It lets a
@@ -67,6 +67,7 @@ __all__ = [
     "REGIMES",
     "Crosswalk",
     "census_subdivisions",
+    "code_changes",
     "crosswalk",
     "dced_county_fips",
     "export_url",
@@ -80,6 +81,7 @@ __all__ = [
     "parse_block_places",
     "parse_munstats",
     "parse_subdivision_population",
+    "to_2020_codes",
     "zoning_regime",
 ]
 
@@ -92,7 +94,8 @@ NO_PLACE = "99999"
 (the block assignment file leaves it blank)."""
 FORM_URL = "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=CountyMuniBuilding_Excel"
 HOST = "https://apps.dced.pa.gov"
-POP_YEAR = 2024
+POP_YEAR = 2025
+"""Vintage of the subcounty population estimates (``census_subcounty_pop``); its last year."""
 REGIMES: tuple[str, ...] = ("own", "joint", "county", "none")
 """Who regulates zoning in a municipality (see the module summary)."""
 
@@ -444,6 +447,44 @@ def fetch_munstats(
     return parse_munstats(dest.read_bytes())
 
 
+ZONING_SETTINGS = Path(__file__).resolve().parents[4] / "assumptions" / "zoning.yaml"
+"""Where :func:`code_changes` reads ``subdivision_code_changes``."""
+
+
+def code_changes(path: Path = ZONING_SETTINGS) -> dict[tuple[str, str], str]:
+    """County subdivisions recoded after 2020: ``(county, current code) -> 2020 code``."""
+    import yaml
+
+    doc = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    out = {}
+    for key, old in (doc.get("subdivision_code_changes") or {}).items():
+        county, code = str(key).split()
+        out[(county.zfill(5), code.zfill(5))] = str(old).zfill(5)
+    return out
+
+
+def to_2020_codes(
+    frame: pd.DataFrame,
+    code: str = "cousub",
+    county: str = "county",
+    changes: dict[tuple[str, str], str] | None = None,
+) -> pd.DataFrame:
+    """``frame`` with every recoded county subdivision given back its 2020 code.
+
+    The 2020 block files and the pack's tract pieces use 2020 codes; newer
+    files (population estimates, HUD's town lists) use the current ones.
+    """
+    changes = code_changes() if changes is None else changes
+    if frame.empty or not changes or code not in frame.columns:
+        return frame
+    out = frame.copy()
+    counties = out[county].astype(str).str.zfill(5)
+    codes = out[code].astype(str).str.zfill(5)
+    keys = zip(counties, codes, strict=True)
+    out[code] = [changes.get(k, c) for k, c in zip(keys, out[code], strict=True)]
+    return out
+
+
 def fetch_subdivision_population(
     state: str,
     cache: Path,
@@ -451,7 +492,11 @@ def fetch_subdivision_population(
     client: HttpClient | None = None,
     manifest: Path | None = mf.MANIFEST_PATH,
 ) -> pd.DataFrame:
-    """Download (or reuse) the Census subcounty population estimates for one state."""
+    """Download (or reuse) the Census subcounty population estimates for one state.
+
+    County subdivisions recoded after 2020 get back their 2020 code
+    (:func:`to_2020_codes`), so the table joins the 2020 block files.
+    """
     fips = to_state_fips(state)
     source = get_source(POP_SOURCE)
     url = source.url(fips=fips)
@@ -462,7 +507,7 @@ def fetch_subdivision_population(
             mf.record(
                 mf.entry_for_file(POP_SOURCE, url, dest, str(POP_YEAR), root=mf.ROOT), manifest
             )
-    return parse_subdivision_population(dest.read_bytes(), fips)
+    return to_2020_codes(parse_subdivision_population(dest.read_bytes(), fips))
 
 
 def fetch_block_subdivisions(

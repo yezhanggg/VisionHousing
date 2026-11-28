@@ -399,13 +399,21 @@ def _ids(result: Any, key: str) -> tuple[str, ...]:
     return ()
 
 
-def ranking(series: Mapping[str, np.ndarray], reforms: Sequence[str]) -> dict[str, Any]:
-    """Order by P50, the share of draws in which each reform adds the most, and pairs."""
-    keys = [k for k in reforms if k in series]
+def ranking(
+    series: Mapping[str, np.ndarray],
+    reforms: Sequence[str],
+    not_measured: Sequence[str] = (),
+) -> dict[str, Any]:
+    """Order by P50, the share of draws in which each reform adds the most, and pairs.
+
+    Reforms in ``not_measured`` (statewide value not measured, so not a zero) are left
+    out of the order and every share, and listed under ``not_measured``.
+    """
+    keys = [k for k in reforms if k in series and k not in set(not_measured)]
     p50 = {k: float(np.percentile(series[k], 50)) for k in keys}
     order = sorted(keys, key=lambda k: (-p50[k], k))
-    stack = np.vstack([series[k] for k in keys])
-    first = np.argmax(stack, axis=0)
+    stack = np.vstack([series[k] for k in keys]) if keys else np.zeros((0, 1))
+    first = np.argmax(stack, axis=0) if keys else np.zeros(1, dtype=int)
     n = stack.shape[1]
     pairs = {
         f"{a}>{b}": float(np.mean(series[a] > series[b]))
@@ -417,6 +425,7 @@ def ranking(series: Mapping[str, np.ndarray], reforms: Sequence[str]) -> dict[st
         "first_share": {k: float(np.mean(first == i)) for i, k in enumerate(keys)},
         "pair_share": pairs,
         "mc_se_at_half": math.sqrt(0.25 / n),
+        "not_measured": [k for k in reforms if k in set(not_measured)],
     }
 
 
@@ -514,6 +523,7 @@ def state_report(
         cons = conservation(result)
         worst = max((v for row in cons.values() for v in row.values()), default=0.0)
         series = _series(result)
+        hidden = [k for k, o in result.reforms.items() if not o.shown]
         if name == "benchmark":
             bench_series = series
             draws_at = _diagnostic_draws(result, pct)
@@ -534,7 +544,7 @@ def state_report(
             "group_ranges": _group_ranges(result, group_of, label),
         }
         if reforms:
-            block["ranking"] = ranking(series, reforms)
+            block["ranking"] = ranking(series, reforms, hidden)
         if factor is not None:
             cut = float(np.quantile(factor, float(settings["correlated"]["adverse_quantile"])))
             sel = factor >= cut
@@ -554,7 +564,7 @@ def state_report(
             }
             if reforms:
                 block["adverse_corner"]["ranking"] = ranking(
-                    {k: v[sel] for k, v in series.items()}, reforms
+                    {k: v[sel] for k, v in series.items()}, reforms, hidden
                 )
             led = result.draws_obj.ledger
             _, _, _, signs = factor_ranks(settings, draws, seed)
@@ -573,7 +583,7 @@ def state_report(
                 if k in bench_series
             }
             if reforms:
-                b_order = ranking(bench_series, reforms)["order_by_p50"]
+                b_order = ranking(bench_series, reforms, hidden)["order_by_p50"]
                 block["vs_benchmark"]["ranking_order_same"] = (
                     block["ranking"]["order_by_p50"] == b_order
                 )

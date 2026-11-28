@@ -118,6 +118,8 @@ def scored_cases(
     classes: np.ndarray | Mapping[int, np.ndarray],
     lead: int | None = None,
     horizon: int | None = None,
+    *,
+    centred: bool = False,
 ) -> pd.DataFrame:
     """Add each case's signed error and whether its out-of-sample range caught the actual.
 
@@ -128,6 +130,9 @@ def scored_cases(
         lead: Years from origin to the first target year; with ``horizon`` the
             ranges use earlier origins only (``backtest.leave_one_county_out``).
         horizon: Target years.
+        centred: Score the range the engine ships when the bias correction is
+            dropped (ends divided by the pool's median ratio; see
+            ``backtest.leave_one_county_out``).
 
     Returns:
         The cases with a usable ratio (projection above zero), with added columns
@@ -142,7 +147,7 @@ def scored_cases(
         out.loc[both, "projected"].to_numpy() / out.loc[both, "actual"].to_numpy()
     )
     out["signed_error"] = signed
-    ranged = leave_one_county_out(cases, classes, lead, horizon)
+    ranged = leave_one_county_out(cases, classes, lead, horizon, centred=centred)
     out["low"] = ranged["low"].reindex(out.index)
     out["high"] = ranged["high"].reindex(out.index)
     has = out["low"].notna()
@@ -647,7 +652,13 @@ def county_notes_for_state(state: str) -> dict[str, str]:
         ctx = _context(state)
     except FileNotFoundError:
         return {}
-    key = ("notes", ctx.state, ctx.data_hash, ctx.ledger.hash())
+    key = (
+        "notes",
+        ctx.state,
+        ctx.data_hash,
+        ctx.ledger.hash(),
+        str(getattr(ctx, "calibration_hash", "")),
+    )
     if key in _NOTES:
         return _NOTES[key]
     from visionhousing.baseline.contest import place_info_for_context
@@ -744,6 +755,7 @@ def place_backtest(
     incentives: pd.DataFrame | None = None,
     names: Mapping[str, str] | None = None,
     info: PlaceInfo | None = None,
+    centred: bool = False,
 ) -> PlaceBacktest:
     """Back-test ``rule`` and break its errors down by kind of place (pure).
 
@@ -758,6 +770,8 @@ def place_backtest(
         incentives: Pack table ``incentives_county``, or ``None``.
         names: County id to name, for the map table.
         info: Place types and homes (for the cross-sectional rules), or ``None``.
+        centred: Score the range shape the engine ships for this rule
+            (:func:`visionhousing.baseline.contest.ships_centred`).
 
     Returns:
         The breakdown.
@@ -768,7 +782,7 @@ def place_backtest(
     classes = size_classes(panel, settings.recent_window, settings.n_classes)
     cases = backtest_cases(rule, panel.years, panel.units, origins, lead, settings.horizon, info)
     at_origin = origin_size_classes(panel, origins, settings.recent_window, settings.n_classes)
-    scored = scored_cases(cases, at_origin, lead, settings.horizon)
+    scored = scored_cases(cases, at_origin, lead, settings.horizon, centred=centred)
     groups, dims = county_groups(
         panel.counties,
         classes,
@@ -825,7 +839,12 @@ def place_backtest_for_context(
     Returns:
         The breakdown, cached by state, data, ledger and rule.
     """
-    from visionhousing.baseline.contest import all_rules, place_info_for_context
+    from visionhousing.baseline.contest import (
+        all_rules,
+        place_info_for_context,
+        run_contest,
+        ships_centred,
+    )
     from visionhousing.baseline.settings import settings_from_ledger
     from visionhousing.engine.context import pack_dir
 
@@ -833,7 +852,14 @@ def place_backtest_for_context(
     if folder is None and held is not None:
         folder = held
     folder = Path(folder) if folder is not None else pack_dir(ctx.state)
-    key = (ctx.state, ctx.data_hash, ctx.ledger.hash(), rule_name, str(folder))
+    key = (
+        ctx.state,
+        ctx.data_hash,
+        ctx.ledger.hash(),
+        str(getattr(ctx, "calibration_hash", "")),
+        rule_name,
+        str(folder),
+    )
     if key in _CACHE:
         return _CACHE[key]
     rule = next(r for r in all_rules(ctx.ledger, load_place_rules()) if r.name == rule_name)
@@ -846,6 +872,8 @@ def place_backtest_for_context(
         if counties is not None and "name" in counties.columns
         else None
     )
+    info = place_info_for_context(ctx)
+    contest = run_contest(ctx.permits, ctx.ledger, load_place_rules(), info)
     out = place_backtest(
         ctx.permits,
         rule,
@@ -856,7 +884,8 @@ def place_backtest_for_context(
         typology=typology,
         incentives=read_pack_table(folder, "incentives_county"),
         names=names,
-        info=place_info_for_context(ctx),
+        info=info,
+        centred=ships_centred(contest, rule_name),
     )
     _CACHE[key] = out
     return out

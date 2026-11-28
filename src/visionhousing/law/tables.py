@@ -75,6 +75,7 @@ __all__ = [
     "municipal_documents",
     "pack_weights",
     "provision_version_table",
+    "version_sources",
     "weigh_law_tables",
 ]
 
@@ -623,17 +624,9 @@ def add_law_to_pack(
     for f in files:
         digest.update(f"{f['path']}\t{f['sha256']}\n".encode())
     ids = {sid for sid, _ in built.files}
-    inputs = [r for r in old.get("inputs", []) if r.get("source") not in ids]
-    for sid, path in built.files:
-        inputs.append(
-            {
-                "source": sid,
-                "file": path.relative_to(cache).as_posix(),
-                "sha256": pack.sha256_file(path),
-                "bytes": path.stat().st_size,
-                "accessed": None,
-            }
-        )
+    log = pack._download_log(manifest)
+    inputs = [pack._redate(r, log) for r in old.get("inputs", []) if r.get("source") not in ids]
+    inputs += [pack._input_row(sid, path, Path(cache), log) for sid, path in built.files]
     inputs.sort(key=lambda r: (r["source"], r["file"]))
     old.update(
         {
@@ -764,9 +757,38 @@ def add_provision_versions(
     import contextlib
 
     from visionhousing.data import pack
+    from visionhousing.law.timeline import TIMELINE_PATH
 
     folder = Path(folder)
     table = provision_version_table(folder.name, records)
+    inputs = [(sid, TIMELINE_PATH) for sid in version_sources(folder.name, records)]
     with lock() if lock is not None else contextlib.nullcontext():
-        pack._rewrite(folder, Path(cache), {"law_provision_version": table}, [])
+        pack._rewrite(folder, Path(cache), {"law_provision_version": table}, inputs)
     return table
+
+
+def version_sources(state: str, records: list[Any] | None = None) -> list[str]:
+    """Registry ids the state's ``law_provision_version`` rows cite, for the pack's input rows.
+
+    A record cites its ``source_id``; a record without one cites its provision
+    when the provision is itself a registry source (a bill page such as
+    ``pa_hb2186``). Each id gets one input row for ``assumptions/law/timeline.yaml``,
+    which the pack marks as read by hand.
+    """
+    from visionhousing.data.registry import load_registry
+    from visionhousing.law.timeline import load_timeline
+
+    known = set(load_registry())
+    table = provision_version_table(state, records)
+    if table.empty:
+        return []
+    recs = {r.record_id: r for r in (load_timeline() if records is None else records)}
+    out = set()
+    for rid, pid in zip(table["record_id"], table["provision_id"], strict=True):
+        rec = recs.get(rid)
+        sid = str(getattr(rec, "source_id", "") or "")
+        if not sid and str(pid) in known:
+            sid = str(pid)
+        if sid in known:
+            out.add(sid)
+    return sorted(out)

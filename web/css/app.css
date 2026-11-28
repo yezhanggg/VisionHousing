@@ -297,6 +297,16 @@ kbd {
   animation: pop-in var(--dur) var(--ease);
 }
 
+/* In a panel header the compact menu opens to the right of its button (the panel clips the left). */
+.menu-panel.is-compact {
+  left: 0;
+  right: auto;
+}
+
+.menu-scope {
+  padding: var(--space-1) var(--space-3) var(--space-2);
+}
+
 .menu-item {
   display: flex;
   flex-direction: column;
@@ -1893,6 +1903,16 @@ kbd {
   gap: 2px;
   padding-left: 1em;
   list-style: disc;
+}
+
+/* A source link leaves the app (new tab); the arrow says so on screen. */
+.src-link {
+  overflow-wrap: anywhere;
+}
+
+.src-link-hint {
+  font-size: 0.85em;
+  white-space: nowrap;
 }
 
 .headline-value {
@@ -4891,4 +4911,12 @@ details[open] > :not(summary) {
   flex-direction: column;
   align-items: flex-end;
   margin: 0;
+}
+
+/* Static site: what the State screen's switches can show on this site. */
+.static-mixes {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--text-quiet);
 }

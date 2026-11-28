@@ -188,6 +188,17 @@
   color: var(--notice-text);
 }
 
+.alt-flag {
+  display: inline-block;
+  margin: var(--space-1) 0 0 var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
 .alt-row.is-absent .alt-title {
   color: var(--text-muted);
 }

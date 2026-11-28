@@ -100,6 +100,29 @@ def test_key_lever_compares_the_cells_own_middles(grid, view):
         assert v["key_lever"]["id"] == want
 
 
+def test_program_cost_text_is_against_the_matching_arm(grid, view):
+    law = next(c for c in grid["cells"] if c["arm"] == "law_only")
+    for c, v in zip(grid["cells"], view["cells"], strict=True):
+        if c["arm"] == "law_only":
+            assert v["program"]["compared_with"] == "" and v["law_added"] is None
+            continue
+        per = c["cost_per_added_comparable"]
+        assert v["cost_per_comparable"] == bv._range(per)
+        assert v["program_comparable"]["p50"] == c["program_added_comparable"]["p50"]
+        text = v["program"]["text"]
+        if c["arm"] == "both":
+            assert v["program"]["compared_with"] == "law_only"
+            assert text.startswith("Against the law change alone")
+            assert v["law_added"]["p50"] == law["added"]["p50"]
+            assert "are the law's, not the program's" in text
+            assert "on top of the law change alone" in per["name"]
+        else:
+            assert v["program"]["compared_with"] == "no_change"
+            assert text.startswith("Against no change") and "the law's" not in text
+            assert v["law_added"] is None
+        assert v["cost_per_comparable"]["shown"]["p50"] in text
+
+
 CASES = [
     {"target": t, "budget": b, "award": a, "accept": acc}
     for t in (None, 5, 10, 30, 50, 100, 1_000_000)

@@ -187,6 +187,29 @@ export function rangeText(n) {
   return sh.value || "";
 }
 
+/**
+ * A source's name, linked to its own site when the engine gave an address. The link
+ * leaves the app, so it opens in a new tab (rel=noopener) and says so: a small arrow
+ * on screen, the words "opens source site in a new tab" for screen readers and as a
+ * tooltip. Without an address (or with one that is not a web address) the name is
+ * plain text.
+ */
+export function SourceLink({ url, children }) {
+  return sourceLink(url, children);
+}
+
+/**
+ * The same link as a plain template (no component), for long tables such as the Method
+ * ledger, where 200 rows of link components slowed the search enough to miss its update.
+ * Returns the content alone when there is no web address.
+ */
+export function sourceLink(url, content) {
+  if (!url || !/^https?:\/\//.test(url)) return html`${content}`;
+  return html`<a class="src-link" href=${url} target="_blank" rel="noopener noreferrer"
+      title="Opens the source site in a new tab">${content}<span class="src-link-hint" aria-hidden="true"> ↗</span><span
+      class="visually-hidden"> (opens source site in a new tab)</span></a>`;
+}
+
 function ExplainBody({ n }) {
   const { sources, assumptions } = lookups.value;
   const ids = n.assumptions
@@ -220,7 +243,7 @@ function ExplainBody({ n }) {
       <div class="explain-row"><dt>Sources</dt><dd class=${srcIds.length ? "" : "is-empty"}>
         ${srcIds.length
           ? html`<ul class="explain-list">
-              ${srcIds.map((id) => html`<li>${sources[id]?.citation || id}</li>`)}
+              ${srcIds.map((id) => html`<li><${SourceLink} url=${sources[id]?.url}>${sources[id]?.citation || id}<//></li>`)}
             </ul>`
           : "—"}
       </dd></div>

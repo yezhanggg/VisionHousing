@@ -2277,7 +2277,7 @@ parameters:
     status: draft
 
   explain.paired_much_less_ratio:
-    label: "Width ratio (added homes to baseline) under which the effect is called \"much less\" uncertain than the level"
+    label: "Relative width ratio (added homes to baseline) under which the effect is called \"much less\" uncertain than the level"
     unit: "ratio"
     central: 0.25
     low: 0.25
@@ -2286,10 +2286,13 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      When the likely range (P90 minus P10) of a reform's added homes is under a
-      quarter of the width of the baseline's likely range, the sentence says the
-      reform's effect is "much less" uncertain than the future level of building;
-      under one it says "less"; otherwise it says the two are about as uncertain.
+      Each likely range is measured against its own middle: (P90 minus P10) / P50.
+      When that relative width for a reform's added homes is under a quarter of
+      the baseline's relative width, the sentence says the reform's effect is
+      "much less" uncertain than the future level of building, for its size;
+      under one it says "less"; otherwise it says the effect is at least as
+      uncertain. Relative widths keep a small reform from being called less
+      uncertain only because it adds few homes.
     used_by: [adu, missing_middle, tod, parking, fees, pa_hb2186, pa_sb1346, transit_zoning_funded_infrastructure]
     revisit: "Revisit if readers misread the sentence in user testing."
     status: draft
@@ -2855,8 +2858,9 @@ parameters:
     source: []
     rationale: >-
       The benchmark fee cut is assumed to apply to permits issued from the first
-      day of the window. The five-year total comes from the supply response to
-      the saving; the delay and ramp only spread that total over the years.
+      day of the window. A later start lowers the five-year total: the cut
+      reaches only the baseline homes of the years it is in force, and gives up
+      revenue only on those (the same rule as the zoning reforms).
     used_by: [fees, fee_deferral_with_affordability]
     revisit: "Set from an ordinance's effective date when a local fee schedule is modelled."
     status: draft
@@ -2873,8 +2877,8 @@ parameters:
     rationale: >-
       A fee cut lowers the cost of projects already being designed, so part of
       the response comes in the first year; projects that only now pencil need a
-      year or two to reach a permit. Shapes the years only; the five-year total
-      is unchanged.
+      year or two to reach a permit. Sets the years and the total: the total is
+      the full response x sum of the yearly ramp factors / 5.
     used_by: [fees, fee_deferral_with_affordability]
     revisit: "Check against permit paths after published fee cuts or waivers."
     status: draft
@@ -2904,7 +2908,9 @@ parameters:
     source: []
     rationale: >-
       The benchmark parking reform is assumed to apply from the first day of the
-      window. The delay and ramp only spread the five-year total over the years.
+      window. A later start lowers the five-year total: the reform reaches only
+      the baseline homes of the years it is in force (the same rule as the
+      zoning reforms).
     used_by: [parking]
     revisit: "Set from an ordinance's effective date when a local rule is modelled."
     status: draft
@@ -2920,8 +2926,9 @@ parameters:
     source: []
     rationale: >-
       Projects must be redesigned with fewer spaces before the saving shows in a
-      permit, so the first year is slower than for a fee cut. Shapes the years
-      only; the five-year total is unchanged.
+      permit, so the first year is slower than for a fee cut. Sets the years and
+      the total: the total is the full response x sum of the yearly ramp
+      factors / 5.
     used_by: [parking]
     revisit: "Check against permit paths after parking-minimum repeals (Buffalo, Minneapolis)."
     status: draft

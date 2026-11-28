@@ -196,3 +196,93 @@
     transition: background-color var(--dur) var(--ease);
   }
 }
+
+/* The map's shading by share answered: the same tokens as the map classes it uses
+   (law_unresolved and q1..q4 in MEASURE_COLOURS, ui/map.js). */
+.law-swatch[data-bin="resolved_0"] { background: var(--no-data); }
+.law-swatch[data-bin="resolved_1"] { background: var(--seq-2); }
+.law-swatch[data-bin="resolved_2"] { background: var(--seq-3); }
+.law-swatch[data-bin="resolved_3"] { background: var(--seq-5); }
+.law-swatch[data-bin="resolved_4"] { background: var(--seq-6); }
+
+.law-resolved-key {
+  margin-top: var(--space-2);
+}
+
+/* "This rule changed here": the planner's correction form and its what-if reply. */
+.rule-changed-open {
+  margin-top: var(--space-3);
+}
+
+.law-muni .btn {
+  margin-top: var(--space-1);
+}
+
+.rule-changed {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.rule-changed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.rule-changed-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.rule-changed-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.rule-changed-fields .rule-changed-wide {
+  grid-column: 1 / -1;
+}
+
+.rule-changed-fields textarea {
+  resize: vertical;
+  min-height: 4rem;
+}
+
+@media (max-width: 520px) {
+  .rule-changed-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rule-changed-reply {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.rule-changed-effect {
+  margin: var(--space-2) 0;
+  font-size: var(--text-sm);
+}
+
+.rule-changed-note,
+.rule-changed-error {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+}
+
+.rule-changed-static {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

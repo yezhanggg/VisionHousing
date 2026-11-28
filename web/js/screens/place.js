@@ -6,6 +6,8 @@
  *                section led by its headline and up to three summary points, its charts
  *                (ui/charts.js, from the API's `charts` list), and its facts folded below
  * Clicking a county on the map opens its profile; the place is centred on the map.
+ * The state context (ui/context-card.js: migration, jobs at large firms, housing costs,
+ * buyers, growth rank) is open when no place is picked and one click away on a profile.
  *
  *   #/place?v=1&s=PA            search a county by name
  *   #/place/42003?v=1&s=PA      that county's profile
@@ -28,6 +30,7 @@ import { html, useEffect, useState } from "../lib/html.js";
 import { navigate, route, scenario } from "../state/store.js";
 import { BENCHMARK_IDS } from "../content/reforms.js";
 import { ConfidencePanel } from "../ui/confidence.js";
+import { ContextPanel } from "../ui/context-card.js";
 import { ImplementationRows } from "../ui/implementation.js";
 import { Empty } from "../ui/bits.js";
 import { ProfileChart, RankRows } from "../ui/charts.js";
@@ -250,7 +253,37 @@ function NotMeasured({ sections }) {
   </section>`;
 }
 
-function Profile({ profile }) {
+/**
+ * The sections the static site leaves out of a tract page (the export's index lists them):
+ * each says it is in the local app, and the button opens the county page, which keeps every
+ * section. The live app sends every section, so this shows nothing there.
+ */
+function LocalSections({ state, profile }) {
+  const tract = profile.level === "tract";
+  const { data } = useJson(tract ? `local-sections/${state}` : "", () => api.tractLocalSections(state));
+  const shown = new Set(profile.sections.map((s) => s.key));
+  const list = (data?.sections || []).filter((s) => !shown.has(s.key));
+  if (!tract || !list.length) return null;
+  return html`<section class="card place-card place-later" id="sec-local" aria-labelledby="sec-local-title"
+      data-testid="local-sections">
+    <header class="card-head"><div>
+      <h3 class="card-title" id="sec-local-title">In the local app (${list.length})</h3>
+      <p class="card-sub">General facts about the place. This site keeps them on the county page.</p>
+    </div></header>
+    <div class="card-body">
+      <ul class="coverage-list">
+        ${list.map((s) => html`<li class="coverage-item" data-section=${s.key}>
+          <h4>${s.title}</h4>
+          <p>${data.note}</p>
+        </li>`)}
+      </ul>
+      <button type="button" class="btn btn-quiet btn-xs" onClick=${() => navigate("place", profile.county)}>
+        <span>Open the page for ${profile.county_name || profile.county}</span></button>
+    </div>
+  </section>`;
+}
+
+function Profile({ profile, state }) {
   const notes = {};
   Object.keys(profile.sources).forEach((id, i) => {
     notes[id] = i + 1;
@@ -265,6 +298,7 @@ function Profile({ profile }) {
       ${ready.map((s) => html`<${SectionCard} section=${s} notes=${notes} sources=${profile.sources} />`)}
     </div>
     <${NotMeasured} sections=${later} />
+    <${LocalSections} state=${state} profile=${profile} />
     <section class="card place-card" id="sec-sources" aria-labelledby="sec-sources-title">
       <header class="card-head"><div><h3 class="card-title" id="sec-sources-title">Sources</h3></div></header>
       <div class="card-body">
@@ -326,6 +360,18 @@ export function PlaceMode() {
   const prof = useJson(geoid ? `profile/${state}/${geoid}` : "", () => api.profile(state, geoid));
   const profile = prof.data;
   const people = profile?.sections?.find((s) => s.key === "people")?.facts?.[0];
+  // The state context (background facts, ui/context-card.js): open on its own when no place
+  // is picked; behind one button on a place's profile.
+  const [ctxOpen, setCtxOpen] = useState(false);
+  const names = Object.fromEntries((list.data?.places || []).map((p) => [p.geoid, p.name]));
+  const openContext = () => {
+    setCtxOpen(true);
+    requestAnimationFrame(() => {
+      const el = document.getElementById("sec-context");
+      el?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
+      el?.querySelector("h3")?.focus({ preventScroll: true });
+    });
+  };
   const actions = html`${profile &&
     html`<button type="button" class="btn btn-quiet btn-xs" onClick=${() => window.print()}>
       <${Icon} name="print" size=${15} /><span>Print / save PDF</span></button>`}
@@ -345,15 +391,20 @@ export function PlaceMode() {
       </div>
       ${!geoid && !list.error && html`<${Empty} title="Pick a county">Type its name above, or click a county on the map.<//>`}
       ${profile && html`<p class="card-sub">A county is compared with the state, a tract with its county. Tap a [number] to see where a fact comes from.</p>
-        <${Brief} profile=${profile} />`}
+        <${Brief} profile=${profile} />
+        <button type="button" class="btn btn-quiet btn-xs place-context-open" data-testid="open-context" onClick=${openContext}>
+          <${Icon} name="info" size=${15} /><span>Background facts: state context</span></button>`}
     <//>
     <${Dock} side="right" mode=${`place-${geoid}`} title="Profile" icon="chart"
       sub=${profile ? "Ranks, charts and facts, each with its source" : "Pick a place to see its profile"}
       chip=${profile ? profile.name : ""} busy=${prof.loading} actions=${actions}>
-      ${!geoid && html`<${Empty} title="No place picked yet">Search on the left or click a county on the map.<//>`}
+      ${!geoid && html`<${Empty} title="No place picked yet">Search on the left or click a county on the map.<//>
+        <${ContextPanel} state=${state} level="state" names=${names} />`}
       ${prof.loading && html`<p class="place-hint" role="status">Loading the profile…</p>`}
       ${prof.error && html`<${Empty} title="No profile for this place">${prof.error}<//>`}
-      ${profile && html`<${Profile} profile=${profile} />`}
+      ${profile && html`<${ContextPanel} state=${state} level=${profile.level === "tract" ? "tract" : "county"}
+        geoid=${profile.geoid} names=${names} collapsible=${true} open=${ctxOpen} onToggle=${setCtxOpen} />`}
+      ${profile && html`<${Profile} profile=${profile} state=${state} />`}
       ${profile && (() => {
         const on = scenario.value.reforms.filter((k) => BENCHMARK_IDS.includes(k));
         return html`${(on.length ? on : BENCHMARK_IDS).map((k) => html`<${ImplementationRows} key=${k} state=${state} geoid=${geoid.slice(0, 5)} reform=${k} h=${3} />`)}

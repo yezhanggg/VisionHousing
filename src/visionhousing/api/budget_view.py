@@ -12,9 +12,12 @@ this module writes every one of them as text once, here, on the server:
   ``assumptions/cards.yaml``, ``budget_target``), and the shown text of every number:
   the five-year added homes (P10 / P50 / P90 and "likely" range), the net public cost, the
   upfront appropriation, the units moved in time, the owners served, and for each tested
-  target the share of draws meeting it with its Monte Carlo standard error. It also names
-  each cell's key lever (the law change or the program money) by comparing the cell's own
-  middle values, and lists the tested values and the accepted-share choices as text.
+  target the share of draws meeting it with its Monte Carlo standard error. Added homes and
+  targets are against no change; the program's own added homes, its net public cost per
+  comparable ADU and its zero-gain share are against the same option without the program
+  (the law change alone for "law change and program"), so the law's homes stay the law's.
+  It also names each cell's key lever (the law change or the program money) by comparing
+  the cell's own middle values, and lists the tested values and the accepted-share choices as text.
 - :func:`write_static` saves ``{grid, view}`` for the static site as
   ``ST/adu-budget-grid.json`` and marks ``adu_budget_grid: true`` in ``ST/index.json``
   (called by the static exporter; the browser shows "needs the local app" without it).
@@ -147,6 +150,44 @@ def _key_lever(
     }
 
 
+def _program_text(cell: Mapping[str, Any], law: Mapping[str, Any] | None, n: int) -> dict[str, Any]:
+    """The program's own gain and cost per home, against the matching no-program arm.
+
+    ``both`` cells compare with the law change alone; ``finance_only`` cells with no
+    change. Every number is a cell record (ratios worked out inside each draw); the
+    law's homes are named as the law's, never as the program's.
+    """
+    if cell["arm"] == "law_only":
+        return {"compared_with": "", "text": "No program money: no cost per home."}
+    against = str(cell.get("program_compared_with") or "")
+    base = "the law change alone" if against == "law_only" else "no change"
+    own = _range(cell.get("program_added_comparable"))
+    per = _range(cell.get("cost_per_added_comparable"))
+    zero = float(cell.get("zero_gain_share", 0.0))
+    zero_text = f"{_show(zero, 'share')} of the {n:,} modeled draws"
+    parts = []
+    if own is not None:
+        parts.append(
+            f"Against {base}, the program adds {own['shown']['p50']} comparable ADUs "
+            f"(middle; likely {own['likely']}, same draws)."
+        )
+    if per is not None:
+        parts.append(
+            f"Net public cost per comparable ADU the program adds: {per['shown']['p50']} "
+            f"(middle; likely {per['likely']}), worked out in each draw with a gain; "
+            f"no gain in {zero_text}."
+        )
+    else:
+        parts.append(f"No cost per home: the program adds no comparable ADU in {zero_text}.")
+    lawc = _range((law or {}).get("added_comparable")) if against == "law_only" else None
+    if lawc is not None:
+        parts.append(
+            f"The law change's own {lawc['shown']['p50']} comparable ADUs (middle) are the "
+            "law's, not the program's."
+        )
+    return {"compared_with": against, "text": " ".join(parts)}
+
+
 def grid_view(grid: Mapping[str, Any], cfg: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Every number of the grid as shown text, with the panel's words.
 
@@ -197,8 +238,17 @@ def grid_view(grid: Mapping[str, Any], cfg: Mapping[str, Any] | None = None) -> 
                 "windfall": _range(c.get("awards_to_owners_building_anyway")),
                 "unused": _range(c.get("unused_funds")),
                 "cost_per_comparable": cost_per,
+                "cost_per_added": _range(c.get("cost_per_added_unit")),
                 "zero_gain_text": _show(float(c.get("zero_gain_share", 0.0)), "share"),
+                "zero_gain_added_text": _show(float(c.get("zero_gain_share_added", 0.0)), "share"),
                 "program_added": _range(c.get("program_added")),
+                "program_comparable": _range(c.get("program_added_comparable")),
+                "law_added": (
+                    _range((law or {}).get("added"))
+                    if c.get("program_compared_with") == "law_only"
+                    else None
+                ),
+                "program": _program_text(c, law, n),
                 "key_lever": _key_lever(c, law, lever_words),
                 "targets": per_target,
             }

@@ -121,5 +121,41 @@
  ],
  "adu_budget_grid": false,
  "alternatives": true,
- "note": "Default assumptions only. Changing assumptions needs the local app (make app)."
+ "note": "Default assumptions only. Changing assumptions needs the local app (make app).",
+ "tract_sections_local": [
+  {
+   "key": "people",
+   "title": "People"
+  },
+  {
+   "key": "jobs",
+   "title": "Jobs and employers"
+  },
+  {
+   "key": "pipeline_local",
+   "title": "Local permit pipeline"
+  },
+  {
+   "key": "incentives",
+   "title": "Tax credits and incentive areas"
+  },
+  {
+   "key": "safety",
+   "title": "Safety"
+  },
+  {
+   "key": "typology",
+   "title": "Places like this one"
+  },
+  {
+   "key": "owners",
+   "title": "Institutional buyers"
+  },
+  {
+   "key": "parcels",
+   "title": "Parcels and property"
+  }
+ ],
+ "tract_sections_note": "In the local app. The county page has this section.",
+ "context": false
 }

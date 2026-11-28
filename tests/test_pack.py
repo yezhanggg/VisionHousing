@@ -118,7 +118,8 @@ def test_two_builds_from_the_same_inputs_are_identical(tmp_path):
     manifest = json.loads((a.folder / "pack_manifest.json").read_text(encoding="utf-8"))
     assert manifest["pack_hash"] == a.pack_hash
     assert manifest["inputs"][0]["source"] == "tiger_2020_tabblock"
-    assert {r["id"] for r in manifest["provenance"]} >= {"tiger_2020_tabblock", "freddie_pmms"}
+    # Only the sources the pack's input files came from (here one), never every known table's.
+    assert [r["id"] for r in manifest["provenance"]] == ["tiger_2020_tabblock"]
     assert (a.folder / "boundaries" / "counties.geojson").exists()
 
 

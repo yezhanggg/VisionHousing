@@ -137,6 +137,10 @@ Inside a county the share is the same for every tract. A place-by-place mask nee
 
 **Pennsylvania: zoning districts in a three-place sample, two named variants.** For Philadelphia, Pittsburgh and Frankstown Township the pack holds the lots of each zoning district and what the benchmark changes there (`rule_area_weights`, [zone_rules.md](../modules/zone_rules.md#engine-use-named-adu-variants-and-the-district-view)). The named variants `adu_zoning_districts` (verified code text only) and `adu_zoning_districts_guidance` (also Philadelphia's 2022 ADU checklist, City guidance, a labelled sensitivity) use it in place of the benchmark's share for those places' single-family detached lots: per tract and draw, `legal = (1 - z) x benchmark share + sum over classes of z_k x legal_k`, with `legal_k` = 1 where ADUs are already allowed by right, `1 - adu.conditions_exposure_share` where the benchmark only drops a condition, 0 where they are newly eligible or need a hearing, and the statewide draw of `adu.already_legal_share` where the rule is unresolved. Rows the variant does not count are unresolved. Attached and 2-4 unit lots, and every place outside the sample, keep the benchmark's share; a pack without the table gives the benchmark draw for draw. Pennsylvania, seed 0, 2,000 draws (2026-11-26): benchmark 8,011 (3,481-15,671) added ADUs, unchanged; verified variant 7,931 (3,448-15,507), paired change -85 (-171 to -37); with guidance 7,930 (3,447-15,505), paired change -86 (-172 to -37); both below the benchmark in every draw. The drop is mostly Pittsburgh, where Ordinance 31 already allows the benchmark's ADU on every residential lot. The sample is 4% of the state's single-family lots; it is not a statewide rate.
 
+**Every verified municipal reading on its own tracts, no county bar (named variant).** The benchmark uses read local law only in a county whose verified rows cover half of its residents (`min_coverage` in `assumptions/law/hooks.yaml`); in Pennsylvania no county clears that bar for ADUs, so Pittsburgh's by-right rule and the other verified readings change nothing in the headline. The named variant `adu_readings_by_municipality` drops the bar (`engine/municipal_scope.py`, [engine.md](../modules/engine.md)). Each municipal reading that is verified, in force and checked on the as-of date and that answers the ADU question goes into the county hook's legal-status categories and is placed on the tracts the municipality covers, by its share of each tract's 2020 housing units (`tract_municipalities`): per tract and draw, `legal = sum over read municipalities of w_m x legal_m + (1 - sum of w_m) x statewide share`, with `legal_m` = 1 already permitted, `1 - adu.conditions_exposure_share` by right with conditions, 0 for a hearing or a prohibition. Drafts, rows not yet in force or checked, and rows with no ADU answer stay unread and keep the statewide range. The variant replaces the county rule rather than stacking on it, and a pack without a rules table (Vermont, Massachusetts, Wyoming) gives the benchmark draw for draw. Pennsylvania, seed 0, 2,000 draws (2026-11-27, comparable permit scope): 117 municipalities in 20 counties count (1 already permitted, 14 by right with conditions, 93 hearing, 9 prohibited), 10.1% of reached lots; benchmark 4,573 (1,970-9,030), variant 4,545 (1,955-8,966), paired change -30 (-86 to -5), below the benchmark in 95% of draws. Two effects pull against each other: Pittsburgh's lots, already legal, leave the reform (Allegheny -47, -99 to -19), while the many townships that need a hearing count as fully exposed instead of taking the statewide share (Montgomery, Lancaster, York, Erie each about +3 to +4). The parking counterpart is the existing variant `parking_verified_minimums` ([parking.md](parking.md)).
+
+**Vermont and Massachusetts towns in the same variant.** Their packs have no municipal rules table, so the variant reads the structured town ADU answers kept with the Vermont readings (`adu_reading` in `assumptions/law/local_readings.yaml`, rows built by `law.local_readings.adu_rules_table` in the same shape, sorted by the same category rules). A town gets an answer only where its own bylaw text, re-read in the saved copy, answers the ADU question without doubt; the status, the detached and owner flags, the citation, verbatim quotes, the effective date and the check date are recorded. Eight Vermont towns have one (Barre, Bennington, Colchester, Essex, Milton, Montpelier, Rutland, South Burlington). On their own text all eight are "by right with conditions": the ADU is a permitted use (the town's text, or for Barre the state's 24 V.S.A. § 4412(1)(E)), but seven bylaws still name an owner-occupancy condition and Montpelier requires one parking space per ADU. Act 179 of 2026 struck "on an owner-occupied lot" from § 4412(1)(E), effective July 1, 2026; the section applies "Notwithstanding any existing bylaw" and requires "the same review, dimensional, or other controls" for a home with an ADU as for one without. So on and after that date the variant treats the towns' owner-occupancy conditions as void for the one protected ADU: Bennington, Colchester and Rutland, whose texts also allow a detached ADU, become "already permitted"; the other five stay "by right with conditions" (detached not confirmed, or a parking space). Before that date only the town text counts. Burlington (its ADU section is "Reserved"), Hartford and Winooski (draft ADU facts) have no answer and keep the statewide range, as do all unread towns. Massachusetts has no town reading: since February 2, 2025 the state law (c. 40A § 3) protects one ADU by right in single-family districts, and that state floor is its own named variant, `ma_adu_state_floor`; here Massachusetts gives the benchmark draw for draw. Vermont, seed 0, 2,000 draws (2026-11-28, as of 2026-11-30): the eight towns hold 13.7% of reached lots; their already-legal share is 0.59 (0.50-0.68) against the statewide 0.70 (0.63-0.77); benchmark 103 (41-222), variant 111 (43-236), paired change +5 (-1 to +19), above the benchmark in 86% of draws. On the town text alone (owner conditions kept) the read share was 0.30 (0.15-0.46) and the variant 126 (49-263), +20 (+7 to +46).
+
 ## Detached, attached and inside-the-house ADUs (work types)
 
 The benchmark allows detached and semi-detached ADUs. Permit statistics treat
@@ -173,14 +177,42 @@ the lots-with-room step; until then the split does not change the total.
 
 ### What this means for the headline
 
-The ADU headline counts every ADU: all three work types. It is unchanged. Beside
-it, every run reports the five record types ([`outcome.md`](outcome.md)):
+The baseline counts only homes the Building Permits Survey counts. So the ADU
+headline counts the same kind of home: by default **only detached ADUs**, the
+work type the survey counts as new units. That keeps the change against the
+baseline in one unit. In the funnel this is a last step, "counted in the
+headline" (stage `counted`): added units authorized x the tract's share of
+detached ADUs, in every draw. Percent of baseline, the package total, the
+ranking, the win shares, the dials, the budget grid, the districts and the maps
+all read this headline.
+
+One setting chooses the scope: `headline_scope.adu` in
+`assumptions/outcome.yaml`, with three values:
+
+| Value | The headline counts |
+|---|---|
+| `comparable` (default) | detached ADUs: counted by the permit survey |
+| `comparable_with_uncertain` | also attached ADUs, which the survey counts only if the permit office classes them as a new structure |
+| `all_work_types` | every locally authorized ADU, ADUs made inside the house included |
+
+Whatever the setting, the other two scopes stay beside the headline, and the
+headline line carries them: "P50 (P10-P90) counted by the permit survey; up to
+X if attached ADUs are reported as new units; Y counting every locally
+authorized ADU", every number from its record. The Alternatives table has
+them as rows (`adu_with_attached`, `adu_all_work_types`), paired with the
+headline draw by draw. Every run reports the five record types
+([`outcome.md`](outcome.md)):
 
 - `comparable`: detached ADUs only, the units the survey counts for sure;
 - `comparable_with_uncertain`: plus attached ADUs, an upper bound;
+- `added_all_work_types`: every work type, conversions included;
 - `local_outside_bps`: ADUs made inside the house, a companion line marked as a
   bound (how many a local permit system records is unknown);
-- `headline_minus_comparable`: the headline less the comparable units, per draw.
+- `headline_minus_comparable`: the headline less the comparable units, per draw
+  (zero on the default scope).
+
+ADUs made inside the house are treated as adaptive reuse treats converted
+offices: they are reported beside the headline, never in it.
 
 A test checks the extreme case: if every ADU were a conversion, the comparable
 record is zero and the local line equals the headline.
@@ -215,7 +247,7 @@ Three named variants (`assumptions/variants.yaml`) test what the benchmark holds
 | `adu_financing_easy` | loan share → `adu.financing_easy_loan_share` (0.95); spread → `adu.financing_easy_rate_spread` (0.25 points) | Owners borrow nearly all, near the mortgage rate |
 | `adu_full_installed_cost` | site cost → `adu.site_utility_cost_full` ($28,000); connection fee → `adu.utility_connection_fee_full` ($5,000) | Every ADU needs its own meters and a service upgrade |
 
-A variant runs on the same draws as the benchmark, so the difference is the effect of the financing or cost change alone.
+A variant runs on the same draws as the benchmark. Where it swaps in a different range, its values are placed in the order of the benchmark's values (rank pairing): the draw with the benchmark's highest loan share gets the variant's highest loan share. So the difference is the effect of the financing or cost change alone, and a variant that is costlier in every draw is never above the benchmark. Easy financing can still be below the benchmark in some draws: borrowing more helps only when the loan rate is below the return the owner's own cash would earn, and in those draws it is not.
 
 **Two levers (timing and financing access).** The variants `adu_timing_reliable`, `adu_financing_access` and `adu_both` ask how many authorizations move into 2027–2031 when slow reviews get faster, and how many become newly feasible with a state ADU financing program and lenders counting part of the rent. They are reported apart. Method: [`adu_levers.md`](adu_levers.md).
 

@@ -1,0 +1,51 @@
+# State context layer: the Patterns pairs, declared before anything is computed.
+#
+# Each pair sets two county measures side by side within one state. The same pairs are used
+# for every state. A pair whose measure is not built yet (for example the loan share before
+# the loan records are read) is shown as "not built", never left out.
+# `x` and `y` are indicator ids from indicators.yaml, or `run:<id>` for a modeled result
+# read from a finished run (defined under `modeled_measures` in patterns.yaml; such a pair
+# sets `x_modeled: true` and is shown with the "Modeled" badge).
+# `why` says in one line why the pair is worth a look. Comments are not fingerprinted.
+# The fingerprint below was written by `visionhousing context declare` before the first
+# computation; if a pair changes, the fingerprint no longer matches and nothing is shown.
+# Read by: src/visionhousing/context/patterns.py.
+declared_on: "2026-11-27"
+pairs:
+  - id: permits_vs_domestic_migration
+    x: scr_permits_per_1000_homes
+    y: mig_domestic_rate_5y
+    question: Do counties that authorized more homes per 1,000 homes in 2021-2025 also have higher net domestic migration?
+    why: Homes and movers are the two sides of local growth; the pair shows whether they line up across counties.
+  - id: permits_vs_jobs_change
+    x: scr_permits_per_1000_homes
+    y: scr_jobs_change_rate
+    question: Do counties that authorized more homes per 1,000 homes also have faster growth in paid private jobs?
+    why: Places adding jobs are where a reform's homes would most likely be wanted; the pair shows how closely permits follow jobs today.
+  - id: permits_vs_value_to_income
+    x: scr_permits_per_1000_homes
+    y: acs_home_value_to_family_income
+    question: Do counties that authorized more homes per 1,000 homes have a higher or lower home value to family income?
+    why: A reform reads differently where homes are dear against incomes; a few resort counties can carry this pair, so the county left out is shown.
+  - id: permits_vs_investment_loans
+    x: scr_permits_per_1000_homes
+    y: hmda_investment_purchase_share
+    question: Do counties that authorized more homes per 1,000 homes have a larger share of home-purchase loans for investment properties?
+    why: Buying for rent is one way new and existing homes are used; the pair waits for the loan records to be read.
+  - id: permits_vs_renter_one_unit
+    x: scr_permits_per_1000_homes
+    y: acs_renter_one_unit_share
+    question: Do counties that authorized more homes per 1,000 homes have a larger share of one-unit homes that are rented?
+    why: Rented one-unit homes are where a backyard unit is a familiar use (accessory dwelling reform); the pair sets that share beside recent permits.
+  - id: permits_vs_seasonal_homes
+    x: scr_permits_per_1000_homes
+    y: acs_seasonal_vacant_share
+    question: Do counties that authorized more homes per 1,000 homes have a larger share of homes held for seasonal use?
+    why: Permits in resort counties may add second homes rather than year-round homes; the pair shows how much that matters within the state.
+  - id: adu_modeled_vs_renter_one_unit
+    x: run:adu_added_per_1000_homes
+    y: acs_renter_one_unit_share
+    x_modeled: true
+    question: Do counties with more modeled accessory dwelling units per 1,000 homes have a larger share of one-unit homes that are rented?
+    why: Sets the tool's own accessory dwelling result beside a fact the model does not read, as a prompt to check where the modeled homes fall.
+sha256: 423b456c017425f2c56b4626f032a55a0838aef71d5a3795ed48d5a94f457444

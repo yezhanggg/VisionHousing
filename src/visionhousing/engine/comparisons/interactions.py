@@ -39,7 +39,8 @@ and the same simulated futures for every run, see ``bench.py``):
 The waterfall payload lists the steps in order: the sum of the reforms alone,
 each mechanism, and the package. Per draw the steps add up exactly; the P50s of
 the steps need not add up to the P50 of the package (each is the middle of its
-own draws), and the payload says so.
+own draws), and the payload says so. Each step also carries its ``mean`` over the
+draws (a record); means add up step by step, so the chained bars use them.
 """
 
 from __future__ import annotations
@@ -49,6 +50,7 @@ from typing import Any
 
 import numpy as np
 
+from visionhousing.engine import records as rec
 from visionhousing.engine.comparisons.bench import BENCHMARKS, Bench
 from visionhousing.engine.comparisons.common import (
     SPAN,
@@ -220,13 +222,20 @@ def interaction_accounting(
             "kind": "start",
             "label": "Sum of the reforms run alone",
             "record": state["solo_sum"],
+            "mean": _mean(state["solo_sum"], solo_sum.sum(axis=0)),
         },
     ]
     per_draw = solo_sum.sum(axis=0).copy()
     for m in mechanisms:
         if m["in_package"]:
             steps.append(
-                {"id": m["id"], "kind": "step", "label": m["words"], "record": m["record"]}
+                {
+                    "id": m["id"],
+                    "kind": "step",
+                    "label": m["words"],
+                    "record": m["record"],
+                    "mean": _mean(m["record"], m["_draws"]),
+                }
             )
             per_draw = per_draw + m["_draws"]
     steps.append(
@@ -235,6 +244,7 @@ def interaction_accounting(
             "kind": "end",
             "label": "All reforms together",
             "record": state["package"],
+            "mean": _mean(state["package"], full.combined.sum(axis=0)),
         }
     )
     gap = float(np.max(np.abs(per_draw - full.combined.sum(axis=0)))) if keys else 0.0
@@ -253,8 +263,9 @@ def interaction_accounting(
             "steps": steps,
             "note": (
                 "Per draw, the sum of the reforms alone plus each step equals the package "
-                "exactly. The P50 of each step is the middle of its own draws, so the step "
-                "P50s need not add up to the package's P50."
+                "exactly. The bars chain the mean of each step over the draws, because means "
+                "add up step by step. The P50 of each step is the middle of its own draws, so "
+                "the step P50s need not add up to the package's P50."
             ),
         },
         "check": {
@@ -266,6 +277,25 @@ def interaction_accounting(
         "seed": bench.draws.seed,
         "draws": bench.n,
     }
+
+
+def _mean(of: Mapping[str, Any], draws: np.ndarray) -> dict[str, Any]:
+    """A waterfall step's mean over the draws, as a record (means add; middles do not)."""
+    arr = np.asarray(draws, dtype=float)
+    return record_dict(
+        rec.quantity(
+            f"mean of {of['name']}",
+            float(arr.mean()),
+            "units",
+            formula=(
+                f"mean over the {arr.size} draws of: {of['name']} (means add up across the "
+                "waterfall; middles do not)"
+            ),
+            assumption_ids=of.get("assumption_ids") or (),
+            source_ids=of.get("source_ids") or (),
+            tier=of.get("tier"),
+        )
+    )
 
 
 def _mechanisms(

@@ -64,8 +64,13 @@ def test_key_changes_when_any_input_changes(ctx, assumptions, monkeypatch):
             setattr(other, name, getattr(ctx, name))
         setattr(other, field, "0" * 64)
         assert fingerprint(other, seed=0, draws=DRAWS, assumptions=assumptions) != base
-    # any assumption file, even one the ledger does not read
-    target = next(iter(sorted(assumptions.rglob("*.yaml"))))
+    # a words-only file keeps the numeric key (engine.hashes classes) ...
+    words = assumptions / "answers.yaml"
+    words.write_text(words.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
+    assert fingerprint(ctx, seed=0, draws=DRAWS, assumptions=assumptions) == base
+    assert fingerprint(ctx, seed=0, draws=DRAWS, assumptions=assumptions, words=True) != base
+    # ... any engine-class file, even one the ledger does not read, changes it
+    target = assumptions / "law" / "statutory_rights.yaml"
     target.write_text(target.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
     edited = fingerprint(ctx, seed=0, draws=DRAWS, assumptions=assumptions)
     assert edited != base

@@ -19,12 +19,13 @@ make data STATE=PA        # = visionhousing fetch --state PA, then visionhousing
 
 - `fetch` downloads only what is missing into `data/raw/` and lists the cached files.
 - `build` reads the cache (no network when it is complete), writes the pack, then runs the
-  add-on steps in order (`RETROFITS` in `data/pack.py`: districts, affordability and stock
-  ledger, infrastructure, hazards, transit walksheds, Massachusetts 3A district tracts,
-  Massachusetts 3A capacity and estimated sewer, tract crosswalks, law provision versions, zoning
-  districts) and prints a size report. Each add-on is also its own command (`visionhousing districts`,
-  `affordability`, `infrastructure`, `hazards`, `transit-walk`, `ma-3a-tracts`, `ma-capacity`,
-  `tract-crosswalks`, `law-tables`, `zone-rules`) for refreshing
+  add-on steps in order (`RETROFITS` in `data/pack.py`: districts, infrastructure, hazards,
+  transit walksheds, Massachusetts 3A district tracts, Massachusetts 3A capacity and estimated
+  sewer, tract crosswalks, affordability and stock ledger, law provision versions, zoning
+  districts; affordability runs after the crosswalks because New England income limits are
+  joined to tracts by town) and prints a size report. Each add-on is also its own command
+  (`visionhousing districts`, `infrastructure`, `hazards`, `transit-walk`, `ma-3a-tracts`,
+  `ma-capacity`, `tract-crosswalks`, `affordability`, `law-tables`, `zone-rules`) for refreshing
   one part; the two 3A steps do nothing in a pack without 3A district outlines. The law step writes
   `law_provision_version` in every state (one row per dated version of a provision, from
   `assumptions/law/timeline.yaml`; no download): on 2026-11-25 Pennsylvania 16 rows, Vermont 6,
@@ -96,7 +97,9 @@ uv run python -c "from pathlib import Path; from visionhousing.data import pack;
 rewrites the data dictionary and the pack manifest exactly as a full build would.
 
 The cost and affordability tables (`afford_chas`, `afford_chas_tract`, `afford_income_limits`,
-`afford_assisted`, `stock_ledger_county`; method in [affordability.md](affordability.md)) are
+`afford_assisted`, `stock_ledger_county`, `afford_fmr`, and in Massachusetts
+`afford_income_limit_areas` and `afford_income_limits_tract`; method in
+[affordability.md](affordability.md)) are
 added to a built pack with `visionhousing affordability --state PA`, which rewrites the data
 dictionary and manifest the same way and prints the pack total against the budget. They add
 about 93 KB of tables to the Pennsylvania pack (tract cost burden is kept as a compact renter
@@ -152,9 +155,16 @@ A column with no description stops the build, so the dictionary can never fall b
 
 - `files`: every file's path, bytes, SHA-256 and row count.
 - `pack_hash`: one SHA-256 over every file's path and checksum.
-- `inputs`: every cached input file with its source id, SHA-256, bytes and access date.
-- `provenance`: one row per source used (name, version, access date, licence, terms, cleaning,
-  limits, tier), from the source registry.
+- `inputs`: every file the pack was built from, with its source id, path, SHA-256, bytes and
+  access date. The date is the download log's for that exact checksum, else a date the file
+  carries (`read_on`, `fetched_on`), else the latest logged date of the files an index lists;
+  otherwise it stays empty. The log's edition is kept as `vintage`. A hand-saved copy carries
+  `route: hand_saved` and its `edition`; a rule file read by hand under `assumptions/` carries
+  `route: hand_read`. An add-on step re-dates older rows from the log when their checksum is
+  there.
+- `provenance`: one row per source those inputs came from (name, version, access date, licence,
+  terms, cleaning, limits, tier), from the source registry. A source no input row names is not
+  listed, so a state never lists another state's sources.
 
 No build time is stored.
 

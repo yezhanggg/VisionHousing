@@ -141,3 +141,17 @@ def test_screen_list():
     for sc in bd.SCREENS:
         assert sc.route.split("?")[0].split("/")[0] in modes
         assert not re.search(r"\d", sc.caption.replace("3D", ""))  # captions carry no numbers
+
+
+def test_overview_uncertainty_words_come_from_the_paired_sentence():
+    """The overview slide reads the server's paired lead, never typed words."""
+    run = {
+        "explanation": {
+            "readouts": {"adu": {"paired": {"text": "Lead words here. Widths 1.5 wide."}}}
+        }
+    }
+    assert bd._paired_lead(run, "adu") == "Lead words here."
+    assert bd._paired_lead({}, "adu") == ""
+    same = bd._leads_html([("A", "One."), ("B", "One.")])
+    assert same == " One."
+    assert "A: One." in bd._leads_html([("A", "One."), ("B", "Two.")])

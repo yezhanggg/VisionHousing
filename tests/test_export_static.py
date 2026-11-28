@@ -885,3 +885,199 @@ def test_alternatives_hook_saves_the_cached_table_only(tmp_path, packs, monkeypa
     assert read(out2 / "TL" / "index.json")["alternatives"] is False
     assert not (out2 / "TL" / "alternatives.json").exists()
     assert any("alternatives not cached" in n for n in report.notes)
+
+
+# ---------------------------------------------------------------- static tract sections
+
+
+def tract_profiles_saved(out):
+    """Every saved tract profile of Testland, as the browser rebuilds it, by geoid."""
+    index = read(out / "TL" / "index.json")
+    folder = out / "TL" / "profiles"
+    got = {}
+    if index["tract_profile_format"] == "compact":
+        template = read(folder / "tract-template.json")
+        for path in sorted(folder.glob("tracts-*.json")):
+            data = read(path)
+            got.update({g: assemble(template, data, g) for g in data["geoids"]})
+    else:
+        for path in sorted((out / "TL" / "places").glob("tracts-*.json")):
+            for p in read(path)["places"]:
+                got[p["geoid"]] = read(folder / f"{p['geoid']}.json")
+    return got
+
+
+@pytest.fixture(scope="module")
+def static_sections(tmp_path_factory, packs):
+    """Testland exported as the command line does: tract profiles keep their static sections."""
+    out = tmp_path_factory.mktemp("static-sections") / "data"
+    report = export_static(
+        "TL", out, packs_dir=packs, draws=DRAWS, tract_budget_mb=0.01, explain="no",
+        tract_sections="static",
+    )  # fmt: skip
+    return out, report
+
+
+def test_static_sections_come_from_the_settings_file():
+    from visionhousing.export_static import static_tract_sections
+    from visionhousing.profile.registry import CONTEXT_SECTIONS, section_keys
+
+    keep, note = static_tract_sections()
+    assert keep and set(keep) <= set(section_keys())
+    assert note == "In the local app. The county page has this section."
+    # The context layer's keys are not profile sections: nothing to keep or leave out.
+    assert not {k for k, _ in CONTEXT_SECTIONS} & set(section_keys())
+
+
+def test_static_tract_profiles_keep_only_their_sections(static_sections, client):
+    """Each kept section equals the live one exactly; the rest are listed in the index."""
+    from visionhousing.export_static import static_tract_sections, strip_tract_profile
+
+    out, report = static_sections
+    keep, note = static_tract_sections()
+    index = read(out / "TL" / "index.json")
+    saved = tract_profiles_saved(out)
+    assert saved and index["tract_profile_format"] == "compact"
+    left: set[str] = set()
+    for geoid, profile in saved.items():
+        live = client.get(f"{API}/profile/TL/{geoid}").json()
+        assert canon(profile) == canon(strip_tract_profile(live, keep)), geoid
+        kept = [s for s in live["sections"] if s["key"] in keep]
+        assert canon(profile["sections"]) == canon(kept), geoid
+        assert list(profile["sources"]) == [k for k in live["sources"] if k in profile["sources"]]
+        cited = json.dumps(profile["sections"])
+        assert all(f'"{k}"' in cited for k in profile["sources"]), geoid
+        left |= {s["key"] for s in live["sections"]} - set(keep)
+    local = index["tract_sections_local"]
+    assert {d["key"] for d in local} == left and left
+    sample = client.get(f"{API}/profile/TL/{geoid}").json()
+    titles = {s["key"]: s["title"] for s in sample["sections"]}
+    assert all(d["title"] == titles[d["key"]] for d in local)
+    assert index["tract_sections_note"] == note
+    assert any("static sections only" in n for n in report.notes)
+    # County pages keep every section.
+    for fips in index["counties"]:
+        live = client.get(f"{API}/profile/TL/{fips}").json()
+        assert canon(county_profile(out, fips)) == canon(live), fips
+
+
+def test_all_sections_is_the_live_reply_and_lists_nothing(compact):
+    out, _ = compact
+    index = read(out / "TL" / "index.json")
+    assert index["tract_sections_local"] == [] and index["tract_sections_note"] == ""
+
+
+def test_tract_sections_option_is_checked(tmp_path, packs):
+    with pytest.raises(ExportError, match="tract_sections"):
+        export_static("TL", tmp_path / "data", packs_dir=packs, tract_sections="some")
+    assert not (tmp_path / "data").exists()
+
+
+def test_update_saved_state_equals_a_static_export(compact, static_sections, tmp_path):
+    """Trimming a saved export gives the tract profiles a static export gives.
+
+    Every other screen file reads back the same after the pool is laid out again.
+    """
+    from visionhousing.export_static import update_saved_state
+
+    src, _ = compact
+    out = tmp_path / "data"
+    shutil.copytree(src, out)
+    others = {
+        p.relative_to(out).as_posix(): read(p)
+        for p in (out / "TL").rglob("*.json")
+        if "tract" not in p.name and p.name not in ("index.json", "pool.json")
+    }
+    done = update_saved_state(out, "TL")
+    want, _ = static_sections
+    assert tract_profiles_saved(out) == tract_profiles_saved(want)
+    assert done["tracts"] == len(tract_profiles_saved(out))
+    index, expected = read(out / "TL" / "index.json"), read(want / "TL" / "index.json")
+    for key in ("tract_sections_local", "tract_sections_note", "context"):
+        assert index[key] == expected[key], key
+    for rel, value in others.items():
+        assert read(out / rel) == value, rel
+    # Running it again changes nothing.
+    again = update_saved_state(out, "TL")
+    assert again["local"] == done["local"]
+    assert tract_profiles_saved(out) == tract_profiles_saved(want)
+    assert over_limit(out) == ""
+
+
+# ---------------------------------------------------------------- context static files
+
+
+def test_context_files_are_saved_counted_and_flagged(exported):
+    from visionhousing.context.static import static_payload
+
+    out, report = exported
+    index = read(out / "TL" / "index.json")
+    assert index["context"] is True and report.context
+    saved = json.loads((out / "TL" / "context.json").read_text(encoding="utf-8"))
+    assert saved == json.loads(json.dumps(static_payload("TL")))
+    assert set(saved["values"]) <= {"state", "county"}
+    assert (out / "US" / "context_state.json").is_file()
+    assert report.counts["context"] == 2
+    assert report.sizes["context"] == sum(
+        p.stat().st_size for p in (out / "TL" / "context.json", out / "US" / "context_state.json")
+    )
+    assert report.total == folder_size(out)  # counted in the folder-wide check
+
+
+def test_context_off_or_not_built_says_false(tmp_path, packs):
+    out = tmp_path / "data"
+    report = export_static("TL", out, packs_dir=packs, draws=DRAWS, tracts="no", explain="no",
+                           context=False, comparisons=False)  # fmt: skip
+    assert read(out / "TL" / "index.json")["context"] is False and not report.context
+    assert not (out / "TL" / "context.json").exists()
+    out2 = tmp_path / "data2"
+    report = export_static("TL", out2, packs_dir=packs, draws=DRAWS, tracts="no", explain="no",
+                           comparisons=False, context_root=tmp_path / "none")  # fmt: skip
+    assert read(out2 / "TL" / "index.json")["context"] is False
+    assert any("Context not built" in n for n in report.notes)
+
+
+def test_context_is_dropped_after_read_next_and_before_hearing_briefs(tmp_path, packs, monkeypatch):
+    """Over the budget the exporter drops, in order: read-next bounds, context, hearing briefs."""
+    import visionhousing.export_static as es
+
+    monkeypatch.setattr(es, "GZIP_LIMIT_BYTES", 1)
+    out = tmp_path / "data"
+    report = export_static("TL", out, packs_dir=packs, draws=DRAWS, tracts="no", explain="no",
+                           comparisons=False, law_changes=True)  # fmt: skip
+    notes = report.notes
+    ctx = next(i for i, n in enumerate(notes) if n.startswith("context left to the local app"))
+    briefs = next(i for i, n in enumerate(notes) if n.startswith("hearing briefs kept"))
+    assert ctx < briefs
+    read_next = [i for i, n in enumerate(notes) if "without the read-next bounds" in n]
+    assert all(i < ctx for i in read_next)
+    index = read(out / "TL" / "index.json")
+    assert index["context"] is False
+    assert not (out / "TL" / "context.json").exists()
+    assert not (out / "US" / "context_state.json").exists()  # no state uses it any more
+    assert report.total == folder_size(out)
+
+
+def test_tract_cache_key_leaves_context_files_out(tmp_path, monkeypatch):
+    """Context settings and the static section list are read by no profile reply."""
+    from visionhousing.engine import hashes
+    from visionhousing.export_static import _cache_key
+
+    pkg = tmp_path / "pkg"
+    (pkg / "profile").mkdir(parents=True)
+    (pkg / "profile" / "a.py").write_text("# a\n", encoding="utf-8")
+    assume = tmp_path / "assumptions"
+    (assume / "context").mkdir(parents=True)
+    (assume / "zoning.yaml").write_text("a: 1\n", encoding="utf-8")
+    monkeypatch.setattr(hashes, "code_hash", lambda folder=None: hashes._code_hash.__wrapped__(
+        str(folder)))  # fmt: skip
+
+    def key():
+        return _cache_key({"pack_hash": "p"}, package=pkg, assumptions=assume)
+
+    first = key()
+    (assume / "context" / "settings.yaml").write_text("badge: x\n", encoding="utf-8")
+    (assume / "static_site.yaml").write_text("tract_profiles: {}\n", encoding="utf-8")
+    assert key() == first
+    (assume / "zoning.yaml").write_text("a: 2\n", encoding="utf-8")
+    assert key() != first

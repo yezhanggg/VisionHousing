@@ -8,7 +8,9 @@
  *            alternative: its added homes (middle, likely range), the paired change from the
  *            benchmark (alternative minus benchmark, draw by draw, then the middle and range)
  *            with the share of draws below / above it, a one-line reason and the status
- *            (built / not built with why / needs the local app). The formula line closes it.
+ *            (built / not built with why / needs the local app). A built row whose method the
+ *            benchmark's state floor does not reach carries the server's "not comparable" label
+ *            and its sentence (`comparable: false`, `not_comparable`). The formula line closes it.
  *
  * Data: GET /api/v1/states/ST/alternatives?r=KEY (src/visionhousing/api/alternatives.py). The
  * first ask after a change can take a few minutes on a large state (the server answers 504 and
@@ -57,11 +59,15 @@ export async function alternativesFor(st, reform) {
 function Row({ r, statuses }) {
   const status = statuses?.[r.status] || r.status;
   const absent = r.status !== "built";
-  return html`<tr class=${`alt-row ${absent ? "is-absent" : ""}`} data-status=${r.status} data-id=${r.id}>
+  return html`<tr class=${`alt-row ${absent ? "is-absent" : ""} ${r.comparable === false ? "is-not-comparable" : ""}`}
+    data-status=${r.status} data-id=${r.id} data-comparable=${r.comparable === false ? "false" : "true"}>
     <th scope="row"><span class="alt-title">${r.title}</span>
       <span class="alt-reason">${absent ? r.absent || r.reason : r.reason}</span>
       ${r.bounds && html`<span class="alt-reason">${r.bounds.text}</span>`}
-      <span class=${`alt-status ${absent ? "is-absent" : ""}`}>${status}</span></th>
+      <span class=${`alt-status ${absent ? "is-absent" : ""}`}>${status}</span>
+      ${r.comparable === false && r.not_comparable &&
+      html`<span class="alt-flag" data-testid="alt-not-comparable" title=${r.not_comparable.text}>${r.not_comparable.label}</span>
+        <span class="alt-reason">${r.not_comparable.text}</span>`}</th>
     ${absent
       ? html`<td class="alt-num" colspan="2"><span class="alt-dash">Not computed</span></td>`
       : html`<td class="alt-num"><strong>${r.added.mid}</strong><span class="alt-range">${r.added.range}</span></td>
@@ -89,7 +95,7 @@ function Sheet({ st, reform, title, onClose, dialog }) {
           ${v.headline.hidden
             ? html`<strong>Measured contribution only: middle ${v.headline.mid}</strong>`
             : html`<strong>${v.headline.mid}</strong> <span class="alt-range">likely ${v.headline.range}</span>`}
-          <span class="alt-scope">${v.headline.what}${v.headline.scope ? `; counts ${v.headline.scope}` : ""}</span>
+          <span class="alt-scope">${v.headline.what}${v.headline.scope_label || v.headline.scope ? `; counts ${v.headline.scope_label || v.headline.scope}` : ""}</span>
         </p>
         <div class="alt-scroll" tabindex="0" role="region" aria-label="Alternatives table">
           <table class="alt-table" data-testid="alt-table">

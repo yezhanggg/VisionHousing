@@ -110,6 +110,9 @@ PINS = {
     "parking.cost_per_space_structured": 52000.0,
     "parking.cost_per_space_underground": 73000.0,
     "parking.site_yield_gain": 0.05,
+    # Full yearly response in every year (adoption factor 1); timing has its own tests.
+    "parking.ramp_first_year_share": 1.0,
+    "parking.ramp_years_to_full": 1.0,
 }
 
 EMPTY = pd.DataFrame(columns=["tract", "housing_units", "lat", "lon"])
@@ -323,7 +326,7 @@ def test_records_and_funnel(central):
     assert rec.tier == 0
     ids = [s.id for s in central.steps]
     assert ids[:5] == ["transit", "required", "still_built", "avoided", "cost_per_space"]
-    assert ids[-3:] == ["added", "site_yield", "total"]
+    assert ids[-5:] == ["added", "site_yield", "full", "timing", "total"]
     assert all(s.record.formula for s in central.steps)
 
 

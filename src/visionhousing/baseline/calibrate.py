@@ -59,9 +59,9 @@ from visionhousing.baseline.backtest import (
     backtest_origins,
     lead_years,
     origin_size_classes,
-    validate_baseline,
 )
-from visionhousing.baseline.contest import choose_winner, contest_rules, own_widening
+from visionhousing.baseline.contest import choose_winner, own_widening
+from visionhousing.baseline.contest import run_contest as _run_contest
 from visionhousing.baseline.panel import to_panel
 from visionhousing.baseline.rules import PlaceInfo, Rule
 from visionhousing.baseline.settings import BaselineSettings, settings_from_ledger
@@ -319,10 +319,15 @@ def state_study(
     panel = to_panel(table)
     lead = lead_years(panel, settings)
     origins = backtest_origins(panel.years, lead, settings.horizon, settings.min_history)
-    candidates = contest_rules(ledger, rules)
-    skill = validate_baseline(table, candidates, origins, settings, info)
+    # Today's contest, as the engine runs it (coverage on the range shape each
+    # rule ships; range_scoring in assumptions/backtest.yaml).
+    today = _run_contest(table, ledger, rules, info)
+    candidates = today.rules
+    skill = today.skill.drop(
+        columns=["eligible", "chosen", "alternative"], errors="ignore"
+    ).reset_index(drop=True)
     band = tuple(float(x) for x in rules["contest"]["coverage_band"])
-    before, before_reason = choose_winner(skill, band, settings.tolerance)
+    before, before_reason = today.winner, today.winner_reason
     classes = origin_size_classes(panel, origins, settings.recent_window, settings.n_classes)
     calib = rules.get("calibration") or {}
     beyond = float(rules.get("name_few_cases_beyond", math.inf))
@@ -371,8 +376,8 @@ def state_study(
             "coverage": b["before_coverage"],
             "width": b["before_width"],
             "median_abs_error": b["median_abs_error"],
-            "note": "today's contest coverage (other counties' past errors, raw ratios) and "
-            "the projection's error on the calibrated scored cases",
+            "note": "today's contest coverage (other counties' past errors, on the range "
+            "shape each rule ships) and the projection's error on the calibrated scored cases",
         },
         "after": {
             "rule": after,

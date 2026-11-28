@@ -211,10 +211,13 @@ def add_hazards(
     tract = hz.tract_table(counts, rules)
     county_tab = hz.county_table(counts, notes, rules)
     index = cache / FOLDER / fips / "reads_index.csv"
-    rows = [{"county": c, **r} for c in wanted for r in notes[c].get("reads", [])]
-    pd.DataFrame(rows, columns=["county", "source", "request", "sha256", "bytes"]).to_csv(
-        index, index=False, lineterminator="\n"
-    )
+    rows = [
+        {"county": c, "read_on": notes[c].get("read_on", ""), **r}
+        for c in wanted
+        for r in notes[c].get("reads", [])
+    ]  # read_on: the day the county's reads were made, for the pack's provenance
+    columns = ["county", "read_on", "source", "request", "sha256", "bytes"]
+    pd.DataFrame(rows, columns=columns).to_csv(index, index=False, lineterminator="\n")
     written = {"hazard_tract": tract, "hazard_county": county_tab}
     if write:
         new_inputs = [(s, index) for s in (src.SOURCE_NFHL, src.SOURCE_NLCD, src.SOURCE_DEM)]

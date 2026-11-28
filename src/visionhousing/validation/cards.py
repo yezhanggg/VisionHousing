@@ -35,7 +35,10 @@ checks it gets the same count (*parity*). Only then does it add:
   itself was chosen on (selection: the full record, which overlaps evaluation).
 
 Every card also discloses that the rule was chosen on the full record and that
-the contest describes counties with today's place types. The rules are in
+the contest describes counties with today's place types. County ranges are
+rebuilt in the shape the engine ships (``range_scoring`` in
+``assumptions/backtest.yaml``: centred on the projection where the bias
+correction is dropped), so parity is with the reliability study's count. The rules are in
 ``assumptions/validation_cards.yaml`` (block ``validation_card_scores``),
 fingerprinted before any score was computed. The command
 ``visionhousing validate-cards`` writes
@@ -247,7 +250,7 @@ def _baseline_rows(
         ratio_quantiles,
     )
     from visionhousing.baseline.calibrate import _state_inputs
-    from visionhousing.baseline.contest import run_contest
+    from visionhousing.baseline.contest import run_contest, ships_centred
     from visionhousing.baseline.panel import to_panel
     from visionhousing.baseline.project import (
         growth_widen_for,
@@ -266,7 +269,7 @@ def _baseline_rows(
     classes = origin_size_classes(panel, origins, settings.recent_window, settings.n_classes)
     rule = contest.rule
     cases = backtest_cases(rule, panel.years, panel.units, origins, lead, horizon, contest.info)
-    scored = leave_one_county_out(cases, classes, lead, horizon)
+    scored = leave_one_county_out(cases, classes, lead, horizon, centred=ships_centred(contest))
     county = pd.DataFrame(
         {
             "origin": scored["origin"].astype(int),

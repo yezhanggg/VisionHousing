@@ -456,15 +456,20 @@ def decision_view(
     spec = get_reform(key)
     contract = getattr(result, "contract", None)
     as_of = None
+    tests_text = ""
     if isinstance(contract, Mapping):
         as_of = contract.get("as_of")
+        tests_text = contract.get("as_of_tests_text") or ""
     elif contract is not None:
         as_of = getattr(contract, "as_of", None)
+        tests_text = getattr(contract, "as_of_tests_text", "") or ""
     custom = len(result.overrides or {})
     question = {
         "window": "2027\u20132031",
         "measure": "additional homes authorized by building permits",
         "as_of": as_of,
+        # What the as-of date tests (engine.outcome.AS_OF_TESTS_WORDS), shown beside it.
+        "as_of_tests_text": tests_text,
         "settings": (
             "Benchmark settings (every assumption across its sourced range)"
             if not custom

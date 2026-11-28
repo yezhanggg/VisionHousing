@@ -24,6 +24,10 @@ id                                        record
                                           ``overlap``, ``interaction``, ``pct_change``)
 ``package.interactions.fees -> adu``      one interaction
 ``package.counties.42003``                the package in one county
+``package.scopes.all_work_types``         the package with the ADUs on another permit scope
+``package.means.combined``                the waterfall as means over the draws (also
+                                          ``sum_of_parts``, ``overlap``, ``interaction``,
+                                          ``part_adu``); means add, middles do not
 ``total``                                 baseline plus the package
 ``reform_results.mm.gross_net.net_stock``  net added homes after demolition (also
                                           ``removed``, ``baseline_on_sites``)
@@ -99,6 +103,10 @@ def record_index(result: Any) -> dict[str, Record]:
             out[f"package.interactions.{name}"] = r
         for c, r in p.counties.items():
             out[f"package.counties.{c}"] = r
+        for name, r in (getattr(p, "scopes", None) or {}).items():
+            out[f"package.scopes.{name}"] = r
+        for name, r in (getattr(p, "means", None) or {}).items():
+            out[f"package.means.{name}"] = r
     if result.total is not None:
         out["total"] = result.total
     for name in ("baseline", "package", "total"):

@@ -100,6 +100,30 @@ Caller = Callable[[str, str, Any], tuple[int, bytes]]
 # --------------------------------------------------------------------------- formatting
 
 
+def _paired_lead(run: dict[str, Any], key: str) -> str:
+    """The first sentence of the server's paired sentence for one reform.
+
+    The engine picks it from the ratio of relative widths
+    (``readouts.relative_width_ratio``; ``explain.readouts``), so the deck never types
+    whether the reform's effect is more or less uncertain than the future level.
+    """
+    ro = ((run.get("explanation") or {}).get("readouts") or {}).get(key) or {}
+    text = ((ro.get("paired") or {}).get("text") or "").strip()
+    if not text:
+        return ""
+    head, dot, _ = text.partition(". ")
+    return head + "." if dot else text
+
+
+def _leads_html(leads: list[tuple[str, str]]) -> str:
+    """One server lead when every reform shares it, else one per reform."""
+    if not leads:
+        return ""
+    if len({lead for _, lead in leads}) == 1:
+        return " " + esc(leads[0][1])
+    return " " + " ".join(f"{esc(t)}: {esc(lead)}" for t, lead in leads)
+
+
 def esc(text: Any) -> str:
     """HTML-escape any value as text."""
     return html.escape(str(text), quote=True)
@@ -753,6 +777,7 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
 
     # 9. Overview of the five reforms
     over_rows = []
+    leads: list[tuple[str, str]] = []
     for k in (*BENCHMARKS, "package"):
         g = runs[k]
         rv = deck.use(g)
@@ -770,13 +795,16 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
         text = f"{span(rec)}  ({span(pc, pct)})"
         deck.n(text, f"added homes, {k}", g, "added")
         over_rows.append((title, rec, text))
+        if k != "package":
+            lead = _paired_lead(rv, k)
+            if lead:
+                leads.append((title, lead))
     deck.add(
         "Results at a glance",
         f"Extra homes permitted in {name}, {span_years}",
         f'<div class="chart-wide">{range_chart(over_rows)}</div>'
         '<p class="note">Bar = likely range (P10 to P90); tick = middle (P50). In brackets: the '
-        "same as a share of the baseline. The future level is uncertain; the reform's effect "
-        "much less so.</p>",
+        f"same as a share of the baseline.{_leads_html(leads)}</p>",
     )
 
     # 10-14. One slide per reform

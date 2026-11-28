@@ -6,7 +6,8 @@ report (``report``), write a place profile (``profile``), rebuild a pack's trans
 stop tables (``transit-stops``), add the transit walkshed tables to a pack
 (``transit-walk``), serve the interface
 (``serve``) and save a state's default results as files for the static site
-(``export-static``). All work today except ``run``, which says what it will do once built.
+(``export-static``), among the other commands ``visionhousing --help`` lists. Every
+listed command is built; the stub list (:data:`STUBS`) is empty.
 
 It uses the standard library's ``argparse`` so it adds no dependency.
 """
@@ -387,6 +388,8 @@ def export_static_cmd(
     law_changes: bool = True,
     budget_grid: bool = True,
     alternatives: bool = True,
+    tract_sections: str = "static",
+    context: bool = True,
 ) -> int:
     """Save the state's default-scenario results as JSON files for the static site.
 
@@ -411,6 +414,8 @@ def export_static_cmd(
             law_changes=law_changes,
             budget_grid=budget_grid,
             alternatives=alternatives,
+            tract_sections=tract_sections,
+            context=context,
         )
     except ExportError as err:
         print(f"export-static: {err}", file=sys.stderr)
@@ -780,6 +785,15 @@ def build_parser() -> argparse.ArgumentParser:
         "default yes)",
     )  # fmt: skip
     exp.add_argument(
+        "--tract-sections", choices=["static", "all"], default="static",
+        help="tract-profile sections to save: 'static' (default) keeps those listed in "
+        "assumptions/static_site.yaml, the rest stay in the local app; 'all' keeps every one",
+    )  # fmt: skip
+    exp.add_argument(
+        "--context", choices=["yes", "no"], default="yes",
+        help="save the state context layer's static files when built (default yes)",
+    )  # fmt: skip
+    exp.add_argument(
         "--tract-cache", default="data/cache/tract-profiles",
         help="folder that keeps fetched tract profiles so a stopped export resumes "
         "(default data/cache/tract-profiles; 'none' keeps nothing)",
@@ -787,6 +801,15 @@ def build_parser() -> argparse.ArgumentParser:
     from visionhousing.evidence.commands import add_parser as add_evidence_states
 
     add_evidence_states(sub)
+    from visionhousing.context.commands import add_parser as add_context
+
+    add_context(sub)
+    from visionhousing.context.sun_geometry import add_parser as add_sun_geometry
+
+    add_sun_geometry(sub)
+    from visionhousing.context.sun_yard import add_parser as add_sun_yard
+
+    add_sun_yard(sub)
     from visionhousing.validation.commands import add_parser as add_validate_california
 
     add_validate_california(sub)
@@ -865,6 +888,8 @@ def main(argv: list[str] | None = None) -> int:
             law_changes=args.law_changes == "yes",
             budget_grid=args.budget_grid == "yes",
             alternatives=args.alternatives == "yes",
+            tract_sections=args.tract_sections,
+            context=args.context == "yes",
         )
     if args.command == "profile":
         return profile(args.state, args.county, args.tract, args.fmt, args.out)
@@ -884,6 +909,18 @@ def main(argv: list[str] | None = None) -> int:
         from visionhousing.law.commands import law_priorities
 
         return law_priorities(args.state, args.packs, args.out, args.top)
+    if args.command == "context-sun-yard":
+        from visionhousing.context.sun_yard import command as sun_yard_command
+
+        return sun_yard_command(args)
+    if args.command == "context-sun-geometry":
+        from visionhousing.context.sun_geometry import command as sun_geometry_command
+
+        return sun_geometry_command(args)
+    if args.command == "context":
+        from visionhousing.context.commands import command as context_command
+
+        return context_command(args)
     if args.command == "evidence-states":
         from visionhousing.evidence.commands import run as evidence_states
 

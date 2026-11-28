@@ -31,7 +31,10 @@ binding_curve:
 # visionhousing baseline-card writes: five_year / shipped_state_component. The
 # fee and parking estimates are linear in the baseline, so the county baseline
 # is scaled by that factor. A sensitivity is shown beside the headline; it is
-# never subtracted from any result.
+# never subtracted from any result. The Pennsylvania 2022-2025 window was named
+# to take out the 2021 spike while the shipped rule read 2021-2025; since the
+# shipped rule is the 2023-2025 mean it only adds 2022, so the factor is now
+# small (its value is in the results file, never written here).
 baseline_windows:
   id: cost_reforms.baseline_windows
   file: assumptions/calibration/baseline_reconciliation.yaml

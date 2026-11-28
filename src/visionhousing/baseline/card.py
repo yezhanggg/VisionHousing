@@ -14,35 +14,53 @@ A reader of a baseline range should be able to see, in one place:
   years are 2027-2031, so 2026 has no full-year count. The shipped method
   carries the rule's yearly level flat across that year.
 
-This module writes that card for each state, plus three checks. None of them
-changes an estimate:
+This module writes that card for each state, plus four checks and a table.
+None of them changes an estimate:
 
 1. **State reconciliation (a release fixture).** The shipped rule of each
    state, applied to the state's own yearly totals from the state annual files,
-   gives the state part of the shipped middle value. For Pennsylvania (rule:
-   the state's five-year mean, shared out to counties) that is the 2021-2025
-   sum; for Massachusetts and Wyoming (mean of the last three years) it is five
-   times the 2023-2025 mean. Vermont's middle value comes from county
-   shrinkage, which a state series cannot reproduce, so its state series is
-   shown as an outside control only.
+   gives the state part of the shipped middle value. For the mean of the last
+   three years (every state's rule since the contest scores the range each
+   rule ships) it is five times the 2023-2025 mean; for a top-down share it
+   would be the five-year sum. A state listed under ``controls`` in the
+   settings (for a rule of county shrinkage, which a state series cannot
+   reproduce) is shown as an outside control only; today the list is empty.
 2. **Pennsylvania window sensitivity** (id ``baseline_pa_window_2022_2025``).
-   Pennsylvania's 2021 total is far above the next four years. The 2022-2025
-   mean times five shows how much that one year moves the middle value. It was
-   named after the spike was seen, so it is a disclosed sensitivity, not a
-   pre-registered test and not a replacement baseline. It is recorded only and
-   is never subtracted from a reform or package result.
-3. **2026 nowcast** (id ``baseline_bridge_nowcast_2026``, diagnostic only).
+   Pennsylvania's 2021 total is far above the next four years. The window was
+   named when the shipped rule read 2021-2025. The shipped rule now reads
+   2023-2025, so the window no longer removes the 2021 spike; it differs from
+   the shipped level only by adding 2022, and the record computes by how much.
+   It was named after the spike was seen, so it is a disclosed sensitivity, not
+   a pre-registered test and not a replacement baseline. It is recorded only
+   and is never subtracted from a reform or package result.
+3. **2026 nowcast** (id ``baseline_bridge_nowcast_2026``).
    From the monthly year-to-date state files released on or before the cutoff:
    ``nowcast = YTD(2026, Jan..m) / s``, with ``s = YTD(y, Jan..m) / annual(y)``
    for each history year ``y`` (same months, like for like). The low, middle
    and high nowcast use the highest, median and lowest ``s``. A year-to-date
-   count is never treated as a full year.
+   count is never treated as a full year. No estimate uses it.
+4. **Nowcast check** (id ``baseline_nowcast_check_2026``, :func:`nowcast_check`).
+   The written rule: when the carried yearly level is outside the nowcast's
+   low-high range, the card carries a warning and a sensitivity at the nowcast
+   level (id ``baseline_at_nowcast_level_2026``): the horizon times the nowcast
+   middle, with the horizon times low and high as its ends, beside the shipped
+   state component. That sensitivity is a named alternative on the card, never
+   the headline and never subtracted from a reform.
+5. **Rule table** (id ``baseline_rule_table``, :func:`run_rule_table`). The
+   state baseline under each of the contest's rules, built by
+   :func:`visionhousing.baseline.contest.rule_baselines` (the same calculation
+   as the shipped baseline and the named prior pick), with each rule's coverage,
+   typical miss and why the shipped rule won (in band, or the closest-coverage
+   fallback when no rule's coverage is inside the band).
 
 Settings: block ``baseline_card`` in ``assumptions/baseline_card.yaml`` (kept
-out of ``backtest.yaml`` so it never changes a run's calibration hash). The command
-``visionhousing baseline-card`` (light: state files only, no engine run) writes
-``assumptions/calibration/baseline_reconciliation.yaml``; the API
-(:func:`card_for`) and the generated docs table read that file.
+out of ``backtest.yaml``, so a wording or threshold edit there never changes a
+run's calibration hash). The command ``visionhousing baseline-card`` (light:
+state files only, no engine run) writes
+``assumptions/calibration/baseline_reconciliation.yaml``;
+``visionhousing baseline-card --rule-table`` (heavy: loads each state's context
+and runs the contest) writes ``assumptions/calibration/baseline_rule_table.yaml``.
+The API (:func:`card_for`) and the generated docs tables read those files.
 """
 
 from __future__ import annotations
@@ -65,8 +83,11 @@ __all__ = [
     "card_for",
     "load_settings",
     "nowcast",
+    "nowcast_check",
     "rule_state_component",
+    "rule_table_for",
     "run_card",
+    "run_rule_table",
     "state_annual_units",
     "window_diagnostic",
     "write_results",
@@ -81,6 +102,9 @@ SETTINGS_PATH = Path(__file__).resolve().parents[3] / "assumptions" / "baseline_
 _ROOT = Path(__file__).resolve().parents[3]
 RESULTS_PATH = _ROOT / "assumptions" / "calibration" / "baseline_reconciliation.yaml"
 """Default results file (the block's ``results`` names it too)."""
+
+RULE_TABLE_PATH = _ROOT / "assumptions" / "calibration" / "baseline_rule_table.yaml"
+"""Default rule-table file (``rule_table.results`` names it too)."""
 
 RAW = _ROOT / "data" / "raw"
 OUTCOME_PATH = _ROOT / "assumptions" / "outcome.yaml"
@@ -178,6 +202,93 @@ def nowcast(ytd_now: float, ytd_past: Mapping[int, float], annual: Mapping[int, 
         "mid": ytd_now / statistics.median(s),
         "high": ytd_now / min(s),
     }
+
+
+def nowcast_check(
+    nc: Mapping[str, Any],
+    spec: Mapping[str, Any],
+    horizon: int,
+    shipped: float | None,
+    year: int,
+) -> dict[str, Any]:
+    """The written nowcast rule for one state: a warning and a sensitivity, or nothing.
+
+    Args:
+        nc: The state's nowcast entry (``low``, ``mid``, ``high``, ``carried_annual``).
+        spec: ``bridge.check`` of ``assumptions/baseline_card.yaml``.
+        horizon: Projected years (``baseline.horizon_years``).
+        shipped: The shipped state component (the reconciled middle value), or
+            ``None`` for an outside control.
+        year: The gap year the nowcast is for.
+
+    Returns:
+        ``{"id", "status", ...}``. ``status`` is ``"below"`` (the year is running
+        below the carried level), ``"above"`` or ``"inside"``. Outside the range
+        the entry adds ``warning`` (a sentence) and ``sensitivity`` (horizon
+        times the nowcast middle, low and high; its difference from ``shipped``;
+        formula and ids). Record only: nothing here enters an estimate.
+    """
+    carried = float(nc[spec.get("compare", "carried_annual")])
+    low, high = float(nc[spec.get("low", "low")]), float(nc[spec.get("high", "high")])
+    margin = float(spec.get("margin", 0.0)) * carried
+    status = "below" if carried - margin > high else "above" if carried + margin < low else "inside"
+    out: dict[str, Any] = {
+        "id": spec["id"],
+        "label": spec["label"],
+        "status": status,
+        "rule": (
+            "warn when the carried yearly level is outside the nowcast low-high range"
+            + (f" by more than {100 * float(spec['margin']):.0f}%" if spec.get("margin") else "")
+        ),
+        "assumption_ids": [spec["id"], "baseline_bridge_nowcast_2026"],
+    }
+    if status == "inside":
+        out["text"] = (
+            f"The carried level, {_n(carried)} a year, is inside the {year} nowcast range "
+            f"{_n(low)} to {_n(high)}: no warning."
+        )
+        return out
+    pace = "below" if status == "below" else "above"
+    out["warning"] = (
+        f"{year} is running {pace} the level the baseline carries: the nowcast is {_n(low)} "
+        f"to {_n(high)} homes (middle {_n(float(nc['mid']))}), and the baseline carries "
+        f"{_n(carried)} a year through {year} and the projected years."
+    )
+    sens = dict(spec["sensitivity"])
+    lvl = float(nc[sens.get("level", "mid")])
+    ends = [float(nc[e]) for e in sens.get("ends", ["low", "high"])]
+    five = horizon * lvl
+    entry: dict[str, Any] = {
+        "id": sens["id"],
+        "label": sens["label"],
+        "kind": sens.get("kind", "judgement"),
+        "use": sens.get("use", "record_only"),
+        "p10": round(horizon * min(ends)),
+        "p50": round(five),
+        "p90": round(horizon * max(ends)),
+        "annual_level": round(lvl),
+        "shipped_state_component": None if shipped is None else round(shipped),
+        "difference": None if shipped is None else round(five - shipped),
+        "difference_pct": None if not shipped else round((five - shipped) / shipped, 4),
+        "sources": ["bps_state_monthly_ytd", "bps_state_annual"],
+        "assumption_ids": [sens["id"], spec["id"], "baseline.horizon_years"],
+    }
+    diff = (
+        ""
+        if shipped is None
+        else (
+            f"; difference from the shipped state component {_n(shipped)} = "
+            f"{_n(five - shipped)} units ({100 * (five - shipped) / shipped:.1f}%)"
+        )
+    )
+    entry["formula"] = (
+        f"{horizon} x nowcast middle {_n(lvl)} = {_n(five)} units (ends {horizon} x "
+        f"{_n(min(ends))} = {_n(horizon * min(ends))} and {horizon} x {_n(max(ends))} = "
+        f"{_n(horizon * max(ends))}){diff}. Record only: never the headline, never "
+        "subtracted from a reform or package result."
+    )
+    out["sensitivity"] = entry
+    return out
 
 
 # --------------------------------------------------------------------------- reading
@@ -393,6 +504,7 @@ def run_card(
         except Exception:
             annual_release = None
     units_label = str(settings["unit_fields_label"])
+    controls = [s for s in states if s not in settings["reconcile"]]
     per_state: dict[str, Any] = {}
     carried: dict[str, float] = {}
     basis: dict[str, str] = {}
@@ -500,8 +612,15 @@ def run_card(
             "limits": [
                 "The state component checks the state-level arithmetic only; it does not "
                 "check the county split, the range or any reform.",
-                "Vermont's middle value is not reproduced here (county shrinkage).",
+                *(
+                    [f"{', '.join(controls)}: middle value not reproduced here (county shrinkage)."]
+                    if controls
+                    else []
+                ),
                 "Release dates are Last-Modified dates on the Census server.",
+                "The nowcast rests on part of a year and on history files as posted now; "
+                "its warning and sensitivity are shown beside the baseline, never in its "
+                "place.",
             ],
         },
         "card": {
@@ -530,6 +649,18 @@ def run_card(
     }
     if bridge:
         doc["bridge"] = _bridge(settings, states, annual, carried, basis, gap, cutoff, raw, client)
+        nc = doc["bridge"].get("nowcast") or {}
+        spec = (settings.get("bridge") or {}).get("check")
+        if spec and nc.get("status") == "available":
+            doc["bridge"]["check"] = {
+                "id": spec["id"],
+                "label": spec["label"],
+                "rationale": " ".join(str(spec.get("rationale", "")).split()),
+            }
+            for s, v in nc["states"].items():
+                v["check"] = nowcast_check(
+                    v, spec, horizon, per_state[s].get("state_component"), int(nc["year"])
+                )
     return _clean(doc)
 
 
@@ -566,6 +697,115 @@ def write_results(doc: Mapping[str, Any], path: Path = RESULTS_PATH) -> Path:
     return path
 
 
+# --------------------------------------------------------------------------- rule table
+
+
+def run_rule_table(states: Sequence[str] | None = None) -> dict[str, Any]:
+    """The state baseline under each contest rule, per state (heavy: loads each context).
+
+    Built with :func:`visionhousing.baseline.contest.rule_baselines` on the
+    state's context (the same permits, place types and widening the engine
+    uses), so the shipped rule's row is the engine's baseline.
+    """
+    from visionhousing.baseline.contest import (
+        choosing_rule_text,
+        place_info_for_context,
+        rule_baselines,
+        run_contest,
+    )
+    from visionhousing.baseline.places import load_place_rules
+    from visionhousing.engine.context import load_context
+
+    settings = load_settings()
+    spec = dict(settings["rule_table"])
+    rules = load_place_rules()
+    out_states: dict[str, Any] = {}
+    choosing = ""
+    for code in states or [str(s) for s in settings["states"]]:
+        ctx = load_context(code)
+        info = place_info_for_context(ctx)
+        contest = run_contest(ctx.permits, ctx.ledger, rules, info)
+        rows = rule_baselines(
+            ctx.permits, contest, ctx.ledger, rules, widen=not ctx.synthetic, state=ctx.state
+        )
+        for r in rows:  # whole homes, as the card and the docs print them
+            r["state"].update({k: round(float(r["state"][k])) for k in ("p10", "p50", "p90")})
+        band = [float(x) for x in contest.band]
+        in_band = [r["rule"] for r in rows if band[0] <= float(r["coverage_80"] or 0) <= band[1]]
+        out_states[code] = {
+            "winner": contest.winner,
+            "winner_reason": contest.winner_reason,
+            "alternative": contest.alternative or contest.winner,
+            "alternative_id": contest.alternative_id,
+            "range_shape": contest.shape,
+            "coverage_band": band,
+            "rules_in_band": in_band,
+            "rules": rows,
+        }
+        choosing = choosing_rule_text(contest.band, contest.tolerance)
+    return _clean(
+        {
+            "version": 1,
+            "id": spec["id"],
+            "label": spec["label"],
+            "status": "validation",
+            "use": (
+                "Shown on the baseline card and in the Overview beside the shipped baseline. "
+                "The other rules' baselines are never subtracted from a reform. Changes no "
+                "estimate. Method: docs/modules/baseline.md."
+            ),
+            "provenance": {
+                "generated_by": "visionhousing baseline-card --rule-table",
+                "method": (
+                    "visionhousing.baseline.contest.rule_baselines on each state's context: "
+                    "each rule's own pools and bias-correction decision and the engine's "
+                    "small-sample and growth-aware widening; typical housing cycle."
+                ),
+                "sources": [{"id": "bps_county_annual"}],
+            },
+            "choosing_rule": choosing,
+            "states": out_states,
+        }
+    )
+
+
+RULE_TABLE_HEADER = """\
+# Calibration (validation): state baseline under each contest rule (generated; do not edit).
+# Written by `visionhousing baseline-card --rule-table` (heavy: loads each state's
+# context and runs the rule contest). The shipped rule's row is the engine's
+# baseline; the other rows are shown beside it and never subtracted from a reform.
+# Changes no estimate (settings: assumptions/baseline_card.yaml, rule_table).
+# Method: docs/modules/baseline.md ("Baseline card").
+"""
+
+
+def write_rule_table(doc: Mapping[str, Any], path: Path = RULE_TABLE_PATH) -> Path:
+    """Write the rule table as YAML with the generated-file header."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = yaml.safe_dump(dict(doc), sort_keys=False, allow_unicode=True, width=100)
+    path.write_text(RULE_TABLE_HEADER + "\n" + body, encoding="utf-8")
+    return path
+
+
+def rule_table_for(state: str | None, path: Path | None = None) -> dict[str, Any] | None:
+    """One state's rule table (``None`` when the file or the state is missing)."""
+    where = Path(path) if path is not None else RULE_TABLE_PATH
+    if not state or not where.is_file():
+        return None
+    doc = yaml.safe_load(where.read_text(encoding="utf-8")) or {}
+    entry = (doc.get("states") or {}).get(str(state).upper())
+    if not entry:
+        return None
+    return {
+        "id": doc.get("id"),
+        "label": doc.get("label"),
+        "choosing_rule": doc.get("choosing_rule"),
+        **entry,
+        "source": "assumptions/calibration/baseline_rule_table.yaml",
+    }
+
+
 # --------------------------------------------------------------------------- engine side
 
 
@@ -595,6 +835,7 @@ def card_for(state: str | None, path: Path | None = None) -> dict[str, Any] | No
             k: v for k, v in (doc.get("diagnostics") or {}).items() if v.get("state") == code
         },
         "bridge": bridge or None,
+        "rule_table": rule_table_for(code),
         "source": "assumptions/calibration/baseline_reconciliation.yaml",
     }
 
@@ -610,10 +851,27 @@ def add_parser(sub: Any) -> None:
     )
     p.add_argument("--out", type=Path, default=RESULTS_PATH, help="results file")
     p.add_argument("--no-bridge", action="store_true", help="skip the monthly nowcast")
+    p.add_argument(
+        "--rule-table",
+        action="store_true",
+        help="write only the state baseline under each contest rule (heavy: loads contexts)",
+    )
+    p.add_argument("--state", action="append", default=None, help="rule table: one state")
 
 
 def command(args: Any) -> int:
-    """Build the card, print the reconciled values and write the results file."""
+    """Build the card (or, with ``--rule-table``, the rule table) and write the results file."""
+    if getattr(args, "rule_table", False):
+        codes = [s.upper() for s in args.state] if getattr(args, "state", None) else None
+        table = run_rule_table(codes)
+        if codes and RULE_TABLE_PATH.is_file():
+            old = yaml.safe_load(RULE_TABLE_PATH.read_text(encoding="utf-8")) or {}
+            table["states"] = {**(old.get("states") or {}), **table["states"]}
+        for s, e in table["states"].items():
+            shipped = next(r for r in e["rules"] if r["chosen"])
+            print(f"{s}: {e['winner']} ({e['winner_reason']}) P50 {shipped['state']['p50']:,.0f}")
+        print(f"wrote {write_rule_table(table)}")
+        return 0
     doc = run_card(bridge=not args.no_bridge)
     for s, e in doc["states"].items():
         print(f"{s} ({e['rule']}, {e['role']}): {e.get('state_component', '-')}")

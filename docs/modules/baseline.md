@@ -96,7 +96,9 @@ year and checks each rule against what really happened.
      have no earlier case and no interval. A county's size class at an origin
      comes from the years up to that origin only, and a pooled case counts in
      the class its county had at the case's own origin. A good interval covers
-     about 80%.
+     about 80%. The interval has the **shape the engine ships** for that rule
+     (`centred=True` where its bias correction is dropped: ends divided by the
+     pool's median ratio, below).
    - **Median signed error**: the median of `log(projected / actual)`. Above
      zero the rule ran high.
    - **Range width**: the mean of (P90 - P10) / projection over the cases with
@@ -117,6 +119,40 @@ before any contest score was computed, and the code applies it as written
    most best x (1 + `baseline.selection_tolerance`). Ties go to the lower
    error, then to the order of the list.
 4. If no rule is eligible, the rule whose coverage is closest to 80% wins.
+
+**Which range is scored (`range_scoring`, 2026-11-27).** The engine ships one
+of two shapes: with the bias correction kept, `projection x q10` to
+`projection x q90`; with it dropped, `projection x q10 / q50` to
+`projection x q90 / q50` (centred on the rule's own projection). Earlier the
+contest scored the first shape for every rule, even though every state drops
+the correction, so it judged a range the engine does not ship. Now:
+
+1. every contest rule gets its own bias-correction decision (the out-of-time
+   test below, on its own cases);
+2. its coverage is scored on the shape it would ship (`coverage_80`; the skill
+   table also keeps `coverage_80_raw` and `coverage_80_shipped`);
+3. the choosing rule above is applied word for word; whichever rule it picks
+   ships;
+4. the pick on the earlier shape is kept as the named alternative
+   `baseline_prior_pick` (`alternative_pick`): its rule, its coverage and a
+   baseline built under it exactly as the engine would build it (its own pools,
+   its own correction decision, the same widening), shown beside the shipped
+   baseline on `/validation` and never subtracted from a reform.
+
+The block and the `contest` block are fingerprinted in
+`assumptions/preregistration.yaml`; both were recorded after their first
+scores, and the file says so. `range_scoring.shape: scored` restores the
+earlier scoring for every rule; the alternative is then the shipped-shape pick
+(`baseline_shipped_shape_pick`). The county reliability counts, the county
+validation card, the nested test, the by-place breakdown and the group table
+on the Method screen score the same shipped shape (`ships_centred`).
+
+On the November 2026 packs the shipped-shape scoring picks the mean of the
+last three years in all four states; Pennsylvania (earlier: top-down share)
+and Vermont (earlier: shrink to place type) changed. No rule's coverage is
+inside the band in any state on either shape, so every pick is still the
+closest-coverage fallback. The numbers are in `/validation` (`contest.rules`,
+`contest.alternative_pick`).
 
 The choice of rule uses every origin at once, so it is in-sample: only the
 ranges and the corrections are scored out of time. The findings say so.
@@ -280,9 +316,12 @@ large state's. `widen_small_sample` applies one rule to every state
 - the end used is the wider of the state's own and the blend, so the range only
   ever widens.
 
-The prior is the ratio quantiles of Pennsylvania's state back-test, the largest the
-tool has (`tests/test_baseline_small_sample.py` re-checks them against the
-Pennsylvania pack when it is built). Pennsylvania has more than 1,000 cases, so its
+The prior is the ratio quantiles of Pennsylvania's state back-test with
+Pennsylvania's own winner, the largest the tool has
+(`tests/test_baseline_small_sample.py` re-checks them, and that the rule is still
+Pennsylvania's winner, against the Pennsylvania pack when it is built). It
+follows the winner: since the contest scores the shipped shape it is the
+three-year mean's back-test. Pennsylvania has more than 1,000 cases, so its
 range is unchanged. The state record's formula says when the rule was applied, with
 `n` and `w`. County ranges are not widened: they pool all counties of a size class.
 The engine applies it to every real state (`baseline_from_ledger(..., widen=True)`); the
@@ -369,9 +408,16 @@ a "likely range". Each baseline record states how often ranges like it caught
 the real total in past years:
 
 > In past years, ranges like this caught the real five-year total in N of M
-> cases (out of time).
+> cases (out of time); the cases overlap, so they hold about K independent
+> five-year periods.
 
-and its short label is "range (caught N% of past totals)". N and M are counts,
+and its short label is "range (caught N of M overlapping past windows, about K
+independent)". K counts the start years at least five years apart, from the
+earliest (`independent_windows`): eight yearly start years hold two. The state
+record also carries the county figure beside the state figure ("County ranges
+built the same way caught N of M past county totals."). The wording is set in
+`range_scoring` (it replaced the earlier percent-only label, which read "caught
+100%" for a state range that had caught 8 overlapping windows). N and M are counts,
 not settings: `visionhousing validate-baseline-reliability` (permits only;
 light) writes them to `assumptions/calibration/baseline_reliability.yaml`, by
 the rule fixed before any count (block `baseline_reliability` in
@@ -380,7 +426,10 @@ the command refuses to run if the block changed).
 
 - **County ranges.** The contest's own out-of-time test: each past county case
   gets a range from other counties' earlier errors in its size class (only
-  cases whose five target years were all observed by its start year). Counted
+  cases whose five target years were all observed by its start year), in the
+  shape the engine ships (`range_scoring`; centred where the correction is
+  dropped). The earlier counts (raw shape, the earlier pick's rule) stay in the
+  results file per state as `prior_record`. Counted
   for the state and for each size group (small, medium, large, by the county's
   size at the case's start year). A county record carries its current size
   group's count.
@@ -461,8 +510,8 @@ panel cache and each pack's permit tables).
 built from, and be able to check its largest number by hand. The card says:
 
 - **Historical years.** The years the shipped rule reads for the state level
-  (Pennsylvania: 2021-2025; Massachusetts and Wyoming: 2023-2025), the years a
-  county's share is measured over (top-down share only), and the years the
+  (every state's shipped rule is now the three-year mean: 2023-2025), the
+  years a county's share is measured over (top-down share only), and the years the
   range's back-test uses.
 - **Permit columns.** The Building Permits Survey's *estimated units* in 1-,
   2-, 3-4 and 5+ unit buildings. The "reported only" columns are not used.
@@ -478,15 +527,21 @@ built from, and be able to check its largest number by hand. The card says:
 
 **State check (a release fixture).** The shipped rule of each state, applied
 to the state's own yearly totals, gives the state part of the shipped middle
-value. Pennsylvania's rule (state five-year mean, shared out to counties) gives
-the 2021-2025 sum; the mean of the last three years gives five times the
-2023-2025 mean in Massachusetts and Wyoming. Vermont's middle value comes from
-county shrinkage, which a state series cannot reproduce, so its series is an
-outside control only. `tests/test_baseline_card.py` fails if the values move.
+value. The mean of the last three years gives five times the 2023-2025 mean,
+and every state ships it, so all four states reconcile. A state whose rule is
+county shrinkage (which a state series cannot reproduce) would be listed under
+`controls` in `assumptions/baseline_card.yaml`; Vermont was, until it moved to
+the three-year mean, and the list is now empty. `tests/test_baseline_card.py`
+fails if the values move; it also keeps the earlier published values
+(Pennsylvania's top-down share, Vermont's shrinkage) as the prior record.
 
 **Pennsylvania window sensitivity (`baseline_pa_window_2022_2025`).**
 Pennsylvania's 2021 total is far above the next four years. Five times the
-2022-2025 mean shows how much that one year moves the middle value. This
+2022-2025 mean was named to show how much that one year moves the middle value,
+when the shipped rule read 2021-2025. The three-year mean shipped since
+2026-11-27 does not read 2021, so the window no longer removes the spike: it
+differs from the shipped level only by adding 2022, and the card computes that
+difference (it is not written in the settings). This
 window was named after the 2021 spike had been seen. So it is a disclosed
 sensitivity, not a pre-registered test, and not a replacement baseline. It is
 recorded only. It is never subtracted from a reform or package result.
@@ -506,8 +561,41 @@ season. The history files are as posted now, so this is a revised-data
 exercise. If no monthly file was posted by the cutoff, the nowcast is recorded
 as unavailable. No estimate reads the nowcast.
 
+**Nowcast check (`baseline_nowcast_check_2026`, a written rule).** When the
+carried yearly level is outside the nowcast's low-high range (by more than
+`margin` in `bridge.check`, a share of the carried level; 0 today), the card
+shows a warning ("2026 is running below the level the baseline carries", or
+above) and a sensitivity at the nowcast level, `baseline_at_nowcast_level_2026`:
+
+```
+sensitivity = horizon x nowcast middle      (ends: horizon x nowcast low and high)
+difference  = sensitivity - shipped state component
+```
+
+It is a named alternative on the card, record only: never the headline, never
+subtracted from a reform or package result. Inside the range there is no
+warning and no sensitivity. Where the rule fires today is in the last column of
+the nowcast table below. The threshold lives in `assumptions/baseline_card.yaml`,
+outside the calibration settings, so changing it does not move how any estimate
+is worked out.
+
+**Rule table (`baseline_rule_table`).** The state baseline under each of the
+contest's seven rules, built by `contest.rule_baselines`, which calls
+`contest.rule_baseline` for each rule: that rule's own pools and
+bias-correction decision and the engine's small-sample and growth-aware
+widening. The named prior pick (`contest.alternative_pick`) reads the same
+function, so there is one calculation; the shipped rule's row equals the
+engine's baseline. Each row also has the rule's coverage on the range it ships
+and its typical miss, and the state entry says why the shipped rule won: "in
+band" or the closest-coverage fallback (no rule inside the band; true in all
+four states today). The card shows it as one row; the Overview shows the table
+(section 4.2).
+
 **Run it.** `visionhousing baseline-card` (state files only; no engine run)
-writes `assumptions/calibration/baseline_reconciliation.yaml`. The API adds the
+writes `assumptions/calibration/baseline_reconciliation.yaml`.
+`visionhousing baseline-card --rule-table [--state ST]` (heavy: loads each
+state's context and runs the contest) writes
+`assumptions/calibration/baseline_rule_table.yaml`. The API adds the
 card to the state summary and to `/validation` (`baseline_card`). Settings:
 `assumptions/baseline_card.yaml` (kept out of `backtest.yaml`, which is part
 of every run's fingerprint). The monthly files are
@@ -515,25 +603,27 @@ fetched by `visionhousing.data.sources.bps_monthly` (registry id
 `bps_state_monthly_ytd`).
 
 <!-- generated: baseline_reconciliation -->
-*Generated from `assumptions/calibration/baseline_reconciliation.yaml` (command `visionhousing baseline-card`, settings `assumptions/baseline_card.yaml`). Units: Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey) (columns `est_1_units`, `est_2_units`, `est_3-4_units`, `est_5+_units`). Data release: 2025 annual files (final), posted 2026-05-14 (Last-Modified date of the state annual file). Information cutoff: 2026-11-24. Projected years: 2027-2031; forecast gap: 2026 (no full-year count; the rule's yearly level is carried through it).*
+*Generated from `assumptions/calibration/baseline_reconciliation.yaml` (command `visionhousing baseline-card`, settings `assumptions/baseline_card.yaml`). Units: Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey) (columns `est_1_units`, `est_2_units`, `est_3-4_units`, `est_5+_units`). Data release: 2025 annual files (final), posted 2026-05-14 (Last-Modified date of the state annual file). Information cutoff: 2026-11-30. Projected years: 2027-2031; forecast gap: 2026 (no full-year count; the rule's yearly level is carried through it).*
 
 | State | 2021 | 2022 | 2023 | 2024 | 2025 | Shipped rule | Level years | State check |
 |---|---|---|---|---|---|---|---|---|
-| PA | 47,894 | 28,149 | 25,320 | 24,810 | 25,709 | `top_down_share` | 2021-2025 | **151,882** = state component = 5 x mean of 2021-2025 state units = 5 x (47,894 + 28,149 + 25,320 + 24,810 + 25,709) / 5 = 151,882 units (rule top_down_share, state series only; county shares do not change the sum) |
+| PA | 47,894 | 28,149 | 25,320 | 24,810 | 25,709 | `last_3_mean` | 2023-2025 | **126,398** = state component = 5 x mean of 2023-2025 state units = 5 x (25,320 + 24,810 + 25,709) / 3 = 126,398 units (rule last_3_mean, state series only; county shares do not change the sum) |
 | MA | 19,853 | 16,830 | 13,214 | 14,338 | 12,477 | `last_3_mean` | 2023-2025 | **66,715** = state component = 5 x mean of 2023-2025 state units = 5 x (13,214 + 14,338 + 12,477) / 3 = 66,715 units (rule last_3_mean, state series only; county shares do not change the sum) |
 | WY | 2,706 | 3,005 | 1,681 | 2,135 | 2,238 | `last_3_mean` | 2023-2025 | **10,090** = state component = 5 x mean of 2023-2025 state units = 5 x (1,681 + 2,135 + 2,238) / 3 = 10,090 units (rule last_3_mean, state series only; county shares do not change the sum) |
-| VT | 2,319 | 2,403 | 2,456 | 2,654 | 2,294 | `shrink_to_group` | 2021-2025 | outside control only (county shrinkage; not reproducible from state totals) |
+| VT | 2,319 | 2,403 | 2,456 | 2,654 | 2,294 | `last_3_mean` | 2023-2025 | **12,340** = state component = 5 x mean of 2023-2025 state units = 5 x (2,456 + 2,654 + 2,294) / 3 = 12,340 units (rule last_3_mean, state series only; county shares do not change the sum) |
 
-**Window sensitivity `baseline_pa_window_2022_2025`** (PA, record only): 5 x (28,149 + 25,320 + 24,810 + 25,709) / 4 = 5 x 25,997 = 129,985 units; difference from the shipped state component 151,882 = -21,897 units (-14.4%). Disclosed historical-window sensitivity. Named after the spike was seen, so not pre-registered. Not a replacement baseline; never subtracted from any reform or package result.
+**Window sensitivity `baseline_pa_window_2022_2025`** (PA, record only): 5 x (28,149 + 25,320 + 24,810 + 25,709) / 4 = 5 x 25,997 = 129,985 units; difference from the shipped state component 126,398 = 3,587 units (2.8%). Disclosed historical-window sensitivity. Named after the spike was seen, so not pre-registered. Not a replacement baseline; never subtracted from any reform or package result.
 
-**2026 bridge, nowcast `baseline_bridge_nowcast_2026`** (diagnostic only; no estimate uses it). Latest monthly file released by the cutoff: `st2609y.txt` (posted 2026-10-27); the next file, `st2610y.txt`, was posted 2026-11-25 and is not used. Nowcast = year-to-date units / s, s = the same months' share of the full year in 2021-2025 (low, middle and high use the highest, median and lowest s). A year-to-date count is never a full year.
+**2026 bridge, nowcast `baseline_bridge_nowcast_2026`** (diagnostic only; no estimate uses it). Latest monthly file released by the cutoff: `st2610y.txt` (posted 2026-11-25); the next file, `st2611y.txt`, was posted None and is not used. Nowcast = year-to-date units / s, s = the same months' share of the full year in 2021-2025 (low, middle and high use the highest, median and lowest s). A year-to-date count is never a full year.
 
-| State | Units Jan-Sep 2026 | Nowcast low-high | Nowcast middle | Carried yearly level |
-|---|---|---|---|---|
-| PA | 19,096 | 25,228-32,110 | 26,998 | 30,376 |
-| MA | 11,156 | 13,255-16,690 | 15,097 | 13,343 |
-| WY | 1,354 | 1,804-1,939 | 1,833 | 2,018 |
-| VT | 1,210 | 1,380-1,811 | 1,651 | 2,425 (state-series mean) |
+| State | Units Jan-Oct 2026 | Nowcast low-high | Nowcast middle | Carried yearly level | Check (written rule) |
+|---|---|---|---|---|---|
+| PA | 21,217 | 25,225-32,954 | 25,885 | 25,280 | inside the range: no warning |
+| MA | 12,838 | 14,232-18,049 | 15,506 | 13,343 | **warning: 2026 running above the carried level**; at the nowcast level `baseline_at_nowcast_level_2026`: 77,530 (71,160-90,245), +16.2% against the shipped |
+| WY | 1,545 | 1,634-1,995 | 1,907 | 2,018 | **warning: 2026 running below the carried level**; at the nowcast level `baseline_at_nowcast_level_2026`: 9,535 (8,170-9,975), -5.5% against the shipped |
+| VT | 1,329 | 1,365-1,754 | 1,693 | 2,468 | **warning: 2026 running below the carried level**; at the nowcast level `baseline_at_nowcast_level_2026`: 8,465 (6,825-8,770), -31.4% against the shipped |
+
+*Check `baseline_nowcast_check_2026`: when the carried yearly level is outside the nowcast low-high range, the baseline card shows a warning and the five-year baseline at the nowcast's pace (the horizon times the nowcast middle; ends at its low and high). That sensitivity is a named alternative on the card: never the headline and never subtracted from a reform.*
 <!-- /generated: baseline_reconciliation -->
 
 ## What each record holds
@@ -677,12 +767,19 @@ out-of-time test by group measures.
   range holds the P50; every pass and decision branch (under, over, a named
   state short, one passes, both pass); the engine reads only an adopted
   decision.
-- `tests/test_baseline_card.py`: the state check reproduces the Pennsylvania,
-  Massachusetts and Wyoming state components from the yearly totals through
-  the engine's own rules; the window sensitivity and the nowcast by
-  hand; a file posted after the cutoff is never downloaded; no monthly file
+- `tests/test_baseline_card.py`: the state check reproduces the four state
+  components from the yearly totals through the engine's own rules; no state is
+  a control; the window sensitivity, the nowcast and the nowcast check (below,
+  above, inside, on the end, margin) by hand; the saved card warns exactly where
+  the carried level is outside the nowcast range; the window rationale types no
+  figure; on Testland the rule table's shipped row equals the engine baseline
+  and the prior pick's row equals `alternative_pick`; a file posted after the cutoff is never downloaded; no monthly file
   gives "unavailable"; the API card. With `data/raw` present it rebuilds the
   card from the Census files and compares.
+- `tests/test_baseline_cache_keys.py`: the in-process caches of place info
+  and of the place breakdown (and the county notes, keyed the same way) carry
+  the context's calibration fingerprint, so an edited assumption file is never
+  answered from an older entry.
 - `tests/test_baseline_project.py` on Testland: P10 <= P50 <= P90 for every
   rule and cycle; counties add to the state P50; the same input (even with rows
   shuffled) gives the same output; zero history gives zero with a reason.
@@ -717,8 +814,12 @@ out-of-time test by group measures.
 - Testland is synthetic. Its numbers test the mechanics, not the method's skill.
 - 2026 has no full-year permit count by the cutoff. The baseline carries the
   rule's level through it; the monthly nowcast is shown beside it as a check,
-  not used. Pennsylvania's middle value leans on its high 2021 total (window
-  sensitivity above).
+  not used; where the carried level is outside the nowcast range the card
+  warns and shows the baseline at the nowcast's pace (Vermont and Wyoming on
+  the November 2026 files).
+- Every state's rule is the closest-coverage fallback: no rule's coverage is
+  inside the band, so the lowest-error branch of the choosing rule never
+  decides. The rule table shows how much the choice matters.
 - The error-by-place groups are descriptive. A group's error is not caused by
   being rural or by its Qualified Census Tract share; groups overlap (most small
   counties are rural), and one county's cases share years, so a group's cases

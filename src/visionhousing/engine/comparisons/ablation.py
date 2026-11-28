@@ -63,7 +63,7 @@ from visionhousing.engine.context import (
     local_law_override,
     transfer_overrides,
 )
-from visionhousing.ledger import Ledger, apply_overrides, load_ledger
+from visionhousing.ledger import Ledger, apply_overrides, load_ledger, pair_with
 from visionhousing.scenarios.adu import legal_share_override
 from visionhousing.sensitivity.importance import spearman
 
@@ -150,6 +150,8 @@ def masked_context(
     else:
         ledger = apply_overrides(ledger, transfer_overrides(code, ledger))
     ledger = apply_overrides(ledger, local_law_override(ledger, law))
+    # Draws stay in the full-data run's order where a hidden input changes a range.
+    ledger = pair_with(ledger, context.ledger)
     tracts = context.tracts
     if COST_FACTOR in tracts.columns:
         if "pay_national" in effects:

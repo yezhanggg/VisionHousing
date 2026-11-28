@@ -63,7 +63,10 @@ def test_unit_and_browser_targets_cover_make_test():
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     assert 'pytest -m "not realdata" --ignore=tests/e2e' in makefile
     assert 'pytest -m "not realdata" tests/e2e' in makefile
-    assert "test:  ## " in makefile and '$(RUN) pytest -m "not realdata"\n' in makefile
+    # `make test` runs both halves, the unit tests first, so the core logic reports early.
+    recipe = makefile.split("\ntest:  ## ", 1)[1].split("\n\n", 1)[0]
+    unit = recipe.index('pytest -m "not realdata" --ignore=tests/e2e')
+    assert unit < recipe.index('pytest -m "not realdata" tests/e2e')
 
 
 def test_verify_runs_docs_and_sbom_checks():

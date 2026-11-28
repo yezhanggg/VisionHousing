@@ -16,6 +16,10 @@
  * tweened per place over 560 ms, starting west to east across 240 ms. The tract outlines come
  * from the open county's reply and are added to the map once per county.
  *
+ * The map opens on the homes the reform adds (the run's own county map and key); a funnel stage
+ * shades the map only once the reader presses it (or points at a row of the Reform screen's
+ * funnel card). `mapFunnel.step` is -1 for "Homes added", 0 and up for a stage.
+ *
  * Every number shown is the API's: the state's stage text, and the county's and tracts' values
  * as the API rounded them (written with commas). The browser divides only to place a colour.
  */
@@ -70,6 +74,19 @@ export function stageOfRow(row, stages) {
   return stages > 0 ? Math.min(row, stages - 1) : -1;
 }
 
+/** The stage on the map (a preview first), or -1 when the map shows the homes added. */
+function shownStage(f, steps) {
+  const k = f.preview >= 0 ? f.preview : f.step;
+  return steps.length && k >= 0 ? Math.min(k, steps.length - 1) : -1;
+}
+
+/** True while a funnel stage shades the map (so the shell shows the funnel's key). */
+export function useFunnelShown(state, overrides = {}) {
+  const f = mapFunnel.value;
+  const reply = useTractFunnel(state, f.reform, overrides);
+  return Boolean(f.reform) && shownStage(f, stagesOf(reply.data, f.reform)) >= 0;
+}
+
 /**
  * The step selector: tabs through the stages (Left / Right move), a Play button (1,100 ms a
  * stage; any key or press stops it; hidden when the reader asks for less motion), and the
@@ -83,11 +100,11 @@ export function MapFunnelSteps({ state, reform, overrides = {}, fips = "", count
   useEffect(() => {
     if (!reform) return undefined;
     users.set(reform, (users.get(reform) || 0) + 1);
-    if (mapFunnel.peek().reform !== reform) mapFunnel.value = { reform, step: 0, preview: -1 };
+    if (mapFunnel.peek().reform !== reform) mapFunnel.value = { reform, step: -1, preview: -1 };
     return () => {
       const n = (users.get(reform) || 1) - 1;
       users.set(reform, n);
-      if (n <= 0 && mapFunnel.peek().reform === reform) mapFunnel.value = { reform: "", step: 0, preview: -1 };
+      if (n <= 0 && mapFunnel.peek().reform === reform) mapFunnel.value = { reform: "", step: -1, preview: -1 };
     };
   }, [reform]);
   const [playing, setPlaying] = useState(false);
@@ -124,11 +141,11 @@ export function MapFunnelSteps({ state, reform, overrides = {}, fips = "", count
     </div>`;
   }
   if (!steps.length) return html`<p class="card-sub map-funnel-wait" role="status">Loading the funnel on the map…</p>`;
-  const i = Math.min(f.reform === reform ? f.step : 0, steps.length - 1);
-  const step = steps[i];
-  const tabs = steps.map((s, k) => ({ id: String(k), label: `${k + 1}. ${s.words}` }));
+  const i = Math.min(f.reform === reform ? f.step : -1, steps.length - 1);
+  const step = i >= 0 ? steps[i] : null;
+  const tabs = [{ id: "-1", label: "Homes added" }, ...steps.map((s, k) => ({ id: String(k), label: `${k + 1}. ${s.words}` }))];
   const ci = fips ? (reply.data.counties || []).indexOf(fips) : -1;
-  const cty = ci >= 0 ? step.counties : null;
+  const cty = ci >= 0 && step ? step.counties : null;
   const say = (r, k) => (r ? `${plain(r.p10[k])} to ${plain(r.p90[k])} ${unitWord(step.unit)}` : "—");
   const changed = i > 0 && steps[i - 1].unit !== step.unit;
   return html`<div class="map-funnel" data-step=${i}>
@@ -138,18 +155,20 @@ export function MapFunnelSteps({ state, reform, overrides = {}, fips = "", count
       html`<button type="button" class="btn btn-quiet btn-xs map-funnel-play" aria-pressed=${playing ? "true" : "false"}
           onClick=${(e) => {
             e.stopPropagation();
-            if (!playing && i >= steps.length - 1) mapFunnel.value = { ...mapFunnel.peek(), step: 0 };
+            if (!playing && (i < 0 || i >= steps.length - 1)) mapFunnel.value = { ...mapFunnel.peek(), step: 0 };
             setPlaying(!playing);
           }} onPointerDown=${(e) => e.stopPropagation()}>
         <${Icon} name=${playing ? "pause" : "play"} size=${13} /><span>${playing ? "Pause" : "Play"}</span></button>`}
     </div>
     <${Tabs} group=${`map-funnel-${fips || "state"}`} label="Funnel stage shown on the map" tabs=${tabs} current=${String(i)}
       onChange=${(id) => (mapFunnel.value = { ...mapFunnel.peek(), reform, step: Number(id) })} />
-    <dl class="map-funnel-counts">
-      <div><dt>${countyName || "County"}</dt><dd>${fips ? html`<${Ticker} text=${say(cty, ci)} />` : html`<span class="tick">Open a county to see its tracts</span>`}</dd></div>
-      <div><dt>State</dt><dd><${Ticker} text=${step.state?.shown ? `${step.state.shown.p10} to ${step.state.shown.p90}` : "—"} live=${true} /></dd></div>
-    </dl>
-    <p class="card-sub map-funnel-label">${step.label}. Likely range (P10 to P90).${changed ? html` <strong class="map-funnel-unit">Scale changes: now ${unitWord(step.unit)}, not ${unitWord(steps[i - 1].unit)}.</strong>` : ""}</p>
+    ${step
+      ? html`<dl class="map-funnel-counts">
+          <div><dt>${countyName || "County"}</dt><dd>${fips ? html`<${Ticker} text=${say(cty, ci)} />` : html`<span class="tick">Open a county to see its tracts</span>`}</dd></div>
+          <div><dt>State</dt><dd><${Ticker} text=${step.state?.shown ? `${step.state.shown.p10} to ${step.state.shown.p90}` : "—"} live=${true} /></dd></div>
+        </dl>
+        <p class="card-sub map-funnel-label">${step.label}. Likely range (P10 to P90).${changed ? html` <strong class="map-funnel-unit">Scale changes: now ${unitWord(step.unit)}, not ${unitWord(steps[i - 1].unit)}.</strong>` : ""}</p>`
+      : html`<p class="card-sub map-funnel-label" data-testid="funnel-homes-added">The map shows the homes this reform adds, county by county. Press a stage to shade the map by it instead.</p>`}
   </div>`;
 }
 
@@ -159,7 +178,8 @@ export function FunnelKey({ state, overrides = {} }) {
   const reply = useTractFunnel(state, f.reform, overrides);
   const steps = stagesOf(reply.data, f.reform);
   if (!f.reform || !steps.length) return null;
-  const i = f.preview >= 0 ? f.preview : Math.min(f.step, steps.length - 1);
+  const i = shownStage(f, steps);
+  if (i < 0) return null;
   const step = steps[i];
   const changed = i > 0 && steps[i - 1].unit !== step.unit;
   const top = maxByUnit(steps, "counties")[step.unit];
@@ -243,7 +263,8 @@ export function MapFunnelLayer({ sc, picked, outlines }) {
   // The year slider, a policy dial level (ui/columns.js) and "What this law changes"
   // (ui/law-changes.js) have the map to themselves.
   const lawOn = lawView.value.on && LAW_REFORMS.includes(f.reform);
-  const on = Boolean(map && f.reform && steps.length) && !yearView.value.on && !dialView.value && !lawOn;
+  const i = shownStage(f, steps);
+  const on = Boolean(map && f.reform && i >= 0) && !yearView.value.on && !dialView.value && !lawOn;
 
   // Layers once per map: county stage fill, tract stage fill and its outline.
   useEffect(() => {
@@ -300,7 +321,6 @@ export function MapFunnelLayer({ sc, picked, outlines }) {
   }, [map, on, tkey]);
 
   // The stage shown: tween every county (and the open county's tracts) to it.
-  const i = steps.length ? Math.min(f.preview >= 0 ? f.preview : f.step, steps.length - 1) : -1;
   useEffect(() => {
     if (!on || i < 0) return;
     const step = steps[i];

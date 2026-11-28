@@ -167,7 +167,7 @@ def _package(e: Mapping[str, Any]) -> list[dict[str, Any]]:
         _block(
             "chart",
             chart={"type": "waterfall", "unit": "units", "items": wf["steps"]},
-            title=_t("How the reforms add up (middle estimates)"),
+            title=_t("How the reforms add up (averages over the modeled draws)"),
         ),
         _table(["Step", "Likely range (P10 to P90)", "Middle estimate (P50)"], "lrr", rows),
     ]

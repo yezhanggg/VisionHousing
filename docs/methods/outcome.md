@@ -45,7 +45,7 @@ other. Every one is worked out per draw by the engine.
 | Type | Record | What it counts |
 |---|---|---|
 | a | `baseline_bps` | **Baseline authorizations in the permit survey's definition.** The formal baseline: new privately owned units authorized under current rules. Flags (status `baseline_flags`): places with no permit requirement are outside the survey, the Census Bureau imputes for offices that did not report, and the set of permit offices is updated every year. |
-| b | `comparable`, `work_<type>`, `comparable_with_uncertain`, `headline_minus_comparable` | **Additional comparable authorizations.** Policy minus baseline units in the survey's definition, in the same years, geography and draw: the formal effect. Split by work type (below). |
+| b | `comparable`, `work_<type>`, `comparable_with_uncertain`, `added_all_work_types`, `headline_minus_comparable` | **Additional comparable authorizations.** Policy minus baseline units in the survey's definition, in the same years, geography and draw: the formal effect. Split by work type (below). |
 | c | `local_outside_bps` | **Additional homes a local permit system authorizes outside the survey's definition** (additions and conversions). A companion line. How many of them a local system records is unknown, so its status says "bound", or "none" when the reform makes no such home. |
 | d | `net_if_completed`, `demolitions_caused`, `removed`, `counterfactual_removed`, `counterfactual_on_sites` | **Authorized net change if completed.** New units less the homes the same projects demolish, against the counterfactual's own units and demolitions on those sites. It is net authorized capacity, not observed stock growth. |
 | e | `timing_shifted_into_window`, `timing_newly_feasible`, `timing_moved_out_of_window` | **Completion and timing ledger.** Permits moved into or out of 2027–2031 by a timing mechanism, the rest newly feasible. Observed completions: unavailable (no completion series is read). Modelled deliveries: not modelled (no completion lag). |
@@ -73,13 +73,21 @@ conversions, per draw.
 
 ### Which number is the headline
 
-The headline did not change. For missing middle, transit-oriented density, the
-fee cut and the parking reform it **equals** the comparable record: every unit
-they add is new construction. For ADUs the headline counts **every** ADU,
-including those made inside the house (conversions) and attached ADUs whose
-classification is uncertain. The ADU result says so (`headline.scope` = "all
-work types") and shows `comparable` beside it, with the difference drawn per
-draw (`headline_minus_comparable`). The ADU method page gives the split.
+Every headline is on the baseline's scope: homes the Building Permits Survey
+counts. For missing middle, transit-oriented density, the fee cut and the
+parking reform the headline **equals** the comparable record: every unit they
+add is new construction. ADUs come in three work types, so their headline
+scope is one setting, `headline_scope.adu` in `assumptions/outcome.yaml`
+(`comparable`, the default; `comparable_with_uncertain`; `all_work_types`).
+On the default the ADU headline counts detached ADUs only and equals
+`comparable`. The two wider counts stay beside it as records
+(`comparable_with_uncertain`, `added_all_work_types`), as companions in
+`headline.companions` and in one headline line (`headline.line`), and as
+Alternatives rows. `headline.scope` names the scope in use. The package
+carries its total on each scope (`package.scopes`), and the ranking ranks on
+each scope and says when the order differs. Adaptive reuse treats conversions
+the same way: beside the headline, never in it. The ADU method page gives the
+split.
 
 ## Added permits and added homes (gross and net)
 
@@ -144,9 +152,15 @@ Each five-year total is split into years in every draw.
 
   The five yearly values add up to the five-year total in every draw, by
   construction (a test checks it for the state, every county and every tract).
-  For ADUs, missing middle and transit-oriented density the ramp also sets the
-  total, because it scales take-up; for the fee cut and the parking reform it
-  only spreads the total, which comes from the supply response.
+  The ramp also sets the total, the same way for every benchmark reform. ADUs,
+  missing middle and transit-oriented density scale take-up by it. The fee cut
+  and the parking reform scale the baseline homes they reach by the adoption
+  factor, Σ year factors ÷ 5 (0.9 for the fee cut and 0.82 for parking at the
+  central ramps). So a cut in force from 2030 is credited for 2030 and 2031
+  only, each year gets at most the full yearly response, and a delay as long
+  as the window gives zero homes and zero revenue given up (tested in
+  `tests/test_fee_parking_timing.py`). The fee deferral with affordability
+  extra scenario still only spreads its total.
 - **The baseline** follows its own projection: each county's yearly point
   projections, as shares of its five-year projection, times the county's
   five-year draw.
@@ -172,7 +186,16 @@ feasible = the five-year total less those
 
 Every result carries a `contract` block:
 
-- **as_of**: the date the model is frozen at (`assumptions/outcome.yaml`).
+- **as_of**: the date the model is frozen at (`assumptions/outcome.yaml`; 2026-11-30, the
+  restatement date; 2026-11-24 before it).
+- **as_of_tests**: what the as-of date tests for a law reading. Two dates are kept apart:
+  the day a person checked the reading (`reviewed_on`, `verified_on`: the knowledge date) and
+  the day the rule is in force (its effective date, else `in_force_by`, else the check
+  itself). Under `known_and_in_force` (shipped) a municipal rule or local reading counts only
+  when it was checked by the as-of date and is in force on it, and the state floor reads
+  only the statewide records verified by then. `in_force` tests only the in-force date and
+  lets the state floor read every verified record (the rule before the restatement); with it
+  and `as_of: "2026-11-24"` the earlier runs reproduce.
 - **vintages**: for each data input, its version and access date from the
   state pack's manifest, flagged when fetched after the as-of date; and the
   policy vintage: when the state law provisions and the municipal rules were

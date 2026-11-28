@@ -208,7 +208,9 @@ def test_finished_result_drops_unread_detail_and_shares_memory() -> None:
     adu = res.reforms["adu"].result
     assert adu.detail.feasible_share is None and adu.detail.breakeven_rent is None
     # The headline is a view of the funnel's stage, not a second copy.
-    assert np.shares_memory(adu.added, adu.detail.stages[ADU_STAGE])
+    # (the headline scope's last stage, ``counted``, or ``net`` on all work types).
+    assert ADU_STAGE in adu.detail.stages
+    assert np.shares_memory(adu.added, adu.detail.stages[adu.detail.headline_stage])
     mm = res.reforms["missing_middle"].result
     assert mm.detail.feasible_share is None and mm.detail.feasible_share_by_type == {}
     assert mm.detail.removed is None and mm.detail.baseline_on_sites is None

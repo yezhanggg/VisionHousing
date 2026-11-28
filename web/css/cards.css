@@ -523,6 +523,32 @@ a.ec-src {
   font-weight: var(--weight-medium);
 }
 
+.ec-impl-head {
+  flex-wrap: wrap;
+}
+
+/* The day the record was last checked: its own line under the citation. */
+.ec-impl-head .ec-checked {
+  flex-basis: 100%;
+  font-weight: var(--weight-regular);
+  color: var(--text-quiet);
+}
+
+/* Provisions no longer in force, folded under the current ones. */
+.ec-impl-earlier {
+  margin-top: var(--space-2);
+}
+
+.ec-impl-earlier > summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--text-quiet);
+}
+
+.ec-impl-earlier > .ec-impl-list {
+  margin-top: var(--space-2);
+}
+
 .ec-level {
   flex: none;
   font-size: var(--text-xs);

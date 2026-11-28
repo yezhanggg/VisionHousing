@@ -187,11 +187,20 @@ def _bars_svg(chart: Mapping[str, Any]) -> str:
 
 
 def _waterfall_svg(chart: Mapping[str, Any]) -> str:
-    """Waterfall of middle estimates: start, minus, plus, total."""
+    """Waterfall: start, minus, plus, total.
+
+    The bars chain the steps' means over the draws when the items carry them
+    (means add up; middles do not), else their middle estimates.
+    """
     items = chart["items"]
+    use_mean = all("mean" in i for i in items)
+
+    def shown(i: Mapping[str, Any]) -> str:
+        return str(i["mean_shown"]) if use_mean else str(i["shown"]["p50"])
+
     running, spans = 0.0, []
     for i in items:
-        v = float(i["p50"])
+        v = float(i["mean"] if use_mean else i["p50"])
         if i["kind"] == "start":
             spans.append((0.0, v))
             running = v
@@ -206,7 +215,7 @@ def _waterfall_svg(chart: Mapping[str, Any]) -> str:
     top = max([b for _, b in spans] + [0.0]) or 1.0
     left, width, row = 280.0, 330.0, 34.0
     h = row * len(items) + 24
-    label = "; ".join(f"{_label(i)}: {i['shown']['p50']}" for i in items)
+    label = "; ".join(f"{_label(i)}: {shown(i)}" for i in items)
     parts = [f'<svg viewBox="0 0 680 {_f(h)}" role="img" aria-label="{escape(label)}">']
     colours = {"start": "#0b6e69", "minus": "#b4561f", "plus": "#3f8f4f", "total": "#1d232b"}
     for n, (i, (a, b)) in enumerate(zip(items, spans, strict=True)):
@@ -217,9 +226,7 @@ def _waterfall_svg(chart: Mapping[str, Any]) -> str:
             f'<rect x="{_f(x0)}" y="{_f(y + 4)}" width="{_f(max(x1 - x0, 1.0))}" height="16" '
             f'fill="{colours[i["kind"]]}"/>'
         )
-        parts.append(
-            f'<text x="{_f(max(x1, x0) + 6)}" y="{_f(y + 16)}">{escape(i["shown"]["p50"])}</text>'
-        )
+        parts.append(f'<text x="{_f(max(x1, x0) + 6)}" y="{_f(y + 16)}">{escape(shown(i))}</text>')
     parts.append("</svg>")
     return "".join(parts)
 

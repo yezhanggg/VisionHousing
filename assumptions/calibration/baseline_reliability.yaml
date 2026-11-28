@@ -29,25 +29,37 @@ provenance:
     the full record, so the state share is slightly favourable to the widened states.
   - The rule scored here (and its bias-correction choice) was chosen by the contest on the full record,
     which saw the same target years, so the shares are slightly favourable.
+  - Consecutive start years share four of their five target years, so a count of N cases holds far fewer
+    independent periods (independent).
 preregistration:
   block: baseline_reliability
   file: assumptions/backtest.yaml
   sha256: 3207b76a91e6ca9502791bc8ad9b01aab4d1d68f35f055538820edfaedc704a5
   recorded_on: '2026-11-25'
   verified: true
+preregistration_range_scoring:
+  block: range_scoring
+  file: assumptions/backtest.yaml
+  sha256: c6b788d3e8dea6884c70d967c5304d7621446b9faaf6ef4cac471ffbefa17b7d
+  recorded_on: '2026-11-27'
+  verified: true
 sentence: In past years, ranges like this caught the real five-year total in {covered} of {cases} cases
-  (out of time).
-range_label: range (caught {pct}% of past totals)
+  (out of time); the cases overlap, so they hold about {independent} independent five-year periods.
+range_label: range (caught {covered} of {cases} overlapping past windows, about {independent} independent)
+county_beside_state: County ranges built the same way caught {county_covered} of {county_cases} past county
+  totals.
 states:
   PA:
-    rule: top_down_share
+    rule: last_3_mean
     bias_correction_kept: false
     growth_widening: false
+    county_range_shape: centred
     state_range:
       cases: 8
       covered: 8
       coverage: 1.0
-      width: 0.9621
+      independent: 2
+      width: 0.8954
       origins:
       - 2012
       - 2013
@@ -60,31 +72,63 @@ states:
       min_past_origins: 8
     county_ranges:
       all:
-        cases: 1004
-        covered: 545
-        coverage: 0.5428
+        cases: 996
+        covered: 614
+        coverage: 0.6165
+        independent: 3
       groups:
         small:
-          cases: 344
-          covered: 204
-          coverage: 0.593
+          cases: 336
+          covered: 223
+          coverage: 0.6637
+          independent: 3
         medium:
           cases: 330
-          covered: 174
-          coverage: 0.5273
+          covered: 190
+          coverage: 0.5758
+          independent: 3
         large:
           cases: 330
-          covered: 167
-          coverage: 0.5061
+          covered: 201
+          coverage: 0.6091
+          independent: 3
+    prior_record:
+      scoring: 'before range_scoring (2026-11-27): raw pool ratios, earlier pick'
+      rule: top_down_share
+      county_range_shape: raw
+      county_ranges:
+        all:
+          cases: 1004
+          covered: 545
+          coverage: 0.5428
+          independent: 3
+        groups:
+          small:
+            cases: 344
+            covered: 204
+            coverage: 0.593
+            independent: 3
+          medium:
+            cases: 330
+            covered: 174
+            coverage: 0.5273
+            independent: 3
+          large:
+            cases: 330
+            covered: 167
+            coverage: 0.5061
+            independent: 3
   VT:
-    rule: shrink_to_group
+    rule: last_3_mean
     bias_correction_kept: false
     growth_widening: true
+    county_range_shape: centred
     state_range:
       cases: 8
       covered: 8
       coverage: 1.0
-      width: 1.2794
+      independent: 2
+      width: 1.1672
       origins:
       - 2012
       - 2013
@@ -98,30 +142,62 @@ states:
     county_ranges:
       all:
         cases: 210
-        covered: 103
-        coverage: 0.4905
+        covered: 133
+        coverage: 0.6333
+        independent: 3
       groups:
         small:
           cases: 75
-          covered: 37
-          coverage: 0.4933
+          covered: 48
+          coverage: 0.64
+          independent: 3
         medium:
           cases: 75
-          covered: 33
-          coverage: 0.44
+          covered: 43
+          coverage: 0.5733
+          independent: 3
         large:
           cases: 60
-          covered: 33
-          coverage: 0.55
+          covered: 42
+          coverage: 0.7
+          independent: 3
+    prior_record:
+      scoring: 'before range_scoring (2026-11-27): raw pool ratios, earlier pick'
+      rule: shrink_to_group
+      county_range_shape: raw
+      county_ranges:
+        all:
+          cases: 210
+          covered: 103
+          coverage: 0.4905
+          independent: 3
+        groups:
+          small:
+            cases: 75
+            covered: 37
+            coverage: 0.4933
+            independent: 3
+          medium:
+            cases: 75
+            covered: 33
+            coverage: 0.44
+            independent: 3
+          large:
+            cases: 60
+            covered: 33
+            coverage: 0.55
+            independent: 3
   MA:
     rule: last_3_mean
     bias_correction_kept: false
     growth_widening: true
+    county_range_shape: centred
     state_range:
       cases: 8
       covered: 7
       coverage: 0.875
-      width: 1.2982
+      independent: 2
+      width: 1.3042
       origins:
       - 2012
       - 2013
@@ -135,30 +211,62 @@ states:
     county_ranges:
       all:
         cases: 210
-        covered: 97
-        coverage: 0.4619
+        covered: 133
+        coverage: 0.6333
+        independent: 3
       groups:
         small:
           cases: 75
-          covered: 24
-          coverage: 0.32
+          covered: 42
+          coverage: 0.56
+          independent: 3
         medium:
           cases: 75
           covered: 47
           coverage: 0.6267
+          independent: 3
         large:
           cases: 60
-          covered: 26
-          coverage: 0.4333
+          covered: 44
+          coverage: 0.7333
+          independent: 3
+    prior_record:
+      scoring: 'before range_scoring (2026-11-27): raw pool ratios, earlier pick'
+      rule: last_3_mean
+      county_range_shape: raw
+      county_ranges:
+        all:
+          cases: 210
+          covered: 97
+          coverage: 0.4619
+          independent: 3
+        groups:
+          small:
+            cases: 75
+            covered: 24
+            coverage: 0.32
+            independent: 3
+          medium:
+            cases: 75
+            covered: 47
+            coverage: 0.6267
+            independent: 3
+          large:
+            cases: 60
+            covered: 26
+            coverage: 0.4333
+            independent: 3
   WY:
     rule: last_3_mean
     bias_correction_kept: false
     growth_widening: true
+    county_range_shape: centred
     state_range:
       cases: 8
       covered: 8
       coverage: 1.0
-      width: 1.3786
+      independent: 2
+      width: 1.3833
       origins:
       - 2012
       - 2013
@@ -172,18 +280,48 @@ states:
     county_ranges:
       all:
         cases: 340
-        covered: 205
-        coverage: 0.6029
+        covered: 250
+        coverage: 0.7353
+        independent: 3
       groups:
         small:
           cases: 115
-          covered: 66
-          coverage: 0.5739
+          covered: 80
+          coverage: 0.6957
+          independent: 3
         medium:
           cases: 120
-          covered: 73
-          coverage: 0.6083
+          covered: 93
+          coverage: 0.775
+          independent: 3
         large:
           cases: 105
-          covered: 66
-          coverage: 0.6286
+          covered: 77
+          coverage: 0.7333
+          independent: 3
+    prior_record:
+      scoring: 'before range_scoring (2026-11-27): raw pool ratios, earlier pick'
+      rule: last_3_mean
+      county_range_shape: raw
+      county_ranges:
+        all:
+          cases: 340
+          covered: 205
+          coverage: 0.6029
+          independent: 3
+        groups:
+          small:
+            cases: 115
+            covered: 66
+            coverage: 0.5739
+            independent: 3
+          medium:
+            cases: 120
+            covered: 73
+            coverage: 0.6083
+            independent: 3
+          large:
+            cases: 105
+            covered: 66
+            coverage: 0.6286
+            independent: 3

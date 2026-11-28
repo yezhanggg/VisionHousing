@@ -34,6 +34,10 @@ effect is exactly zero.
    (the major-stop rule; `parking.transit_*` ids), or
 2. its boundary contains a major stop (when tract polygons are given).
 
+A bus stop counted only from a schedule that had ended before it was fetched
+(`frequency` = `stale` in the stop table) is never a major stop here, whatever
+departures it keeps for reference: the same rule as the pack's `major` flag.
+
 Speed, with the same answer: blocks and stops are sorted by latitude, and each
 batch of 2,000 blocks is measured only against the stops inside its latitude band
 (the batch's latitudes widened by the largest radius). A great-circle distance is
@@ -54,7 +58,13 @@ ledger, and optionally `boundaries`, `transit_rich` (flags to use as given),
 `overrides`, `baseline_scale`. The output is the same `ChannelBResult` as for fees;
 `parts` splits the draws into `channel_b` and `site_yield`. The funnel adds the
 steps `transit`, `required`, `still_built`, `avoided`, `cost_per_space` before the
-shared Channel B steps, and ends with `site_yield` and `total`.
+shared Channel B steps, and ends with `site_yield`, `full` (the full response),
+`timing` (the adoption factor of `parking.start_delay_years`,
+`parking.ramp_first_year_share` and `parking.ramp_years_to_full`, Σ year factors
+÷ 5, from `scenarios.fees.adoption_factor`) and `total`. The factor scales the
+baseline the reform reaches in every draw, so `added`, the cross-check and the
+builders' saving (`per_unit["base"]`) carry it; `adoption` and the record
+`adoption_factor` hold it.
 
 ## How to check it
 

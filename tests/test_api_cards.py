@@ -231,6 +231,30 @@ def test_implementation_rows_whole_state_and_permit_step():
     assert rows["other"]["permits"]["text"] == "permit results published"
 
 
+def test_implementation_rows_name_the_check_date_and_mark_ended_provisions():
+    """Rows carry their check date, and a provision no longer in force is ``ended``.
+
+    The check date is the latest day any of its records was checked (re-reading
+    first); ``ended`` lets the card fold the row under "Earlier rules".
+    """
+    recs = [
+        *RECORDS,
+        _rec(record_id="gone", provision_id="gone", jurisdiction="PA", housing_type="adu",
+             status="legally_effective", start=date(2020, 1, 1), end=date(2026, 3, 1),
+             end_verified_on=date(2026, 1, 1)),
+        _rec(record_id="reread", provision_id="reread", jurisdiction="PA", housing_type="adu",
+             status="legally_effective", start=date(2026, 1, 1),
+             last_checked_on=date(2026, 5, 2)),
+    ]  # fmt: skip
+    out = implementation_rows(recs, state="PA", reforms=["adu"], on=date(2026, 6, 1),
+                              state_fips="42")  # fmt: skip
+    rows = {r["provision_id"]: r for r in out["rows"]}
+    assert rows["gone"]["ended"] and rows["gone"]["legal"]["state"] == "ended"
+    assert not rows["law"]["ended"] and not rows["bill"]["ended"]
+    assert rows["law"]["checked_on"] == "2026-01-01"
+    assert rows["reread"]["checked_on"] == "2026-05-02"
+
+
 def test_implementation_endpoint(client):
     reply = client.get(f"{API}/implementation/PA?r=adu&geoid=42003")
     assert reply.status == 200

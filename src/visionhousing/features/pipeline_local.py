@@ -72,11 +72,21 @@ def permits_by_tract_year(
 
 
 def lihtc_table(awards: pd.DataFrame) -> pd.DataFrame:
-    """The ``lihtc_awards`` pack table (no street address, no sponsor)."""
+    """The ``lihtc_awards`` pack table (no street address, no sponsor).
+
+    An extract read before the award-list reader learnt to skip date lines can
+    hold a meeting date ("November 10, 2022") where the development name
+    should be. Such a name is left blank, never shown as a name; reading the
+    lists again (``phfa.fetch_awards(..., refresh=True)``) gives the real one.
+    """
+    from visionhousing.data.sources.phfa import DATE_LINE
+
     a = awards.copy()
     for c in AWARD_COLUMNS:
         if c not in a.columns:
             a[c] = None
+    dated = a["development"].fillna("").astype(str).str.strip().str.match(DATE_LINE)
+    a.loc[dated, "development"] = ""
     a["tract"] = a["tract"].fillna("").astype(str).str.replace(r"\.0$", "", regex=True)
     out = a[list(AWARD_COLUMNS)]
     return out.sort_values(["year", "county", "development"]).reset_index(drop=True)

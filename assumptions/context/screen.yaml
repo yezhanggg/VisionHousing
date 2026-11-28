@@ -1,0 +1,104 @@
+# State context layer: county screen settings (rules and weights only; nothing measured).
+#
+# The county screen sets a few background measures of each county side by side and
+# places each county within its state. It is context: never read by the estimate
+# (the import wall in tests/test_context_contract.py), and this folder is left out of
+# every run fingerprint. Every value it shows is a record written by
+# `visionhousing context build` (src/visionhousing/context/indicators/screen.py).
+# Read by: src/visionhousing/context/indicators/screen.py.
+
+# The years each growth part covers. The three periods differ because the three
+# publishers release on different calendars; each part prints its own period.
+periods:
+  population: [2020, 2025]   # Census population estimates, July 1 to July 1 (Vintage 2025)
+  jobs: [2018, 2023]         # County Business Patterns, mid-March paid jobs
+  permits: [2021, 2025]      # Building Permits Survey, calendar years, both ends counted
+  fmr_fiscal_year: 2027      # HUD Fair Market Rents used for the gross rent yield cross-check
+
+# Growth rank: the rank within the state of a weighted mean of three within-state
+# percentile ranks (0 = lowest county, 1 = highest; ties share the middle rank).
+# Percentile ranks put the three parts on one scale, so no part counts for more
+# just because its raw values are more spread out. Weights are judgement, not data:
+# equal by default; the alternatives below show how much the rank moves under
+# other weights (`python -m visionhousing.context.indicators.screen sensitivity`).
+growth:
+  parts:
+    - id: population
+      indicator: scr_population_change_rate
+      weight: 1
+    - id: jobs
+      indicator: scr_jobs_change_rate
+      weight: 1
+    - id: permits
+      indicator: scr_permits_per_1000_homes
+      weight: 1
+  # The rank band printed beside each rank ("rank a-b of N") is the lowest and highest
+  # rank over the default weights and the three leave-one-part-out sets.
+  # Alternative weights for the sensitivity report. A weight of 0 leaves a part out.
+  alternatives:
+    - id: population_doubled
+      label: "Population change counted twice"
+      weights: {population: 2, jobs: 1, permits: 1}
+    - id: jobs_doubled
+      label: "Jobs change counted twice"
+      weights: {population: 1, jobs: 2, permits: 1}
+    - id: permits_doubled
+      label: "Permits per 1,000 homes counted twice"
+      weights: {population: 1, jobs: 1, permits: 2}
+    - id: without_population
+      label: "Population change left out"
+      weights: {population: 0, jobs: 1, permits: 1}
+    - id: without_jobs
+      label: "Jobs change left out"
+      weights: {population: 1, jobs: 0, permits: 1}
+    - id: without_permits
+      label: "Permits per 1,000 homes left out"
+      weights: {population: 1, jobs: 1, permits: 0}
+  # The report counts the counties whose rank moves by more than this many places.
+  shift_places: 3
+
+# The columns of the screen, in order. Each is a registry id; its words come from
+# assumptions/context/indicators.yaml (one definitions table for screen, CSV and docs).
+columns:
+  - acs_home_value_to_family_income
+  - acs_rent_to_household_income
+  - acs_gross_rent_yield
+  - scr_fmr_two_bedroom_yield
+  - scr_growth_rank
+  - scr_population_change_rate
+  - scr_jobs_change_rate
+  - scr_permits_per_1000_homes
+  - scr_net_migration_rate_5y
+# Shown only once their builder has written them (jobs at large firms).
+optional_columns:
+  - emp_bds_large_firm_jobs_share
+  - emp_bds_large_firm_jobs_created_5y
+  - emp_bds_large_firm_jobs_destroyed_5y
+
+# Colour scale: percentile rank within the state (0 lowest, 1 highest) cut into bins
+# at these points; a county with no value is grey, never the lowest bin.
+colour:
+  bins: [0.2, 0.4, 0.6, 0.8]
+  # Columns where rank 1 is the highest county, so the colour runs the other way.
+  reverse: [scr_growth_rank]
+
+# Reference lines. Each says whether a county's value is on the stated side of a
+# line: "yes", "no" or "n/a". A value whose 90% range or rank band crosses the line,
+# a value marked "this much or more" that could lie on either side, and a missing or
+# withheld value are all "n/a": n/a is never counted as yes.
+lines:
+  - id: rent_to_income_at_most_30
+    indicator: acs_rent_to_household_income
+    at_most: 0.30
+    words: "A year of the middle rent is at most 30% of the middle household income"
+    reason: "30% of income is the share HUD uses to define a rent burden. A ratio of two medians, so it is not any one household's burden."
+  - id: value_to_family_income_at_most_3
+    indicator: acs_home_value_to_family_income
+    at_most: 3.0
+    words: "The middle home value is at most three years of the middle family income"
+    reason: "Judgement: three years of income is a long-used lending rule of thumb, not a standard."
+  - id: growth_rank_upper_half
+    indicator: scr_growth_rank
+    at_most: upper_half
+    words: "Growth rank in the upper half of the state's counties"
+    reason: "Upper half = rank at most N / 2, rounded down, where N is the number of counties ranked."

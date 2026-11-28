@@ -326,8 +326,37 @@ def add_zone_tables(
     built = build_tables(tables, Path(cache), settings=settings, fips=fips, **kw)
     out = {k: built[k] for k in TABLES}
     with lock() if lock is not None else contextlib.nullcontext():
-        pack._rewrite(folder, Path(cache), out, [])
+        pack._rewrite(folder, Path(cache), out, _input_files(Path(cache), settings, fips))
     return built
+
+
+def _input_files(cache: Path, settings: Mapping[str, Any], fips: str) -> list[tuple[str, Path]]:
+    """The files the two tables are built from, with their source ids, for the pack's inputs.
+
+    The cached district and overlay maps, the block outlines, the block
+    assignment file, and the reviewed rule file (read by hand) under each of
+    ``zone_rule``'s sources. A file not on disk is skipped by the pack writer.
+    """
+    from visionhousing.data.sources import zoning_layers as zl
+
+    layers = settings.get("layers") or {}
+    names: list[str] = []
+    for j in settings.get("sample") or []:
+        names += [str(m) for m in j.get("maps") or []]
+        if j.get("overlays"):
+            names.append(str(j["overlays"]))
+    files = [
+        (str(layers[n]["source"]), zl.cache_dir(cache) / str(layers[n]["file"]))
+        for n in dict.fromkeys(names)
+        if "source" in layers.get(n, {})
+    ]
+    shapes = settings.get("block_shapes")
+    if shapes and "source" in shapes:
+        files.append((str(shapes["source"]), zl.cache_dir(cache) / str(shapes["file"])))
+    cousub = Path(cache) / "local" / "census" / f"block_cousub_2020_{fips}.csv.gz"
+    files.append(("census_baf_2020_mcd", cousub))
+    files += [(str(s), zr.RULES_PATH) for s in TABLES["zone_rule"]["sources"]]  # type: ignore[union-attr]
+    return files
 
 
 # --------------------------------------------------------------------------- report

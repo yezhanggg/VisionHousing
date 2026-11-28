@@ -1,0 +1,33 @@
+# Static site: which tract-profile sections the static export keeps (words and
+# choices only; no run reads this file).
+#
+# The static site has a size budget (12 MB compressed, 60 MB uncompressed; see
+# src/visionhousing/export_static.py). Tract profiles are the largest part of it.
+# So a census tract's page on the static site keeps the sections a reader needs
+# to judge a reform there (rules, law, plans, transit, water and sewer, hazards,
+# permits, homes, cost), and the general background facts stay in the local app.
+# Every county page on the static site keeps every section, so each general fact
+# is one click away: the tract page lists the sections it leaves out, with a link
+# to its county's page.
+#
+# Read by: src/visionhousing/export_static.py (`visionhousing export-static
+# --tract-sections static`, the default on the command line). With
+# `--tract-sections all` every section is kept.
+
+tract_profiles:
+  # Sections kept in a tract profile on the static site, by profile section key
+  # (src/visionhousing/profile/registry.py SECTIONS). Any other section, including
+  # one added later, is left out and listed as "in the local app".
+  static_sections:
+    - housing
+    - permits
+    - affordability
+    - zoning
+    - plans
+    - state_law
+    - transit
+    - infrastructure
+    - hazards
+    - data_quality
+  # Printed beside each section the static tract page leaves out.
+  local_note: "In the local app. The county page has this section."

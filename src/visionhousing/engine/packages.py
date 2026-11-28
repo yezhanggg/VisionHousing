@@ -15,17 +15,39 @@ steps, the same four the Compare screen shows as a waterfall:
    lost, draw by draw (:func:`lot_overlap`). ADUs keep their lots: an ADU is
    cheaper and faster than a rebuild, so it usually comes first.
 3. **Interaction added.** Savings from one reform feed another reform's pro
-   forma. When the fee cut is on, the ADU pro forma's own fee lines (local
-   permit fees and utility connection fees) and the 2-6 unit pro forma's
-   fee line (``fees.fee_total_per_unit``) are cut by the same share
-   (``fees.fee_cut_share``). When the parking reform is on, the ADU's required
-   parking spaces and the 2-6 unit building's spaces per unit are multiplied
-   by the share of spaces still built outside transit-rich tracts
-   (``parking.share_still_built_elsewhere``; most such lots are outside them).
+   forma. The saving is read from the partner reform as it runs in the
+   package: its own ledger (scenario, variant and user ranges) and its own
+   options, **draw by draw**, never one central value
+   (:func:`interaction_options`).
+
+   - Fee cut on: in each draw, the ADU pro forma's own fee lines (local
+     permit fees and utility connection fees) are cut by the fee reform's cut
+     share in that draw (``fees.fee_cut_share``). The 2-6 unit pro forma's fee
+     line (``fees.fee_total_per_unit``) is cut by the cut share times the fee
+     reform's pass-through share ``k`` in that draw (``fees.passthrough_k``),
+     the same share of the saving the fee reform itself lets reach the
+     decision to build: a missing-middle builder buys the lot, so part of a
+     fee cut goes to the seller as a higher land price, as in the fee
+     reform. An ADU is built by the owner on a lot already owned, so no
+     seller takes a part (:data:`PASSTHROUGH_FAMILIES`). A fee reform that
+     cuts no fee (the deferral variant, ``view: deferral``) gives no fee
+     interaction: it is zero.
+   - Parking reform on: in each draw, the ADU's required parking spaces and
+     the 2-6 unit building's spaces per unit are multiplied by the parking
+     reform's share of spaces still built outside transit-rich tracts in that
+     draw (``parking.share_still_built_elsewhere``; most such lots are outside
+     them), never below the share of the old minimum the parking reform
+     leaves in force (option ``minimum_share_kept``). A parking variant that
+     keeps every space (``parking_no_response``) gives a zero interaction.
+
    The reform is then run again with those changes (missing middle with the
    ADU lots already removed), with the same seed, and the interaction is the
    difference, draw by draw. The benchmark ADU needs no added parking, so the
-   parking -> ADU interaction is zero under the benchmark.
+   parking -> ADU interaction is zero under the benchmark. The parking
+   variants that change how spaces are counted (``response: provided`` or
+   ``voluntary``, verified local minimums) still pass the share-still-built
+   line; the fee cut's start delay and ramp are not applied to the
+   interaction (the partner reform's own ramp is). Both are stated limits.
 4. **Combined** = sum - overlap + interaction.
 
 So the package is never more than the sum of the parts plus the stated
@@ -46,28 +68,35 @@ on baseline production.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from visionhousing.engine import adapters as _adapters
 from visionhousing.engine import records as rec
-from visionhousing.engine.adapters import OPTION_FEE_CUT, OPTION_PARKING_KEPT
+from visionhousing.engine.adapters import OPTION_FEE_CUT, OPTION_MIN_KEPT, OPTION_PARKING_KEPT
 from visionhousing.engine.records import Record
-from visionhousing.engine.registry import get_reform
+from visionhousing.engine.registry import Draws, RunContext, get_reform
+from visionhousing.engine.variants import expand_options
 from visionhousing.ledger import Ledger
+from visionhousing.ledger.sampling import sample
 
 __all__ = [
     "FEE_CUT_ID",
+    "FEE_K_ID",
     "LOT_FAMILIES",
     "PARKING_KEPT_ID",
+    "PASSTHROUGH_FAMILIES",
     "TOD_WINS_OVER_MIDDLE",
     "TodPackage",
+    "changes_nothing",
     "interaction_options",
     "lot_overlap",
     "overlap_pair",
+    "partner_ledger",
     "tod_middle_overlap",
     "tod_package",
 ]
@@ -75,39 +104,129 @@ __all__ = [
 FEE_CUT_ID = "fees.fee_cut_share"
 """Share of every fee category the fee reform cuts."""
 
+FEE_K_ID = "fees.passthrough_k"
+"""Share of a fee cut that reaches the decision to build (the fee reform's ``k``)."""
+
 PARKING_KEPT_ID = "parking.share_still_built_elsewhere"
 """Share of formerly required spaces still built outside transit-rich tracts."""
 
 LOT_FAMILIES = ("adu", "missing_middle")
 """Reform families that compete for the same single-family lots."""
 
+PASSTHROUGH_FAMILIES = ("missing_middle",)
+"""Lot families whose pro forma takes the fee cut times the fee reform's ``k``.
+
+A missing-middle builder buys the lot, so part of a fee cut goes to the seller
+as a higher land price, exactly as the fee reform assumes for baseline homes.
+An ADU owner already owns the lot, so the whole cut reaches the pro forma."""
+
+NO_CUT_VIEWS = ("deferral",)
+"""Fee-reform views that cut no fee (the fee is paid later, not lowered)."""
+
+
+def partner_ledger(
+    run_context: RunContext, draws: Draws, key: str, options: Mapping[str, Any]
+) -> Ledger:
+    """The ledger a partner reform runs with in the package (scenario, variant, user ranges).
+
+    Args:
+        run_context: The run context.
+        draws: The run's draws (holds the user's overrides).
+        key: The partner reform's registry key.
+        options: The partner reform's options in the package.
+
+    Returns:
+        The same ledger its adapter builds (``engine.adapters.reform_ledger``).
+    """
+    spec = get_reform(key)
+    scenarios = run_context.state.scenarios
+    scenario = key if key in scenarios else spec.family
+    if scenario not in scenarios and options.get(_adapters.OPTION_REPLACE) is None:
+        return draws.ledger
+    return _adapters.reform_ledger(run_context, draws, scenario, options, family=spec.family)
+
 
 def interaction_options(
-    key: str, active: Sequence[str], ledger: Ledger
+    key: str,
+    active: Sequence[str],
+    run_context: RunContext,
+    draws: Draws,
+    options: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Return the package changes one reform needs, by interaction name.
 
     The ADU and missing-middle families have interactions: the fee cut and the
-    parking reform feed their pro formas.
+    parking reform feed their pro formas. Each change is read from the partner
+    reform's own ledger and options and sampled with the run's seed, so it is
+    the partner's value **in each draw** (the module summary gives the rules).
 
     Args:
         key: The reform being adjusted.
         active: Every reform key in the package.
-        ledger: The run's ledger (after the user's overrides).
+        run_context: The run context.
+        draws: The run's draws (seed, number of draws, the user's overrides).
+        options: Reform key to its options in the package (default: none).
 
     Returns:
         Interaction name (for example ``"fees -> adu"``) to the adapter options
-        that switch it on, in the order they are applied. Empty when none apply.
+        that switch it on, in the order they are applied: a share per draw,
+        shape ``(draws,)``. Empty when none apply.
     """
-    if get_reform(key).family not in LOT_FAMILIES:
+    family = get_reform(key).family
+    if family not in LOT_FAMILIES:
         return {}
-    families = {get_reform(k).family for k in active if k != key}
+    opts = options or {}
+    partners: dict[str, str] = {}
+    for k in active:
+        if k != key:
+            partners.setdefault(get_reform(k).family, k)
     out: dict[str, dict[str, Any]] = {}
-    if "fees" in families:
-        out[f"fees -> {key}"] = {OPTION_FEE_CUT: float(ledger[FEE_CUT_ID].central)}
-    if "parking" in families:
-        out[f"parking -> {key}"] = {OPTION_PARKING_KEPT: float(ledger[PARKING_KEPT_ID].central)}
+    n, seed = draws.n, draws.seed
+    if "fees" in partners:
+        pk = partners["fees"]
+        popts = expand_options("fees", opts.get(pk) or {})
+        if str(popts.get("view", "benchmark")) in NO_CUT_VIEWS:
+            cut = np.zeros(n)
+        else:
+            ledger = partner_ledger(run_context, draws, pk, popts)
+            ids = [FEE_CUT_ID, *([FEE_K_ID] if family in PASSTHROUGH_FAMILIES else [])]
+            d = sample(ledger, n=n, seed=seed, ids=ids)
+            cut = np.clip(np.prod([d[i] for i in ids], axis=0), 0.0, 1.0)
+        out[f"fees -> {key}"] = {OPTION_FEE_CUT: cut}
+    if "parking" in partners:
+        pk = partners["parking"]
+        popts = expand_options("parking", opts.get(pk) or {})
+        ledger = partner_ledger(run_context, draws, pk, popts)
+        kept = sample(ledger, n=n, seed=seed, ids=[PARKING_KEPT_ID])[PARKING_KEPT_ID]
+        floor = float(popts.get(OPTION_MIN_KEPT, 0.0))
+        out[f"parking -> {key}"] = {OPTION_PARKING_KEPT: np.clip(np.maximum(kept, floor), 0, 1)}
     return out
+
+
+def changes_nothing(family: str, ledger: Ledger, change: Mapping[str, Any]) -> bool:
+    """Whether a package change leaves every input of the reform as it was.
+
+    True when each line it scales is zero in every draw (the benchmark ADU adds
+    no parking) or is multiplied by 1 in every draw (a fee reform that cuts
+    no fee, a parking reform that keeps every space). Then the rerun would give
+    the same draws and the interaction is 0.
+
+    Args:
+        family: Reform family of the adjusted reform.
+        ledger: The ledger that reform ran with.
+        change: The adapter options of one interaction.
+    """
+    edits = _adapters.package_changes(family, ledger, change)
+    for pid, fields in edits.items():
+        if any(getattr(ledger[pid], f) != v for f, v in fields.items() if f != "shape"):
+            return False
+    n = next((np.size(v) for v in change.values() if np.ndim(v) == 1), 0)
+    for pid, factor in _adapters.package_factors(family, change, n).items() if n else ():
+        p = ledger[pid]
+        zero = p.low == p.central == p.high == 0
+        if not zero and not np.all(factor == 1.0):
+            return False
+    return True
 
 
 def overlap_pair(keys: Sequence[str]) -> tuple[str, str] | None:

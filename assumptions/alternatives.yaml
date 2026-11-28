@@ -18,6 +18,10 @@
 #                       benchmark's seed and draws.
 #   kind: comparable    the Census-comparable scope of the headline (outcome
 #                       accounting), only where the headline counts more.
+#   kind: scope         the reform's added units on another permit scope
+#                       (`scope`: an id of headline_scope in outcome.yaml),
+#                       paired with the headline per draw; left out when it
+#                       is the headline's own scope. `id` names the row.
 #   kind: planned       an alternative that is not built; `absent` says why.
 # `states` limits a row to the states named (the row is left out elsewhere).
 # Every other variant of the reform family is appended after the listed rows,
@@ -38,6 +42,14 @@ statuses:
   needs_local_app: "Needs the local app"
 
 kinds:
+  not_comparable:
+    # Put on a built missing-middle row whose method leaves the dated state floor
+    # out (prototype choice, the package's project choice) where the benchmark
+    # applies it (Vermont today); such a row is never named the widest swing.
+    text: >-
+      Not comparable: the state floor is not applied in this method, so the row
+      also counts buildings the state floor already allows by right. The gap is
+      not a method effect.
   capacity:
     title: "Screened for practical capacity (sewer, flood zone, steep slope)"
     reason: >-
@@ -67,6 +79,19 @@ kinds:
     reason: >-
       Counts only added units of work types the Building Permits Survey counts as
       new units; additions, conversions and uncertain attached units are left out.
+  scope_all_work_types:
+    title: "All locally authorized ADUs (incl. conversions)"
+    reason: >-
+      Counts every ADU a local permit office authorizes, including ADUs made
+      inside an existing house, which the Building Permits Survey leaves out.
+      The baseline counts only survey-scope homes, so this is not a change in
+      one unit.
+  scope_comparable_with_uncertain:
+    title: "Counting attached ADUs too"
+    reason: >-
+      Adds attached ADUs, which the survey counts as new units only when the
+      permit office classes them as a new structure: an upper bound of the
+      survey-scope effect.
 
 common:
   - kind: capacity
@@ -92,6 +117,8 @@ reforms:
         states: [PA]
       - variant: adu_zoning_districts_guidance
         states: [PA]
+      - variant: adu_readings_by_municipality
+        states: [PA, VT]
       - kind: planned
         id: wy_adu_local
         title: "ADUs in Wyoming: Laramie's local ADU rule in place of the default"
@@ -100,6 +127,12 @@ reforms:
           Not built: Laramie ADU permission not confirmed by a use-table row (ADUs are an
           accessory use, not a row of Table 15.10-1, and the code prohibits uses the table
           does not allow; the reading's flag says the by-right status was not confirmed).
+      - kind: scope
+        id: adu_all_work_types
+        scope: all_work_types
+      - kind: scope
+        id: adu_with_attached
+        scope: comparable_with_uncertain
       - kind: comparable
   missing_middle:
     rows:

@@ -22,11 +22,13 @@ Where the data come from
    and the days each service runs (``calendar.txt`` and ``calendar_dates.txt``).
    The list of feeds comes from the Mobility Database catalog (MobilityData),
    which lists each feed's direct download address and keeps a mirror copy.
-   Agencies that catalog does not list may be named in
-   ``assumptions/transit_feeds.yaml``: their operator's static schedule address
-   is read from the Transitland Atlas catalogue (CC-BY 4.0) at a pinned commit,
-   and each carries its own legal record; one whose terms forbid reuse is not
-   read. Only feeds that download without a key or log-in are used. Each feed's
+   Agencies that catalog does not list, or lists only with a schedule that has
+   ended, may be named in ``assumptions/transit_feeds.yaml``: their operator's
+   static schedule address is read from the Transitland Atlas catalogue
+   (CC-BY 4.0) at a pinned commit, and each carries its own legal record; one
+   whose terms forbid reuse, or whose host refuses scripts, is not read. The
+   register's rows are re-read whenever its list of feeds to read changes.
+   Only feeds that download without a key or log-in are used. Each feed's
    agency address is tried first (over https), then the catalog's mirror. Only
    the needed tables are read out of the zip, by HTTP range requests where the
    server allows them; the large ``shapes.txt`` is never downloaded.
@@ -52,8 +54,10 @@ must share a distinctive word (not a state name or a word like "transit",
 50 m, and the reverse must hold too: half the schedule feed's in-state stops lie
 within 50 m of the NTM feed's stops, or the stop names agree. A stop then
 takes the departures of the stop with the same id (within 200 m), or of the
-nearest stop of the same feed within 50 m. A ``frequencies.txt`` row that cannot
-be read is skipped and counted in the feed's note (``frequencies_skipped``).
+nearest stop of the same feed within 50 m. When two schedule feeds match, a
+current one beats one whose schedule had ended when it was fetched. A
+``frequencies.txt`` row that cannot be read is skipped and counted in the
+feed's note (``frequencies_skipped``).
 
 Honest gaps
 ~~~~~~~~~~~
@@ -586,7 +590,7 @@ def fetch_atlas_catalog(
     if not wanted:
         return pd.DataFrame(columns=list(CATALOG_COLUMNS))
     dest = Path(cache) / "transit" / f"gtfs_atlas_{fips}.csv"
-    if not dest.exists():
+    if not _atlas_cache_current(dest, [str(f["id"]) for f in wanted]):
         client = client or HttpClient()
         source = get_source(SOURCE_ATLAS)
         commit = str(register["atlas"]["commit"])
@@ -613,12 +617,29 @@ def fetch_atlas_catalog(
                 }
             )
         frame = pd.DataFrame(rows, columns=list(CATALOG_COLUMNS))
+        frame["read_on"] = date.today().isoformat()  # the pack's input row dates the file by it
         dest.parent.mkdir(parents=True, exist_ok=True)
         frame.to_csv(dest, index=False, lineterminator="\n")
         if manifest is not None:
             for url in files:
                 mf.record(mf.entry_for_file(source.id, url, dest, commit, root=mf.ROOT), manifest)
-    return pd.read_csv(dest, dtype=str, keep_default_na=False)
+    cached = pd.read_csv(dest, dtype=str, keep_default_na=False)
+    return cached.drop(columns=["read_on"], errors="ignore")
+
+
+def _atlas_cache_current(dest: Path, wanted: Sequence[str]) -> bool:
+    """True when the cached Atlas rows are exactly the register's feeds to read.
+
+    A feed added to (or dropped from) ``assumptions/transit_feeds.yaml`` makes the
+    cached file out of date, so it is read again; so does a file written before
+    the rows carried their ``read_on`` date. Otherwise the cache is reused.
+    """
+    if not dest.exists():
+        return False
+    cached = pd.read_csv(dest, dtype=str, keep_default_na=False)
+    if "read_on" not in cached.columns:
+        return False
+    return sorted(cached["mdb_source_id"]) == sorted(wanted)
 
 
 def select_feeds(catalog: pd.DataFrame) -> pd.DataFrame:
@@ -1104,6 +1125,12 @@ def _pair_feeds(
     So a town shuttle or an airport operator is never read from a big agency's
     timetable at shared stops. Among schedule feeds passing all three, the one
     with the most stops within 50 m wins.
+
+    In both steps a current schedule beats one that had already ended when it
+    was fetched (:func:`is_stale`), whatever their match counts: an agency whose
+    catalog feed has expired is read from its current address in the register
+    (``assumptions/transit_feeds.yaml``) when that feed matches too. Among
+    equals, the most matched stops win, then the earlier feed.
     """
     if reverse_min_share is None or name_similarity is None:
         rev, sim = _pair_numbers()
@@ -1120,9 +1147,10 @@ def _pair_feeds(
          float(ntm["lat"].max()) + pad, float(ntm["lon"].max()) + pad)
         if len(ntm) else (0.0, 0.0, 0.0, 0.0)
     )  # fmt: skip
+    current = [not is_stale(note) for note, _ in feeds]
     pairs: dict[str, tuple[int, str]] = {}
     for feed_id, group in ntm.groupby("feed_id", sort=True):
-        best, best_n = -1, 0
+        best, best_key = -1, (False, 0)
         for k, (_, table) in enumerate(feeds):
             if table is None:
                 continue
@@ -1133,15 +1161,18 @@ def _pair_feeds(
                 tf.great_circle_miles(m["lat"], m["lon"], m["lat_g"], m["lon_g"]) <= MATCH_ID_MILES
             )
             n = int(close.sum())
-            if n > best_n:
-                best, best_n = k, n
-        if best >= 0 and best_n >= FEED_MATCH_MIN_SHARE * len(group):
+            if n < FEED_MATCH_MIN_SHARE * len(group):
+                continue
+            key = (current[k], n)
+            if key > best_key:
+                best, best_key = k, key
+        if best >= 0:
             pairs[str(feed_id)] = (best, "id")
             continue
         words = name_words(names.get(str(group["ntd_id"].iloc[0]), ""))
         if not words:
             continue
-        best, best_n = -1, 0
+        best, best_key = -1, (False, 0)
         for k, (note, table) in enumerate(feeds):
             if table is None or table.empty or not (words & _feed_words(note)):
                 continue
@@ -1152,12 +1183,13 @@ def _pair_feeds(
                 table["lon"].to_numpy(),
             )
             n = int((miles <= MATCH_NEAR_MILES).sum())
+            key = (current[k], n)
             if (
-                n > best_n
+                key > best_key
                 and n >= FEED_MATCH_MIN_SHARE * len(group)
                 and _reverse_ok(group, table, bbox, reverse_min_share, name_similarity)
             ):
-                best, best_n = k, n
+                best, best_key = k, key
         if best >= 0:
             pairs[str(feed_id)] = (best, "place")
     return pairs

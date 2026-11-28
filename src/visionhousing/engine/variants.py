@@ -10,8 +10,10 @@ homeowners can borrow less?". A variant changes only two things:
 - **Ledger swaps.** A target ledger entry takes the range of another ledger
   entry (``overrides: {target: source}``). Every number stays in
   ``assumptions/parameters.yaml`` with its id, range, kind, source and
-  rationale. The target keeps its own random stream, so a variant run is
-  paired with the benchmark run draw by draw.
+  rationale. The target keeps its own random stream, and its draws are
+  placed in the order of the benchmark entry's draws (rank pairing,
+  ``ledger.sampling``), so a variant run is paired with the benchmark run
+  draw by draw: where the benchmark's value is high, the variant's is high.
 - **Engine options.** For example the parking response rule or the TOD walk
   distance (``options``).
 

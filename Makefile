@@ -11,7 +11,7 @@ TRACT_BUDGET_MB ?= 4
 
 .DEFAULT_GOAL := help
 .PHONY: help setup data test test-realdata lint format licence secrets verify app all clean-clone \
-	web web-static dev export-static site
+	web web-static dev export-static site warm context
 
 help:  ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -25,8 +25,22 @@ data:  ## Fetch sources and build the state data pack (STATE=PA)
 	$(RUN) visionhousing fetch --state $(STATE)
 	$(RUN) visionhousing build --state $(STATE)
 
+# The state context layer: background facts beside the estimate, never in it
+# (docs/modules/context.md). The ACS fetch needs a free Census key in CENSUS_API_KEY,
+# loaded from .env by uv; nothing is stored in git (data/context/ is ignored).
+context:  ## Fetch and build the state context layer (STATE=PA; ACS needs CENSUS_API_KEY in .env)
+	$(RUN) --env-file .env python -m visionhousing.context.indicators.acs fetch --state $(STATE)
+	$(RUN) --env-file .env python -m visionhousing.context.indicators.acs fetch --state US
+	$(RUN) python -m visionhousing.context.indicators.migration fetch
+	$(RUN) python -m visionhousing.context.indicators.employers fetch
+	$(RUN) python -m visionhousing.context.indicators.screen fetch
+	$(RUN) visionhousing context build --state $(STATE)
+	$(RUN) visionhousing context build --state US
+
 test:  ## Run the test suite (offline; real-data checks excluded)
-	$(RUN) pytest -m "not realdata"
+	@# Unit tests first (fast, the core logic), then the browser checks.
+	$(RUN) pytest -m "not realdata" --ignore=tests/e2e
+	$(RUN) pytest -m "not realdata" tests/e2e
 
 test-realdata:  ## Check parsers against the live published files (downloads to data/raw)
 	$(RUN) pytest -m realdata
@@ -61,6 +75,18 @@ dev:  ## Live-reload interface at http://127.0.0.1:5173 plus the engine on :8000
 
 export-static:  ## Save a state's default results as JSON for the static site (STATE=PA; tract profiles kept under TRACT_BUDGET_MB)
 	$(RUN) visionhousing export-static --state $(STATE) --out $(DATA_OUT) --tract-budget-mb $(TRACT_BUDGET_MB)
+
+# The live app works out its slower cards (comparisons, switch ranges, alternatives, read next,
+# budget grid) the first time each is asked for. `make warm` does that work in advance and keeps
+# it in data/cache, so the first visit answers at once. Usual times on a laptop: Pennsylvania
+# 30-40 minutes, Massachusetts about 10, Vermont and Wyoming a few, Testland about 1. Any
+# change to the code or to assumptions/ makes the kept results stale; warm again after it.
+warm:  ## Pre-compute the live app's slow cards for a state (STATE=PA; PA 30-40 min, VT/WY about 3 min)
+	$(RUN) visionhousing comparisons --warm --state $(STATE)
+	$(RUN) visionhousing switch-ranges --state $(STATE)
+	$(RUN) python -m visionhousing.api.alternatives --state $(STATE)
+	$(RUN) python -m visionhousing.api.law_changes --state $(STATE) --read-next
+	$(RUN) visionhousing adu-budget-grid --state $(STATE)
 
 web-static:  ## Build the no-server site (reads web/public/data) into web/dist
 	cd web && $(NPM) run build:static

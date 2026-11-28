@@ -778,6 +778,10 @@ def create_app(
         folder=contexts.folder,
     )  # fmt: skip
 
+    from visionhousing.api import context as context_api
+
+    context_api.register(app, api=API, error=ApiError)
+
     @app.api_route(f"{API}/{{rest:path}}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
     def api_not_found(rest: str) -> Response:
         """Unknown interface addresses get a JSON 404, never the web page."""

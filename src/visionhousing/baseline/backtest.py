@@ -32,6 +32,16 @@ origin (origin' <= origin - lead - horizon + 1, the same cut as the contest's
 out-of-time test). Cases with no such earlier case have no interval. A
 well-judged interval contains the actual total in about 80% of cases.
 
+**Which range shape is scored.** The engine ships one of two shapes. With the
+bias correction kept, a county's range is ``projected x q10`` to
+``projected x q90`` (the pool's 10th and 90th percentile ratios of actual to
+projected). With it dropped (the out-of-time test of
+:mod:`visionhousing.baseline.contest` decides), the ends are divided by the
+pool's median ratio, ``projected x q10 / q50`` to ``projected x q90 / q50``, so
+the range is centred on the rule's own projection. ``centred=True`` scores the
+second shape; ``range_scoring`` in ``assumptions/backtest.yaml`` says the
+contest and the reliability counts score the shape each rule ships.
+
 ``choose_rule`` picks the simplest rule whose median absolute log ratio is
 within the ledger tolerance of the best.
 """
@@ -98,6 +108,9 @@ def project_totals(
         origin: Last year of history used.
         targets: Target years, shape (H,).
         info: Place types and homes (for the cross-sectional rules), or ``None``.
+        centred: Range shape scored for coverage (:func:`leave_one_county_out`):
+            one choice for every rule, or rule name -> choice (a rule left out
+            is scored uncentred).
 
     Returns:
         ``(by_type, annual, has_history)``: five-year totals by place and type
@@ -127,6 +140,9 @@ def backtest_cases(
         lead: Years from each origin to its first target year.
         horizon: Number of target years.
         info: Place types and homes (for the cross-sectional rules), or ``None``.
+        centred: Range shape scored for coverage (:func:`leave_one_county_out`):
+            one choice for every rule, or rule name -> choice (a rule left out
+            is scored uncentred).
 
     Returns:
         One row per place and origin whose target years all have data:
@@ -236,6 +252,8 @@ def leave_one_county_out(
     classes: np.ndarray | Mapping[int, np.ndarray],
     lead: int | None = None,
     horizon: int | None = None,
+    *,
+    centred: bool = False,
 ) -> pd.DataFrame:
     """Give each case an 80% interval built only from other counties' earlier ratios.
 
@@ -255,6 +273,11 @@ def leave_one_county_out(
             origin (:func:`origin_size_classes`).
         lead: Years from origin to the first target year (``None``: no time cut).
         horizon: Target years (``None``: no time cut).
+        centred: Score the range the engine ships when the bias correction is
+            dropped: each end divided by the pool's median ratio
+            (``projected x q10 / q50`` to ``projected x q90 / q50``). A pool
+            whose median ratio is not above zero keeps the raw ends, as the
+            engine does. ``False``: ``projected x q10`` to ``projected x q90``.
 
     Returns:
         The usable cases with added ``size_class``, ``low`` and ``high`` columns.
@@ -275,6 +298,7 @@ def leave_one_county_out(
     )
     usable["size_class"] = own_class
     cut = lead is not None and horizon is not None
+    levels = (INTERVAL[0], 0.5, INTERVAL[1])
     lows, highs = np.full(len(usable), np.nan), np.full(len(usable), np.nan)
     for o in np.unique(origins):
         cls = at(int(o))
@@ -285,13 +309,14 @@ def leave_one_county_out(
         for place in np.unique(places[now]):
             others = earlier & (places != place)
             same = others & (own_class == cls[place])
-            q = ratio_quantiles(ratios[same], INTERVAL)
+            q = ratio_quantiles(ratios[same], levels)
             if q is None:
-                q = ratio_quantiles(ratios[others], INTERVAL)
+                q = ratio_quantiles(ratios[others], levels)
             if q is None:
                 continue
+            lo, hi = (q[0] / q[1], q[2] / q[1]) if centred and q[1] > 0 else (q[0], q[2])
             mine = now & (places == place)
-            lows[mine], highs[mine] = projected[mine] * q[0], projected[mine] * q[1]
+            lows[mine], highs[mine] = projected[mine] * lo, projected[mine] * hi
     usable["low"], usable["high"] = lows, highs
     return usable[np.isfinite(usable["low"])]
 
@@ -302,6 +327,8 @@ def validate_baseline(
     origins: Sequence[int] | None,
     settings: BaselineSettings,
     info: PlaceInfo | None = None,
+    *,
+    centred: bool | Mapping[str, bool] = False,
 ) -> pd.DataFrame:
     """Backtest each rule on every county and return the skill table.
 
@@ -312,6 +339,9 @@ def validate_baseline(
             (``backtest_origins``).
         settings: Baseline settings from the ledger.
         info: Place types and homes (for the cross-sectional rules), or ``None``.
+        centred: Range shape scored for coverage (:func:`leave_one_county_out`):
+            one choice for every rule, or rule name -> choice (a rule left out
+            is scored uncentred).
 
     Returns:
         One row per rule, in the order given: ``rule``, ``complexity``,
@@ -319,8 +349,8 @@ def validate_baseline(
         ``mape``, ``median_abs_log_ratio``, ``median_signed_log_error``
         (median of ``log(projected / actual)``: above zero the rule ran high),
         ``coverage_80``, ``coverage_cases`` (cases with a leave-one-county-out,
-        earlier-origins-only interval) and ``range_width`` (mean of ``(P90 - P10) / projected`` over
-        those cases).
+        earlier-origins-only interval), ``range_width`` (mean of ``(P90 - P10) / projected`` over
+        those cases), ``covered_cases`` and ``range_centred`` (the shape scored).
     """
     panel = to_panel(table)
     lead = lead_years(panel, settings)
@@ -335,7 +365,8 @@ def validate_baseline(
         scored = cases[(cases["actual"] > 0) & (cases["projected"] > 0)]
         ape = (scored["actual"] - scored["projected"]).abs() / scored["actual"]
         alr = np.abs(np.log(scored["ratio"].to_numpy()))
-        covered = leave_one_county_out(cases, classes, lead, settings.horizon)
+        shape = bool(centred.get(rule.name, False) if isinstance(centred, Mapping) else centred)
+        covered = leave_one_county_out(cases, classes, lead, settings.horizon, centred=shape)
         width = (covered["high"] - covered["low"]) / covered["projected"]
         rows.append(
             {
@@ -352,6 +383,13 @@ def validate_baseline(
                 ),
                 "coverage_cases": len(covered),
                 "range_width": float(width.mean()) if len(covered) else float("nan"),
+                "covered_cases": int(
+                    (
+                        (covered["actual"] >= covered["low"])
+                        & (covered["actual"] <= covered["high"])
+                    ).sum()
+                ),
+                "range_centred": shape,
             }
         )
     return pd.DataFrame(rows)

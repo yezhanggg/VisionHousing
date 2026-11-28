@@ -10,7 +10,7 @@ into two small tables the ``zoning`` and ``plans`` profile sections read:
   regulates zoning there (``own``, ``joint``, ``county``, ``none``; see
   :func:`~visionhousing.data.sources.munstats.zoning_regime`), whether it has
   a comprehensive plan and whether that plan is multi-municipal, its other
-  yes/no answers, its 2024 population estimate and its 2020 housing units.
+  yes/no answers, its latest population estimate (Vintage 2025) and its 2020 housing units.
 - ``tract_municipalities``: one row per piece of a census tract inside one
   municipality, with that piece's 2020 housing units (from 2020 census
   blocks). A tract that crosses a municipal line is split by where its homes

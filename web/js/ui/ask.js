@@ -23,6 +23,7 @@ import { api, budgetGrid, implementationRows, runBody } from "../lib/api.js";
 import { resolve, UnavailableError } from "../lib/answers.js";
 import { html, useRef, useState } from "../lib/html.js";
 import { prefs, route, scenario, setPref } from "../state/store.js";
+import { viewScenario } from "./actions.js";
 import { Icon } from "./icons.js";
 import "../../css/ask.css";
 
@@ -42,6 +43,8 @@ export const apiReader = {
   dials: (st) => held(api.comparisons(st, "dials")),
   reportCard: (st) => held(api.reportCard(st)),
   budgetGrid: (st) => held(budgetGrid(st)),
+  ranking: (st) => held(api.comparisons(st, "ranking")),
+  ledger: (st) => held(api.ledger({ state: st })),
   download: (sc) => Promise.resolve(api.exportUrl("csv", sc)).catch(() => ""),
 };
 
@@ -111,15 +114,19 @@ function AnswerCard({ answer, onAsk }) {
   </article>`;
 }
 
-/** The view on screen, as the resolver reads it. */
-function contextOf(county) {
-  const sc = scenario.value;
+/**
+ * The view on screen, as the resolver reads it: the same scenario the exports use
+ * (ui/actions.js `viewScenario`), so on Reform the question box answers for the reform shown
+ * (a benchmark, a state bill or an extra scenario) and on Compare for the five together.
+ */
+export function contextOf(county) {
   const r = route.value;
-  const onReform = r.name === "reform" && Object.prototype.hasOwnProperty.call(table.reforms, r.param);
+  const sc = viewScenario(scenario.value, r);
   return {
     state: sc.state,
-    reforms: onReform ? [r.param] : [...(sc.reforms || [])],
+    reforms: [...(sc.reforms || [])],
     overrides: { ...(sc.overrides || {}) },
+    preset: sc.preset || "central",
     route: r.name || "state",
     param: r.param || "",
     county: r.name === "place" ? String(r.param || "").slice(0, 5) : county || "",

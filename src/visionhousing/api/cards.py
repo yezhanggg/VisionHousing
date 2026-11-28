@@ -70,6 +70,7 @@ from visionhousing.ledger.loader import ROOT
 __all__ = [
     "CARDS_PATH",
     "confidence_payload",
+    "data_notes",
     "implementation_rows",
     "lever_payload",
     "load_cards",
@@ -223,6 +224,7 @@ def lever_payload(
     county: str | None = None,
     county_name: str | None = None,
     cfg: Mapping[str, Any] | None = None,
+    notes: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """The lever card for one reform.
 
@@ -234,10 +236,11 @@ def lever_payload(
         county: A county id, for the county's added units and paired effect.
         county_name: The county's name, for the heading.
         cfg: The cards file (default ``assumptions/cards.yaml``).
+        notes: The reform's data notes (:func:`data_notes`), shown under "Check next".
 
     Returns:
         ``{"reform", "title", "binding", "who", "effects", "added", "grade",
-        "verify", "rule", "rule_id", "county"}``.
+        "verify", "notes", "rule", "rule_id", "county"}``.
     """
     from visionhousing.api.decision import binding_constraint
     from visionhousing.engine.registry import get_reform
@@ -322,8 +325,219 @@ def lever_payload(
             else None
         ),
         "verify": " ".join(str(verify).split()),
+        "notes": [dict(n) for n in notes],
         "scenario": {"seed": bench.seed, "draws": bench.draws},
     }
+
+
+# ------------------------------------------------------------------ data notes
+
+
+def _pct(x: float) -> str:
+    """A share as a percent with one decimal (``60.1%``), so 99.9% never reads as 100%."""
+    return f"{100 * x:.1f}%"
+
+
+def _words(cfg: Mapping[str, Any]) -> Mapping[str, Any]:
+    return cfg.get("data_notes") or {}
+
+
+def _pack_column(folder: Path | None, table: str, columns: Sequence[str]) -> Any:
+    """``columns`` of a pack table (``<table>.csv`` or ``.csv.gz``), or ``None``."""
+    import pandas as pd
+
+    if folder is None:
+        return None
+    for name in (f"{table}.csv", f"{table}.csv.gz"):
+        path = Path(folder) / name
+        if path.is_file():
+            head = pd.read_csv(path, nrows=0).columns
+            if not set(columns) <= set(head):
+                return None
+            return pd.read_csv(path, usecols=list(columns))
+    return None
+
+
+def _join(names: Sequence[str]) -> str:
+    return "; ".join(names)
+
+
+def transit_coverage_note(
+    feeds: Any, register: Mapping[str, Any], state: str, words: Mapping[str, Any]
+) -> dict[str, Any] | None:
+    """The transit and parking cards' coverage sentence.
+
+    Args:
+        feeds: The pack's ``transit_feeds`` (``bus_stops``, ``bus_stops_counted``).
+        register: The feed register (``assumptions/transit_feeds.yaml`` as read).
+        state: Two-letter state code (names the register's feeds and agencies).
+        words: ``data_notes.transit_coverage`` of the cards file.
+
+    Returns:
+        ``{"id", "text", "share", "counted", "total", "not_read", "not_found",
+        "formula", "source"}``, or ``None`` when the pack has no bus stop.
+    """
+    import pandas as pd
+
+    if feeds is None or len(feeds) == 0:
+        return None
+    total = int(pd.to_numeric(feeds["bus_stops"], errors="coerce").fillna(0).sum())
+    counted = int(pd.to_numeric(feeds["bus_stops_counted"], errors="coerce").fillna(0).sum())
+    if total <= 0:
+        return None
+    share = counted / total
+    reasons = words.get("reason_words") or {}
+    st = state.upper()
+    not_read = []
+    for f in register.get("feeds", []) or []:
+        if str(f.get("state", "")).upper() != st or f.get("read"):
+            continue
+        legal = f.get("legal") or {}
+        status = str(legal.get("status") or "")
+        why = "address_failed" if status == "usable" and legal.get("address_note") else status
+        not_read.append(
+            f"{f.get('agency') or f.get('id')} ({reasons.get(why, reasons.get('other', why))})"
+        )
+    not_found = []
+    for a in register.get("not_found", []) or []:
+        if str(a.get("state", "")).upper() != st:
+            continue
+        status = str(a.get("status") or "")
+        why = reasons.get(status, reasons.get("other", status))
+        not_found.append(f"{a.get('agency')} ({int(a.get('bus_stops') or 0):,} bus stops; {why})")
+    text = str(words["text"]).format(share=_pct(share), counted=f"{counted:,}", total=f"{total:,}")
+    parts = [" ".join(text.split())]
+    if not_read:
+        parts.append(str(words["not_read"]).format(agencies=_join(not_read)))
+    if not_found:
+        parts.append(str(words["not_found"]).format(agencies=_join(not_found)))
+    return {
+        "id": "transit_coverage",
+        "text": " ".join(parts),
+        "share": share,
+        "counted": counted,
+        "total": total,
+        "not_read": not_read,
+        "not_found": not_found,
+        "formula": f"{words.get('formula', '')} = {counted:,} / {total:,} = {_pct(share)}",
+        "source": "pack transit_feeds; assumptions/transit_feeds.yaml (feeds, not_found)",
+    }
+
+
+def rent_fill_note(methods: Any, words: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The ADU card's sentence on how often the one-bedroom rent is a county-ratio fill.
+
+    Args:
+        methods: The pack tracts' ``median_rent_b1_method`` (tract, county_ratio, missing).
+        words: ``data_notes.rent_fill`` of the cards file.
+    """
+    if methods is None or len(methods) == 0:
+        return None
+    m = methods.astype(str)
+    total = len(m)
+    filled = int((m == "county_ratio").sum())
+    missing = int((m == "missing").sum())
+    share = filled / total
+    text = str(words["text"]).format(
+        share=_pct(share), filled=f"{filled:,}", total=f"{total:,}", missing=f"{missing:,}"
+    )
+    return {
+        "id": "rent_fill",
+        "text": " ".join(text.split()),
+        "share": share,
+        "filled": filled,
+        "missing": missing,
+        "total": total,
+        "formula": f"{words.get('formula', '')} = {filled:,} / {total:,} = {_pct(share)}",
+        "source": "pack tracts (median_rent_b1_method)",
+    }
+
+
+def fit_measurement_note(fit: Mapping[str, Any], words: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The ADU card's label: the lot-fit table is an outside measurement, with its accuracy check.
+
+    Args:
+        fit: ``assumptions/calibration/adu_fit.yaml`` as read.
+        words: ``data_notes.fit_measurement`` of the cards file.
+    """
+    prov = fit.get("provenance") or {}
+    meas = prov.get("measurement") or {}
+    if meas.get("kind") != "outside_measurement":
+        return None
+    samples = prov.get("samples") or []
+    lots = sum(int(x.get("lots") or 0) for x in samples)
+    places = _join([str(x.get("place")) for x in samples if x.get("place")])
+    check = meas.get("accuracy_check") or {}
+    drawn = int(check.get("lots_drawn") or 0)
+    labelled = int(check.get("lots_labelled") or 0)
+    text = str(words["text"]).format(
+        measured_on=str(prov.get("measured_on", "")), lots=f"{lots:,}", places=places
+    )
+    parts = [" ".join(text.split())]
+    if drawn:
+        key = "accuracy_done" if labelled >= drawn else "accuracy_open"
+        parts.append(
+            " ".join(str(words[key]).format(drawn=f"{drawn:,}", labelled=f"{labelled:,}").split())
+        )
+    return {
+        "id": "fit_measurement",
+        "text": " ".join(parts),
+        "label": str(meas.get("label", "")),
+        "rebuilt_by_make_data": bool(meas.get("rebuilt_by_make_data", False)),
+        "accuracy_check": {
+            "status": check.get("status"),
+            "lots_drawn": drawn,
+            "lots_labelled": labelled,
+        },
+        "formula": str(words.get("formula", "")),
+        "source": "assumptions/calibration/adu_fit.yaml",
+    }
+
+
+def data_notes(
+    family: str,
+    folder: Path | None,
+    *,
+    state: str,
+    cfg: Mapping[str, Any] | None = None,
+    register: Mapping[str, Any] | None = None,
+    fit: Mapping[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """The plain notes the lever card adds for a reform: how thin an input is.
+
+    Transit and parking: the share of bus stops whose schedules were counted (from the
+    pack's ``transit_feeds``) and the agencies whose feeds were not read or not found
+    (the feed register). ADU: the share of tracts whose one-bedroom rent is a county-ratio
+    fill (the pack's ``tracts``) and the fit table's own label as an outside measurement
+    with its accuracy check. Words from ``assumptions/cards.yaml`` (``data_notes``); no
+    model number changes. A note whose input is missing is left out.
+    """
+    words = _words(cfg or load_cards())
+    out: list[dict[str, Any]] = []
+    tc = words.get("transit_coverage") or {}
+    if family in (tc.get("reforms") or ()):
+        from visionhousing.data.sources import transit as transit_src
+
+        feeds = _pack_column(folder, "transit_feeds", ["bus_stops", "bus_stops_counted"])
+        reg = register if register is not None else transit_src.load_feed_register()
+        note = transit_coverage_note(feeds, reg, state, tc)
+        if note:
+            out.append(note)
+    rf = words.get("rent_fill") or {}
+    if family in (rf.get("reforms") or ()):
+        tracts = _pack_column(folder, "tracts", ["median_rent_b1_method"])
+        note = rent_fill_note(None if tracts is None else tracts["median_rent_b1_method"], rf)
+        if note:
+            out.append(note)
+    fm = words.get("fit_measurement") or {}
+    if family in (fm.get("reforms") or ()):
+        from visionhousing.scenarios.adu import FIT_PATH
+
+        data = fit if fit is not None else yaml.safe_load(FIT_PATH.read_text(encoding="utf-8"))
+        note = fit_measurement_note(data or {}, fm)
+        if note:
+            out.append(note)
+    return out
 
 
 # ------------------------------------------------------------------ implementation
@@ -370,6 +584,17 @@ def _step(r: Any) -> dict[str, Any]:
     }
 
 
+def _checked(group: Sequence[Any]) -> str | None:
+    """The latest day any record of one provision was checked against its source.
+
+    ``last_checked_on`` (a re-reading) where the record has one, else ``verified_on``.
+    The card prints it beside the row, so a reader sees when the rule was read,
+    not only the day the view was made.
+    """
+    days = [d for r in group if (d := getattr(r, "last_checked_on", None) or r.verified_on)]
+    return _when(max(days)) if days else None
+
+
 def implementation_rows(
     records: Iterable[Any],
     *,
@@ -399,9 +624,12 @@ def implementation_rows(
         row: ``provision_id``, ``reform``, ``housing_type``, ``jurisdiction``,
         ``level``, ``citation``, ``legal`` / ``local`` / ``permits`` (each
         ``{"state": done|missing|not_yet|..., "text", "record"}``), ``line``
-        (the three texts joined with " · "), ``pending`` and ``history``
-        (earlier records of the same provision, with their end dates). Rows are
-        ordered by reform, then state before local, in force before pending.
+        (the three texts joined with " · "), ``pending``, ``ended`` (no record
+        of the provision is in force on ``on``: the card folds it under "Earlier
+        rules"), ``checked_on`` (latest check of any of its records) and
+        ``history`` (earlier records of the same provision, with their end
+        dates). Rows are ordered by reform, then state before local, in force
+        before pending.
     """
     cfg = (cfg or load_cards())["implementation"]
     on = on or date.today()
@@ -472,6 +700,8 @@ def implementation_rows(
                     "citation": current.citation,
                     "scope": current.scope,
                     "pending": status == "pending",
+                    "ended": ended,
+                    "checked_on": _checked(group),
                     "legal": legal,
                     "local": local_step,
                     "permits": permit_step,
@@ -496,8 +726,19 @@ def implementation_rows(
         "rows": rows,
         "none_text": cfg["none_text"],
         "pending_note": cfg["pending_note"],
-        "source": "assumptions/law/timeline.yaml",
+        "source": _records_source(state),
     }
+
+
+def _records_source(state: str) -> str:
+    """The record files the rows come from: the state's own law file when it has one."""
+    from visionhousing.law.states import STATES_DIR
+
+    own = STATES_DIR / f"{state.lower()}.yaml"
+    files = ["assumptions/law/timeline.yaml"]
+    if state.isalpha() and own.is_file():
+        files.insert(0, f"assumptions/law/states/{state.lower()}.yaml")
+    return ", ".join(files)
 
 
 # ------------------------------------------------------------------ endpoints
@@ -599,8 +840,10 @@ def register(
             cname = None
             if county is not None and folder is not None:
                 cname = service._county_facts(folder(ctx.state)).get(county, {}).get("name")
+            notes = data_notes(family, folder(ctx.state) if folder is not None else None,
+                               state=ctx.state)  # fmt: skip
             body = lever_payload(key, bench, runs, grade=g.get(key), county=county,
-                                 county_name=cname)  # fmt: skip
+                                 county_name=cname, notes=notes)  # fmt: skip
             body["state"] = ctx.state
             return service.dumps(body)
 
@@ -613,7 +856,7 @@ def register(
     @app.get(f"{api}/implementation/{{st}}")
     def implementation(st: str, request: Request) -> Response:
         """Implementation-status rows for a place and reform, with sources and dates."""
-        from visionhousing.law.timeline import TIMELINE_PATH, load_timeline
+        from visionhousing.law.states import state_records
 
         params = check_query(request)
         unknown = sorted(set(params) - {"r", "geoid", "on"})
@@ -637,7 +880,8 @@ def register(
         if geoid and fips and not geoid.startswith(fips):
             raise error(404, "place_not_found", f"{geoid} is not in {state}")
         return reply(
-            implementation_rows(load_timeline(TIMELINE_PATH), state=state, reforms=keys,
+            # The state's own law file (assumptions/law/states/<st>.yaml) and timeline.yaml.
+            implementation_rows(state_records(state, fips), state=state, reforms=keys,
                                 geoid=geoid, on=on, state_fips=fips)
         )  # fmt: skip
 

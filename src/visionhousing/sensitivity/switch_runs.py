@@ -343,7 +343,8 @@ def switch_payload(
         ``{"state", "reform", "title", "seed", "draws", "hashes", "note",
         "run": record, "drivers": [{"rank", "parameter", "label", "unit",
         "inputs": {setting: value}, "settings": {setting: {"state": record,
-        "counties": {id: record}}}}]}`` or ``None``.
+        "counties": {id: record}}}}]}`` or ``None``. Each range record also carries
+        ``shown`` (its P10 / P50 / P90 as the engine writes them on the screens).
     """
     from visionhousing.engine.core import DEFAULT_DRAWS, run
     from visionhousing.sensitivity.drivers import drivers
@@ -356,6 +357,11 @@ def switch_payload(
         runs = switch_runs(result, key, top)
     frame = drivers(result, key, top=top).tornado.head(top)
     data = to_jsonable(runs)
+    for by in data.values():
+        for body in by.values():
+            _with_shown(body["state"])
+            for rec in body["counties"].values():
+                _with_shown(rec)
     rows = [{**m, "settings": data[m["parameter"]]} for m in _meta(frame) if m["parameter"] in data]
     h = result.hashes
     o = result.reforms[key]
@@ -367,10 +373,25 @@ def switch_payload(
         "draws": result.draws,
         "hashes": {"code": h.code, "data": h.data, "assumptions": h.assumptions},
         "note": NOTE,
-        "run": o.added.model_dump(mode="json"),
+        "run": _with_shown(o.added.model_dump(mode="json")),
         "record_id": f"reform_results.{key}.added",
         "drivers": rows,
     }
+
+
+def _with_shown(rec: dict[str, Any]) -> dict[str, Any]:
+    """Add the engine's own text of a dumped range record (``shown``: P10, P50, P90).
+
+    Written by the same rule as every other range on the screens
+    (``explain.numbers.show`` at table precision), so a page that reads the saved
+    switch ranges copies this text and never rounds a number itself.
+    """
+    from visionhousing.explain.numbers import TABLE_SIG, show
+
+    unit = str(rec.get("unit") or "")
+    if all(isinstance(rec.get(q), int | float) for q in ("p10", "p50", "p90")):
+        rec["shown"] = {q: show(float(rec[q]), unit, TABLE_SIG) for q in ("p10", "p50", "p90")}
+    return rec
 
 
 NOTE = (

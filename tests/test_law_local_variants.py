@@ -8,7 +8,9 @@
 
 Every case checks the three rules: the variant equals the benchmark with no
 readings (draw for draw), drafts never feed a number, and a reading counts only
-from its effective date (else its review date) relative to the run's as-of date.
+from its effective date (else its review date) relative to the run's as-of date,
+and only once it was checked (the knowledge date, ``as_of_tests:
+known_and_in_force``); ``as_of_tests: in_force`` reproduces the earlier rule.
 Everything is offline; the tract-to-town table is built in the test.
 """
 
@@ -39,8 +41,15 @@ from visionhousing.ledger import load_ledger, load_scenarios
 from visionhousing.scenarios.missing_middle import LocalLevel, MiddleFloor
 
 YEARS = range(2027, 2032)
-AS_OF = "2026-11-24"  # the run's as-of date (assumptions/outcome.yaml)
+AS_OF = "2026-11-30"  # the run's as-of date (assumptions/outcome.yaml)
+OLD = "2026-11-24"  # the as-of date before the restatement
 BARRE, BURLINGTON = "5002303175", "5000710675"
+
+
+@pytest.fixture
+def old_rule(monkeypatch):
+    """The rule of the runs before the restatement: only the in-force date is tested."""
+    monkeypatch.setattr("visionhousing.law.inforce.as_of_tests", lambda *a, **k: "in_force")
 
 
 @pytest.fixture(scope="module")
@@ -120,21 +129,36 @@ def test_town_tract_shares_split_by_2020_housing_units():
     assert town_tract_shares(st.tracts, st.derived[next(iter(st.derived))], "5645050") is None
 
 
-def test_levels_count_only_from_the_effective_or_review_date(vt):
+def test_levels_count_only_once_checked_and_in_force(vt):
     st = _vt_state()
-    on_as_of, src, notes = town_levels_for(st, vt, as_of=AS_OF)
+    on_as_of, src, _ = town_levels_for(st, vt, as_of=AS_OF)
     ids = {lv.place_id for lv in on_as_of}
-    # Barre and Montpelier print effective dates before the as-of date; Burlington has none
-    # and counts from its review date (2026-11-26), after it
-    assert "vt_barre_city" in ids and "vt_burlington" not in ids
-    assert any("Burlington (city) (counts from 2026-11-26" in n for n in notes)
-    later, _, _ = town_levels_for(st, vt, as_of="2026-11-26")
-    assert "vt_burlington" in {lv.place_id for lv in later}
+    # every town was checked on 2026-11-26, before the as-of date: Barre and Montpelier
+    # print effective dates; Burlington has none and is in force from its review date
+    assert {"vt_barre_city", "vt_burlington"} <= ids
     barre = next(lv for lv in on_as_of if lv.place_id == "vt_barre_city")
     assert barre.current == (4,) * 5 and barre.frozen == 4
     assert set(src) == {"vt_wy_local_bylaws", "census_baf_2020_mcd"}
     # not read places and places with a draft small-multiunit fact never count
     assert {"vt_williston", "vt_colchester", "vt_essex"}.isdisjoint(ids)
+    # before the check: nothing is known yet, even Barre's 2024 bylaw
+    before, src0, notes0 = town_levels_for(st, vt, as_of=OLD)
+    assert before == () and src0 == ()
+    assert any(
+        "Barre (city) (checked on 2026-11-26, after the run's as-of date" in n for n in notes0
+    )
+
+
+def test_the_old_rule_tests_only_the_in_force_date(vt, old_rule):
+    st = _vt_state()
+    on_old, _, notes = town_levels_for(st, vt, as_of=OLD)
+    ids = {lv.place_id for lv in on_old}
+    # Barre and Montpelier print effective dates before 2026-11-24; Burlington has none
+    # and counts from its review date (2026-11-26), after it
+    assert "vt_barre_city" in ids and "vt_burlington" not in ids
+    assert any("Burlington (city) (in force from 2026-11-26" in n for n in notes)
+    later, _, _ = town_levels_for(st, vt, as_of="2026-11-26")
+    assert "vt_burlington" in {lv.place_id for lv in later}
 
 
 def test_drafts_are_ignored(vt):
@@ -212,21 +236,68 @@ def test_a_town_allowing_four_takes_out_the_fourplex_on_its_lots(ledger, scenari
 def test_parking_minimums_gate_on_dates_and_ignore_drafts_and_flags():
     t, notes = local_parking_minimums("VT", as_of=AS_OF)
     by = t.set_index("geoid")
-    assert set(by.index) == {BARRE, "5000714875", "5002346000"}  # Barre, Colchester, Montpelier
+    # every verified, in-force town with a verified, unflagged parking fact
+    assert set(by.index) == {
+        BARRE,
+        BURLINGTON,
+        "5000714875",
+        "5002346000",
+        "5000304825",
+        "5000745250",
+        "5000766175",
+        "5000785150",
+    }  # Barre, Burlington, Colchester, Montpelier, Bennington, Milton, S. Burlington, Winooski
     assert by.loc[BARRE, "min_small"] == 1.0 and by.loc[BARRE, "min_apartment"] == 1.0
+    assert by.loc[BURLINGTON, "min_small"] == 0.0  # a zero minimum is a number, not a blank
     text = " ".join(notes)
-    assert "Burlington (city) (counts from 2026-11-26" in text  # review-date rule
     assert "Essex" in text and "flagged" in text  # flagged fact keeps the default
-    later, notes2 = local_parking_minimums("VT", as_of="2026-11-26")
-    assert BURLINGTON in set(later["geoid"])
-    assert "Rutland (city) (parking fact is draft)" in " ".join(notes2)  # drafts never feed
+    assert "Rutland (city) (parking fact is draft)" in text  # drafts never feed
     wy, wnotes = local_parking_minimums("WY", as_of=AS_OF)
-    assert wy.empty and "Laramie (city) (counts from 2026-11-26" in " ".join(wnotes)
-    wy2, wnotes2 = local_parking_minimums("WY", as_of="2026-11-26")
-    row = wy2.set_index("geoid").loc["5645050"]
+    row = wy.set_index("geoid").loc["5645050"]
     assert row["min_small"] == 1.0 and pd.isna(row["min_apartment"])  # apartments: default
-    assert "superseded" in " ".join(wnotes2)  # Teton County's former text never feeds
+    assert "superseded" in " ".join(wnotes)  # Teton County's former text never feeds
     assert load_local_settings()["parking"]["skip_flagged"] is True
+    # before the check (2026-11-26) nothing is known: no place counts in either state
+    old, onotes = local_parking_minimums("VT", as_of=OLD)
+    assert old.empty and "Burlington (city) (checked on 2026-11-26" in " ".join(onotes)
+    wy0, wnotes0 = local_parking_minimums("WY", as_of=OLD)
+    assert wy0.empty and "Laramie (city) (checked on 2026-11-26" in " ".join(wnotes0)
+
+
+def test_parking_old_rule_reproduces_the_earlier_runs(old_rule):
+    t, notes = local_parking_minimums("VT", as_of=OLD)
+    assert set(t["geoid"]) == {BARRE, "5000714875", "5002346000"}  # Barre, Colchester, Montpelier
+    assert "Burlington (city) (in force from 2026-11-26" in " ".join(notes)  # review-date rule
+    wy, wnotes = local_parking_minimums("WY", as_of=OLD)
+    assert wy.empty and "Laramie (city) (in force from 2026-11-26" in " ".join(wnotes)
+
+
+def test_the_state_floor_honours_the_as_of_date(monkeypatch):
+    """The floor reads only the statewide records verified by the as-of date (knowledge date)."""
+    from visionhousing.law.inforce import knowledge_date
+
+    assert str(knowledge_date(AS_OF)) == AS_OF
+    assert knowledge_date(AS_OF, tests="in_force") is None
+    seen: list = []
+    import visionhousing.law.rights as rights
+
+    real = rights.middle_floor_schedule
+
+    def spy(*a, **k):
+        seen.append(k.get("as_of"))
+        return real(*a, **k)
+
+    monkeypatch.setattr(rights, "middle_floor_schedule", spy)
+    led = load_ledger()
+    now, _ = middle_floor_for(_vt_state(), led, as_of=AS_OF)
+    assert [str(x) for x in seen] == [AS_OF]
+    # Act 181's 2028 version was verified on 2026-11-25: a run frozen before it cannot see it
+    early, _ = middle_floor_for(_vt_state(), led, as_of="2026-11-24")
+    assert early is not None and now is not None
+    assert early.schedule.versions != now.schedule.versions
+    monkeypatch.setattr("visionhousing.law.inforce.as_of_tests", lambda *a, **k: "in_force")
+    old, _ = middle_floor_for(_vt_state(), led, as_of="2026-11-24")
+    assert seen[-1] is None and old.schedule.versions == now.schedule.versions
 
 
 @pytest.fixture(scope="module")

@@ -71,3 +71,25 @@ def test_homes_text_noise_and_sign():
     assert homes_text(7e-16) == "0"
     assert homes_text(-12.4) == "\u221212"
     assert homes_text(1234.5) == "1,230"
+
+
+def test_waterfall_bars_chain_the_means(raw):
+    """The bars chain each step's mean (means add; middles do not), and the title says so."""
+    wf = comparison_texts(copy.deepcopy(raw))["interactions"]["waterfall"]
+    steps = wf["steps"]
+    assert "mean" in wf["title"] and "mean" in wf["bar_column"]
+    for s in steps:
+        assert s["mean_shown"] == homes_text(s["mean"]["value"])
+        if s["kind"] == "step":
+            assert s["signed"].lstrip("+") == s["mean_shown"]
+    assert steps[-1]["bar"]["to"] == pytest.approx(steps[-1]["mean"]["value"])
+    assert steps[-2]["bar"]["to"] == pytest.approx(steps[-1]["mean"]["value"], abs=1e-6)
+
+
+def test_waterfall_without_means_chains_middles_and_says_so(raw):
+    old = copy.deepcopy(raw)
+    for s in old["interactions"]["waterfall"]["steps"]:
+        s.pop("mean", None)
+    wf = comparison_texts(old)["interactions"]["waterfall"]
+    assert "middle" in wf["title"] and wf["bar_column"] == "Homes (P50)"
+    assert wf["steps"][0]["bar"]["to"] == pytest.approx(wf["steps"][0]["record"]["p50"])

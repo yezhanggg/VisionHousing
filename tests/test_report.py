@@ -58,6 +58,10 @@ def test_golden_brief_opening_on_testland(blocks):
     Testland's P50 pool-ratio correction, so the baseline (and the fee and parking
     reforms that act on it) moved; the ADU range is unchanged, its share is not.
     Moved again when the contest's ranges began to use earlier origins only.
+    Moved again with the one permit scope for headlines (headline_scope.adu: comparable):
+    the ADU headline counts detached ADUs only (Testland 34-174, P50 2.4% -> 19-100, 1.4%),
+    so the package 164-562 (329), 6%-16% (9.7%) -> 120-457 (257), 4.6%-12% (7.7%).
+    The A-E8 package interaction rule leaves these Testland lines unchanged (checked).
     """
     md = to_markdown(blocks)
     lines = md.splitlines()
@@ -65,12 +69,12 @@ def test_golden_brief_opening_on_testland(blocks):
     assert lines[2].startswith("> **Decision support, not a forecast. Not an official state")
     assert (
         "| Homes added by the reforms, of which some ADUs may not appear in permit statistics "
-        "| 164 to 562 | 329 |"
+        "| 120 to 457 | 257 |"
     ) in lines
-    assert "| Change from the baseline | 6% to 16% | 9.7% |" in lines
+    assert "| Change from the baseline | 4.6% to 12% | 7.7% |" in lines
     assert (
-        "| Accessory dwelling units | Adds some | 34 to 174 | 0.93% to 7.3% | Middle estimate: "
-        "2.4% more homes than the baseline. “Adds some” means 1% to under 5%. |"
+        "| Accessory dwelling units | Adds some | 19 to 100 | 0.52% to 4.1% | Middle estimate: "
+        "1.4% more homes than the baseline. “Adds some” means 1% to under 5%. |"
     ) in lines
     for heading in (
         "## In one sentence",

@@ -355,8 +355,13 @@ def test_screened_work_types_add_up_to_the_screened_headline(key):
     scr = compute(
         c, {key: {"variant": f"{key}_capacity_screen"}}, cheap, seed=5, draws=DRAWS
     ).reforms[key]
-    work = scr.result.detail.work_types
-    np.testing.assert_allclose(sum(work.values()), scr.state_draws, rtol=1e-9, atol=1e-9)
+    # The headline counts the work types of its permit scope (headline_scope in
+    # outcome.yaml; missing middle counts all of them).
+    from visionhousing.engine.outcome import headline_scope, scope_draws
+
+    scope = headline_scope("adu") if key == "adu" else "all_work_types"
+    counted = scope_draws(scr.result.detail, scope)
+    np.testing.assert_allclose(counted, scr.state_draws, rtol=1e-9, atol=1e-9)
     assert scr.state_draws.sum() < plain.state_draws.sum()  # the screen did remove homes
     books = scr.accounting
     assert "work_types" not in books.status  # no rescue needed: they already add up

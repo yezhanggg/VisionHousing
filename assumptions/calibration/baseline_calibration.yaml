@@ -56,17 +56,17 @@ states:
     - 2017
     - 2018
     - 2019
-    winner_before: top_down_share
+    winner_before: last_3_mean
     winner_before_reason: closest coverage
     winner_after: top_down_share
     winner_after_reason: closest coverage
     before:
-      rule: top_down_share
-      coverage: 0.5428
-      width: 0.8315
-      median_abs_error: 0.3932
-      note: today's contest coverage (other counties' past errors, raw ratios) and the projection's error
-        on the calibrated scored cases
+      rule: last_3_mean
+      coverage: 0.6165
+      width: 1.0027
+      median_abs_error: 0.3265
+      note: today's contest coverage (other counties' past errors, on the range shape each rule ships)
+        and the projection's error on the calibrated scored cases
     after:
       rule: top_down_share
       cases: 993
@@ -79,8 +79,8 @@ states:
       last_5_mean:
         complexity: 1
         contest_error: 0.3326
-        before_coverage: 0.4985
-        before_width: 0.8199
+        before_coverage: 0.5856
+        before_width: 1.0465
         cases: 993
         covered: 537
         coverage: 0.5408
@@ -90,8 +90,8 @@ states:
       last_3_mean:
         complexity: 1
         contest_error: 0.306
-        before_coverage: 0.5211
-        before_width: 0.803
+        before_coverage: 0.6165
+        before_width: 1.0027
         cases: 992
         covered: 555
         coverage: 0.5595
@@ -101,8 +101,8 @@ states:
       median_5:
         complexity: 1
         contest_error: 0.3199
-        before_coverage: 0.512
-        before_width: 0.8623
+        before_coverage: 0.5964
+        before_width: 1.0511
         cases: 992
         covered: 545
         coverage: 0.5494
@@ -112,8 +112,8 @@ states:
       damped_trend:
         complexity: 3
         contest_error: 0.3783
-        before_coverage: 0.4213
-        before_width: 0.8698
+        before_coverage: 0.5386
+        before_width: 1.0913
         cases: 993
         covered: 451
         coverage: 0.4542
@@ -123,8 +123,8 @@ states:
       shrink_to_group:
         complexity: 3
         contest_error: 0.365
-        before_coverage: 0.5184
-        before_width: 0.8428
+        before_coverage: 0.5871
+        before_width: 1.1039
         cases: 993
         covered: 562
         coverage: 0.566
@@ -134,8 +134,8 @@ states:
       top_down_share:
         complexity: 2
         contest_error: 0.3423
-        before_coverage: 0.5428
-        before_width: 0.8315
+        before_coverage: 0.5787
+        before_width: 1.0784
         cases: 993
         covered: 575
         coverage: 0.5791
@@ -145,8 +145,8 @@ states:
       average:
         complexity: 4
         contest_error: 0.3214
-        before_coverage: 0.5065
-        before_width: 0.8084
+        before_coverage: 0.598
+        before_width: 1.0332
         cases: 993
         covered: 550
         coverage: 0.5539
@@ -188,17 +188,17 @@ states:
     - 2017
     - 2018
     - 2019
-    winner_before: shrink_to_group
+    winner_before: last_3_mean
     winner_before_reason: closest coverage
     winner_after: last_3_mean
     winner_after_reason: closest coverage
     before:
-      rule: shrink_to_group
-      coverage: 0.4905
-      width: 1.1015
-      median_abs_error: 0.3568
-      note: today's contest coverage (other counties' past errors, raw ratios) and the projection's error
-        on the calibrated scored cases
+      rule: last_3_mean
+      coverage: 0.6333
+      width: 1.1103
+      median_abs_error: 0.3167
+      note: today's contest coverage (other counties' past errors, on the range shape each rule ships)
+        and the projection's error on the calibrated scored cases
     after:
       rule: last_3_mean
       cases: 182
@@ -211,8 +211,8 @@ states:
       last_5_mean:
         complexity: 1
         contest_error: 0.394
-        before_coverage: 0.4524
-        before_width: 1.0703
+        before_coverage: 0.6
+        before_width: 1.1618
         cases: 182
         covered: 107
         coverage: 0.5879
@@ -222,8 +222,8 @@ states:
       last_3_mean:
         complexity: 1
         contest_error: 0.3705
-        before_coverage: 0.4714
-        before_width: 1.0359
+        before_coverage: 0.6333
+        before_width: 1.1103
         cases: 182
         covered: 112
         coverage: 0.6154
@@ -233,8 +233,8 @@ states:
       median_5:
         complexity: 1
         contest_error: 0.4052
-        before_coverage: 0.4429
-        before_width: 1.1649
+        before_coverage: 0.5667
+        before_width: 1.187
         cases: 182
         covered: 109
         coverage: 0.5989
@@ -244,8 +244,8 @@ states:
       damped_trend:
         complexity: 3
         contest_error: 0.4921
-        before_coverage: 0.3714
-        before_width: 1.1902
+        before_coverage: 0.5286
+        before_width: 1.2753
         cases: 182
         covered: 91
         coverage: 0.5
@@ -255,8 +255,8 @@ states:
       shrink_to_group:
         complexity: 3
         contest_error: 0.3829
-        before_coverage: 0.4905
-        before_width: 1.1015
+        before_coverage: 0.5905
+        before_width: 1.2326
         cases: 182
         covered: 111
         coverage: 0.6099
@@ -266,8 +266,8 @@ states:
       top_down_share:
         complexity: 2
         contest_error: 0.3575
-        before_coverage: 0.481
-        before_width: 0.9971
+        before_coverage: 0.619
+        before_width: 1.0877
         cases: 182
         covered: 111
         coverage: 0.6099
@@ -277,8 +277,8 @@ states:
       average:
         complexity: 4
         contest_error: 0.3824
-        before_coverage: 0.4571
-        before_width: 1.06
+        before_coverage: 0.5857
+        before_width: 1.1556
         cases: 182
         covered: 109
         coverage: 0.5989
@@ -326,11 +326,11 @@ states:
     winner_after_reason: closest coverage
     before:
       rule: last_3_mean
-      coverage: 0.4619
-      width: 0.8326
+      coverage: 0.6333
+      width: 0.9412
       median_abs_error: 0.2719
-      note: today's contest coverage (other counties' past errors, raw ratios) and the projection's error
-        on the calibrated scored cases
+      note: today's contest coverage (other counties' past errors, on the range shape each rule ships)
+        and the projection's error on the calibrated scored cases
     after:
       rule: last_3_mean
       cases: 182
@@ -343,8 +343,8 @@ states:
       last_5_mean:
         complexity: 1
         contest_error: 0.2978
-        before_coverage: 0.3952
-        before_width: 0.8611
+        before_coverage: 0.6143
+        before_width: 0.9851
         cases: 182
         covered: 97
         coverage: 0.533
@@ -354,8 +354,8 @@ states:
       last_3_mean:
         complexity: 1
         contest_error: 0.2745
-        before_coverage: 0.4619
-        before_width: 0.8326
+        before_coverage: 0.6333
+        before_width: 0.9412
         cases: 182
         covered: 105
         coverage: 0.5769
@@ -365,8 +365,8 @@ states:
       median_5:
         complexity: 1
         contest_error: 0.3057
-        before_coverage: 0.4095
-        before_width: 0.9178
+        before_coverage: 0.581
+        before_width: 0.998
         cases: 182
         covered: 101
         coverage: 0.5549
@@ -376,8 +376,8 @@ states:
       damped_trend:
         complexity: 3
         contest_error: 0.3946
-        before_coverage: 0.3619
-        before_width: 0.87
+        before_coverage: 0.4857
+        before_width: 1.013
         cases: 182
         covered: 79
         coverage: 0.4341
@@ -387,8 +387,8 @@ states:
       shrink_to_group:
         complexity: 3
         contest_error: 0.3005
-        before_coverage: 0.3952
-        before_width: 0.8675
+        before_coverage: 0.6
+        before_width: 0.9806
         cases: 182
         covered: 98
         coverage: 0.5385
@@ -398,8 +398,8 @@ states:
       top_down_share:
         complexity: 2
         contest_error: 0.2556
-        before_coverage: 0.4476
-        before_width: 0.9134
+        before_coverage: 0.5762
+        before_width: 1.0278
         cases: 182
         covered: 97
         coverage: 0.533
@@ -409,8 +409,8 @@ states:
       average:
         complexity: 4
         contest_error: 0.3033
-        before_coverage: 0.4095
-        before_width: 0.8612
+        before_coverage: 0.5952
+        before_width: 0.9788
         cases: 182
         covered: 98
         coverage: 0.5385
@@ -459,11 +459,11 @@ states:
     winner_after_reason: closest coverage
     before:
       rule: last_3_mean
-      coverage: 0.6029
-      width: 2.4378
+      coverage: 0.7353
+      width: 1.812
       median_abs_error: 0.4963
-      note: today's contest coverage (other counties' past errors, raw ratios) and the projection's error
-        on the calibrated scored cases
+      note: today's contest coverage (other counties' past errors, on the range shape each rule ships)
+        and the projection's error on the calibrated scored cases
     after:
       rule: last_3_mean
       cases: 315
@@ -476,8 +476,8 @@ states:
       last_5_mean:
         complexity: 1
         contest_error: 0.5108
-        before_coverage: 0.5248
-        before_width: 2.4199
+        before_coverage: 0.6181
+        before_width: 1.8405
         cases: 318
         covered: 177
         coverage: 0.5566
@@ -487,8 +487,8 @@ states:
       last_3_mean:
         complexity: 1
         contest_error: 0.5074
-        before_coverage: 0.6029
-        before_width: 2.4378
+        before_coverage: 0.7353
+        before_width: 1.812
         cases: 315
         covered: 202
         coverage: 0.6413
@@ -498,8 +498,8 @@ states:
       median_5:
         complexity: 1
         contest_error: 0.5075
-        before_coverage: 0.549
-        before_width: 3.1404
+        before_coverage: 0.6706
+        before_width: 2.0385
         cases: 312
         covered: 187
         coverage: 0.5994
@@ -509,8 +509,8 @@ states:
       damped_trend:
         complexity: 3
         contest_error: 0.5349
-        before_coverage: 0.5117
-        before_width: 2.2933
+        before_coverage: 0.5936
+        before_width: 1.8663
         cases: 317
         covered: 166
         coverage: 0.5237
@@ -520,8 +520,8 @@ states:
       shrink_to_group:
         complexity: 3
         contest_error: 0.6141
-        before_coverage: 0.5043
-        before_width: 1.6774
+        before_coverage: 0.5101
+        before_width: 1.8242
         cases: 320
         covered: 190
         coverage: 0.5938
@@ -531,8 +531,8 @@ states:
       top_down_share:
         complexity: 2
         contest_error: 0.5616
-        before_coverage: 0.5188
-        before_width: 2.2399
+        before_coverage: 0.6348
+        before_width: 1.7077
         cases: 320
         covered: 176
         coverage: 0.55
@@ -542,8 +542,8 @@ states:
       average:
         complexity: 4
         contest_error: 0.5179
-        before_coverage: 0.5304
-        before_width: 2.129
+        before_coverage: 0.6261
+        before_width: 1.7825
         cases: 320
         covered: 184
         coverage: 0.575

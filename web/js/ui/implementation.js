@@ -6,7 +6,8 @@
  * steps are pills: the legal status, the local step and the permit step. A pending bill shows
  * as pending and says it does not change the baseline. Each row folds open to show every
  * status with its dates (took effect, verified on) and sources, and any earlier version the
- * rule replaced.
+ * rule replaced. Each row names the day its record was last checked (`checked_on`); a
+ * provision no longer in force on the day shown (`ended`) folds under "Earlier rules".
  *
  * Data: GET /api/v1/implementation/ST?r=KEY&geoid=G (src/visionhousing/api/cards.py, from the
  * verified records of assumptions/law/timeline.yaml); the static site reads
@@ -51,6 +52,7 @@ function Row({ row, i }) {
     <div class="ec-impl-head">
       <span class="ec-impl-cite">${row.citation}</span>
       <span class="ec-level">${LEVEL[row.level] || row.level}</span>
+      ${row.checked_on && html`<span class="ec-dates ec-checked">Checked ${row.checked_on}</span>`}
     </div>
     <p class="ec-impl-line">
       <${Pill} step=${row.legal} kind="legal" />
@@ -81,15 +83,29 @@ export function ImplementationRows({ state, geoid = "", reform, h = 2 }) {
   const st = useCard(() => implementationRows(state, reform, geoid), [state, reform, geoid]);
   const d = st.data;
   const rows = d?.rows || [];
+  // A provision with no record in force on the day shown (the server's `ended`, e.g. a
+  // bill whose text now lives in the amended code section) folds under "Earlier rules",
+  // so one rule never reads as both "No longer in force" and "Legally effective".
+  const current = rows.filter((r) => !r.ended);
+  const earlier = rows.filter((r) => r.ended);
   const pending = rows.some((r) => r.pending);
-  const line = d ? (rows.length ? `Where each rule stands, as of ${d.on}.` : d.none_text) : "";
+  const line = d
+    ? rows.length
+      ? `Where each rule stands on ${d.on}. Each rule shows the day its record was last checked against the official text.`
+      : d.none_text
+    : "";
   // The reform's name is in the title, so two of these cards on one screen (Place shows one
   // per reform) never share a heading.
   const name = reformById(reform)?.name || reform;
   return html`<${CardFrame} id=${`implementation-${reform}`} testid="implementation" title=${`Is the rule in force? ${name}`} h=${h}
       state=${st} what="the implementation status" className="ec-impl" line=${line}>
     ${rows.length > 0 &&
-    html`<ul class="ec-impl-list">${rows.map((row, i) => html`<${Row} row=${row} i=${i} />`)}</ul>
+    html`${current.length > 0 && html`<ul class="ec-impl-list">${current.map((row, i) => html`<${Row} row=${row} i=${i} />`)}</ul>`}
+      ${earlier.length > 0 &&
+      html`<details class="ec-impl-earlier" data-testid="implementation-earlier">
+        <summary>Earlier rules (${earlier.length}): no longer in force</summary>
+        <ul class="ec-impl-list">${earlier.map((row, i) => html`<${Row} row=${row} i=${i} />`)}</ul>
+      </details>`}
       ${pending && html`<p class="ec-quiet ec-pending-note">${d.pending_note}</p>`}
       <p class="ec-quiet">Source: <code>${d.source}</code></p>`}
   <//>`;

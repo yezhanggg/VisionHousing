@@ -165,6 +165,42 @@ export function classesFor(map, measure) {
   return out;
 }
 
+/**
+ * When one share-of-baseline class holds this share of the counties or more, the map would be
+ * one colour and say nothing about where, so the map opens on another measure instead (a
+ * display rule only; it changes no number). The reader's own pick in the map key always wins.
+ */
+export const ONE_CLASS_SHARE = 0.9;
+
+/** The largest share of the counties (with a class) that one class of `measure` holds. */
+function topClassShare(map, measure) {
+  const n = {};
+  let all = 0;
+  for (const cls of Object.values(classesFor(map, measure))) {
+    if (cls === "nodata" || cls === "none") continue;
+    n[cls] = (n[cls] || 0) + 1;
+    all += 1;
+  }
+  return all ? Math.max(...Object.values(n)) / all : 0;
+}
+
+/**
+ * The measure the map opens on: the share of the baseline ("change"), unless nearly every
+ * county is in one of its classes; then the first of "per_1000" and "added" that spreads the
+ * counties over more than one colour. Returns `{measure, auto}`; `auto` is true when the
+ * opening measure is not "change" because of this rule.
+ */
+export function openingMeasure(map) {
+  if (!(map?.reforms?.length > 0)) return { measure: "change", auto: false };
+  const top = topClassShare(map, "change");
+  if (top < ONE_CLASS_SHARE) return { measure: "change", auto: false };
+  const have = new Set((map.measures || []).map((m) => m.id));
+  for (const id of ["per_1000", "added"]) {
+    if (have.has(id) && topClassShare(map, id) < ONE_CLASS_SHARE) return { measure: id, auto: true };
+  }
+  return { measure: "change", auto: false };
+}
+
 /** The measures this map reply can show (with no reform on: the effect prompt and coverage). */
 export function measuresOf(map) {
   const have = new Set((map?.measures || []).map((m) => m.id));
@@ -961,7 +997,7 @@ export function BasemapToggle() {
  * another map (the back-test error map on Method & data); then the classes are not buttons.
  * `onTable` adds the "County table" button (the map's twin as a table).
  */
-export function MapLegend({ map, onTable = null, tableOpen = false, title = "", classes = null, palette = CLASS_COLOURS, grey = null, measure = "change", onMeasure = null, top = null, body = null, children = null }) {
+export function MapLegend({ map, onTable = null, tableOpen = false, title = "", classes = null, palette = CLASS_COLOURS, grey = null, measure = "change", onMeasure = null, top = null, body = null, autoNote = false, children = null }) {
   const options = !classes && onMeasure ? measuresOf(map) : [];
   const m = options.some(([id]) => id === measure) ? measure : "change";
   const spec = m !== "change" ? (map?.measures || []).find((x) => x.id === m) : null;
@@ -1019,7 +1055,8 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
                   </button>`}
             </li>`,
           )}
-        </ol>`
+        </ol>
+        ${autoNote && spec && html`<p class="key-hint" data-testid="key-auto-note">Opened on this measure: on the share of each county's baseline nearly every county falls in one class, so that map would be one colour.</p>`}`
       : html`<h2 class="key-title" id="map-key-title">Map key</h2>
         <p class="key-hint">Switch a reform on to shade the counties by the homes it adds.</p>`}
     </div>`}

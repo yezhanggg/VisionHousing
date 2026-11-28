@@ -67,11 +67,17 @@ A note is written even when a feed fails, so rebuilds are identical; delete it t
    (`parking.transit_feed_pair_reverse_min_share`), or the stop names agree
    (`parking.transit_feed_pair_name_similarity`). So an airport operator whose few stops sit
    at a big agency's stops is not read from the big agency's timetable. A stop takes the
-   departures of the same id, or of the nearest stop of that feed within 50 m. A
+   departures of the same id, or of the nearest stop of that feed within 50 m. In both steps
+   a current schedule beats one that had already ended when it was fetched, whatever their
+   match counts, so an agency whose catalog copy has expired is read from its current
+   address in the register below; among equals the most matched stops win. A
    `frequencies.txt` row with a blank or unreadable time or headway is skipped and counted
    in the feed's note (`frequencies_skipped`); headways may be written with decimals.
 5. Frequency status: `mode_only` (rail: major by mode), `counted`, `stale` (the only keyless
    schedule had expired when fetched; not major), `unknown` (no keyless feed; not major).
+   `features.transit.major_stop_table` applies the same rule when it recomputes major stops
+   (eligible land, transit-rich tracts): a `stale` stop is never major, whatever departures
+   it keeps for reference, so the land rule and the pack's `major` flag count the same stops.
 6. Per block: the distance to the nearest rail stop and to the nearest frequent bus stop.
    Each point becomes a unit vector; the nearest stop has the largest dot product, found by
    one matrix product per chunk; the distance to it is then computed by haversine. Exact,
@@ -85,11 +91,17 @@ A note is written even when a feed fails, so rebuilds are identical; delete it t
 ## Feed discovery and the status ladder
 
 `assumptions/transit_feeds.yaml` lists schedule feeds found outside the Mobility Database
-catalog (today: Wyoming), each with its agency's National Transit Database id, its Transitland
-Atlas entry, whether the build reads it (`read`) and a legal record (`usable`, `forbidden` or
-`not_reviewed`, with the date checked and the basis). Only `read: true` feeds whose status is
-`usable` are fetched, by the same reader as every other feed; a feed whose terms forbid reuse is
-never fetched. The feed itself is never stored: only per-stop departure counts and a note with
+catalog, or found there only with a schedule that had ended (Wyoming, Pennsylvania's regional
+agencies, and Worcester, Lowell, Attleboro-Taunton and Lexington in Massachusetts), each with
+its agency's National Transit Database id, its Transitland Atlas entry, whether the build reads
+it (`read`) and a legal record (`usable`, `forbidden`, `host_refused`, `terms_unclear` or
+`not_reviewed`, with the date checked, the basis and, where the terms ask for one, the notice
+derived data must carry). Only `read: true` feeds whose status is `usable` are fetched, by the
+same reader as every other feed; a feed whose terms forbid reuse, or whose host refuses
+scripts in its `robots.txt` or with a bot check, is never fetched. Agencies searched for and
+not found in the list are named under `not_found`, so the gap is stated; they are never
+counted as discovered. The cached Atlas rows are read again whenever the list of feeds to read
+changes. The feed itself is never stored: only per-stop departure counts and a note with
 the service dates (`valid_from`, `valid_to`, `representative_date`, and the publisher's own
 `feed_start_date`/`feed_end_date` from `feed_info.txt` when given).
 
@@ -164,11 +176,18 @@ the network walksheds there are straight-line fallback.
 ## What it cannot tell you
 
 - Frequency is **scheduled**, not delivered, service, on one weekday.
-- Agencies without a keyless feed (for example Lehigh and Northampton, Erie, Centre Area,
-  Lackawanna, Luzerne, Altoona, Cambria, Westmoreland, Susquehanna/rabbittransit, River
-  Valley, NJ Transit buses in Philadelphia) have no counted bus frequency. Their bus stops
-  never count as major, so transit access outside Philadelphia, Pittsburgh, Lancaster and
-  Reading is understated. The `transit_feeds` table lists them.
+- Agencies without a keyless, current feed have no counted bus frequency; their bus stops
+  never count as major, so transit access there is understated. In the Pennsylvania build of
+  2026-11-22 above that was most agencies outside Philadelphia, Pittsburgh, Lancaster and
+  Reading. The feed register now pairs Lehigh and Northampton, Erie, Lackawanna, Luzerne,
+  Altoona, Cambria, Westmoreland, Susquehanna Regional (rabbittransit and Capital Area
+  Transit), River Valley and 14 smaller agencies, and Worcester, Lowell, Attleboro-Taunton
+  and three Wyoming operators; a pack counts them once it is rebuilt. Still without a
+  schedule: Centre Area (its host's `robots.txt` disallows the feed's folder), the Area
+  Transportation Authority of North Central PA, New Castle and Mt. Carmel (no feed found),
+  NJ Transit and Trans-Bridge buses in Pennsylvania (terms need registration), Lexpress in
+  Lexington (address answers "not found") and Goose Creek Transit in Sheridan (host refuses
+  scripts). The `transit_feeds` table lists them.
 - Bus rapid transit is not told apart from other buses; Pittsburgh's busway stations count
   because their departures reach 64.
 - Straight-line distance overstates walking access where rivers, rail lines or highways cut

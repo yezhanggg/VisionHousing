@@ -34,8 +34,14 @@ It works as a funnel. Each step keeps a share of the lots from the step before:
    before ``adu.start_delay_years``), ``n = 1`` home per ADU.
 5. **Added units authorized** = ADUs authorized ``x (1 - x)``; ``x`` is the
    share that would have been permitted anyway (displacement). This is the
-   headline (:data:`HEADLINE_STAGE`). An ADU removes no home, so it is also the
-   net change in the housing stock.
+   count of every added ADU (:data:`HEADLINE_STAGE`). An ADU removes no home, so
+   it is also the net change in the housing stock.
+6. **Counted in the headline** (stage ``counted``, only on a headline scope
+   narrower than every work type) = added units authorized x the tract's share
+   of ADUs of the work types the headline counts. On the default scope that is
+   the detached ADUs, the ones the Building Permits Survey counts as new
+   units, so the headline is in the baseline's own universe
+   (``headline_scope.adu`` in ``assumptions/outcome.yaml``).
 
 Work types. The benchmark allows detached and semi-detached ADUs, and the
 permit statistics treat them differently, so the funnel carries three work
@@ -111,6 +117,7 @@ middle no longer comes from this table: it uses the dated § 4412 floor
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -136,6 +143,7 @@ __all__ = [
     "HEADLINE_STAGE",
     "LEGAL_PATH",
     "NET_STOCK_STAGE",
+    "SCOPE_STAGE",
     "STAGES",
     "WORK_TYPES",
     "AduLotDetail",
@@ -154,6 +162,7 @@ __all__ = [
     "parse_legal_share",
     "ramp_sum",
     "scope_from_scenario",
+    "scope_share",
     "start_delay",
     "year_shares",
 ]
@@ -183,7 +192,15 @@ STAGES = ("eligible", "fit", "feasible", "built", "net")
 """Funnel stages, in order."""
 
 HEADLINE_STAGE = "net"
-"""The stage that is the headline: added units authorized by building permits."""
+"""The stage that counts every added ADU, every work type (the headline on the scope
+``all_work_types``). On a narrower headline scope the funnel adds :data:`SCOPE_STAGE`."""
+
+SCOPE_STAGE = "counted"
+"""The last stage on a narrower headline scope: added units authorized of the work
+types the headline counts (``headline_scope`` in ``assumptions/outcome.yaml``)."""
+
+ALL_WORK_TYPES = "all_work_types"
+"""The headline scope that counts every work type (no :data:`SCOPE_STAGE`)."""
 
 NET_STOCK_STAGE = "net"
 """The stage that is the net change in the housing stock (no home is removed for an ADU)."""
@@ -785,14 +802,29 @@ class AduResult:
     """Work type (:data:`WORK_TYPES`) to its added units authorized per draw, state,
     shape ``(draws,)``; they add up to the ``net`` stage's state total in every draw.
     Empty when the ledger lacks the form shares."""
+    headline_scope: str = ALL_WORK_TYPES
+    """The headline scope the funnel ran with (``headline_scope`` in outcome.yaml)."""
+    scope_share: np.ndarray | None = None
+    """Each tract's share of its ADUs on the headline scope, draws x tracts (the sum
+    of the scope's work-type shares); ``None`` on ``all_work_types`` (share 1)."""
+
+    @property
+    def headline_stage(self) -> str:
+        """The stage that is the headline: :data:`SCOPE_STAGE` on a narrower scope, else ``net``."""
+        return SCOPE_STAGE if SCOPE_STAGE in self.stages else HEADLINE_STAGE
+
+    def scoped(self, units: np.ndarray) -> np.ndarray:
+        """Units (draws x tracts, every work type) on the headline scope: x :attr:`scope_share`."""
+        return units if self.scope_share is None else units * self.scope_share
 
     def late_stages(self, takeup_multiplier: float = 1.0) -> np.ndarray:
-        """Net added ADUs (draws x tracts) from the cached feasible stage.
+        """Headline added ADUs (draws x tracts) from the cached feasible stage.
 
         The last two stages again, with the take-up rate times
         ``takeup_multiplier``: built = min(feasible x take-up x units per lot x
-        ramp x m, feasible); net = built x (1 - displacement). With ``m = 1``
-        this is the ``net`` stage (same draws).
+        ramp x m, feasible); net = built x (1 - displacement), then on the
+        headline scope (x :attr:`scope_share`). With ``m = 1`` this is the
+        headline stage (same draws).
         """
         if self.takeup_factor is None or self.kept_share is None:
             raise ValueError("this result has no cached late-stage factors")
@@ -801,11 +833,11 @@ class AduResult:
             raise ValueError("the take-up multiplier cannot be negative")
         feasible = self.stages["feasible"]
         built = np.minimum(feasible * (self.takeup_factor * m), feasible)
-        return built * self.kept_share
+        return self.scoped(built * self.kept_share)
 
     def funnel(self) -> list[Record]:
-        """Return the state funnel: eligible, fit, feasible, built, net."""
-        return [self.records[s] for s in STAGES]
+        """Return the state funnel: eligible, fit, feasible, built, net (and counted)."""
+        return [self.records[s] for s in (*STAGES, SCOPE_STAGE) if s in self.stages]
 
     def tract_table(self) -> pd.DataFrame:
         """Return P10 / P50 / P90 of every stage for every tract."""
@@ -975,6 +1007,8 @@ def adu_funnel(
     lot_reach: np.ndarray | None = None,
     lot_detail: bool = False,
     legal_rule: Any | None = None,
+    headline_scope: str = ALL_WORK_TYPES,
+    scope_types: Sequence[str] | None = None,
 ) -> AduResult:
     """Run the ADU funnel for every tract and every Monte Carlo draw.
 
@@ -1019,6 +1053,12 @@ def adu_funnel(
             ``records(lots, legal, col)`` adds records, and ``record_key`` /
             ``record_name`` / ``record_expression`` / ``source_ids`` name its share record.
             ``None`` (the benchmark) changes nothing.
+        headline_scope: The headline scope's id (``headline_scope.adu`` in
+            ``assumptions/outcome.yaml``; the engine passes it).
+        scope_types: The work types the headline counts (``None``: every work
+            type, the ``net`` stage). Otherwise a last stage ``counted`` = net x
+            the tract's share of those work types (:func:`scope_share`). Nothing
+            before it changes.
 
     Returns:
         An :class:`AduResult`.
@@ -1158,15 +1198,49 @@ def adu_funnel(
         return out
 
     shares = _work_shares(fit_by_type, fit_lots, col)
-    levers = adu_levers.apply_levers(
-        ledger, draws=draws, seed=seed, years=years, counties=counties, col=col,
-        lines=proforma.lines, breakeven=breakeven, rent=adu_rent, fit_lots=fit_lots, p_at=p_at,
+    scoped_share = (
+        scope_share(shares, scope_types) if scope_types is not None and shares is not None else None
+    )
+    lever_args = dict(
+        draws=draws, seed=seed, years=years, counties=counties, col=col,
+        lines=proforma.lines, breakeven=breakeven, rent=adu_rent, p_at=p_at,
         p=p, yearly=yearly, ramp=ramp, delay=start_delay(ledger, DELAY_PARAM, draws, seed),
-        ramp_fn=ramp_sum, base_year_share=share, net=net, fit_lots_old=fit_lots_old,
+        ramp_fn=ramp_sum, base_year_share=share, fit_lots_old=fit_lots_old,
         comparable_share=None if shares is None else shares["new_standalone"],
+        scope_share=scoped_share,
     )  # fmt: skip
+    levers = adu_levers.apply_levers(ledger, fit_lots=fit_lots, net=net, **lever_args)
+    if levers is not None and scoped_share is not None and levers.extra.get("method") != "hazard":
+        # The lever summaries (moved, newly feasible, per year and county) on the
+        # headline scope. Every lever stage is a per-tract product or minimum of
+        # lots, so running it on lots x the scope share gives the scope's own
+        # numbers exactly; the stages below stay every work type.
+        on_scope = adu_levers.apply_levers(
+            ledger, fit_lots=fit_lots * scoped_share, net=net * scoped_share, **lever_args
+        )
+        levers = dataclasses.replace(
+            levers,
+            year_share=on_scope.year_share,
+            bench_net=on_scope.bench_net,
+            moved=on_scope.moved,
+            newly=on_scope.newly,
+            moved_by_year=on_scope.moved_by_year,
+            newly_by_year=on_scope.newly_by_year,
+            moved_county=on_scope.moved_county,
+            newly_county=on_scope.newly_county,
+            records=on_scope.records,
+            binding=on_scope.binding,
+            extra={**levers.extra, "scoped_total": on_scope.net.sum(axis=1)},
+        )
     if levers is not None:
-        feasible, built, net, p = levers.feasible, levers.built, levers.net, levers.p
+        # Hazard-method runs report their lever arrays on the headline scope (the
+        # simulation takes the scope share tract by tract); the funnel's stages
+        # stay every work type, so they come from extra["all_work_types"].
+        every = levers.extra.get("all_work_types") or {}
+        feasible = every.get("feasible", levers.feasible)
+        built = every.get("built", levers.built)
+        net = every.get("net", levers.net)
+        p = levers.p
         share, takeup_factor = levers.year_share, levers.takeup_factor
     net_by_year = net.sum(axis=1)[:, None] * share
     detail = None
@@ -1213,6 +1287,17 @@ def adu_funnel(
     records.update(_installed_cost_records(col, ids, ledger))
     if levers is not None:
         records.update(adu_levers.lever_stage_records(records, levers, ledger))
+    if scoped_share is not None:
+        # A hazard-method run already took its units on the scope tract by tract.
+        on_scope_net = (
+            levers.net if levers is not None and "all_work_types" in levers.extra else None
+        )
+        stages[SCOPE_STAGE] = net * scoped_share if on_scope_net is None else on_scope_net
+        records[SCOPE_STAGE] = _scope_record(
+            stages[SCOPE_STAGE], scope_types, records["net"], col, scope, years
+        )
+    else:
+        headline_scope = ALL_WORK_TYPES
     if local_categories:
         records.update(
             _exposure_records(eligible_by_type, counties, local_categories, ledger, records)
@@ -1253,6 +1338,50 @@ def adu_funnel(
         lot_detail=detail,
         work_types={w: by["net"] for w, by in work.items()},
         work_shares=(_work_shares(fit_by_type, fit_lots, col) or {}) if work else {},
+        headline_scope=headline_scope,
+        scope_share=scoped_share,
+    )
+
+
+def scope_share(work_shares: Mapping[str, np.ndarray], scope_types: Sequence[str]) -> np.ndarray:
+    """Each tract's share of its ADUs of the work types a headline scope counts, draws x tracts.
+
+    The sum of those work types' shares (:func:`_work_shares`; the three add up to 1).
+    A work type the funnel does not split out (for ADUs: new attached and
+    unsplit new buildings) has no share and adds nothing.
+    """
+    picked = [np.asarray(work_shares[w], dtype=float) for w in scope_types if w in work_shares]
+    if not picked:
+        first = np.asarray(next(iter(work_shares.values())), dtype=float)
+        return np.zeros_like(first)
+    return picked[0] if len(picked) == 1 else sum(picked[1:], picked[0])
+
+
+def _scope_record(
+    counted: np.ndarray,
+    scope_types: Sequence[str],
+    net: Record,
+    col: Mapping[str, np.ndarray],
+    scope: AduScope,
+    years: Sequence[int],
+) -> Record:
+    """The ``counted`` stage's state record: added units authorized on the headline scope."""
+    types = [w for w in scope_types if w in WORK_WORDS]
+    words = "; ".join(WORK_WORDS[w] for w in types) or "no ADU work type"
+    share_ids = sorted({FORM_PARAMS[t] for t in FORM_PARAMS if FORM_PARAMS[t] in col})
+    if any(w != "new_standalone" for w in types):
+        share_ids += [CONVERSION_PARAM]
+    return rec.from_draws(
+        f"ADUs counted in the headline {_period(years)}: {words} ({scope.name})",
+        counted.sum(axis=1),
+        "units",
+        expression="the sum over tracts of added units authorized x the tract's share of ADUs "
+        f"of the work types the headline counts ({', '.join(types) or 'none'}; detached share "
+        "= lots with room of each kind x share built detached for that kind / all lots with "
+        "room)",
+        assumption_ids=sorted({*net.assumption_ids, *share_ids}),
+        source_ids=net.source_ids,
+        tier=0,
     )
 
 

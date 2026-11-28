@@ -444,17 +444,56 @@ def ledger_entries(
 
 
 def provenance(folder: Path | None = None) -> dict[str, Any]:
-    """Return one provenance row per registered source, plus a pack's file list."""
-    from visionhousing.data.manifest import provenance_rows
+    """Return the provenance rows, plus a pack's file list.
 
-    out: dict[str, Any] = {"sources": [asdict(row) for row in provenance_rows()]}
+    With a pack folder whose manifest lists its inputs, the rows are that pack's
+    own record: only the sources its files came from, each with its files,
+    checksums and read dates (``basis`` "pack"). Otherwise one row per
+    registered source, dated from the machine's download log (``basis``
+    "registry").
+    """
+    from visionhousing.data.manifest import pack_provenance, provenance_rows
+
+    out: dict[str, Any] = {"basis": "registry"}
+    out["sources"] = [asdict(row) for row in provenance_rows()]
     if folder is not None:
         manifest = _read_json(folder / "pack_manifest.json")
+        if manifest and manifest.get("inputs"):
+            out["basis"] = "pack"
+            out["sources"] = pack_provenance(manifest["inputs"], with_files=True)
+            _feed_notices(out["sources"], str(manifest.get("state") or folder.name))
         if manifest:
             out["pack"] = {
                 k: manifest.get(k) for k in ("state", "pack_hash", "code_version", "files")
             }
     return out
+
+
+def _feed_notices(rows: list[dict[str, Any]], state: str) -> None:
+    """Attach the notices a schedule feed's licence asks to travel with counts derived from it.
+
+    Read from ``assumptions/transit_feeds.yaml``: every feed of the state that is
+    read and whose legal record carries an ``attribution``. Added to the
+    ``gtfs_agency_feeds`` row as ``notices`` (agency, notice, terms address).
+    """
+    from visionhousing.data.sources import transit as transit_src
+
+    row = next((r for r in rows if r.get("id") == "gtfs_agency_feeds"), None)
+    if row is None:
+        return
+    notices = []
+    for feed in transit_src.register_feeds(state):
+        legal = feed.get("legal") or {}
+        if feed.get("read") and legal.get("attribution"):
+            notices.append(
+                {
+                    "agency": str(feed.get("agency") or feed.get("id")),
+                    "notice": " ".join(str(legal["attribution"]).split()),
+                    "terms": str(legal.get("terms_url") or ""),
+                }
+            )
+    if notices:
+        row["notices"] = notices
 
 
 def validation_table(ctx: StateContext, folder: Path | None = None) -> dict[str, Any]:

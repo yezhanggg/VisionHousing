@@ -22,6 +22,18 @@ A row counts as **read** on the run's as-of date (``as_of`` in
   ``assumptions/law/hooks.yaml``; the timeline's ``start_unknown`` rule). An
   ``adopted_on`` after the as-of date still rules it out.
 
+**The date a reading was checked is not the date the rule is in force.**
+``reviewed_on`` is the knowledge date: the day a person checked the text.
+The in-force date comes from the rule's own dates (above); the check date
+stands in only when no other date is known. With ``as_of_tests:
+known_and_in_force`` in ``assumptions/outcome.yaml`` (the shipped rule), a
+row also counts only when it was checked on or before the as-of date, so a
+run never uses what was learned after it (a row with no ``reviewed_on`` is
+not held back by this test). With ``in_force`` only the in-force date is
+tested (the rule of the runs before the restatement).
+:func:`knowledge_date` gives the date to pass to the dated statewide records
+(:mod:`visionhousing.law.timeline`, ``as_of``) under the same setting.
+
 **Adoption never stands in for effectiveness.** ``adopted_on`` (passed by the
 governing body), the publication date and ``effective_date`` are kept apart:
 an adoption date alone never puts a rule in force.
@@ -49,11 +61,15 @@ import pandas as pd
 import yaml
 
 __all__ = [
+    "AS_OF_TESTS",
     "OUTCOME_PATH",
     "adu_answered",
     "as_date",
+    "as_of_tests",
     "hook_value",
     "in_force",
+    "knowledge_date",
+    "known_by",
     "last_day",
     "read_flags",
     "resolve_as_of",
@@ -63,6 +79,10 @@ __all__ = [
 OUTCOME_PATH = Path(__file__).resolve().parents[3] / "assumptions" / "outcome.yaml"
 
 _BLANK = ("", "unknown", "nan", "none")
+
+AS_OF_TESTS = ("in_force", "known_and_in_force")
+"""Values of ``as_of_tests`` in ``assumptions/outcome.yaml``: test only the in-force
+date (the runs before the restatement), or also the date the reading was checked."""
 
 
 def hook_value(hooks: dict[str, Any] | None, name: str) -> Any:
@@ -85,10 +105,43 @@ def as_date(v: Any) -> date:
     return v if isinstance(v, date) else date.fromisoformat(str(v))
 
 
-def run_as_of(path: Path = OUTCOME_PATH) -> date:
+def _outcome(path: Path | None) -> dict[str, Any]:
+    p = OUTCOME_PATH if path is None else Path(path)
+    return yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+
+
+def run_as_of(path: Path | None = None) -> date:
     """The as-of date runs are frozen at (``as_of`` in ``assumptions/outcome.yaml``)."""
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
-    return as_date(data["as_of"])
+    return as_date(_outcome(path)["as_of"])
+
+
+def as_of_tests(path: Path | None = None) -> str:
+    """What the as-of date tests (``as_of_tests`` in ``assumptions/outcome.yaml``).
+
+    ``known_and_in_force``: checked on or before the as-of date and in force on
+    it; ``in_force``: in force on it only. There is no default in the code: a
+    missing or unknown value raises.
+    """
+    data = _outcome(path)
+    if "as_of_tests" not in data:
+        raise KeyError("as_of_tests is missing from outcome.yaml (assumptions)")
+    value = str(data["as_of_tests"])
+    if value not in AS_OF_TESTS:
+        raise ValueError(f"as_of_tests must be one of {AS_OF_TESTS}, got {value!r}")
+    return value
+
+
+def knowledge_date(as_of: date | str | None = None, tests: str | None = None) -> date | None:
+    """The knowledge date for dated statewide records, or ``None`` (read every record).
+
+    Under ``known_and_in_force`` it is the run's as-of date (``as_of``, else the
+    file's): records verified after it are not seen. Under ``in_force`` it is
+    ``None``, as the runs before the restatement read the state floor.
+    """
+    rule = as_of_tests() if tests is None else tests
+    if rule not in AS_OF_TESTS:
+        raise ValueError(f"as_of_tests must be one of {AS_OF_TESTS}, got {rule!r}")
+    return resolve_as_of(as_of) if rule == "known_and_in_force" else None
 
 
 def resolve_as_of(as_of: date | str | None) -> date:
@@ -150,6 +203,17 @@ def in_force(row: Any, as_of: date, unknown_effective: str | None = None) -> boo
     return adopted is None or adopted <= as_of
 
 
+def known_by(row: Any, as_of: date) -> bool:
+    """True unless the row was checked after ``as_of`` (``reviewed_on`` > ``as_of``).
+
+    The knowledge test, separate from :func:`in_force`. A row with no full
+    ``reviewed_on`` date is not held back by it.
+    """
+    get = row.get if hasattr(row, "get") else (lambda k, d=None: getattr(row, k, d))
+    seen = _day(get("reviewed_on"))
+    return seen is None or seen <= as_of
+
+
 def _day(v: Any) -> date | None:
     """A full date from a date or ISO text; ``None`` when blank or partial."""
     if v is None or (isinstance(v, float) and pd.isna(v)):
@@ -200,21 +264,25 @@ def read_flags(
     rows: pd.DataFrame,
     as_of: date | str | None = None,
     hooks: dict[str, Any] | None = None,
+    tests: str | None = None,
 ) -> tuple[pd.Series, pd.Series]:
     """``(read, adu_read)`` for every row of a rules table (or rules joined to municipalities).
 
-    ``read``: ``status`` is ``verified`` and the row is in force on ``as_of``
-    (:func:`in_force`). ``adu_read``: read, and ``adu_status`` answers the ADU
-    question (:func:`adu_answered`). Rows with no rule (a left join) are unread.
+    ``read``: ``status`` is ``verified``, the row is in force on ``as_of``
+    (:func:`in_force`) and, under ``as_of_tests: known_and_in_force`` (``tests``,
+    else ``assumptions/outcome.yaml``), it was checked by then (:func:`known_by`).
+    ``adu_read``: read, and ``adu_status`` answers the ADU question
+    (:func:`adu_answered`). Rows with no rule (a left join) are unread.
     """
     when = resolve_as_of(as_of)
+    knowledge = (as_of_tests() if tests is None else tests) == "known_and_in_force"
     rule = str(hook_value(hooks, "unknown_effective"))
     if "status" in rows.columns:
         verified = rows["status"].eq("verified")
     else:
         verified = pd.Series(False, index=rows.index)
     dated = [
-        bool(v) and in_force(row, when, rule)
+        bool(v) and in_force(row, when, rule) and (not knowledge or known_by(row, when))
         for v, row in zip(verified, rows.to_dict("records"), strict=True)
     ]
     read = verified & pd.Series(dated, index=rows.index, dtype=bool)

@@ -36,7 +36,10 @@ the same unit. This module adds what a reader needs to trust that unit:
    addition, conversion, uncertain); (c) locally authorized units outside the
    survey's definition, a companion line marked as a bound; (d) authorized net
    change if completed; (e) the completion and timing ledger. The work types
-   add up to the headline in every draw. :func:`site_account` turns the four
+   add up to ``added_all_work_types`` in every draw; the headline counts the
+   work types of its scope (``headline_scope``: for ADUs, by default only the
+   ones the permit survey counts, the baseline's own universe), and the other
+   scopes stay beside it as companion records. :func:`site_account` turns the four
    event fields of a redeveloped site (policy and counterfactual new units and
    demolitions) into the gross and net accounts.
 
@@ -66,6 +69,8 @@ from visionhousing.scenarios.adu import ramp_sum, year_shares
 
 __all__ = [
     "RULES_PATH",
+    "SCOPES",
+    "SCOPE_RECORDS",
     "Accounting",
     "AnnualSeries",
     "AnnualTable",
@@ -75,8 +80,13 @@ __all__ = [
     "baseline_year_shares",
     "contract",
     "gross_net_records",
+    "headline_scope",
     "load_rules",
     "reform_year_shares",
+    "scope_classes",
+    "scope_draws",
+    "scope_words",
+    "scope_work_types",
     "site_account",
     "vintages",
 ]
@@ -99,6 +109,97 @@ def load_rules(path: Path | str | None = None) -> dict[str, Any]:
     """Read ``assumptions/outcome.yaml`` (cached until the file changes)."""
     p = Path(path) if path is not None else RULES_PATH
     return _read(str(p), p.stat().st_mtime)
+
+
+# ---------------------------------------------------------------- headline scope
+
+SCOPES = ("comparable", "comparable_with_uncertain", "all_work_types")
+"""The headline scopes, narrowest first (``headline_scope`` in ``assumptions/outcome.yaml``)."""
+
+ALL_WORK_TYPES = "all_work_types"
+"""The scope that counts every work type: a module's own full count."""
+
+SCOPE_RECORDS = {
+    "comparable": "comparable",
+    "comparable_with_uncertain": "comparable_with_uncertain",
+    "all_work_types": "added_all_work_types",
+}
+"""Scope id to the accounting record that holds the reform's added units on that scope."""
+
+_SCOPE_CLASSES = {
+    "comparable": ("comparable",),
+    "comparable_with_uncertain": ("comparable", "uncertain"),
+    "all_work_types": ("comparable", "uncertain", "outside"),
+}
+
+
+def headline_scope(family: str = "adu", rules: Mapping[str, Any] | None = None) -> str:
+    """The headline scope of a reform family (``headline_scope.<family>``).
+
+    A family that is not listed keeps every work type in its headline
+    (``all_work_types``); for those families every work type is already
+    survey-comparable, so nothing changes for them.
+
+    Raises:
+        ValueError: The setting names a scope that does not exist.
+    """
+    rules = rules if rules is not None else load_rules()
+    value = str((rules.get("headline_scope") or {}).get(family) or ALL_WORK_TYPES)
+    if value not in SCOPES:
+        raise ValueError(f"headline_scope.{family} must be one of {SCOPES}, got {value!r}")
+    return value
+
+
+def scope_classes(scope: str, rules: Mapping[str, Any] | None = None) -> tuple[str, ...]:
+    """The survey classes (``bps`` of a work type) a scope counts."""
+    rules = rules if rules is not None else load_rules()
+    spec = ((rules.get("headline_scope") or {}).get("scopes") or {}).get(scope) or {}
+    counts = spec.get("counts")
+    return tuple(map(str, counts)) if counts else _SCOPE_CLASSES[scope]
+
+
+def scope_work_types(scope: str, rules: Mapping[str, Any] | None = None) -> tuple[str, ...] | None:
+    """The work types a scope counts, or ``None`` for every work type (``all_work_types``)."""
+    rules = rules if rules is not None else load_rules()
+    if scope == ALL_WORK_TYPES:
+        return None
+    classes = set(scope_classes(scope, rules))
+    types = dict(rules.get("work_types") or {})
+    return tuple(w for w, sp in types.items() if str(sp.get("bps")) in classes)
+
+
+def scope_words(scope: str, rules: Mapping[str, Any] | None = None) -> dict[str, str]:
+    """``label``, ``short``, ``line`` and ``text`` of a scope (words from the rules file)."""
+    rules = rules if rules is not None else load_rules()
+    block = rules.get("headline_scope") or {}
+    spec = (block.get("scopes") or {}).get(scope) or {}
+    return {
+        "label": _words(spec.get("label") or scope.replace("_", " ")),
+        "short": _words(spec.get("short") or spec.get("label") or scope.replace("_", " ")),
+        "line": _words(spec.get("line") or "{p50} " + scope.replace("_", " ")),
+        "text": _words((block.get("text") or {}).get(scope)),
+    }
+
+
+def scope_draws(
+    detail: Any, scope: str, rules: Mapping[str, Any] | None = None
+) -> np.ndarray | None:
+    """A module's added units on one scope, state per draw, from its work-type draws.
+
+    In each draw, the sum of the module's work types (``detail.work_types``)
+    whose survey class the scope counts. ``None`` when the module gives no
+    work types (its headline is then its only scope).
+    """
+    rules = rules if rules is not None else load_rules()
+    given = dict(getattr(detail, "work_types", None) or {})
+    if not given:
+        return None
+    classes = set(scope_classes(scope, rules))
+    types = dict(rules.get("work_types") or {})
+    picked = [np.asarray(v, dtype=float) for w, v in given.items()
+              if str((types.get(w) or {}).get("bps", "uncertain")) in classes]  # fmt: skip
+    first = np.asarray(next(iter(given.values())), dtype=float)
+    return sum(picked, np.zeros_like(first))
 
 
 # ---------------------------------------------------------------- tables
@@ -599,8 +700,9 @@ class Accounting:
 
     Attributes:
         records: Record name to its state record. ``baseline_bps`` (a);
-            ``work_<type>``, ``comparable``, ``comparable_with_uncertain`` and
-            ``headline_minus_comparable`` (b); ``local_outside_bps`` (c);
+            ``work_<type>``, ``comparable``, ``comparable_with_uncertain``,
+            ``added_all_work_types`` and ``headline_minus_comparable`` (b);
+            ``local_outside_bps`` (c);
             ``net_if_completed``, ``demolitions_caused``, ``removed``,
             ``counterfactual_removed``, ``counterfactual_on_sites`` (d);
             ``timing_shifted_into_window``, ``timing_newly_feasible``,
@@ -609,7 +711,11 @@ class Accounting:
         status: Plain statuses: the local line's capture status, observed
             completions, modelled deliveries, the baseline's flags.
         headline: What the headline counts against the comparable record:
-            ``{"is_comparable", "scope", "text"}``.
+            ``{"is_comparable", "scope", "scope_label", "setting", "text",
+            "companions", "line"}``. ``scope`` is the scope id
+            (``headline_scope`` in ``assumptions/outcome.yaml``); ``companions``
+            lists the reform's added units on the other scopes and ``line`` puts
+            them beside the headline in one sentence.
         work_types: Work type to ``{"label", "bps"}``.
     """
 
@@ -677,7 +783,18 @@ def accounting(
     detail = getattr(res, "detail", None)
     given = dict(getattr(detail, "work_types", None) or {})
     work_note = ""
-    given_sum = sum(np.asarray(v, dtype=float) for v in given.values()) if given else None
+    # The headline's scope: the work types the module counted in its headline
+    # (``headline_scope`` in outcome.yaml). Work types outside the scope stay in
+    # the records below but not in the headline.
+    scope_id = str(getattr(detail, "headline_scope", None) or ALL_WORK_TYPES)
+    classes = set(scope_classes(scope_id, rules))
+
+    def in_scope(arrs: Mapping[str, Any]) -> np.ndarray:
+        return sum((np.asarray(v, dtype=float) for w, v in arrs.items()
+                    if str((types.get(w) or {}).get("bps", "uncertain")) in classes),
+                   np.zeros_like(head))  # fmt: skip
+
+    given_sum = in_scope(given) if given else None
     if given and not np.allclose(given_sum, head):
         # The module's work types no longer add up to the headline (a later step
         # changed the headline without them). Never reclassify silently: keep the
@@ -689,7 +806,7 @@ def accounting(
             "The module's work types did not add up to the headline; each was scaled per "
             "draw by headline / sum of work types, keeping the module's split."
         )
-    if given and np.allclose(sum(np.asarray(v, dtype=float) for v in given.values()), head):
+    if given and np.allclose(in_scope(given), head):
         work = {w: np.asarray(v, dtype=float) for w, v in given.items()}
         work_ids = sorted({i for k, r in module.items() if k.startswith("work_")
                            for i in r.assumption_ids} | set(ids))  # fmt: skip
@@ -754,6 +871,18 @@ def accounting(
         "units",
         expression="in each draw, comparable work types + work types whose classification is "
         "uncertain (" + ", ".join(names["uncertain"]) + ")",
+        assumption_ids=work_ids,
+        source_ids=sources,
+        tier=tier,
+    )
+    every = sum(work.values(), zero)
+    out["added_all_work_types"] = rec.from_draws(
+        f"additional authorizations, every work type (incl. additions and conversions) {span}, "
+        f"{title}, state",
+        every,
+        "units",
+        expression="in each draw, the sum of every work type of this reform (comparable, "
+        "uncertain and outside the survey definition)",
         assumption_ids=work_ids,
         source_ids=sources,
         tier=tier,
@@ -859,7 +988,7 @@ def accounting(
     groups = {
         "a": ["baseline_bps"],
         "b": [*(f"work_{w}" for w in types), "comparable", "comparable_with_uncertain",
-              "headline_minus_comparable"],
+              "added_all_work_types", "headline_minus_comparable"],
         "c": ["local_outside_bps"],
         "d": ["net_if_completed", "demolitions_caused", "removed", "counterfactual_removed",
               "counterfactual_on_sites"],
@@ -876,15 +1005,7 @@ def accounting(
             "records": [k for k in keys if k in out],
         }
     is_comparable = bool(np.allclose(head, comparable))
-    scope = "comparable" if is_comparable else "all work types"
-    text = (
-        "The headline equals the additional comparable authorizations."
-        if is_comparable
-        else "The headline counts every work type of this reform, including units the "
-        "Building Permits Survey may leave out (uncertain classifications and conversions). "
-        "The record 'comparable' beside it is the survey-definition effect; the difference, "
-        "drawn per draw, is 'headline_minus_comparable'."
-    )
+    head_scope = _headline_block(family, scope_id, is_comparable, out, rules)
     status = {
         "local_outside_bps": _words(
             c_rules.get("status_unknown_capture") if has_local else c_rules.get("status_none")
@@ -900,12 +1021,76 @@ def accounting(
         records=out,
         kinds=kinds,
         status=status,
-        headline={"is_comparable": is_comparable, "scope": scope, "text": text},
+        headline=head_scope,
         work_types={
             w: {"label": _words(sp.get("label")), "bps": str(sp.get("bps"))}
             for w, sp in types.items()
         },
     )
+
+
+def _fmt(x: Any) -> str:
+    return f"{float(x):,.0f}"
+
+
+def _headline_block(
+    family: str,
+    scope_id: str,
+    is_comparable: bool,
+    records: Mapping[str, Record],
+    rules: Mapping[str, Any],
+) -> dict[str, Any]:
+    """What the headline counts: scope id and words, the companions and the headline line.
+
+    The companions are the reform's added units on the other scopes (records
+    named in :data:`SCOPE_RECORDS`), shown beside the headline for a family
+    with a ``headline_scope`` setting. The line puts the headline and its
+    companions in one sentence, every number read from those records.
+    """
+    setting = (rules.get("headline_scope") or {}).get(family)
+    listed = setting is not None and family != "scopes"
+    if listed:
+        words = scope_words(scope_id, rules)
+        text = words["text"]
+    elif is_comparable:
+        words = scope_words("comparable", rules)
+        text = "The headline equals the additional comparable authorizations."
+    else:
+        words = scope_words(ALL_WORK_TYPES, rules)
+        text = (
+            "The headline counts every work type of this reform, including units the "
+            "Building Permits Survey may leave out (uncertain classifications and conversions). "
+            "The record 'comparable' beside it is the survey-definition effect; the difference, "
+            "drawn per draw, is 'headline_minus_comparable'."
+        )
+    shown = scope_id if listed else ("comparable" if is_comparable else ALL_WORK_TYPES)
+    block: dict[str, Any] = {
+        "is_comparable": is_comparable,
+        "scope": shown,
+        "scope_label": words["label"],
+        "setting": f"headline_scope.{family}" if listed else None,
+        "text": text,
+        "companions": [],
+        "line": None,
+    }
+    if not listed:
+        return block
+    head = records.get(SCOPE_RECORDS[scope_id])
+    parts = []
+    if head is not None:
+        parts.append(f"{_fmt(head.p50)} ({_fmt(head.p10)}-{_fmt(head.p90)}) {words['short']}")
+    for other in SCOPES:
+        r = records.get(SCOPE_RECORDS[other])
+        if other == scope_id or r is None:
+            continue
+        w = scope_words(other, rules)
+        block["companions"].append(
+            {"scope": other, "record": SCOPE_RECORDS[other], "label": w["label"],
+             "p10": r.p10, "p50": r.p50, "p90": r.p90}
+        )  # fmt: skip
+        parts.append(w["line"].replace("{p50}", _fmt(r.p50)))
+    block["line"] = "; ".join(parts) if parts else None
+    return block
 
 
 # ---------------------------------------------------------------- vintages and contract
@@ -916,6 +1101,17 @@ def _pack_folder(state: str) -> Path | None:
 
     folder = pack_dir(state)
     return folder if folder.is_dir() else None
+
+
+AS_OF_TESTS_WORDS = {
+    "known_and_in_force": (
+        "A law reading counts only when it was checked on or before the as-of date and is "
+        "in force on it."
+    ),
+    "in_force": "A law reading counts when it is in force on the as-of date.",
+}
+"""Plain words for each ``as_of_tests`` value (``law.inforce.AS_OF_TESTS``), printed
+beside the date in the run contract."""
 
 
 def vintages(state: str, as_of: str, *, folder: Path | None = None) -> dict[str, Any]:
@@ -1037,8 +1233,8 @@ def contract(
         folder: The pack folder the context was read from (default: the state's pack).
 
     Returns:
-        ``{as_of, measure, window, vintages, effective_dates, hold_constant,
-        audit, baseline_correction}``.
+        ``{as_of, as_of_tests, as_of_tests_text, measure, window, vintages,
+        effective_dates, hold_constant, audit, baseline_correction}``.
     """
     rules = rules if rules is not None else load_rules()
     as_of = str(rules["as_of"])
@@ -1053,8 +1249,13 @@ def contract(
         rows[key] = {k: words(v) for k, v in audit.get(fam, {}).items()}
     eff = dict(rules.get("effective_dates", {}))
     hold = dict(rules.get("hold_constant", {}))
+    tests = rules.get("as_of_tests")
     return {
         "as_of": as_of,
+        # Beside the date, what it tests: "known_and_in_force" (a reading counts only
+        # when checked by the date and in force on it) or "in_force" (law.inforce).
+        "as_of_tests": None if tests is None else str(tests),
+        "as_of_tests_text": AS_OF_TESTS_WORDS.get(str(tests), "") if tests is not None else "",
         "measure": {k: words(v) for k, v in measure.items()},
         "window": "2027-2031",
         "vintages": vintages(state, as_of, folder=folder)

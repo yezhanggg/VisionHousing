@@ -86,6 +86,15 @@ flagged facts and places the pack cannot put on tracts keep the default, so
 with nothing placed the variant equals the benchmark draw for draw. The county
 reach factor stays as in the benchmark.
 
+**Timing.** The chain above is the full response on every baseline unit of
+2027-2031. The total is multiplied by the reform's own adoption factor, the
+start delay and ramp of ``parking.start_delay_years``,
+``parking.ramp_first_year_share`` and ``parking.ramp_years_to_full``
+(:func:`visionhousing.scenarios.fees.adoption_factor`, the curve the zoning
+reforms use): about 0.82 at the central ramp. It scales the baseline units the
+reform reaches in every draw, so the site-yield term, the cross-check and the
+builders' saving follow it; a delay as long as the window gives zero.
+
 **Zero reduction gives zero.** If the share still built is 1 in both tract
 classes, spaces avoided are 0, the saving is 0 and the site-yield share is 0, so
 both parts are exactly zero.
@@ -104,10 +113,12 @@ import pandas as pd
 
 from visionhousing.baseline.panel import STRUCTURE_TYPES
 from visionhousing.engine import records as rec
+from visionhousing.features.transit import is_stale_stop
 from visionhousing.ledger import DEFAULT_DRAWS, Ledger, apply_overrides
 from visionhousing.scenarios.fees import (
     CROSSCHECK_IDS,
     ELASTICITY,
+    HORIZON,
     VALUE_IDS,
     ChannelBResult,
     Market,
@@ -115,6 +126,9 @@ from visionhousing.scenarios.fees import (
     _central,
     _draws,
     _scaled,
+    adoption_central,
+    adoption_factor,
+    adoption_record,
     baseline_array,
     channel_b,
     crosscheck_records,
@@ -124,11 +138,13 @@ from visionhousing.scenarios.fees import (
     proforma_crosscheck,
     range_records,
     swing_table,
+    timing_ids,
     value_per_unit,
 )
 
 __all__ = [
     "PARKING_IDS",
+    "PARKING_TIMING_IDS",
     "RESPONSES",
     "SPREAD",
     "TRANSIT_IDS",
@@ -163,6 +179,12 @@ MIX_S_EL = "parking.mix_structured_elsewhere"
 MIX_U_EL = "parking.mix_underground_elsewhere"
 MIX_SURF_ATT = "parking.mix_surface_attached"
 SITE_YIELD = "parking.site_yield_gain"
+PARKING_TIMING_IDS: tuple[str, str, str] = (
+    "parking.start_delay_years",
+    "parking.ramp_first_year_share",
+    "parking.ramp_years_to_full",
+)
+"""Start delay, first-year share and years to the full rate of the parking reform."""
 
 SAVING_IDS: tuple[str, ...] = (
     REQ_MF,
@@ -246,11 +268,16 @@ def major_stops(stops: pd.DataFrame, min_bus_departures: float) -> pd.DataFrame:
         min_bus_departures: Weekday departures a bus stop needs to count.
 
     Returns:
-        The rail stations and the frequent bus stops.
+        The rail stations and the frequent bus stops. A bus stop counted only
+        from a schedule that had ended before it was fetched (``stale``) is not
+        major, whatever its departures (the same rule as
+        ``features.transit.major_stop_table`` and the pack's ``major`` flag).
     """
     mode = stops["mode"].astype(str).str.lower()
     keep = (mode == "rail") | (
-        (mode == "bus") & (stops["weekday_departures"] >= min_bus_departures)
+        (mode == "bus")
+        & (stops["weekday_departures"] >= min_bus_departures)
+        & ~is_stale_stop(stops)
     )
     return stops.loc[keep].reset_index(drop=True)
 
@@ -1047,14 +1074,22 @@ def parking_reform(
     weights = transit_weights(tracts, flags, counties)
     if response not in RESPONSES:
         raise ValueError(f"parking response must be one of {RESPONSES}, got {response!r}")
+    t_ids = timing_ids(ledger, PARKING_TIMING_IDS)
     model_ids = (
         *PARKING_IDS,
         *(VOLUNTARY_IDS if response in ("provided", "voluntary") else ()),
         *((SPREAD,) if response == "voluntary" else ()),
+        *t_ids,
     )
     xids = tuple(sorted({*CROSSCHECK_IDS, *model_ids}))
     params = _draws(ledger, xids, n_draws, seed)
+    horizon = int(ledger[HORIZON].central) if t_ids else 0
+    adopt = adoption_factor(params, PARKING_TIMING_IDS, horizon) if t_ids else None
+    # The start delay and the ramp: the reform reaches the baseline units of the
+    # years (and the share of each year) it is in force and acted on.
     based = _scaled(base, baseline_scale, n_draws)
+    if adopt is not None:
+        based = based * adopt[None, None, :]
     mix = minimums
     core = _parking_core(params, based, market, weights, response, min_share_kept, mix)
     ids = (*model_ids, *TRANSIT_IDS)
@@ -1062,6 +1097,8 @@ def parking_reform(
         "baseline units x e x (spaces avoided x cost per space / value per new unit) x k "
         "+ baseline units x site-yield gain x share of spaces avoided"
     )
+    if adopt is not None:
+        expression = f"({expression}) x adoption factor (start delay and ramp)"
     what = "added units from parking reform"
     counties_rec, state, by_type = range_records(
         core["added"], counties, what=what, expression=expression, ledger=ledger, ids=ids
@@ -1076,16 +1113,19 @@ def parking_reform(
     c_core = _parking_core(
         central, base[:, :, None], market, weights, response, min_share_kept, mix
     )
-    steps = _parking_steps(ledger, base, c_core, flags, mixed=mix is not None)
-    swing = swing_table(
-        lambda p: float(
-            _parking_core(p, base[:, :, None], market, weights, response, min_share_kept, mix)[
-                "added"
-            ].sum()
-        ),
-        ledger,
-        model_ids,
+    timing = (
+        adoption_central(ledger, PARKING_TIMING_IDS, reform="parking reform") if t_ids else None
     )
+    steps = _parking_steps(ledger, base, c_core, flags, mixed=mix is not None, timing=timing)
+
+    def swing_total(p: dict[str, np.ndarray]) -> float:
+        f = adoption_factor(p, PARKING_TIMING_IDS, horizon) if t_ids else None
+        b = base[:, :, None] * (1.0 if f is None else f[None, None, :])
+        return float(
+            _parking_core(p, b, market, weights, response, min_share_kept, mix)["added"].sum()
+        )
+
+    swing = swing_table(swing_total, ledger, model_ids)
     records = _matched_records(ledger, central, base, c_core, response)
     records.update(
         binding_records(
@@ -1094,6 +1134,8 @@ def parking_reform(
     )
     if mix is not None:
         records.update(minimum_records(mix, based, core, model_ids, ledger))
+    if adopt is not None:
+        records["adoption_factor"] = adoption_record(ledger, t_ids, adopt, reform="parking reform")
     draft = sorted(i for i in ids if ledger[i].status == "draft")
     notes = (
         "1-unit buildings are not reached: the permit data cannot separate townhouses "
@@ -1150,7 +1192,20 @@ def parking_reform(
         ),
         "Channel B and the pro-forma cross-check use the same saving and the same k; "
         "they are reported side by side, never added.",
-        "Draft inputs (team judgement, wide ranges): " + ", ".join(draft) + ".",
+        *(
+            (
+                "Timing: the five-year total is the full response times the adoption factor "
+                f"(start delay {PARKING_TIMING_IDS[0]}, ramp {PARKING_TIMING_IDS[1]} and "
+                f"{PARKING_TIMING_IDS[2]}), as for the zoning reforms; a reform that starts "
+                "later, or that builders take longer to act on, adds fewer homes.",
+            )
+            if adopt is not None
+            else ()
+        ),
+        # Readers see each input's plain label, not its ledger id.
+        "Draft inputs (team judgement, wide ranges): "
+        + ", ".join(ledger[i].label for i in draft)
+        + ".",
     )
     return ChannelBResult(
         reform="parking",
@@ -1173,6 +1228,7 @@ def parking_reform(
             "required": core["required"],
         },
         records=records,
+        adoption=adopt,
     )
 
 
@@ -1275,6 +1331,7 @@ def _parking_steps(
     flags: pd.Series,
     *,
     mixed: bool = False,
+    timing: rec.Record | None = None,
 ) -> tuple[Step, ...]:
     reached = base * _REACHED[None, :]
     weight = float(reached.sum())
@@ -1386,8 +1443,19 @@ def _parking_steps(
         ),
     )
     channel = steps[-1].record
-    total = rec.add([channel, site], name="added units from parking reform, central values")
-    return (*steps, Step("site_yield", site), Step("total", total))
+    name = "added units from parking reform, central values"
+    if timing is None:
+        total = rec.add([channel, site], name=name)
+        return (*steps, Step("site_yield", site), Step("total", total))
+    full = rec.add([channel, site], name=f"{name}, at the full yearly response in every year")
+    total = rec.mul(full, timing, name=name, unit="units")
+    return (
+        *steps,
+        Step("site_yield", site),
+        Step("full", full),
+        Step("timing", timing),
+        Step("total", total),
+    )
 
 
 def _level_key(kept: float) -> str:

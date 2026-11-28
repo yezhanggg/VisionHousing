@@ -658,6 +658,13 @@ WATERFALL_STEPS = (
 def waterfall(result: Any) -> dict[str, Any] | None:
     """The package waterfall: sum of parts, overlap removed, interaction added, combined.
 
+    Each step and each part carries its likely range (P10-P90, middle P50) and
+    its **mean over the draws** (``mean``, ``mean_ref``; the engine's
+    ``package.means`` records). The sentence and the chained bars use the
+    means, because means add up step by step and middles do not: the middle of
+    a sum is not the sum of the middles, so chaining middles would show a gap
+    that is only skew.
+
     Args:
         result: An engine result.
 
@@ -667,15 +674,32 @@ def waterfall(result: Any) -> dict[str, Any] | None:
     p = result.package
     if p is None or not p.reforms:
         return None
+    means = dict(getattr(p, "means", None) or {})
+
+    def with_mean(item: dict[str, Any], name: str) -> dict[str, Any]:
+        m = means.get(name)
+        if m is None:
+            return item
+        return {
+            **item,
+            "mean_ref": f"package.means.{name}",
+            "mean": float(m.point()),
+            "mean_shown": count(m.point(), TABLE_SIG),
+        }
+
     steps = []
     for name, kind, label in WATERFALL_STEPS:
         r = getattr(p, name)
-        steps.append({"kind": kind, **_range_item(f"package.{name}", r, _plain(label))})
+        item = {"kind": kind, **_range_item(f"package.{name}", r, _plain(label))}
+        steps.append(with_mean(item, name))
     parts = [
-        _range_item(
-            f"reform_results.{k}.added",
-            result.reforms[k].added,
-            _label(f"reform_results.{k}", "title", result.reforms[k].title),
+        with_mean(
+            _range_item(
+                f"reform_results.{k}.added",
+                result.reforms[k].added,
+                _label(f"reform_results.{k}", "title", result.reforms[k].title),
+            ),
+            f"part_{k}",
         )
         for k in p.reforms
     ]
@@ -687,16 +711,33 @@ def waterfall(result: Any) -> dict[str, Any] | None:
         )
         for n, r in p.interactions.items()
     ]
-    c = {
-        n: Cite(f"package.{n}", "p50", getattr(p, n).p50, count(getattr(p, n).p50, TABLE_SIG))
-        for n, _, _ in WATERFALL_STEPS
-    }
-    text = Text(
-        f"Middle estimates: each reform alone adds up to {c['sum_of_parts'].shown} homes; "
-        f"lots counted twice remove {c['overlap'].shown}; savings that feed another "
-        f"reform add {c['interaction'].shown}; together, {c['combined'].shown}.",
-        tuple(c.values()),
-    )
+    if all(n in means for n, _, _ in WATERFALL_STEPS):
+        c = {
+            n: Cite(
+                f"package.means.{n}", "value", means[n].point(), count(means[n].point(), TABLE_SIG)
+            )
+            for n, _, _ in WATERFALL_STEPS
+        }
+        text = Text(
+            f"Averaged over the modeled draws, the steps add up: each reform alone, added up, "
+            f"gives {c['sum_of_parts'].shown} homes; lots counted twice remove "
+            f"{c['overlap'].shown}; savings that feed another reform add "
+            f"{c['interaction'].shown}; together, {c['combined'].shown}. Middle estimates "
+            "do not add up this way: each is the middle of its own draws.",
+            tuple(c.values()),
+        )
+    else:  # a result saved before the means existed
+        c = {
+            n: Cite(f"package.{n}", "p50", getattr(p, n).p50, count(getattr(p, n).p50, TABLE_SIG))
+            for n, _, _ in WATERFALL_STEPS
+        }
+        text = Text(
+            f"Middle estimates, which do not add up step by step: each reform alone, added "
+            f"up, {c['sum_of_parts'].shown} homes; lots counted twice {c['overlap'].shown}; "
+            f"savings that feed another reform {c['interaction'].shown}; together, "
+            f"{c['combined'].shown}.",
+            tuple(c.values()),
+        )
     return {"steps": steps, "parts": parts, "interactions": inter, "text": text.to_dict()}
 
 

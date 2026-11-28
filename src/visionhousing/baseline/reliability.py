@@ -33,6 +33,15 @@ fingerprint in ``assumptions/preregistration.yaml``, written before any count):
   same small-sample and growth-aware widening the engine applies. Start years
   with at least ``min_past_origins`` earlier state cases are counted.
 
+Which county range shape is counted (block ``range_scoring``, 2026-11-27): the
+shape the engine ships for the rule. Where the bias correction is dropped (every
+state so far) each county range end is divided by its pool's median ratio, so
+the range is centred on the rule's own projection; the earlier counts scored
+the raw ends and stay in the results file as a dated prior record
+(``prior_record``). The wording also changed: the count, how many independent
+five-year periods its overlapping windows hold (start years at least five
+years apart), and the county figure beside the state figure.
+
 The command ``visionhousing validate-baseline-reliability`` (permits only; light)
 writes ``assumptions/calibration/baseline_reliability.yaml``. The engine reads
 it (:func:`reliability_for`) and adds the sentence to the formula of the
@@ -70,7 +79,9 @@ __all__ = [
     "BLOCK",
     "RESULTS_PATH",
     "attach",
+    "beside",
     "county_reliability",
+    "independent_windows",
     "label",
     "range_tag",
     "reliability_for",
@@ -91,10 +102,29 @@ RESULTS_PATH = _ROOT / "assumptions" / "calibration" / "baseline_reliability.yam
 # --------------------------------------------------------------------------- counts
 
 
-def _count(inside: np.ndarray) -> dict[str, Any]:
+def _count(
+    inside: np.ndarray, origins: Sequence[int] | None = None, horizon: int = 5
+) -> dict[str, Any]:
     n = int(inside.size)
     k = int(inside.sum())
-    return {"cases": n, "covered": k, "coverage": (k / n) if n else math.nan}
+    out: dict[str, Any] = {"cases": n, "covered": k, "coverage": (k / n) if n else math.nan}
+    if origins is not None:
+        out["independent"] = independent_windows(origins, horizon)
+    return out
+
+
+def independent_windows(origins: Sequence[int], horizon: int) -> int:
+    """How many of the start years' five-year windows do not overlap.
+
+    Start years are taken from the earliest, keeping each one at least
+    ``horizon`` years after the last one kept (``range_scoring.independent_windows``).
+    Eight yearly start years with five-year targets hold two such windows.
+    """
+    kept: list[int] = []
+    for o in sorted({int(x) for x in origins}):
+        if not kept or o - kept[-1] >= horizon:
+            kept.append(o)
+    return len(kept)
 
 
 def county_reliability(
@@ -103,6 +133,8 @@ def county_reliability(
     lead: int,
     horizon: int,
     n_classes: int,
+    *,
+    centred: bool = False,
 ) -> dict[str, Any]:
     """Out-of-time coverage of the county ranges, for the state and by size class.
 
@@ -112,20 +144,24 @@ def county_reliability(
         lead: Years from origin to first target year.
         horizon: Target years.
         n_classes: Number of size classes.
+        centred: Count the range shape shipped when the bias correction is
+            dropped (ends divided by the pool's median ratio).
 
     Returns:
-        ``{"all": {cases, covered, coverage}, "groups": {label: {...}}}``.
+        ``{"all": {cases, covered, coverage, independent}, "groups": {label: {...}}}``;
+        ``independent`` counts the non-overlapping start years (:func:`independent_windows`).
     """
-    scored = leave_one_county_out(cases, classes, lead, horizon)
+    scored = leave_one_county_out(cases, classes, lead, horizon, centred=centred)
     a = scored["actual"].to_numpy(dtype=float)
     inside = (a >= scored["low"].to_numpy(dtype=float)) & (
         a <= scored["high"].to_numpy(dtype=float)
     )
     groups = {}
     cls = scored["size_class"].to_numpy(dtype=int) if len(scored) else np.array([], dtype=int)
+    org = scored["origin"].to_numpy(dtype=int) if len(scored) else np.array([], dtype=int)
     for k in range(n_classes):
-        groups[class_label(k, n_classes)] = _count(inside[cls == k])
-    return {"all": _count(inside), "groups": groups}
+        groups[class_label(k, n_classes)] = _count(inside[cls == k], org[cls == k], horizon)
+    return {"all": _count(inside, org, horizon), "groups": groups}
 
 
 def state_reliability(
@@ -193,7 +229,7 @@ def state_reliability(
     arr = np.array([r[1:] for r in rows], dtype=float)
     inside = (arr[:, 0] >= arr[:, 2]) & (arr[:, 0] <= arr[:, 3])
     return {
-        **_count(inside),
+        **_count(inside, [r[0] for r in rows], horizon),
         "width": float(np.mean((arr[:, 3] - arr[:, 2]) / arr[:, 1])),
         "origins": [r[0] for r in rows],
         "min_past_origins": need,
@@ -212,7 +248,7 @@ def state_study(
     block: Mapping[str, Any],
 ) -> dict[str, Any]:
     """The shipped rule's county and state reliability for one state."""
-    from visionhousing.baseline.contest import run_contest
+    from visionhousing.baseline.contest import run_contest, ships_centred
     from visionhousing.baseline.project import growth_widen_for
     from visionhousing.baseline.settings import settings_from_ledger
 
@@ -226,20 +262,40 @@ def state_study(
     cases = backtest_cases(
         rule, panel.years, panel.units, origins, lead, settings.horizon, contest.info
     )
-    county = county_reliability(cases, classes, lead, settings.horizon, settings.n_classes)
+    centred = ships_centred(contest)
+    county = county_reliability(
+        cases, classes, lead, settings.horizon, settings.n_classes, centred=centred
+    )
     growth = growth_widen_for(state, ledger, rules, int(panel.years[-1]))
     st = state_reliability(
         rule, panel.years, panel.state_series(), cases, origins, lead, settings.horizon, block,
         keep_correction=bool(contest.correction.get("keep", True)),
         small_sample=rules.get("small_sample"), growth=growth,
     )  # fmt: skip
-    return {
+    out = {
         "rule": rule.name,
         "bias_correction_kept": bool(contest.correction.get("keep", True)),
         "growth_widening": bool(growth),
+        "county_range_shape": "centred" if centred else "raw",
         "state_range": st,
         "county_ranges": county,
     }
+    if contest.shape == "shipped":
+        # The earlier count: the earlier pick (raw-shape contest), its county
+        # ranges scored on raw pool ratios. Kept as a dated prior record.
+        prior = contest.alternative_rule
+        prior_cases = backtest_cases(
+            prior, panel.years, panel.units, origins, lead, settings.horizon, contest.info
+        )
+        out["prior_record"] = {
+            "scoring": "before range_scoring (2026-11-27): raw pool ratios, earlier pick",
+            "rule": prior.name,
+            "county_range_shape": "raw",
+            "county_ranges": county_reliability(
+                prior_cases, classes, lead, settings.horizon, settings.n_classes
+            ),
+        }
+    return out
 
 
 def run_study(
@@ -258,6 +314,8 @@ def run_study(
 
     rules = rules if rules is not None else load_place_rules()
     checked = verify(BLOCK, rules)
+    scoring = rules.get("range_scoring") or {}
+    checked_scoring = verify("range_scoring", rules) if scoring else None
     block = rules[BLOCK]
     ledger = ledger if ledger is not None else load_ledger()
     settings = settings_from_ledger(ledger)
@@ -306,11 +364,15 @@ def run_study(
                     "The rule scored here (and its bias-correction choice) was chosen by the "
                     "contest on the full record, which saw the same target years, so the "
                     "shares are slightly favourable.",
+                    "Consecutive start years share four of their five target years, so a "
+                    "count of N cases holds far fewer independent periods (independent).",
                 ],
             },
             "preregistration": checked,
-            "sentence": block["sentence"],
-            "range_label": block["label"],
+            "preregistration_range_scoring": checked_scoring,
+            "sentence": scoring.get("sentence", block["sentence"]),
+            "range_label": scoring.get("label", block["label"]),
+            "county_beside_state": scoring.get("county_beside_state"),
             "states": per_state,
         }
     )
@@ -354,7 +416,18 @@ def reliability_for(state: str | None, path: Path | None = None) -> dict[str, An
         **entry,
         "sentence": doc.get("sentence"),
         "label": doc.get("range_label"),
+        "county_beside_state": doc.get("county_beside_state"),
         "source": "assumptions/calibration/baseline_reliability.yaml",
+    }
+
+
+def _fields(counts: Mapping[str, Any]) -> dict[str, Any]:
+    n, k = int(counts["cases"]), int(counts["covered"])
+    return {
+        "covered": k,
+        "cases": n,
+        "pct": round(100.0 * k / n),
+        "independent": int(counts["independent"]) if counts.get("independent") else "?",
     }
 
 
@@ -362,15 +435,22 @@ def sentence(counts: Mapping[str, Any] | None, template: str) -> str | None:
     """The reliability sentence for one count, or ``None`` when nothing was scored."""
     if not counts or not counts.get("cases"):
         return None
-    return template.format(covered=int(counts["covered"]), cases=int(counts["cases"]))
+    return template.format(**_fields(counts))
 
 
 def label(counts: Mapping[str, Any] | None, template: str) -> str | None:
-    """The short range label ("range (caught N% of past totals)"), or ``None``."""
+    """The short range label (count, overlapping windows, independent periods), or ``None``."""
     if not counts or not counts.get("cases"):
         return None
-    pct = round(100.0 * int(counts["covered"]) / int(counts["cases"]))
-    return template.format(pct=pct)
+    return template.format(**_fields(counts))
+
+
+def beside(state_counts: Mapping[str, Any] | None, county: Mapping[str, Any] | None,
+           template: str | None) -> str | None:  # fmt: skip
+    """The county figure shown beside the state figure, or ``None``."""
+    if not template or not county or not county.get("cases") or not state_counts:
+        return None
+    return template.format(county_covered=int(county["covered"]), county_cases=int(county["cases"]))
 
 
 _TAG = re.compile(r'shown as "([^"]+)"')
@@ -394,16 +474,27 @@ def attach(result: Any, table: pd.DataFrame, settings: Any, entry: Mapping[str, 
     lab = str(entry.get("label") or "")
     src = entry.get("source", "")
 
-    def add(rec: Any, counts: Mapping[str, Any] | None, scope: str) -> Any:
+    def add(rec: Any, counts: Mapping[str, Any] | None, scope: str, extra: str = "") -> Any:
         text = sentence(counts, template)
         if not text:
             return rec
         tag = label(counts, lab)
         shown = f', shown as "{tag}"' if tag else ""
-        words = f"; {scope}{shown}: {text[0].lower()}{text[1:].rstrip('.')} ({src})"
+        more = f"; {extra[0].lower()}{extra[1:].rstrip('.')}" if extra else ""
+        words = f"; {scope}{shown}: {text[0].lower()}{text[1:].rstrip('.')}{more} ({src})"
         return rec.model_copy(update={"formula": rec.formula + words})
 
-    state = add(result.state, entry.get("state_range"), "measured reliability of the state range")
+    near = beside(
+        entry.get("state_range"),
+        (entry.get("county_ranges") or {}).get("all"),
+        entry.get("county_beside_state"),
+    )
+    state = add(
+        result.state,
+        entry.get("state_range"),
+        "measured reliability of the state range",
+        near or "",
+    )
     panel = to_panel(table)
     classes = size_classes(panel, settings.recent_window, settings.n_classes)
     groups = (entry.get("county_ranges") or {}).get("groups") or {}

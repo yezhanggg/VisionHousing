@@ -57,13 +57,20 @@ PITTSBURGH = rule("4200361000", mf=0, sf=0, effective="2026-10-29")
 # ------------------------------------------------------------ the law accessor
 
 
-def test_pittsburgh_zero_minimum_counts_only_from_its_effective_date():
+def test_pittsburgh_zero_minimum_counts_only_from_its_effective_date(monkeypatch):
     rules = pd.DataFrame([PITTSBURGH])
-    before = verified_parking_minimums(rules, as_of="2026-10-28")
-    after = verified_parking_minimums(rules, as_of="2026-10-29")
-    assert before.empty
+    # in force from 2026-10-29, checked on 2026-11-23: it counts once both dates have passed
+    assert verified_parking_minimums(rules, as_of="2026-10-29").empty  # not known yet
+    after = verified_parking_minimums(rules, as_of="2026-11-23")
     assert len(after) == 1 and after.iloc[0]["min_apartment"] == 0
     assert after.iloc[0]["min_small"] == 0
+    assert verified_parking_minimums(
+        rules.assign(reviewed_on="2026-10-01"), as_of="2026-10-28"
+    ).empty
+    # the rule before the restatement tested only the in-force date
+    monkeypatch.setattr("visionhousing.law.inforce.as_of_tests", lambda *a, **k: "in_force")
+    assert verified_parking_minimums(rules, as_of="2026-10-28").empty
+    assert len(verified_parking_minimums(rules, as_of="2026-10-29")) == 1
 
 
 def test_only_verified_rows_with_a_number_are_kept_and_blank_stays_blank():

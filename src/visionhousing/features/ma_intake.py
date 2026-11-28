@@ -140,7 +140,14 @@ _COLUMNS: dict[str, tuple[str, str]] = {
     ),
     "capacity_cleaned": (
         "units",
-        "Cleaned gross unit capacity (atlas MFUC_CLN); 0 often means not filled in",
+        "Cleaned gross unit capacity (atlas MFUC_CLN, the publisher's own field, kept as "
+        "published); 0 often means not filled in; a negative value cannot be a capacity and "
+        "is flagged in capacity_cleaned_negative",
+    ),
+    "capacity_cleaned_negative": (
+        "flag",
+        "1 when the atlas gives a negative cleaned capacity (MFUC_CLN below 0): kept as "
+        "published, read it as not known; no estimate reads this column",
     ),
     "capacity_parcels": (
         "units",
@@ -379,6 +386,10 @@ def districts_table(
         tracts[ok] = place_in_tracts(lat[ok], lon[ok], list(tract_shapes))
     frame["tract"] = tracts
     frame["atlas_read_on"] = read_on
+    # The publisher's cleaned capacity is kept as published; impossible (negative) ones flagged.
+    if "capacity_cleaned" in frame.columns:
+        cleaned = pd.to_numeric(frame["capacity_cleaned"], errors="coerce")
+        frame["capacity_cleaned_negative"] = (cleaned < 0).astype(int)
     first = ["district_id", "municipality", "muni_id", "county", "cousub", "tract", "lat", "lon"]
     rest = [c for c in frame.columns if c not in first and c != "geometry"]
     frame = frame[[*first, *rest, "geometry"]]

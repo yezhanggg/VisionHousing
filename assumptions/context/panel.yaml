@@ -1,0 +1,220 @@
+# State context layer: the Place screen's "State context" panel (words and layout only).
+#
+# The panel shows background facts one click away from the decision: never on the
+# State, Reform or Compare screens, and never read by the estimate (the import wall in
+# tests/test_context_contract.py; this folder is left out of every run fingerprint).
+# Nothing measured lives here. Every value shown is a context record; the server turns
+# each record into its printed text with the formats below
+# (src/visionhousing/context/panel.py), so the browser does no arithmetic and the
+# static site prints exactly what the local app prints.
+# Read by: src/visionhousing/context/panel.py (through store.payload).
+
+title: "State context"
+# Printed under the title.
+intro: "From public sources. Each value carries its period, its source and what it cannot tell you: press (i)."
+
+# The groups, in order. `indicators` are shown first, in this order; any other built
+# indicator whose registry group is in `registry_groups` and that no group lists is
+# shown under "More". An indicator listed by one group is never shown in another.
+# `caveat` is printed once for the whole group; `links` are pages linked, not read.
+# `hide_when_empty`: leave the group out when nothing in it is built (else the panel
+# prints the empty note, so a gap is never read as zero).
+groups:
+  - id: migration
+    title: "Migration"
+    registry_groups: [migration]
+    indicators:
+      - mig_domestic_rate_5y
+      - mig_international_rate_5y
+      - mig_natural_change_rate_5y
+      - scr_net_migration_rate_5y
+      - mig_irs_net_people_rate
+      - mig_irs_in_out_ratio
+      - mig_irs_other_state_share_in
+      - mig_irs_agi_per_return_in
+      - mig_irs_agi_per_return_out
+      - acs_moved_from_other_state_share
+  - id: employers
+    title: "Jobs at large firms"
+    registry_groups: [employers]
+    indicators:
+      - emp_bds_large_firm_jobs
+      - emp_bds_large_firm_jobs_share
+      - emp_bds_large_firm_jobs_created_5y
+      - emp_bds_large_firm_jobs_destroyed_5y
+      - emp_bds_large_firm_net_jobs_created_5y
+      - emp_cbp_establishments_500plus
+      - emp_cbp_establishments_500plus_change
+    caveat: "No public file names employers; layoff notices are linked, not read. Jobs created and jobs destroyed are shown as two numbers."
+    links:
+      - title: "Layoff notices (WARN): U.S. Department of Labor page with each state's contact"
+        url: "https://www.dol.gov/agencies/eta/layoffs/warn"
+  - id: housing_costs
+    title: "Housing costs"
+    registry_groups: [market]
+    indicators:
+      - acs_home_value_to_family_income
+      - acs_rent_to_household_income
+      - acs_gross_rent_yield
+      - scr_fmr_two_bedroom_yield
+      - acs_median_home_value
+      - acs_median_family_income
+      - acs_median_gross_rent
+      - acs_median_household_income
+  - id: buyers
+    title: "Buyers"
+    registry_groups: [buyers]
+    indicators:
+      - hmda_investment_purchase_share
+      - hmda_second_home_purchase_share
+      - hmda_purchase_loans
+      - hmda_home_improvement_loans_per_1000_owner_homes
+      - hmda_home_improvement_denial_rate
+      - acs_renter_one_unit_share
+      - acs_renter_one_unit_share_change
+      - acs_seasonal_vacant_share
+    caveat: "Financed purchases only. Large investors mostly pay cash and do not appear."
+  - id: growth
+    title: "Growth rank"
+    registry_groups: []
+    indicators:
+      - scr_growth_rank
+      - scr_population_change_rate
+      - scr_jobs_change_rate
+      - scr_permits_per_1000_homes
+    caveat: "A rank within the state, always shown with its three parts. Neighbouring ranks can be very close; the band shows how far the rank moves when each part is left out in turn."
+  - id: sun
+    title: "Sun and shade"
+    registry_groups: [sun]
+    indicators: []
+    hide_when_empty: true
+
+# The columns of the "Counties side by side" table (state view), in order.
+county_table:
+  - acs_home_value_to_family_income
+  - acs_rent_to_household_income
+  - acs_gross_rent_yield
+  - scr_growth_rank
+  - mig_domestic_rate_5y
+  - emp_bds_large_firm_jobs_share
+  - hmda_investment_purchase_share
+
+# A short caveat printed beside the value (the full caveat is behind the (i) button).
+short_caveats:
+  acs_gross_rent_yield: "not a cap rate"
+  scr_fmr_two_bedroom_yield: "not a cap rate"
+  hmda_investment_purchase_share: "investor-financed purchases — a floor"
+  hmda_second_home_purchase_share: "financed purchases only — a floor"
+  hmda_entity_borrower_purchase_share: "financed purchases only — a stand-in"
+  mig_irs_net_people_rate: "tax filers"
+  mig_irs_net_people_rate_5pairs: "tax filers"
+  mig_irs_in_out_ratio: "tax filers"
+  mig_irs_other_state_share_in: "tax filers"
+  mig_irs_other_state_share_out: "tax filers"
+  mig_irs_agi_per_return_in: "tax filers"
+  mig_irs_agi_per_return_out: "tax filers"
+  mig_irs_returns_in: "tax filers"
+  mig_irs_returns_out: "tax filers"
+  scr_growth_rank: "a rank, not a size"
+
+# The colour of a growth rank comes from its composite (1 = highest rank = highest
+# composite), so the colour runs the same way as every other column.
+colour_from:
+  scr_growth_rank: scr_growth_composite
+
+# Percentile bins within the state (0 lowest, 1 highest), cut at these points.
+# A value with no number has no bin: it is grey, never the lowest bin.
+bins: [0.2, 0.4, 0.6, 0.8]
+bin_words: ["lowest fifth", "second fifth", "middle fifth", "fourth fifth", "highest fifth"]
+# Indicators that pool years: their values say how many years were pooled.
+pooled_note_for: ["hmda_", "mig_irs_"]
+# How a place's rank is printed, by level. {rank}, {of} and {bin} are filled in.
+rank_words:
+  county: "{rank} of {of} counties · {bin}"
+  tract: "{rank} of {of} tracts in the county · {bin}"
+  state: "{rank} of {of} nationally · {bin}"
+no_rank: "not ranked: no value"
+
+# Words for the comparison column and the (i) details.
+words:
+  state_column: "State"
+  county_column: "County"
+  us_column: "Among states"
+  value_column: "Value"
+  period: "Period"
+  how: "How it is calculated"
+  denominator: "Out of"
+  caveat: "What it cannot tell you"
+  source: "Source"
+  licence: "Licence"
+  file: "Download address"
+  terms: "Terms"
+  basis_observed: "measured by the publisher"
+  basis_modeled: "worked out here from published values"
+  more: "More in this group"
+  thin: "thin data: {window} years pooled and still under the count rule"
+  pooled: "{window} years pooled"
+  coverage: "covers {coverage} of the place"
+  local_only: "Tract values are in the local app (make app). This page shows the county."
+  tract_note: "Tract values from the same sources; survey ranges are wide for small places."
+  empty_group: "Not built for this state yet: its source has not been fetched or read. A gap is not a zero."
+  empty_value: "No value"
+  no_level: "not published at this level"
+  no_compare: "not published"
+  county_only: "Published by county only: pick a county to see these."
+  not_built_list: "Not built yet"
+  county_table: "Counties side by side"
+  county_table_note: "Counties in name order. Colour shows the county's fifth within the state; grey means no value, never the lowest."
+  csv: "Download the county screen (CSV)"
+  details: "Details"
+  close: "Close"
+  open_panel: "Open the state context"
+  close_panel: "Hide the state context"
+  position: "Where it sits (1 = highest)"
+  us_note: "Nationally = among the states, DC and Puerto Rico where the publisher reports them. A fifth is the place's fifth of that list, lowest to highest."
+  county_note: "Where it sits = the county's rank among the state's counties and its fifth, lowest to highest."
+  measure: "Measure"
+
+# Labels: a short tag printed beside the value, and words that wrap the value's text.
+labels:
+  proxy: {tag: "a stand-in", prefix: "", suffix: ""}
+  floor: {tag: "a floor", prefix: "at least ", suffix: ""}
+  at_least: {tag: "capped by the publisher", prefix: "", suffix: " or more"}
+  assumed: {tag: "assumed", prefix: "", suffix: ""}
+
+# How a value is printed. The first rule whose `id` and `unit` patterns (regular
+# expressions, both optional) match the indicator wins.
+#   kind: percent (value x 100, with %), points (value x 100, percentage points),
+#         dollars, number, integer, rank
+#   decimals, signed (print + for a positive value), suffix (after the number)
+# A range is printed with the same rule, its words once at the end: "2.53 to 2.55 years of income".
+formats:
+  - {unit: "^rank", kind: rank}
+  - {unit: "^change in share", kind: points, decimals: 1, signed: true, suffix: " percentage points"}
+  - {unit: "^share per year", kind: percent, decimals: 2, signed: true, suffix: " a year"}
+  - {unit: "^share", kind: percent, decimals: 1}
+  - {unit: "^dollars a month", kind: dollars, decimals: 0, suffix: " a month"}
+  - {unit: "^dollars a year", kind: dollars, decimals: 0, suffix: " a year"}
+  - {unit: "^dollars per return", kind: dollars, decimals: 0, suffix: " per return"}
+  - {unit: "^dollars", kind: dollars, decimals: 0}
+  - {unit: "^ratio \\(years", kind: number, decimals: 2, suffix: " years of income"}
+  - {unit: "^returns in per return out", kind: number, decimals: 2, suffix: " returns in per return out"}
+  - {unit: "^percentile mean", kind: number, decimals: 2}
+  - {unit: "^(people|births|deaths) per 1,000", id: "(domestic|international|natural|net)", kind: number, decimals: 1, signed: true, suffix: " per 1,000 people"}
+  - {unit: "^(people|births|deaths) per 1,000", kind: number, decimals: 1, suffix: " per 1,000 people"}
+  - {unit: "^units per 1,000 homes", kind: number, decimals: 1, suffix: " units per 1,000 homes"}
+  - {unit: "per 1,000", kind: number, decimals: 1, suffix: " per 1,000"}
+  - {unit: "^jobs \\(negative", kind: integer, signed: true, suffix: " jobs"}
+  - {id: "_change$", kind: integer, signed: true}
+  - {kind: integer}
+
+# A rank's own value ("rank 3 of 67").
+rank_value_words: "rank {rank} of {of}"
+# A margin so small that both ends print as the value.
+range_tiny: "90% margin smaller than the last digit shown"
+
+# Range words, by basis: a survey margin for a measured value, a range for a worked-out one.
+range_words:
+  observed: "90% margin: {low} to {high}"
+  modeled: "range {low} to {high}"
+  rank: "rank {low} to {high} of {of} with each part left out in turn"

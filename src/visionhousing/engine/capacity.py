@@ -898,9 +898,16 @@ def _screen_work_types(detail: Any, added: Any, screened: np.ndarray, level: str
     after = np.asarray(screened, dtype=float)  # geographies x draws
     shares = getattr(detail, "work_shares", None) or {}
     out: dict[str, np.ndarray] = {}
+    # On a narrower headline scope the screened units are the scope's share of
+    # each tract's units; dividing by that share gives every work type back.
+    scope_sh = getattr(detail, "scope_share", None)
     if level == "tract" and shares and set(shares) == set(given):
         for w, share in shares.items():
             sh = np.asarray(share, dtype=float)
+            if scope_sh is not None:
+                ss = np.asarray(scope_sh, dtype=float)
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    sh = np.where(ss > 0, sh / np.where(ss > 0, ss, 1.0), 0.0)
             sh = sh[None, :] if sh.ndim == 1 else sh  # draws x tracts
             out[w] = (after.T * sh).sum(axis=1)
     else:

@@ -4,6 +4,9 @@
  *                and under them the folded "Extra scenarios" group (ui/extras.js). A switch that
  *                reaches the same lots as a reform that is on is greyed out with its reason
  *                (the back end refuses that package); "All five reforms" stays the benchmarks.
+ *                On the static site the panel says up front what it holds ("On this site: one
+ *                reform, or all five") and greys each switch whose press would make a mix the
+ *                export did not save, with the reason beside it (`useUnsaved`).
  *   right panel  "Results", with Slides, Export and Share link in its header and a loading bar
  *                while the engine runs. Tabs (Left / Right arrows move between them):
  *                  Results   one headline number (homes added, a likely range) and the
@@ -28,7 +31,7 @@
  */
 import { BENCHMARK_IDS, reformById, reformsFor } from "../content/reforms.js";
 import { STATES, TESTLAND, stateName } from "../content/states.js";
-import { api } from "../lib/api.js";
+import { api, canShow, IS_STATIC } from "../lib/api.js";
 import { learn, numberOf, useJson, useRun } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import {
@@ -77,6 +80,43 @@ function StatePicker({ sc }) {
   </label>`;
 }
 
+export const STATIC_MIXES_NOTE = "On this site: one reform, or all five. Other mixes need the local app (make app).";
+const NOT_SAVED = "Not saved on this site: this mix needs the local app";
+
+/** The reforms a press on `id` would leave on (the same rule as `toggleReform` in state/store.js). */
+function afterToggle(reforms, id) {
+  if (reforms.includes(id)) return reforms.filter((r) => r !== id);
+  const family = reformById(id)?.family;
+  return [...reforms.filter((r) => reformById(r)?.family !== family), id];
+}
+
+/**
+ * Static site only: the switches whose press would leave a mix this export did not save (a
+ * set of reform ids). Nothing is greyed while the scenario in view is itself not saved (for
+ * example a link with changed assumptions), so the reader can always find a way back.
+ */
+function useUnsaved(sc, ids) {
+  const [blocked, setBlocked] = useState(new Set());
+  const key = `${sc.state}|${sc.reforms.join(",")}|${JSON.stringify(sc.overrides)}|${sc.preset || "central"}|${ids.join(",")}`;
+  useEffect(() => {
+    if (!IS_STATIC) return undefined;
+    let live = true;
+    (async () => {
+      const now = await canShow(sc);
+      const out = new Set();
+      if (now) {
+        const checks = await Promise.all(ids.map((id) => canShow({ ...sc, reforms: afterToggle(sc.reforms, id) })));
+        ids.forEach((id, i) => !checks[i] && out.add(id));
+      }
+      if (live) setBlocked(out);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  return blocked;
+}
+
 /** The left panel's content: the state, the reform switches and the two quick buttons. */
 function ScenarioBody() {
   const sc = scenario.value;
@@ -88,6 +128,7 @@ function ScenarioBody() {
   ].filter(([, list]) => list.length);
   const allFive = BENCHMARK_IDS.every((id) => sc.reforms.includes(id)) && sc.reforms.length === BENCHMARK_IDS.length;
   const card = useRef(null);
+  const unsaved = useUnsaved(sc, offered.map((r) => r.id));
   // "Choose in Scenario" (the results' prompt): open the panel, flash it, focus its first switch.
   const ask = attention.value;
   useEffect(() => {
@@ -105,6 +146,7 @@ function ScenarioBody() {
   }, [ask.n]);
   return html`<div class="scenario-body" ref=${card}>
     <${StatePicker} sc=${sc} />
+    ${IS_STATIC && html`<p class="static-mixes" data-testid="static-mixes">${STATIC_MIXES_NOTE}</p>`}
     ${groups.map(
       ([title, list], gi) => html`<div class="group" role="group" aria-labelledby=${`reforms-label-${gi}`}>
         <p class="field-label" id=${`reforms-label-${gi}`}>${title}</p>
@@ -112,7 +154,7 @@ function ScenarioBody() {
           ${list.map(
             (r, i) => html`<div class="stagger" style=${`--i: ${i}`}><${Switch} on=${sc.reforms.includes(r.id)} label=${r.name} caption=${r.line}
               id=${r.id} onToggle=${() => toggleReform(r.id)}
-              reason=${sc.reforms.includes(r.id) ? "" : overlapReason(catalog.blockers(r.id, sc.reforms))} /></div>`,
+              reason=${(sc.reforms.includes(r.id) ? "" : overlapReason(catalog.blockers(r.id, sc.reforms))) || (unsaved.has(r.id) ? NOT_SAVED : "")} /></div>`,
           )}
         </div>
       </div>`,

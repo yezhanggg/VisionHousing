@@ -151,10 +151,12 @@ components:
       pa_sb1346: adu
 
 # Number trace: which funnel step of a tract-level reform is the headline (the
-# first step whose name starts with this text). Steps after it (net added homes
-# after demolition) are shown as a side note, not part of the chain.
+# first step whose name starts with the first of these texts that any step
+# starts with). Steps after it (net added homes after demolition) are shown as a
+# side note, not part of the chain. An ADU run on a narrower permit scope ends on
+# its "counted" step (headline_scope.adu in outcome.yaml), which is the headline.
 trace:
-  headline_step_starts: added units authorized
+  headline_step_starts: ["ADUs counted in the headline", "added units authorized"]
   rounding_tolerance: 0.5     # units; the check that steps reach the reported number
   # County figures of the county-level reforms (fee cut, parking) are traced from the
   # engine's per-draw arrays; these words find the state steps whose ids they cite.

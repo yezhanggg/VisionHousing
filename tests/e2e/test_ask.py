@@ -152,3 +152,70 @@ def test_phone_box_fits_the_screen(browser, base_url):
     shot(page, "phone-share")
     assert watch.problems == []
     context.close()
+
+
+BENCH = ["adu", "missing_middle", "tod", "parking", "fees"]
+NAMED = [
+    "Does this include conversions?",
+    "What would reverse this comparison?",
+    "Where did this assumption come from?",
+    "Which reform does the most?",
+    "What does this cost?",
+    "How many homes will be completed?",
+]
+
+
+def test_live_named_questions_on_compare_equal_the_api(browser, base_url):
+    """The analyst's questions about the result, asked on Compare, equal the API."""
+    context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL")
+    open_box(page)
+    for question in NAMED:
+        card = ask(page, question)
+        want = api(
+            base_url,
+            "answer",
+            {
+                "question": question,
+                "context": {"state": "TL", "reforms": BENCH, "route": "compare"},
+            },
+        )
+        expect(card).to_have_attribute("data-intent", want["intent"])
+        expect(card).to_have_attribute("data-status", want["status"])
+        assert want["status"] != "unsupported", question
+        assert lines_of(card) == want["lines"], question
+    shot(page, "live-named-compare")
+    assert watch.problems == []
+    context.close()
+
+
+def test_live_reform_named_questions_and_preset(browser, base_url):
+    """On a reform with another housing cycle, the box asks for that cycle's run."""
+    query = "v=1&s=TL&r=adu&preset=low"
+    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query=query)
+    open_box(page)
+    for question in ("Does this include conversions?", "How many homes will be completed?"):
+        card = ask(page, question)
+        body = {"state": "TL", "reforms": ["adu"], "preset": "low", "route": "reform"}
+        want = api(base_url, "answer", {"question": question, "context": {**body, "param": "adu"}})
+        assert "preset=low" in want["link"]
+        assert lines_of(card) == want["lines"], question
+    assert watch.problems == []
+    context.close()
+
+
+def test_static_named_questions_equal_the_python_resolver(browser, static_url):
+    reader = http_reader(static_url)
+    context, page, watch = open_route(browser, static_url, "compare", DESKTOP, query="v=1&s=TL")
+    open_box(page)
+    for question in NAMED:
+        card = ask(page, question)
+        want = resolve(question, {"state": "TL", "reforms": BENCH, "route": "compare"}, reader)
+        expect(card).to_have_attribute("data-status", want["status"])
+        assert lines_of(card) == want["lines"], question
+    page.goto(f"{static_url}#/reform/adu?v=1&s=TL&r=adu&preset=high")
+    card = ask(page, "Does this include conversions?")
+    expect(card).to_have_attribute("data-status", "unavailable")
+    expect(card).to_contain_text("housing cycle")
+    shot(page, "static-named-compare")
+    assert watch.problems == []
+    context.close()

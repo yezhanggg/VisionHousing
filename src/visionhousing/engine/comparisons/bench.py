@@ -173,7 +173,7 @@ class Bench:
             if adu.detail is None:
                 raise ValueError("the ADU result has no tract stages to share lots with")
             options[OPTION_ADU_LOTS] = adu.detail.stages["built"]
-        steps = interaction_options(key, (*changes, key), self.draws.ledger)
+        steps = interaction_options(key, (*changes, key), self.run_context, self.draws)
         for name in changes:
             options.update(steps[f"{name} -> {key}"])
         res = self._adapter(key, options)
@@ -212,7 +212,7 @@ class Bench:
             ids |= {*with_lots.headline.assumption_ids, "missing_middle.adu_lot_overlap_share"}
         extras: dict[str, np.ndarray] = {}
         for key in keys:
-            steps = interaction_options(key, keys, self.draws.ledger)
+            steps = interaction_options(key, keys, self.run_context, self.draws)
             if not steps:
                 continue
             spec = get_reform(key)

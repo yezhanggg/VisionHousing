@@ -47,6 +47,74 @@ outside:
 # denominator is outside the reform is "outside".
 answer_tie_order: [unresolved, newly_allowed, changed_condition, already_allowed]
 
+# Shading: the map shades each county by the share of its denominator that has
+# an answer (a verified local reading in force, or a state statute in force),
+# in these bins; the four answers stay in the key, the card and the table.
+# "Nothing answered" (0%) keeps the grey of "unresolved".
+resolved:
+  bins: [0.25, 0.5, 0.75]
+  words:
+    - "Nothing answered (0%)"
+    - "Under 25% answered"
+    - "25% to 50% answered"
+    - "50% to 75% answered"
+    - "75% or more answered"
+
+# State statutes that answer a reform's question without a local reading
+# (visionhousing.api.law_changes.state_floor). Nothing here is a statute or a
+# number: the statute's terms are read from assumptions/law/statutory_rights.yaml,
+# when it is in force from the state's dated records (assumptions/law/states/<st>.yaml
+# and timeline.yaml), and the split from the engine's own draws. Only the words
+# shown and the ledger entry the engine applies the statute through are named.
+#   kind adu_share     the engine applies the statute through the state's
+#                      already-legal range (share_param, from
+#                      assumptions/calibration/already_legal_<st>.yaml); on the
+#                      lots the statute reaches, that share per draw is
+#                      "already allowed" and the rest "condition changed"
+#   kind middle_floor  the engine's dated missing-middle floor
+#                      (engine.law_floor.middle_floor_for): every reached lot
+#                      already allows a duplex, more where water and sewer serve
+state_floors:
+  adu_category:
+    housing_type: adu
+    kind: adu_share
+    share_param: adu.already_legal_share
+    observed_words: >-
+      the statute allows one ADU by right; the split between already allowed
+      and condition changed is the engine's already-legal range (documented
+      judgement, not a lot-by-lot reading).
+    engine_words: >-
+      The engine applies the state law here through its already-legal range,
+      the same in every county the statute reaches:
+    card_words: >-
+      State law already allows one ADU by right on the single-family lots it
+      reaches. The benchmark still adds a right where the statute's terms are
+      narrower (a size cap, a parking space, districts it does not cover) or
+      where practice lags it; how many lots that is comes from the engine's
+      already-legal range, not from reading each town.
+    capacity_words: "(1 - adu.already_legal_share) x adu.units_per_lot per reached lot"
+    stages:
+      already_allowed: "Lots in scope: the state law already allows the ADU here; the engine's already-legal share (adu.already_legal_share) takes these lots out."
+      changed_condition: "Lots in scope: allowed by state law with narrower terms than the benchmark (or practice lags it); these lots enter the funnel."
+  max_units:
+    housing_type: missing_middle
+    kind: middle_floor
+    observed_words: >-
+      the statute already allows a duplex on every year-round residential lot
+      and up to four homes where municipal water and sewer serve, so the reform
+      adds only the larger buildings. Which lots are served is the engine's
+      likely range (mapped sewer share and two judgement entries).
+    engine_words: >-
+      The engine applies the dated state floor here: only building sizes above
+      what the floor already allows count.
+    card_words: >-
+      State law already allows a duplex on every year-round residential lot and
+      up to four homes where municipal water and sewer serve. The reform adds
+      only the larger buildings.
+    capacity_words: "the reform's top unit count less the floor's (served and unserved lots, first window year) per reached lot"
+    stages:
+      changed_condition: "Lots in scope: the state floor already allows some homes; only building sizes above it count (engine.law_floor)."
+
 # The weights each reform's shares are counted in.
 denominators:
   sf_lots:

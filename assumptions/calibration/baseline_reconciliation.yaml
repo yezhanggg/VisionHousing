@@ -31,8 +31,9 @@ provenance:
   limits:
   - The state component checks the state-level arithmetic only; it does not check the county split, the
     range or any reform.
-  - Vermont's middle value is not reproduced here (county shrinkage).
   - Release dates are Last-Modified dates on the Census server.
+  - The nowcast rests on part of a year and on history files as posted now; its warning and sensitivity
+    are shown beside the baseline, never in its place.
 card:
   unit_fields:
   - est_1_units
@@ -46,7 +47,7 @@ card:
     last_full_year: 2025
     release_date: '2026-05-14'
     release_date_basis: Last-Modified date of the state annual file
-  information_cutoff: '2026-11-24'
+  information_cutoff: '2026-11-30'
   information_cutoff_basis: as_of in assumptions/outcome.yaml
   forecast_window:
   - 2027
@@ -57,8 +58,8 @@ card:
     level through it.
 states:
   PA:
-    rule: top_down_share
-    rule_text: state mean of 2021-2025 permits x the county's share of state permits in 2016-2025
+    rule: last_3_mean
+    rule_text: mean of 2023-2025 permits
     annual:
       2021: 47894
       2022: 28149
@@ -67,24 +68,19 @@ states:
       2025: 25709
     historical_years:
       level_years:
-      - 2021
+      - 2023
       - 2025
       backtest_years:
       - 1990
       - 2025
-      share_years:
-      - 2016
-      - 2025
     role: reconciled
-    state_component: 151882
-    formula: state component = 5 x mean of 2021-2025 state units = 5 x (47,894 + 28,149 + 25,320 + 24,810
-      + 25,709) / 5 = 151,882 units (rule top_down_share, state series only; county shares do not change
-      the sum)
+    state_component: 126398
+    formula: state component = 5 x mean of 2023-2025 state units = 5 x (25,320 + 24,810 + 25,709) / 3
+      = 126,398 units (rule last_3_mean, state series only; county shares do not change the sum)
     sources:
     - bps_state_annual
     assumption_ids:
     - baseline.recent_window_years
-    - baseline.long_window_years
     - baseline.horizon_years
     - baseline.first_year
   MA:
@@ -140,9 +136,8 @@ states:
     - baseline.horizon_years
     - baseline.first_year
   VT:
-    rule: shrink_to_group
-    rule_text: mean of 2021-2025 permits per home, pulled toward the county's place-type rate with weight
-      s / (s + 100) on its own rate (s = its mean yearly permits)
+    rule: last_3_mean
+    rule_text: mean of 2023-2025 permits
     annual:
       2021: 2319
       2022: 2403
@@ -151,15 +146,21 @@ states:
       2025: 2294
     historical_years:
       level_years:
-      - 2021
+      - 2023
       - 2025
       backtest_years:
       - 1990
       - 2025
-    role: control
-    note: The shipped middle value comes from county shrinkage toward place-type rates; county histories,
-      home counts and group assignments are needed to reproduce it, so the state series is an outside
-      control only.
+    role: reconciled
+    state_component: 12340
+    formula: state component = 5 x mean of 2023-2025 state units = 5 x (2,456 + 2,654 + 2,294) / 3 = 12,340
+      units (rule last_3_mean, state series only; county shares do not change the sum)
+    sources:
+    - bps_state_annual
+    assumption_ids:
+    - baseline.recent_window_years
+    - baseline.horizon_years
+    - baseline.first_year
 diagnostics:
   baseline_pa_window_2022_2025:
     label: 'Pennsylvania baseline window sensitivity: 2022-2025 mean instead of the shipped window'
@@ -171,11 +172,11 @@ diagnostics:
     - 2025
     annual_mean: 25997
     five_year: 129985
-    shipped_state_component: 151882
-    difference: -21897
-    difference_pct: -0.1442
+    shipped_state_component: 126398
+    difference: 3587
+    difference_pct: 0.0284
     formula: 5 x (28,149 + 25,320 + 24,810 + 25,709) / 4 = 5 x 25,997 = 129,985 units; difference from
-      the shipped state component 151,882 = -21,897 units (-14.4%)
+      the shipped state component 126,398 = 3,587 units (2.8%)
     sources:
     - bps_state_annual
     assumption_ids:
@@ -183,10 +184,12 @@ diagnostics:
     - baseline.horizon_years
     status: Disclosed historical-window sensitivity. Named after the spike was seen, so not pre-registered.
       Not a replacement baseline; never subtracted from any reform or package result.
-    rationale: Pennsylvania's 2021 total is far above 2022-2025, and the shipped rule's five-year window
-      includes it. Showing the four-year mean makes the effect of that one model choice visible. Named
-      after the spike was seen, so it is a disclosed sensitivity, not a pre-registered test or a replacement
-      baseline.
+    rationale: 'Pennsylvania''s 2021 total is far above 2022-2025. The window was named when the shipped
+      rule (then the top-down share) read 2021-2025, to show what that one year did to the middle value.
+      The shipped rule is now the mean of 2023-2025, which does not read 2021, so this window no longer
+      removes the 2021 spike: it differs from the shipped level only by adding 2022, and the difference
+      shown is that. Named after the spike was seen, so it is a disclosed sensitivity, not a pre-registered
+      test or a replacement baseline.'
 bridge:
   method: carry_annual
   method_text: 'Carry annual through the gap: the rule''s yearly level from the last full year of data
@@ -200,11 +203,11 @@ bridge:
     use: record_only
     status: available
     year: 2026
-    through_month: 9
-    file: st2609y.txt
-    release_date: '2026-10-27'
-    next_file: st2610y.txt
-    next_release_date: '2026-11-25'
+    through_month: 10
+    file: st2610y.txt
+    release_date: '2026-11-25'
+    next_file: st2611y.txt
+    next_release_date: null
     history_years:
     - 2021
     - 2022
@@ -213,29 +216,29 @@ bridge:
     - 2025
     states:
       PA:
-        ytd: 19096
+        ytd: 21217
         ytd_history:
-          2021: 28483
-          2022: 18476
-          2023: 17909
-          2024: 18276
-          2025: 19460
+          2021: 30836
+          2022: 20319
+          2023: 20853
+          2024: 20336
+          2025: 21624
         shares:
-          2021: 0.5947
-          2022: 0.6564
-          2023: 0.7073
-          2024: 0.7366
-          2025: 0.7569
-        low: 25228
-        mid: 26998
-        high: 32110
-        carried_annual: 30376
-        formula: 'nowcast = YTD 2026 Jan-Sep / s; YTD = 19,096; s = YTD(y, Jan-Sep) / annual(y) for y
-          in 2021-2025 (2021 0.595, 2022 0.656, 2023 0.707, 2024 0.737, 2025 0.757); low / middle / high
-          use s = 0.757 / 0.707 / 0.595 = 25,228 / 26,998 / 32,110 units; the carried annual level is
-          30,376 units (the shipped rule''s state level, mean of 2021-2025). Diagnostic only: no estimate
+          2021: 0.6438
+          2022: 0.7218
+          2023: 0.8236
+          2024: 0.8197
+          2025: 0.8411
+        low: 25225
+        mid: 25885
+        high: 32954
+        carried_annual: 25280
+        formula: 'nowcast = YTD 2026 Jan-Oct / s; YTD = 21,217; s = YTD(y, Jan-Oct) / annual(y) for y
+          in 2021-2025 (2021 0.644, 2022 0.722, 2023 0.824, 2024 0.820, 2025 0.841); low / middle / high
+          use s = 0.841 / 0.820 / 0.644 = 25,225 / 25,885 / 32,954 units; the carried annual level is
+          25,280 units (the shipped rule''s state level, mean of 2023-2025). Diagnostic only: no estimate
           uses it.'
-        carried_annual_basis: the shipped rule's state level, mean of 2021-2025
+        carried_annual_basis: the shipped rule's state level, mean of 2023-2025
         sources:
         - bps_state_monthly_ytd
         - bps_state_annual
@@ -243,27 +246,37 @@ bridge:
         - baseline_bridge_nowcast_2026
         - baseline.first_year
         - baseline.recent_window_years
+        check:
+          id: baseline_nowcast_check_2026
+          label: 2026 running outside the carried level (warning)
+          status: inside
+          rule: warn when the carried yearly level is outside the nowcast low-high range
+          assumption_ids:
+          - baseline_nowcast_check_2026
+          - baseline_bridge_nowcast_2026
+          text: 'The carried level, 25,280 a year, is inside the 2026 nowcast range 25,225 to 32,954:
+            no warning.'
       MA:
-        ytd: 11156
+        ytd: 12838
         ytd_history:
-          2021: 13270
-          2022: 14165
-          2023: 9809
-          2024: 10595
-          2025: 9091
+          2021: 14121
+          2022: 15182
+          2023: 10550
+          2024: 11871
+          2025: 10344
         shares:
-          2021: 0.6684
-          2022: 0.8417
-          2023: 0.7423
-          2024: 0.7389
-          2025: 0.7286
-        low: 13255
-        mid: 15097
-        high: 16690
+          2021: 0.7113
+          2022: 0.9021
+          2023: 0.7984
+          2024: 0.8279
+          2025: 0.829
+        low: 14232
+        mid: 15506
+        high: 18049
         carried_annual: 13343
-        formula: 'nowcast = YTD 2026 Jan-Sep / s; YTD = 11,156; s = YTD(y, Jan-Sep) / annual(y) for y
-          in 2021-2025 (2021 0.668, 2022 0.842, 2023 0.742, 2024 0.739, 2025 0.729); low / middle / high
-          use s = 0.842 / 0.739 / 0.668 = 13,255 / 15,097 / 16,690 units; the carried annual level is
+        formula: 'nowcast = YTD 2026 Jan-Oct / s; YTD = 12,838; s = YTD(y, Jan-Oct) / annual(y) for y
+          in 2021-2025 (2021 0.711, 2022 0.902, 2023 0.798, 2024 0.828, 2025 0.829); low / middle / high
+          use s = 0.902 / 0.828 / 0.711 = 14,232 / 15,506 / 18,049 units; the carried annual level is
           13,343 units (the shipped rule''s state level, mean of 2023-2025). Diagnostic only: no estimate
           uses it.'
         carried_annual_basis: the shipped rule's state level, mean of 2023-2025
@@ -274,27 +287,60 @@ bridge:
         - baseline_bridge_nowcast_2026
         - baseline.first_year
         - baseline.recent_window_years
+        check:
+          id: baseline_nowcast_check_2026
+          label: 2026 running outside the carried level (warning)
+          status: above
+          rule: warn when the carried yearly level is outside the nowcast low-high range
+          assumption_ids:
+          - baseline_nowcast_check_2026
+          - baseline_bridge_nowcast_2026
+          warning: '2026 is running above the level the baseline carries: the nowcast is 14,232 to 18,049
+            homes (middle 15,506), and the baseline carries 13,343 a year through 2026 and the projected
+            years.'
+          sensitivity:
+            id: baseline_at_nowcast_level_2026
+            label: Baseline at the 2026 nowcast level (sensitivity; not the headline)
+            kind: judgement
+            use: record_only
+            p10: 71160
+            p50: 77530
+            p90: 90245
+            annual_level: 15506
+            shipped_state_component: 66715
+            difference: 10815
+            difference_pct: 0.1621
+            sources:
+            - bps_state_monthly_ytd
+            - bps_state_annual
+            assumption_ids:
+            - baseline_at_nowcast_level_2026
+            - baseline_nowcast_check_2026
+            - baseline.horizon_years
+            formula: '5 x nowcast middle 15,506 = 77,530 units (ends 5 x 14,232 = 71,160 and 5 x 18,049
+              = 90,245); difference from the shipped state component 66,715 = 10,815 units (16.2%). Record
+              only: never the headline, never subtracted from a reform or package result.'
       WY:
-        ytd: 1354
+        ytd: 1545
         ytd_history:
-          2021: 1999
-          2022: 2256
-          2023: 1174
-          2024: 1593
-          2025: 1585
+          2021: 2192
+          2022: 2842
+          2023: 1313
+          2024: 1756
+          2025: 1733
         shares:
-          2021: 0.7387
-          2022: 0.7507
-          2023: 0.6984
-          2024: 0.7461
-          2025: 0.7082
-        low: 1804
-        mid: 1833
-        high: 1939
+          2021: 0.8101
+          2022: 0.9458
+          2023: 0.7811
+          2024: 0.8225
+          2025: 0.7744
+        low: 1634
+        mid: 1907
+        high: 1995
         carried_annual: 2018
-        formula: 'nowcast = YTD 2026 Jan-Sep / s; YTD = 1,354; s = YTD(y, Jan-Sep) / annual(y) for y in
-          2021-2025 (2021 0.739, 2022 0.751, 2023 0.698, 2024 0.746, 2025 0.708); low / middle / high
-          use s = 0.751 / 0.739 / 0.698 = 1,804 / 1,833 / 1,939 units; the carried annual level is 2,018
+        formula: 'nowcast = YTD 2026 Jan-Oct / s; YTD = 1,545; s = YTD(y, Jan-Oct) / annual(y) for y in
+          2021-2025 (2021 0.810, 2022 0.946, 2023 0.781, 2024 0.822, 2025 0.774); low / middle / high
+          use s = 0.946 / 0.810 / 0.774 = 1,634 / 1,907 / 1,995 units; the carried annual level is 2,018
           units (the shipped rule''s state level, mean of 2023-2025). Diagnostic only: no estimate uses
           it.'
         carried_annual_basis: the shipped rule's state level, mean of 2023-2025
@@ -305,30 +351,63 @@ bridge:
         - baseline_bridge_nowcast_2026
         - baseline.first_year
         - baseline.recent_window_years
+        check:
+          id: baseline_nowcast_check_2026
+          label: 2026 running outside the carried level (warning)
+          status: below
+          rule: warn when the carried yearly level is outside the nowcast low-high range
+          assumption_ids:
+          - baseline_nowcast_check_2026
+          - baseline_bridge_nowcast_2026
+          warning: '2026 is running below the level the baseline carries: the nowcast is 1,634 to 1,995
+            homes (middle 1,907), and the baseline carries 2,018 a year through 2026 and the projected
+            years.'
+          sensitivity:
+            id: baseline_at_nowcast_level_2026
+            label: Baseline at the 2026 nowcast level (sensitivity; not the headline)
+            kind: judgement
+            use: record_only
+            p10: 8170
+            p50: 9535
+            p90: 9975
+            annual_level: 1907
+            shipped_state_component: 10090
+            difference: -555
+            difference_pct: -0.055
+            sources:
+            - bps_state_monthly_ytd
+            - bps_state_annual
+            assumption_ids:
+            - baseline_at_nowcast_level_2026
+            - baseline_nowcast_check_2026
+            - baseline.horizon_years
+            formula: '5 x nowcast middle 1,907 = 9,535 units (ends 5 x 1,634 = 8,170 and 5 x 1,995 = 9,975);
+              difference from the shipped state component 10,090 = -555 units (-5.5%). Record only: never
+              the headline, never subtracted from a reform or package result.'
       VT:
-        ytd: 1210
+        ytd: 1329
         ytd_history:
-          2021: 1549
-          2022: 1761
-          2023: 1831
-          2024: 1877
-          2025: 2011
+          2021: 1757
+          2022: 1886
+          2023: 2158
+          2024: 2019
+          2025: 2233
         shares:
-          2021: 0.668
-          2022: 0.7328
-          2023: 0.7455
-          2024: 0.7072
-          2025: 0.8766
-        low: 1380
-        mid: 1651
-        high: 1811
-        carried_annual: 2425
-        formula: 'nowcast = YTD 2026 Jan-Sep / s; YTD = 1,210; s = YTD(y, Jan-Sep) / annual(y) for y in
-          2021-2025 (2021 0.668, 2022 0.733, 2023 0.746, 2024 0.707, 2025 0.877); low / middle / high
-          use s = 0.877 / 0.733 / 0.668 = 1,380 / 1,651 / 1,811 units; the carried annual level is 2,425
-          units (state-series mean of 2021-2025; the shipped level comes from county shrinkage). Diagnostic
-          only: no estimate uses it.'
-        carried_annual_basis: state-series mean of 2021-2025; the shipped level comes from county shrinkage
+          2021: 0.7577
+          2022: 0.7849
+          2023: 0.8787
+          2024: 0.7607
+          2025: 0.9734
+        low: 1365
+        mid: 1693
+        high: 1754
+        carried_annual: 2468
+        formula: 'nowcast = YTD 2026 Jan-Oct / s; YTD = 1,329; s = YTD(y, Jan-Oct) / annual(y) for y in
+          2021-2025 (2021 0.758, 2022 0.785, 2023 0.879, 2024 0.761, 2025 0.973); low / middle / high
+          use s = 0.973 / 0.785 / 0.758 = 1,365 / 1,693 / 1,754 units; the carried annual level is 2,468
+          units (the shipped rule''s state level, mean of 2023-2025). Diagnostic only: no estimate uses
+          it.'
+        carried_annual_basis: the shipped rule's state level, mean of 2023-2025
         sources:
         - bps_state_monthly_ytd
         - bps_state_annual
@@ -336,6 +415,39 @@ bridge:
         - baseline_bridge_nowcast_2026
         - baseline.first_year
         - baseline.recent_window_years
+        check:
+          id: baseline_nowcast_check_2026
+          label: 2026 running outside the carried level (warning)
+          status: below
+          rule: warn when the carried yearly level is outside the nowcast low-high range
+          assumption_ids:
+          - baseline_nowcast_check_2026
+          - baseline_bridge_nowcast_2026
+          warning: '2026 is running below the level the baseline carries: the nowcast is 1,365 to 1,754
+            homes (middle 1,693), and the baseline carries 2,468 a year through 2026 and the projected
+            years.'
+          sensitivity:
+            id: baseline_at_nowcast_level_2026
+            label: Baseline at the 2026 nowcast level (sensitivity; not the headline)
+            kind: judgement
+            use: record_only
+            p10: 6825
+            p50: 8465
+            p90: 8770
+            annual_level: 1693
+            shipped_state_component: 12340
+            difference: -3875
+            difference_pct: -0.314
+            sources:
+            - bps_state_monthly_ytd
+            - bps_state_annual
+            assumption_ids:
+            - baseline_at_nowcast_level_2026
+            - baseline_nowcast_check_2026
+            - baseline.horizon_years
+            formula: '5 x nowcast middle 1,693 = 8,465 units (ends 5 x 1,365 = 6,825 and 5 x 1,754 = 8,770);
+              difference from the shipped state component 12,340 = -3,875 units (-31.4%). Record only:
+              never the headline, never subtracted from a reform or package result.'
     caveats:
     - A year-to-date count is never treated as a full year.
     - Monthly and annual files differ in reporting and imputation; the share s absorbs that difference
@@ -344,3 +456,11 @@ bridge:
       later date than its first release.
     - The history files are as posted now; earlier copies were not archived, so this is a revised-data
       exercise.
+  check:
+    id: baseline_nowcast_check_2026
+    label: 2026 running outside the carried level (warning)
+    rationale: A carried level outside the whole nowcast range means the year already under way is running
+      at a pace the baseline does not carry. The card says so and shows the five-year baseline at the
+      nowcast's pace, so a reader can see how much that one assumption (carry the rule's level through
+      2026) matters. The nowcast rests on part of a year and on revised history files, so it is shown
+      beside the baseline, never in its place.

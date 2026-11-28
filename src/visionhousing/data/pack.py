@@ -13,9 +13,13 @@ opened in a spreadsheet:
   ``tracts/{county}.geojson`` per county.
 - ``data_dictionary.json``: every table and column with its unit, a plain
   description, its source ids and its data tier.
-- ``pack_manifest.json``: the checksum (SHA-256) and size of every file, the
-  checksum of every input file it was built from, and one provenance row per
-  source.
+- ``pack_manifest.json``: the checksum (SHA-256) and size of every file, one
+  ``inputs`` row per file it was built from (source id, path, checksum, read
+  date, edition) and one provenance row per source those inputs came from
+  (:func:`visionhousing.data.manifest.pack_provenance`). A read date is found
+  by the file's checksum in the download log, else in a date the file itself
+  carries; a hand-saved copy is marked so with its edition; otherwise it is
+  left empty ("date not recorded"), never guessed.
 
 Tables
 ------
@@ -51,6 +55,9 @@ acs_bands          state, county, tract: ACS tables collapsed to bands   0
 afford_chas        state, county: CHAS cost burden by income             0
 afford_chas_tract  tract: CHAS renter cost burden, 3 income groups       0
 afford_income_limits county: HUD AMI and 30/50/80% limits, sizes 1-8     0
+afford_income_limit_areas New England HUD area: AMI and limits           0
+afford_income_limits_tract New England tract: its own towns' HUD area    0
+afford_fmr         county: HUD Fair Market Rents, 0-4 bedrooms           0
 afford_assisted    state, county, tract: assisted homes, expirations     0
 stock_ledger_county state, county: homes, permits, assisted, at risk     0
 municipal_planning municipality part: zoning regime, plans (DCED)        2
@@ -111,7 +118,6 @@ from visionhousing import __version__
 from visionhousing.data import local as local_src
 from visionhousing.data import manifest as mf
 from visionhousing.data.http import FetchError, HttpClient, check_free_space, sha256_file
-from visionhousing.data.registry import load_registry
 from visionhousing.data.sources import acs, blocks, boundaries, bps, costs, prices
 from visionhousing.data.sources import place as place_src
 from visionhousing.data.sources import state_fips as to_state_fips
@@ -850,6 +856,12 @@ def _describe(table: str, name: str) -> tuple[str, str]:
             "category",
             f"How {name[: -len('_method')]} was filled: tract, county_ratio or missing",
         )
+    if name.endswith("_topcoded"):
+        return (
+            "flag",
+            f"1 when {name[: -len('_topcoded')]} is the Census Bureau's top code (the ceiling "
+            "plus one dollar), which means this much or more",
+        )
     if name.startswith("transit_") and name.endswith("mi"):
         what, miles = name[len("transit_") :].rsplit("_", 2)[0], name.rsplit("_", 2)[1:]
         dist = f"{miles[0]}.{miles[1][:-2]} mile"
@@ -1020,54 +1032,111 @@ def _json_text(data: object) -> str:
     return json.dumps(data, indent=1, ensure_ascii=False, sort_keys=False) + "\n"
 
 
-def _inputs_block(inputs: PackInputs, manifest: Path | None) -> list[dict[str, object]]:
+def _download_log(manifest: Path | None) -> dict[str, mf.ManifestEntry]:
+    """The download log by file checksum: the latest entry for each SHA-256."""
     entries = mf.load_manifest(manifest) if manifest is not None and manifest.exists() else []
-    accessed: dict[str, str] = {}
+    log: dict[str, mf.ManifestEntry] = {}
     for e in entries:
-        base_name = e.file.rsplit("/", 1)[-1]
-        accessed[base_name] = max(accessed.get(base_name, ""), e.accessed[:10])
-    rows = []
-    base = inputs.cache
-    for source_id, path in inputs.input_files:
-        shown = (
-            path.relative_to(base).as_posix() if base and path.is_relative_to(base) else path.name
-        )
-        rows.append(
-            {
-                "source": source_id,
-                "file": shown,
-                "sha256": sha256_file(path),
-                "bytes": path.stat().st_size,
-                "accessed": accessed.get(path.name),
-            }
-        )
+        if e.accessed > (log[e.sha256].accessed if e.sha256 in log else ""):
+            log[e.sha256] = e
+    return log
+
+
+def _shown_path(path: Path, cache: Path | None) -> str:
+    """An input's path inside the cache, else inside the repository, else its name."""
+    path = Path(path)
+    if cache is not None and path.is_relative_to(cache):
+        return path.relative_to(cache).as_posix()
+    if path.is_relative_to(mf.ROOT):
+        return path.relative_to(mf.ROOT).as_posix()
+    return path.name
+
+
+def _hand_saved(path: Path) -> dict[str, str] | None:
+    """The note a hand-saved copy carries (``<file>.source.json``, route ``hand_saved``)."""
+    note = path.with_name(path.name + ".source.json")
+    if not note.is_file():
+        return None
+    try:
+        data = json.loads(note.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or data.get("route") != mf.HAND_SAVED:
+        return None
+    return {"edition": str(data.get("as_of") or ""), "saved": str(data.get("fetched_on") or "")}
+
+
+def _index_date(path: Path, log: Mapping[str, mf.ManifestEntry]) -> str | None:
+    """For an index file listing the checksums of the files it stands for, their latest date."""
+    if not path.name.endswith((".csv", ".csv.gz")):
+        return None
+    try:
+        head = pd.read_csv(path, nrows=0)
+        if "sha256" not in head.columns:
+            return None
+        shas = pd.read_csv(path, usecols=["sha256"], dtype=str)["sha256"]
+    except (OSError, ValueError, pd.errors.EmptyDataError):
+        return None
+    dates = [log[x].accessed[:10] for x in shas.dropna() if x in log]
+    return max(dates) if dates else None
+
+
+def _input_row(
+    source_id: str,
+    path: Path,
+    cache: Path | None,
+    log: Mapping[str, mf.ManifestEntry],
+) -> dict[str, object]:
+    """One ``inputs`` row: source, path, checksum, size, read date and, if known, edition.
+
+    The read date is the download log's for this exact checksum, else a date the
+    file carries (``read_on`` / ``fetched_on``), else the latest logged date of
+    the files an index lists, else ``None``. A hand-saved copy gets ``route``
+    ``hand_saved`` and its ``edition``; a file under ``assumptions/`` (a rule
+    file read by hand) gets ``route`` ``hand_read``.
+    """
+    path = Path(path)
+    sha = sha256_file(path)
+    row: dict[str, object] = {
+        "source": source_id,
+        "file": _shown_path(path, cache),
+        "sha256": sha,
+        "bytes": path.stat().st_size,
+        "accessed": None,
+    }
+    hand = _hand_saved(path)
+    if hand is not None:
+        row.update(accessed=hand["saved"] or None, route=mf.HAND_SAVED, edition=hand["edition"])
+        return row
+    if path.is_relative_to(mf.ROOT / "assumptions"):
+        row["route"] = mf.HAND_READ
+        return row
+    logged = log.get(sha)
+    if logged is not None:
+        row.update(accessed=logged.accessed[:10], vintage=logged.vintage)
+    else:
+        row["accessed"] = _read_on(path) or _index_date(path, log)
+    return row
+
+
+def _redate(row: Mapping[str, object], log: Mapping[str, mf.ManifestEntry]) -> dict[str, object]:
+    """An old ``inputs`` row with its read date filled from the log when it had none."""
+    out = dict(row)
+    logged = log.get(str(out.get("sha256")))
+    if not out.get("accessed") and not out.get("route") and logged is not None:
+        out.update(accessed=logged.accessed[:10], vintage=logged.vintage)
+    return out
+
+
+def _inputs_block(inputs: PackInputs, manifest: Path | None) -> list[dict[str, object]]:
+    log = _download_log(manifest)
+    rows = [_input_row(sid, path, inputs.cache, log) for sid, path in inputs.input_files]
     return sorted(rows, key=lambda r: (r["source"], r["file"]))
 
 
 def _provenance(inputs_block: list[dict[str, object]]) -> list[dict[str, object]]:
-    sources = load_registry()
-    used = {r["source"] for r in inputs_block}
-    rows = []
-    for table in TABLES.values():
-        used.update(table["sources"])  # type: ignore[arg-type]
-    for s in sources.values():
-        if s.id not in used:
-            continue
-        dates = [str(r["accessed"]) for r in inputs_block if r["source"] == s.id and r["accessed"]]
-        rows.append(
-            {
-                "id": s.id,
-                "source": f"{s.name} ({s.publisher})",
-                "version": s.vintage,
-                "access_date": max(dates) if dates else mf.NOT_FETCHED,
-                "licence": s.licence,
-                "terms": s.terms_url,
-                "cleaning": s.cleaning or "None beyond parsing.",
-                "limits": s.limits,
-                "tier": s.tier,
-            }
-        )
-    return rows
+    """One row per source the pack's input files came from (never every known table's)."""
+    return mf.pack_provenance(inputs_block)
 
 
 def write_pack(
@@ -1242,7 +1311,6 @@ def _step_zone_rules(folder: Path, cache: Path, **kw: Any) -> None:
 
 RETROFITS: tuple[tuple[str, tuple[str, ...], Callable[..., None]], ...] = (
     ("districts", tuple(district_fx.PACK_TABLES), _step_districts),
-    ("affordability", tuple(afford_fx.TABLES), _step_affordability),
     ("infrastructure", tuple(infra_fx.TABLES), _step_infrastructure),
     ("hazards", tuple(hazard_fx.TABLES), _step_hazards),
     ("transit walk", tuple(walk_fx.TABLES), _step_transit_walk),
@@ -1253,15 +1321,17 @@ RETROFITS: tuple[tuple[str, tuple[str, ...], Callable[..., None]], ...] = (
         _step_ma_capacity,
     ),
     ("tract crosswalks", ("tract_municipalities", "tract_places"), _step_crosswalks),
+    # After the crosswalks: New England income limits are joined to tracts by town.
+    ("affordability", tuple(afford_fx.TABLES), _step_affordability),
     ("law provision versions", tuple(law_tables.VERSION_TABLE), _step_law_versions),
     ("zoning districts", tuple(zone_fx.TABLES), _step_zone_rules),
 )
 """The add-on steps a full build runs after writing the pack, in order: name, tables, step.
 
-Each is also its own command (``visionhousing districts``, ``affordability``,
-``infrastructure``, ``hazards``, ``transit-walk``, ``ma-3a-tracts``, ``ma-capacity``,
-``tract-crosswalks``, ``law-tables``, ``zone-rules``) for refreshing one part of a built
-pack; ``law-tables`` refreshes
+Each is also its own command (``visionhousing districts``, ``infrastructure``,
+``hazards``, ``transit-walk``, ``ma-3a-tracts``, ``ma-capacity``,
+``tract-crosswalks``, ``affordability``, ``law-tables``, ``zone-rules``) for refreshing
+one part of a built pack; ``law-tables`` refreshes
 ``law_provision_version`` in every state. The law lot weights need no step:
 :func:`assemble_tables` fills them. The two 3A steps do nothing in a pack without
 Massachusetts' ``mbta_3a_districts`` table; the zoning-district step does nothing outside
@@ -1374,11 +1444,16 @@ def _rewrite(
     cache: Path,
     written: Mapping[str, pd.DataFrame],
     new_inputs: list[tuple[str, Path]],
+    *,
+    manifest: Path | None = mf.MANIFEST_PATH,
 ) -> None:
     """Write retrofitted tables, then rewrite the dictionary and the pack manifest.
 
     The manifest's file list, pack hash, inputs and provenance are rebuilt from
     every table now in the folder, the same way the full build writes them.
+    ``new_inputs`` replace the input rows of their sources; an older row with no
+    read date gets one from the download log (``manifest``) when its checksum is
+    there.
     """
     state = folder.name.upper()
     manifest_path = folder / "pack_manifest.json"
@@ -1405,14 +1480,11 @@ def _rewrite(
     for f in files:
         digest.update(f"{f['path']}\t{f['sha256']}\n".encode())
     replaced = {sid for sid, _ in new_inputs}
-    inputs = [r for r in old.get("inputs", []) if r.get("source") not in replaced]
+    log = _download_log(manifest)
+    inputs = [_redate(r, log) for r in old.get("inputs", []) if r.get("source") not in replaced]
     for sid, path in new_inputs:
         if path.exists():
-            inputs.append(
-                {"source": sid, "file": path.relative_to(cache).as_posix(),
-                 "sha256": sha256_file(path), "bytes": path.stat().st_size,
-                 "accessed": _read_on(path)}
-            )  # fmt: skip
+            inputs.append(_input_row(sid, path, cache, log))
     inputs.sort(key=lambda r: (r["source"], r["file"]))
     old.update(
         {"pack_hash": digest.hexdigest(), "files": files, "inputs": inputs,
@@ -1783,11 +1855,11 @@ def _tract_shapes(
 
 
 def _read_on(path: Path) -> str | None:
-    """The ``read_on`` date written in a cached extract, if it has one.
+    """The read date written in a cached extract, if it has one.
 
-    A CSV extract carries it in a ``read_on`` column; a cached JSON layer
-    (``*.json`` or ``*.json.gz``, one long line that must not be parsed as CSV)
-    as a top-level ``read_on`` key.
+    A CSV extract carries it in a ``read_on`` column (the latest is taken); a
+    cached JSON layer or note (``*.json`` or ``*.json.gz``, one long line that
+    must not be parsed as CSV) as a top-level ``read_on`` or ``fetched_on`` key.
     """
     name = Path(path).name
     if name.endswith((".json", ".json.gz")):
@@ -1797,10 +1869,13 @@ def _read_on(path: Path) -> str | None:
                 doc = json.load(fh)
         except (OSError, ValueError):
             return None
-        value = doc.get("read_on") if isinstance(doc, dict) else None
-        return str(value) if value else None
+        value = (doc.get("read_on") or doc.get("fetched_on")) if isinstance(doc, dict) else None
+        return str(value)[:10] if value else None
     try:
-        first = pd.read_csv(path, nrows=1, dtype=str)
+        head = pd.read_csv(path, nrows=0)
+        if "read_on" not in head.columns:
+            return None
+        dates = pd.read_csv(path, usecols=["read_on"], dtype=str)["read_on"].dropna()
     except (OSError, ValueError, pd.errors.EmptyDataError):
         return None
-    return str(first["read_on"].iloc[0]) if "read_on" in first.columns and len(first) else None
+    return str(dates.max())[:10] if len(dates) else None

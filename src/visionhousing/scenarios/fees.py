@@ -61,6 +61,25 @@ is only part of Allegheny County, so Allegheny stays on the judgement. The cut
 is the same 50%, so the saving per unit varies by county and structure type.
 The benchmark's $50,000 is never replaced.
 
+Timing: the start delay and the ramp
+------------------------------------
+The formula above is the full response: every baseline unit of the five years
+reached by the saving. A cut that starts late, or that builders take a year
+or two to act on, reaches fewer of them. So the total is multiplied by the
+**adoption factor**, the same curve the tract-level reforms use
+(``scenarios.adu.ramp_sum``)::
+
+    adoption factor = sum over the years of a(t) x ramp(k(t)) / horizon
+
+with the family's own start delay and ramp (``fees.start_delay_years``,
+``fees.ramp_first_year_share``, ``fees.ramp_years_to_full``; the parking
+reform has its own three). At the central ramp (half the full response in the
+first year, full from the second) the factor is 0.9. A delay as long as the
+window gives zero homes and zero revenue given up. The factor scales the
+baseline units the saving reaches, in every draw, so the cross-check, the
+revenue given up and the builders' saving follow it. Each year then gets the
+full yearly response times its ramp factor, never more.
+
 Shared helpers
 --------------
 The Channel B formula, the value of a new unit, the market brackets and the
@@ -88,16 +107,20 @@ from visionhousing.features.brackets import RENT, VALUE, median_from_brackets
 from visionhousing.ledger import DEFAULT_DRAWS, Ledger, LedgerError, apply_overrides, sample
 from visionhousing.ledger.loader import ROOT, read_yaml
 from visionhousing.proforma import MIDRISE, REDEVELOPMENT, Intensity, residual_proforma
+from visionhousing.scenarios.adu import ramp_sum
 
 __all__ = [
     "CAPACITY_CASES",
     "COST_SETTINGS_PATH",
     "CROSSCHECK_IDS",
     "FEE_IDS",
+    "FEE_TIMING_IDS",
     "VIEWS",
     "ChannelBResult",
     "Market",
     "Step",
+    "adoption_factor",
+    "adoption_record",
     "baseline_array",
     "baseline_by_type",
     "channel_b",
@@ -155,6 +178,15 @@ COST_SETTINGS_PATH = ROOT / "assumptions" / "cost_reforms.yaml"
 
 DEFERRAL_IDS = (FEE_TOTAL, DEFER_MONTHS, LOAN_RATE)
 """Ledger ids behind the deferral saving per unit."""
+
+FEE_TIMING_IDS: tuple[str, str, str] = (
+    "fees.start_delay_years",
+    "fees.ramp_first_year_share",
+    "fees.ramp_years_to_full",
+)
+"""Start delay, first-year share and years to the full rate of the fee cut
+(the same ids ``assumptions/outcome.yaml`` names under ``timing``)."""
+HORIZON = "baseline.horizon_years"
 
 VALUE_IDS: tuple[str, ...] = (
     PREMIUM,
@@ -319,6 +351,10 @@ class ChannelBResult:
             ``avoided`` (spaces avoided per unit, same shape).
         records: Other records by name (parking: spaces before and after in
             matched prototypes; fee deferral: the carry saving).
+        adoption: The adoption factor by draw, ``(draws,)``: the share of the
+            full five-year response the start delay and the ramp leave inside
+            the window (already applied to ``added`` and ``per_unit["base"]``);
+            ``None`` when the ledger has no ramp entries.
     """
 
     reform: str
@@ -336,6 +372,7 @@ class ChannelBResult:
     notes: tuple[str, ...] = ()
     per_unit: dict[str, np.ndarray] = field(default_factory=dict, repr=False, compare=False)
     records: dict[str, Record] = field(default_factory=dict, repr=False, compare=False)
+    adoption: np.ndarray | None = field(default=None, repr=False, compare=False)
 
     def state_draws(self) -> np.ndarray:
         """Return the state's added units in each draw (sum over counties and types)."""
@@ -693,6 +730,87 @@ def _central(ledger: Ledger, ids: Sequence[str]) -> dict[str, np.ndarray]:
     return {pid: np.array([ledger[pid].central], dtype=float) for pid in set(ids)}
 
 
+def timing_ids(ledger: Ledger, ids: Sequence[str]) -> tuple[str, ...]:
+    """The timing ids (start delay, first-year share, years to full) to sample.
+
+    Both ramp entries (and the horizon) must be in the ledger for the ramp to
+    apply, else ``()``; the start delay is optional (no entry means no delay)
+    and left out when the ledger lacks it.
+    """
+    _, first, full = ids
+    if first not in ledger or full not in ledger or HORIZON not in ledger:
+        return ()
+    return tuple(i for i in ids if i in ledger)
+
+
+def adoption_factor(
+    params: Mapping[str, np.ndarray], ids: Sequence[str], horizon: int
+) -> np.ndarray | None:
+    """Share of the full five-year response the window receives, by draw.
+
+    ``sum over t of a(t) x ramp(k(t)) / horizon`` (``scenarios.adu.ramp_sum``),
+    with ``ids`` = (start delay, first-year share, years to full). Equal ramps
+    give equal factors in every reform family.
+
+    Args:
+        params: Parameter arrays by ledger id (draws, or one central value).
+        ids: The three timing ids; the start delay may be missing from ``params``.
+        horizon: Years in the window.
+
+    Returns:
+        ``(draws,)`` factors between 0 and 1, or ``None`` when the ramp ids are
+        not in ``params`` (no timing to apply).
+    """
+    delay, first, full = ids
+    if first not in params or full not in params:
+        return None
+    d = params.get(delay, 0.0)
+    ramp = ramp_sum(params[first], params[full], horizon, d)
+    return np.asarray(ramp.sum(axis=-1) / float(horizon), dtype=float)
+
+
+def adoption_record(
+    ledger: Ledger, ids: Sequence[str], factor: np.ndarray, *, reform: str
+) -> Record:
+    """The adoption factor by draw as a record (state; the same in every county)."""
+    return rec.from_draws(
+        f"share of the full yearly response the {reform} reaches in 2027-2031 (start delay "
+        "and ramp)",
+        np.asarray(factor, dtype=float),
+        "share",
+        expression=(
+            "sum over the years t of a(t) x ramp(k(t)) / years in the window, with a(t) = "
+            "clip(t - start delay, 0, 1), k(t) = max(1, ceil(t - start delay)) and ramp(k) = "
+            "min(1, first-year share + (1 - first-year share) (k - 1) / (years to full - 1))"
+        ),
+        assumption_ids=tuple(sorted({*(i for i in ids if i in ledger), HORIZON})),
+        source_ids=_sources(ledger, [i for i in ids if i in ledger]),
+        tier=TIER,
+    )
+
+
+def adoption_central(ledger: Ledger, ids: Sequence[str], *, reform: str) -> Record:
+    """The adoption factor at central values, as a funnel step."""
+    delay, first, full = ids
+    h = int(ledger[HORIZON].central)
+    used = [i for i in ids if i in ledger]
+    factor = adoption_factor(_central(ledger, used), ids, h)
+    value = float(factor[0]) if factor is not None else 1.0
+    d = ledger[delay].central if delay in ledger else 0.0
+    return rec.quantity(
+        f"share of the full yearly response the {reform} reaches in 2027-2031",
+        value,
+        "share",
+        formula=(
+            f"sum over the {h} years of a(t) x ramp(k(t)) / {h}, with start delay {d:g} years, "
+            f"first-year share {ledger[first].central:g} and {ledger[full].central:g} years to "
+            f"the full rate = {value:.4f}"
+        ),
+        assumption_ids=tuple(sorted({*used, HORIZON})),
+        tier=TIER,
+    )
+
+
 def swing_table(
     total: Callable[[dict[str, np.ndarray]], float],
     ledger: Ledger,
@@ -873,6 +991,7 @@ def funnel_steps(
     passthrough: Record,
     added_name: str,
     extra: Sequence[Step] = (),
+    timing: Record | None = None,
 ) -> tuple[Step, ...]:
     """Write the Channel B funnel at central values, ending in the added units.
 
@@ -888,6 +1007,9 @@ def funnel_steps(
         passthrough: Record for ``k``.
         added_name: Name of the final step.
         extra: Steps placed before the saving (for example the parking spaces).
+        timing: The adoption factor at central values (:func:`adoption_central`).
+            When given, the product of the other steps is the full response
+            (step ``full``), and ``added`` = full response x the factor.
 
     Returns:
         The steps, in order.
@@ -922,7 +1044,7 @@ def funnel_steps(
         ratio = rec.div(saving, value, name="saving as a share of value", unit="share")
     else:
         ratio = rec.quantity("saving as a share of value", 0.0, "share")
-    added = rec.product([base, elasticity, ratio, passthrough], name=added_name, unit="units")
+    factors = [base, elasticity, ratio, passthrough]
     steps = [
         *extra,
         Step("saving", saving),
@@ -931,7 +1053,17 @@ def funnel_steps(
         Step("ratio", ratio),
         Step("elasticity", elasticity),
         Step("passthrough", passthrough),
-        Step("added", added),
+    ]
+    if timing is None:
+        steps.append(Step("added", rec.product(factors, name=added_name, unit="units")))
+        return tuple(steps)
+    full = rec.product(
+        factors, name=f"{added_name}, at the full yearly response in every year", unit="units"
+    )
+    steps += [
+        Step("full", full),
+        Step("timing", timing),
+        Step("added", rec.mul(full, timing, name=added_name, unit="units")),
     ]
     return tuple(steps)
 
@@ -1055,10 +1187,17 @@ def fee_reform(
     counties = tuple(str(c) for c in baseline.index)
     base = baseline_array(baseline, counties)
     market = market_from_tracts(tracts, counties)
-    ids = (*view_ids(view), *(DELAYED_IDS if capacity_case == "delayed" else ()))
+    t_ids = timing_ids(ledger, FEE_TIMING_IDS)
+    ids = (*view_ids(view), *(DELAYED_IDS if capacity_case == "delayed" else ()), *t_ids)
     xids = tuple(sorted({*CROSSCHECK_IDS, *ids}))
     params = _draws(ledger, xids, n_draws, seed)
+    horizon = int(ledger[HORIZON].central) if t_ids else 0
+    adopt = adoption_factor(params, FEE_TIMING_IDS, horizon) if t_ids else None
+    # The start delay and the ramp: the saving reaches the baseline units of the
+    # years (and the share of each year) the cut is in force and acted on.
     based = _scaled(base, baseline_scale, n_draws)
+    if adopt is not None:
+        based = based * adopt[None, None, :]
     core = _fee_core(params, based, market, view, capacity_case, counties)
     expression = "baseline units x e x (fees per unit x cut share / value per new unit) x k"
     if capacity_case == "delayed":
@@ -1069,6 +1208,7 @@ def fee_reform(
             "/ value per new unit) x k"
         )
     what = "added units from the fee cut" + (" (state fee levels)" if view == "state" else "")
+    timed = " x adoption factor (start delay and ramp)" if adopt is not None else ""
     if view == "local":
         expression = (
             "baseline units x e x (fees per unit of the county and structure type, documented "
@@ -1079,7 +1219,7 @@ def fee_reform(
     if view == "deferral":
         what = "added units from fee deferral"
     counties_rec, state, by_type = range_records(
-        core["added"], counties, what=what, expression=expression, ledger=ledger, ids=ids
+        core["added"], counties, what=what, expression=expression + timed, ledger=ledger, ids=ids
     )
 
     # Pro-forma cross-check: the same saving, times the same k, through the pro formas.
@@ -1137,14 +1277,15 @@ def fee_reform(
             name="fee saving per unit",
             unit="$/unit",
         )
-    steps = _fee_steps(ledger, base, c_core, saving_rec)
-    swing = swing_table(
-        lambda p: float(
-            _fee_core(p, base[:, :, None], market, view, capacity_case, counties)["added"].sum()
-        ),
-        ledger,
-        ids,
-    )
+    timing = adoption_central(ledger, FEE_TIMING_IDS, reform="fee cut") if t_ids else None
+    steps = _fee_steps(ledger, base, c_core, saving_rec, timing)
+
+    def swing_total(p: dict[str, np.ndarray]) -> float:
+        f = adoption_factor(p, FEE_TIMING_IDS, horizon) if t_ids else None
+        b = base[:, :, None] * (1.0 if f is None else f[None, None, :])
+        return float(_fee_core(p, b, market, view, capacity_case, counties)["added"].sum())
+
+    swing = swing_table(swing_total, ledger, ids)
     notes = [
         "Channel B and the pro-forma cross-check use the same saving and the same k; "
         "they are two estimates of one effect, reported side by side, never added.",
@@ -1158,6 +1299,14 @@ def fee_reform(
             "Pennsylvania fee schedules stands behind it yet."
         )
     records: dict[str, Record] = {}
+    if adopt is not None:
+        records["adoption_factor"] = adoption_record(ledger, t_ids, adopt, reform="fee cut")
+        notes.append(
+            "Timing: the five-year total is the full response times the adoption factor "
+            f"(start delay {FEE_TIMING_IDS[0]}, ramp {FEE_TIMING_IDS[1]} and "
+            f"{FEE_TIMING_IDS[2]}), as for the zoning reforms; a cut that starts later, or that "
+            "builders take longer to act on, adds fewer homes and gives up less revenue."
+        )
     if view == "local":
         local_notes, local_records = _local_outputs(ledger, params, counties, core, based)
         notes.extend(local_notes)
@@ -1189,7 +1338,9 @@ def fee_reform(
         )
     draft = sorted(i for i in ids if ledger[i].status == "draft")
     if draft:
-        notes.append("Draft inputs (team judgement, wide ranges): " + ", ".join(draft) + ".")
+        # Readers see each input's plain label, not its ledger id.
+        labels = ", ".join(ledger[i].label for i in draft)
+        notes.append("Draft inputs (team judgement, wide ranges): " + labels + ".")
     return ChannelBResult(
         reform="fees",
         view=view,
@@ -1210,11 +1361,16 @@ def fee_reform(
             **({"fee": core["fee"]} if "fee" in core else {}),
         },
         records=records,
+        adoption=adopt,
     )
 
 
 def _fee_steps(
-    ledger: Ledger, base: np.ndarray, c_core: dict[str, np.ndarray], saving_rec: Record
+    ledger: Ledger,
+    base: np.ndarray,
+    c_core: dict[str, np.ndarray],
+    saving_rec: Record,
+    timing: Record | None = None,
 ) -> tuple[Step, ...]:
     weight = base.sum()
     ratio = c_core["saving"] / np.where(c_core["value"] > 0, c_core["value"], np.inf)
@@ -1226,6 +1382,7 @@ def _fee_steps(
         elasticity=rec.from_parameter(ELASTICITY, ledger[ELASTICITY]),
         passthrough=rec.from_parameter(FEE_K, ledger[FEE_K]),
         added_name="added units from the fee cut, central values",
+        timing=timing,
     )
 
 

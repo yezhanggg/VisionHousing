@@ -13,7 +13,12 @@ testing the options on the past (the rolling-origin back-test of
    county cases. Each is scored on its median signed error, median absolute
    error, P10-P90 coverage and mean range width. The choosing rule is written in
    ``assumptions/backtest.yaml`` (``contest``) and applied as written
-   (:func:`choose_winner`).
+   (:func:`choose_winner`). Coverage is scored on the range shape each rule
+   would ship (``range_scoring``, :func:`scoring_shape`): every rule gets its
+   own bias-correction decision (step 2), and where the correction is dropped
+   its range ends are divided by the pool's median ratio, as the engine does.
+   The pick the earlier scoring (raw ends, a shape the engine does not ship)
+   makes is kept beside it as a named alternative.
 2. **Bias correction and ranges by place type.** The baseline's P50 is the
    winner's projection times the median past ratio of actual to projected units,
    and its P10 / P90 use the 10th / 90th percentile ratios. Those ratios can be
@@ -53,6 +58,7 @@ from visionhousing.baseline.backtest import (
     backtest_origins,
     class_label,
     lead_years,
+    leave_one_county_out,
     origin_size_classes,
     ratio_quantiles,
     size_classes,
@@ -76,7 +82,11 @@ __all__ = [
     "place_info",
     "place_info_for_context",
     "pool_quantiles",
+    "rule_baseline",
+    "rule_baselines",
     "run_contest",
+    "scoring_shape",
+    "ships_centred",
     "surge_check",
 ]
 
@@ -185,6 +195,48 @@ def all_rules(ledger: Ledger, rules: Mapping[str, Any]) -> tuple[Rule, ...]:
 
 # --------------------------------------------------------------------------- choosing
 
+SHAPES: tuple[str, ...] = ("shipped", "scored")
+"""Range shapes the contest can score: ``shipped`` (each rule's range as the
+engine would ship it) or ``scored`` (raw pool ratios for every rule, the earlier
+scoring)."""
+
+ALTERNATIVE_IDS: dict[str, str] = {
+    "shipped": "baseline_prior_pick",
+    "scored": "baseline_shipped_shape_pick",
+}
+"""Id of the named alternative pick, by the shape the contest scores: with the
+shipped shape the alternative is the earlier (scored-shape) pick; with the
+scored shape it is the pick the shipped shape would make."""
+
+
+def ships_centred(contest: Contest, rule: str | None = None) -> bool:
+    """Whether coverage of ``rule`` (default: the winner) is scored on the centred range.
+
+    True when the contest scores the shipped shape and the rule's own
+    bias-correction decision drops the correction (its shipped range ends are
+    divided by the pool's median ratio). A rule outside the contest is scored
+    with the winner's decision.
+    """
+    if contest.shape != "shipped":
+        return False
+    name = rule or contest.winner
+    fit = contest.corrections.get(name)
+    keep = fit["keep"] if fit is not None else contest.correction.get("keep", True)
+    return not bool(keep)
+
+
+def scoring_shape(rules: Mapping[str, Any]) -> str:
+    """The range shape the contest scores (``range_scoring.shape``; ``scored`` when absent).
+
+    Raises:
+        ValueError: The block names an unknown shape.
+    """
+    block = rules.get("range_scoring") or {}
+    shape = str(block.get("shape", "scored"))
+    if shape not in SHAPES:
+        raise ValueError(f"range_scoring.shape must be one of {list(SHAPES)}, got {shape!r}")
+    return shape
+
 
 def choose_winner(skill: pd.DataFrame, band: Sequence[float], tolerance: float) -> tuple[str, str]:
     """Apply the choosing rule of ``assumptions/backtest.yaml`` (``contest``).
@@ -234,7 +286,10 @@ def choosing_rule_text(band: Sequence[float], tolerance: float) -> str:
         f"{_pct(band[1])} of back-test cases are eligible. Among them the lowest median "
         f"absolute error is the best; the simplest eligible rule within {_pct(tolerance)} of "
         "that error wins. If no rule is eligible, the rule whose coverage is closest to 80% "
-        "wins. This rule was fixed in assumptions/backtest.yaml before any score was computed."
+        "wins. This rule was written in assumptions/backtest.yaml before any score was "
+        "computed. The coverage it reads was redefined twice after scores had been seen "
+        "(earlier origins only, 2026-11-25; the range each rule ships, 2026-11-27), and each "
+        "change is recorded with its fingerprint."
     )
 
 
@@ -305,7 +360,7 @@ def place_info_for_context(ctx: Any) -> PlaceInfo:
     )
     from visionhousing.engine.context import pack_dir
 
-    key = (ctx.state, ctx.data_hash, ctx.ledger.hash())
+    key = (ctx.state, ctx.data_hash, ctx.ledger.hash(), str(getattr(ctx, "calibration_hash", "")))
     if key in _INFO:
         return _INFO[key]
     settings = settings_from_ledger(ctx.ledger)
@@ -812,6 +867,13 @@ class Contest:
         calibration: ``calibration`` block of ``assumptions/backtest.yaml``
             plus ``name_few_cases_beyond``.
         correction: The bias-correction decision (:func:`bias_correction_decision`).
+        shape: The range shape coverage was scored on (:data:`SHAPES`).
+        alternative: The pick under the other shape (the named alternative
+            :data:`ALTERNATIVE_IDS` ``[shape]``); equal to ``winner`` when both
+            shapes pick the same rule.
+        alternative_reason: Why the choosing rule picked it.
+        corrections: Rule -> ``{keep, pools, reason}``: each rule's own
+            bias-correction decision (the shape it would ship).
     """
 
     skill: pd.DataFrame = field(repr=False)
@@ -828,11 +890,25 @@ class Contest:
     cases: pd.DataFrame = field(repr=False)
     calibration: dict[str, Any] = field(repr=False)
     correction: dict[str, Any] = field(default_factory=dict, repr=False)
+    shape: str = "scored"
+    alternative: str = ""
+    alternative_reason: str = ""
+    corrections: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False)
 
     @property
     def rule(self) -> Rule:
         """The winning rule."""
         return next(r for r in self.rules if r.name == self.winner)
+
+    @property
+    def alternative_rule(self) -> Rule:
+        """The rule the other range shape picks (may be the winner)."""
+        return next(r for r in self.rules if r.name == (self.alternative or self.winner))
+
+    @property
+    def alternative_id(self) -> str:
+        """Name of the alternative pick (``baseline_prior_pick`` with the shipped shape)."""
+        return ALTERNATIVE_IDS[self.shape]
 
 
 def _digest(table: pd.DataFrame, info: PlaceInfo | None) -> str:
@@ -847,6 +923,71 @@ def _digest(table: pd.DataFrame, info: PlaceInfo | None) -> str:
 _CONTESTS: dict[tuple[str, ...], Contest] = {}
 
 
+@dataclass(frozen=True)
+class _RuleFit:
+    """One rule's back-test cases and its out-of-time correction test (internal)."""
+
+    cases: pd.DataFrame
+    tested: pd.DataFrame
+    overall: dict[str, dict[str, Any]]
+    pools: str
+    pools_reason: str
+    correction: dict[str, Any]
+
+
+def _fit_rule(
+    rule: Rule,
+    panel: Panel,
+    origins: Sequence[int],
+    lead: int,
+    settings: BaselineSettings,
+    info: PlaceInfo,
+    keys: Mapping[str, Any],
+    calib: Mapping[str, Any],
+    band: Sequence[float],
+    bc_band: Sequence[float],
+) -> _RuleFit:
+    """Back-test one rule, test the corrections out of time and decide its bias correction."""
+    cases = backtest_cases(rule, panel.years, panel.units, origins, lead, settings.horizon, info)
+    tested = out_of_time_test(
+        cases,
+        keys,
+        lead,
+        settings.horizon,
+        int(calib.get("min_group_cases", 30)),
+        int(calib.get("min_own_cases", 10)),
+        float(calib["name_few_cases_beyond"]),
+    )
+    overall = {m: method_stats(tested, m) for m in METHOD_LABELS}
+    pools, pools_reason = choose_pools(overall, band)
+    correction = bias_correction_decision(tested, pools, bc_band)
+    return _RuleFit(cases, tested, overall, pools, pools_reason, correction)
+
+
+def _shipped_coverage(
+    fits: Mapping[str, _RuleFit],
+    classes: Mapping[int, np.ndarray],
+    lead: int,
+    horizon: int,
+) -> dict[str, dict[str, Any]]:
+    """Each rule's contest coverage on the range shape it would ship."""
+    out = {}
+    for name, fit in fits.items():
+        centred = not bool(fit.correction.get("keep", True))
+        cov = leave_one_county_out(fit.cases, classes, lead, horizon, centred=centred)
+        a = cov["actual"].to_numpy(dtype=float)
+        inside = (a >= cov["low"].to_numpy(dtype=float)) & (a <= cov["high"].to_numpy(dtype=float))
+        width = (cov["high"] - cov["low"]) / cov["projected"]
+        out[name] = {
+            "coverage_80": float(inside.mean()) if inside.size else math.nan,
+            "coverage_cases": int(inside.size),
+            "covered_cases": int(inside.sum()),
+            "range_width": float(width.mean()) if len(cov) else math.nan,
+            "range_centred": centred,
+        }
+    return out
+
+
 def run_contest(
     table: pd.DataFrame,
     ledger: Ledger,
@@ -854,6 +995,14 @@ def run_contest(
     info: PlaceInfo | None = None,
 ) -> Contest:
     """Run the contest, choose the winner, and test the corrections out of time.
+
+    Every rule is back-tested and gets its own bias-correction decision (the
+    out-of-time test, :func:`bias_correction_decision`), so its coverage can be
+    scored on the range it would ship. ``range_scoring.shape`` in
+    ``assumptions/backtest.yaml`` says which shape the choosing rule reads
+    (:func:`scoring_shape`); the pick under the other shape is kept as
+    ``alternative``. The skill table's ``coverage_80`` is the scored shape's;
+    ``coverage_80_raw`` and ``coverage_80_shipped`` hold both.
 
     Args:
         table: Tidy permit table.
@@ -870,27 +1019,22 @@ def run_contest(
         repr(rules.get("contest")),
         repr(rules.get("calibration")),
         repr(rules.get("bias_correction")),
+        repr(rules.get("range_scoring")),
     )
     if key in _CONTESTS:
         return _CONTESTS[key]
+    shape = scoring_shape(rules)
     settings = settings_from_ledger(ledger)
     panel = to_panel(table)
     info = info or default_place_info(panel, settings)
     lead = lead_years(panel, settings)
     origins = backtest_origins(panel.years, lead, settings.horizon, settings.min_history)
     candidates = contest_rules(ledger, rules)
-    skill = validate_baseline(table, candidates, origins, settings, info)
+    raw = validate_baseline(table, candidates, origins, settings, info)
     band = (
         float(rules["contest"]["coverage_band"][0]),
         float(rules["contest"]["coverage_band"][1]),
     )
-    winner, reason = choose_winner(skill, band, settings.tolerance)
-    skill = skill.assign(
-        eligible=(skill["coverage_80"] >= band[0]) & (skill["coverage_80"] <= band[1]),
-        chosen=skill["rule"] == winner,
-    )
-    rule = next(r for r in candidates if r.name == winner)
-    cases = backtest_cases(rule, panel.years, panel.units, origins, lead, settings.horizon, info)
     at_origin = origin_size_classes(panel, origins, settings.recent_window, settings.n_classes)
     calib = dict(rules.get("calibration", {}))
     calib["name_few_cases_beyond"] = float(rules.get("name_few_cases_beyond", math.inf))
@@ -908,20 +1052,31 @@ def run_contest(
             else np.array(info.groups, dtype=object)
         ),
     }
-    tested = out_of_time_test(
-        cases,
-        keys,
-        lead,
-        settings.horizon,
-        int(calib.get("min_group_cases", 30)),
-        int(calib.get("min_own_cases", 10)),
-        calib["name_few_cases_beyond"],
-    )
-    overall = {m: method_stats(tested, m) for m in METHOD_LABELS}
-    pools, pools_reason = choose_pools(overall, band)
     bc = rules.get("bias_correction") or {}
     bc_band = tuple(float(x) for x in bc.get("coverage_band", band))
-    correction = bias_correction_decision(tested, pools, bc_band)
+    fits = {
+        r.name: _fit_rule(r, panel, origins, lead, settings, info, keys, calib, band, bc_band)
+        for r in candidates
+    }
+    shipped_cov = _shipped_coverage(fits, at_origin, lead, settings.horizon)
+    shipped = raw.copy()
+    for col in ("coverage_80", "coverage_cases", "covered_cases", "range_width", "range_centred"):
+        shipped[col] = [shipped_cov[r][col] for r in raw["rule"]]
+    scored = shipped if shape == "shipped" else raw
+    other = raw if shape == "shipped" else shipped
+    winner, reason = choose_winner(scored, band, settings.tolerance)
+    alternative, alternative_reason = choose_winner(other, band, settings.tolerance)
+    skill = scored.assign(
+        coverage_80_raw=raw["coverage_80"].to_numpy(),
+        coverage_80_shipped=shipped["coverage_80"].to_numpy(),
+        bias_correction_kept=[bool(fits[r].correction.get("keep", True)) for r in raw["rule"]],
+    )
+    skill = skill.assign(
+        eligible=(skill["coverage_80"] >= band[0]) & (skill["coverage_80"] <= band[1]),
+        chosen=skill["rule"] == winner,
+        alternative=skill["rule"] == alternative,
+    )
+    fit = fits[winner]
     out = Contest(
         skill=skill,
         winner=winner,
@@ -930,13 +1085,24 @@ def run_contest(
         info=info,
         band=band,
         tolerance=settings.tolerance,
-        tested=tested,
-        overall=overall,
-        pools=pools,
-        pools_reason=pools_reason,
-        cases=cases,
+        tested=fit.tested,
+        overall=fit.overall,
+        pools=fit.pools,
+        pools_reason=fit.pools_reason,
+        cases=fit.cases,
         calibration=calib,
-        correction=correction,
+        correction=fit.correction,
+        shape=shape,
+        alternative=alternative,
+        alternative_reason=alternative_reason,
+        corrections={
+            n: {
+                "keep": bool(f.correction.get("keep", True)),
+                "pools": f.pools,
+                "reason": f.correction.get("reason", ""),
+            }
+            for n, f in fits.items()
+        },
     )
     _CONTESTS[key] = out
     return out
@@ -986,9 +1152,10 @@ def group_comparison(
     """Error and coverage by group: the reference rule, the winner, and each correction.
 
     ``reference`` (the five-year mean) and ``winner`` are scored as in the
-    place breakdown (every origin; ranges from other counties' errors in the
-    same size class). The correction methods are scored out of time
-    (:func:`out_of_time_test`). One row per group, all counties first.
+    place breakdown (earlier origins only; ranges from other counties' errors in
+    the same size class, in the shape each rule would ship). The correction
+    methods are scored out of time (:func:`out_of_time_test`). One row per
+    group, all counties first.
     """
     from visionhousing.baseline.places import DIMENSION_TITLES, group_stats, scored_cases
 
@@ -1003,7 +1170,9 @@ def group_comparison(
         cases = backtest_cases(
             rule, panel.years, panel.units, origins, lead, settings.horizon, contest.info
         )
-        scored[tag] = scored_cases(cases, at_origin, lead, settings.horizon)
+        scored[tag] = scored_cases(
+            cases, at_origin, lead, settings.horizon, centred=ships_centred(contest, rule.name)
+        )
     min_counties, min_cases = int(rules["min_counties"]), int(rules["min_cases"])
     rows: list[dict[str, Any]] = []
 
@@ -1208,6 +1377,158 @@ def stress_baselines(
                 ),
             }
         )
+    return out
+
+
+def rule_baseline(
+    table: pd.DataFrame,
+    contest: Contest,
+    rule: str,
+    ledger: Ledger,
+    rules: Mapping[str, Any],
+    *,
+    widen: bool,
+    state: str | None = None,
+    cycle: str = "typical",
+) -> Any:
+    """The baseline one contest rule would ship, built exactly as the engine builds it.
+
+    The rule's own pools and bias-correction decision (``contest.corrections``),
+    the same small-sample and growth-aware widening as
+    :func:`visionhousing.baseline.project.baseline_from_ledger`. For the winner
+    this is the shipped baseline; :func:`alternative_pick` and
+    :func:`rule_baselines` both read it, so there is one calculation.
+    """
+    from visionhousing.baseline.project import growth_widen_for, project_baseline
+
+    obj = next(r for r in contest.rules if r.name == rule)
+    settings = settings_from_ledger(ledger)
+    panel = to_panel(table)
+    growth = growth_widen_for(state, ledger, rules, int(panel.years[-1])) if widen else None
+    fit = contest.corrections.get(rule, {})
+    if rule == contest.winner:
+        pools, keep = contest.pools, bool(contest.correction.get("keep", True))
+    else:
+        pools, keep = str(fit.get("pools", contest.pools)), bool(fit.get("keep", True))
+    return project_baseline(
+        table,
+        obj,
+        settings,
+        cycle,
+        rules.get("small_sample") if widen else None,
+        info=contest.info,
+        pools=pools,
+        calibration=contest.calibration,
+        correct_bias=keep,
+        growth=growth,
+    )
+
+
+def rule_baselines(
+    table: pd.DataFrame,
+    contest: Contest,
+    ledger: Ledger,
+    rules: Mapping[str, Any],
+    *,
+    widen: bool,
+    state: str | None = None,
+) -> list[dict[str, Any]]:
+    """One row per contest rule: its coverage, typical miss and the state baseline under it.
+
+    Each row's state P10 / P50 / P90 is :func:`rule_baseline` (the range that
+    rule would ship). The winner's row is the shipped baseline; the others are
+    shown beside it and never subtracted from a reform.
+    """
+    sk = contest.skill.set_index("rule")
+    out = []
+    for r in contest.rules:
+        row = sk.loc[r.name]
+        st = rule_baseline(table, contest, r.name, ledger, rules, widen=widen, state=state).state
+        out.append(
+            {
+                "rule": r.name,
+                "name": _rule_name(r.name),
+                "chosen": r.name == contest.winner,
+                "alternative": r.name == (contest.alternative or contest.winner)
+                and r.name != contest.winner,
+                "coverage_80": _clean(float(row["coverage_80"])),
+                "coverage_80_raw": _clean(float(row["coverage_80_raw"])),
+                "coverage_80_shipped": _clean(float(row["coverage_80_shipped"])),
+                "covered_cases": int(row["covered_cases"]),
+                "coverage_cases": int(row["coverage_cases"]),
+                "median_abs_log_ratio": _clean(float(row["median_abs_log_ratio"])),
+                "bias_correction_kept": bool(row["bias_correction_kept"]),
+                "state": {
+                    "p10": _clean(float(st.p10)),
+                    "p50": _clean(float(st.p50)),
+                    "p90": _clean(float(st.p90)),
+                    "unit": st.unit,
+                    "assumption_ids": list(st.assumption_ids),
+                },
+            }
+        )
+    return out
+
+
+def alternative_pick(
+    table: pd.DataFrame,
+    contest: Contest,
+    ledger: Ledger,
+    rules: Mapping[str, Any],
+    *,
+    widen: bool,
+    state: str | None = None,
+) -> dict[str, Any]:
+    """The named alternative pick: the rule the other range shape picks, and its baseline.
+
+    With ``range_scoring.shape: shipped`` this is ``baseline_prior_pick``: the
+    rule the earlier scoring (raw pool ratios, a shape the engine does not
+    ship) picked. With ``shape: scored`` it is ``baseline_shipped_shape_pick``.
+    The baseline under it is built exactly as the engine would build it (that
+    rule's own pools and bias-correction decision, the same widening), so its
+    P50 and range sit beside the shipped ones. When both shapes pick the same
+    rule, ``state`` is ``None``.
+    """
+    from visionhousing.engine.records import format_number
+
+    sk = contest.skill.set_index("rule")
+    alt = contest.alternative or contest.winner
+    other = "scored" if contest.shape == "shipped" else "shipped"
+    words = {
+        "shipped": "the range each rule would ship",
+        "scored": "raw pool ratios (a range shape the engine does not ship)",
+    }
+    out: dict[str, Any] = {
+        "id": contest.alternative_id,
+        "rule": alt,
+        "name": _rule_name(alt),
+        "reason": contest.alternative_reason,
+        "shape": other,
+        "shipped_rule": contest.winner,
+        "same_as_shipped": alt == contest.winner,
+        "coverage_80": _clean(
+            float(sk.loc[alt, f"coverage_80_{'raw' if other == 'scored' else 'shipped'}"])
+        ),
+        "correction_kept": bool(contest.corrections.get(alt, {}).get("keep", True)),
+        "correction_flipped": bool(contest.corrections.get(alt, {}).get("keep", True))
+        != bool(contest.correction.get("keep", True)),
+        "state": None,
+    }
+    if alt == contest.winner:
+        out["sentence"] = (
+            f"Scoring coverage on {words[other]} picks the same rule, the "
+            f"{_rule_name(alt)}, so there is no second baseline to show."
+        )
+        return out
+    st = rule_baseline(table, contest, alt, ledger, rules, widen=widen, state=state).state
+    out["state"] = st.model_dump(mode="json")
+    out["sentence"] = (
+        f"Scored on {words[other]}, the choosing rule picks the {_rule_name(alt)} "
+        f"instead of the {_rule_name(contest.winner)}. Under it the baseline's range is "
+        f"{format_number(st.p10, 'units')} to {format_number(st.p90, 'units')} "
+        f"(middle {format_number(st.p50, 'units')}); shown beside the shipped baseline, "
+        "never subtracted from a reform."
+    )
     return out
 
 
@@ -1418,6 +1739,7 @@ def contest_report(
         named,
     )
     stress = stress_baselines(table, contest, ledger, rules, widen=widen, state=state)
+    alt = alternative_pick(table, contest, ledger, rules, widen=widen, state=state)
     table_rows = [
         {k: _clean(v) for k, v in r.items()}
         for r in contest.skill.drop(columns=["mape"], errors="ignore").to_dict(orient="records")
@@ -1444,7 +1766,13 @@ def contest_report(
         "columns": {
             "median_signed_log_error": "median of log(projected / actual); above zero ran high",
             "median_abs_log_ratio": "median of |log(projected / actual)|",
-            "coverage_80": "share of cases inside the P10-P90 range built from other counties",
+            "coverage_80": "share of cases inside the P10-P90 range built from other counties, "
+            "on the range shape the contest scores (range_scoring)",
+            "coverage_80_raw": "the same, on raw pool ratios (the earlier scoring; not shipped "
+            "where the bias correction is dropped)",
+            "coverage_80_shipped": "the same, on the range each rule would ship",
+            "bias_correction_kept": "the rule's own out-of-time bias-correction decision",
+            "alternative": "the pick under the other range shape",
             "range_width": "mean of (P90 - P10) / projection",
             "eligible": "coverage inside the band",
             "chosen": "the winner",
@@ -1453,6 +1781,16 @@ def contest_report(
         "winner": contest.winner,
         "winner_name": _rule_name(contest.winner),
         "winner_reason": contest.winner_reason,
+        "range_scoring": {
+            "shape": contest.shape,
+            "text": (
+                "Coverage is scored on the range each rule would ship: where a rule's bias "
+                "correction is dropped, its range ends are divided by the pool's median ratio."
+                if contest.shape == "shipped"
+                else "Coverage is scored on raw pool ratios for every rule (the earlier scoring)."
+            ),
+        },
+        "alternative_pick": alt,
         "reference": reference_name,
         "place_type": {"source": contest.info.source, "groups": sorted(set(contest.info.groups))},
         "calibration": {
@@ -1477,6 +1815,7 @@ def contest_report(
         "stress": stress,
         "findings": [
             *contest_findings(contest, reference_name, comparison, rules),
+            alt["sentence"],
             *surge["sentences"],
         ],
     }

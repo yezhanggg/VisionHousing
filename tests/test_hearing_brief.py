@@ -8,8 +8,18 @@
 - ``report.hearing``: the brief of a Testland run holds its run id and the reproduce command;
   every number in it is a number of the run reply or the card (none typed by hand); the answer
   table equals the headline's shown text; the ADU headline scope and the Census-comparable
-  range are the accounting records'; the law section shows only when its payload is given;
-  HTML is self-contained with two-page print rules; ``GET /export/hearing`` equals the CLI.
+  range are the accounting records'; the law section shows only when its payload is given,
+  and its provision line reads as sentences; HTML is self-contained with print rules (the
+  brief, then the appendix on its own page); ``GET /export/hearing`` equals the CLI.
+- "What it costs, and who bears it": every brief has it; the fee cut shows fee revenue
+  before and after, the change, the net loss per added home and who pays, from the fiscal
+  records; reforms with no public cost say so; the ADU brief carries the finance program's
+  appropriation and net public cost from the saved budget grid; the old uncapped financing
+  variants keep their warning in the appendix. Checked on Testland and on every saved
+  Pennsylvania run, where every number is a number of the run, card, table or grid.
+- The quick reproduce command printed in the brief runs as printed (it reads the saved
+  export, so it works on a fresh copy); the full rerun with no data pack ends in a plain
+  message that names the quick command, not a traceback.
 - The static index is versioned: the exporter writes ``schema_version`` and the browser's
   ``STATIC_SCHEMA`` matches it; the committed exports list hearing briefs that exist.
 """
@@ -34,7 +44,7 @@ from visionhousing.report import hearing
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "web" / "public" / "data"
-SHIPPED = {"PA": 151882, "MA": 66715, "WY": 10090}
+SHIPPED = {"PA": 126398, "MA": 66715, "WY": 10090, "VT": 12340}
 ORDER = [
     "historical_years",
     "unit_fields",
@@ -84,16 +94,17 @@ def test_a_different_baseline_is_not_matched_and_no_baseline_is_not_compared():
     assert none["rows"][-1]["status"] == "not compared"
 
 
-def test_vermont_is_an_outside_control_and_testland_has_no_card():
-    vt = card_view(card_for("VT"), {"p50": 12000.0})
-    assert vt["reconciliation"]["role"] == "control"
-    assert vt["reconciliation"]["matched"] is None
+def test_an_outside_control_is_not_reconciled_and_testland_has_no_card():
+    vt = dict(card_for("VT"), role="control", state_component=None, note="County shrinkage.")
+    view = card_view(vt, {"p50": 12000.0})
+    assert view["reconciliation"]["role"] == "control"
+    assert view["reconciliation"]["matched"] is None
     assert card_view(None) is None
     assert view_for("TL") is None
 
 
 def test_pa_window_row_is_a_disclosed_sensitivity_never_subtracted():
-    view = card_view(card_for("PA"), {"p50": 151882.0})
+    view = card_view(card_for("PA"), {"p50": float(SHIPPED["PA"])})
     row = next(r for r in view["rows"] if r["id"] == "baseline_pa_window_2022_2025")
     assert row["kind"] == "sensitivity"
     assert "never subtracted" in row["label"]
@@ -120,12 +131,24 @@ def test_committed_static_card_equals_the_server_view(state):
     if not path.is_file():
         pytest.skip(f"no static export of {state}")
     summary = read_saved(DATA / state / "summary.json")
-    assert read_saved(path) == json.loads(json.dumps(view_for(state, summary["baseline"])))
+    saved = read_saved(path)
+    val = DATA / state / "validation.json"
+    contest = (read_saved(val) if val.is_file() else {}).get("contest") or {}
+    if "range_scoring" not in contest:
+        # An export made before the shipped-shape scoring (2026-11-27) carries the
+        # card of its own day; it must at least agree with its own summary. The
+        # restatement export rewrites it from the current card.
+        assert saved["view"]["reconciliation"]["baseline_p50"] == summary["baseline"]["p50"]
+        assert saved["view"]["reconciliation"]["matched"] in (True, None)
+        return
+    assert saved == json.loads(json.dumps(view_for(state, summary["baseline"])))
 
 
 def test_write_static_reads_the_saved_summary(tmp_path):
     (tmp_path / "PA").mkdir()
-    (tmp_path / "PA" / "summary.json").write_text(json.dumps({"baseline": {"p50": 151882.0}}))
+    (tmp_path / "PA" / "summary.json").write_text(
+        json.dumps({"baseline": {"p50": float(SHIPPED["PA"])}})
+    )
     (tmp_path / "TL").mkdir()
     (tmp_path / "TL" / "summary.json").write_text(json.dumps({"baseline": {"p50": 1.0}}))
     written = write_static(tmp_path)
@@ -178,7 +201,11 @@ def test_brief_holds_the_run_id_and_reproduce_command(adu_run):
     assert doc["stamp"]["run_id"] == rid
     html = hearing.to_html(doc)
     assert rid in html
-    assert "visionhousing hearing-brief --state TL --reforms adu --seed 0 --draws 2000" in html
+    assert (
+        "uv run visionhousing hearing-brief --state TL --reforms adu --seed 0 --draws 2000" in html
+    )
+    # Testland is not in the saved export, so no quick command is offered for it.
+    assert doc["stamp"]["quick"] == ""
     assert "#/state?v=1&amp;s=TL&amp;r=adu" in html
 
 
@@ -200,10 +227,22 @@ def test_answer_rows_and_scope_are_the_records_text(adu_run):
     ]
     assert [r[2] for r in doc["answer_rows"]] == [n["shown"]["p50"] for n in head]
     acc = adu_run["reform_results"]["adu"]["accounting"]
-    comp = adu_run["explanation"]["numbers"]["reform_results.adu.accounting.records.comparable"]
+    numbers = adu_run["explanation"]["numbers"]
+    records = "reform_results.adu.accounting.records."
     (line,) = doc["scope"]
-    assert f"headline counts {acc['headline']['scope']}" in line
-    assert f"{comp['shown']['p10']} to {comp['shown']['p90']}" in line
+    # The scope's words (`scope_label`), never its id; on the comparable headline the other
+    # scopes stand beside it as their own records, on another headline the comparable one.
+    head = acc["headline"]
+    assert f"headline counts {head['scope_label']}" in line
+    beside = [c["record"] for c in head["companions"]]
+    if not head["is_comparable"]:
+        beside.append("comparable")
+    assert beside
+    for rec in beside:
+        shown = numbers[records + rec]["shown"]
+        assert f"{shown['p10']} to {shown['p90']}" in line
+    if head["scope"] != "all_work_types":
+        assert "all work types" not in line
     assert doc["drivers"] == [
         x["text"]["text"] for x in adu_run["explanation"]["drivers"]["adu"]["items"][:3]
     ]
@@ -229,7 +268,10 @@ def test_html_is_self_contained_with_two_page_print_rules(adu_run):
     html = hearing.render(adu_run, "html", run_date="2026-11-25")
     for banned in ("<script", "<link", "<img", "@import", "http://", "https://"):
         assert banned not in html
-    assert "@page { size: letter" in html and ".page-two { break-before: page; }" in html
+    assert "@page { size: letter" in html and ".appendix { break-before: page; }" in html
+    assert '<section class="appendix"' in html and hearing.APPENDIX_TITLE in html
+    assert '<section class="appendix"' not in hearing.to_html(hearing.hearing_doc(adu_run),
+                                                              appendix=False)  # fmt: skip
     assert "Run date: 2026-11-25" in html
     assert html.count("<h1>") == 1 and html.count("<table>") == html.count("</table>")
 
@@ -321,3 +363,220 @@ def test_cli_law_section_reads_the_loaded_contexts_pack_folder(tmp_path):
     assert hearing.context_folder(ctx) == copy
     bare = SimpleNamespace(state="PA", derived={})
     assert hearing.context_folder(bare) == pack_dir("PA")
+
+
+# ------------------------------------------------------------------ cost, who pays, provision
+
+
+def _cost_text(doc) -> str:
+    return json.dumps(doc["cost"], ensure_ascii=False)
+
+
+@pytest.fixture(scope="module")
+def fees_run(client):
+    body = {"state": "TL", "reforms": ["fees"], "seed": 0, "explain": True, "drivers": True}
+    r = client.post("/api/v1/run", json_body=body)
+    assert r.status == 200
+    return r.json()
+
+
+def test_fee_brief_states_the_money_and_who_pays(fees_run):
+    doc = hearing.hearing_doc(fees_run)
+    (block,) = doc["cost"]
+    numbers = fees_run["explanation"]["numbers"]
+    want = []
+    for field, label in hearing.COST_ROWS["fees"]:
+        sh = numbers[f"reform_results.fees.readouts.{field}"]["shown"]
+        want.append([label, f"{sh['p10']} to {sh['p90']}", sh["p50"]])
+    assert block["rows"] == want
+    fields = [f for f, _ in hearing.COST_ROWS["fees"]]
+    for needed in ("fiscal_revenue_before", "fiscal_revenue_after", "fiscal_revenue_change",
+                   "fiscal_net_loss_per_added_home", "fiscal_replacement"):  # fmt: skip
+        assert needed in fields
+    text = " ".join(block["lines"])
+    assert "Who pays: no replacement funding is assumed" in text
+    assert "Backfill options" in text
+    assert fees_run["reform_results"]["fees"]["readout_texts"]["fiscal_by_recipient"] in text
+    html = hearing.to_html(doc)
+    assert "What it costs, and who bears it" in html
+    allowed = _all_numbers(fees_run)
+    for n in numbers_in(_text_of(html)):
+        assert n in allowed, f"{n} in the fee brief is not a number of the run"
+
+
+def test_every_reform_brief_says_what_it_costs(client, adu_run):
+    doc = hearing.hearing_doc(adu_run)
+    assert doc["cost"][0]["lines"][0].startswith("No direct public cost")
+    body = {"state": "TL", "reforms": list(hearing.PACKAGE), "seed": 0, "explain": True}
+    run = client.post("/api/v1/run", json_body=body).json()
+    pkg = hearing.hearing_doc(run)
+    assert [b["title"] for b in pkg["cost"]] == [
+        run["reform_results"][k]["title"] for k in hearing.PACKAGE
+    ]
+    for b in pkg["cost"]:
+        assert b["lines"], f"{b['title']}: no cost sentence"
+    fees = next(b for b in pkg["cost"] if b["rows"])
+    assert fees["key_rows"] and len(fees["key_rows"]) < len(fees["rows"])
+    html = hearing.to_html(pkg)
+    assert "the money in full" in html  # the full table moves to the appendix
+    base = client.post("/api/v1/run", json_body={"state": "TL", "reforms": [], "seed": 0,
+                                                 "explain": True}).json()  # fmt: skip
+    assert "no public cost" in hearing.hearing_doc(base)["cost"][0]["lines"][0]
+
+
+@pytest.mark.parametrize(
+    ("provision", "want"),
+    [
+        (
+            {"citation": "Benchmark reform", "status": "hypothetical", "effective_date": None,
+             "effective_text": "A benchmark is not a bill: it has no effective date. The model "
+                               "applies it from the start of the window."},
+            "Provision: Benchmark reform (hypothetical). A benchmark is not a bill: it has no "
+            "effective date. The model applies it from the start of the window.",
+        ),
+        (
+            {"citation": "Act 1 of 2026", "status": "enacted", "effective_date": "2026-07-01",
+             "effective_text": "Effective 2026-07-01."},
+            "Provision: Act 1 of 2026 (enacted). Effective 2026-07-01.",
+        ),
+        (
+            {"citation": "Act 2", "effective_date": "2026-07-01"},
+            "Provision: Act 2, effective 2026-07-01.",
+        ),
+    ],
+)  # fmt: skip
+def test_provision_line_reads_as_sentences(provision, want):
+    block = hearing._law_block({"provision": provision})
+    assert block["lines"][0] == want
+    assert ".." not in want and "effective A" not in want
+
+
+# ------------------------------------------------------------------ the saved Pennsylvania runs
+
+
+def _pa_keys() -> list[str]:
+    idx = json.loads((DATA / "PA" / "index.json").read_text())
+    return [k for k in [*idx["runs"], *(idx.get("extra_runs") or [])]
+            if (DATA / "PA" / "runs" / f"{k}.json").is_file()]  # fmt: skip
+
+
+@pytest.mark.parametrize("key", _pa_keys())
+def test_saved_pa_briefs_carry_cost_from_the_records(key):
+    reforms = hearing._reforms_arg("none" if key == "baseline" else key)
+    run, card = hearing.from_static(DATA, "PA", reforms)
+    if not run.get("explanation"):
+        pytest.skip(f"{key}: saved without an explanation")
+    alts, budget = hearing.static_extras(DATA, "PA", key)
+    doc = hearing.hearing_doc(run, card, alternatives=alts, budget=budget)
+    assert doc["cost"] and all(b["lines"] for b in doc["cost"])
+    html = hearing.to_html(doc)
+    assert "What it costs, and who bears it" in html
+    allowed = _all_numbers(run, card, alts, budget)
+    for n in numbers_in(_text_of(html)):
+        assert n in allowed, f"PA {key}: {n} is not a number of the run, card, table or grid"
+    if "fees" in reforms:
+        labels = dict(hearing.COST_ROWS["fees"])
+        fees = next(b for b in doc["cost"] if b["rows"] and b["rows"][0][0] in labels.values())
+        numbers = run["explanation"]["numbers"]
+        for field in (
+            "fiscal_revenue_before",
+            "fiscal_revenue_after",
+            "fiscal_revenue_change",
+            "fiscal_net_loss_per_added_home",
+        ):
+            sh = numbers[f"reform_results.fees.readouts.{field}"]["shown"]
+            row = next(r for r in fees["rows"] if r[0] == labels[field])
+            assert row[1:] == [f"{sh['p10']} to {sh['p90']}", sh["p50"]]
+        assert any("Who pays" in x for x in fees["lines"])
+    if key == "adu":
+        text = " ".join(doc["cost"][0]["lines"])
+        assert text.startswith("No direct public cost")
+        cell = next(c for c in budget["cells"] if c["key"] == "both|20000000|25000")
+        assert f"appropriation {cell['appropriation_text']}" in text
+        assert f"net public cost {cell['net_cost']['shown']['p50']}" in text
+        tagged = [r[0] for r in doc["alternatives"]["rows"] if r[0].endswith(hearing.UNCAPPED_TAG)]
+        assert len(tagged) == len(hearing.UNCAPPED)
+        assert doc["uncapped_note"] and doc["uncapped_note"] in html
+
+
+def test_uncapped_list_matches_the_lever_card():
+    js = (ROOT / "web" / "js" / "ui" / "lever.js").read_text()
+    m = re.search(r"const UNCAPPED = \[([^\]]*)\]", js)
+    assert m and tuple(re.findall(r'"([^"]+)"', m.group(1))) == hearing.UNCAPPED
+    assert hearing.UNCAPPED_TAG.strip(" ()") in js
+
+
+# ------------------------------------------------------------------ the reproduce commands
+
+
+@pytest.mark.parametrize("key", ["adu", "fees", "package"])
+def test_quick_reproduce_command_runs_as_printed(key, tmp_path, monkeypatch):
+    """The quick command in the brief reads only the committed export (a fresh copy has it)."""
+    import shlex
+
+    from visionhousing import cli
+
+    run, card = hearing.from_static(DATA, "PA", hearing._reforms_arg(key))
+    alts, budget = hearing.static_extras(DATA, "PA", key)
+    doc = hearing.hearing_doc(run, card, alternatives=alts, budget=budget)
+    quick = doc["stamp"]["quick"]
+    assert quick and quick in hearing.to_html(doc) and quick in hearing.to_markdown(doc)
+    args = shlex.split(quick)
+    assert args[:3] == ["uv", "run", "visionhousing"]
+    assert args[args.index("--static") + 1] == hearing.STATIC_DATA
+    monkeypatch.chdir(ROOT)  # the command is printed for the repository root
+    out = tmp_path / f"{key}.html"
+    assert cli.main([*args[3:], "--out", str(out)]) == 0
+    assert out.read_text() == hearing.to_html(doc)
+
+
+def test_full_rerun_without_a_pack_says_what_to_do(tmp_path, capsys, monkeypatch):
+    import visionhousing.engine as engine
+    from visionhousing import cli
+
+    def no_pack(*_a, **_k):
+        raise FileNotFoundError("no state pack for PA at data/packs/PA")
+
+    monkeypatch.setattr(engine, "run", no_pack)
+    code = cli.main(["hearing-brief", "--state", "PA", "--reforms", "adu",
+                     "--out", str(tmp_path / "x.html")])  # fmt: skip
+    err = capsys.readouterr().err
+    assert code == 2 and not (tmp_path / "x.html").exists()
+    assert "no state pack for PA" in err
+    assert (
+        "uv run visionhousing hearing-brief --state PA --reforms adu --static web/public/data"
+        in err
+    )
+    assert "make data STATE=PA" in err and "Traceback" not in err
+
+
+# ------------------------------------------------------------------ nowcast warning rows
+
+
+@pytest.mark.parametrize("state", ["PA", "MA", "VT", "WY"])
+def test_nowcast_warning_row_follows_the_written_rule(state):
+    card = card_for(state)
+    st = card["bridge"]["nowcast"]["state"]
+    view = card_view(card, {"p50": float(SHIPPED[state])})
+    ids = [r["id"] for r in view["rows"]]
+    outside = st["carried_annual"] > st["high"] or st["carried_annual"] < st["low"]
+    assert ("baseline_nowcast_check_2026" in ids) == outside
+    assert ("baseline_at_nowcast_level_2026" in ids) == outside
+    if outside:
+        warn = view["rows"][ids.index("baseline_nowcast_check_2026")]
+        # The year runs below the carried level when the carried level is above the nowcast
+        # range, and above it when the carried level is below the range.
+        pace = "running below" if st["carried_annual"] > st["high"] else "running above"
+        assert warn["kind"] == "warning" and pace in warn["text"]
+        sens = view["rows"][ids.index("baseline_at_nowcast_level_2026")]
+        assert sens["kind"] == "sensitivity" and "never the headline" in sens["text"]
+        assert (
+            ids.index("baseline_at_nowcast_level_2026")
+            == ids.index("baseline_nowcast_check_2026") + 1
+        )
+
+
+def test_vermont_and_wyoming_show_the_warning_today():
+    for state in ("VT", "WY"):
+        rows = card_view(card_for(state), {"p50": float(SHIPPED[state])})["rows"]
+        assert any(r["kind"] == "warning" for r in rows), state

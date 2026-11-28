@@ -140,7 +140,14 @@ In Pennsylvania (2020-2024) the tract's own median is used for 441 (studio),
 - Five-year averages, centred on 2022; they lag current conditions.
 - Small tracts have wide margins; keep `_moe` in view.
 - Medians are top-coded by the Bureau (for example rent "3,501" means $3,500 or
-  more; income "250,001" means $250,000 or more).
+  more; income "250,001" means $250,000 or more; home value "2,000,001"). The value is
+  kept and `<median>_topcoded` is 1 on those tracts (`TOP_CODES` in `features/acs.py`);
+  a bedroom rent filled by the county ratio from a top-coded tract rent is flagged too.
+  On the 2020-2024 files: Massachusetts 31 income, 11 value and 22 rent medians;
+  Pennsylvania 7 income and 13 rent; Wyoming 2 value.
+- `share_age_65plus_moe` is left blank where the Bureau's proportion formula gives a
+  margin above 1 (9 tracts with a handful of residents: 4 in Pennsylvania, 5 in
+  Massachusetts); a share cannot be off by more than all of it.
 - Only the 2020-2024 vintage is wired; another vintage needs new URLs and a fresh
   label check.
 - Collapsed bands hide detail (for example the split of "Some college" by years); the

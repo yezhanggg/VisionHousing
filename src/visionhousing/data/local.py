@@ -94,7 +94,8 @@ TABLES: dict[str, dict[str, object]] = {
         "description": (
             "One row per county subdivision (municipality) part: who regulates zoning there "
             "(own, joint, county, none), comprehensive plan, other planning tools (PA DCED "
-            "Municipal Statistics), 2024 population estimate and 2020 housing units."
+            f"Municipal Statistics), {munstats.POP_YEAR} population estimate and 2020 housing "
+            "units."
         ),
         "tier": "2",
     },
@@ -187,7 +188,7 @@ _COMMON: dict[str, tuple[str, str]] = {
     "planning_commission": ("flag", "1 when it has a planning commission"),
     "zoning_hearing_board": ("flag", "1 when it has a zoning hearing board"),
     "ucc_code": ("flag", "1 when it has opted in to enforce the Uniform Construction Code"),
-    "population": ("persons", "Census population estimate, July 1, 2024"),
+    "population": ("persons", f"Census population estimate, July 1, {munstats.POP_YEAR}"),
     "housing_units_2020": ("units", "2020 Census housing units (sum of blocks)"),
     "value_basis": ("text", "Which assessed value the medians use"),
     "parcels": ("parcels", "Parcels in the assessment file"),
@@ -643,6 +644,8 @@ def _source_of(path: Path) -> str | None:
     if folder == "census":
         if name.startswith("block_place"):
             return "census_baf_2020_place"
+        if name.startswith("sub-est") and not name.startswith(f"sub-est{munstats.POP_YEAR}_"):
+            return None  # an earlier vintage left in the cache is not read
         return "census_baf_2020_mcd" if name.startswith("block_cousub") else "census_subcounty_pop"
     if folder == "phl":
         return {

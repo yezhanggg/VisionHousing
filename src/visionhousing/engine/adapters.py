@@ -56,6 +56,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from visionhousing.engine import outcome as _outcome
 from visionhousing.engine import records as rec
 from visionhousing.engine.law_floor import middle_floor_for
 from visionhousing.engine.place_scope import measured_scope
@@ -63,8 +64,8 @@ from visionhousing.engine.records import Record
 from visionhousing.engine.registry import Draws, ReformResult, RunContext, register
 from visionhousing.engine.variants import OPTION_VARIANT, expand_options, variant_overrides
 from visionhousing.ledger import Ledger, apply_overrides, scenario_ledger
+from visionhousing.ledger.sampling import scaled_draws
 from visionhousing.ledger.schema import Parameter
-from visionhousing.scenarios.adu import HEADLINE_STAGE as ADU_HEADLINE
 from visionhousing.scenarios.adu import adu_funnel, scope_from_scenario
 from visionhousing.scenarios.fees import VIEWS, ChannelBResult, fee_reform, window_factor
 from visionhousing.scenarios.missing_middle import HEADLINE_STAGE as MIDDLE_HEADLINE
@@ -104,6 +105,8 @@ __all__ = [
     "ADU_PARKING_ID",
     "adu_package_changes",
     "package_changes",
+    "package_factors",
+    "package_scaled",
     "reform_ledger",
     "scaled_entry",
 ]
@@ -135,7 +138,9 @@ the range), or ``"zoning_districts"`` / ``"zoning_districts_guidance"`` (variant
 ``adu_zoning_districts`` and ``adu_zoning_districts_guidance``: in the Pennsylvania
 zoning-district sample each tract's share from the pack's ``rule_area_weights``
 classes, :func:`visionhousing.engine.zone_scope.district_rule`; the benchmark's share
-elsewhere)."""
+elsewhere), or ``"municipal_readings"`` (variant ``adu_readings_by_municipality``: every
+verified, in-force municipal ADU reading on its own tracts by 2020 housing-unit share,
+no county bar, :func:`visionhousing.engine.municipal_scope.municipal_rule`)."""
 ZONE_LEGAL_OPTIONS = ("zoning_districts", "zoning_districts_guidance")
 
 OPTION_MIN_KEPT = "minimum_share_kept"
@@ -229,9 +234,12 @@ def reform_ledger(
     if scenario_id not in scenarios:
         raise KeyError(f"scenario '{scenario_id}' is not in scenarios.yaml")
     ledger = scenario_ledger(context.state.ledger, scenarios[scenario_id])
-    ledger = apply_overrides(ledger, variant_overrides(family or scenario_id, options, ledger))
-    ledger = apply_overrides(ledger, draws.overrides)
-    return apply_overrides(ledger, options.get(OPTION_LEDGER))
+    # Variant swaps and user ranges are paired with the benchmark entry they replace,
+    # so their draws fall in the benchmark's order (``ledger.sampling``).
+    swaps = variant_overrides(family or scenario_id, options, ledger)
+    ledger = apply_overrides(ledger, swaps, paired=True)
+    ledger = apply_overrides(ledger, draws.overrides, paired=True)
+    return apply_overrides(ledger, options.get(OPTION_LEDGER), paired=True)
 
 
 PACKAGE_LINES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
@@ -244,6 +252,11 @@ PACKAGE_LINES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
 def package_changes(family: str, ledger: Ledger, options: Mapping[str, Any]) -> dict[str, Any]:
     """Return the ledger changes a package makes to a reform's fee and parking lines.
 
+    Only a single number (one share for every draw) changes the ledger. A share
+    given draw by draw (an array, the way ``engine.packages`` passes the
+    partner reform's own draws) is applied to the drawn values instead
+    (:func:`package_factors`), so the ledger is left as it is.
+
     Args:
         family: Reform family (``"adu"`` or ``"missing_middle"``).
         ledger: The ledger the reform uses.
@@ -255,14 +268,69 @@ def package_changes(family: str, ledger: Ledger, options: Mapping[str, Any]) -> 
     fee_ids, parking_ids = PACKAGE_LINES.get(family, ((), ()))
     changes: dict[str, Any] = {}
     cut = options.get(OPTION_FEE_CUT)
-    if cut is not None:
+    if cut is not None and np.ndim(cut) == 0:
         for pid in fee_ids:
             changes[pid] = scaled_entry(ledger[pid], 1.0 - float(cut))
     kept = options.get(OPTION_PARKING_KEPT)
-    if kept is not None:
+    if kept is not None and np.ndim(kept) == 0:
         for pid in parking_ids:
             changes[pid] = scaled_entry(ledger[pid], float(kept))
     return changes
+
+
+def package_factors(family: str, options: Mapping[str, Any], n: int) -> dict[str, np.ndarray]:
+    """Return the per-draw multipliers a package puts on a reform's fee and parking lines.
+
+    The package passes the partner reform's fee cut (share of the fee line cut
+    and passed on) and parking share (share of the spaces still built) draw by
+    draw. Each fee line's draw is multiplied by ``1 - cut`` and each parking
+    line's draw by ``kept``, in the same draw (``ledger.sampling.scaled_draws``).
+
+    Args:
+        family: Reform family (``"adu"`` or ``"missing_middle"``).
+        options: Adapter options.
+        n: The run's number of draws.
+
+    Returns:
+        Parameter id to its multipliers, shape ``(n,)``; empty when the options
+        hold no per-draw share.
+
+    Raises:
+        ValueError: A share is not of shape ``(n,)`` or lies outside 0-1.
+    """
+    fee_ids, parking_ids = PACKAGE_LINES.get(family, ((), ()))
+    out: dict[str, np.ndarray] = {}
+    lines = ((OPTION_FEE_CUT, fee_ids, True), (OPTION_PARKING_KEPT, parking_ids, False))
+    for option, ids, flip in lines:
+        share = options.get(option)
+        if share is None or np.ndim(share) == 0:
+            continue
+        arr = np.asarray(share, dtype=float)
+        if arr.shape != (n,):
+            raise ValueError(f"package option {option} must have one value per draw ({n})")
+        if np.any((arr < 0) | (arr > 1)):
+            raise ValueError(f"package option {option} must be a share between 0 and 1")
+        for pid in ids:
+            out[pid] = 1.0 - arr if flip else arr
+    return out
+
+
+def package_scaled(family: str, adapter: Any) -> Any:
+    """Wrap a lot-family adapter so per-draw package shares reach its drawn fee and parking lines.
+
+    Without per-draw shares in the options the adapter runs unchanged.
+    """
+
+    def run(context: RunContext, draws: Draws, options: Mapping[str, Any]) -> ReformResult:
+        factors = package_factors(family, options, draws.n)
+        if not factors:
+            return adapter(context, draws, options)
+        with scaled_draws(draws.seed, draws.n, factors):
+            return adapter(context, draws, options)
+
+    run.__doc__ = adapter.__doc__
+    run.__name__ = getattr(adapter, "__name__", "adapter")
+    return run
 
 
 def adu_package_changes(ledger: Ledger, options: Mapping[str, Any]) -> dict[str, Any]:
@@ -368,9 +436,13 @@ def _adu_legal_rule(
 
         types = tuple(getattr(scope, "building_types", ("sf_detached",)))
         return district_rule(state, option=which, building_types=types, ledger=ledger)
+    if which == "municipal_readings":
+        from visionhousing.engine.municipal_scope import municipal_rule
+
+        return municipal_rule(state)
     if which != "ma_state_floor":
         raise ValueError(
-            "ADU option legal must be 'statewide', 'ma_state_floor', "
+            "ADU option legal must be 'statewide', 'ma_state_floor', 'municipal_readings', "
             f"{' or '.join(repr(o) for o in ZONE_LEGAL_OPTIONS)}, got {which!r}"
         )
     from visionhousing.law.ma_adu import state_floor_rule
@@ -392,6 +464,11 @@ def _adu_adapter(scenario_id: str):
         local = law.adu_coefficients() if law is not None else {}
         categories = adu_lot_categories(law, local) if options.get("categories", True) else {}
         legal_rule = _adu_legal_rule(state, ledger, options, scope)
+        if getattr(legal_rule, "replaces_county_rule", False):
+            # Municipal readings stand in for the county bar's rule (no stacking).
+            local, categories = {}, {}
+        # The headline's permit scope (headline_scope.adu in assumptions/outcome.yaml).
+        head_scope = _outcome.headline_scope("adu")
         res = adu_funnel(
             state.tracts,
             ledger,
@@ -404,8 +481,11 @@ def _adu_adapter(scenario_id: str):
             lot_reach=lot_reach(state.tracts, options.get(OPTION_LOT_REACH)),
             lot_detail=bool(options.get(OPTION_LOT_DETAIL, False)),
             legal_rule=legal_rule,
+            headline_scope=head_scope,
+            scope_types=_outcome.scope_work_types(head_scope),
         )
-        head = res.records[ADU_HEADLINE]
+        stage = res.headline_stage
+        head = res.records[stage]
         notes = [*scenario.notes, *place_notes]
         notes += _variant_notes("adu", options)
         notes += list(legal_rule.notes) if legal_rule is not None else []
@@ -450,7 +530,7 @@ def _adu_adapter(scenario_id: str):
             level="tract",
             geoids=tuple(str(g) for g in res.geoids),
             county_of=tuple(str(c) for c in res.counties),
-            added=_by_tract(res.stages[ADU_HEADLINE]),
+            added=_by_tract(res.stages[stage]),
             headline=head,
             steps=tuple(res.funnel()),
             records=dict(res.records),
@@ -943,14 +1023,16 @@ def _by_tract(arr: Any) -> np.ndarray:
 
 
 register("missing_middle", "Missing middle", family="missing_middle")(
-    _middle_adapter("missing_middle")
+    package_scaled("missing_middle", _middle_adapter("missing_middle"))
 )
-register("adu", "Accessory dwelling units", family="adu")(_adu_adapter("adu"))
+register("adu", "Accessory dwelling units", family="adu")(
+    package_scaled("adu", _adu_adapter("adu"))
+)
 register("pa_hb2186", "Pennsylvania HB 2186 (ADUs)", family="adu", uses="pa_hb2186")(
-    _adu_adapter("pa_hb2186")
+    package_scaled("adu", _adu_adapter("pa_hb2186"))
 )
 register("pa_sb1346", "Pennsylvania SB 1346 (ADUs)", family="adu", uses="pa_sb1346")(
-    _adu_adapter("pa_sb1346")
+    package_scaled("adu", _adu_adapter("pa_sb1346"))
 )
 
 

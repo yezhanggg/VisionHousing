@@ -148,18 +148,21 @@ class RunnerBusyError(Exception):
 
 
 def _signature(folder: Path) -> tuple:
-    from visionhousing.ledger.loader import ROOT
+    from visionhousing.engine.hashes import ENGINE, WORDS, files_stamp
 
     paths = [p for p in sorted(folder.rglob("*")) if p.is_file()]
-    paths += sorted((ROOT / "assumptions").rglob("*.yaml"))
-    return tuple((p.as_posix(), p.stat().st_size, p.stat().st_mtime_ns) for p in paths)
+    files = tuple((p.as_posix(), p.stat().st_size, p.stat().st_mtime_ns) for p in paths)
+    return (*files, ("assumptions", files_stamp((ENGINE, WORDS))))
 
 
 def stamp(folder: Path) -> str:
     """A short fingerprint of a state folder's files and the assumption files.
 
-    Built from each file's path, size and change time, so it changes when any
-    of them is rebuilt or edited. Endpoints put it in their cache keys.
+    The state folder's files enter by path, size and change time, so a rebuilt
+    pack or district table changes it. The assumption files enter by content
+    (``engine.hashes.files_stamp`` of the ``engine`` and ``words`` classes): an
+    edited ledger or screen text changes it; a touched but identical file, or a
+    context-layer file, does not. Endpoints put it in their cache keys.
     """
     raw = json.dumps(_signature(Path(folder)), separators=(",", ":"))
     return hashlib.sha256(raw.encode()).hexdigest()[:16]

@@ -467,6 +467,7 @@ def apply_levers(
     net: np.ndarray,
     fit_lots_old: Callable[[], np.ndarray] | np.ndarray | None = None,
     comparable_share: np.ndarray | None = None,
+    scope_share: np.ndarray | None = None,
 ) -> LeverResult | None:
     """Apply the timing and financing levers to one ADU run (``None`` when neither is on).
 
@@ -494,6 +495,9 @@ def apply_levers(
             budget-capped program (:mod:`visionhousing.scenarios.adu_budget`).
         comparable_share: Each tract's detached (survey-comparable) share of
             its ADUs, draws x tracts; read only by the hazard-method runs.
+        scope_share: Each tract's share of its ADUs on the headline scope
+            (``AduResult.scope_share``), or ``None``; read only by the
+            hazard-method runs, which then report every unit on that scope.
 
     Returns:
         The lever result, or ``None`` for a benchmark run.
@@ -546,7 +550,7 @@ def apply_levers(
             v, col=col, lines=lines, breakeven=breakeven, rent=rent, p_at=p_at, p=p,
             fit_lots=fit_lots, fit_lots_old=fit_lots_old if budget_on else None,
             comparable_share=comparable_share, yearly=yearly, delay=delay, ramp_fn=ramp_fn,
-            years=years, counties=counties, kept=kept, ids=used,
+            years=years, counties=counties, kept=kept, ids=used, scope_share=scope_share,
         )  # fmt: skip
         a = lag_anchors()
         led_src = {s for i in used if i in ledger for s in ledger[i].source_ids}
@@ -687,6 +691,7 @@ def _hazard_inputs(
     counties: np.ndarray,
     kept: np.ndarray,
     ids: Sequence[str],
+    scope_share: np.ndarray | None = None,
 ) -> adu_budget.HazardInputs:
     """The hazard simulation's inputs from one ADU run (same draws as the benchmark)."""
     horizon = len(years)
@@ -742,6 +747,7 @@ def _hazard_inputs(
         values=v,
         program=program,
         assumption_ids=tuple(ids),
+        scope_share=scope_share,
     )
 
 
@@ -1033,7 +1039,9 @@ def outcome_timing(result: Any, label: str, years: Sequence[int]) -> dict[str, A
     lv = lever_of(result)
     if lv is None:
         return None
-    total = lv.net.sum(axis=1)
+    # On a narrower headline scope the engine keeps the scope's own total here.
+    total = lv.extra.get("scoped_total")
+    total = lv.net.sum(axis=1) if total is None else total
     ids = list(lv.assumption_ids)
     shifted = rec.from_draws(
         f"{label}: authorizations shifted into {years[0]}-{years[-1]}, state",

@@ -397,7 +397,7 @@ Limits:
 #### `baseline_reconciliation.yaml`: Baseline card and state reconciliation (Building Permits Survey state files)
 
 - File: `assumptions/calibration/baseline_reconciliation.yaml` (id `baseline_reconciliation_2026_11`)
-- What it is: What the baseline reads (years, permit columns, data release, information cutoff, forecast gap), the shipped rule applied to each state's own totals, a Pennsylvania window sensitivity and a 2026 nowcast diagnostic.
+- What it is: What the baseline reads (years, permit columns, data release, information cutoff, gap year), the shipped rule applied to each state's own totals, a Pennsylvania window sensitivity and a 2026 nowcast diagnostic.
 - Method: Census Building Permits Survey state annual and monthly year-to-date files; visionhousing.baseline.card; settings in assumptions/baseline_card.yaml (baseline_card).
 
 | Source id | Source | Licence or terms |

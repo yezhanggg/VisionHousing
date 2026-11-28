@@ -21,6 +21,7 @@
  * every figure on that part is the engine's own text (`error_text`, `caught_text` ...). Values the API sends without a text form (ledger
  * entries, backtest errors) are only rounded for display (lib/format.js).
  */
+import { Gap } from "../ui/gap.js";
 import { glossaryList } from "../content/glossary.js";
 import { stateName } from "../content/states.js";
 import { api, API_BASE, baselineContest, contestView, baselineStress, baselineSurges, DATA_BASE, IS_STATIC } from "../lib/api.js";
@@ -146,7 +147,7 @@ function Ledger({ state }) {
     </label>
     ${led.data && html`<p class="card-sub" role="status">${led.data.count} of ${led.data.total} assumptions · ledger ${shortHash(led.data.hash)}</p>`}
     <${Status} state=${led} what="the ledger" />
-    ${led.data && rows.length === 0 && html`<${Empty}>No assumption matches "${q}".<//>`}
+    ${led.data && rows.length === 0 && html`<${Empty} kind="not_applicable">No assumption matches "${q}".<//>`}
     ${rows.length > 0 &&
     html`<div class="table-wrap table-tall">
       <table class="table table-wrapcells">
@@ -329,7 +330,7 @@ function ErrorMap({ bp }) {
           <span class="key-label">${c.label}</span></li>`,
       )}
     </ol>
-    <ul class="key-grey"><li><span class="key-swatch is-nodata"></span>No back-test case</li></ul>
+    <ul class="key-grey"><li><${Gap} kind="unknown" testid="key-gap">no back-test case<//></li></ul>
     <button type="button" class="btn btn-quiet btn-xs" aria-expanded=${showTable ? "true" : "false"}
       aria-controls="error-map-table" onClick=${() => setShowTable(!showTable)}>
       ${showTable ? "Hide the county error table" : "Show the county error table"}</button>
@@ -364,7 +365,7 @@ function PlaceErrors({ state }) {
   return html`<${Card} id="place-errors" title="Error by kind of place"
       sub="Where the baseline has been right or wrong: the same back-test, split by kind of county.">
     <${Status} state=${val} what="the back-test by place" />
-    ${val.data && !bp && html`<${Empty}>No back-test by place for this state.<//>`}
+    ${val.data && !bp && html`<${Empty} kind="not_applicable">No back-test by place for this state.<//>`}
     ${bp &&
     html`${val.data.synthetic && html`<p class="card-sub">Testland is synthetic: these errors describe no real place.</p>`}
     <ul class="findings">${bp.findings.map((f) => html`<li>${f}</li>`)}</ul>
@@ -442,7 +443,7 @@ export function MethodMode({ validation }) {
     <//>
     <${Dock} side="right" mode="method" title="Back-test and sources" icon="chart" sub="Validation, sources, ledger, glossary, downloads"
       chip=${v ? `${v.rows.length} rules tested` : ""}
-      actions=${html`<${ScenarioActions} compact=${true} label="Slides, export and share" />`}>
+      actions=${html`<${ScenarioActions} compact=${true} />`}>
       <div class="stack">
         <${Validation} state=${state} />
         <${BaselineCard} state=${state} />
@@ -465,7 +466,7 @@ export function MethodMode({ validation }) {
               onInput=${(e) => setQuery(e.currentTarget.value.slice(0, 60))} />
           </label>
           ${terms.length === 0
-            ? html`<${Empty}>No term matches "${query}".<//>`
+            ? html`<${Empty} kind="not_applicable">No term matches "${query}".<//>`
             : html`<dl class="glossary">
                 ${terms.map((t) => html`<div class="glossary-row"><dt>${t.term}</dt><dd>${t.text}</dd></div>`)}
               </dl>`}

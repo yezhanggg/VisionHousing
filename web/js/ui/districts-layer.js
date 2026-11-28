@@ -24,6 +24,7 @@
  * otherwise the layer says it needs the local app. No number is made here: the browser only
  * places the server's values (a column's height is its P50 and P90 on one scale).
  */
+import { Gap } from "./gap.js";
 import { api, districtShapes, districtsReply, IS_STATIC } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
@@ -422,11 +423,21 @@ function DistrictHover({ row, reply }) {
  * shows only when the state has district outlines; on the static site it always shows and,
  * when the export holds no district files, the map key says the view needs the local app.
  */
-export function DistrictToggle({ state }) {
+/**
+ * True when the state has district outlines (always on the static site, which exports them).
+ * A new state switches the layer off. The "Map shows" control (ui/map-shows.js) uses it to
+ * offer "Districts".
+ */
+export function useDistrictsAvailable(state) {
   const probe = useJson(IS_STATIC ? "" : `district-outlines:${state}`, () => api.districtOutlines(state, "lower"));
-  const view = districtView.value;
   useEffect(() => setDistricts({ on: false, picked: "" }), [state]);
-  const has = IS_STATIC || (probe.data?.features?.length || 0) > 0;
+  return IS_STATIC || (probe.data?.features?.length || 0) > 0;
+}
+
+/** A stand-alone "Districts" button (the map now offers the layer in "Map shows"). */
+export function DistrictToggle({ state }) {
+  const view = districtView.value;
+  const has = useDistrictsAvailable(state);
   if (!has) return null;
   return html`<button type="button" class="btn btn-quiet btn-xs district-btn" aria-pressed=${view.on ? "true" : "false"}
         onClick=${() => setDistricts({ on: !view.on, picked: "" })} title="Show the state legislative districts">
@@ -459,7 +470,7 @@ export function DistrictKey({ sc }) {
     ${r && html`<ul class="key-list">
       ${r.reforms?.length
         ? r.classes.classes.map((c) => html`<li><span class="key-swatch" style=${`background: var(${DISTRICT_COLOURS[c.id]})`}></span>${c.label}</li>`)
-        : html`<li><span class="key-swatch is-notmodelled"></span>No reform on: columns and cards show the baseline</li>`}
+        : html`<li><${Gap} kind="none_picked" testid="key-gap">no reform on; columns and cards show the baseline<//></li>`}
       <li><span class="key-swatch is-hatch"></span>Split-share caveat: more than ${r.threshold_shown} of the district's homes are in tracts it shares</li>
     </ul>
     <p class="key-hint">${view3d.value ? "Column height: homes added, middle estimate; the glass cap reaches the likely high value. " : ""}${r.district_count} ${word} districts · ${r.vintage?.plans || ""}</p>`}

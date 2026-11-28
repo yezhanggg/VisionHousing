@@ -1,0 +1,108 @@
+/* The one "no number here" component (web/js/ui/gap.js): six kinds, one mark and one word
+   each. Colour tokens only. The "unknown" hatch is the same one the map draws over counties
+   with no data (ui/map.js, the "gap-hatch" layer). */
+
+.gap {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--text-muted);
+}
+
+.gap-word {
+  font-weight: var(--weight-medium);
+  color: var(--text);
+}
+
+.gap-text,
+.gap-wait {
+  color: var(--text-muted);
+}
+
+.gap-wait {
+  font-size: var(--text-xs);
+}
+
+.gap-mark {
+  flex: none;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+
+/* Nothing picked: an empty dashed box. */
+.gap-mark[data-gap="none_picked"] {
+  border: 1px dashed var(--line-strong);
+  background: var(--surface);
+}
+
+/* Unknown: hatched grey (as on the map). */
+.gap-mark[data-gap="unknown"] {
+  border: 1px solid var(--line-strong);
+  background: repeating-linear-gradient(135deg, var(--line-strong) 0 1.5px, var(--no-data) 1.5px 4px);
+}
+
+/* Measured: none: a solid box with a flat bar (a real zero). */
+.gap-mark[data-gap="measured_none"] {
+  border: 1px solid var(--text-muted);
+  background: linear-gradient(var(--text-muted), var(--text-muted)) center / 8px 2px no-repeat, var(--surface);
+}
+
+/* Not applicable: a crossed-out box. */
+.gap-mark[data-gap="not_applicable"] {
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--line-strong) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), var(--surface-2);
+}
+
+/* Not in this build: a dotted box. */
+.gap-mark[data-gap="not_built"] {
+  border: 2px dotted var(--line-strong);
+  background: var(--surface-2);
+}
+
+/* Working: a pulsing dot. */
+.gap-mark[data-gap="working"] {
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(0.6);
+  animation: gap-pulse 1.2s var(--ease) infinite alternate;
+}
+
+@keyframes gap-pulse {
+  to {
+    transform: scale(0.9);
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gap-mark[data-gap="working"] {
+    animation: none;
+  }
+}
+
+/* The block form: the old empty-state card. */
+.gap-block {
+  display: block;
+}
+
+.gap-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.gap-block .gap-text,
+.gap-block .gap-wait {
+  margin-top: 2px;
+  padding-left: calc(14px + var(--space-2));
+}
+
+/* A status line ("Loading ..."): the working mark before the words. */
+.status-line > .gap-mark {
+  margin-right: var(--space-2);
+  vertical-align: -2px;
+}

@@ -281,6 +281,7 @@ def test_estimated_yards_when_no_lot_lines():
 def test_keep_flags_stays_in_memory_and_matches_counts():
     res = sy.measure_tile(_layers(), _cfg(), 40.0, -77.0, readings=("central",), keep_flags=True)
     ok, sunny = res["_flags"]["mar20"]
+    assert ok.all()
     assert int(sunny.sum()) == res["days"]["mar20"]["lots"]["detached"]["central"]
     assert "low" not in res["days"]["mar20"]["lots"]["detached"]
 

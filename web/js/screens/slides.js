@@ -106,7 +106,7 @@ export function SlidesScreen() {
           onClick=${() => setAsPage(!asPage)}><${Icon} name="page" /><span>Read as page</span></button>
         <button type="button" class="btn btn-quiet" onClick=${() => window.print()}>
           <${Icon} name="print" /><span>Print or PDF</span></button>
-        <${ScenarioActions} slides=${false} label="Export and share" />
+        <${ScenarioActions} slides=${false} />
         <button type="button" class="btn btn-quiet" onClick=${back}>
           <${Icon} name="close" /><span>Close</span><kbd>Esc</kbd></button>
       </div>

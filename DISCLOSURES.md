@@ -8,14 +8,14 @@ This file lists every AI tool, model, external service, dependency and dataset t
 |---|---|---|---|
 | Anthropic Claude Code | Claude Opus and Claude Fable model families (Anthropic) | Planned the tasks (Fable), and wrote the code, tests, configuration and documents (Opus) | The team lead directed every task, reviewed the output, made the decisions, and made every commit and push |
 
-No other AI tool was used to write code, tests or documents. In particular, GitHub Copilot and other editor assistants were not used. <!-- TODO(Ye): confirm the sentence above is true for every team member and every editor; if any other AI tool was used, add a row instead. If you want exact model versions listed, confirm which were used over the whole period (at the end of the build: Claude Opus 5.5 and Claude Fable 5.2). -->
+No other AI tool was used to write code, tests or documents. In particular, GitHub Copilot and other editor assistants were not used.
 
 How the work was controlled:
 
 - The assistant worked from a written plan and task list set by the team lead.
 - The assistant never committed, pushed or published anything.
 - Every task had to pass `make verify` (lint, tests, licence audit, secret scan) before it counted as done.
-- All work was written new for this Challenge. <!-- TODO(Ye): confirm this line against Official Rules section 7(a) ("original work of the Team, created during the Registration and/or Coding Periods, except for properly disclosed pre-existing open-source components and public data"): every piece of your own earlier work used as reference was created on or after the Registration Period opened, and nothing came from anyone outside the team. If not, disclose it here instead. -->
+- All work was written new for this Challenge.
 
 ## 2. Pretrained models, weights and embeddings
 
@@ -278,8 +278,6 @@ scipy is not a dependency. Its macOS wheel links an LGPL quad-precision runtime,
 ### 4.5 Software bill of materials
 
 A CycloneDX 1.5 SBOM is generated from the lockfiles (`uv.lock`, `web/package-lock.json`) by `scripts/sbom.py` and kept at [`sbom/visionhousing.cdx.json`](sbom/visionhousing.cdx.json). Each component lists its version, package URL, licence (the same lookup the licence audit uses) and hashes. `make sbom` regenerates it; `make sbom-check` (part of `make verify` and CI) fails if it no longer matches the lockfiles. GitHub's dependency-graph export is an alternative view of the same manifests.
-
-<!-- TODO(Ye): optionally also export the SBOM from GitHub (Insights, Dependency graph, Export SBOM) after the first public push. -->
 
 ## 5. Datasets and their licences (generated)
 

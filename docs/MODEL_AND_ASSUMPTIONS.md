@@ -171,10 +171,10 @@ The inputs and their tiers are listed in `assumptions/data_tiers.yaml`. A hide-t
 
 The method must also run where data are sparse. We ran it, unchanged, for **Vermont** (`make data STATE=VT`, then `make export-static STATE=VT`). Both states are on the static site.
 
-Vermont is small and has much less of Pennsylvania's local data: town zoning rules read for a few towns only and not yet used in an estimate, no county parcel files, no pending bills read. It is thin even in some national files (the Bureau of Labor Statistics withholds its statewide construction pay). One state statute is read: Vermont law already makes one ADU with a single-family home, and duplexes wherever homes are allowed, a permitted use (24 V.S.A. § 4412(1)(D) and (1)(E)). Where an input was missing, the code falls back to a documented default instead of failing; each fallback, and the inputs available, used and missing in each state, are listed in appendix G.2.
+Vermont is small and has much less of Pennsylvania's local data: town zoning rules read for a few towns and used only in named variants, no county parcel files, no pending bills read. It is thin even in some national files (the Bureau of Labor Statistics withholds its statewide construction pay). One state statute is read: Vermont law already makes one ADU with a single-family home, and duplexes wherever homes are allowed, a permitted use (24 V.S.A. § 4412(1)(D) and (1)(E)). Where an input was missing, the code falls back to a documented default instead of failing; each fallback, and the inputs available, used and missing in each state, are listed in appendix G.2.
 
 <!-- generated: law_readings -->
-*Generated from `assumptions/law/municipal_rules.yaml` and `assumptions/law/local_readings.yaml`.* Local zoning rules read and verified from each place's own published text (each reading cites a short quote and where it sits in the text): Pennsylvania: 174 municipalities (112 of them through county ordinances), plus 3 drafts that count for nothing; Vermont: 11 towns and cities (3 more could not be read: Brattleboro (town), St. Albans (city), Williston (town)); Wyoming: Laramie (city); Teton County (unincorporated) only in its former text (superseded). The Vermont and Wyoming readings are kept with their citations but do not enter an estimate yet.
+*Generated from `assumptions/law/municipal_rules.yaml` and `assumptions/law/local_readings.yaml`.* Local zoning rules read and verified from each place's own published text (each reading cites a short quote and where it sits in the text): Pennsylvania: 174 municipalities (112 of them through county ordinances), plus 3 drafts that count for nothing; Vermont: 11 towns and cities (3 more could not be read: Brattleboro (town), St. Albans (city), Williston (town)); Wyoming: Laramie (city); Teton County (unincorporated) only in its former text (superseded). The Vermont readings enter only named variants (`vt_missing_middle_town_bylaws`, `vt_parking_town_bylaws`, `adu_readings_by_municipality`), never a benchmark headline. The Wyoming readings enter only named variants (`wy_parking_local`), never a benchmark headline.
 <!-- /generated: law_readings -->
 
 **How much wider the likely ranges are.** Width is the P10-to-P90 span divided by the middle value, so states of different size can be compared:
@@ -184,13 +184,13 @@ Vermont is small and has much less of Pennsylvania's local data: town zoning rul
 
 | Run | PA likely range (units, 2027-2031) | PA width | VT likely range (units, 2027-2031) | VT width | VT width / PA width |
 |---|---|---|---|---|---|
-| Baseline (no change) | 71,363 to 192,239, middle 151,882 | 0.80 | 5,110 to 17,665, middle 12,243 | 1.03 | 1.29x |
-| Accessory dwelling units | 3,481 to 15,671, middle 8,011 (5.8% of baseline) | 1.52 | 69 to 371, middle 173 (1.5% of baseline) | 1.74 | 1.15x |
-| Missing middle | 119 to 1,886, middle 560 (0.4% of baseline) | 3.15 | 1 to 17, middle 4 (0.0% of baseline) | 3.60 | 1.14x |
-| Transit-oriented density | 4 to 1,721, middle 367 (0.3% of baseline) | 4.68 | 0 to 0, middle 0 (0.0% of baseline) | - | - |
-| Parking requirement reduction | 1,231 to 5,049, middle 2,633 (2.0% of baseline) | 1.45 | 34 to 166, middle 82 (0.8% of baseline) | 1.61 | 1.11x |
-| Development fee reduction | 2,672 to 12,979, middle 6,433 (5.0% of baseline) | 1.60 | 183 to 1,026, middle 483 (4.6% of baseline) | 1.74 | 1.09x |
-| All five together | 12,379 to 31,313, middle 20,468 (15.2% of baseline) | 0.93 | 425 to 1,450, middle 813 (7.5% of baseline) | 1.26 | 1.36x |
+| Baseline (no change) | 55,887 to 153,628, middle 126,398 | 0.77 | 5,481 to 17,656, middle 12,340 | 0.99 | 1.28x |
+| Accessory dwelling units | 1,970 to 9,030, middle 4,573 (4.2% of baseline) | 1.54 | 41 to 222, middle 103 (0.9% of baseline) | 1.76 | 1.14x |
+| Missing middle | 119 to 1,886, middle 560 (0.5% of baseline) | 3.15 | 1 to 17, middle 4 (0.0% of baseline) | 3.60 | 1.14x |
+| Transit-oriented density | 4 to 1,466, middle 319 (0.3% of baseline) | 4.58 | 0 to 0, middle 0 (0.0% of baseline) | - | - |
+| Parking requirement reduction | 595 to 2,528, middle 1,319 (1.2% of baseline) | 1.47 | 30 to 143, middle 71 (0.6% of baseline) | 1.60 | 1.09x |
+| Development fee reduction | 1,869 to 9,305, middle 4,636 (4.4% of baseline) | 1.60 | 174 to 917, middle 441 (4.1% of baseline) | 1.68 | 1.05x |
+| All five together | 7,812 to 19,990, middle 13,071 (12.1% of baseline) | 0.93 | 340 to 1,205, middle 663 (6.1% of baseline) | 1.30 | 1.40x |
 <!-- /generated: sparse_state_comparison -->
 
 **What this means for a policymaker.**
@@ -202,6 +202,13 @@ Vermont is small and has much less of Pennsylvania's local data: town zoning rul
 - *The baseline range in Vermont is widened for its small back-test*, which rests on far fewer county cases than Pennsylvania's.
 
 **Other states.** Massachusetts (ADUs already allowed by state law) and Wyoming (no rail and too few published bus schedules, so transit-oriented density is *not measured* statewide there: only its measured part is shown, labelled, and it is left out of the ranking rather than counted as zero) are set up with the same commands and no state-only code. Their notes and saved headline results are in appendix G.3 and G.4.
+
+### 3.5 Background facts (context), never in the estimate
+
+- The tool also shows background facts beside the estimate: migration, jobs at large employers, investor-financed home purchases, a county screen, and a sun-and-shade pilot for backyard homes (Pennsylvania and Massachusetts).
+- They never feed the estimate. No model module imports them (a test checks this), every value says `feeds_model: false`, and they sit outside every run fingerprint.
+- **Patterns** compare two of these measures across a state's counties, from pairs declared in advance. Each is "a prompt for a question, not a finding".
+- `make context STATE=PA` builds them. Method: [`docs/methods/context.md`](methods/context.md).
 
 ## 4. Methodological approach
 
@@ -218,22 +225,29 @@ All model logic lives in the Python engine (`src/visionhousing/engine/`, [`docs/
 
 ### 4.2 Baseline
 
-The baseline carries each county's recent permits forward with a simple rule. Seven simple rules (averages over different windows, a median, a damped trend, two rules that borrow strength from similar counties or from the state, and their average) are back-tested on past five-year periods. The rule for choosing the winner was written in `assumptions/backtest.yaml` before any score was computed: among rules whose P10–P90 range caught the real total in a set share of past cases (`contest.coverage_band`), the one with the lowest typical miss wins, unless a simpler rule is within a set tolerance (`baseline.selection_tolerance`); if no rule is inside that band, the rule whose coverage is closest to 80% wins. **In every state no rule's coverage is inside the band, so each state's rule is that fallback pick ("closest coverage"), not the lowest-error pick the first branch describes** (table below). The coverage the rule reads was also redefined twice after scores had been seen: first to use earlier start years only, then (27 November 2026) to score the range each rule actually ships. The second change moved Pennsylvania and Vermont to the three-year mean; the earlier picks stay as a named alternative (`baseline_prior_pick`). Both the contest block and the range-scoring block are fingerprinted in `assumptions/preregistration.yaml`, recorded after their first scores, and the file says so. The range around the projection comes from how far the winning rule missed in the past, using only years already observed at each past start date. Tested that way, the ranges catch the real total less often than the 80% a P10–P90 range aims for; a calibration fixed in advance (`oot_calibration`) widened them but did not reach the 75–85% band, so it was not adopted and the shortfall is stated as a limit (appendix B). The full method, including surge years, stress settings and error by kind of place, is in appendix B.
+The baseline carries each county's recent permits forward with a simple rule.
+
+- **The contest.** Seven simple rules (averages over different windows, a median, a damped trend, two rules that borrow strength from similar counties or from the state, and their average) are back-tested on past five-year periods.
+- **The choosing rule, written first.** It was written in `assumptions/backtest.yaml` before any score was computed. Among rules whose P10–P90 range caught the real total in a set share of past cases (`contest.coverage_band`), the one with the lowest typical miss wins, unless a simpler rule is within a set tolerance (`baseline.selection_tolerance`). If no rule is inside that band, the rule whose coverage is closest to 80% wins.
+- **What happened.** **In every state no rule's coverage is inside the band, so each state's rule is that fallback pick ("closest coverage"), not the lowest-error pick the first branch describes** (table below).
+- **Two changes after scores were seen.** The coverage the rule reads was redefined twice: first to use earlier start years only, then (27 November 2026) to score the range each rule actually ships. The second change moved Pennsylvania and Vermont to the three-year mean; the earlier picks stay as a named alternative (`baseline_prior_pick`). Both the contest block and the range-scoring block are fingerprinted in `assumptions/preregistration.yaml`, recorded after their first scores, and the file says so.
+- **The range.** It comes from how far the winning rule missed in the past, using only years already observed at each past start date. Tested that way, the ranges catch the real total less often than the 80% a P10–P90 range aims for. A calibration fixed in advance (`oot_calibration`) widened them but did not reach the 75–85% band, so it was not adopted and the shortfall is stated as a limit (appendix B).
+- The full method, including surge years, stress settings and error by kind of place, is in appendix B.
 
 **The contest for Pennsylvania** (the chosen rule is marked):
 
 <!-- generated: baseline_contest_pa -->
-*Generated from `web/public/data/PA/validation.json`. Typical miss = median of |log(actual / projected)| over past county five-year totals; caught = share of past totals inside the P10-P90 range (built leaving the county out). The chosen rule here: `top_down_share`.*
+*Generated from `web/public/data/PA/validation.json`. Typical miss = median of |log(actual / projected)| over past county five-year totals; caught = share of past totals inside the P10-P90 range (built leaving the county out). The chosen rule here: `last_3_mean`.*
 
 | Rule | Past cases | Typical miss | Range caught the real total |
 |---|---|---|---|
-| `last_5_mean` | 1,395 | 0.333 | 50% |
-| `last_3_mean` | 1,394 | 0.306 | 52% |
-| `median_5` | 1,394 | 0.320 | 51% |
-| `damped_trend` | 1,395 | 0.378 | 42% |
-| `shrink_to_group` | 1,395 | 0.365 | 52% |
-| `top_down_share` (chosen) | 1,395 | 0.342 | 54% |
-| `average` | 1,395 | 0.321 | 51% |
+| `last_5_mean` | 1,395 | 0.333 | 59% |
+| `last_3_mean` (chosen) | 1,394 | 0.306 | 62% |
+| `median_5` | 1,394 | 0.320 | 60% |
+| `damped_trend` | 1,395 | 0.378 | 54% |
+| `shrink_to_group` | 1,395 | 0.365 | 56% |
+| `top_down_share` | 1,395 | 0.342 | 58% |
+| `average` | 1,395 | 0.322 | 59% |
 <!-- /generated: baseline_contest_pa -->
 
 **The state baseline under each of the seven rules.** How much the choice of rule matters: the five-year baseline each rule would give, built the way the engine builds it.
@@ -247,14 +261,21 @@ The baseline carries each county's recent permits forward with a simple rule. Se
 | `last_3_mean` | 126,398 (55,887-153,628); caught 61.6% **(shipped)** | 66,715 (29,911-114,793); caught 63.3% **(shipped)** | 10,090 (4,860-17,764); caught 73.5% **(shipped)** | 12,340 (5,481-17,656); caught 63.3% **(shipped)** |
 | `median_5` | 125,335 (55,056-151,219); caught 59.6% | 70,800 (31,620-127,971); caught 58.1% | 11,025 (5,262-20,481); caught 67.1% | 11,520 (4,790-16,475); caught 56.7% |
 | `damped_trend` | 146,044 (62,900-211,801); caught 53.9% | 71,310 (32,605-139,175); caught 48.6% | 11,847 (5,427-17,375); caught 59.4% | 12,743 (5,059-19,108); caught 52.9% |
-| `shrink_to_group` | 154,142 (72,425-195,099); caught 58.7% | 76,753 (34,573-132,982); caught 60.0% | 12,745 (6,118-22,050); caught 51.0% | 12,243 (5,110-17,517); caught 59.0% (prior pick) |
+| `shrink_to_group` | 154,564 (72,623-195,633); caught 55.8% | 76,753 (34,573-132,982); caught 60.0% | 12,536 (6,016-21,688); caught 53.9% | 12,243 (5,110-17,517); caught 59.0% (prior pick) |
 | `top_down_share` | 151,882 (71,363-192,239); caught 57.9% (prior pick) | 76,712 (34,554-132,910); caught 57.6% | 11,765 (5,648-20,354); caught 63.5% | 12,126 (5,061-17,350); caught 61.9% |
-| `average` | 142,614 (62,331-170,240); caught 59.8% | 73,167 (33,261-131,078); caught 59.5% | 11,540 (5,464-19,185); caught 62.6% | 12,183 (4,858-17,408); caught 58.6% |
+| `average` | 142,684 (62,362-170,323); caught 58.9% | 73,167 (33,261-131,078); caught 59.5% | 11,505 (5,448-19,127); caught 63.5% | 12,183 (4,858-17,408); caught 58.6% |
 
 **Why each state's rule won.** PA: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); MA: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); WY: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); VT: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%).
 <!-- /generated: baseline_rule_table -->
 
-**How often the baseline range caught the real total.** Out of time, the county ranges caught the real total well short of the 80% a P10–P90 range aims for (table below); the state range was caught more often, but at only a handful of start years per state. So the tool does not call the baseline range "likely". Every baseline range states its measured reliability: "In past years, ranges like this caught the real five-year total in N of M cases (out of time)", and its short label is "range (caught N% of past totals)". The counts come from a rule written down before they were made (`baseline_reliability` in `assumptions/backtest.yaml`): the state range is rebuilt at each past start year from the state's earlier totals only, with its widening, and county ranges from other counties' earlier errors in the same size class. They are shown for the state and for each county size group, in the baseline's formula and in the validation view. The reform ranges keep the name "likely range": they are simulation ranges, conditional on the baseline and the assumptions, with no past totals to check them against. A second calibration fixed in advance (`national_state_calibration`) built the state range from every state's earlier state-total errors, in two forms (one pool; a statewide shock plus each state's own part). One form fell below the 75–85% band and the other above it (above the band counts as wider than an 80% range should be, and the levels were not re-tuned afterwards), so neither was adopted and the state range is unchanged (appendix B). The shock form's ends multiply the shock's P10 by the residual's P10 (and the two P90s), which does not give an 80% range, so its result above the band does not show that a correctly built national pool would fail.
+**How often the baseline range caught the real total.**
+
+- Out of time, the county ranges caught the real total well short of the 80% a P10–P90 range aims for (table below). The state range was caught more often, but at only a handful of start years per state. So the tool does not call the baseline range "likely".
+- Every baseline range states its measured reliability: "In past years, ranges like this caught the real five-year total in N of M cases (out of time)". Its short label is "range (caught N% of past totals)".
+- The counts come from a rule written down before they were made (`baseline_reliability` in `assumptions/backtest.yaml`). The state range is rebuilt at each past start year from the state's earlier totals only, with its widening. County ranges come from other counties' earlier errors in the same size class. They are shown for the state and for each county size group, in the baseline's formula and in the validation view.
+- The reform ranges keep the name "likely range": they are simulation ranges, conditional on the baseline and the assumptions, with no past totals to check them against.
+- A second calibration fixed in advance (`national_state_calibration`) built the state range from every state's earlier state-total errors, in two forms (one pool; a statewide shock plus each state's own part). One form fell below the 75–85% band and the other above it (above the band counts as wider than an 80% range should be, and the levels were not re-tuned afterwards). So neither was adopted and the state range is unchanged (appendix B).
+- The shock form's ends multiply the shock's P10 by the residual's P10 (and the two P90s), which does not give an 80% range. So its result above the band does not show that a correctly built national pool would fail.
 
 <!-- generated: baseline_reliability -->
 *Generated from `assumptions/calibration/baseline_reliability.yaml` (block `baseline_reliability`, fingerprint `3207b76a91e6`). Each cell: past cases whose real five-year total fell inside a range built the way the tool builds it, using only errors known at the time (out of time). State range: the state's own earlier totals, with the small-sample and growth-aware widening; county ranges: other counties' earlier errors in the same size class, by size class at the case's start year.*
@@ -269,10 +290,17 @@ The baseline carries each county's recent permits forward with a simple rule. Se
 *National state-total calibration (block `national_state_calibration`, fingerprint `9c74cf2d2053`), out of time over every state: `pooled` caught 282 of 408 state totals (69.1%, mean width 1.09; PA 8 of 8, VT 6 of 8, MA 6 of 8, WY 8 of 8; under_band); `shock` caught 358 of 408 state totals (87.8%, mean width 1.61; PA 8 of 8, VT 8 of 8, MA 7 of 8, WY 8 of 8; over_band). **Decision: keep_current**.*
 <!-- /generated: baseline_reliability -->
 
-**What the baseline is built from, and the 2026 gap.** The baseline reads the Building Permits Survey's estimated units in 1-, 2-, 3-4 and 5+ unit buildings from the final 2025 annual files. Only data released by the model's as-of date count. The last full year is 2025 and the projected years are 2027-2031, so 2026 has no full-year count: the rule's yearly level is carried flat through it and adds nothing to the total. The table checks each state's middle value against the state's own yearly totals; every state now ships the three-year mean, so all four reconcile. Pennsylvania's 2021 total is far above the later years, so a four-year window (2022-2025) is shown as a disclosed sensitivity. It was named when the shipped rule read 2021-2025; the shipped rule now reads 2023-2025, so the window no longer removes the 2021 spike and only adds 2022 (its difference is in the line below). It was named after the spike was seen, so it is not a pre-registered test and not a replacement baseline, and it is never subtracted from any reform. A nowcast of 2026 from the monthly year-to-date files posted by the cutoff is shown beside the carried level; no estimate uses it. **Written rule:** when the carried yearly level is outside the nowcast's low-high range, the baseline card shows a warning and the five-year baseline at the nowcast's pace, as a named alternative beside the headline, never in its place (`docs/modules/baseline.md`, "Baseline card"). The last column of the nowcast table says where that rule fires today.
+**What the baseline is built from, and the 2026 gap.**
+
+- **Data.** The baseline reads the Building Permits Survey's estimated units in 1-, 2-, 3-4 and 5+ unit buildings from the final 2025 annual files. Only data released by the model's as-of date count.
+- **The gap year.** The last full year is 2025 and the projected years are 2027-2031, so 2026 has no full-year count. The rule's yearly level is carried flat through it and adds nothing to the total.
+- **Reconciliation.** The table checks each state's middle value against the state's own yearly totals. Every state now ships the three-year mean, so all four reconcile.
+- **Pennsylvania window sensitivity.** Pennsylvania's 2021 total is far above the later years, so a four-year window (2022-2025) is shown as a disclosed sensitivity. It was named when the shipped rule read 2021-2025. The shipped rule now reads 2023-2025, so the window no longer removes the 2021 spike and only adds 2022 (its difference is in the line below). It was named after the spike was seen, so it is not a pre-registered test and not a replacement baseline, and it is never subtracted from any reform.
+- **Nowcast.** A nowcast of 2026 from the monthly year-to-date files posted by the cutoff is shown beside the carried level; no estimate uses it.
+- **Written rule:** when the carried yearly level is outside the nowcast's low-high range, the baseline card shows a warning and the five-year baseline at the nowcast's pace, as a named alternative beside the headline, never in its place (`docs/modules/baseline.md`, "Baseline card"). The last column of the nowcast table says where that rule fires today.
 
 <!-- generated: baseline_reconciliation -->
-*Generated from `assumptions/calibration/baseline_reconciliation.yaml` (command `visionhousing baseline-card`, settings `assumptions/baseline_card.yaml`). Units: Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey) (columns `est_1_units`, `est_2_units`, `est_3-4_units`, `est_5+_units`). Data release: 2025 annual files (final), posted 2026-05-14 (Last-Modified date of the state annual file). Information cutoff: 2026-11-30. Projected years: 2027-2031; forecast gap: 2026 (no full-year count; the rule's yearly level is carried through it).*
+*Generated from `assumptions/calibration/baseline_reconciliation.yaml` (command `visionhousing baseline-card`, settings `assumptions/baseline_card.yaml`). Units: Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey) (columns `est_1_units`, `est_2_units`, `est_3-4_units`, `est_5+_units`). Data release: 2025 annual files (final), posted 2026-05-14 (Last-Modified date of the state annual file). Information cutoff: 2026-11-30. Projected years: 2027-2031; gap year: 2026 (no full-year count; the rule's yearly level is carried through it).*
 
 | State | 2021 | 2022 | 2023 | 2024 | 2025 | Shipped rule | Level years | State check |
 |---|---|---|---|---|---|---|---|---|
@@ -283,7 +311,7 @@ The baseline carries each county's recent permits forward with a simple rule. Se
 
 **Window sensitivity `baseline_pa_window_2022_2025`** (PA, record only): 5 x (28,149 + 25,320 + 24,810 + 25,709) / 4 = 5 x 25,997 = 129,985 units; difference from the shipped state component 126,398 = 3,587 units (2.8%). Disclosed historical-window sensitivity. Named after the spike was seen, so not pre-registered. Not a replacement baseline; never subtracted from any reform or package result.
 
-**2026 bridge, nowcast `baseline_bridge_nowcast_2026`** (diagnostic only; no estimate uses it). Latest monthly file released by the cutoff: `st2610y.txt` (posted 2026-11-25); the next file, `st2611y.txt`, was posted None and is not used. Nowcast = year-to-date units / s, s = the same months' share of the full year in 2021-2025 (low, middle and high use the highest, median and lowest s). A year-to-date count is never a full year.
+**2026 bridge, nowcast `baseline_bridge_nowcast_2026`** (diagnostic only; no estimate uses it). Latest monthly file released by the cutoff: `st2610y.txt` (posted 2026-11-25); the next file, `st2611y.txt`, had not been posted by the cutoff. Nowcast = year-to-date units / s, s = the same months' share of the full year in 2021-2025 (low, middle and high use the highest, median and lowest s). A year-to-date count is never a full year.
 
 | State | Units Jan-Oct 2026 | Nowcast low-high | Nowcast middle | Carried yearly level | Check (written rule) |
 |---|---|---|---|---|---|
@@ -314,15 +342,22 @@ added units (tract) = E   eligible sites
 - Where a project replaces a home (missing middle, transit-oriented density), the headline counts every new unit as a permit, minus the permits the baseline would have issued on the same site anyway. Net added homes also subtract the homes torn down. Both are reported.
 - The ramp splits the five years: year value = total × ramp(t) / Σ ramp, so the years add up to the total in every draw.
 
-**Which law counts, and from when.** `E` starts from the lots where the reform changes the rule in force (docs/modules/law.md). Four rules keep that honest. (1) A law counts from its effective date, never its adoption or publication date; with no effective date stated, a reading counts only from the day a person saw it posted as the law. Pittsburgh's Ordinance 31 of 2026, for example, was passed on October 27 and took effect on October 29, 2026. (2) An ordinance that does not list ADUs is not read as prohibiting them unless its own clause says unlisted uses are barred; with no such clause read, the answer is unknown and those lots take the statewide range. (3) **Current law in both arms**: a change already enacted with a later effective date applies from that date in the baseline and the reform alike. Vermont's 24 V.S.A. § 4412(1)(D) is one: from January 1, 2028 the four-unit right on lots with municipal water and sewer does not apply in districts that require more than four units. A pending bill never enters the baseline. Holding today's rules fixed is shown only as a separately named comparison, "freeze today's rules". (4) A reform counts only the designs it newly allows: where a district already allows four units, a six-unit rule adds the five- and six-unit options, not the whole site. Today this rule is applied where a state floor has been read (Vermont's four-unit right, and a town bylaw named in a Vermont variant). Missing middle does not yet read municipal unit counts in Pennsylvania or elsewhere, so there every tract uses the judgement share below (section 5).
+**Which law counts, and from when.** `E` starts from the lots where the reform changes the rule in force (docs/modules/law.md). Four rules keep that honest.
+
+1. **Effective date.** A law counts from its effective date, never its adoption or publication date. With no effective date stated, a reading counts only from the day a person saw it posted as the law. Pittsburgh's Ordinance 31 of 2026, for example, was passed on October 27 and took effect on October 29, 2026.
+2. **Silence is not a ban.** An ordinance that does not list ADUs is not read as prohibiting them unless its own clause says unlisted uses are barred. With no such clause read, the answer is unknown and those lots take the statewide range.
+3. **Current law in both arms.** A change already enacted with a later effective date applies from that date in the baseline and the reform alike. Vermont's 24 V.S.A. § 4412(1)(D) is one: from January 1, 2028 the four-unit right on lots with municipal water and sewer does not apply in districts that require more than four units. A pending bill never enters the baseline. Holding today's rules fixed is shown only as a separately named comparison, "freeze today's rules".
+4. **Only what is new.** A reform counts only the designs it newly allows: where a district already allows four units, a six-unit rule adds the five- and six-unit options, not the whole site. Today this rule is applied where a state floor has been read (Vermont's four-unit right, and a town bylaw named in a Vermont variant). The missing-middle benchmark does not read municipal unit counts in any state, so there every tract uses the judgement share below (section 5).
 
 ### 4.4 Channel B: lower cost
 
 For reforms that cut the cost of housing that is already legal:
 
 ```
-added units (county) = baseline x elasticity x (cost saved / value per unit) x k
+added units (county) = baseline x adoption factor x elasticity x (cost saved / value per unit) x k
 ```
+
+The adoption factor is the start delay and ramp over the five years ([`docs/methods/fees.md`](methods/fees.md)).
 
 The elasticity is the supply response to a change in profit per unit. `k` is the share of the saving that reaches the building decision rather than raising land prices. A cross-check computes the same effect through the pro forma; both are reported side by side.
 
@@ -330,13 +365,13 @@ The elasticity is the supply response to a change in profit per unit. `k` is the
 
 | Reform | Eligible sites | Fit | Feasible | Take-up and net units | Channel |
 |---|---|---|---|---|---|
-| ADUs | Single-family detached homes, plus attached homes at a lower fit, minus places where ADUs are already allowed | Lots with room for the modelled ADU | Homeowner pro forma, plus a non-financial share (family use) | Calibrated on places with published ADU permits. One unit each | A |
+| ADUs | Single-family detached homes, plus attached homes at a lower fit, minus places where ADUs are already allowed | Lots with room for the modelled ADU | Homeowner pro forma, plus a non-financial share (family use) | Judgement range set from places with published ADU permits; not yet calibrated. One unit each | A |
 | Missing middle | Lots with an existing single-family detached house in single-family-only zones (vacant lots, attached homes and conversions are not counted) | Lot at least one minimum size, the same for every building size | Value of 2 to 6 new units vs. the tract's home values | Yearly redevelopment rate among feasible lots. Net of the home removed | A |
 | Transit-oriented density | Land and homes near a major stop | Developable share | Mid-rise pro forma at the higher floor area with less parking | Bounded by regional multifamily absorption | A and B |
 | Parking reduction | Baseline multifamily and attached production | Not used | Cost saved per space not built | Supply response to the saving | B |
 | Fee reduction | All baseline production | Not used | Half of the $50,000 fee saved per unit | Supply response. Who keeps the saving is the key input | B |
 
-For missing middle, "restricted to single-family use" is a judgement share (`missing_middle.sf_only_zoned_share`, section 2.3) in every tract of every state; municipal readings are not used for it yet, so a town read as already allowing two homes changes nothing. For ADUs, in counties whose municipal rules are read, lots count by their legal status.
+For missing middle, "restricted to single-family use" is a judgement share (`missing_middle.sf_only_zoned_share`, section 2.3) in every tract of every state; the benchmark does not use municipal readings for it, so a town read as already allowing two homes changes nothing there. Named variants do (Vermont). For ADUs, in counties whose municipal rules are read, lots count by their legal status.
 
 Pennsylvania bills:
 
@@ -350,7 +385,7 @@ The five benchmark presets stay exactly as the Handbook defines them. Beside the
 - A lot is used once. ADUs and missing middle compete for the same lots.
 - Overlap with transit-oriented density is not removed yet. A rule that counts a lot near transit under the denser reform is written and tested (`engine.packages.tod_package`) but is not called when a package runs, and there is no rule for an ADU on land the TOD reform redevelops. So in "All five together" a single-family lot near a major stop can count an ADU, a missing-middle rebuild and a TOD site. The double count is bounded by the missing-middle result, which is small next to the package.
 - Parking and fee savings enter the ADU and missing-middle pro formas, read from the partner reform in each draw (its own variant and ranges): a missing-middle builder gets the fee cut times the fee reform's pass-through share, an ADU owner the whole cut; a fee deferral or a parking variant that keeps every space adds nothing (appendix D.1). The fee cut does not enter the TOD pro forma, so the package leaves out any fee-cut gain on TOD sites; that gap has not been measured.
-- Each part's middle (P50) is the middle of its own draws, so the parts' middles need not add up to the middle of the combined total. The combined range is read from the summed draws. The waterfall therefore chains each step's mean over the draws, which does add up.
+- Each part's middle (P50) is the middle of its own draws, so the parts' middles need not add up to the middle of the combined total. The combined range is read from the summed draws. The waterfall table adds each step's mean over the draws beside its range when the saved run carries it; the means add up, the middles need not.
 - The result is shown as: sum of parts, minus overlap, plus interaction, equals combined (appendix D.1).
 
 ### 4.7 Uncertainty
@@ -365,28 +400,36 @@ The five benchmark presets stay exactly as the Handbook defines them. Beside the
 **Pennsylvania, default run** (Vermont: section 3.4; year-by-year split: appendix E):
 
 <!-- generated: headline_table_pa -->
-*Generated from the default runs saved in `web/public/data/PA/runs/` (seed 0, 2,000 draws). Likely range = P10 to P90; eight in ten simulated futures fall inside it. Frozen as of 2026-11-24.*
+*Generated from the default runs saved in `web/public/data/PA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
 
-| Run | Added homes permitted, 2027-2031: likely range | Change against the baseline | Net added homes (after homes torn down) |
+| Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
-| Baseline (no reform): homes permitted | 71,363 to 192,239 (middle 151,882) | - | - |
-| Accessory dwelling units | 3,481 to 15,671 (middle 8,011) | 2.4% to 14.4% (middle 5.8%) | 3,481 to 15,671 (middle 8,011) |
-| Missing middle | 119 to 1,886 (middle 560) | 0.1% to 1.6% (middle 0.4%) | 88 to 1,407 (middle 415) |
-| Transit-oriented density | 4 to 1,721 (middle 367) | 0.0% to 1.4% (middle 0.3%) | 4 to 1,561 (middle 348) |
-| Parking requirement reduction | 1,231 to 5,049 (middle 2,633) | 1.2% to 3.2% (middle 2.0%) | 1,231 to 5,049 (middle 2,633) |
-| Development fee reduction | 2,672 to 12,979 (middle 6,433) | 2.3% to 8.6% (middle 5.0%) | 2,672 to 12,979 (middle 6,433) |
-| Pennsylvania HB 2186: one ADU by right on any residential lot | 3,529 to 15,934 (middle 8,124) | 2.4% to 14.7% (middle 5.9%) | 3,529 to 15,934 (middle 8,124) |
-| Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 3,311 to 14,758 (middle 7,604) | 2.3% to 13.5% (middle 5.5%) | 3,311 to 14,758 (middle 7,604) |
-| All five together | 12,379 to 31,313 (middle 20,468) | 9.6% to 24.9% (middle 15.2%) | - |
+| Baseline (no reform): homes permitted | 55,887 to 153,628 (middle 126,398); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 614 of 996 (62%) | - | - |
+| Accessory dwelling units | 1,970 to 9,030 (middle 4,573) | 1.7% to 10.4% (middle 4.2%) | 1,970 to 9,030 (middle 4,573) |
+| Missing middle | 119 to 1,886 (middle 560) | 0.1% to 2.0% (middle 0.5%) | 88 to 1,407 (middle 415) |
+| Transit-oriented density | 4 to 1,466 (middle 319) | 0.0% to 1.4% (middle 0.3%) | 4 to 1,353 (middle 300) |
+| Parking requirement reduction | 595 to 2,528 (middle 1,319) | 0.7% to 2.0% (middle 1.2%) | 595 to 2,528 (middle 1,319) |
+| Development fee reduction | 1,869 to 9,305 (middle 4,636) | 2.1% to 7.6% (middle 4.4%) | 1,869 to 9,305 (middle 4,636) |
+| Pennsylvania HB 2186: one ADU by right on any residential lot | 1,983 to 9,094 (middle 4,597) | 1.7% to 10.5% (middle 4.2%) | 1,983 to 9,094 (middle 4,597) |
+| Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 1,950 to 8,890 (middle 4,486) | 1.7% to 10.3% (middle 4.1%) | 1,950 to 8,890 (middle 4,486) |
+| All five together | 7,812 to 19,990 (middle 13,071) | 7.5% to 19.8% (middle 12.1%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
+
+*Accessory dwelling units: the headline counts counted by the permit survey (detached ADUs). By permit scope: 4,573 (1,970-9,030) counted by the permit survey; up to 6,325 if attached ADUs are reported as new units; 8,011 counting every locally authorized ADU.*
+
+*Pennsylvania HB 2186: one ADU by right on any residential lot: the headline counts counted by the permit survey (detached ADUs). By permit scope: 4,597 (1,983-9,094) counted by the permit survey; up to 6,408 if attached ADUs are reported as new units; 8,124 counting every locally authorized ADU.*
+
+*Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh: the headline counts counted by the permit survey (detached ADUs). By permit scope: 4,486 (1,950-8,890) counted by the permit survey; up to 6,065 if attached ADUs are reported as new units; 7,604 counting every locally authorized ADU.*
+
+*What changed since the first results: [the restatement](restatement_2026-12.md) lists each old and new value with its cause.*
 <!-- /generated: headline_table_pa -->
 
 ### 4.9 Calibration and validation, in brief
 
 The engine never trains anything at run time. Each validation job writes a small reviewed file that the engine reads or shows beside the results; where a job's rule was written down before its result was seen, the file says so. Built: the baseline rule contest and its error by kind of place; small-state baseline ranges; the ADU physical-fit table (Pennsylvania lots, borrowed and widened elsewhere); approval timing and drop-out from California's Annual Progress Reports; Philadelphia permit timing; before-and-after permits in cities that legalised 2–4 unit homes; checked records of other states' laws and studies; and the hide-the-data test. None of these is a causal estimate of a Pennsylvania reform. They bound the assumptions and show where the model's ranges are plausible. Details: appendix F. Results can also be read by state House and Senate district (appendix F.3).
 
-**Which exercise a count refers to.** Coverage counts quoted on different screens ("caught 8 of 8", "10 of 11", "6 of 11", "545 of 1,004") come from different studies, start years and geographies. Each has a validation card naming its study, start years, target (five-year total of units authorized), geography and data release, with an interval score that penalises both misses and width, the signed error, error by size, the count on start years five years apart (overlapping windows share four of five years, so 8 overlapping windows are about 2 independent checks) and a timeline of each fold (`docs/modules/validation_cards.md`; the validation screen's data carry the cards). Two things make these counts somewhat favourable and are disclosed on every card: each rule was chosen on the full record, which includes the years it is scored on, and the rule contest describes counties with today's place types.
+**Which exercise a count refers to.** Coverage counts quoted on different screens come from different studies, start years and geographies. Each has a validation card naming its study, start years, target (five-year total of units authorized), geography and data release, with an interval score that penalises both misses and width, the signed error, error by size, the count on start years five years apart (overlapping windows share four of five years, so 8 overlapping windows are about 2 independent checks) and a timeline of each fold (`docs/modules/validation_cards.md`; the validation screen's data carry the cards). Two things make these counts somewhat favourable and are disclosed on every card: each rule was chosen on the full record, which includes the years it is scored on, and the rule contest describes counties with today's place types.
 
 **Past reforms: which law, which year.** The before-and-after panel was audited for its treatment dates (`docs/modules/evidence_retro.md`, "Treatment-date audit"). Saint Paul is now scored from the ordinance that allowed duplexes to fourplexes (effective 2023-11-26, scored from 2024), not its earlier small-homes phase; Portland stays scored from 2022 under the published convention (a rule starting after June 30 counts from the next year). Every case's interval still includes zero under every date convention tried: no change in 2-4 unit permits could be told apart from ordinary cities.
 
@@ -408,13 +451,18 @@ The engine never trains anything at run time. Each validation job writes a small
 - **Transit areas.** Some added units near transit may move from elsewhere in the region rather than add to the state total. In Massachusetts the TOD reform counts, on land that state-required multi-family (Section 3A) districts already zone, only the capacity above what the district allows (the parcels' modeled capacity); which part of that land lies inside the walk distance is worked out from areas, not outlines, and towns not yet in the compliance atlas are not resolved by tract.
 - **Validation counts are few and overlapping.** Past coverage counts rest on start years one year apart whose five-year windows overlap, all in one housing cycle; the rule being scored was chosen on the full record, and the rule contest uses today's county place types rather than those known at each start year. Each count's validation card says so and shows the smaller non-overlapping count.
 - **Past reforms are evidence, not effects for Pennsylvania.** Some reform dates could not be re-read on an official page by script (Raleigh, Arlington County; Spokane to the month only). The panel measures city-wide rates, not the lots a rule actually changed.
-- **Rules written down but not yet in the calculation.** Each is stated where the rule is described, and listed here so it is not missed. (1) *Transit over missing middle in a package*: the rule that counts a lot near transit under the denser reform is not applied, so a lot near a major stop can count under ADUs, missing middle and TOD (section 4.6). (2) *Fee cut and TOD*: the package's fee cut does not reach the TOD pro forma (section 4.6). (3) *Municipal readings for missing middle*: not used; every tract uses the judgement share `missing_middle.sf_only_zoned_share` (section 4.5). (4) *The three-storey limit*: the missing-middle prototypes are fixed three-storey buildings, and changing the ledger entries `missing_middle.max_storeys` or `missing_middle.units_per_project` does not change the missing-middle estimate; one minimum lot size (`missing_middle.min_lot_sqft`) serves every building size from two to six units, so larger buildings may be counted on lots too small for them. (5) *Regional construction cost*: the county construction-pay index is built into the pack but no pro forma reads it; every tract uses statewide hard costs, so the hide-the-data test's pay masks change nothing.
+- **Rules written down but not yet in the calculation.** Each is stated where the rule is described, and listed here so it is not missed.
+  1. *Transit over missing middle in a package*: the rule that counts a lot near transit under the denser reform is not applied, so a lot near a major stop can count under ADUs, missing middle and TOD (section 4.6).
+  2. *Fee cut and TOD*: the package's fee cut does not reach the TOD pro forma (section 4.6).
+  3. *Municipal readings for missing middle*: the benchmark does not use them; every tract uses the judgement share `missing_middle.sf_only_zoned_share` (section 4.5). Named variants do (Vermont).
+  4. *The three-storey limit*: the missing-middle prototypes are fixed three-storey buildings. Changing the ledger entries `missing_middle.max_storeys` or `missing_middle.units_per_project` does not change the missing-middle estimate. One minimum lot size (`missing_middle.min_lot_sqft`) serves every building size from two to six units, so larger buildings may be counted on lots too small for them.
+  5. *Regional construction cost*: the county construction-pay index is built into the pack but no pro forma reads it. Every tract uses statewide hard costs, so the hide-the-data test's pay masks change nothing.
 - **Missing middle replaces existing houses only.** Its eligible lots are those with an existing single-family detached house. Vacant single-family land, attached homes and conversions of an existing house are not counted, and every project buys and demolishes a house.
-- **Validation studies that test an older setup.** The small-state (donor-pool) studies score the `last_3_mean` rule. Since the contest scores the range each rule ships, every state ships `last_3_mean`, so the studies now test the shipped rule; they score state totals only, and the baseline's own reliability counts (section 4.2) remain the ones for the shipped county and state ranges. The national "shock" form of the state-total calibration multiplies the shock's P10 by the residual's P10 (and the two P90s), which is not an 80% range; its "above the band" result therefore does not show that national pooling fails. The California timing ranges are taken over all applications, with never-issued ones still waiting, and each end is the lowest or highest value across places taken separately, so the approval-timing lever partly treats drop-out as delay.
+- **Validation studies: what they do and do not test.** The small-state (donor-pool) studies score the `last_3_mean` rule. Since the contest scores the range each rule ships, every state ships `last_3_mean`, so the studies now test the shipped rule; they score state totals only, and the baseline's own reliability counts (section 4.2) remain the ones for the shipped county and state ranges. The national "shock" form of the state-total calibration multiplies the shock's P10 by the residual's P10 (and the two P90s), which is not an 80% range; its "above the band" result therefore does not show that national pooling fails. The California timing ranges are taken over all applications, with never-issued ones still waiting, and each end is the lowest or highest value across places taken separately, so the approval-timing lever partly treats drop-out as delay.
 - **Evidence named in words only.** Some judgement entries in the Assumption Ledger cite a study or a city's figure in their rationale without a source id attached (for example `adu.hard_cost_per_sqft` and `adu.loan_share`). Treat those values as team judgement until a source is attached.
 - **Known refinements not made before submission.** Reviewed and deferred, each inside the stated ranges or a named option rather than a benchmark headline: how the ADU lever cards mix two take-up methods; the financing variants; the benchmark's no-parking and 600 sq ft terms in the already-legal test; the ADU hazard factor after 2031; rent that does not scale with unit size (ADU, TOD); the mid-rise floor area; the public cost base; the major-stop rule on a real pack; the two judgement sets for parking still built; the tornado basis, ranking-stability set, parking dial and variance shares; the project-choice and sewer-screen options (the sewer screen rests mostly on one assumed value); permit value per unit beside the judged hard costs; Massachusetts parcels, Vermont water service areas and more Pennsylvania ordinances.
 - **Survey error.** Survey estimates have margins of error. Small tracts are noisy.
-- **Edge cases.** Tracts with no homes give "no data", not zero. Open top brackets give a lower bound. Counties with imputed permit counts are flagged. In a state with no published bus schedules, a zero for transit-oriented density means "not measurable", not a true zero. "No data" and "not modelled" are shown in grey and never count as a result.
+- **Edge cases.** Tracts with no homes give "no data", not zero. Open top brackets give a lower bound. Counties with imputed permit counts are flagged. Where too few bus schedules are published, transit-oriented density is labelled *not measured*: no statewide number is shown, and it is left out of the ranking. "No data" and "not modelled" are shown in grey and never count as a result.
 
 ## 6. Sensitivity notes
 
@@ -434,21 +482,21 @@ Sensitivity results come from the engine (`docs/modules/sensitivity.md`; methods
 
 | Reform | Input | Added homes at its low value | At its high value |
 |---|---|---|---|
-| Accessory dwelling units | Share of feasible lots that add an ADU each year (`adu.takeup_feasible_annual`) | 2,595 at 0.003 | 21,629 at 0.025 |
-| Accessory dwelling units | Construction cost of a new detached ADU per square foot (`adu.hard_cost_per_sqft`) | 16,807 at 175 | 4,522 at 375 |
-| Accessory dwelling units | Share of fitting lots where an owner builds for family use regardless of rent (`adu.nonfinancial_share`) | 5,979 at 0.01 | 15,333 at 0.15 |
+| Accessory dwelling units | Share of feasible lots that add an ADU each year (`adu.takeup_feasible_annual`) | 1,505 at 0.003 | 12,539 at 0.025 |
+| Accessory dwelling units | Construction cost of a new detached ADU per square foot (`adu.hard_cost_per_sqft`) | 9,702 at 175 | 2,629 at 375 |
+| Accessory dwelling units | Share of fitting lots where an owner builds for family use regardless of rent (`adu.nonfinancial_share`) | 3,459 at 0.01 | 8,907 at 0.15 |
 | Missing middle | Share of feasible lots redeveloped each year (`missing_middle.redevelopment_hazard_annual`) | 97 at 0.0005 | 1,946 at 0.01 |
 | Missing middle | Capitalisation rate used to value the finished building (`missing_middle.cap_rate`) | 1,484 at 0.05 | 139 at 0.075 |
 | Missing middle | Rent premium of a new 2-6 unit building's homes over the census two-bedroom median (`missing_middle.new_unit_rent_premium`) | 200 at 1.05 | 1,484 at 1.5 |
-| Transit-oriented density | Capitalisation rate used to value a finished mid-rise building (`multifamily.cap_rate`) | 1,619 at 0.045 | 1 at 0.07 |
-| Transit-oriented density | Construction cost per square foot, mid-rise apartment building (`multifamily.hard_cost_per_sqft`) | 1,428 at 230 | 4 at 400 |
-| Transit-oriented density | Floor area per mid-rise apartment (`multifamily.unit_size_sqft`) | 1,463 at 700 | 192 at 1e+03 |
-| Parking requirement reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 1,424 at 0.3 | 4,353 at 2 |
-| Parking requirement reduction | Extra units a small site can hold when parking is not required (`parking.site_yield_gain`) | 1,723 at 0 | 4,445 at 0.15 |
-| Parking requirement reduction | Share of a cost saving that reaches the decision to build (`supply.saving_passthrough_k`) | 1,597 at 0.2 | 4,009 at 0.9 |
-| Development fee reduction | Share of a fee cut that reaches the decision to build (`fees.passthrough_k`) | 736 at 0.05 | 14,720 at 1 |
-| Development fee reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 2,208 at 0.3 | 14,720 at 2 |
-| Development fee reduction | Baseline housing cycle (permits at the low or high end of their likely range) (`engine.baseline_cycle_position`) | 3,458 at 0.47 | 9,315 at 1.27 |
+| Transit-oriented density | Capitalisation rate used to value a finished mid-rise building (`multifamily.cap_rate`) | 1,399 at 0.045 | 1 at 0.07 |
+| Transit-oriented density | Construction cost per square foot, mid-rise apartment building (`multifamily.hard_cost_per_sqft`) | 1,290 at 230 | 4 at 400 |
+| Transit-oriented density | Floor area per mid-rise apartment (`multifamily.unit_size_sqft`) | 1,354 at 700 | 148 at 1,000 |
+| Parking requirement reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 726 at 0.3 | 2,218 at 2 |
+| Parking requirement reduction | Extra units a small site can hold when parking is not required (`parking.site_yield_gain`) | 877 at 0 | 2,265 at 0.15 |
+| Parking requirement reduction | Share of a cost saving that reaches the decision to build (`supply.saving_passthrough_k`) | 814 at 0.2 | 2,042 at 0.9 |
+| Development fee reduction | Share of a fee cut that reaches the decision to build (`fees.passthrough_k`) | 545 at 0.05 | 10,900 at 1 |
+| Development fee reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 1,635 at 0.3 | 10,900 at 2 |
+| Development fee reduction | Baseline housing cycle (permits at the low or high end of their likely range) (`engine.baseline_cycle_position`) | 2,410 at 0.442 | 6,624 at 1.22 |
 <!-- /generated: top_drivers_pa -->
 
 What changes when an input changes, in short: for ADUs, take-up and construction cost dominate; for missing middle and transit-oriented density, whether a new building is worth more than it costs (cost per square foot, and the capitalisation rate: the yearly yield investors ask of a finished building); for parking and fees, how strongly builders respond to a saving and how much of the saving reaches them rather than raising land prices. The table above gives the size of each swing.

@@ -153,7 +153,9 @@ def test_county_view_is_one_click_away_and_shows_withheld(browser, base_url):
     row = panel.locator("tr[data-indicator=tl_large_firm_jobs_created]")
     gap = row.locator("td").first.get_by_test_id("ctx-gap")
     expect(gap).to_have_attribute("data-kind", "withheld")
-    expect(gap).to_have_text("withheld by the publisher")
+    # The app-wide gap: its word ("Unknown", hatched) and the panel's own reason.
+    expect(gap).to_have_attribute("data-gap", "unknown")
+    expect(gap.locator(".gap-text")).to_have_text("withheld by the publisher")
     assert "0" not in row.locator("td").first.inner_text()
     expect(row.locator(".ctx-swatch")).to_have_attribute("data-bin", "none")
     # (i): period, formula, caveat and source.

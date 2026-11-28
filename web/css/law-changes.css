@@ -5,7 +5,8 @@
 .law-swatch[data-answer="already_allowed"] { background: var(--seq-2); }
 .law-swatch[data-answer="changed_condition"] { background: var(--seq-4); }
 .law-swatch[data-answer="newly_allowed"] { background: var(--seq-6); }
-.law-swatch[data-answer="unresolved"] { background: var(--no-data); }
+/* Unresolved: the "Unknown" hatch of the gap component (css/gap.css), as on the map. */
+.law-swatch[data-answer="unresolved"] { background: repeating-linear-gradient(135deg, var(--line-strong) 0 1.5px, var(--no-data) 1.5px 4px); }
 .law-swatch[data-answer="outside"] {
   background: var(--not-modelled);
   box-shadow: inset 0 0 0 1px var(--line-strong);
@@ -199,7 +200,7 @@
 
 /* The map's shading by share answered: the same tokens as the map classes it uses
    (law_unresolved and q1..q4 in MEASURE_COLOURS, ui/map.js). */
-.law-swatch[data-bin="resolved_0"] { background: var(--no-data); }
+.law-swatch[data-bin="resolved_0"] { background: repeating-linear-gradient(135deg, var(--line-strong) 0 1.5px, var(--no-data) 1.5px 4px); }
 .law-swatch[data-bin="resolved_1"] { background: var(--seq-2); }
 .law-swatch[data-bin="resolved_2"] { background: var(--seq-3); }
 .law-swatch[data-bin="resolved_3"] { background: var(--seq-5); }

@@ -269,6 +269,7 @@ class Plan:
     force: bool = False
     register: Path = REGISTER
     docs_copy: Path | None = None
+    stop_before: str | None = None
     missing: list[str] = field(default_factory=list)
     lines: list[str] = field(default_factory=list)
     later: dict[str, int] = field(default_factory=dict)
@@ -1140,6 +1141,9 @@ def step_export(plan: Plan, reg: dict[str, Any]) -> int:
         ("verify", ["make", "verify"]),
     ]
     for name, cmd in pieces:
+        if name == plan.stop_before and not plan.dry_run:
+            plan.say(f"stopped before {name} (--stop-before); rerun without it to go on")
+            return 0
         if plan.done(name):
             plan.say(f"[done] {name}")
             continue
@@ -1291,6 +1295,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=None,
         help="step table: also write the table here for the documents",
     )
+    p.add_argument(
+        "--stop-before",
+        default=None,
+        help="step export: stop before this piece (for example docs-tables)",
+    )
     a = p.parse_args(argv)
     states = ordered(s.strip().upper() for s in a.states.split(",") if s.strip())
     plan = Plan(
@@ -1306,6 +1315,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         force=a.force,
         register=a.register,
         docs_copy=a.docs_copy,
+        stop_before=a.stop_before,
     )
     return run_step(plan)
 

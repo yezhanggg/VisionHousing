@@ -603,7 +603,7 @@ fetched by `visionhousing.data.sources.bps_monthly` (registry id
 `bps_state_monthly_ytd`).
 
 <!-- generated: baseline_reconciliation -->
-*Generated from `assumptions/calibration/baseline_reconciliation.yaml` (command `visionhousing baseline-card`, settings `assumptions/baseline_card.yaml`). Units: Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey) (columns `est_1_units`, `est_2_units`, `est_3-4_units`, `est_5+_units`). Data release: 2025 annual files (final), posted 2026-05-14 (Last-Modified date of the state annual file). Information cutoff: 2026-11-30. Projected years: 2027-2031; forecast gap: 2026 (no full-year count; the rule's yearly level is carried through it).*
+*Generated from `assumptions/calibration/baseline_reconciliation.yaml` (command `visionhousing baseline-card`, settings `assumptions/baseline_card.yaml`). Units: Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey) (columns `est_1_units`, `est_2_units`, `est_3-4_units`, `est_5+_units`). Data release: 2025 annual files (final), posted 2026-05-14 (Last-Modified date of the state annual file). Information cutoff: 2026-11-30. Projected years: 2027-2031; gap year: 2026 (no full-year count; the rule's yearly level is carried through it).*
 
 | State | 2021 | 2022 | 2023 | 2024 | 2025 | Shipped rule | Level years | State check |
 |---|---|---|---|---|---|---|---|---|
@@ -614,7 +614,7 @@ fetched by `visionhousing.data.sources.bps_monthly` (registry id
 
 **Window sensitivity `baseline_pa_window_2022_2025`** (PA, record only): 5 x (28,149 + 25,320 + 24,810 + 25,709) / 4 = 5 x 25,997 = 129,985 units; difference from the shipped state component 126,398 = 3,587 units (2.8%). Disclosed historical-window sensitivity. Named after the spike was seen, so not pre-registered. Not a replacement baseline; never subtracted from any reform or package result.
 
-**2026 bridge, nowcast `baseline_bridge_nowcast_2026`** (diagnostic only; no estimate uses it). Latest monthly file released by the cutoff: `st2610y.txt` (posted 2026-11-25); the next file, `st2611y.txt`, was posted None and is not used. Nowcast = year-to-date units / s, s = the same months' share of the full year in 2021-2025 (low, middle and high use the highest, median and lowest s). A year-to-date count is never a full year.
+**2026 bridge, nowcast `baseline_bridge_nowcast_2026`** (diagnostic only; no estimate uses it). Latest monthly file released by the cutoff: `st2610y.txt` (posted 2026-11-25); the next file, `st2611y.txt`, had not been posted by the cutoff. Nowcast = year-to-date units / s, s = the same months' share of the full year in 2021-2025 (low, middle and high use the highest, median and lowest s). A year-to-date count is never a full year.
 
 | State | Units Jan-Oct 2026 | Nowcast low-high | Nowcast middle | Carried yearly level | Check (written rule) |
 |---|---|---|---|---|---|

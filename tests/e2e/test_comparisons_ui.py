@@ -255,7 +255,7 @@ def test_dial_level_shows_on_the_map_and_back(browser, base_url):
     expect(hover).to_have_text(f"Homes added: {dial_text(by_fips[first['fips']])}")
     u10_shot(page, "dial-2d")
     # 3D: the county column's card shows the same level.
-    legend = page.locator(".map-legend")
+    legend = shell.camera(page)
     legend.get_by_role("button", name="3D", exact=True).click()
     page.wait_for_function(shell.PITCH_AT_LEAST, arg=40, timeout=15000)
     page.locator(".map-canvas canvas").focus()

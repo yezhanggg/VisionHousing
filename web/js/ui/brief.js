@@ -1,5 +1,6 @@
 /**
- * The "Brief" tab: the scenario's slide deck as a column of small slide cards, live.
+ * The brief preview (under "Use it" on Reform, at the end of Results on State; it was a tab of
+ * its own): the scenario's slide deck as a column of small slide cards, live.
  *
  * The cards are the same slides as the Slides view (the engine's `explanation.slides` of the
  * run the panel already shows), drawn small by the shared slide face. When the scenario
@@ -8,7 +9,7 @@
  * reduced motion). Pressing a card opens the full Slides view at that slide.
  */
 import { deckOf, stampOf } from "../content/slides.js";
-import { html, useRef } from "../lib/html.js";
+import { html, useRef, useState } from "../lib/html.js";
 import { hrefFor, slideStart } from "../state/store.js";
 import { Empty, Status } from "./bits.js";
 import { useReveal } from "./motion.js";
@@ -38,7 +39,7 @@ export function BriefPreview({ run }) {
   const play = `${stamp.assumptions}${stamp.data}${deck.length}`;
   return html`<div class="brief">
     ${!run.data && html`<${Status} state=${run} what="the slides" />`}
-    ${run.data && !deck.length && html`<${Empty}>The engine sent no slides for this scenario.<//>`}
+    ${run.data && !deck.length && html`<${Empty} kind="unknown">The engine sent no slides for this scenario.<//>`}
     ${deck.length > 0 &&
     html`<p class="brief-lead">The ${deck.length} slides of this scenario, live. Press one to open it full size.</p>
       <ol class="brief-list">
@@ -46,4 +47,22 @@ export function BriefPreview({ run }) {
           stamp=${stamp} play=${play} />`)}
       </ol>`}
   </div>`;
+}
+
+/**
+ * The brief preview folded: "Preview the slides". Its cards are drawn (and the run with drivers
+ * asked for) only once it is opened; `onOpen(true|false)` tells the panel, `run` is the run to
+ * show (a useRun state).
+ */
+export function BriefFold({ run, onOpen = null }) {
+  const [open, setOpen] = useState(false);
+  return html`<details class="brief-fold fold-one" data-testid="brief-fold" open=${open}
+      onToggle=${(e) => {
+        const now = e.currentTarget.open;
+        setOpen(now);
+        onOpen?.(now);
+      }}>
+    <summary class="brief-fold-sum">Preview the slides of this view</summary>
+    ${open && html`<${BriefPreview} run=${run} />`}
+  </details>`;
 }

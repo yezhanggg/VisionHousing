@@ -4,6 +4,7 @@
  * baseline, the homes added, per 1,000 existing homes, the change, the map class and the
  * evidence coverage (with its three checks). Every value is the map reply's own text.
  */
+import { Gap } from "./gap.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { CLASS_COLOURS, MEASURE_COLOURS } from "./map.js";
 import { hoveredCounty, mapMeasure, useHotRows } from "./panel.js";
@@ -20,6 +21,7 @@ const SORTS = {
 
 /** A county's evidence coverage: its class and its three checks (the API's words). */
 function covCell(r) {
+  if (!r.coverage) return html`<td class="cov-cell"><${Gap} kind="unknown" testid="table-gap">no coverage record<//></td>`;
   return html`<td class="cov-cell"><span class="class-chip" title=${r.coverage ? r.coverage.checks.map((k) => k.text).join(". ") : ""}>
       <span class="key-swatch" style=${`background: var(${MEASURE_COLOURS[r.coverage?.class] || "--no-data"})`}></span>
       ${r.coverage ? r.coverage.word : "—"}</span>
@@ -33,8 +35,8 @@ export function CountyTable({ map, onOpen, selected }) {
   const any = map.reforms.length > 0;
   const cov = map.counties.some((c) => c.coverage);
   const words = Object.fromEntries(map.classes.map((c) => [c.id, c.word]));
-  words.none = "No reform on";
-  words.nodata = "No data";
+  words.none = "no reform on";
+  words.nodata = "no data";
   const rows = [...map.counties].sort((a, b) => {
     const [x, y] = [SORTS[sort.by](a), SORTS[sort.by](b)];
     const c = typeof x === "string" ? x.localeCompare(y) : x - y;
@@ -90,7 +92,9 @@ export function CountyTable({ map, onOpen, selected }) {
                     ? html`<span class="no-base" title=${r.no_base.rule}>${r.no_base.text}</span>`
                     : html`<${Num} of=${`${r.name}: change from baseline`} n=${r.change && { ...r.change, ...ids.change }}
                     text=${r.change?.shown.p50} />`}</td>`}
-                <td><span class="class-chip"><span class="key-swatch" style=${`background: var(${CLASS_COLOURS[r.class]})`}></span>${words[r.class]}</span></td>
+                <td>${r.class === "nodata" || r.class === "none"
+                  ? html`<${Gap} kind=${r.class === "none" ? "none_picked" : "unknown"} testid="table-gap">${words[r.class]}<//>`
+                  : html`<span class="class-chip"><span class="key-swatch" style=${`background: var(${CLASS_COLOURS[r.class]})`}></span>${words[r.class]}</span>`}</td>
                 ${cov && !first && covCell(r)}
               </tr>`,
             )}

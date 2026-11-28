@@ -440,11 +440,11 @@ The measure is defined once, in the Overview, section 1. Every run carries the m
 
 | Year | Baseline: homes permitted | All five together: added homes |
 |---|---|---|
-| 2027 | 14,279 to 38,448 (middle 30,375) | 1,300 to 3,622 (middle 2,272) |
-| 2028 | 14,279 to 38,448 (middle 30,375) | 2,272 to 5,924 (middle 3,796) |
-| 2029 | 14,279 to 38,448 (middle 30,375) | 2,805 to 7,115 (middle 4,623) |
-| 2030 | 14,279 to 38,448 (middle 30,375) | 2,944 to 7,446 (middle 4,860) |
-| 2031 | 14,279 to 38,448 (middle 30,375) | 2,968 to 7,475 (middle 4,898) |
+| 2027 | 11,183 to 30,726 (middle 25,277) | 811 to 2,300 (middle 1,430) |
+| 2028 | 11,183 to 30,726 (middle 25,277) | 1,422 to 3,771 (middle 2,421) |
+| 2029 | 11,183 to 30,726 (middle 25,277) | 1,761 to 4,538 (middle 2,933) |
+| 2030 | 11,183 to 30,726 (middle 25,277) | 1,879 to 4,752 (middle 3,099) |
+| 2031 | 11,183 to 30,726 (middle 25,277) | 1,901 to 4,788 (middle 3,116) |
 <!-- /generated: annual_table_pa -->
 
 ## F. Calibration, validation and districts
@@ -524,14 +524,14 @@ the county rank agreement and the coverage of the full-data county middles, and
 ranks the inputs by how much hiding each alone moves the middle estimates
 (method: [`docs/methods/comparisons.md`](methods/comparisons.md), section 4).
 
-### G.2 Vermont: what broke, and which inputs fell back
+### G.2 Vermont: which inputs fall back
 
-**Why Vermont.** It is small (14 counties, 193 tracts) and has none of the local data Pennsylvania has: no town zoning rules read, no county parcel files, no pending bills read (one state statute is read; see below). It is thin even in some national files: BLS withholds its statewide construction pay (no estimate reads construction pay today, so this changes no result). Other national files are about as complete as Pennsylvania's (see the table below). It still has bus feeds and a few frequent bus stops, so all five reforms run, including transit-oriented density; that reform finds major stops but adds no homes at Vermont rents (Overview, section 3.4). (Wyoming was the other candidate; with almost no transit it would test the TOD reform only by its absence.)
+**Why Vermont.** It is small (14 counties, 193 tracts) and has much less local data than Pennsylvania: town zoning rules read for a few towns and used only in named variants, no county parcel files, no pending bills read (one state statute is read; see below). It is thin even in some national files: BLS withholds its statewide construction pay (no estimate reads construction pay today, so this changes no result). Other national files are about as complete as Pennsylvania's (see the table below). It still has bus feeds and a few frequent bus stops, so all five reforms run, including transit-oriented density; that reform finds major stops but adds no homes at Vermont rents (Overview, section 3.4).
 
-**What broke, and what the code now does instead of failing.**
+**Where an input is missing, what the code does instead of failing.**
 
-- *Construction pay withheld for the whole state.* The build stopped. Now the state figure is the job-weighted mean of the counties BLS publishes, and the report card says so (`docs/modules/prices.md`).
-- *Nullable counts in a small state's tables* broke the "places like this one" grouping. Columns are now read as numbers first.
+- *Construction pay withheld for the whole state.* The state figure is the job-weighted mean of the counties BLS publishes, and the report card says so (`docs/modules/prices.md`).
+- *Nullable counts in a small state's tables.* Columns are read as numbers first, so the "places like this one" grouping still works.
 - *Calibrations measured only in Pennsylvania.* The ADU physical-fit table was measured on Pennsylvania lots. Another state now borrows it with a wider range (`assumptions/transfer.yaml`; the widened range is in the table below). It shows in the state's Assumption Ledger with the reason.
 - *Already-legal shares were one state's table.* The loader read only Pennsylvania's town-rule index, so Vermont fell back to the ledger's national default, which assumes most lots are not yet open to ADUs. Each state can now have its own table (`load_legal_shares`). Vermont's, `assumptions/calibration/already_legal_vt.yaml`, comes from state law: 24 V.S.A. § 4412(1)(E) already makes one ADU with a single-family home a permitted use, and § 4412(1)(D) makes duplexes a permitted use wherever year-round homes are allowed (and up to four units where municipal sewer and water serve). It sets Vermont's `adu.already_legal_share` (it also set `missing_middle.sf_only_zoned_share` until the dated § 4412(1)(D) floor replaced that judged share in the missing-middle funnel; see docs/methods/missing_middle.md). Compliance has not been measured town by town, so the range is documented judgement that stop well short of "all lots" (see the file and the Vermont Assumption Ledger).
 - *A small back-test gave a narrow baseline range.* Vermont's state back-test rests on few county-origins, and its range came out narrower than Pennsylvania's. The state range is now widened when the back-test has few cases (`small_sample` in `assumptions/backtest.yaml`; `docs/modules/baseline.md`); Pennsylvania has enough cases and is unchanged.
@@ -548,7 +548,7 @@ ranks the inputs by how much hiding each alone moves the middle estimates
 | Gross rents: brackets and medians by bedrooms, per tract | used (tier 0, 95% filled) | used (tier 0, 97% filled) | - |
 | Owner home values: brackets and median, per tract | used (tier 0, 97% filled) | used (tier 0, 99% filled) | - |
 | Lot-size proxy and area type (from census blocks), per tract | used (tier 0, 100% filled) | used (tier 0, 99% filled) | - |
-| Weekday departures at bus stops (who counts as a frequent bus stop) | used (tier 1, 60% filled) | used (tier 1, 100% filled) | - |
+| Weekday departures at bus stops (who counts as a frequent bus stop) | used (tier 1, 98% filled) | used (tier 1, 100% filled) | - |
 | Construction wage index per county (local building-cost proxy) | available (tier 0, 100% filled) | available (tier 0, 100% filled) | BLS published construction pay for 6 of 14 counties; the statewide figure was withheld and is estimated from the published counties. |
 | Share of homes in FEMA high-risk flood zones (SFHA), per tract | available (tier 0, 99% filled) | available (tier 0, 69% filled) | - |
 | Share of lots where an ADU is already allowed | assumed (tier 2) | assumed (tier 2) | No town-rule index for VT: the range comes from state law (already_legal_vt_2026_11; Vermont Statutes, Title 24, Chapter 117, § 4412(1)(D) (duplexes and multiunit dwellings) and § 4412(1)(E) (accessory dwelling units)), with compliance unmeasured, so it stays a range below 100%. |
@@ -561,28 +561,30 @@ ranks the inputs by how much hiding each alone moves the middle estimates
 Massachusetts is the third state the method is set up for. Two things differ from Pennsylvania and Vermont, and both are read from the state's own records ([`docs/modules/ma_intake.md`](modules/ma_intake.md)):
 
 - **ADUs are already allowed by right** in single-family districts under state law (M.G.L. c. 40A § 3, as amended in 2024). So the ADU benchmark counts only what it adds beyond that law: larger units than the statute's size cap allows, no parking space, lots outside single-family districts, Boston, and towns whose rules lag the statute. That share is a documented judgement range, not a measurement (`assumptions/calibration/already_legal_ma.yaml`), and it overrides `adu.already_legal_share` for Massachusetts runs only.
-- **MBTA Communities (Section 3A) districts** and the state's ADU permit survey are read as evidence and context. They do not change any estimate. The state has no statewide two-to-six-unit law, so the missing-middle share is not replaced.
+- **MBTA Communities (Section 3A) districts** and the state's ADU permit survey are read as evidence and context. They change one estimate: the transit-oriented density benchmark counts only capacity above what a 3A district already allows (the transit bullet below). The state has no statewide two-to-six-unit law, so the missing-middle share is not replaced.
 - **What is read by script, and what is not.** The 3A district atlas comes from the MassGIS map service. The state's 3A lists and the ADU survey are files on www.mass.gov, which refuses scripted requests; the build respects that and reads them only from a copy a person saved by hand. Without those copies the 3A status table holds only the towns the atlas shows as compliant, and the ADU survey table is left out; the build notes say so.
 - **Permit records are thinner than they look.** Almost every Massachusetts county-year in the last five years includes Census Bureau estimates for towns that did not report, more than in Pennsylvania or Vermont (see the permits row of the report card). The baseline range rests on those estimates.
 - **Transit.** MBTA and regional transit schedules are read under the MassDOT Developers License Agreement (MassDOT is acknowledged as the provider). Where an agency's only keyless schedule had expired when read, its bus stops count as frequency unknown, not frequent, so transit reach there is understated.
 - **Transit-oriented density and 3A.** On land 3A districts already zone for multi-family homes, the TOD benchmark counts only the additional legal capacity: max(0, homes the FAR 2.5 prototype allows − homes the district already allows) on the same developable land, in gross homes. Existing capacity is the atlas parcels' modeled capacity (`F_L_M__`), split across tracts by area. 3A's 15-per-acre floor is a district-wide minimum, not comparable with the prototype's density on one lot, so it is not used. The older rule (a judgement share of district acres taken out, `tod.state_zoned_overlap_share`) is variant `tod_ma_acre_share`; the run and county notes give the existing and additional capacity.
 - **Hazards and walksheds.** The pack carries the flood-zone, land-cover and slope shares ([`docs/modules/hazards.md`](modules/hazards.md)) and the network walksheds around major stops ([`docs/modules/transit_walk.md`](modules/transit_walk.md)), built with the same commands as for Pennsylvania. Neither changes a benchmark estimate: the benchmark TOD preset uses straight-line distance, and the hazard shares are read only by the optional practical capacity screen and the place profile. FEMA has no digital flood map for Berkshire and Franklin counties and most of Hampshire County, so flood shares there are blank (the capacity screen draws them from the county or state share, never zero). No verified water and sewer service table is measured for Massachusetts, so the capacity screen's sewer part is drawn entirely from its ledger range. MassDEP's estimated sewer service areas are now in the pack as their own evidence class ("estimated service"; 70.8% of 2020 homes inside an estimated area, placeholder circles flagged as uncertain), but no estimate reads them yet ([`docs/modules/ma_capacity.md`](modules/ma_capacity.md)).
-- **Existing 3A capacity, measured.** The pack also holds the 3A compliance model's own unit capacity per tract (`mbta_3a_capacity_tract`: 535,164 gross units in 464 tracts of the 159 compliant towns, parcel capacity split across tracts by area; a district counts its parcels or its own total, never both). It is ready to replace the acre share above with `max(0, proposed − existing)` capacity; until that engine step lands, the benchmark still uses the acre share.
+- **Existing 3A capacity, measured.** The pack also holds the 3A compliance model's own unit capacity per tract (`mbta_3a_capacity_tract`: 535,164 gross units in 464 tracts of the 159 compliant towns, parcel capacity split across tracts by area; a district counts its parcels or its own total, never both).
 
 <!-- generated: headline_table_ma -->
-*Generated from the default runs saved in `web/public/data/MA/runs/` (seed 0, 2,000 draws). Likely range = P10 to P90; eight in ten simulated futures fall inside it. Frozen as of 2026-11-24.*
+*Generated from the default runs saved in `web/public/data/MA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
 
-| Run | Added homes permitted, 2027-2031: likely range | Change against the baseline | Net added homes (after homes torn down) |
+| Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
-| Baseline (no reform): homes permitted | 30,812 to 114,793 (middle 66,715) | - | - |
-| Accessory dwelling units | 914 to 4,977 (middle 2,365) | 1.3% to 10.0% (middle 3.6%) | 914 to 4,977 (middle 2,365) |
-| Missing middle | 78 to 2,613 (middle 656) | 0.1% to 4.7% (middle 1.0%) | 57 to 1,985 (middle 491) |
-| Transit-oriented density | 3 to 3,903 (middle 1,155) | 0.0% to 6.4% (middle 1.9%) | 3 to 3,567 (middle 1,056) |
-| Parking requirement reduction | 598 to 3,074 (middle 1,424) | 1.3% to 3.5% (middle 2.2%) | 598 to 3,074 (middle 1,424) |
-| Development fee reduction | 806 to 4,672 (middle 2,082) | 1.6% to 5.9% (middle 3.4%) | 806 to 4,672 (middle 2,082) |
-| All five together | 5,551 to 15,485 (middle 9,755) | 8.8% to 26.5% (middle 14.6%) | - |
+| Baseline (no reform): homes permitted | 29,911 to 114,793 (middle 66,715); past ranges like it caught the real total: state ranges 7 of 8 (88%), county ranges 133 of 210 (63%) | - | - |
+| Accessory dwelling units | 523 to 3,009 (middle 1,385) | 0.7% to 6.2% (middle 2.2%) | 523 to 3,009 (middle 1,385) |
+| Missing middle | 78 to 2,613 (middle 656) | 0.1% to 4.8% (middle 1.0%) | 57 to 1,985 (middle 491) |
+| Transit-oriented density | 3 to 3,892 (middle 1,155) | 0.0% to 6.4% (middle 1.9%) | 3 to 3,561 (middle 1,055) |
+| Parking requirement reduction | 480 to 2,516 (middle 1,167) | 1.1% to 2.9% (middle 1.8%) | 480 to 2,516 (middle 1,167) |
+| Development fee reduction | 706 to 4,182 (middle 1,845) | 1.4% to 5.3% (middle 3.0%) | 706 to 4,182 (middle 1,845) |
+| All five together | 4,252 to 12,773 (middle 7,794) | 7.1% to 21.1% (middle 11.7%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
+
+*Accessory dwelling units: the headline counts counted by the permit survey (detached ADUs). By permit scope: 1,385 (523-3,009) counted by the permit survey; up to 1,870 if attached ADUs are reported as new units; 2,365 counting every locally authorized ADU.*
 <!-- /generated: headline_table_ma -->
 
 ### G.4 Wyoming: few transit schedules, patchy reporting
@@ -590,25 +592,25 @@ Massachusetts is the third state the method is set up for. Two things differ fro
 Wyoming is a sparse-data state with a different gap from Vermont. It runs with the same commands (`make data STATE=WY`) and no Wyoming-only code. Three things differ:
 
 - **Few transit schedules, no rail.** Wyoming has no fixed-route rail. Its town bus systems are in the National Transit Map, so their stops are known, but only some agencies publish a schedule feed (GTFS) that the tool can find and read (the feed list is in `assumptions/transit_feeds.yaml`). Where no feed is read, a stop's weekday departures are marked *unknown* (no one published them), not *zero*, and that stop cannot be shown to be a major transit stop. A stop whose only schedule had already ended when it was fetched is marked *stale* and is never counted as major either. The transit status ladder (`features/transit_status.py`) counts how many bus stops have measured service. When that share is below `tod.status_min_measured_bus_share`, the statewide value of transit-oriented density is **not measured**: the run keeps the measured part (homes near the stops that were measured and qualify) and labels it "measured contribution only", the percent change is not shown, and the reform is left out of the ranking and of every "adds more homes than" share. It is never ranked as a zero. A package that holds it counts the measured part only and says so in its notes. The table below marks such a row "not measured". More schedule feeds would let the reform be measured statewide.
-- **No state reform law.** Wyoming's zoning statutes (W.S. 15-1-601 to 15-1-611 for cities and towns, 18-5-201 to 18-5-208 for counties) let local governments zone; they do not require any district to allow an ADU or more than one home. ADU and zoning bills in the 2025 and 2026 sessions were not enacted. The snapshot is in `assumptions/law/states/wy.yaml`. With no state law to read in, Wyoming has no already-legal table, and its ADU and missing-middle runs use the national default ranges (`adu.already_legal_share`, `missing_middle.sf_only_zoned_share`). Some cities allow ADUs in their own codes; those local rules are not read.
+- **No state reform law.** Wyoming's zoning statutes (W.S. 15-1-601 to 15-1-611 for cities and towns, 18-5-201 to 18-5-208 for counties) let local governments zone; they do not require any district to allow an ADU or more than one home. ADU and zoning bills in the 2025 and 2026 sessions were not enacted. The snapshot is in `assumptions/law/states/wy.yaml`. With no state law to read in, Wyoming has no already-legal table, and its ADU and missing-middle runs use the national default ranges (`adu.already_legal_share`, `missing_middle.sf_only_zoned_share`). Some cities allow ADUs in their own codes. One city's rules (Laramie) are read; its parking minimum is used in a named variant only, and its ADU rule is not used.
 - **Small counties and thin permit counts.** Several counties authorize only a handful of homes in five years, and some county-years are zero. The baseline range for such counties is wide in relative terms, and county results are less reliable than the state total. Census Bureau imputation for offices that did not report is less common in Wyoming than in Pennsylvania or Vermont (see the permits row of the Wyoming report card). The thinner part is coverage: building permits count only places with a permit office, and parts of rural Wyoming have none, so the baseline can understate homes built there.
 
 `visionhousing state-readiness --state WY` shows which of the five intake steps pass. The headline results below are read from the saved default runs (`make export-static STATE=WY`):
 
 <!-- generated: headline_table_wy -->
-*Generated from the default runs saved in `web/public/data/WY/runs/` (seed 0, 2,000 draws). Likely range = P10 to P90; eight in ten simulated futures fall inside it. Frozen as of 2026-11-24.*
+*Generated from the default runs saved in `web/public/data/WY/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
 
-| Run | Added homes permitted, 2027-2031: likely range | Change against the baseline | Net added homes (after homes torn down) |
+| Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
-| Baseline (no reform): homes permitted | 4,934 to 17,764 (middle 10,090) | - | - |
-| Accessory dwelling units | 158 to 699 (middle 362) | 1.3% to 9.3% (middle 3.5%) | 158 to 699 (middle 362) |
+| Baseline (no reform): homes permitted | 4,860 to 17,764 (middle 10,090); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 250 of 340 (74%) | - | - |
+| Accessory dwelling units | 91 to 415 (middle 212) | 0.8% to 5.6% (middle 2.1%) | 91 to 415 (middle 212) |
 | Missing middle | 0 to 27 (middle 4) | 0.0% to 0.3% (middle 0.0%) | 0 to 21 (middle 3) |
-| Transit-oriented density (not measured statewide) | not measured; measured part only: 0 to 0 (middle 0) | not shown | - |
-| Parking requirement reduction | 8 to 48 (middle 21) | 0.1% to 0.4% (middle 0.2%) | 8 to 48 (middle 21) |
-| Development fee reduction | 149 to 835 (middle 380) | 1.9% to 6.9% (middle 4.0%) | 149 to 835 (middle 380) |
-| All five together (measured parts only) | 480 to 1,415 (middle 857) | 4.9% to 14.7% (middle 8.5%) | - |
+| Transit-oriented density | 0 to 0 (middle 0) | 0.0% to 0.0% (middle 0.0%) | 0 to 0 (middle 0) |
+| Parking requirement reduction | 9 to 51 (middle 23) | 0.1% to 0.4% (middle 0.2%) | 9 to 51 (middle 23) |
+| Development fee reduction | 133 to 755 (middle 337) | 1.7% to 6.1% (middle 3.5%) | 133 to 755 (middle 337) |
+| All five together | 349 to 1,109 (middle 646) | 3.7% to 10.6% (middle 6.5%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
-*Transit-oriented density is not measured statewide here (partial footprint: 135 of 349 bus stops (38.6%) from 2 of 7 agencies have measured service). Its range is not shown and it is not a zero: only the measured part is counted, in its row and in the package, and it is left out of every ranking.*
+*Accessory dwelling units: the headline counts counted by the permit survey (detached ADUs). By permit scope: 212 (91-415) counted by the permit survey; up to 286 if attached ADUs are reported as new units; 362 counting every locally authorized ADU.*
 <!-- /generated: headline_table_wy -->

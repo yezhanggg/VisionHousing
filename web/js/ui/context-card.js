@@ -25,6 +25,7 @@
 import { api, LocalOnlyError } from "../lib/api.js";
 import { html, useEffect, useId, useRef, useState } from "../lib/html.js";
 import { navigate } from "../state/store.js";
+import { Gap } from "./gap.js";
 import { Icon } from "./icons.js";
 import { PatternsView } from "./patterns.js";
 import "../../css/context-card.css";
@@ -67,12 +68,13 @@ function useContext(state, county, on) {
 
 /**
  * The one mark and word for "no number here": not built, in the local app, withheld by the
- * publisher, no data, or not published at this level. Hatched grey; never a zero.
+ * publisher, no data, or not published at this level. It is the app-wide `Gap` (ui/gap.js):
+ * withheld and no data are "Unknown" (hatched grey; never a zero), not published at this
+ * level is "Not applicable", not built and local-app-only are "Not in this build".
  */
 export function ContextGap({ kind = "missing", children }) {
-  return html`<span class="ctx-gap" data-kind=${kind} data-testid="ctx-gap">
-    <span class="ctx-gap-mark" aria-hidden="true"></span><span class="ctx-gap-text">${children}</span>
-  </span>`;
+  // The app-wide gap component (ui/gap.js); `kind` keeps the panel's own name in data-kind.
+  return html`<${Gap} kind=${kind} testid="ctx-gap" className="ctx-gap">${children}<//>`;
 }
 
 /** Fill a server sentence template ("rank {rank} of {of} ...") with the server's own values. */

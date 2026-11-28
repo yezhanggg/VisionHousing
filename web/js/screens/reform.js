@@ -4,13 +4,16 @@
  *   left panel   the reform picker, "Add to scenario", the headline (homes added and the
  *                change, one sentence, the verdict) and the funnel
  *                and the binding constraint (the funnel stage that loses most, by who acts)
- *   right panel  tabs: Decision · Drivers · Limits · Assumptions · Evidence · Brief, with
- *                Slides, Export and Share link in its header; a picked county opens there
- *                instead. Decision leads: the five-step briefing (ui/decision.js) and the
+ *   right panel  tabs: Decision · Why and limits · Assumptions · Evidence, with the
+ *                Share and export menu in its header; a picked county opens there
+ *                instead. Decision leads: the five-step briefing (ui/decision.js; step 5
+ *                "Use it" holds the folded brief preview) and the
  *                paired readouts ("how sure", the cost row); for a benchmark reform, after
  *                the lever and plausibility cards, a folded "How much reform?" section holds
- *                the policy dial (ui/dials.js), drawn and asked for only when opened; Drivers
- *                adds "What would narrow the range" under the tornado.
+ *                the policy dial (ui/dials.js), drawn and asked for only when opened. Why and
+ *                limits: the tornado, "What would narrow the range", then the limits.
+ *                What the map shows (homes added, what the law changes, ...) is picked in
+ *                "Map shows" over the map (ui/map-shows.js).
  * What each part holds:
  *   - the headline: homes added and the change from the baseline, with the verdict;
  *   - the funnel (eligible lots → fit → feasible → built in five years);
@@ -34,7 +37,7 @@ import { html, useEffect, useState } from "../lib/html.js";
 import { hrefFor, route, scenario, toggleReform, updateScenario } from "../state/store.js";
 import { ScenarioActions } from "../ui/actions.js";
 import { Card, Empty, RangeBar, scaleOf, Status } from "../ui/bits.js";
-import { BriefPreview } from "../ui/brief.js";
+import { BriefFold } from "../ui/brief.js";
 import { About } from "../ui/charts.js";
 import { BindingCard, DecisionView, HowSure, LeverFlag, Narrowing } from "../ui/decision.js";
 import { ImplementationRows } from "../ui/implementation.js";
@@ -51,7 +54,7 @@ import { Explain, Num, Term } from "../ui/popover.js";
 import { PolicyDial } from "../ui/dials.js";
 import { ComparisonFold } from "../ui/comparisons.js";
 import { OutsideCount, overlapReason, RecordsCard, useCatalog } from "../ui/extras.js";
-import { LAW_REFORMS, LawCard, LawTable, LawToggle, lawView, ReadNext } from "../ui/law-changes.js";
+import { LAW_REFORMS, LawCard, LawTable, lawView, ReadNext } from "../ui/law-changes.js";
 import { budgetOpen } from "../ui/budget-target.js";
 import { CycleChoice } from "../ui/cycle.js";
 import { HiddenRange, hiddenView, PartialLabel, statusView, StatusTable } from "../ui/tod-status.js";
@@ -139,7 +142,7 @@ function Funnel({ run, id, sc }) {
   return html`<${Card} id="funnel" title="From eligible sites to homes built"
       sub=${html`Each step keeps part of the one before. See <${Term} id="funnel">funnel<//>.`}>
     ${!run.data && html`<${Status} state=${run} what="the funnel" />`}
-    ${run.data && !f && html`<${Empty}>This reform has no funnel in the engine's reply.<//>`}
+    ${run.data && !f && html`<${Empty} kind="not_applicable">This reform has no funnel in the engine's reply.<//>`}
     ${f?.central_only && html`<p class="card-sub">Steps show the central assumption values only.</p>`}
     ${statusView(run.data, id)?.partial && html`<p class="tod-partial" data-testid="tod-funnel-label">
       <span class="tod-badge">${statusView(run.data, id).badge}</span> ${statusView(run.data, id).label}</p>`}
@@ -187,7 +190,7 @@ function Drivers({ run, id }) {
   return html`<${Card} id="drivers" title="Top drivers" sub="Which inputs move the result most, each moved alone from low to high.">
     ${!run.data && html`<${Status} state=${run} what="the drivers">Ranking the drivers… This reruns the reform once per input; a large state can take a few minutes.<//>`}
     ${off && html`<${HiddenRange} view=${off} testid="tod-hidden-drivers" />`}
-    ${run.data && !off && !items.length && html`<${Empty}>No drivers in the engine's reply for this reform.<//>`}
+    ${run.data && !off && !items.length && html`<${Empty} kind="unknown">No drivers in the engine's reply for this reform.<//>`}
     ${d && html`<${About} label="About this chart"><p>${d.lead.text}</p><p>Point at or focus a row to compare it.</p><//>`}
     ${items.length > 0 &&
     html`<ol class=${`tornado ${hot >= 0 ? "has-hot" : ""}`} onMouseLeave=${() => setHot(-1)}>
@@ -327,7 +330,7 @@ function Evidence({ id }) {
     </ul></div>`;
   return html`<${Card} id="evidence" title="Evidence" sub="Places where a similar rule was tried, and what was permitted before and after.">
     <${Status} state=${ev} what="the evidence" />
-    ${ev.data && !cards.length && html`<${Empty}>No evidence entries for this reform yet.<//>`}
+    ${ev.data && !cards.length && html`<${Empty} kind="unknown">No evidence entries for this reform yet.<//>`}
     <div class="ev-grid">
       ${cards.map(
         (c) => html`<article class="ev-card">
@@ -347,18 +350,21 @@ function Evidence({ id }) {
   <//>`;
 }
 
+/**
+ * Four tabs (were six): Drivers and Limits are one tab, "Why and limits"; the brief preview
+ * moved under the Decision view's step 5 "Use it". Nothing was removed.
+ */
 const SIDE_TABS = [
   { id: "decision", label: "Decision" },
-  { id: "drivers", label: "Drivers" },
-  { id: "limits", label: "Limits" },
+  { id: "why", label: "Why and limits" },
   { id: "assumptions", label: "Assumptions" },
   { id: "evidence", label: "Evidence" },
-  { id: "brief", label: "Brief" },
 ];
 
 /**
- * The right panel's tabs. Drivers, Limits and Assumptions stay in the page when hidden
- * (printing shows them all); the evidence and the brief are drawn when their tab is open.
+ * The right panel's tabs. Why and limits (the drivers, what would narrow the range, the
+ * limits) and Assumptions stay in the page when hidden (printing shows them all); the
+ * evidence is drawn when its tab is open, the brief preview when its fold is opened.
  */
 function SideTabs({ run, withDrivers, best, id, map }) {
   const [tab, setTab] = useState("decision");
@@ -368,7 +374,8 @@ function SideTabs({ run, withDrivers, best, id, map }) {
     <${Tabs} group="reform-side" label="Reform details" tabs=${SIDE_TABS} current=${tab} onChange=${setTab} />
     <div ...${panelProps("reform-side", "decision", tab)}>
       ${!best && html`<${Status} state=${run} what="the decision view">Running the engine… A large state can take a minute.<//>`}
-      <${DecisionView} run=${bestRun} map=${map} id=${id} onTab=${setTab} />
+      <${DecisionView} run=${bestRun} map=${map} id=${id} onTab=${setTab}
+        use=${html`<${BriefFold} run=${withDrivers.data ? withDrivers : bestRun} />`} />
       ${!hidden && html`<${HowSure} run=${bestRun} id=${id} />`}
       ${id === "adu" &&
       html`<p class="bt-link" data-testid="budget-link"><a class="btn btn-quiet btn-xs" href=${hrefFor("compare")}
@@ -384,19 +391,13 @@ function SideTabs({ run, withDrivers, best, id, map }) {
       ${(BENCHMARK_IDS.includes(id) || ["pa_hb2186", "pa_sb1346"].includes(id)) &&
       html`<${ImplementationRows} state=${scenario.value.state} reform=${BENCHMARK_IDS.includes(id) ? id : "adu"} h=${3} />`}
     </div>
-    <div ...${panelProps("reform-side", "drivers", tab)}>
+    <div ...${panelProps("reform-side", "why", tab)}>
       <${Drivers} run=${withDrivers} id=${id} />
       <${Narrowing} run=${bestRun} id=${id} />
+      <${Limits} run=${{ ...run, data: best }} id=${id} />
     </div>
-    <div ...${panelProps("reform-side", "limits", tab)}><${Limits} run=${{ ...run, data: best }} id=${id} /></div>
     <div ...${panelProps("reform-side", "assumptions", tab)}><${Assumptions} id=${id} run=${{ ...run, data: best }} /></div>
     <div ...${panelProps("reform-side", "evidence", tab)}>${tab === "evidence" && html`<${Evidence} id=${id} />`}</div>
-    <div ...${panelProps("reform-side", "brief", tab)}>
-      ${tab === "brief" &&
-      html`<${Card} id="brief" title="Brief">
-        <${BriefPreview} run=${withDrivers.data ? withDrivers : { ...run, data: best }} />
-      <//>`}
-    </div>
   </div>`;
 }
 
@@ -412,13 +413,13 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
   // "What this law changes" stays on across reforms and switches off when the screen closes.
   useEffect(() => () => (lawView.value = { ...lawView.peek(), on: false }), []);
   const lawOn = lawView.value.on && LAW_REFORMS.includes(id);
-  const actions = html`<${ScenarioActions} compact=${true} label="Slides, export and share" />`;
+  const actions = html`<${ScenarioActions} compact=${true} />`;
   if (!reform) {
     return html`<${Dock} side="left" mode="reform" title="We do not know that reform" icon="funnel" sub="Pick one of the reforms below.">
         <${ReformPicker} current="" state=${sc.state} catalog=${catalog} />
       <//>
       <${Dock} side="right" mode="reform" title="Details" icon="chart" actions=${actions}>
-        <${Empty}>Pick a reform on the left.<//>
+        <${Empty} kind="none_picked">Pick a reform on the left.<//>
       <//>`;
   }
   const on = sc.reforms.includes(reform.id);
@@ -440,7 +441,6 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
         ${on ? "In the scenario" : "Add to scenario"}
       </button>
       ${why && html`<p class="switch-why" id="add-why">${why}</p>`}
-      ${LAW_REFORMS.includes(reform.id) && html`<${LawToggle} />`}
       ${lawOn && html`<${ReadNext} state=${sc.state} reform=${reform.id} />`}
       <${Headline} run=${{ ...run, data: best }} id=${reform.id} />
       <${StatusTable} view=${statusView(best, reform.id)}

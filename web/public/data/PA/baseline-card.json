@@ -14,7 +14,7 @@
   "release_date": "2026-05-14",
   "release_date_basis": "Last-Modified date of the state annual file"
  },
- "information_cutoff": "2026-11-24",
+ "information_cutoff": "2026-11-30",
  "information_cutoff_basis": "as_of in assumptions/outcome.yaml",
  "forecast_window": [
   2027,
@@ -24,8 +24,8 @@
   2026
  ],
  "forecast_gap_text": "2026 has no full-year permit count by the cutoff; the baseline carries the 2025 rule level through it.",
- "rule": "top_down_share",
- "rule_text": "state mean of 2021-2025 permits x the county's share of state permits in 2016-2025",
+ "rule": "last_3_mean",
+ "rule_text": "mean of 2023-2025 permits",
  "annual": {
   "2021": 47894,
   "2022": 28149,
@@ -35,27 +35,22 @@
  },
  "historical_years": {
   "level_years": [
-   2021,
+   2023,
    2025
   ],
   "backtest_years": [
    1990,
    2025
-  ],
-  "share_years": [
-   2016,
-   2025
   ]
  },
  "role": "reconciled",
- "state_component": 151882,
- "formula": "state component = 5 x mean of 2021-2025 state units = 5 x (47,894 + 28,149 + 25,320 + 24,810 + 25,709) / 5 = 151,882 units (rule top_down_share, state series only; county shares do not change the sum)",
+ "state_component": 126398,
+ "formula": "state component = 5 x mean of 2023-2025 state units = 5 x (25,320 + 24,810 + 25,709) / 3 = 126,398 units (rule last_3_mean, state series only; county shares do not change the sum)",
  "sources": [
   "bps_state_annual"
  ],
  "assumption_ids": [
   "baseline.recent_window_years",
-  "baseline.long_window_years",
   "baseline.horizon_years",
   "baseline.first_year"
  ],
@@ -71,10 +66,10 @@
    ],
    "annual_mean": 25997,
    "five_year": 129985,
-   "shipped_state_component": 151882,
-   "difference": -21897,
-   "difference_pct": -0.1442,
-   "formula": "5 x (28,149 + 25,320 + 24,810 + 25,709) / 4 = 5 x 25,997 = 129,985 units; difference from the shipped state component 151,882 = -21,897 units (-14.4%)",
+   "shipped_state_component": 126398,
+   "difference": 3587,
+   "difference_pct": 0.0284,
+   "formula": "5 x (28,149 + 25,320 + 24,810 + 25,709) / 4 = 5 x 25,997 = 129,985 units; difference from the shipped state component 126,398 = 3,587 units (2.8%)",
    "sources": [
     "bps_state_annual"
    ],
@@ -83,7 +78,7 @@
     "baseline.horizon_years"
    ],
    "status": "Disclosed historical-window sensitivity. Named after the spike was seen, so not pre-registered. Not a replacement baseline; never subtracted from any reform or package result.",
-   "rationale": "Pennsylvania's 2021 total is far above 2022-2025, and the shipped rule's five-year window includes it. Showing the four-year mean makes the effect of that one model choice visible. Named after the spike was seen, so it is a disclosed sensitivity, not a pre-registered test or a replacement baseline."
+   "rationale": "Pennsylvania's 2021 total is far above 2022-2025. The window was named when the shipped rule (then the top-down share) read 2021-2025, to show what that one year did to the middle value. The shipped rule is now the mean of 2023-2025, which does not read 2021, so this window no longer removes the 2021 spike: it differs from the shipped level only by adding 2022, and the difference shown is that. Named after the spike was seen, so it is a disclosed sensitivity, not a pre-registered test or a replacement baseline."
   }
  },
  "bridge": {
@@ -98,11 +93,11 @@
    "use": "record_only",
    "status": "available",
    "year": 2026,
-   "through_month": 9,
-   "file": "st2609y.txt",
-   "release_date": "2026-10-27",
-   "next_file": "st2610y.txt",
-   "next_release_date": "2026-11-25",
+   "through_month": 10,
+   "file": "st2610y.txt",
+   "release_date": "2026-11-25",
+   "next_file": "st2611y.txt",
+   "next_release_date": null,
    "history_years": [
     2021,
     2022,
@@ -117,27 +112,27 @@
     "The history files are as posted now; earlier copies were not archived, so this is a revised-data exercise."
    ],
    "state": {
-    "ytd": 19096,
+    "ytd": 21217,
     "ytd_history": {
-     "2021": 28483,
-     "2022": 18476,
-     "2023": 17909,
-     "2024": 18276,
-     "2025": 19460
+     "2021": 30836,
+     "2022": 20319,
+     "2023": 20853,
+     "2024": 20336,
+     "2025": 21624
     },
     "shares": {
-     "2021": 0.5947,
-     "2022": 0.6564,
-     "2023": 0.7073,
-     "2024": 0.7366,
-     "2025": 0.7569
+     "2021": 0.6438,
+     "2022": 0.7218,
+     "2023": 0.8236,
+     "2024": 0.8197,
+     "2025": 0.8411
     },
-    "low": 25228,
-    "mid": 26998,
-    "high": 32110,
-    "carried_annual": 30376,
-    "formula": "nowcast = YTD 2026 Jan-Sep / s; YTD = 19,096; s = YTD(y, Jan-Sep) / annual(y) for y in 2021-2025 (2021 0.595, 2022 0.656, 2023 0.707, 2024 0.737, 2025 0.757); low / middle / high use s = 0.757 / 0.707 / 0.595 = 25,228 / 26,998 / 32,110 units; the carried annual level is 30,376 units (the shipped rule's state level, mean of 2021-2025). Diagnostic only: no estimate uses it.",
-    "carried_annual_basis": "the shipped rule's state level, mean of 2021-2025",
+    "low": 25225,
+    "mid": 25885,
+    "high": 32954,
+    "carried_annual": 25280,
+    "formula": "nowcast = YTD 2026 Jan-Oct / s; YTD = 21,217; s = YTD(y, Jan-Oct) / annual(y) for y in 2021-2025 (2021 0.644, 2022 0.722, 2023 0.824, 2024 0.820, 2025 0.841); low / middle / high use s = 0.841 / 0.820 / 0.644 = 25,225 / 25,885 / 32,954 units; the carried annual level is 25,280 units (the shipped rule's state level, mean of 2023-2025). Diagnostic only: no estimate uses it.",
+    "carried_annual_basis": "the shipped rule's state level, mean of 2023-2025",
     "sources": [
      "bps_state_monthly_ytd",
      "bps_state_annual"
@@ -146,19 +141,244 @@
      "baseline_bridge_nowcast_2026",
      "baseline.first_year",
      "baseline.recent_window_years"
-    ]
+    ],
+    "check": {
+     "id": "baseline_nowcast_check_2026",
+     "label": "2026 running outside the carried level (warning)",
+     "status": "inside",
+     "rule": "warn when the carried yearly level is outside the nowcast low-high range",
+     "assumption_ids": [
+      "baseline_nowcast_check_2026",
+      "baseline_bridge_nowcast_2026"
+     ],
+     "text": "The carried level, 25,280 a year, is inside the 2026 nowcast range 25,225 to 32,954: no warning."
+    }
    }
+  },
+  "check": {
+   "id": "baseline_nowcast_check_2026",
+   "label": "2026 running outside the carried level (warning)",
+   "rationale": "A carried level outside the whole nowcast range means the year already under way is running at a pace the baseline does not carry. The card says so and shows the five-year baseline at the nowcast's pace, so a reader can see how much that one assumption (carry the rule's level through 2026) matters. The nowcast rests on part of a year and on revised history files, so it is shown beside the baseline, never in its place."
   }
+ },
+ "rule_table": {
+  "id": "baseline_rule_table",
+  "label": "State baseline under each contest rule (the shipped rule and the rest)",
+  "choosing_rule": "Rules whose P10-P90 ranges caught the actual total in 75% to 85% of back-test cases are eligible. Among them the lowest median absolute error is the best; the simplest eligible rule within 5% of that error wins. If no rule is eligible, the rule whose coverage is closest to 80% wins. This rule was written in assumptions/backtest.yaml before any score was computed. The coverage it reads was redefined twice after scores had been seen (earlier origins only, 2026-11-25; the range each rule ships, 2026-11-27), and each change is recorded with its fingerprint.",
+  "winner": "last_3_mean",
+  "winner_reason": "closest coverage",
+  "alternative": "top_down_share",
+  "alternative_id": "baseline_prior_pick",
+  "range_shape": "shipped",
+  "coverage_band": [
+   0.75,
+   0.85
+  ],
+  "rules_in_band": [],
+  "rules": [
+   {
+    "rule": "last_5_mean",
+    "name": "five-year mean",
+    "chosen": false,
+    "alternative": false,
+    "coverage_80": 0.5855855855855856,
+    "coverage_80_raw": 0.4984984984984985,
+    "coverage_80_shipped": 0.5855855855855856,
+    "covered_cases": 585,
+    "coverage_cases": 999,
+    "median_abs_log_ratio": 0.33258166946475615,
+    "bias_correction_kept": false,
+    "state": {
+     "p10": 71363,
+     "p50": 151882,
+     "p90": 192239,
+     "unit": "units",
+     "assumption_ids": [
+      "baseline.cycle_quantile_typical",
+      "baseline.first_year",
+      "baseline.horizon_years",
+      "baseline.long_window_years",
+      "baseline.recent_window_years",
+      "baseline.size_classes"
+     ]
+    }
+   },
+   {
+    "rule": "last_3_mean",
+    "name": "three-year mean",
+    "chosen": true,
+    "alternative": false,
+    "coverage_80": 0.6164658634538153,
+    "coverage_80_raw": 0.5210843373493976,
+    "coverage_80_shipped": 0.6164658634538153,
+    "covered_cases": 614,
+    "coverage_cases": 996,
+    "median_abs_log_ratio": 0.3059809638923839,
+    "bias_correction_kept": false,
+    "state": {
+     "p10": 55887,
+     "p50": 126398,
+     "p90": 153628,
+     "unit": "units",
+     "assumption_ids": [
+      "baseline.cycle_quantile_typical",
+      "baseline.first_year",
+      "baseline.horizon_years",
+      "baseline.long_window_years",
+      "baseline.recent_window_years",
+      "baseline.size_classes"
+     ]
+    }
+   },
+   {
+    "rule": "median_5",
+    "name": "median of five years",
+    "chosen": false,
+    "alternative": false,
+    "coverage_80": 0.5963855421686747,
+    "coverage_80_raw": 0.5120481927710844,
+    "coverage_80_shipped": 0.5963855421686747,
+    "covered_cases": 594,
+    "coverage_cases": 996,
+    "median_abs_log_ratio": 0.3198906732852112,
+    "bias_correction_kept": false,
+    "state": {
+     "p10": 55056,
+     "p50": 125335,
+     "p90": 151219,
+     "unit": "units",
+     "assumption_ids": [
+      "baseline.cycle_quantile_typical",
+      "baseline.first_year",
+      "baseline.horizon_years",
+      "baseline.long_window_years",
+      "baseline.recent_window_years",
+      "baseline.size_classes"
+     ]
+    }
+   },
+   {
+    "rule": "damped_trend",
+    "name": "damped trend",
+    "chosen": false,
+    "alternative": false,
+    "coverage_80": 0.5386158475426279,
+    "coverage_80_raw": 0.42126379137412234,
+    "coverage_80_shipped": 0.5386158475426279,
+    "covered_cases": 537,
+    "coverage_cases": 997,
+    "median_abs_log_ratio": 0.37827400742124934,
+    "bias_correction_kept": false,
+    "state": {
+     "p10": 62900,
+     "p50": 146044,
+     "p90": 211801,
+     "unit": "units",
+     "assumption_ids": [
+      "baseline.cycle_quantile_typical",
+      "baseline.first_year",
+      "baseline.horizon_years",
+      "baseline.long_window_years",
+      "baseline.recent_window_years",
+      "baseline.size_classes",
+      "baseline.trend_damping"
+     ]
+    }
+   },
+   {
+    "rule": "shrink_to_group",
+    "name": "shrink to place type",
+    "chosen": false,
+    "alternative": false,
+    "coverage_80": 0.5582089552238806,
+    "coverage_80_raw": 0.4975124378109453,
+    "coverage_80_shipped": 0.5582089552238806,
+    "covered_cases": 561,
+    "coverage_cases": 1005,
+    "median_abs_log_ratio": 0.3647533100782748,
+    "bias_correction_kept": false,
+    "state": {
+     "p10": 72623,
+     "p50": 154564,
+     "p90": 195633,
+     "unit": "units",
+     "assumption_ids": [
+      "baseline.cycle_quantile_typical",
+      "baseline.first_year",
+      "baseline.horizon_years",
+      "baseline.long_window_years",
+      "baseline.recent_window_years",
+      "baseline.size_classes"
+     ]
+    }
+   },
+   {
+    "rule": "top_down_share",
+    "name": "top-down share",
+    "chosen": false,
+    "alternative": true,
+    "coverage_80": 0.5786852589641435,
+    "coverage_80_raw": 0.5428286852589641,
+    "coverage_80_shipped": 0.5786852589641435,
+    "covered_cases": 581,
+    "coverage_cases": 1004,
+    "median_abs_log_ratio": 0.3423079912681615,
+    "bias_correction_kept": false,
+    "state": {
+     "p10": 71363,
+     "p50": 151882,
+     "p90": 192239,
+     "unit": "units",
+     "assumption_ids": [
+      "baseline.cycle_quantile_typical",
+      "baseline.first_year",
+      "baseline.horizon_years",
+      "baseline.long_window_years",
+      "baseline.recent_window_years",
+      "baseline.size_classes"
+     ]
+    }
+   },
+   {
+    "rule": "average",
+    "name": "average of the six rules",
+    "chosen": false,
+    "alternative": false,
+    "coverage_80": 0.5890547263681593,
+    "coverage_80_raw": 0.5044776119402985,
+    "coverage_80_shipped": 0.5890547263681593,
+    "covered_cases": 592,
+    "coverage_cases": 1005,
+    "median_abs_log_ratio": 0.32225286893648425,
+    "bias_correction_kept": false,
+    "state": {
+     "p10": 62362,
+     "p50": 142684,
+     "p90": 170323,
+     "unit": "units",
+     "assumption_ids": [
+      "baseline.cycle_quantile_typical",
+      "baseline.first_year",
+      "baseline.horizon_years",
+      "baseline.long_window_years",
+      "baseline.recent_window_years",
+      "baseline.size_classes",
+      "baseline.trend_damping"
+     ]
+    }
+   }
+  ],
+  "source": "assumptions/calibration/baseline_rule_table.yaml"
  },
  "source": "assumptions/calibration/baseline_reconciliation.yaml",
  "view": {
-  "version": 1,
+  "version": 2,
   "state": "PA",
   "rows": [
    {
     "id": "historical_years",
     "label": "Historical years used",
-    "text": "level from 2021–2025 permits; county shares from 2016–2025; rules tested on 1990–2025. Rule: state mean of 2021-2025 permits x the county's share of state permits in 2016-2025.",
+    "text": "level from 2023–2025 permits; rules tested on 1990–2025. Rule: mean of 2023-2025 permits.",
     "kind": "fact",
     "status": "",
     "formula": "",
@@ -167,7 +387,6 @@
     ],
     "assumption_ids": [
      "baseline.recent_window_years",
-     "baseline.long_window_years",
      "baseline.horizon_years",
      "baseline.first_year"
     ]
@@ -199,7 +418,7 @@
    {
     "id": "information_cutoff",
     "label": "Information cutoff",
-    "text": "2026-11-24: nothing released after this date is used (as_of in assumptions/outcome.yaml).",
+    "text": "2026-11-30: nothing released after this date is used (as_of in assumptions/outcome.yaml).",
     "kind": "fact",
     "status": "",
     "formula": "",
@@ -219,10 +438,10 @@
    {
     "id": "baseline_bridge_nowcast_2026",
     "label": "2026 nowcast (diagnostic only)",
-    "text": "25,228 to 32,110 homes, middle 26,998, from 19,096 permits in January–September (file st2609y.txt, posted 2026-10-27); the baseline carries 30,376 a year through the gap. No estimate uses the nowcast.",
+    "text": "25,225 to 32,954 homes, middle 25,885, from 21,217 permits in January–October (file st2610y.txt, posted 2026-11-25); the baseline carries 25,280 a year through the gap. No estimate uses the nowcast.",
     "kind": "diagnostic",
     "status": "diagnostic only",
-    "formula": "nowcast = YTD 2026 Jan-Sep / s; YTD = 19,096; s = YTD(y, Jan-Sep) / annual(y) for y in 2021-2025 (2021 0.595, 2022 0.656, 2023 0.707, 2024 0.737, 2025 0.757); low / middle / high use s = 0.757 / 0.707 / 0.595 = 25,228 / 26,998 / 32,110 units; the carried annual level is 30,376 units (the shipped rule's state level, mean of 2021-2025). Diagnostic only: no estimate uses it.",
+    "formula": "nowcast = YTD 2026 Jan-Oct / s; YTD = 21,217; s = YTD(y, Jan-Oct) / annual(y) for y in 2021-2025 (2021 0.644, 2022 0.722, 2023 0.824, 2024 0.820, 2025 0.841); low / middle / high use s = 0.841 / 0.820 / 0.644 = 25,225 / 25,885 / 32,954 units; the carried annual level is 25,280 units (the shipped rule's state level, mean of 2023-2025). Diagnostic only: no estimate uses it.",
     "sources": [
      "bps_state_monthly_ytd",
      "bps_state_annual"
@@ -236,10 +455,10 @@
    {
     "id": "baseline_pa_window_2022_2025",
     "label": "Window sensitivity (disclosed, never subtracted)",
-    "text": "Five times the 2022–2025 mean: 129,985 homes against the shipped 151,882 (−21,897, −14.4%). Disclosed historical-window sensitivity. Named after the spike was seen, so not pre-registered. Not a replacement baseline; never subtracted from any reform or package result.",
+    "text": "Five times the 2022–2025 mean: 129,985 homes against the shipped 126,398 (3,587, +2.8%). Disclosed historical-window sensitivity. Named after the spike was seen, so not pre-registered. Not a replacement baseline; never subtracted from any reform or package result.",
     "kind": "sensitivity",
     "status": "disclosed sensitivity; record only",
-    "formula": "5 x (28,149 + 25,320 + 24,810 + 25,709) / 4 = 5 x 25,997 = 129,985 units; difference from the shipped state component 151,882 = -21,897 units (-14.4%)",
+    "formula": "5 x (28,149 + 25,320 + 24,810 + 25,709) / 4 = 5 x 25,997 = 129,985 units; difference from the shipped state component 126,398 = 3,587 units (2.8%)",
     "sources": [
      "bps_state_annual"
     ],
@@ -249,18 +468,230 @@
     ]
    },
    {
+    "id": "baseline_rule_table",
+    "label": "Baseline under each rule",
+    "text": "Shipped: three-year mean, because no rule's coverage was inside 75–85%, so the rule closest to 80% won (the closest-coverage fallback). State middle value (P10 to P90) and past county totals caught, by rule: five-year mean 151,882 (71,363 to 192,239), caught 585 of 999; three-year mean (shipped) 126,398 (55,887 to 153,628), caught 614 of 996; median of five years 125,335 (55,056 to 151,219), caught 594 of 996; damped trend 146,044 (62,900 to 211,801), caught 537 of 997; shrink to place type 154,564 (72,623 to 195,633), caught 561 of 1,005; top-down share (prior pick) 151,882 (71,363 to 192,239), caught 581 of 1,004; average of the six rules 142,684 (62,362 to 170,323), caught 592 of 1,005. The other rules are shown beside the baseline, never subtracted.",
+    "kind": "check",
+    "status": "fallback pick",
+    "formula": "Rules whose P10-P90 ranges caught the actual total in 75% to 85% of back-test cases are eligible. Among them the lowest median absolute error is the best; the simplest eligible rule within 5% of that error wins. If no rule is eligible, the rule whose coverage is closest to 80% wins. This rule was written in assumptions/backtest.yaml before any score was computed. The coverage it reads was redefined twice after scores had been seen (earlier origins only, 2026-11-25; the range each rule ships, 2026-11-27), and each change is recorded with its fingerprint.",
+    "sources": [
+     "bps_county_annual"
+    ],
+    "assumption_ids": [
+     "baseline.cycle_quantile_typical",
+     "baseline.first_year",
+     "baseline.horizon_years",
+     "baseline.long_window_years",
+     "baseline.recent_window_years",
+     "baseline.size_classes",
+     "baseline.trend_damping"
+    ],
+    "table": [
+     {
+      "rule": "last_5_mean",
+      "name": "five-year mean",
+      "chosen": false,
+      "alternative": false,
+      "coverage_80": 0.5855855855855856,
+      "coverage_80_raw": 0.4984984984984985,
+      "coverage_80_shipped": 0.5855855855855856,
+      "covered_cases": 585,
+      "coverage_cases": 999,
+      "median_abs_log_ratio": 0.33258166946475615,
+      "bias_correction_kept": false,
+      "state": {
+       "p10": 71363,
+       "p50": 151882,
+       "p90": 192239,
+       "unit": "units",
+       "assumption_ids": [
+        "baseline.cycle_quantile_typical",
+        "baseline.first_year",
+        "baseline.horizon_years",
+        "baseline.long_window_years",
+        "baseline.recent_window_years",
+        "baseline.size_classes"
+       ]
+      }
+     },
+     {
+      "rule": "last_3_mean",
+      "name": "three-year mean",
+      "chosen": true,
+      "alternative": false,
+      "coverage_80": 0.6164658634538153,
+      "coverage_80_raw": 0.5210843373493976,
+      "coverage_80_shipped": 0.6164658634538153,
+      "covered_cases": 614,
+      "coverage_cases": 996,
+      "median_abs_log_ratio": 0.3059809638923839,
+      "bias_correction_kept": false,
+      "state": {
+       "p10": 55887,
+       "p50": 126398,
+       "p90": 153628,
+       "unit": "units",
+       "assumption_ids": [
+        "baseline.cycle_quantile_typical",
+        "baseline.first_year",
+        "baseline.horizon_years",
+        "baseline.long_window_years",
+        "baseline.recent_window_years",
+        "baseline.size_classes"
+       ]
+      }
+     },
+     {
+      "rule": "median_5",
+      "name": "median of five years",
+      "chosen": false,
+      "alternative": false,
+      "coverage_80": 0.5963855421686747,
+      "coverage_80_raw": 0.5120481927710844,
+      "coverage_80_shipped": 0.5963855421686747,
+      "covered_cases": 594,
+      "coverage_cases": 996,
+      "median_abs_log_ratio": 0.3198906732852112,
+      "bias_correction_kept": false,
+      "state": {
+       "p10": 55056,
+       "p50": 125335,
+       "p90": 151219,
+       "unit": "units",
+       "assumption_ids": [
+        "baseline.cycle_quantile_typical",
+        "baseline.first_year",
+        "baseline.horizon_years",
+        "baseline.long_window_years",
+        "baseline.recent_window_years",
+        "baseline.size_classes"
+       ]
+      }
+     },
+     {
+      "rule": "damped_trend",
+      "name": "damped trend",
+      "chosen": false,
+      "alternative": false,
+      "coverage_80": 0.5386158475426279,
+      "coverage_80_raw": 0.42126379137412234,
+      "coverage_80_shipped": 0.5386158475426279,
+      "covered_cases": 537,
+      "coverage_cases": 997,
+      "median_abs_log_ratio": 0.37827400742124934,
+      "bias_correction_kept": false,
+      "state": {
+       "p10": 62900,
+       "p50": 146044,
+       "p90": 211801,
+       "unit": "units",
+       "assumption_ids": [
+        "baseline.cycle_quantile_typical",
+        "baseline.first_year",
+        "baseline.horizon_years",
+        "baseline.long_window_years",
+        "baseline.recent_window_years",
+        "baseline.size_classes",
+        "baseline.trend_damping"
+       ]
+      }
+     },
+     {
+      "rule": "shrink_to_group",
+      "name": "shrink to place type",
+      "chosen": false,
+      "alternative": false,
+      "coverage_80": 0.5582089552238806,
+      "coverage_80_raw": 0.4975124378109453,
+      "coverage_80_shipped": 0.5582089552238806,
+      "covered_cases": 561,
+      "coverage_cases": 1005,
+      "median_abs_log_ratio": 0.3647533100782748,
+      "bias_correction_kept": false,
+      "state": {
+       "p10": 72623,
+       "p50": 154564,
+       "p90": 195633,
+       "unit": "units",
+       "assumption_ids": [
+        "baseline.cycle_quantile_typical",
+        "baseline.first_year",
+        "baseline.horizon_years",
+        "baseline.long_window_years",
+        "baseline.recent_window_years",
+        "baseline.size_classes"
+       ]
+      }
+     },
+     {
+      "rule": "top_down_share",
+      "name": "top-down share",
+      "chosen": false,
+      "alternative": true,
+      "coverage_80": 0.5786852589641435,
+      "coverage_80_raw": 0.5428286852589641,
+      "coverage_80_shipped": 0.5786852589641435,
+      "covered_cases": 581,
+      "coverage_cases": 1004,
+      "median_abs_log_ratio": 0.3423079912681615,
+      "bias_correction_kept": false,
+      "state": {
+       "p10": 71363,
+       "p50": 151882,
+       "p90": 192239,
+       "unit": "units",
+       "assumption_ids": [
+        "baseline.cycle_quantile_typical",
+        "baseline.first_year",
+        "baseline.horizon_years",
+        "baseline.long_window_years",
+        "baseline.recent_window_years",
+        "baseline.size_classes"
+       ]
+      }
+     },
+     {
+      "rule": "average",
+      "name": "average of the six rules",
+      "chosen": false,
+      "alternative": false,
+      "coverage_80": 0.5890547263681593,
+      "coverage_80_raw": 0.5044776119402985,
+      "coverage_80_shipped": 0.5890547263681593,
+      "covered_cases": 592,
+      "coverage_cases": 1005,
+      "median_abs_log_ratio": 0.32225286893648425,
+      "bias_correction_kept": false,
+      "state": {
+       "p10": 62362,
+       "p50": 142684,
+       "p90": 170323,
+       "unit": "units",
+       "assumption_ids": [
+        "baseline.cycle_quantile_typical",
+        "baseline.first_year",
+        "baseline.horizon_years",
+        "baseline.long_window_years",
+        "baseline.recent_window_years",
+        "baseline.size_classes",
+        "baseline.trend_damping"
+       ]
+      }
+     }
+    ]
+   },
+   {
     "id": "reconciliation",
     "label": "State reconciliation",
-    "text": "Shipped rule on the state's own yearly totals: 151,882 homes; matches the baseline middle value 151,882.",
+    "text": "Shipped rule on the state's own yearly totals: 126,398 homes; matches the baseline middle value 126,398.",
     "kind": "check",
     "status": "matched",
-    "formula": "state component = 5 x mean of 2021-2025 state units = 5 x (47,894 + 28,149 + 25,320 + 24,810 + 25,709) / 5 = 151,882 units (rule top_down_share, state series only; county shares do not change the sum)",
+    "formula": "state component = 5 x mean of 2023-2025 state units = 5 x (25,320 + 24,810 + 25,709) / 3 = 126,398 units (rule last_3_mean, state series only; county shares do not change the sum)",
     "sources": [
      "bps_state_annual"
     ],
     "assumption_ids": [
      "baseline.recent_window_years",
-     "baseline.long_window_years",
      "baseline.horizon_years",
      "baseline.first_year"
     ]
@@ -268,8 +699,8 @@
   ],
   "reconciliation": {
    "role": "reconciled",
-   "state_component": 151882,
-   "baseline_p50": 151882.0,
+   "state_component": 126398,
+   "baseline_p50": 126398.33333333333,
    "matched": true
   },
   "source": "assumptions/calibration/baseline_reconciliation.yaml"

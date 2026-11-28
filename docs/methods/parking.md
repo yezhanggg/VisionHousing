@@ -206,11 +206,11 @@ option `minimums: local_readings` and `readings_state` (`VT` or `WY`):
   to place the places on tracts, the variant equals the benchmark draw for
   draw (up to floating-point rounding).
 
-Since D6 (2026-11-26) the Vermont pack has `tract_municipalities` and the
+Since 2026-11-26 the Vermont pack has `tract_municipalities` and the
 Wyoming pack `tract_places` (see [pack](../modules/pack.md)), so every reading
 in force is placed on tracts. A reading counts when it was checked by the
 run's as-of date and is in force on it (`as_of_tests` in
-`assumptions/outcome.yaml`). Runs, seed 0, 2,000 draws, P50 (P10-P90), as-of
+`assumptions/outcome.yaml`). Runs of 2026-11-26, before the restatement (current values are in the Alternatives table), seed 0, 2,000 draws, P50 (P10-P90), as-of
 2026-11-30 (every town read on 2026-11-26 counts):
 
 - `vt_parking_town_bylaws`: benchmark 71.0 (30.1-143.4), variant 25.9

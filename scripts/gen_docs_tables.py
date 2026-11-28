@@ -7,6 +7,8 @@ script writes them from those records instead.
 What it fills (only the text between ``<!-- generated: NAME -->`` and
 ``<!-- /generated: NAME -->`` is ever changed):
 
+- ``README.md``: the Pennsylvania results (baseline, the five benchmarks, all five
+  together) with the headline scope line and the restatement link, from the saved runs.
 - ``DATA_PROVENANCE.md``: the source table, from ``provenance_rows()`` and the
   source registry, and the calibration tables, from the ``provenance`` part of
   each file in ``assumptions/calibration/``.
@@ -146,6 +148,28 @@ def number(value: float) -> str:
     if float(value).is_integer():
         return f"{int(value):,}"
     return f"{value:.6g}"
+
+
+def plain(value: float) -> str:
+    """Show an input value plainly, never in exponent form: ``1,000``, ``0.035``, ``12.5``."""
+    v = float(value)
+    if abs(v) >= 1000:
+        return f"{v:,.0f}"
+    text = f"{v:.3g}"
+    if "e" in text:  # very small values: fixed notation, trailing zeros dropped
+        text = f"{v:.6f}".rstrip("0").rstrip(".")
+    return text
+
+
+PLAIN_WORDS = {"forecast gap": "gap year", "Forecast gap": "Gap year"}
+"""Words the documents never use, as some record files still write them, and their plain form."""
+
+
+def plain_words(text: str) -> str:
+    """Swap the words the style rule forbids ("forecast") for their plain form."""
+    for old, new in PLAIN_WORDS.items():
+        text = text.replace(old, new)
+    return text
 
 
 def link(text: str, url: str | None) -> str:
@@ -351,7 +375,7 @@ def calibration_provenance(root: Path) -> str:
         when = prov.get("measured_on") or prov.get("read_between")
         if when:
             lines.append(f"- Measured or read: {when}")
-        lines.append(f"- What it is: {cell(prov.get('summary', ''))}")
+        lines.append(f"- What it is: {plain_words(cell(prov.get('summary', '')))}")
         if prov.get("method"):
             lines.append(f"- Method: {cell(prov['method'])}")
         lines.append("")
@@ -731,8 +755,10 @@ def _run_stamp(run: dict[str, Any], folder: str) -> str:
     """The note under a results table: where it came from, and whether it is current."""
     note = (
         f"*Generated from the default runs saved in `{folder}` (seed {run.get('seed')}, "
-        f"{number(run.get('draws') or 0)} draws). Likely range = P10 to P90; eight in ten "
-        "simulated futures fall inside it."
+        f"{number(run.get('draws') or 0)} draws). Range = P10 to P90 of the draws: eight in "
+        "ten simulated futures fall inside it. A reform's range is its likely range. The "
+        "baseline's range is not called likely: its row says how often ranges like it caught "
+        "the real total in the past."
     )
     if run.get("as_of"):
         note += f" Frozen as of {run['as_of']}."
@@ -752,22 +778,71 @@ def _not_measured(o: dict[str, Any]) -> str | None:
     return str(statewide.get("label") or "too little of its input was measured")
 
 
-def headline_table(state: str) -> Builder:
-    """Build the headline table for one state from its saved runs."""
+RESTATEMENT_DOC = "docs/restatement_2026-12.md"
+
+
+def _baseline_caught(root: Path, state: str) -> str:
+    """How often ranges like the shipped baseline range caught past totals, from the records."""
+    path = root / "assumptions" / "calibration" / "baseline_reliability.yaml"
+    if not path.is_file():
+        return ""
+    st = ((yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("states") or {}).get(state)
+    if not st:
+        return ""
+    parts = []
+    for label, c in (("state ranges", st.get("state_range")),
+                     ("county ranges", (st.get("county_ranges") or {}).get("all"))):  # fmt: skip
+        if c and c.get("cases"):
+            pct = 100 * c["covered"] / c["cases"]
+            parts.append(f"{label} {c['covered']} of {number(c['cases'])} ({pct:.0f}%)")
+    return ("; past ranges like it caught the real total: " + ", ".join(parts)) if parts else ""
+
+
+def _scope_line(o: dict[str, Any]) -> str | None:
+    """The run's own words on what a reform's headline counts, with its companion scopes."""
+    head = (o.get("accounting") or {}).get("headline") or {}
+    if head.get("line"):
+        label = head.get("scope_label") or str(head.get("scope", "")).replace("_", " ")
+        return f"the headline counts {label}. By permit scope: {head['line']}."
+    if head and head.get("is_comparable") is False and head.get("text"):
+        return str(head["text"])
+    return None
+
+
+def _scope_lines(found: list[tuple[str, str]]) -> list[str]:
+    """One line per distinct scope text; reforms with the same words share one line."""
+    groups: dict[str, list[str]] = {}
+    for title, body in found:
+        groups.setdefault(body, []).append(title)
+    return [f"*{'; '.join(titles)}: {body}*" for body, titles in groups.items()]
+
+
+def headline_table(state: str, bills: bool = True, docs_link: str | None = None) -> Builder:
+    """Build the headline table for one state from its saved runs.
+
+    ``bills`` adds the Pennsylvania bill rows; ``docs_link`` is the path from the
+    document to the restatement note, which gets one link line when it exists.
+    """
 
     def build(root: Path) -> str:
         folder = f"web/public/data/{state}/runs/"
         base_run = _saved_run(root, state, "baseline")
         if base_run is None:
             return f"*No saved runs for {state}: run `make export-static STATE={state}`.*"
-        rows = [["Baseline (no reform): homes permitted", _span(base_run["baseline"]), "-", "-"]]
+        caught = _baseline_caught(root, state)
+        rows = [["Baseline (no reform): homes permitted", _span(base_run["baseline"]) + caught,
+                 "-", "-"]]  # fmt: skip
         unmeasured: list[tuple[str, str]] = []
-        keys = [*BENCHMARKS, *(BILLS if state == "PA" else ())]
+        scope_found: list[tuple[str, str]] = []
+        keys = [*BENCHMARKS, *(BILLS if state == "PA" and bills else ())]
         for key in keys:
             run = _saved_run(root, state, key)
             if run is None or key not in run["reform_results"]:
                 continue
             o = run["reform_results"][key]
+            line = _scope_line(o)
+            if line:
+                scope_found.append((o["title"], line))
             net = (o.get("gross_net") or {}).get("net_stock")
             hidden = _not_measured(o)
             if hidden is not None:
@@ -786,7 +861,7 @@ def headline_table(state: str) -> Builder:
                          _pct_span(p.get("pct_change")), "-"])  # fmt: skip
         header = [
             "Run",
-            "Added homes permitted, 2027-2031: likely range",
+            "Added homes permitted, 2027-2031: range (P10-P90)",
             "Change against the baseline",
             "Net added homes (after homes torn down)",
         ]
@@ -801,6 +876,13 @@ def headline_table(state: str) -> Builder:
                 f"\n\n*{title} is not measured statewide here ({reason}). Its range is not "
                 "shown and it is not a zero: only the measured part is counted, in its row and "
                 "in the package, and it is left out of every ranking.*"
+            )
+        for line in _scope_lines(scope_found):
+            tail += "\n\n" + line
+        if docs_link and (root / RESTATEMENT_DOC).is_file():
+            tail += (
+                f"\n\n*What changed since the first results: [the restatement]({docs_link}) "
+                "lists each old and new value with its cause.*"
             )
         return _run_stamp(base_run, folder) + "\n\n" + table(header, rows) + tail
 
@@ -841,14 +923,31 @@ def package_waterfall(state: str) -> Builder:
         if run is None or not run.get("package"):
             return f"*No saved package run for {state}: run `make export-static STATE={state}`.*"
         p = run["package"]
-        rows = [
-            ["Each reform alone, added up", _span(p.get("sum_of_parts"))],
-            ["Minus lots counted twice (overlap)", _span(p.get("overlap"))],
-            ["Plus savings that help another reform (interaction)", _span(p.get("interaction"))],
-            ["Equals all five together", _span(p.get("combined"))],
+        means = p.get("means") or {}
+        steps = [
+            ("Each reform alone, added up", "sum_of_parts"),
+            ("Minus lots counted twice (overlap)", "overlap"),
+            ("Plus savings that help another reform (interaction)", "interaction"),
+            ("Then all five together", "combined"),
         ]
-        note = f"*Generated from `web/public/data/{state}/runs/package.json`.*"
-        return note + "\n\n" + table(["Step", "Homes, 2027-2031: likely range"], rows)
+        header = ["Step", "Homes, 2027-2031: range (P10-P90)"]
+        note = f"*Generated from `web/public/data/{state}/runs/package.json`."
+        if all((means.get(k) or {}).get("value") is not None for _l, k in steps):
+            header.append("Mean over the draws")
+            rows = [[label, _span(p.get(k)), number(round(means[k]["value"]))]
+                    for label, k in steps]  # fmt: skip
+            note += (
+                " The means add up step by step (sum - overlap + interaction = all five "
+                "together); the middle values need not, because a middle of a sum is not the "
+                "sum of the middles.*"
+            )
+        else:
+            rows = [[label, _span(p.get(k))] for label, k in steps]
+            note += (
+                " Each range is worked out over the draws, so the middle values need not add "
+                "up from one step to the next; in every single draw the steps do add up.*"
+            )
+        return note + "\n\n" + table(header, rows)
 
     return build
 
@@ -869,8 +968,8 @@ def top_drivers(state: str, per_reform: int = 3) -> Builder:
                     [
                         entry.get("title", key),
                         f"{item['label']} (`{item['parameter']}`)",
-                        f"{number(round(item['total_low']))} at {item['low']:.3g}",
-                        f"{number(round(item['total_high']))} at {item['high']:.3g}",
+                        f"{number(round(item['total_low']))} at {plain(item['low'])}",
+                        f"{number(round(item['total_high']))} at {plain(item['high'])}",
                     ]
                 )
         if not rows:
@@ -1116,7 +1215,7 @@ def baseline_reconciliation(root: Path) -> str:
         + f"). Data release: {rel.get('vintage', '?')}, posted {rel.get('release_date', '?')} "
         f"({rel.get('release_date_basis', '')}). Information cutoff: "
         f"{card.get('information_cutoff', '?')}. Projected years: "
-        f"{span(card.get('forecast_window'))}; forecast gap: {gap} "
+        f"{span(card.get('forecast_window'))}; gap year: {gap} "
         "(no full-year count; the rule's yearly level is carried through it).*"
     )
     header = ["State", *(str(y) for y in years), "Shipped rule", "Level years", "State check"]
@@ -1147,12 +1246,16 @@ def baseline_reconciliation(root: Path) -> str:
             else:
                 flag = "inside the range: no warning" if chk else "-"
             nrows.append([state, number(v["ytd"]), low_high, number(v["mid"]), carried, flag])
+        nxt = (
+            f"was posted {nc['next_release_date']} and is not used"
+            if nc.get("next_release_date")
+            else "had not been posted by the cutoff"
+        )
         out.append(
             f"**{nc['year']} bridge, nowcast `{nc['id']}`** (diagnostic only; no estimate "
             f"uses it). Latest monthly file released by the cutoff: `{nc['file']}` (posted "
-            f"{nc['release_date']}); the next file, `{nc.get('next_file')}`, was posted "
-            f"{nc.get('next_release_date')} and is not used. Nowcast = year-to-date units / s, "
-            "s = the same months' share of the full year in "
+            f"{nc['release_date']}); the next file, `{nc.get('next_file')}`, {nxt}. "
+            "Nowcast = year-to-date units / s, s = the same months' share of the full year in "
             f"{span([nc['history_years'][0], nc['history_years'][-1]])} (low, middle and high "
             "use the highest, median and lowest s). A year-to-date count is never a full year."
         )
@@ -1251,11 +1354,54 @@ def law_readings(root: Path) -> str:
         f"{note} Local zoning rules read and verified from each place's own published text "
         "(each reading cites a short quote and where it sits in the text): "
     )
-    tail = (
-        ". The Vermont and Wyoming readings are kept with their citations but do not enter "
-        "an estimate yet."
-    )
-    return lead + "; ".join(parts) + tail
+    return lead + "; ".join(parts) + ". " + _readings_use(root, ("VT", "WY"))
+
+
+_READING_OPTIONS = {
+    ("local_rights", "town_bylaws"),
+    ("minimums", "local_readings"),
+    ("legal", "municipal_readings"),
+}
+"""Variant engine options that read the local readings (``assumptions/variants.yaml``)."""
+
+_STATE_NAMES = {"PA": "Pennsylvania", "VT": "Vermont", "MA": "Massachusetts", "WY": "Wyoming"}
+
+
+def _readings_use(root: Path, states: tuple[str, ...]) -> str:
+    """Which named variants read each state's local readings, from the variant and row files.
+
+    A variant reads the readings when one of its options is in ``_READING_OPTIONS``; it
+    belongs to a state when its row in ``assumptions/alternatives.yaml`` names that state
+    (or names no state).
+    """
+    var = yaml.safe_load((root / "assumptions/variants.yaml").read_text("utf-8")) or {}
+    alt_path = root / "assumptions/alternatives.yaml"
+    alt = yaml.safe_load(alt_path.read_text("utf-8")) if alt_path.is_file() else {}
+    limits: dict[str, list[str] | None] = {}
+    for fam in (alt or {}).get("reforms", alt or {}).values():
+        for row in (fam or {}).get("rows", []) if isinstance(fam, dict) else []:
+            if row.get("variant"):
+                limits[row["variant"]] = row.get("states")
+    readers = [
+        name
+        for name, v in ((var.get("variants") or {}).items())
+        if any((k, str(x)) in _READING_OPTIONS for k, x in ((v or {}).get("options") or {}).items())
+    ]
+    out = []
+    for st in states:
+        mine = [n for n in readers if limits.get(n) is None or st in (limits.get(n) or [])]
+        own = [n for n in mine if (var["variants"][n].get("options") or {}).get(
+            "readings_state", st) == st]  # fmt: skip
+        name = _STATE_NAMES.get(st, st)
+        if own:
+            out.append(
+                f"The {name} readings enter only named variants ("
+                + ", ".join(f"`{n}`" for n in own)
+                + "), never a benchmark headline."
+            )
+        else:
+            out.append(f"The {name} readings are kept with their citations; no estimate uses them.")
+    return " ".join(out)
 
 
 RESTATEMENT_TABLE = "docs/restatement_2026-12.json"
@@ -1292,6 +1438,9 @@ def restatement_causes(root: Path) -> str:
 Builder = Callable[[Path], str]
 
 DOCUMENTS: dict[str, dict[str, Builder]] = {
+    "README.md": {
+        "results_pa": headline_table("PA", bills=False, docs_link=RESTATEMENT_DOC),
+    },
     "DATA_PROVENANCE.md": {
         "provenance_table": provenance_table,
         "calibration_provenance": calibration_provenance,
@@ -1311,7 +1460,7 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "baseline_rule_table": baseline_rule_table,
         "baseline_reliability": baseline_reliability,
         "baseline_reconciliation": baseline_reconciliation,
-        "headline_table_pa": headline_table("PA"),
+        "headline_table_pa": headline_table("PA", docs_link="restatement_2026-12.md"),
         "top_drivers_pa": top_drivers("PA"),
         "law_readings": law_readings,
     },
@@ -1335,7 +1484,7 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "restatement_causes": restatement_causes,
     },
     "docs/POLICY_SCENARIO_COMPARISON.md": {
-        "headline_table_pa": headline_table("PA"),
+        "headline_table_pa": headline_table("PA", docs_link="restatement_2026-12.md"),
         "package_waterfall_pa": package_waterfall("PA"),
         "top_drivers_pa": top_drivers("PA", per_reform=2),  # two per reform: 4-page limit
         "headline_table_vt": headline_table("VT"),

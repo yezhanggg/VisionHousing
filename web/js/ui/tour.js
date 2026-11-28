@@ -37,9 +37,9 @@ const EDGE = 12;
 export const TOUR_STEPS = [
   {
     id: "pick",
-    selector: ['[data-zone="left"] .switch', '[data-zone="left"]'],
+    selector: ['[data-zone="left"] .switch', '[data-zone="right"] .five-row', '[data-zone="left"]'],
     title: "Pick a reform",
-    body: "Switch a reform on here. The map and the results change to show what it adds over five years, compared with today's rules.",
+    body: "Switch a reform on here, or press one of the five rows in Results. The map and the results change to show what it adds over five years, compared with today's rules.",
   },
   {
     id: "range",
@@ -50,15 +50,15 @@ export const TOUR_STEPS = [
   {
     id: "why",
     selector: '[data-zone="right"] [role="tab"]',
-    text: "Drivers",
+    text: "Why and limits",
     title: "See why",
-    body: "Drivers shows which inputs move the answer most, and how far each one could push it.",
+    body: "Why and limits shows first which inputs move the answer most, and how far each one could push it.",
   },
   {
     id: "where",
-    selector: [".hud-legend", '[data-zone="controls"]'],
+    selector: ['[data-zone="layers"]', ".hud-legend", '[data-zone="controls"]'],
     title: "See where",
-    body: "The map shades each county by what the reform adds there. Press 3D to stand a column on each county; click a county to open it.",
+    body: "Map shows picks what the map shades: the homes added, what the law changes, or how much evidence each county has. The key under it explains the colours. Click a county to open it.",
   },
   {
     id: "trust",
@@ -69,16 +69,16 @@ export const TOUR_STEPS = [
   {
     id: "limits",
     selector: '[data-zone="right"] [role="tab"]',
-    text: "Limits",
+    text: "Why and limits",
     title: "Know the limits",
-    body: "Limits says plainly what these estimates cannot tell you. Read it before you quote a range.",
+    body: "Under the drivers, the same tab says plainly what these estimates cannot tell you. Read it before you quote a range.",
   },
   {
     id: "share",
-    selector: '[data-zone="right"] .dock-actions button',
-    text: "Share link",
+    selector: ['[data-zone="right"] .dock-actions .share-menu > button', '[data-zone="right"] .dock-actions'],
+    text: "Share and export",
     title: "Share it",
-    body: "Share link copies an address that holds the whole scenario. Slides and Export give a deck, a one-page brief and a table.",
+    body: "Share and export copies an address that holds the whole scenario, opens the slides, and saves a brief, a hearing brief or a table.",
   },
 ];
 

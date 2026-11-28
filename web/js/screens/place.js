@@ -375,7 +375,7 @@ export function PlaceMode() {
   const actions = html`${profile &&
     html`<button type="button" class="btn btn-quiet btn-xs" onClick=${() => window.print()}>
       <${Icon} name="print" size=${15} /><span>Print / save PDF</span></button>`}
-    <${ScenarioActions} compact=${true} label="Slides, export and share" />`;
+    <${ScenarioActions} compact=${true} />`;
   return html`<${Dock} side="left" mode="place" title=${profile ? profile.name : "What is this place like?"} icon="pin"
       sub=${profile
         ? `${profile.level === "tract" ? "Census tract" : "County"} ${profile.geoid} · ${stateName(state)}`
@@ -383,13 +383,13 @@ export function PlaceMode() {
       chip=${profile ? (people ? `${people.text} ${people.label.toLowerCase()}` : profile.geoid) : "Search"} busy=${prof.loading}>
       <div class="place-tools">
         ${list.error
-          ? html`<${Empty} title="Place search is not available">${list.error}.${IS_STATIC
+          ? html`<${Empty} kind=${IS_STATIC ? "not_built" : "unknown"} title="Place search is not available">${list.error}.${IS_STATIC
                 ? " This site holds only the exported states."
                 : html` Start the tool with <code>make app</code> and build the state's data pack.`}<//>`
           : html`<${PlaceSearch} places=${list.data?.places || []} current=${geoid} />`}
         ${geoid && !list.error && html`<${TractPicker} state=${state} county=${county} current=${geoid} />`}
       </div>
-      ${!geoid && !list.error && html`<${Empty} title="Pick a county">Type its name above, or click a county on the map.<//>`}
+      ${!geoid && !list.error && html`<${Empty} kind="none_picked" title="Pick a county">Type its name above, or click a county on the map.<//>`}
       ${profile && html`<p class="card-sub">A county is compared with the state, a tract with its county. Tap a [number] to see where a fact comes from.</p>
         <${Brief} profile=${profile} />
         <button type="button" class="btn btn-quiet btn-xs place-context-open" data-testid="open-context" onClick=${openContext}>
@@ -398,10 +398,10 @@ export function PlaceMode() {
     <${Dock} side="right" mode=${`place-${geoid}`} title="Profile" icon="chart"
       sub=${profile ? "Ranks, charts and facts, each with its source" : "Pick a place to see its profile"}
       chip=${profile ? profile.name : ""} busy=${prof.loading} actions=${actions}>
-      ${!geoid && html`<${Empty} title="No place picked yet">Search on the left or click a county on the map.<//>
+      ${!geoid && html`<${Empty} kind="none_picked" title="No place picked yet">Search on the left or click a county on the map.<//>
         <${ContextPanel} state=${state} level="state" names=${names} />`}
       ${prof.loading && html`<p class="place-hint" role="status">Loading the profile…</p>`}
-      ${prof.error && html`<${Empty} title="No profile for this place">${prof.error}<//>`}
+      ${prof.error && html`<${Empty} kind="unknown" title="No profile for this place">${prof.error}<//>`}
       ${profile && html`<${ContextPanel} state=${state} level=${profile.level === "tract" ? "tract" : "county"}
         geoid=${profile.geoid} names=${names} collapsible=${true} open=${ctxOpen} onToggle=${setCtxOpen} />`}
       ${profile && html`<${Profile} profile=${profile} state=${state} />`}

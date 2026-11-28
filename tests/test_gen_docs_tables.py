@@ -10,6 +10,7 @@ import gen_docs_tables as g
 ROOT = Path(__file__).resolve().parent.parent
 
 INPUTS = [
+    "README.md",
     "DATA_PROVENANCE.md",
     "DISCLOSURES.md",
     "docs/MODEL_AND_ASSUMPTIONS.md",
@@ -21,6 +22,8 @@ INPUTS = [
     "assumptions/restatement_causes.yaml",
     "src/visionhousing/data/sources.yaml",
     "assumptions/parameters.yaml",
+    "assumptions/variants.yaml",
+    "assumptions/alternatives.yaml",
     "assumptions/fee_schedules.yaml",
     "assumptions/law/municipal_rules.yaml",
     "assumptions/law/local_readings.yaml",
@@ -81,7 +84,10 @@ def test_check_passes_after_generation(repo):
     for rel, builders in g.DOCUMENTS.items():
         text = (repo / rel).read_text(encoding="utf-8")
         for name in builders:
-            body = g.block_pattern(name).search(text).group(0)
+            found = g.block_pattern(name).search(text)
+            if found is None:  # the marker named in running text, not a block
+                continue
+            body = found.group(0)
             assert body.count("\n") >= 2, (rel, name)  # every block has content
 
 
@@ -231,7 +237,9 @@ def test_results_blocks_read_the_current_run_format(tmp_path):
         in head
     )
     assert "| 2028 | 4 to 6 (middle 5) | 4 to 6 (middle 5) |" in g.annual_table("PA")(tmp_path)
-    assert "Equals all five together | 1 to 3 (middle 2)" in g.package_waterfall("PA")(tmp_path)
+    wf = g.package_waterfall("PA")(tmp_path)
+    assert "Then all five together | 1 to 3 (middle 2)" in wf
+    assert "middle values need not add up" in wf
     assert "No saved runs for VT" in g.headline_table("VT")(tmp_path)
 
 
@@ -251,3 +259,68 @@ def test_sparse_state_share_reads_the_per_draw_record(tmp_path):
     text = g.sparse_state_comparison(tmp_path)
     assert "middle 4 (7.2% of baseline)" in text or "middle 4 (7.3% of baseline)" in text
     assert "4.0% of baseline" not in text  # 100 x 4 / 100 would be the divided middles
+
+
+def test_generator_words_new_run_format(tmp_path):
+    """Means column, scope companion line, no exponent, no 'forecast', no 'posted None'."""
+    import json
+
+    runs = tmp_path / "web" / "public" / "data" / "PA" / "runs"
+    runs.mkdir(parents=True)
+    head = {"is_comparable": True, "scope": "comparable", "scope_label": "detached ADUs",
+            "line": "4,573 (1,970-9,030) detached; up to 6,000 with attached"}  # fmt: skip
+    adu = {"title": "Accessory dwelling units", "added": _rec(1, 2, 3),
+           "accounting": {"headline": head},
+           "explanation": None}  # fmt: skip
+    drivers = {"adu": {"title": "ADU", "items": [{"label": "Cost", "parameter": "adu.x",
+               "total_low": 1, "total_high": 2, "low": 1000.0, "high": 1500.5}]}}  # fmt: skip
+    base = {"seed": 0, "draws": 10, "as_of": "2026-11-30", "baseline": _rec(10, 20, 30),
+            "reform_results": {}, "package": None}  # fmt: skip
+    means = {
+        k: {"value": v}
+        for k, v in {
+            "sum_of_parts": 5.0,
+            "overlap": 1.0,
+            "interaction": 2.0,
+            "combined": 6.0,
+        }.items()
+    }
+    pkg = {**base, "package": {"combined": _rec(1, 2, 3), "sum_of_parts": _rec(1, 2, 3),
+           "overlap": _rec(0, 0, 0), "interaction": _rec(0, 0, 0), "means": means}}  # fmt: skip
+    (runs / "baseline.json").write_text(json.dumps(base))
+    (runs / "adu.json").write_text(json.dumps({**base, "reform_results": {"adu": adu},
+                                              "explanation": {"drivers": drivers}}))  # fmt: skip
+    (runs / "package.json").write_text(json.dumps(pkg))
+    text = g.headline_table("PA", bills=False)(tmp_path)
+    assert "likely range" not in text.split("\n\n")[1].split("\n")[0]
+    assert "the headline counts detached ADUs. By permit scope: 4,573" in text
+    wf = g.package_waterfall("PA")(tmp_path)
+    assert (
+        "Mean over the draws" in wf and "| Then all five together | 1 to 3 (middle 2) | 6 |" in wf
+    )
+    drv = g.top_drivers("PA")(tmp_path)
+    assert "e+" not in drv and "at 1,000" in drv and "at 1,500" in drv
+    assert g.plain(0.00001) == "0.00001" and g.plain(0.035) == "0.035"
+
+
+def test_reading_use_comes_from_the_variant_records():
+    """The Vermont and Wyoming line names the variants that read the readings."""
+    text = g._readings_use(ROOT, ("VT", "WY"))
+    assert "`vt_parking_town_bylaws`" in text and "`wy_parking_local`" in text
+    assert "`vt_missing_middle_town_bylaws`" in text and "never a benchmark headline" in text
+    assert "do not enter an estimate yet" not in text
+
+
+def test_generated_docs_carry_no_old_words():
+    """No 'forecast', 'posted None' or exponent in what the generator wrote."""
+    import re
+
+    for rel in ("docs/MODEL_AND_ASSUMPTIONS.md", "DATA_PROVENANCE.md", "README.md"):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        for name in re.findall(r"<!-- generated: (\S+) -->", text):
+            found = g.block_pattern(name).search(text)
+            if found is None:  # the marker named in running text, not a block
+                continue
+            body = found.group(0)
+            assert "forecast gap" not in body and "posted None" not in body, (rel, name)
+            assert not re.search(r"\d e[+-]\d|\de\+\d", body), (rel, name)

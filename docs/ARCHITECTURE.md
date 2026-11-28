@@ -9,7 +9,7 @@ Terms used below:
 - **State pack**: one folder per state, `data/packs/<ST>/`, with gzipped CSV tables, map shapes, a data dictionary and a manifest of checksums. Under 12 MB.
 - **Assumption Ledger**: `assumptions/parameters.yaml`, every number the model needs but cannot read from data, each with a range, a source or rationale, and an id such as `adu.loan_share`.
 - **Draw**: one run of the model with one plausible value of every uncertain input. A run has 2,000 draws by default (seed 0).
-- **P10 / P50 / P90**: the 10th, 50th and 90th percentiles of the draws ("likely between P10 and P90, most likely near P50").
+- **P10 / P50 / P90**: the 10th, 50th and 90th percentiles of the draws (P10 to P90 is the range; P50 is the middle value).
 - **Record**: the form every number takes (see [records.md](modules/records.md)).
 - **Testland** (`TL`) and the **demo state** (`DM`): small synthetic states committed under `tests/fixtures/`, so tests and the interface run offline.
 
@@ -96,11 +96,12 @@ Package paths are inside `src/visionhousing/`. Each row links to the module note
 | `evidence/` | Retrospective reform panel and cross-state comparison records | [evidence_retro](modules/evidence_retro.md), [evidence_states](modules/evidence_states.md) |
 | `intake/` | Per-input intake manifest, value states, readiness check, "reproduce this number" | [intake](modules/intake.md) |
 | `api/` | FastAPI app, run queue and caches, card and view builders | [api](modules/api.md) |
+| `context/` | Background facts beside the estimate (migration, large employers, investor-financed purchases, county screen, Patterns, sun-and-shade pilot); never read by the engine | [context](modules/context.md), [context_migration](modules/context_migration.md), [context_employers](modules/context_employers.md), [context_hmda](modules/context_hmda.md), [context_screen](modules/context_screen.md), [sun](modules/sun.md) |
 | `export_static.py`, `compact_profiles.py` | The no-server copy of the results | [web](modules/web.md) |
 | `cli.py`, `paths.py` | The `visionhousing` command line; safe paths from outside input | [api](modules/api.md), [engine](modules/engine.md) |
 | Synthetic states | Testland and the demo state | [testland](modules/testland.md), [demo_state](modules/demo_state.md) |
 
-Methods, one note per reform and topic: [docs/methods/](methods/) ([outcome contract](methods/outcome.md), [ADU](methods/adu.md), [missing middle](methods/missing_middle.md), [TOD](methods/tod.md), [parking](methods/parking.md), [fees](methods/fees.md), [comparisons](methods/comparisons.md), [evidence](methods/evidence.md)).
+Methods, one note per reform and topic: [docs/methods/](methods/) ([outcome contract](methods/outcome.md), [ADU](methods/adu.md), [missing middle](methods/missing_middle.md), [TOD](methods/tod.md), [parking](methods/parking.md), [fees](methods/fees.md), [comparisons](methods/comparisons.md), [evidence](methods/evidence.md), [ADU levers](methods/adu_levers.md), [capacity](methods/capacity.md), [context](methods/context.md), [extra scenarios](methods/extra_scenarios.md), [market](methods/market.md)).
 
 ## Key invariants
 
@@ -112,12 +113,14 @@ These hold everywhere. Tests check most of them.
 4. **Paired draws.** Each ledger entry has its own seeded random stream, keyed by its id. The baseline, every reform, every variant and every comparison in a run see the same values draw by draw, so a difference is taken per draw ("with minus without, in the same simulated future").
 5. **Benchmarks are frozen.** The five benchmark presets in `assumptions/scenarios.yaml` follow their fixed definitions exactly. A refinement or an alternative reading becomes a **named variant** (`assumptions/variants.yaml`) shown beside the benchmark, never a change to it (`tests/test_benchmark_variants.py`).
 6. **Assumptions apart from mechanics.** Every parameter is a ledger entry, never a constant in code. Settings files in `assumptions/` hold rules and words only. The ledger a reform sees is built in one order: base ledger with the state's calibration, the scenario's overrides, the variant's swaps, the user's overrides, package changes.
-7. **One outcome.** Every headline is additional units authorized by building permits, 2027-2031, as of the date in `assumptions/outcome.yaml`. Each reform also carries gross and net records, yearly splits and five accounting record types ([outcome contract](methods/outcome.md)).
+7. **One outcome.** Every headline is additional units authorized by building permits, 2027-2031, as of the date in `assumptions/outcome.yaml`, counted as the Census permit survey counts them: one scope for the baseline and every headline (`headline_scope` in `assumptions/outcome.yaml`). Each reform also carries gross and net records, yearly splits and five accounting record types ([outcome contract](methods/outcome.md)).
 8. **Fixed study rules are fingerprinted.** A study that fixes its rules in advance scores only if the SHA-256 of its rule block matches `assumptions/preregistration.yaml`.
 9. **Reform modules read no law tables.** `scenarios/` never imports `visionhousing.law`; the engine (`engine/context.py`, `engine/law_floor.py`, `engine/zone_scope.py`, `engine/place_scope.py`, `engine/adapters.py`) reads laws and zoning and passes plain values in (`tests/test_law_tables.py`).
-10. **Data by script only.** Every input is fetched from its publisher by the registry and reader code; none is stored in git. Hosts that refuse scripted reading are not read (commercial municipal-code hosts are refused by the ordinance reader, `assumptions/law/parser.yaml`).
+10. **Data by script only.** Every dataset is fetched from its publisher by the registry and reader code, except the three documented inputs in the Overview, section 3 (four Massachusetts files the state serves only to a browser, the law readings a person read and cited, and the ADU fit table); none is stored in git. Hosts that refuse scripted reading are not read (commercial municipal-code hosts are refused by the ordinance reader, `assumptions/law/parser.yaml`).
 11. **No model calls in the product.** Explanations and answers are deterministic.
 12. **Outside input never builds a raw path.** State codes and file names from requests pass through `visionhousing.paths` (`tests/test_engine_paths.py`).
+13. **Context never feeds the model.** Background facts live in `visionhousing/context/` and `data/context/<ST>/`. No engine, scenario, baseline, sensitivity or ledger module imports them (import-wall test in `tests/test_context_contract.py`). Every indicator carries `feeds_model: false`, and they are outside every fingerprint.
+14. **Not measured is never zero.** A value that could not be measured has its own state and shows no number. It is left out of rankings and shares.
 
 ## Fingerprints and caches
 
@@ -125,7 +128,7 @@ Every run carries three SHA-256 hashes (`engine/hashes.py`):
 
 | Hash | Covers | Changes when |
 |---|---|---|
-| code | Every `.py` file of the package except the state context layer (`visionhousing/context/`) | Any other Python edit in `src/visionhousing/` |
+| code | Every `.py` file of the package except the state context layer (`visionhousing/context/`; background facts, not the engine's `StateContext`) | Any other Python edit in `src/visionhousing/` |
 | data | The pack files the run reads (Testland for `TL`) | A pack rebuild or add-on step |
 | assumptions | The ledger after overrides, plus every assumption file that can change a number (the `engine` class of the one list in `engine/hashes.py`) | An edit to one of those files; never a words-only file or a file under `assumptions/context/` |
 
@@ -185,6 +188,8 @@ Editing `parameters.yaml` or `variants.yaml` changes the assumptions hash, so ev
 | `make test` / `make test-unit` / `make test-browser` | The offline suite / without browser checks / browser checks only |
 | `make verify` | Lint, tests, licence audit, secret scan, generated-docs check, SBOM check |
 | `make app` / `make dev` | Serve the tool at http://localhost:8000 / live-reload interface on :5173 |
+| `make warm STATE=PA` | Work out the live app's slower cards in advance (comparisons, switch ranges, alternatives, budget grid) |
+| `make context STATE=PA` | Fetch and build the background facts in `data/context/PA/` (never read by the engine) |
 | `uv run visionhousing comparisons --warm --state PA` | Compute every comparisons part into the disk cache |
 | `uv run visionhousing switch-ranges --state PA`, `uv run visionhousing adu-budget-grid --state PA`, `uv run python -m visionhousing.api.alternatives --state PA` | Warm the other cached payloads the static export reads |
 | `make export-static STATE=PA` | Save the state's default results to `web/public/data/` |

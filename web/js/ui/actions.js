@@ -1,25 +1,30 @@
 /**
- * The scenario's actions: open the slides, export (brief, hearing brief, slides, CSV), share the link.
+ * The scenario's actions: share the link, open the slides, export (brief, slides, CSV,
+ * hearing brief). They sit in one "Share and export" menu.
  *
  * They used to sit in the top bar. The top bar now holds only the product name and the
  * screens, and these actions travel with the results instead: the State screen's Results
  * panel, the Reform screen's side panel, and the head of the Compare, Place and Method
  * pages. Every action works on the scenario on screen (`viewScenario()`), so wherever the
- * buttons sit they export what the reader is looking at:
+ * menu sits it exports what the reader is looking at:
  *   Reform   the reform shown, alone, with the scenario's assumption changes and cycle
  *            (the screen runs it alone even when it is not "Added to scenario")
  *   Compare  the package of the five benchmark reforms the screen runs
  *   others   the scenario in the address
- * The export menu names that scenario at its top, so the reader sees what they will get.
+ * The menu names that scenario at its top, so the reader sees what they will get.
  *
- *   `ScenarioActions`  Slides (a link to the Slides view) · Export ▾ · Share link
- *                      `compact` draws them as small buttons for a panel header;
- *                      `slides={false}` leaves the Slides link out (the Slides view itself).
+ *   `ScenarioActions`  the one "Share and export" menu button. Its items, in order:
+ *                      Share link (copies the address) · Open slides (a link to the Slides
+ *                      view) · Brief (PDF) · Slides (PDF) · Table (CSV) · Hearing brief (PDF).
+ *                      `compact` draws a small button for a panel header;
+ *                      `slides={false}` leaves "Open slides" out (the Slides view itself).
  *   `viewScenario()`   the scenario on screen, as above
- *   `ExportMenu`       the WAI-ARIA menu button: Enter, Space or Down opens it, Up / Down /
- *                      Home / End move, Esc closes and returns focus, Tab leaves.
+ *   `ShareMenu`        the WAI-ARIA menu button: Enter, Space or Down opens it on the first
+ *                      item, Up opens it on the last; Up / Down / Home / End move, Enter or
+ *                      Space runs an item, Esc closes and returns focus to the button, Tab
+ *                      leaves. A pointer press outside closes it.
  */
-import { html, useLayoutEffect, useRef, useState } from "../lib/html.js";
+import { html, useId, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { downloadCsv, openBrief, openHearing } from "../lib/exports.js";
@@ -66,7 +71,7 @@ export function viewScenario(sc = scenario.value, r = route.value) {
   return sc;
 }
 
-/** The scenario in words, for the export menu: "Development fee cut, Pennsylvania". */
+/** The scenario in words, for the Share and export menu: "Development fee cut, Pennsylvania". */
 export function scenarioWords(sc) {
   const list = sc.reforms || [];
   const same = list.length === BENCHMARK_IDS.length && BENCHMARK_IDS.every((id) => list.includes(id));
@@ -79,7 +84,7 @@ export function scenarioWords(sc) {
   return `${what}, ${stateName(sc.state)}${changed ? ", with your assumption changes" : ""}`;
 }
 
-/** The three exports. Each is made from the current scenario's engine run. */
+/** The four exports. Each is made from the current scenario's engine run. */
 export const EXPORTS = [
   { id: "brief", label: "Brief (PDF)", hint: "Print-ready page", ready: true },
   { id: "slides", label: "Slides (PDF)", hint: "One slide per page", ready: true },
@@ -100,14 +105,22 @@ export function runExport(item) {
   }
 }
 
-export function ExportMenu({ compact = false }) {
+/**
+ * The one "Share and export" menu. `slides` adds "Open slides" (a real link, so its address
+ * can be copied or opened in a new tab like any link).
+ */
+export function ShareMenu({ compact = false, slides = true }) {
   const [open, setOpen] = useState(false);
+  // Which item takes focus when the menu opens: 0 (first) or -1 (last, from the Up key).
+  const [start, setStart] = useState(0);
   const root = useRef(null);
   const button = useRef(null);
   const items = useRef([]);
+  const menuId = `share-menu-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [shown, closing] = usePresence(open);
+  const sc = viewScenario();
   // Named at the top of the menu (and in its label), so the reader sees what they will get.
-  const words = scenarioWords(viewScenario());
+  const words = scenarioWords(sc);
   // In a panel header the button sits near the panel's left edge, which clips anything that
   // hangs past it, so the compact menu opens to the right of its button (`.menu-panel.is-compact`
   // in css/app.css).
@@ -116,10 +129,15 @@ export function ExportMenu({ compact = false }) {
     setOpen(false);
     if (refocus) button.current?.focus();
   };
+  const openAt = (at) => {
+    setStart(at);
+    setOpen(true);
+  };
 
   useLayoutEffect(() => {
     if (!open) return undefined;
-    items.current[0]?.focus();
+    const list = items.current.filter(Boolean);
+    (start < 0 ? list[list.length - 1] : list[0])?.focus();
     const onDown = (e) => {
       if (root.current && !root.current.contains(e.target)) setOpen(false);
     };
@@ -137,35 +155,62 @@ export function ExportMenu({ compact = false }) {
     else if (e.key === "End") go(list.length - 1);
     else if (e.key === "Escape") close(true);
     else if (e.key === "Tab") close(false);
+    // A link does not run on Space by itself; a menu item should.
+    else if (e.key === " " && document.activeElement?.tagName === "A") document.activeElement.click();
     else return;
     if (e.key !== "Tab") e.preventDefault();
     e.stopPropagation();
   };
 
   const onButtonKey = (e) => {
-    if (e.key === "ArrowDown" && !open) {
+    if (open) return;
+    if (e.key === "ArrowDown") {
       e.preventDefault();
-      setOpen(true);
+      openAt(0);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      openAt(-1);
     }
   };
 
-  return html`<div class="menu" ref=${root}>
-    <button type="button" class=${`btn btn-quiet ${compact ? "btn-xs" : ""}`} ref=${button} aria-haspopup="menu"
-      aria-expanded=${open ? "true" : "false"} aria-controls="export-menu"
-      onClick=${() => setOpen(!open)} onKeyDown=${onButtonKey}>
-      <${Icon} name="download" size=${compact ? 15 : 18} /><span>Export</span><${Icon} name="chevronDown" size=${14} />
+  let n = 0;
+  const slot = () => {
+    const i = n++;
+    return (el) => {
+      items.current[i] = el;
+    };
+  };
+  items.current = [];
+
+  return html`<div class="menu share-menu" ref=${root}>
+    <button type="button" class=${`btn btn-primary ${compact ? "btn-xs" : ""}`} ref=${button} aria-haspopup="menu"
+      aria-expanded=${open ? "true" : "false"} aria-controls=${menuId} data-testid="share-menu-button"
+      onClick=${() => (open ? close(false) : openAt(0))} onKeyDown=${onButtonKey}>
+      <${Icon} name="link" size=${compact ? 15 : 18} /><span>Share and export</span><${Icon} name="chevronDown" size=${14} />
     </button>
     ${shown &&
-    html`<div class=${`menu-panel ${compact ? "is-compact" : ""} ${closing ? "is-closing" : ""}`} id=${closing ? undefined : "export-menu"}
-        role=${closing ? undefined : "menu"} aria-label=${closing ? undefined : `Export: ${words}`} onKeyDown=${onMenuKey}
-        ...${closingProps(closing)}>
+    html`<div class=${`menu-panel ${compact ? "is-compact" : ""} ${closing ? "is-closing" : ""}`} id=${closing ? undefined : menuId}
+        role=${closing ? undefined : "menu"} aria-label=${closing ? undefined : `Share and export: ${words}`} onKeyDown=${onMenuKey}
+        data-testid=${closing ? undefined : "share-menu"} ...${closingProps(closing)}>
       <p class="menu-hint menu-scope" aria-hidden="true"
         data-testid="export-scope">For: ${words}</p>
+      <button type="button" role="menuitem" class="menu-item" tabindex="-1" ref=${slot()}
+        onClick=${() => {
+          close(true);
+          shareLink();
+        }}>
+        <span class="menu-label">Share link</span>
+        <span class="menu-hint">Copy an address that holds the whole scenario</span>
+      </button>
+      ${slides &&
+      html`<a role="menuitem" class="menu-item" tabindex="-1" ref=${slot()} href=${hrefFor("slides", "", sc)}
+          onClick=${() => setOpen(false)}>
+        <span class="menu-label">Open slides</span>
+        <span class="menu-hint">Present the results in the browser</span>
+      </a>`}
+      <div role="separator" class="menu-sep"></div>
       ${EXPORTS.map(
-        (item, i) => html`<button type="button" role="menuitem" class="menu-item" tabindex="-1"
-            ref=${(el) => {
-              items.current[i] = el;
-            }}
+        (item) => html`<button type="button" role="menuitem" class="menu-item" tabindex="-1" ref=${slot()}
             aria-disabled=${item.ready ? undefined : "true"}
             onClick=${() => {
               close(true);
@@ -179,16 +224,9 @@ export function ExportMenu({ compact = false }) {
   </div>`;
 }
 
-/** Slides · Export · Share link, for a panel header or a page head. */
+/** The scenario's one action button (the Share and export menu), for a panel header or a page head. */
 export function ScenarioActions({ compact = false, slides = true, label = "Share and export" }) {
-  const xs = compact ? "btn-xs" : "";
-  const size = compact ? 15 : 18;
   return html`<div class=${`scenario-actions ${compact ? "is-compact" : ""}`} role="group" aria-label=${label}>
-    ${slides &&
-    html`<a class=${`btn btn-quiet ${xs}`} href=${hrefFor("slides", "", viewScenario())}>
-      <${Icon} name="slides" size=${size} /><span>Slides</span></a>`}
-    <${ExportMenu} compact=${compact} />
-    <button type="button" class=${`btn btn-primary ${xs}`} onClick=${shareLink}>
-      <${Icon} name="link" size=${size} /><span>Share link</span></button>
+    <${ShareMenu} compact=${compact} slides=${slides} />
   </div>`;
 }

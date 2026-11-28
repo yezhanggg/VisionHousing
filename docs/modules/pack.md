@@ -55,7 +55,7 @@ make data STATE=PA        # = visionhousing fetch --state PA, then visionhousing
   `b32ab10f…` -> `b5d3f6ab…`, engine data hash `8e227e27…` -> `a4f75806…`; WY 496 place pieces
   over 160 tracts (Laramie, place 45050: 10 tracts, 14,959 housing units), 1,973,005 bytes (16%),
   pack hash `f3611442…` -> `50b69339…`, data hash `992e3542…` -> `83076450…`. Pennsylvania is
-  untouched. Massachusetts on 2026-11-26 (D7): 1,668 town pieces over all 1,613 tracts (38
+  untouched. Massachusetts on 2026-11-26: 1,668 town pieces over all 1,613 tracts (38
   split), 10,909 bytes; Boston (25025, county subdivision 07000) 207 whole tracts, 301,702
   housing units; pack 4,352,613 bytes (36%), pack hash `74bc8e42…` -> `0b7039b5…`, engine data
   hash `0eb5aa58…` -> `54020b60…`. Only the new table, the data dictionary and the manifest

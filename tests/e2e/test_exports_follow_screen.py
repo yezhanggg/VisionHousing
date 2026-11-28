@@ -3,8 +3,9 @@
 On Testland, live (the back end) and static (the exported files):
 
 - exports follow the screen: on the Reform screen of one reform, with nothing switched on in
-  the address, the Slides link, every Export item, the decision view's "Use it" step and the
-  question box all carry that reform (``r=fees``), never the baseline; the export menu names the
+  the address, the Share and export menu's Open slides link and every export item, the
+  decision view's "Use it" step and the question box all carry that reform (``r=fees``), never
+  the baseline; the menu names the
   scenario it exports; the download names hold the state and the reform; a moved input
   (``a=...``) comes along; on Compare they carry the five benchmark reforms together;
 - the static site's "What to change" step reads the saved switch ranges
@@ -87,9 +88,23 @@ def actions(page):
     return page.locator('[data-zone="right"] .dock-actions')
 
 
+def open_menu(page):
+    """Open the one Share and export menu (if it is closed) and return it."""
+    button = actions(page).get_by_role("button", name="Share and export")
+    if button.get_attribute("aria-expanded") != "true":
+        button.click()
+    return page.get_by_role("menu")
+
+
 def export_item(page, label: str):
-    actions(page).get_by_role("button", name="Export").click()
-    return page.get_by_role("menuitem", name=label)
+    return open_menu(page).get_by_role("menuitem", name=label)
+
+
+def slides_href(page) -> str:
+    """The menu's Open slides link address; the menu is closed again after."""
+    href = export_item(page, "Open slides").get_attribute("href") or ""
+    page.keyboard.press("Escape")
+    return href
 
 
 def range_text(record: dict) -> dict[str, str]:
@@ -112,15 +127,13 @@ def test_reform_screen_exports_the_reform_on_screen(browser, base_url):
     wait_decision(page)
     # Nothing is switched on in the address; the screen shows the fee cut alone.
     assert "r=fees" not in page.url
-    expect(actions(page).get_by_role("link", name="Slides")).to_have_attribute(
-        "href", "#/slides?v=1&s=TL&r=fees"
-    )
+    assert slides_href(page) == "#/slides?v=1&s=TL&r=fees"
     menu_item = export_item(page, "Table (CSV)")
     expect(page.get_by_test_id("export-scope")).to_have_text(
         "For: Development fee reduction, Testland (synthetic)"
     )
     expect(page.get_by_role("menu")).to_have_attribute(
-        "aria-label", "Export: Development fee reduction, Testland (synthetic)"
+        "aria-label", "Share and export: Development fee reduction, Testland (synthetic)"
     )
     shot(page, "u1-export-menu-reform")
     csv = page.expect_request(lambda r: "/export/csv" in r.url)
@@ -159,7 +172,7 @@ def test_a_moved_input_comes_along(browser, base_url):
     change = page.get_by_test_id("decision-view").locator("[data-step=change]")
     change.locator(".decision-try").click()
     expect(page.get_by_test_id("assumption-flag").first).to_be_visible(timeout=60000)
-    href = actions(page).get_by_role("link", name="Slides").get_attribute("href") or ""
+    href = slides_href(page)
     assert "r=adu" in href and "a=" in href and "~h" in href
     export_item(page, "Table (CSV)")
     expect(page.get_by_test_id("export-scope")).to_contain_text("with your assumption changes")
@@ -170,7 +183,7 @@ def test_a_moved_input_comes_along(browser, base_url):
 def test_compare_exports_the_package(browser, base_url):
     context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL")
     expect(page.locator(".num-btn").first).to_be_visible(timeout=120000)
-    href = actions(page).get_by_role("link", name="Slides").get_attribute("href") or ""
+    href = slides_href(page)
     assert f"r={','.join(PACKAGE)}" in href
     export_item(page, "Table (CSV)")
     expect(page.get_by_test_id("export-scope")).to_have_text(
@@ -200,9 +213,7 @@ def test_static_reform_exports_and_switch_ranges(browser, switch_url):
         export_item(page, "Table (CSV)").click()
     assert got.value.suggested_filename == "visionhousing-TL-fees-seed0.csv"
     assert asked.value.url.endswith("/data/TL/exports/fees.csv")
-    expect(actions(page).get_by_role("link", name="Slides")).to_have_attribute(
-        "href", "#/slides?v=1&s=TL&r=fees"
-    )
+    assert slides_href(page) == "#/slides?v=1&s=TL&r=fees"
 
     saved = static_file(switch_url, "TL/switch-ranges/fees.json")
     run = static_file(switch_url, "TL/runs/fees.json")

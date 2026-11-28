@@ -72,7 +72,7 @@ export function BaselineCard({ state, compact = false, h = 2 }) {
   const body = html`
     ${(reply.loading || reply.error) && html`<${Status} state=${reply} what="the baseline card" lines=${2} />`}
     ${!reply.loading && !reply.error && !view &&
-    html`<${Empty} title="No baseline card for this state">The synthetic test state has no Census permit history, so there is nothing to reconcile.<//>`}
+    html`<${Empty} kind="not_applicable" title="No baseline card for this state">The synthetic test state has no Census permit history, so there is nothing to reconcile.<//>`}
     ${view &&
     html`<dl class="bc-rows">${view.rows.map((r) => html`<${Row} key=${r.id} row=${r} />`)}</dl>
       <p class="bc-source">From <code>${view.source || reply.data.source}</code>; the hearing brief prints the same rows.</p>`}`;

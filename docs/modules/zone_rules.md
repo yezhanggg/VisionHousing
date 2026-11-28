@@ -110,7 +110,7 @@ The benchmark does not read these tables, and its headline does not change. Foll
 
 The variant's records add `already_legal_share_zoning_districts` (statewide reached lots), `zoning_districts_sample_lots` and `zoning_districts_sample_legal_share` (the sample alone), each with its formula and ids; the run notes cite the table's SHA-256 and the class mix.
 
-**Results (PA, seed 0, 2,000 draws, run 2026-11-26; table sha256 `92baf1313345`).** Added ADUs authorized 2027-2031, P50 (P10-P90):
+**Results (PA, seed 0, 2,000 draws, run 2026-11-26, before the restatement; table sha256 `92baf1313345`).** Current values are in the Alternatives table. Added ADUs authorized 2027-2031, P50 (P10-P90):
 
 | Run | Added ADUs | Paired change against the benchmark (same draws) | Draws below the benchmark |
 |---|---|---|---|

@@ -922,6 +922,7 @@ def aggregate(
         "state_share": state_out,
         "counties": counties_out,
         "tracts": tracts_out,
+        "checks": _checks(cells),
         "validation": _validation_summary(tiles),
         "covariates": _covariates(sample),
         "sources": cfg["sources"][state],
@@ -933,6 +934,34 @@ def aggregate(
         (json.dumps(result, indent=1, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8"),
     )
     return result
+
+
+def _checks(cells: dict[str, Any]) -> list[dict[str, Any]]:
+    """Plausibility checks on the central shares: each is a statement and whether it holds."""
+    out = []
+
+    def val(key: str, day: str) -> float | None:
+        c = cells.get(key, {}).get("days", {}).get(day)
+        return None if c is None or not c.get("tiles") else c["value"]
+
+    for key in sorted(cells):
+        d, m, sp = val(key, "dec21"), val(key, "mar20"), val(key, "sep22")
+        if d is not None and m is not None:
+            out.append({"check": f"{key}: December at or below March", "holds": d <= m + 1e-9})
+        if m is not None and sp is not None:
+            out.append(
+                {
+                    "check": f"{key}: September (leaves on) at or below March",
+                    "holds": sp <= m + 1e-9,
+                }
+            )
+    for area in sorted({k.split("-")[0] for k in cells}):
+        a, b = val(f"{area}-attached", "mar20"), val(f"{area}-detached", "mar20")
+        if a is not None and b is not None:
+            out.append(
+                {"check": f"{area}: attached at or below detached (March)", "holds": a <= b + 1e-9}
+            )
+    return out
 
 
 def _covariates(tiles: list[dict[str, Any]]) -> dict[str, Any]:

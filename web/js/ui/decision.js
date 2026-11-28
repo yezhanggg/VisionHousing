@@ -113,11 +113,11 @@ function Step({ n, title, line, children, testid }) {
 
 /**
  * The five-step briefing. `run` is the run of this reform alone (with drivers when loaded),
- * `map` the map reply of the same scenario, `onTab(id)` opens a tab of the panel ("drivers",
- * "limits") when given. `compact` leaves out the answer's big number (the State screen shows
+ * `map` the map reply of the same scenario, `onTab(id)` opens a tab of the panel ("why",
+ * "assumptions") when given; `use` is drawn at the end of step 5 (the brief preview). `compact` leaves out the answer's big number (the State screen shows
  * it just above).
  */
-export function DecisionView({ run, map, id, onTab = null, compact = false }) {
+export function DecisionView({ run, map, id, onTab = null, compact = false, use = null }) {
   const data = run.data;
   const e = data?.explanation;
   const reform = reformById(id);
@@ -190,8 +190,7 @@ export function DecisionView({ run, map, id, onTab = null, compact = false }) {
           note=${`${d.coverage.sentence} ${d.coverage.rule}`} />`}
         ${onTab &&
         html`<div class="decision-links">
-          <button type="button" class="btn btn-ghost btn-xs" onClick=${() => onTab("drivers")}>Drivers<${Icon} name="chevronRight" size=${14} /></button>
-          <button type="button" class="btn btn-ghost btn-xs" onClick=${() => onTab("limits")}>Limits<${Icon} name="chevronRight" size=${14} /></button>
+          <button type="button" class="btn btn-ghost btn-xs" onClick=${() => onTab("why")}>Drivers and limits<${Icon} name="chevronRight" size=${14} /></button>
         </div>`}
       <//>
       <${Step} n=${4} title="What to change" testid="change"
@@ -215,6 +214,7 @@ export function DecisionView({ run, map, id, onTab = null, compact = false }) {
           <button type="button" class="btn btn-quiet btn-xs" onClick=${() => downloadCsv(shownSc)}><${Icon} name="download" size=${14} /><span>Table (CSV)</span></button>
           <button type="button" class="btn btn-quiet btn-xs" onClick=${shareLink}><${Icon} name="link" size=${14} /><span>Share link</span></button>
         </div>
+        ${use}
       <//>
     </ol>
   </section>`;

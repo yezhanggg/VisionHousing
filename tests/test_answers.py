@@ -162,16 +162,25 @@ GOLD = [
     ("WY", ["parking"], {}, "What does this cost?", "cost", {"answered"}),
     ("WY", [], {}, "How many homes will be completed?", "completions", {"unknown"}),
     ("WY", BENCH, {}, "Which reform does the most?", "rank", {"answered"}),
-    # Wyoming transit is not measured statewide: never ranked, never replaced by another pair.
+    # Wyoming transit: "unknown" while it is not measured statewide (never ranked, never
+    # replaced by another pair); "answered" once enough stops have measured service. Which one
+    # the export holds is checked in test_named_questions_answer_from_their_records.
     (
         "WY",
         BENCH,
         {},
         "Does transit-oriented density add more than fees in Wyoming?",
         "rank",
-        {"unknown"},
+        {"unknown", "answered"},
     ),
-    ("WY", ["tod"], {}, "What would reverse this comparison?", "reversal", {"unknown"}),
+    (
+        "WY",
+        ["tod"],
+        {},
+        "What would reverse this comparison?",
+        "reversal",
+        {"unknown", "answered"},
+    ),
 ]
 
 TL_GOLD = [
@@ -407,8 +416,10 @@ def test_gold_specifics(gold_answers):
     )
     # Unsupported questions offer what the box can answer.
     assert by_q["Tell me a joke"]["offers"]
-    # The PA baseline names 2021, the year that lifts its window.
-    assert "2021:" in by_q["Why does the Pennsylvania baseline look high?"]["text"]
+    # The PA baseline names each past year its rule reads, with that year's permits.
+    pa = by_q["Why does the Pennsylvania baseline look high?"]
+    assert "Homes permitted in the past years it reads:" in pa["text"]
+    assert re.search(r"\b20\d\d: [\d,]+ units", pa["text"]), pa["text"]
 
 
 def test_named_questions_answer_from_their_records(gold_answers):
@@ -454,25 +465,35 @@ def test_named_questions_answer_from_their_records(gold_answers):
         a = get(st, rf, "How many homes will be completed?")
         assert "not homes completed" in a["text"], st
         assert "authorized by building permits" in a["text"], st
-    # A reform not measured statewide (Wyoming transit) is named with its mark and status,
-    # never with a range and never in the order or a pair.
+    # A reform not measured statewide (Wyoming transit, while too few of its stops have measured
+    # service) is named with its mark and status, never with a range and never in the order or
+    # a pair. Once measured, it is ranked like any other reform. The export decides which.
     a = get("WY", BENCH, "Which reform does the most?")
-    assert "Transit-oriented density: not measured statewide" in a["text"]
-    assert any(r["kind"] == "status" for r in a["records"])
-    assert any(r["id"] == "ranking:WY:not_measured.tod" for r in a["records"])
     order = next(r for r in a["records"] if r["id"] == "ranking:WY:benchmark")["order"]
-    assert "tod" not in order
-    assert not any(r["id"].startswith("ranking:WY:pairs.tod") for r in a["records"])
-    assert not any(r["id"].endswith(".tod") and ":pairs." in r["id"] for r in a["records"])
-    # A question about Wyoming transit gets the mark, never the top two reforms' pair.
-    for reforms, q in (
+    wy_tod_not_measured = any(r["id"] == "ranking:WY:not_measured.tod" for r in a["records"])
+    tod_questions = (
         (BENCH, "Does transit-oriented density add more than fees in Wyoming?"),
         (["tod"], "What would reverse this comparison?"),
-    ):
-        a = get("WY", reforms, q)
-        assert a["status"] == "unknown", q
-        assert "not measured" in a["text"] and "adds more homes than" not in a["text"], q
-        assert not any(":pairs." in r["id"] for r in a["records"]), q
+    )
+    if wy_tod_not_measured:
+        assert "Transit-oriented density: not measured statewide" in a["text"]
+        assert any(r["kind"] == "status" for r in a["records"])
+        assert "tod" not in order
+        assert not any(r["id"].startswith("ranking:WY:pairs.tod") for r in a["records"])
+        assert not any(r["id"].endswith(".tod") and ":pairs." in r["id"] for r in a["records"])
+        # A question about Wyoming transit gets the mark, never the top two reforms' pair.
+        for reforms, q in tod_questions:
+            b = get("WY", reforms, q)
+            assert b["status"] == "unknown", q
+            assert "not measured" in b["text"] and "adds more homes than" not in b["text"], q
+            assert not any(":pairs." in r["id"] for r in b["records"]), q
+    else:
+        assert "tod" in order and "not measured statewide" not in a["text"]
+        for reforms, q in tod_questions:
+            b = get("WY", reforms, q)
+            assert b["status"] == "answered", q
+            assert "Transit-oriented density" in b["text"], q
+            assert any(":pairs." in r["id"] for r in b["records"]), q
     # Every homes-added answer says what is counted.
     for g, a in pairs:
         if a["intent"] == "result" and a["status"] == "answered" and g[1]:

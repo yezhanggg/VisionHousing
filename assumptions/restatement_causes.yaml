@@ -127,7 +127,8 @@ causes:
       - {file: backtest.yaml, path: [small_sample, prior, ratio_quantiles, 0.8], old: 1.2967, new: 1.3074}
       - {file: backtest.yaml, path: [small_sample, prior, ratio_quantiles, 0.9], old: 1.3138, new: 1.3135}
     reaches:
-      records: [baseline, fees, parking, package, pct, ranking]
+      # tod: transit-oriented homes scale with the baseline level they reach.
+      records: [baseline, tod, fees, parking, package, pct, ranking]
       states: all
       variants: all
     documented: >-

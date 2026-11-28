@@ -22,7 +22,7 @@ export function Rankings({ map, onPick }) {
   useHotRows(box);
   if (!map.data) return html`<${Status} state=${map} what="the rankings" />`;
   const lists = map.data.rankings || [];
-  if (!lists.length) return html`<${Empty}>This map reply has no rankings yet.<//>`;
+  if (!lists.length) return html`<${Empty} kind="unknown">This map reply has no rankings yet.<//>`;
   const list = lists.find((l) => l.id === measure) || lists[0];
   const rows = end === "top" ? list.rows.slice(0, SHOW) : list.rows.slice(-SHOW).reverse();
   const items = rows.map((r) => ({

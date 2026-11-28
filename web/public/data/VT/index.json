@@ -64,6 +64,7 @@
   "package"
  ],
  "hearing_briefs": [
+  "baseline",
   "adu",
   "missing_middle",
   "tod",
@@ -93,35 +94,6 @@
  "tract_profiles": true,
  "tract_profile_format": "compact",
  "county_profile_format": "compact",
- "comparisons": true,
- "confidence": true,
- "plausibility": true,
- "lever": true,
- "implementation": true,
- "grades": true,
- "districts": true,
- "district_chambers": [
-  "lower",
-  "upper"
- ],
- "switch_ranges": [
-  "adu",
-  "missing_middle",
-  "tod",
-  "parking",
-  "fees"
- ],
- "switch_ranges_counties": false,
- "law_changes": [
-  "adu",
-  "missing_middle",
-  "parking",
-  "fees",
-  "tod"
- ],
- "adu_budget_grid": false,
- "alternatives": true,
- "note": "Default assumptions only. Changing assumptions needs the local app (make app).",
  "tract_sections_local": [
   {
    "key": "people",
@@ -157,5 +129,34 @@
   }
  ],
  "tract_sections_note": "In the local app. The county page has this section.",
- "context": false
+ "comparisons": true,
+ "confidence": true,
+ "plausibility": true,
+ "lever": true,
+ "implementation": true,
+ "grades": true,
+ "districts": true,
+ "district_chambers": [
+  "lower",
+  "upper"
+ ],
+ "switch_ranges": [
+  "adu",
+  "missing_middle",
+  "tod",
+  "parking",
+  "fees"
+ ],
+ "switch_ranges_counties": true,
+ "law_changes": [
+  "adu",
+  "missing_middle",
+  "parking",
+  "fees",
+  "tod"
+ ],
+ "adu_budget_grid": true,
+ "alternatives": true,
+ "context": true,
+ "note": "Default assumptions only. Changing assumptions needs the local app (make app)."
 }

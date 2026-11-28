@@ -5,7 +5,7 @@
 VisionHousing is an open-source map tool for state housing policy. Pennsylvania is the main state. Vermont, Massachusetts and Wyoming run on the same code, to show how it works where data is thinner. A small made-up state, Testland, lets anyone try it with no download. It answers two questions:
 
 1. **What if the state changed the rules?** Allow backyard homes, small apartment buildings, more homes near transit, fewer parking minimums, or lower development fees: how many more homes would be permitted over the next five years, and where?
-2. **What is this place like today?** For any county or census tract: who lives there, the homes and what they cost, jobs, what is being built, zoning and plans, water and sewer, flood risk, tax-credit areas, safety and who is buying. (Some sections need local data and cover Pennsylvania only.)
+2. **What is this place like today?** For any county or census tract: who lives there, the homes and what they cost, jobs, what is being built, zoning and plans, water and sewer, flood risk, tax-credit areas, safety and who is buying. (Some sections need local data and cover Pennsylvania only.) Background facts (migration, jobs at large employers, investor-financed purchases, a county screen, and a sun-and-shade pilot for Pennsylvania and Massachusetts) sit beside the estimate and never feed it. `make context STATE=PA` builds them.
 
 Every answer is a likely range, not a single guess. Every number shows where it came from.
 
@@ -24,10 +24,34 @@ flowchart LR
 
 | You are | You come with | You leave with |
 |---|---|---|
+| A state housing or fiscal analyst | "A bill is in committee. What would this provision add, and what would change the answer?" | A range, the provision to amend, who bears the cost, and the evidence to check next |
 | A legislator or staffer | "If we pass this, how many homes, and where?" | A range, the main reasons, and the limits, on one screen |
 | A planner | "What does this mean for my county?" | County results and a printable place profile |
-| A developer or investor | "What is going on in this market?" | Demographics, jobs, pipeline, zoning and incentives in one page |
 | A reporter or advocate | "Which reform does the most?" | A side-by-side comparison and a short brief |
+
+## What it finds (Pennsylvania)
+
+<!-- generated: results_pa -->
+*Generated from the default runs saved in `web/public/data/PA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
+
+| Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
+|---|---|---|---|
+| Baseline (no reform): homes permitted | 55,887 to 153,628 (middle 126,398); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 614 of 996 (62%) | - | - |
+| Accessory dwelling units | 1,970 to 9,030 (middle 4,573) | 1.7% to 10.4% (middle 4.2%) | 1,970 to 9,030 (middle 4,573) |
+| Missing middle | 119 to 1,886 (middle 560) | 0.1% to 2.0% (middle 0.5%) | 88 to 1,407 (middle 415) |
+| Transit-oriented density | 4 to 1,466 (middle 319) | 0.0% to 1.4% (middle 0.3%) | 4 to 1,353 (middle 300) |
+| Parking requirement reduction | 595 to 2,528 (middle 1,319) | 0.7% to 2.0% (middle 1.2%) | 595 to 2,528 (middle 1,319) |
+| Development fee reduction | 1,869 to 9,305 (middle 4,636) | 2.1% to 7.6% (middle 4.4%) | 1,869 to 9,305 (middle 4,636) |
+| All five together | 7,812 to 19,990 (middle 13,071) | 7.5% to 19.8% (middle 12.1%) | - |
+
+*The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
+
+*Accessory dwelling units: the headline counts counted by the permit survey (detached ADUs). By permit scope: 4,573 (1,970-9,030) counted by the permit survey; up to 6,325 if attached ADUs are reported as new units; 8,011 counting every locally authorized ADU.*
+
+*What changed since the first results: [the restatement](docs/restatement_2026-12.md) lists each old and new value with its cause.*
+<!-- /generated: results_pa -->
+
+**What it cannot tell you.** Permits, not finished homes. Five years only. No answer for one parcel. Not who lives in the homes or what they pay. Not whether towns comply. [Full list](docs/MODEL_AND_ASSUMPTIONS.md#5-limitations-and-known-edge-cases).
 
 ## Run it
 
@@ -71,20 +95,22 @@ Use `STATE=VT`, `STATE=MA` or `STATE=WY` for the other states. `make all` chains
 | `make test` | about 20–30 minutes | offline, on the synthetic states; the unit tests run first, then the browser checks (`make test-unit` and `make test-browser` run one half) |
 | `make verify` | a little longer than `make test` | every check, listed below |
 
-**Disk.** For Pennsylvania the downloads kept on disk come to about 100 MB, and the finished pack in `data/packs/PA/` to about 10 MB. Some national files are downloaded whole and deleted once the state's rows are taken, so leave at least 2 GB free. The installed tools take about 400 MB more (`.venv/` and `web/node_modules/`). <!-- TODO(Ye): time one first run on a fresh clone and put the minutes here. -->
+**Disk.** For Pennsylvania the downloads kept on disk come to about 100 MB, and the finished pack in `data/packs/PA/` to about 10 MB. Some national files are downloaded whole and deleted once the state's rows are taken, so leave at least 2 GB free. The installed tools take about 400 MB more (`.venv/` and `web/node_modules/`).
 
-**Massachusetts only (optional).** A few Massachusetts files on www.mass.gov (the MBTA Communities status lists and the state's ADU survey) refuse scripted downloads, and the build respects that. To include them, open each address listed in `assumptions/ma_intake.yaml` in a browser and save the file under the name given there (for example `data/raw/local/ma/mbta3a_compliance_status.csv`). Without them `make data STATE=MA` still finishes, with those tables left out or thinner, and its build notes say which. Pennsylvania and Vermont need no manual step. Details: [`docs/modules/ma_intake.md`](docs/modules/ma_intake.md).
+**Massachusetts only (optional).** Four Massachusetts files on www.mass.gov (the MBTA Communities status lists and the state's ADU survey) refuse scripted downloads, and the build respects that. To include them, open each address listed in `assumptions/ma_intake.yaml` in a browser and save the file under the name given there (for example `data/raw/local/ma/mbta3a_compliance_status.csv`). Without them `make data STATE=MA` still finishes, with those tables left out or thinner, and its build notes say which. Pennsylvania and Vermont need no manual step. Details: [`docs/modules/ma_intake.md`](docs/modules/ma_intake.md).
 
 Working on the interface? `make dev` gives live reload at http://127.0.0.1:5173.
 To refresh the no-server copy (for example on Vercel) after a change, run `make warm` and `make export-static` for each state, then commit `web/public/data/`.
 
-Run the tests: `make test` (offline, on small built-in synthetic states; no download needed).
+## Check it
+
+Run the tests: `make test` (offline, on small built-in synthetic states; no download needed). `make test-unit` runs the half without a browser.
 
 `make verify` runs every check: lint, the tests, the licence audit, the secret scan, `make docs` (the generated tables in the documents match their records) and `make sbom-check` (the software bill of materials in `sbom/` matches the lockfiles). `make help` lists everything else.
 
 ## How to trust it
 
-- **Ranges, not forecasts.** Results come from thousands of simulated runs. The spread is shown.
+- **Ranges, not single numbers.** Results come from thousands of simulated runs. The spread is shown.
 - **Nothing typed by hand.** Every number on screen is computed from fetched public data and the assumptions in [`assumptions/`](assumptions/).
 - **Every number can be traced.** Each one links to its formula, its inputs and its sources.
 - **No AI inside the tool.** The tool calls no AI model. An AI coding assistant wrote the code under review; see [`DISCLOSURES.md`](DISCLOSURES.md).
@@ -98,6 +124,7 @@ Run the tests: `make test` (offline, on small built-in synthetic states; no down
 | [Model and assumptions](docs/MODEL_AND_ASSUMPTIONS.md) | How the numbers are made, and what the model cannot tell you |
 | [Technical appendix](docs/TECHNICAL_APPENDIX.md) | The full assumption tables, validation work and notes for each state |
 | [Reform comparison](docs/POLICY_SCENARIO_COMPARISON.md) | A short, non-technical comparison of the five reforms |
+| [Restatement](docs/restatement_2026-12.md) | What changed since the first published results, and why |
 | [Data provenance](DATA_PROVENANCE.md) | Every dataset, its publisher and licence |
 | [Challenge checklist](docs/COMPLIANCE.md) | Each requirement and where it is met |
 | [Code notes](docs/modules/README.md) | One plain-language note per module |

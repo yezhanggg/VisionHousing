@@ -75,7 +75,7 @@ The outcome is homes authorized by building permits, but permit statistics do no
 
 ## How it is tested
 
-`tests/test_scenario_adu.py` (tables, hooks, working, sanity bands) and `tests/test_scenario_adu_invariants.py` (method invariants): the funnel narrows at every step; the rent share equals `share_above` by hand; the family-use share adds on top; the no-renter fallback; SB 1346 removes Philadelphia and part of Allegheny; formulas, ids and sources are present; counties sum to the state; Testland's five-year units are a small share of eligible lots; Testland scaled to Pennsylvania lands in the plan's band; more lots never reduce units; higher costs never raise them; higher rents never lower them; zero lots give zero; same seed, same result; P10 ≤ P50 ≤ P90; SB 1346 ≤ HB 2186; the benchmark ≤ HB 2186.
+`tests/test_scenario_adu.py` (tables, hooks, working, sanity bands) and `tests/test_scenario_adu_invariants.py` (method invariants): the funnel narrows at every step; the rent share equals `share_above` by hand; the family-use share adds on top; the no-renter fallback; SB 1346 removes Philadelphia and part of Allegheny; formulas, ids and sources are present; counties sum to the state; Testland's five-year units are a small share of eligible lots; Testland scaled to Pennsylvania lands in the sanity band; more lots never reduce units; higher costs never raise them; higher rents never lower them; zero lots give zero; same seed, same result; P10 ≤ P50 ≤ P90; SB 1346 ≤ HB 2186; the benchmark ≤ HB 2186.
 
 ## Legal-status categories, forms, installed cost (refinements) and variants
 

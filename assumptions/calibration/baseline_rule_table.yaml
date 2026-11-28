@@ -133,17 +133,17 @@ states:
       name: shrink to place type
       chosen: false
       alternative: false
-      coverage_80: 0.5870646766169154
-      coverage_80_raw: 0.5184079601990049
-      coverage_80_shipped: 0.5870646766169154
-      covered_cases: 590
+      coverage_80: 0.5582089552238806
+      coverage_80_raw: 0.4975124378109453
+      coverage_80_shipped: 0.5582089552238806
+      covered_cases: 561
       coverage_cases: 1005
-      median_abs_log_ratio: 0.36495785686196314
+      median_abs_log_ratio: 0.3647533100782748
       bias_correction_kept: false
       state:
-        p10: 72425
-        p50: 154142
-        p90: 195099
+        p10: 72623
+        p50: 154564
+        p90: 195633
         unit: units
         assumption_ids:
         - baseline.cycle_quantile_typical
@@ -179,17 +179,17 @@ states:
       name: average of the six rules
       chosen: false
       alternative: false
-      coverage_80: 0.5980099502487563
-      coverage_80_raw: 0.5064676616915423
-      coverage_80_shipped: 0.5980099502487563
-      covered_cases: 601
+      coverage_80: 0.5890547263681593
+      coverage_80_raw: 0.5044776119402985
+      coverage_80_shipped: 0.5890547263681593
+      covered_cases: 592
       coverage_cases: 1005
-      median_abs_log_ratio: 0.3214400351615778
+      median_abs_log_ratio: 0.32225286893648425
       bias_correction_kept: false
       state:
-        p10: 62331
-        p50: 142614
-        p90: 170240
+        p10: 62362
+        p50: 142684
+        p90: 170323
         unit: units
         assumption_ids:
         - baseline.cycle_quantile_typical
@@ -491,17 +491,17 @@ states:
       name: shrink to place type
       chosen: false
       alternative: false
-      coverage_80: 0.5101449275362319
-      coverage_80_raw: 0.5043478260869565
-      coverage_80_shipped: 0.5101449275362319
-      covered_cases: 176
+      coverage_80: 0.5391304347826087
+      coverage_80_raw: 0.5159420289855072
+      coverage_80_shipped: 0.5391304347826087
+      covered_cases: 186
       coverage_cases: 345
-      median_abs_log_ratio: 0.6141432283479199
+      median_abs_log_ratio: 0.5473322462175949
       bias_correction_kept: false
       state:
-        p10: 6118
-        p50: 12745
-        p90: 22050
+        p10: 6016
+        p50: 12536
+        p90: 21688
         unit: units
         assumption_ids:
         - baseline.cycle_quantile_typical
@@ -539,17 +539,17 @@ states:
       name: average of the six rules
       chosen: false
       alternative: false
-      coverage_80: 0.6260869565217392
+      coverage_80: 0.6347826086956522
       coverage_80_raw: 0.5304347826086957
-      coverage_80_shipped: 0.6260869565217392
-      covered_cases: 216
+      coverage_80_shipped: 0.6347826086956522
+      covered_cases: 219
       coverage_cases: 345
-      median_abs_log_ratio: 0.5178770625014103
+      median_abs_log_ratio: 0.5161949544954907
       bias_correction_kept: false
       state:
-        p10: 5464
-        p50: 11540
-        p90: 19185
+        p10: 5448
+        p50: 11505
+        p90: 19127
         unit: units
         assumption_ids:
         - baseline.cycle_quantile_typical

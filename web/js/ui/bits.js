@@ -4,6 +4,7 @@
  * them a slot shows "—".
  */
 import { html, useEffect, useState } from "../lib/html.js";
+import { Gap, GapMark } from "./gap.js";
 
 /** True while a CSS media query matches; follows changes (for example a rotated phone). */
 export function useMedia(query) {
@@ -77,24 +78,26 @@ export function scaleOf(records) {
 export function Status({ state, what, children, lines = 3 }) {
   if (state.loading) {
     return html`<div class="skeleton" aria-busy="true">
-      <p class="status-line is-loading" role="status">${children || `Loading ${what}…`}</p>
+      <p class="status-line is-loading" role="status" data-gap="working"><${GapMark} kind="working" />${children || `Loading ${what}…`}</p>
       ${Array.from({ length: lines }, (_, i) => html`<span class=${`skel skel-${i % 3}`} aria-hidden="true"></span>`)}
     </div>`;
   }
   if (state.error) {
-    return html`<p class=${`status-line ${state.localOnly ? "is-local" : "is-error"}`} role="note">
-      ${state.localOnly ? state.error : `${what[0].toUpperCase()}${what.slice(1)} did not load: ${state.error}`}
-    </p>`;
+    if (state.localOnly) {
+      return html`<p class="status-line is-local" role="note" data-gap="not_built"><${Gap} kind="local">${state.error}<//></p>`;
+    }
+    return html`<p class="status-line is-error" role="note">${what[0].toUpperCase()}${what.slice(1)} did not load: ${state.error}</p>`;
   }
   return null;
 }
 
-/** A plain, honest empty state. */
-export function Empty({ title, children }) {
-  return html`<div class="empty">
-    ${title && html`<p class="empty-title">${title}</p>`}
-    ${children && html`<p class="empty-text">${children}</p>`}
-  </div>`;
+/**
+ * A plain, honest empty state: the one gap component as a block (ui/gap.js). `kind` says
+ * which of the six it is (nothing picked, unknown, measured none, not applicable, not in this
+ * build, working); the word and mark come with it.
+ */
+export function Empty({ title, kind = "unknown", children }) {
+  return html`<${Gap} block=${true} kind=${kind} title=${title}>${children}<//>`;
 }
 
 /** A card with a title row. `action` is the card's one primary action, if any. */

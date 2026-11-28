@@ -3,15 +3,17 @@
  * it in fixed zones, so nothing ever covers anything else.
  *
  *   ┌ brand ┬──────── mode switcher ────────┬ right panel ┐
- *   │ left  │                               │  (results,  │
- *   │ panel │          the map              │  charts,    │
- *   │       │                               │  rankings)  │
- *   ├ chat ─┴──────── map controls ─────────┴─ legend ────┘
+ *   │ left  │       "Map shows" ▾           │  (results,  │
+ *   │ panel │          the map          cam │  charts,    │
+ *   │       │                           era │  counties)  │
+ *   ├ chat ─┴──────── search ───────────────┴─ legend ────┘
  *
  * The zones are one CSS grid (`.hud`, css/shell.css): three columns (left, middle, right)
  * and three rows (top, middle, bottom). The left column holds the brand, the left panel and
  * the question box (ui/ask.js); the right column the right panel and the legend; the middle column the mode
- * switcher at the top and the map controls at the bottom. A panel that is folded into its
+ * switcher at the top and the county search at the bottom. Inside the map's free area (the
+ * "centre" cell) float the one layer control, "Map shows" (top), and the camera stack (zoom,
+ * fit, 2D / 3D, north; right edge), both in ui/map-shows.js. The legend only explains. A panel that is folded into its
  * box, or a right panel made narrower, makes its column narrower, and the map's free area
  * grows. The shell measures the zones and tells the map (`mapInsets`), so the state is fitted
  * inside the free area and a picked county sits in the true middle of the screen.
@@ -21,13 +23,13 @@
  * scratch. Each mode's screen module renders its two panels (`<Dock side="left">` and
  * `<Dock side="right">`) with the map data the shell gives it:
  *
- *   State    left: the scenario            right: results, rankings, drivers, limits, brief
- *   Reform   left: reform picker, funnel   right: drivers, limits, assumptions, evidence
+ *   State    left: the scenario            right: results (+ brief preview), counties, why and limits
+ *   Reform   left: reform picker, funnel   right: decision (+ brief preview), why and limits, assumptions, evidence
  *   Compare  left: the reforms side by side   right: the package and the table
  *   Place    left: place search and summary   right: the profile with its charts
  *   Method   left: the sections            right: the back-test, sources, ledger
  *
- * The map key can switch what the counties are shaded by (`mapMeasure`): the homes added as a
+ * "Map shows" switches what the counties are shaded by (`mapMeasure`): the homes added as a
  * share of each county's baseline (the default), per 1,000 existing homes, the homes added,
  * or evidence coverage (api/decision.py puts each county in its class; the county table in
  * State and Reform is the twin). One palette holds every class (`MAP_COLOURS`). Until the
@@ -58,13 +60,14 @@ import { RangeBar, scaleOf, useMedia } from "./bits.js";
 import { AskBox } from "./ask.js";
 import { Icon } from "./icons.js";
 import { ColumnPatch, columnScale, DialHoverLines, DialKey, levelValues, MapColumns, TRACT_LEGEND_ZOOM } from "./columns.js";
-import { DistrictFind, DistrictKey, DistrictLayer, DistrictToggle } from "./districts-layer.js";
+import { DistrictFind, DistrictKey, DistrictLayer } from "./districts-layer.js";
 import { DistrictPanel } from "./district-panel.js";
-import { BasemapToggle, camera, CLASS_COLOURS, classesFor, ERROR_COLOURS, MAP_COLOURS, MapLegend, mapInsets, MapView, MEASURE_COLOURS, openingMeasure, stateFrame } from "./map.js";
+import { CLASS_COLOURS, classesFor, ERROR_COLOURS, MAP_COLOURS, MapLegend, mapInsets, MapView, MEASURE_COLOURS, openingMeasure, stateFrame } from "./map.js";
 import { FunnelKey, MapFunnelLayer, useFunnelShown } from "./map-funnel.js";
-import { bearing, dialView, districtView, mapFunnel, mapZoom, showRange, view3d, yearView } from "./map-state.js";
+import { dialView, districtView, mapFunnel, mapZoom, view3d, yearView } from "./map-state.js";
 import { focusClass, hoveredCounty, hoverPoint, mapMeasure, measurePicked, useHoverFollow } from "./panel.js";
-import { usePermitYears, yearCell, yearClasses, YearKey, YearToggle } from "./years.js";
+import { usePermitYears, yearCell, yearClasses, YearKey } from "./years.js";
+import { CameraStack, LAYER_WORDS, layerOf, MapShows, UNITS } from "./map-shows.js";
 import { StaticNote } from "./static-note.js";
 import { markTourSeen, Tour, tourSeen } from "./tour.js";
 import { LAW_REFORMS, LawKey, lawClasses, lawView, useLawChanges } from "./law-changes.js";
@@ -105,11 +108,12 @@ function useInsets(hud) {
       const left = [rect('[data-zone="left"]'), rect('[data-zone="brand"]')].filter(Boolean);
       const right = rect('[data-zone="right"]');
       const sw = rect('[data-zone="switch"]');
+      const layers = rect('[data-zone="layers"]');
       const ctrl = rect('[data-zone="controls"]');
       const next = {
         left: left.length ? Math.round(Math.max(...left.map((r) => r.right))) : 0,
         right: right ? Math.round(W - right.left) : 0,
-        top: sw ? Math.round(sw.bottom) : 0,
+        top: Math.round(Math.max(sw ? sw.bottom : 0, layers ? layers.bottom : 0)),
         bottom: ctrl ? Math.round(H - ctrl.top) : 0,
       };
       const was = mapInsets.peek();
@@ -187,22 +191,14 @@ function HoverCard({ map, measure = "change", years = null }) {
   </div>`;
 }
 
-/** Zoom in, zoom out, the whole state, and the basemap switch: the bottom middle of the map. */
-function MapControls({ state, counties, onFind, sc }) {
-  const tilted = view3d.value && Math.abs(bearing.value) > 3;
-  return html`<div class="map-controls" role="group" aria-label="Map controls" data-zone="controls">
+/**
+ * The search, alone at the bottom middle of the map: "Find a county" (or "Find my district"
+ * while the district layer is on). The camera is on the map's right edge and the layers are
+ * in "Map shows" (ui/map-shows.js).
+ */
+function MapControls({ counties, onFind, sc }) {
+  return html`<div class="map-controls" role="group" aria-label="Map search" data-zone="controls">
     ${districtView.value.on ? html`<${DistrictFind} sc=${sc} />` : html`<${MapFind} counties=${counties} onFind=${onFind} />`}
-    <button type="button" class="btn btn-quiet btn-xs btn-icon" onClick=${() => camera.zoomOut()} title="Zoom out">
-      <${Icon} name="minimise" size=${14} /><span class="visually-hidden">Zoom out</span></button>
-    <button type="button" class="btn btn-quiet btn-xs btn-icon" onClick=${() => camera.zoomIn()} title="Zoom in">
-      <${Icon} name="plus" size=${14} /><span class="visually-hidden">Zoom in</span></button>
-    <button type="button" class="btn btn-quiet btn-xs" onClick=${() => camera.home()} title="Fit the view to the open county or the whole state">
-      <${Icon} name="target" size=${14} /><span>Fit view</span></button>
-    <${BasemapToggle} />
-    <${DistrictToggle} state=${state} />
-    ${tilted &&
-    html`<button type="button" class="btn btn-quiet btn-xs map-north" onClick=${() => camera.north()} title="Turn the map so north is up">
-      <${Icon} name="north" size=${14} /><span>North up</span></button>`}
   </div>`;
 }
 
@@ -266,29 +262,6 @@ function MapFind({ counties = [], onFind }) {
 }
 
 /**
- * The 2D / 3D switch and, in 3D, "Show range" (the glass caps from P50 to P90). 2D is the
- * default; the choice is per visit.
- */
-function ViewSwitch({ years = false }) {
-  const on = view3d.value;
-  return html`<div class="key-view" role="group" aria-label="Map view">
-    <div class="seg-pair" role="group" aria-label="2D or 3D">
-      <button type="button" class="seg seg-xs" aria-pressed=${on ? "false" : "true"} onClick=${() => (view3d.value = false)}>2D</button>
-      <button type="button" class="seg seg-xs" aria-pressed=${on ? "true" : "false"} disabled=${years}
-        title=${years ? "The 3D view shows the scenario; switch the year slider off first" : "Columns: homes added per county and tract"}
-        onClick=${() => {
-          yearView.value = { ...yearView.peek(), on: false };
-          view3d.value = true;
-        }}><${Icon} name="cube" size=${13} /> 3D</button>
-    </div>
-    ${on &&
-    html`<button type="button" class="btn btn-quiet btn-xs" aria-pressed=${showRange.value ? "true" : "false"}
-        onClick=${() => (showRange.value = !showRange.peek())} title="Show each column's likely range as a glass cap (P50 to P90)">Show range</button>`}
-    <${YearToggle} />
-  </div>`;
-}
-
-/**
  * Step through the counties by rank with Left / Right while the map has focus (the hover card
  * follows); Enter opens the county; Esc lets go.
  */
@@ -326,12 +299,13 @@ function useRankKeys(map, pick, say) {
 
 /**
  * The keyboard path through the floating zones, in reading order: brand, mode switcher, left
- * panel, the map, the map controls, right panel, legend, chat. Tab moves as usual inside a
+ * panel ("Map shows" just before it), the map, the search and the camera, right panel, legend,
+ * chat. Tab moves as usual inside a
  * zone; at a zone's last stop it goes to the next zone's first (Shift+Tab: back). The DOM
  * order alone cannot give this, because the map stays mounted outside the panels. Phones
  * keep the DOM order (the panels are one sheet there).
  */
-const ZONES = [".hud-left-col", ".hud-top", '[data-zone="left"]', ".map-canvas", ".hud-controls", '[data-zone="right"]', ".hud-legend", ".hud-chat"];
+const ZONES = [".hud-left-col", ".hud-top", ".hud-layers", '[data-zone="left"]', ".map-canvas", ".hud-controls", ".hud-camera", '[data-zone="right"]', ".hud-legend", ".hud-chat"];
 const TABBABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]';
 
 function tabbables(zone) {
@@ -552,6 +526,11 @@ export function Shell({ modes, hidden = false }) {
   const funnelOn = Boolean(mapFunnel.value.reform) && funnelShown && !bp && !yearsOn && !lawOn;
   useRankKeys(map.data, (f) => pick(f), say);
   const tableModes = name === "state" || name === "reform";
+  // The key's first line: what the map shows, in what unit, at what level.
+  const shows = layerOf({ name, measure });
+  const unitWord = shows === "homes" && any ? UNITS.find(([id]) => id === measure)?.[1] || "" : "";
+  const level = view3d.value && any ? "county and tract columns" : shows === "districts" ? "by district" : "by county";
+  const legendLayer = !any && shows === "homes" ? "" : [LAYER_WORDS[shows], unitWord, level].filter(Boolean).join(" · ");
   const Mode = modes[name];
   const legend = bp
     ? html`<${MapLegend} title="Back-test: the baseline's typical error by county" classes=${bp.map_classes}
@@ -561,11 +540,7 @@ export function Shell({ modes, hidden = false }) {
         setPicked("");
         if (phone) setSheet(true);
       } : null} tableOpen=${table} measure=${measure} autoNote=${!measurePicked.value && opening.auto}
-        onMeasure=${(m) => {
-          mapMeasure.value = m;
-          measurePicked.value = true;
-        }}
-        top=${html`<${ViewSwitch} years=${yearsOn} />`}
+        layer=${legendLayer}
         grey=${lawOn ? [] : null}
         body=${lawOn ? html`<${LawKey} state=${sc.state} reform=${r.param} />` : dialView.value ? html`<${DialKey} dv=${dialView.value} />` : districtView.value.on && !yearsOn ? html`<${DistrictKey} sc=${mapSc} />` : yearsOn ? html`<${YearKey} state=${sc.state} />` : funnelOn && !view3d.value ? html`<${FunnelKey} state=${sc.state} overrides=${mapSc.overrides} />` : null}
         title=${view3d.value ? (any ? `Homes added per ${mapZoom.value >= TRACT_LEGEND_ZOOM && tr3.data ? "tract" : "county"} (column height; colour: class)` : "Baseline homes per county (column height)") : ""}>
@@ -609,7 +584,10 @@ export function Shell({ modes, hidden = false }) {
             table=${table} setTable=${setTable} validation=${val} />
         </div>
       </div>
-      <div class="hud-controls"><${MapControls} state=${sc.state} sc=${mapSc} counties=${map.data?.counties || []} onFind=${(f) => {
+      ${!bp && html`<div class="hud-layers"><${MapShows} name=${name} param=${r.param} map=${map.data} measure=${measure}
+        opening=${opening.measure} state=${sc.state} overrides=${mapSc.overrides} /></div>`}
+      <div class="hud-camera"><${CameraStack} years=${yearsOn} /></div>
+      <div class="hud-controls"><${MapControls} sc=${mapSc} counties=${map.data?.counties || []} onFind=${(f) => {
         hoveredCounty.value = f;
         pick(f);
       }} /></div>

@@ -127,7 +127,7 @@ export function DistrictPanel({ sc }) {
         <p class="district-print-sub">Scenario: ${keys.length ? keys.map(titleOf).join(", ") : "no reform (baseline only)"}</p>
       </header>
       <${Status} state=${reply} what="the district" />
-      ${data && !row && html`<${Empty}>No ${word.toLowerCase()} district ${view.picked} in this state.<//>`}
+      ${data && !row && html`<${Empty} kind="not_applicable">No ${word.toLowerCase()} district ${view.picked} in this state.<//>`}
       ${row &&
       html`<section class="district-head" aria-label="Headline">
           ${head

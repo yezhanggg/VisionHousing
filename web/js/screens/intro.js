@@ -31,7 +31,7 @@ import { stateName } from "../content/states.js";
 import { api } from "../lib/api.js";
 import { useJson, useRun } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
-import { hrefFor } from "../state/store.js";
+import { hrefFor, scenario } from "../state/store.js";
 import { Icon, Mark } from "../ui/icons.js";
 import { fallbackState } from "../ui/static-note.js";
 import { countUp, reducedMotion, Ticker } from "../ui/motion.js";
@@ -239,11 +239,18 @@ function Backdrop() {
  * with no script hooks); a normal click plays the exit, then calls `onOpen`.
  */
 function OpenLink({ onOpen, onLeave, big = false, sub = "" }) {
-  const href = hrefFor("state");
+  // Where the figures above fell back to another state (no Pennsylvania here), the tool opens
+  // on that same state, not on an empty one.
+  const list = useJson("states", () => api.states());
+  const to = fallbackState(scenario.value.state, list.data?.states);
+  const href = hrefFor("state", "", to ? { ...scenario.value, state: to } : scenario.value);
   const click = (e) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    onLeave(() => (onOpen ? onOpen() : (location.hash = href)));
+    onLeave(() => {
+      if (onOpen && !to) onOpen();
+      else location.hash = href;
+    });
   };
   return html`<a class=${`intro-open ${big ? "is-big" : ""}`} href=${href} onClick=${click}>
     <span class="intro-open-text">

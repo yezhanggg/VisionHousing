@@ -34,6 +34,7 @@
  * same rows, same order, same engine text. The folded cards ask
  * GET /states/ST/comparisons?part=interactions and ?part=ranking (static: only when exported).
  */
+import { GapMark } from "../ui/gap.js";
 import { BENCHMARK_IDS, REFORMS, reformById, reformsFor } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { learn, numberOf, useRun } from "../lib/data.js";
@@ -87,13 +88,13 @@ function Bars({ rows, current }) {
       const name = reformById(r.key)?.name || r.key;
       if (r.nm && !r.hidden) {
         return html`<li class=${`bar-row stagger ${current.includes(r.key) ? "is-on" : ""}`} data-key=${r.key} data-hidden="true" style=${`--i: ${i}`}>
-          <span class="bar-label">${name} <span class="tod-badge" title=${r.nm.text} data-testid="not-measured-label">${r.nm.label}</span></span>
+          <span class="bar-label">${name} <span class="tod-badge" title=${r.nm.text} data-testid="not-measured-label" data-gap="unknown"><${GapMark} kind="unknown" /> ${r.nm.label}</span></span>
           <span class="headline-sub">${r.nm.text}</span>
         </li>`;
       }
       if (r.hidden) {
         return html`<li class=${`bar-row stagger ${current.includes(r.key) ? "is-on" : ""}`} data-key=${r.key} data-hidden="true" style=${`--i: ${i}`}>
-          <span class="bar-label">${name}${r.nm && html` <span class="tod-badge" title=${r.nm.text} data-testid="not-measured-label">${r.nm.label}</span>`}</span>
+          <span class="bar-label">${name}${r.nm && html` <span class="tod-badge" title=${r.nm.text} data-testid="not-measured-label" data-gap="unknown"><${GapMark} kind="unknown" /> ${r.nm.label}</span>`}</span>
           <span class="tod-badge" data-testid="tod-compare-hidden">${r.hidden.hidden_word}</span>
           <${Num} of=${`${name}: homes added, measured contribution`} n=${{ ...r.added, shown: r.hidden.measured.text }} text=${r.hidden.measured.text} />
         </li>`;
@@ -281,7 +282,7 @@ export function CompareMode({ map, mapScenario, picked, close }) {
     <${Dock} side="right" mode=${picked ? "county" : "compare"} title=${picked ? "County" : "All five together"} icon="chart"
       sub=${picked ? "All five reforms together" : "How the package adds up, and the table"}
       chip=${total ? `${total.shown.p10} to ${total.shown.p90}` : ""} busy=${run.loading}
-      actions=${html`<${ScenarioActions} compact=${true} label="Slides, export and share" />`}>
+      actions=${html`<${ScenarioActions} compact=${true} />`}>
       ${picked
         ? html`<${CountyPanel} key=${picked} sc=${mapScenario} fips=${picked} row=${row} ids=${map.data?.ids}
             run=${run.data} onClose=${close} />`

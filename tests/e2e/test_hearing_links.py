@@ -37,6 +37,7 @@ from test_shell import DESKTOP, SHOTS, api, open_route, run_of, static_file, wai
 
 from visionhousing.api.answers import run_id
 from visionhousing.api.baseline_view import view_for
+from visionhousing.export_static import read_saved
 from visionhousing.profile.coverage import coverage_table
 from visionhousing.report import hearing
 
@@ -45,8 +46,13 @@ static_url = shell.static_url
 browser = shell.browser
 
 OUT = Path(os.environ.get("VH_SHOTS") or SHOTS)
-CARD = json.loads(json.dumps(view_for("PA", {"p50": 151882.0})))
-"""A real state's card, answered for Testland (which has none) so the screen can be checked."""
+ROOT = Path(__file__).resolve().parents[2]
+PA_BASELINE = read_saved(ROOT / "web/public/data/PA/runs/baseline.json")["baseline"]
+CARD = json.loads(json.dumps(view_for("PA", PA_BASELINE)))
+"""A real state's card, answered for Testland (which has none) so the screen can be checked.
+
+It reconciles against Pennsylvania's published baseline (the saved static run), so the
+check follows the export instead of a typed number."""
 
 
 def shot(page, name: str) -> None:
@@ -141,9 +147,10 @@ def test_share_link_round_trips_and_says_what_it_dropped(browser, base_url):
     expect(note).to_contain_text("view preset (no longer used")
     expect(page).to_have_url(re.compile(r"\?v=1&s=TL&r=adu&a=adu\.takeup_feasible_annual~h$"))
     shot(page, "link-dropped")
-    page.get_by_role("group", name="Slides, export and share").get_by_role(
-        "button", name="Share link"
+    page.get_by_role("group", name="Share and export").get_by_role(
+        "button", name="Share and export"
     ).click()
+    page.get_by_role("menuitem", name="Share link").click()
     shared = page.evaluate("navigator.clipboard.readText()")
     assert shared == page.url and "p=" not in shared
 

@@ -6,15 +6,17 @@ phone viewport, and checks that:
 - there are no console errors, page errors or requests to other hosts (so the Content
   Security Policy and the bundled MapLibre worker work together);
 - there is no top bar: the brand and the five mode tabs float over the one map, which stays
-  mounted when the mode changes; the scenario's three buttons (Slides, Export, Share link) sit
-  in the right panel's header on every mode, and all are reachable by keyboard;
+  mounted when the mode changes; the scenario's one "Share and export" menu (Share link, Open
+  slides and the four exports) sits in the right panel's header on every mode, and is
+  reachable by keyboard;
 - the floating zones (brand, mode switcher, both panels, chat box, map controls, legend) never
   overlap, at 1440 x 900, at 1280 x 720 and on a phone; a panel folds into a small box and
   back, the right panel is resized by its edge (pointer and keys) and keeps its width, and a
   picked county sits at the middle of the screen;
 - the bare address shows the intro page, and its button opens the tool;
 - the slides move with the arrow keys and print one slide per page;
-- the Export menu, the glossary popover and Share link work by keyboard;
+- the Share and export menu (menu button: arrows, Home/End, Esc returns focus, Tab leaves), the
+  glossary popover and Share link work by keyboard, and on a phone the menu's targets are 44 px;
 - the scenario codec keeps good input, maps old reform ids and drops bad input (run in Node);
 - every screen shows the engine's numbers: each value on State, Reform, Compare, Method and
   the slides equals the text the API sends for the same scenario (consistency);
@@ -83,7 +85,15 @@ ROUTES = {
     "slides": "#/slides",
 }
 TABS = ["State", "Reform", "Compare", "Place", "Method & data"]
-BUTTONS = ["Slides", "Export", "Share link"]
+BUTTONS = ["Share and export"]
+MENU_ITEMS = [
+    "Share link",
+    "Open slides",
+    "Brief (PDF)",
+    "Slides (PDF)",
+    "Table (CSV)",
+    "Hearing brief (PDF)",
+]
 DESKTOP = {"width": 1440, "height": 900}
 PHONE = {"width": 390, "height": 844}
 # Software WebGL so MapLibre can draw in a headless browser and in CI.
@@ -271,6 +281,22 @@ def open_route(
     return context, page, watch
 
 
+def map_layer(page: Page, name: str) -> None:
+    """Pick what the map shows in "Map shows": a top button, or an item under "More"."""
+    shows = page.locator(".map-shows")
+    top = shows.locator(".map-shows-row > button", has_text=name)
+    if top.count():
+        top.first.click()
+        return
+    shows.get_by_test_id("layer-more").click()
+    page.locator("#map-shows-more").get_by_role("menuitemradio", name=name).click()
+
+
+def camera(page: Page):
+    """The camera stack on the map's right edge (zoom, fit, 2D / 3D, north)."""
+    return page.locator(".camera-stack")
+
+
 def shoot(page: Page, name: str) -> None:
     SHOTS.mkdir(parents=True, exist_ok=True)
     page.wait_for_timeout(250)
@@ -326,7 +352,7 @@ def test_route_loads_cleanly_on_desktop(browser, base_url, route):
         expect(tabs).to_have_text(TABS)
     where = ".dock-right .scenario-actions" if route != "slides" else ".scenario-actions"
     actions = page.locator(where).first
-    for label in BUTTONS if route != "slides" else BUTTONS[1:]:
+    for label in BUTTONS:
         expect(actions.get_by_text(label, exact=True)).to_be_visible()
     current = dict(zip(["state", "reform", "compare", "place", "method"], TABS, strict=True))
     if route in current:
@@ -367,7 +393,7 @@ def test_route_loads_cleanly_on_phone(browser, base_url, route):
         no_sideways_scroll(page, PHONE["width"])
         shoot(page, "phone-state-sheet-open")
         page.get_by_role("button", name="Show the map").click()
-        # Slides, Export and Share link sit in the Results panel at the top of the sheet.
+        # The Share and export menu sits in the Results panel at the top of the sheet.
         actions = page.locator(".dock-right .scenario-actions")
         for label in BUTTONS:
             expect(actions.get_by_text(label, exact=True)).to_be_visible()
@@ -389,7 +415,7 @@ def test_top_bar_is_keyboard_reachable_in_order(browser, base_url):
         seen.append(page.evaluate("document.activeElement.innerText.trim()"))
     order = [s for s in seen if s in ["VisionHousing", *TABS]]
     assert order[: 1 + len(TABS)] == ["VisionHousing", *TABS], seen
-    # Then the left panel, then the right panel with its three buttons, in this order.
+    # Then the left panel, then the right panel with its Share and export button.
     for _ in range(80):
         page.keyboard.press("Tab")
         seen.append(page.evaluate("document.activeElement.innerText.trim()"))
@@ -634,7 +660,7 @@ def test_method_screen_equals_the_api(browser, base_url):
     search = page.get_by_role("searchbox", name="Search the ledger")
     search.fill("takeup")
     led = api(base_url, "ledger?q=takeup&state=TL")
-    expect(page.locator("#ledger [role=status]")).to_have_text(
+    expect(page.locator("#ledger p.card-sub[role=status]")).to_have_text(
         re.compile(rf"^{led['count']} of {led['total']} assumptions")
     )
     expect(page.locator("#ledger tbody tr")).to_have_count(min(led["count"], 200))
@@ -650,7 +676,8 @@ def test_slides_move_with_arrow_keys(browser, base_url):
     slides = run["explanation"]["slides"]
     total = len(slides)
     assert total >= 3
-    page.get_by_role("link", name="Slides", exact=True).click()
+    page.get_by_role("button", name="Share and export").click()
+    page.get_by_role("menuitem", name="Open slides").click()
     count = page.locator(".slides-count")
     expect(count).to_have_text(f"Slide 1 of {total}", timeout=30000)
     expect(page.locator(".slide-frame:not(.is-off) .slide-title")).to_have_text(
@@ -700,7 +727,8 @@ def test_share_link_copies_the_address(browser, base_url):
     context, page, watch = open_route(
         browser, base_url, "reform", DESKTOP, permissions=["clipboard-read", "clipboard-write"]
     )
-    page.get_by_role("button", name="Share link").click()
+    page.get_by_role("button", name="Share and export").click()
+    page.get_by_role("menuitem", name="Share link").click()
     expect(page.get_by_role("status").filter(has_text="Link copied")).to_have_text("Link copied")
     assert page.evaluate("navigator.clipboard.readText()") == page.url
     wait_results(page)
@@ -709,20 +737,54 @@ def test_share_link_copies_the_address(browser, base_url):
 
 
 def test_export_menu_works_by_keyboard(browser, base_url):
-    context, page, watch = open_route(browser, base_url, "state", DESKTOP)
+    context, page, watch = open_route(
+        browser, base_url, "state", DESKTOP, permissions=["clipboard-read", "clipboard-write"]
+    )
     wait_results(page)
-    button = page.get_by_role("button", name="Export")
+    button = page.get_by_role("button", name="Share and export")
+    expect(button).to_have_count(1)
+    expect(button).to_have_attribute("aria-haspopup", "menu")
+    expect(button).to_have_attribute("aria-expanded", "false")
     button.focus()
     page.keyboard.press("Enter")
+    expect(button).to_have_attribute("aria-expanded", "true")
+    menu = page.get_by_role("menu")
+    expect(menu).to_have_id(button.get_attribute("aria-controls") or "")
     items = page.get_by_role("menuitem")
-    expect(items).to_have_count(4)
-    labels = ["Brief (PDF)", "Slides (PDF)", "Table (CSV)", "Hearing brief (PDF)"]
-    expect(items.locator(".menu-label")).to_have_text(labels)
+    expect(items).to_have_count(len(MENU_ITEMS))
+    expect(items.locator(".menu-label")).to_have_text(MENU_ITEMS)
     expect(items.first).to_be_focused()
     page.keyboard.press("ArrowDown")
     expect(items.nth(1)).to_be_focused()
     shoot(page, "desktop-export-menu")
+    page.keyboard.press("End")
+    expect(items.last).to_be_focused()
+    page.keyboard.press("ArrowDown")  # wraps to the first
+    expect(items.first).to_be_focused()
+    page.keyboard.press("ArrowUp")  # and back to the last
+    expect(items.last).to_be_focused()
+    page.keyboard.press("Home")
+    expect(items.first).to_be_focused()
+    # Esc closes and returns focus to the button.
+    page.keyboard.press("Escape")
+    expect(menu).to_have_count(0)
+    expect(button).to_be_focused()
+    # Up on the button opens the menu on its last item.
+    page.keyboard.press("ArrowUp")
+    expect(items.last).to_be_focused()
+    page.keyboard.press("Escape")
+    # Down opens on the first: Share link copies the address, focus comes back.
     page.keyboard.press("ArrowDown")
+    expect(items.first).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("status").filter(has_text="Link copied")).to_have_text("Link copied")
+    assert page.evaluate("navigator.clipboard.readText()") == page.url
+    expect(button).to_be_focused()
+    # Table (CSV) by keyboard.
+    page.keyboard.press("Enter")
+    for _ in range(MENU_ITEMS.index("Table (CSV)")):
+        page.keyboard.press("ArrowDown")
+    expect(items.nth(MENU_ITEMS.index("Table (CSV)"))).to_be_focused()
     with page.expect_download() as down:
         page.keyboard.press("Enter")
     text = Path(down.value.path()).read_text(encoding="utf-8")
@@ -730,10 +792,61 @@ def test_export_menu_works_by_keyboard(browser, base_url):
     run = run_of(base_url, ["adu", "fees"])
     assert run["hashes"]["data"] in text
     expect(button).to_be_focused()
+    # The brief, by pointer.
     page.keyboard.press("Enter")
     with page.expect_download() as down:
-        page.get_by_role("menuitem").first.click()
+        items.nth(MENU_ITEMS.index("Brief (PDF)")).click()
     assert "<html" in Path(down.value.path()).read_text(encoding="utf-8").lower()
+    # Tab leaves the menu and closes it.
+    page.keyboard.press("Enter")
+    expect(items.first).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(menu).to_have_count(0)
+    expect(button).to_have_attribute("aria-expanded", "false")
+    # Open slides is a real link to the Slides view of this scenario; Space follows it.
+    button.focus()
+    page.keyboard.press("Enter")
+    page.keyboard.press("ArrowDown")
+    slides = items.nth(MENU_ITEMS.index("Open slides"))
+    expect(slides).to_be_focused()
+    href = slides.get_attribute("href") or ""
+    assert href.startswith("#/slides?") and "r=adu,fees" in href, href
+    page.keyboard.press("Space")
+    expect(page.locator(".slides-count")).to_be_visible(timeout=30000)
+    # In the Slides view the menu has no Open slides item.
+    page.get_by_role("button", name="Share and export").click()
+    labels = [m for m in MENU_ITEMS if m != "Open slides"]
+    expect(page.get_by_role("menuitem").locator(".menu-label")).to_have_text(labels)
+    page.keyboard.press("Escape")
+    assert watch.problems == []
+    context.close()
+
+
+def test_share_menu_fits_a_phone(browser, base_url):
+    context, page, watch = open_route(
+        browser, base_url, "state", PHONE, is_mobile=True, has_touch=True, device_scale_factor=2
+    )
+    wait_screen(page, "state")
+    button = page.locator(".dock-right .scenario-actions").get_by_role(
+        "button", name="Share and export"
+    )
+    expect(button).to_be_visible()
+    assert button.bounding_box()["height"] >= 44
+    button.tap()
+    menu = page.get_by_role("menu")
+    expect(menu).to_be_visible()
+    page.wait_for_timeout(300)  # the opening pop
+    items = menu.get_by_role("menuitem")
+    expect(items).to_have_count(len(MENU_ITEMS))
+    box = menu.bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= PHONE["width"], box
+    for i in range(len(MENU_ITEMS)):
+        item = items.nth(i).bounding_box()
+        assert item["height"] >= 44, (MENU_ITEMS[i], item)
+    no_sideways_scroll(page, PHONE["width"])
+    shoot(page, "phone-share-menu")
+    page.keyboard.press("Escape")
+    expect(menu).to_have_count(0)
     assert watch.problems == []
     context.close()
 
@@ -1009,7 +1122,7 @@ def test_static_site_says_what_needs_the_local_app(browser, static_url):
 
 
 def test_results_tabs_and_live_brief(browser, base_url):
-    """Tabs move with the arrow keys; the Brief tab shows the deck; a card opens its slide."""
+    """Three tabs move with the arrow keys; the brief fold shows the deck; a card opens it."""
     context, page, watch = open_route(
         browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu", reduced_motion="reduce"
     )
@@ -1019,23 +1132,29 @@ def test_results_tabs_and_live_brief(browser, base_url):
     expect(tab).to_have_attribute("aria-selected", "true")
     tab.focus()
     page.keyboard.press("ArrowRight")
-    expect(page.get_by_role("tab", name="Rankings")).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("tab")).to_have_text(["Results", "Counties", "Why and limits"])
+    expect(page.get_by_role("tab", name="Counties")).to_have_attribute("aria-selected", "true")
     ranking = api(base_url, "states/TL/map?s=TL&r=adu")["rankings"]
     rows = page.locator(".rankings .hbar")
     expect(rows).to_have_count(len(ranking[0]["rows"]))
     expect(rows.locator(".hbar-label")).to_have_text(
         [f"{r['rank']}{r['name']}" for r in ranking[0]["rows"]]
     )
-    panel = page.get_by_role("tabpanel", name="Rankings")
+    panel = page.get_by_role("tabpanel", name="Counties")
     panel.get_by_role("button", name=ranking[1]["label"], exact=True).click()
     expect(rows.first).to_have_attribute("data-fips", ranking[1]["rows"][0]["fips"])
     rows.first.locator(".hbar-btn").hover()
     expect(page.locator(".rankings .hbar.is-hot")).to_have_count(1)
     expect(page.locator(".map-hover")).to_be_visible()
     tab.focus()
-    page.keyboard.press("ArrowRight")
     page.keyboard.press("End")
-    expect(page.get_by_role("tab", name="Brief")).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_role("tab", name="Why and limits")).to_have_attribute(
+        "aria-selected", "true"
+    )
+    expect(page.locator("#results-panel-why")).to_contain_text("What the model cannot tell you")
+    page.keyboard.press("Home")
+    expect(tab).to_have_attribute("aria-selected", "true")
+    page.get_by_test_id("brief-fold").locator("summary").click()
     cards = page.locator(".brief-card")
     expect(cards).to_have_count(len(slides), timeout=15000)
     big = next(i for i, s in enumerate(slides) if s.get("big"))
@@ -1066,11 +1185,14 @@ def test_basemap_falls_back_to_the_plain_map(browser, base_url):
     expect(area).to_have_attribute("data-map-status", "ready", timeout=15000)
     expect(area).to_have_attribute("data-basemap", "failed", timeout=15000)
     expect(page.locator(".basemap-credit")).to_have_count(0)
-    button = page.get_by_role("button", name="Basemap unavailable")
+    # The basemap is a check item under "Map shows", More.
+    page.get_by_test_id("layer-more").click()
+    button = page.get_by_role("menuitemcheckbox", name="Basemap unavailable")
     expect(button).to_be_visible()
     button.click()
     expect(area).to_have_attribute("data-basemap", "off")
-    expect(page.get_by_role("button", name="Basemap off")).to_be_visible()
+    page.get_by_test_id("layer-more").click()
+    expect(page.get_by_role("menuitemcheckbox", name="Basemap off")).to_be_visible()
     assert errors == []
     context.close()
 
@@ -1191,7 +1313,7 @@ def test_panels_fold_resize_and_the_map_stays(browser, base_url):
     page.wait_for_timeout(500)
     assert abs(page.locator(".dock-right").bounding_box()["width"] - narrow) < 4
     # A picked county sits at the middle of the screen.
-    page.get_by_role("tab", name="Rankings").click()
+    page.get_by_role("tab", name="Counties").click()
     first = page.locator(".rankings .hbar").first
     fips = first.get_attribute("data-fips")
     first.locator(".hbar-btn").click()
@@ -1313,7 +1435,7 @@ def test_decision_view_equals_the_api(browser, base_url):
     )
     expect(page.get_by_test_id("cost-framing")).to_have_text(ro["cost"]["framing"]["text"])
     # Drivers: what would narrow the range, with the research-agenda sentence.
-    page.get_by_role("tab", name="Drivers").click()
+    page.get_by_role("tab", name="Why and limits").click()
     n = run["explanation"]["narrowing"]["adu"]
     expect(page.get_by_test_id("agenda")).to_have_text(n["agenda"][0]["text"])
     expect(page.get_by_test_id("narrowing").locator(".hbar")).to_have_count(len(n["items"]))
@@ -1348,8 +1470,9 @@ def test_map_key_switches_to_evidence_coverage(browser, base_url):
     reply = api(base_url, "states/TL/map?s=TL&r=adu")
     cov = next(m for m in reply["measures"] if m["id"] == "coverage")
     key = page.locator(".map-legend")
-    key.get_by_role("button", name="Coverage").click()
+    map_layer(page, "Evidence coverage")
     expect(key.locator(".key-title")).to_have_text(cov["title"])
+    expect(key.get_by_test_id("key-layer")).to_have_text("Evidence coverage · by county")
     expect(key.locator(".key-range")).to_have_text([c["label"] for c in cov["classes"]])
     # The table twin: coverage comes first, with the API's words.
     key.get_by_role("button", name="County table").click()
@@ -1357,8 +1480,12 @@ def test_map_key_switches_to_evidence_coverage(browser, base_url):
         cell = page.locator(f'.county-table tr[data-fips="{c["fips"]}"] .cov-cell .class-chip')
         expect(cell).to_have_text(c["coverage"]["word"])
     per = next(m for m in reply["measures"] if m["id"] == "per_1000")
-    key.get_by_role("button", name="Per 1,000 homes").click()
+    map_layer(page, "Homes added")
+    page.locator(".map-shows-units").get_by_role("button", name="Per 1,000 homes").click()
     expect(key.locator(".key-title")).to_have_text(per["title"])
+    expect(key.get_by_test_id("key-layer")).to_have_text(
+        "Homes added · Per 1,000 homes · by county"
+    )
     shoot(page, "desktop-coverage-map")
     assert watch.problems == []
     context.close()
@@ -1388,15 +1515,17 @@ def test_3d_switch_tilts_the_map_and_back(browser, base_url):
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     key = page.locator(".map-legend")
-    flat = key.get_by_role("button", name="2D", exact=True)
-    three = key.get_by_role("button", name="3D", exact=True)
+    flat = camera(page).get_by_role("button", name="2D", exact=True)
+    three = camera(page).get_by_role("button", name="3D", exact=True)
     expect(flat).to_have_attribute("aria-pressed", "true")
     expect(three).to_have_attribute("aria-pressed", "false")
     three.click()
     expect(three).to_have_attribute("aria-pressed", "true")
     expect(flat).to_have_attribute("aria-pressed", "false")
     page.wait_for_function(PITCH_AT_LEAST, arg=40, timeout=15000)
-    expect(key.get_by_role("button", name="Show range")).to_have_attribute("aria-pressed", "true")
+    expect(camera(page).get_by_role("button", name="Show range")).to_have_attribute(
+        "aria-pressed", "true"
+    )
     expect(key.locator(".col-patch svg")).to_be_visible()
     # The patch names the tallest column of the level in view (Testland is small enough to
     # open at tract zoom): a county with the API's own text, or a tract by its id.
@@ -1425,12 +1554,12 @@ def test_reduced_motion_skips_the_3d_fly_in_and_play(browser, base_url):
     )
     wait_results(page)
     key = page.locator(".map-legend")
-    key.get_by_role("button", name="3D", exact=True).click()
+    camera(page).get_by_role("button", name="3D", exact=True).click()
     # No fly-in: the camera is at the 3D pitch with no animation in between.
     page.wait_for_function(PITCH_AT_LEAST, arg=49.5, timeout=5000)
-    key.get_by_role("button", name="2D", exact=True).click()
+    camera(page).get_by_role("button", name="2D", exact=True).click()
     page.wait_for_function(PITCH_UNDER, arg=1, timeout=5000)
-    key.get_by_role("button", name="Permits by year").click()
+    map_layer(page, "Permits by year")
     expect(key.locator(".year-key input[type=range]")).to_be_visible(timeout=30000)
     expect(page.locator(".year-play")).to_have_count(0)
     page.get_by_role("button", name="County table").click()
@@ -1499,7 +1628,7 @@ def test_year_slider_shades_the_counties_by_year(browser, base_url):
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     key = page.locator(".map-legend")
-    key.get_by_role("button", name="Permits by year").click()
+    map_layer(page, "Permits by year")
     reply = api(base_url, "states/TL/permit-years")
     slider = key.locator(".year-key input[type=range]")
     expect(slider).to_be_visible(timeout=30000)
@@ -1507,7 +1636,8 @@ def test_year_slider_shades_the_counties_by_year(browser, base_url):
     expect(key.locator(".year-state")).to_have_text(
         f"State: {reply['state_past'][-1]['shown']} permitted"
     )
-    expect(key.get_by_role("button", name="3D", exact=True)).to_be_disabled()
+    expect(camera(page).get_by_role("button", name="3D", exact=True)).to_be_disabled()
+    expect(page.get_by_test_id("layer-more")).to_have_text("Permits by year")
     slider.focus()
     page.keyboard.press("ArrowLeft")
     year = reply["years"][-2]
@@ -1526,7 +1656,7 @@ def test_year_slider_shades_the_counties_by_year(browser, base_url):
     rec = reply["projected"]["state"][-1]["shown"]
     expect(key.locator(".year-state")).to_contain_text(f"likely {rec['p10']} to {rec['p90']}")
     shoot(page, "desktop-year-slider")
-    key.get_by_role("button", name="Permits by year").click()
+    map_layer(page, "Permits by year")
     expect(slider).to_have_count(0)
     assert watch.problems == []
     context.close()
@@ -1554,8 +1684,8 @@ def test_numbers_fade_in_without_in_between_values(browser, base_url):
     context, page, watch = open_route(browser, base_url, "state", DESKTOP)
     wait_results(page)
     page.evaluate(
-        "() => { window.__openBrief = () => document.querySelector('#results-tab-brief, "
-        "[role=tab][id$=-tab-brief]').click(); }"
+        "() => { window.__openBrief = () => document.querySelector("
+        "'[data-testid=brief-fold] summary').click(); }"
     )
     seen = page.evaluate(SEEN_TEXTS_JS)
     assert seen, "no Brief numbers were drawn"
@@ -1683,12 +1813,16 @@ def test_card_headings_are_unique_and_levelled(browser, base_url):
 ZONE_OF_JS = """() => {
   const el = document.activeElement;
   const zones = [['skip', '.skip-link'], ['brand', '.hud-left-col'], ['switch', '.hud-top'],
-    ['left', '[data-zone=left]'], ['map', '.map-canvas'], ['controls', '.hud-controls'],
-    ['right', '[data-zone=right]'], ['legend', '.hud-legend'], ['chat', '.hud-chat']];
+    ['layers', '.hud-layers'], ['left', '[data-zone=left]'], ['map', '.map-canvas'],
+    ['controls', '.hud-controls'], ['camera', '.hud-camera'], ['right', '[data-zone=right]'],
+    ['legend', '.hud-legend'], ['chat', '.hud-chat']];
   const hit = zones.find(([, sel]) => el && el.closest(sel));
   return hit ? hit[0] : '';
 }"""
-ZONE_ORDER = ["skip", "brand", "switch", "left", "map", "controls", "right", "legend", "chat"]
+ZONE_ORDER = [
+    "skip", "brand", "switch", "layers", "left", "map", "controls", "camera", "right", "legend",
+    "chat",
+]  # fmt: skip
 
 
 def tab_until(page: Page, test: str, key: str = "Tab", limit: int = 120) -> None:
@@ -1741,7 +1875,7 @@ def test_keyboard_path_through_the_zones_and_the_map_tools(browser, base_url):
     expect(status).to_contain_text(f"{shown['p10']} to {shown['p90']}")
     # 3D by keyboard, then back to 2D.
     key = page.locator(".map-legend")
-    three = key.get_by_role("button", name="3D", exact=True)
+    three = camera(page).get_by_role("button", name="3D", exact=True)
     tab_until(page, "el.matches('.seg') && el.innerText.trim() === '3D'")
     page.keyboard.press("Enter")
     expect(three).to_have_attribute("aria-pressed", "true")
@@ -1749,8 +1883,11 @@ def test_keyboard_path_through_the_zones_and_the_map_tools(browser, base_url):
     tab_until(page, "el.matches('.seg') && el.innerText.trim() === '2D'", key="Shift+Tab")
     page.keyboard.press("Space")
     page.wait_for_function(PITCH_UNDER, arg=1, timeout=15000)
-    # The year slider: arrow keys move it, Space plays and Space pauses.
-    tab_until(page, "el.matches('.year-toggle')")
+    # The year slider ("Map shows", More): arrow keys move it, Space plays and Space pauses.
+    more = "el.matches('[data-testid=layer-more]')"
+    tab_until(page, more, key="Shift+Tab", limit=400)
+    page.keyboard.press("Enter")
+    expect(page.locator("#map-shows-more [data-layer=years]")).to_be_focused()
     page.keyboard.press("Enter")
     slider = key.locator(".year-key input[type=range]")
     expect(slider).to_be_visible(timeout=30000)
@@ -1770,7 +1907,8 @@ def test_keyboard_path_through_the_zones_and_the_map_tools(browser, base_url):
     expect(play).to_have_attribute("aria-pressed", "true")
     page.keyboard.press("Escape")  # any other key stops it
     expect(play).to_have_attribute("aria-pressed", "false")
-    tab_until(page, "el.matches('.year-toggle')", key="Shift+Tab")
+    tab_until(page, more, key="Shift+Tab", limit=400)
+    page.keyboard.press("Enter")
     page.keyboard.press("Enter")
     expect(slider).to_have_count(0)
     # The funnel on the map: open the county from the map by keyboard, then its stages.

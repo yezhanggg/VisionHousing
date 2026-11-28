@@ -41,6 +41,7 @@
 import { effect, signal } from "@preact/signals";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
+import { Gap } from "./gap.js";
 import { Icon } from "./icons.js";
 import { reducedMotion, useHeightMorph } from "./motion.js";
 import { districtView, mainMap, view3d } from "./map-state.js";
@@ -144,6 +145,12 @@ export const MEASURE_COLOURS = {
 export const MAP_COLOURS = { ...CLASS_COLOURS, ...ERROR_COLOURS, ...MEASURE_COLOURS };
 
 /** The measures offered in the map key: id and short label. */
+/** The legend's grey rows: the gap kind each old swatch class stands for (ui/gap.js). */
+const GREY_KIND = { "is-nodata": "unknown", "is-notmodelled": "none_picked" };
+
+/** Map classes that mean "no number here": hatched on the map as on every other screen. */
+export const GAP_CLASSES = ["nodata", "law_unresolved"];
+
 const MEASURE_LABELS = [
   ["change", "% of baseline"],
   ["per_1000", "Per 1,000 homes"],
@@ -359,6 +366,36 @@ function countyLayers(data, picked, withBase, palette = CLASS_COLOURS, focus = "
     ],
   };
 }
+
+/**
+ * The "Unknown" hatch over counties with no number (`GAP_CLASSES`): the same mark the gap
+ * component draws on every other screen (ui/gap.js). A small pattern drawn once from the
+ * colour tokens, and one fill layer whose filter lists those counties.
+ */
+function addGapHatch(map) {
+  if (map.getLayer("gap-hatch")) return;
+  const n = 8;
+  const c = document.createElement("canvas");
+  c.width = n;
+  c.height = n;
+  const g = c.getContext("2d");
+  if (!g) return;
+  g.strokeStyle = token("--line-strong");
+  g.lineWidth = 1.2;
+  g.beginPath();
+  for (const k of [-n, 0, n]) {
+    g.moveTo(k, n);
+    g.lineTo(k + n, 0);
+  }
+  g.stroke();
+  if (!map.hasImage("gap-hatch")) map.addImage("gap-hatch", g.getImageData(0, 0, n, n));
+  map.addLayer(
+    { id: "gap-hatch", type: "fill", source: "counties", filter: gapFilter([]), paint: { "fill-pattern": "gap-hatch", "fill-opacity": 0.7 } },
+    "class-fade",
+  );
+}
+
+const gapFilter = (ids) => ["in", ["to-string", ["get", "geoid"]], ["literal", ids.length ? ids : ["__none__"]]];
 
 /** The plain style: the counties on a clear background. The basemap is added into it later. */
 function buildStyle(data, picked, palette, focus = "") {
@@ -722,6 +759,11 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
           }
           map.on("load", () => {
             mapRef.current = map;
+            try {
+              addGapHatch(map);
+            } catch {
+              // No pattern support: the grey fill alone still says "no data".
+            }
             setStatus("ready");
             if (!compact) mainMap.value = map;
             let done = false;
@@ -838,6 +880,13 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
         }
         const before = lastCls.current;
         lastCls.current = next;
+        if (map.getLayer("gap-hatch")) {
+          // Only counties the reply itself marks (a map still loading has no classes yet).
+          const gaps = Object.keys(classes).filter((id) => GAP_CLASSES.includes(classes[id]));
+          map.setFilter("gap-hatch", gapFilter(gaps));
+          // For the browser checks: how many counties carry the "Unknown" hatch.
+          if (box.current) box.current.dataset.gapCounties = String(gaps.length);
+        }
         for (const [id, cls] of Object.entries(next)) {
           if (!before || before[id] !== cls) map.setFeatureState({ source: "counties", id }, { cls });
         }
@@ -995,10 +1044,13 @@ export function BasemapToggle() {
  * button that fades the other classes on the map (press again to show all). With no reform
  * on there is nothing to shade, so it says so. `classes` and `palette` can be given for
  * another map (the back-test error map on Method & data); then the classes are not buttons.
- * `onTable` adds the "County table" button (the map's twin as a table).
+ * `onTable` adds the "County table" button (the map's twin as a table). The key only explains:
+ * `layer` names what the map shows, in what unit and at what level ("Homes added · % of
+ * baseline · by county"); what to show is picked in "Map shows" (ui/map-shows.js). With
+ * `onMeasure` (no caller passes it now) the key would draw its own measure buttons again.
  */
-export function MapLegend({ map, onTable = null, tableOpen = false, title = "", classes = null, palette = CLASS_COLOURS, grey = null, measure = "change", onMeasure = null, top = null, body = null, autoNote = false, children = null }) {
-  const options = !classes && onMeasure ? measuresOf(map) : [];
+export function MapLegend({ map, onTable = null, tableOpen = false, title = "", classes = null, palette = CLASS_COLOURS, grey = null, measure = "change", onMeasure = null, top = null, body = null, autoNote = false, layer = "", children = null }) {
+  const options = !classes ? measuresOf(map) : [];
   const m = options.some(([id]) => id === measure) ? measure : "change";
   const spec = m !== "change" ? (map?.measures || []).find((x) => x.id === m) : null;
   if (spec) {
@@ -1016,7 +1068,8 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
   return html`<section class=${`map-key map-legend card ${any ? "is-shaded" : "is-prompt"}`} aria-labelledby="map-key-title"
       ref=${ref} data-zone="legend">
     ${top}
-    ${options.length > 1 && !body &&
+    ${layer && html`<p class="key-layer" data-testid="key-layer">${layer}</p>`}
+    ${options.length > 1 && !body && onMeasure &&
     html`<label class="key-measure-select">
       <span class="visually-hidden">What the map shades</span>
       <select class="select select-xs" value=${m} onChange=${(e) => {
@@ -1026,7 +1079,7 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
         ${options.map(([id, label]) => html`<option value=${id} selected=${m === id}>${label}</option>`)}
       </select>
     </label>`}
-    ${options.length > 1 && !body &&
+    ${options.length > 1 && !body && onMeasure &&
     html`<div class="key-measures" role="group" aria-label="What the map shades">
       ${options.map(
         ([id, label]) => html`<button type="button" class="seg seg-xs" aria-pressed=${m === id ? "true" : "false"}
@@ -1067,8 +1120,8 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
     </details>`}
     <div class="key-foot">
       <ul class="key-grey">
-        ${(grey || [["is-nodata", "No data"]]).map(([cls, word]) => html`<li><span class=${`key-swatch ${cls}`}></span>${word}</li>`)}
-        ${!any && html`<li><span class="key-swatch is-notmodelled"></span>No reform on</li>`}
+        ${(grey || [["is-nodata", "no data"]]).map(([cls, word]) => html`<li><${Gap} kind=${GREY_KIND[cls] || "unknown"} testid="key-gap">${word}<//></li>`)}
+        ${!any && html`<li><${Gap} kind="none_picked" testid="key-gap">no reform on<//></li>`}
 
       </ul>
       ${onTable &&

@@ -17,7 +17,7 @@ On Testland, in a headless browser, live (the back end) unless named static:
 - the headline scope line and the Alternatives sheet print the server's scope words
   (`scope_label`), never the scope id;
 - a baseline-card row with no sources prints no stray "0";
-- the compact Export menu is aligned by its CSS class, not an inline style;
+- the compact Share and export menu is aligned by its CSS class, not an inline style;
 - static: the State screen says "On this site: one reform, or all five" and greys a switch
   whose press would make an unsaved mix.
 
@@ -124,7 +124,7 @@ def test_fee_and_parking_maps_have_a_key(browser, base_url):
         expect(key.locator(".key-range")).to_have_text(
             [c["label"] for c in reply["classes"]], timeout=30000
         )
-        expect(key.locator(".key-measures .seg").first).to_be_visible()
+        expect(page.locator(".map-shows-units .seg").first).to_be_visible()
         expect(key.get_by_role("button", name="County table")).to_be_visible()
         shot(page, f"reform-{reform}-key")
         assert watch.problems == []
@@ -175,7 +175,7 @@ def test_one_colour_map_opens_on_another_measure(browser, base_url):
         expect(key.get_by_test_id("key-auto-note")).to_be_visible()
         shot(page, "state-one-colour-opens-per-1000")
         # The reader's own pick wins and the note goes.
-        key.get_by_role("button", name="% of baseline").click()
+        page.locator(".map-shows-units").get_by_role("button", name="% of baseline").click()
         expect(key.get_by_test_id("key-auto-note")).to_have_count(0)
     assert watch.problems == []
     context.close()
@@ -205,7 +205,7 @@ def test_left_panel_runs_to_the_question_box_at_1280(browser, base_url):
         shot(page, f"1280-{name}")
         # In 3D the key grows (the column patch) but stays capped.
         if route != "reform":
-            page.locator(".map-legend").get_by_role("button", name="3D", exact=True).click()
+            page.locator(".camera-stack").get_by_role("button", name="3D", exact=True).click()
             settle(page)
             key = box(page, ".hud .map-legend")
             left = box(page, '[data-zone="left"]')
@@ -324,7 +324,7 @@ def test_compact_export_menu_is_aligned_by_css(browser, base_url):
     wait_results(page)
     button = page.locator('[data-zone="right"] .menu > button').first
     button.click()
-    panel = page.locator("#export-menu")
+    panel = page.get_by_test_id("share-menu")
     expect(panel).to_be_visible()
     assert panel.get_attribute("style") in (None, "")
     expect(panel).to_have_class("menu-panel is-compact ")

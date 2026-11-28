@@ -185,32 +185,12 @@
 .ctx-swatch[data-bin="2"] { background: var(--seq-4); }
 .ctx-swatch[data-bin="3"] { background: var(--seq-5); }
 .ctx-swatch[data-bin="4"] { background: var(--seq-6); }
+/* No value: the "Unknown" hatch of the gap component (css/gap.css). */
 .ctx-swatch[data-bin="none"] {
-  background: repeating-linear-gradient(135deg, var(--no-data) 0 2px, var(--surface) 2px 4px);
+  background: repeating-linear-gradient(135deg, var(--line-strong) 0 1.5px, var(--no-data) 1.5px 4px);
 }
 
-/* The one gap mark: hatched grey and its word (not built, local app, withheld, no data). */
-.ctx-gap {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  color: var(--text-muted);
-  font-style: italic;
-}
-
-.ctx-gap-mark {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  margin-top: 3px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 2px;
-  background: repeating-linear-gradient(135deg, var(--no-data) 0 2px, var(--surface) 2px 4px);
-}
-
-.ctx-gap[data-kind="loading"] .ctx-gap-mark {
-  background: var(--surface-2);
-}
+/* .ctx-gap is the app-wide gap component (css/gap.css). */
 
 .ctx-missing ul,
 .ctx-links {

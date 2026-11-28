@@ -18,6 +18,7 @@
  * buttons; the answer is read out through a polite live region; "Show the record" is a
  * disclosure button.
  */
+import { Gap } from "./gap.js";
 import table from "../content/answers.json";
 import { api, budgetGrid, implementationRows, runBody } from "../lib/api.js";
 import { resolve, UnavailableError } from "../lib/answers.js";
@@ -56,6 +57,9 @@ const STATUS_WORD = {
   unsupported: "Can't answer",
 };
 
+/** Answers with no number take the app-wide gap word and mark (ui/gap.js). */
+const GAP_OF = { unknown: "unknown", unavailable: "not_built", out_of_range: "not_applicable" };
+
 /** A record's shown value as text (it is already text in the record; only joined here). */
 function shownText(shown) {
   if (typeof shown === "string") return shown;
@@ -89,7 +93,9 @@ function AnswerCard({ answer, onAsk }) {
       data-status=${answer.status} aria-labelledby="ask-answer-title">
     <header class="ask-answer-head">
       <h3 id="ask-answer-title" class="ask-answer-title">${answer.title}</h3>
-      <span class="ask-status">${STATUS_WORD[answer.status] || answer.status}</span>
+      <span class="ask-status">${GAP_OF[answer.status]
+        ? html`<${Gap} kind=${GAP_OF[answer.status]} testid="ask-gap">${STATUS_WORD[answer.status].toLowerCase()}<//>`
+        : STATUS_WORD[answer.status] || answer.status}</span>
     </header>
     <div class="ask-answer-text" data-testid="ask-answer-text">
       ${answer.lines.map((line) => html`<p>${line}</p>`)}

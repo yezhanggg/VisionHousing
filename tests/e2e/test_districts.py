@@ -49,7 +49,7 @@ def districts_of(base: str, chamber: str, reforms: str = "adu,fees") -> dict:
 
 
 def turn_on(page, chamber: str = "House") -> None:
-    page.get_by_role("button", name="Districts").click()
+    shell.map_layer(page, "Districts")
     page.get_by_role("group", name="Chamber").get_by_role("button", name=chamber).click()
     expect(page.locator(".district-key .key-list")).to_be_visible(timeout=30000)
     page.wait_for_timeout(500)
@@ -255,7 +255,7 @@ def test_3d_view_stands_one_column_per_district(browser, base_url):
     assert state["layers"]["col-county-core"] in ("none", "absent")
     assert state["layers"]["col-tract-core"] in ("none", "absent")
     shot(page, "layer-3d")
-    page.get_by_role("button", name="Districts").click()
+    shell.map_layer(page, "Districts")
     page.wait_for_function(
         "() => document.querySelector('.map-canvas').dataset.districts === 'off'", timeout=30000
     )
@@ -267,7 +267,7 @@ def test_static_site_reads_the_saved_districts(browser, static_url):
     assert static_file(static_url, "TL/index.json")["districts"] is True
     context, page, watch = open_route(browser, static_url, "state", DESKTOP, "v=1&s=TL&r=adu")
     wait_results(page)
-    page.get_by_role("button", name="Districts").click()
+    shell.map_layer(page, "Districts")
     expect(page.locator(".district-key .key-list")).to_be_visible(timeout=30000)
     expect(page.locator(".district-key .district-note")).to_have_count(0)
     shot(page, "static-files")
@@ -284,7 +284,7 @@ def test_static_site_says_the_district_view_needs_the_local_app(browser, static_
         status=200, content_type="application/json", body=body))  # fmt: skip
     page.reload()
     wait_results(page)
-    page.get_by_role("button", name="Districts").click()
+    shell.map_layer(page, "Districts")
     expect(page.locator(".district-key .district-note")).to_have_text(
         "The district view needs the local app (make app)."
     )

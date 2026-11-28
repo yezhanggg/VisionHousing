@@ -21,6 +21,7 @@
  */
 import "../../css/tod-status.css";
 import { html } from "../lib/html.js";
+import { GapMark } from "./gap.js";
 
 /** The status view of one reform in a run reply, or null. */
 export function statusView(run, key) {
@@ -52,7 +53,7 @@ function Chip({ cell, compact = false }) {
 export function HiddenRange({ view, testid = "tod-hidden" }) {
   if (!view) return null;
   return html`<div class="tod-hidden" role="note" data-testid=${testid}>
-    <p class="tod-hidden-word">${view.hidden_word}</p>
+    <p class="tod-hidden-word" data-gap="unknown"><${GapMark} kind="unknown" /> ${view.hidden_word}</p>
     ${view.measured && html`<p class="tod-measured" data-testid="tod-measured">${view.measured.text}</p>`}
     <p class="tod-label" data-testid="tod-label">${view.label}</p>
     ${view.measured && html`<p class="card-sub">${view.measured.help} ${view.rule}</p>`}

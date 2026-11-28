@@ -7,21 +7,21 @@
  *                On the static site the panel says up front what it holds ("On this site: one
  *                reform, or all five") and greys each switch whose press would make a mix the
  *                export did not save, with the reason beside it (`useUnsaved`).
- *   right panel  "Results", with Slides, Export and Share link in its header and a loading bar
+ *   right panel  "Results", with the Share and export menu in its header and a loading bar
  *                while the engine runs. Tabs (Left / Right arrows move between them):
  *                  Results   one headline number (homes added, a likely range) and the
  *                            engine's sentence; with one reform on, the decision view
  *                            (ui/decision.js: question, answer by year, where and why, what
  *                            to change, use it); then the three key figures (baseline, homes
  *                            added, change), then each reform alone as bars, then the verdict
- *                            per reform (each opens to say why)
- *                  Rankings  counties ranked by homes added, per 1,000 homes or as a share of
+ *                            per reform (each opens to say why); at the end the folded brief
+ *                            preview, the slide deck as live small cards (ui/brief.js)
+ *                  Counties  counties ranked by homes added, per 1,000 homes or as a share of
  *                            the baseline (top or bottom ten, ui/rankings.js); press one to
  *                            centre it on the map
- *                  Drivers   a reform alone: its top drivers (the sensitivity tornado); several:
- *                            how the package adds up, with links to each reform's drivers
- *                  Limits    what the model cannot tell you, grouped and folding
- *                  Brief     the slide deck of the scenario as live small cards (ui/brief.js)
+ *                  Why and limits  a reform alone: its top drivers (the sensitivity tornado);
+ *                            several: how the package adds up, with links to each reform's
+ *                            drivers; then what the model cannot tell you, grouped and folding
  *                A picked county replaces the tabs with the county panel (Esc closes it); the
  *                legend's "County table" shows every county as a table (the map's twin).
  * Numbers move from their old to their new text when the scenario changes (ui/motion.js).
@@ -31,7 +31,7 @@
  */
 import { BENCHMARK_IDS, reformById, reformsFor } from "../content/reforms.js";
 import { STATES, TESTLAND, stateName } from "../content/states.js";
-import { api, canShow, IS_STATIC } from "../lib/api.js";
+import { api, canShow, IS_STATIC, rankingStability } from "../lib/api.js";
 import { learn, numberOf, useJson, useRun } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import {
@@ -51,11 +51,13 @@ import {
 import { ScenarioActions } from "../ui/actions.js";
 import { BaselineCard, HearingButton, ScopeNote } from "../ui/baseline-card.js";
 import { Empty, RangeBar, scaleOf, Status, Switch } from "../ui/bits.js";
-import { BriefPreview } from "../ui/brief.js";
+import { BriefFold } from "../ui/brief.js";
 import { HBars } from "../ui/charts.js";
 import { CountyPanel } from "../ui/county-panel.js";
 import { CountyTable } from "../ui/county-table.js";
 import { DecisionView } from "../ui/decision.js";
+import { COMPARISONS_WAIT, useComparison } from "../ui/comparisons.js";
+import { Gap } from "../ui/gap.js";
 import { HiddenRange, hiddenView, PackageNotes, PartialLabel, statusView } from "../ui/tod-status.js";
 import { Dock } from "../ui/dock.js";
 import { Icon } from "../ui/icons.js";
@@ -190,6 +192,40 @@ function StartPrompt({ text }) {
   </div>`;
 }
 
+/**
+ * Nothing switched on: the five benchmarks as five rows, each with its likely range alone
+ * (the server's ranking check, `ranking.benchmark.ranges`: the same records the Compare
+ * screen's ranking card shows), and one press switches a reform on. Until the ranges arrive
+ * (or where this build has none) each row says so with the one gap component.
+ */
+function FiveChooser({ state }) {
+  const st = useComparison(state, "ranking");
+  const r = rankingStability(st.data);
+  const ranges = r?.benchmark?.ranges || {};
+  const rows = BENCHMARK_IDS.map((id) => reformById(id)).filter(Boolean);
+  const gap = st.loading
+    ? html`<${Gap} kind="working">reading the range<//>`
+    : html`<${Gap} kind=${st.localOnly ? "not_built" : "unknown"}>range not read here<//>`;
+  return html`<div class="five-chooser" data-testid="five-chooser">
+    <p class="start-text">Pick a reform to see how many homes it adds. Each alone, against the baseline:</p>
+    <ul class="five-rows">
+      ${rows.map((x) => {
+        const n = ranges[x.id];
+        const nm = (r?.not_measured || []).some((m) => m === x.id || m?.key === x.id || m?.reform === x.id);
+        return html`<li><button type="button" class="five-row" data-reform=${x.id} onClick=${() => toggleReform(x.id)}>
+          <span class="five-name">${x.name}</span>
+          <span class="five-range">${nm ? html`<${Gap} kind="unknown">not measured statewide<//>` : n?.likely ? html`${n.likely}<span class="five-mid">, middle ${n.shown?.p50}</span>` : gap}</span>
+        </button></li>`;
+      })}
+    </ul>
+    ${st.loading && !IS_STATIC && html`<p class="card-sub">${COMPARISONS_WAIT}</p>`}
+    <div class="start-actions">
+      <button type="button" class="btn btn-quiet btn-xs" onClick=${() => setReforms([...BENCHMARK_IDS])}>Switch on all five</button>
+      <button type="button" class="btn btn-ghost btn-xs" onClick=${() => callAttention("scenario")}>Choose in Scenario</button>
+    </div>
+  </div>`;
+}
+
 /** One reform's verdict: the word in view, the reason one press away. */
 function VerdictRow({ v }) {
   const [open, setOpen] = useState(false);
@@ -240,12 +276,14 @@ function HeadlineRow({ item, n, hidden = null }) {
   </div>`;
 }
 
+/**
+ * Three tabs (were five): Rankings is "Counties"; Drivers and Limits are one tab, "Why and
+ * limits"; the brief preview is a fold at the end of Results. Nothing was removed.
+ */
 const RESULT_TABS = [
   { id: "results", label: "Results" },
-  { id: "rankings", label: "Rankings" },
-  { id: "drivers", label: "Drivers" },
-  { id: "limits", label: "Limits" },
-  { id: "brief", label: "Brief" },
+  { id: "counties", label: "Counties" },
+  { id: "why", label: "Why and limits" },
 ];
 
 /** Each reform switched on, run alone, as bars (the engine's middle estimate and range). */
@@ -283,7 +321,7 @@ function ResultsTab({ run, sc, map }) {
     ${run.data && sc.reforms.length > 1 && html`<${PackageNotes} run=${run.data} />`}
     ${run.data && sc.reforms.map((id) => html`<${PartialLabel} key=${`partial-${id}`} view=${statusView(run.data, id)} named=${sc.reforms.length > 1} />`)}
     ${e && html`<p class="sentence" data-testid="headline-sentence">${hidden ? hidden.text : e.headline.sentence.text}</p>`}
-    ${e && sc.reforms.length === 0 && html`<${StartPrompt} text="Switch a reform on to see how many homes it adds." />`}
+    ${e && sc.reforms.length === 0 && html`<${FiveChooser} state=${sc.state} />`}
     ${e && sc.reforms.length === 1 && html`<${DecisionView} run=${run} map=${map} id=${sc.reforms[0]} compact=${true} />`}
     ${e && sc.reforms.map((id) => html`<${OutsideCount} key=${id} run=${run.data} id=${id} />`)}
     ${e && sc.reforms.map((id) => html`<${ScopeNote} key=${`scope-${id}`} run=${run.data} id=${id} />`)}
@@ -318,7 +356,7 @@ function DriversTab({ run, sc }) {
   const off = one ? hiddenView(run.data, one) : null;
   if (off) return html`<${HiddenRange} view=${off} testid="tod-hidden-drivers" />`;
   const d = one ? e?.drivers?.[one] : null;
-  if (one && !d?.items?.length) return html`<${Empty}>No drivers in the engine's reply for this reform.<//>`;
+  if (one && !d?.items?.length) return html`<${Empty} kind="unknown">No drivers in the engine's reply for this reform.<//>`;
   if (d) {
     const vals = d.items.flatMap((x) => [x.total_low, x.total_high]).concat([d.central_total]);
     const lo = Math.min(0, ...vals);
@@ -379,12 +417,13 @@ function ResultsTabs({ run, map, onOpen }) {
   const sc = scenario.value;
   const e = run.data?.explanation;
   const [tab, setTab] = useState("results");
+  const [briefOpen, setBriefOpen] = useState(false);
   // The first reform switched on (or a new tab) changes the body: its height glides.
   const body = useRef(null);
   useHeightMorph(body, `${tab}|${sc.reforms.length > 0}|${Boolean(e)}`);
   // Drivers and the brief ask for the drivers run of a reform alone (as the Slides view does);
-  // it is only asked for once one of those tabs is opened.
-  const wantsDrivers = tab === "drivers" || tab === "brief";
+  // it is only asked for once "Why and limits" or the brief preview is opened.
+  const wantsDrivers = tab === "why" || (tab === "results" && briefOpen);
   const deep = useRun(sc, { drivers: sc.reforms.length === 1, skip: !wantsDrivers });
   const deepRun = deep.data ? deep : run;
   const panel = (id, content) =>
@@ -392,11 +431,13 @@ function ResultsTabs({ run, map, onOpen }) {
   return html`<div class=${`results-tabs ${run.loading && run.data ? "is-updating" : ""}`} ref=${body}
       aria-busy=${run.loading || (wantsDrivers && deep.loading) ? "true" : "false"}>
     <${Tabs} group="results" label="Results views" tabs=${RESULT_TABS} current=${tab} onChange=${setTab} />
-    ${panel("results", html`<${ResultsTab} run=${run} sc=${sc} map=${map} />`)}
-    ${panel("rankings", html`<${Rankings} map=${map} onPick=${onOpen} />`)}
-    ${panel("drivers", html`<${DriversTab} run=${deep.loading && !deep.data ? deep : deepRun} sc=${sc} />`)}
-    ${panel("limits", html`<${LimitsTab} run=${run} sc=${sc} />`)}
-    ${panel("brief", html`<${BriefPreview} run=${deep.loading && !deep.data ? deep : deepRun} />`)}
+    ${panel("results", html`<${ResultsTab} run=${run} sc=${sc} map=${map} />
+      ${e && html`<${BriefFold} run=${deep.loading && !deep.data ? deep : deepRun} onOpen=${setBriefOpen} />`}`)}
+    ${panel("counties", html`<${Rankings} map=${map} onPick=${onOpen} />`)}
+    ${panel("why", html`<h2 class="section-head">Drivers</h2>
+      <${DriversTab} run=${deep.loading && !deep.data ? deep : deepRun} sc=${sc} />
+      <h2 class="section-head">What the model cannot tell you</h2>
+      <${LimitsTab} run=${run} sc=${sc} />`)}
     <div class="dock-foot">
       <${HearingButton} sc=${sc} />
       <a class="btn btn-primary btn-xs" href=${hrefFor("reform", defaultReform())}>
@@ -435,7 +476,7 @@ export function StateMode({ map, picked, pick, close, table, setTable }) {
     <//>
     <${Dock} side="right" mode=${picked ? "county" : table ? "table" : "state"} title="Results" icon="chart"
       sub=${`${stateName(sc.state)} · ${e?.span || "the next five years"}`} chip=${chip}
-      busy=${run.loading || map.loading} actions=${html`<${ScenarioActions} compact=${true} label="Slides, export and share" />`}>
+      busy=${run.loading || map.loading} actions=${html`<${ScenarioActions} compact=${true} />`}>
       ${right}
     <//>`;
 }

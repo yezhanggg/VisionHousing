@@ -1,0 +1,206 @@
+/* "Map shows" (top of the map) and the camera stack (the map's right edge): ui/map-shows.js.
+   Both sit in the map's free area (the grid's "centre" cell), so they never take room from a
+   panel. Colour tokens only. */
+
+.hud-layers,
+.hud-camera {
+  grid-area: centre;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.hud-layers {
+  align-self: start;
+  justify-self: center;
+  max-width: 100%;
+}
+
+.hud-camera {
+  align-self: end;
+  justify-self: end;
+}
+
+.hud-layers > *,
+.hud-camera > * {
+  pointer-events: auto;
+}
+
+.map-shows {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: var(--radius-lg);
+  background: var(--glass);
+  box-shadow: var(--shadow-2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+}
+
+.map-shows-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.map-shows-title {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.map-shows .ms-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.map-shows .ms-btn[aria-disabled="true"] {
+  color: var(--text-quiet);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.ms-short {
+  display: none;
+}
+
+.map-shows-units {
+  display: flex;
+  gap: 4px;
+}
+
+.ms-unit {
+  border-radius: var(--radius-pill);
+}
+
+.ms-more {
+  position: relative;
+}
+
+.ms-menu {
+  left: auto;
+  right: 0;
+  min-width: 240px;
+}
+
+.ms-menu-sep {
+  margin: 4px 10px 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.map-shows .menu-item[aria-disabled="true"] .menu-hint {
+  color: var(--text-quiet);
+}
+
+.camera-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--glass);
+  box-shadow: var(--shadow-2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+}
+
+.camera-stack .cam-btn {
+  width: 34px;
+  min-height: 32px;
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+
+.camera-stack .cam-wide {
+  width: auto;
+  padding: 0 6px;
+}
+
+.cam-view {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@media (max-width: 1100px) and (min-width: 768px) {
+  .ms-long {
+    display: none;
+  }
+  .ms-short {
+    display: inline;
+  }
+}
+
+@media (max-width: 767px) {
+  .hud-layers {
+    justify-self: stretch;
+  }
+  .map-shows {
+    align-items: stretch;
+    padding: 4px;
+  }
+  .map-shows-title {
+    display: none;
+  }
+  .map-shows-row,
+  .map-shows-units {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .map-shows-units {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .map-shows .ms-btn,
+  .map-shows .ms-unit {
+    min-height: 44px;
+    justify-content: center;
+    padding: 0 4px;
+    font-size: var(--text-xs);
+    white-space: normal;
+    text-align: center;
+  }
+  .ms-long {
+    display: none;
+  }
+  .ms-short {
+    display: inline;
+  }
+  .ms-more .ms-btn {
+    width: 100%;
+  }
+  /* The map area is short on a phone: the camera lies in one row at its bottom right. */
+  .camera-stack,
+  .cam-view {
+    flex-direction: row;
+  }
+  .camera-stack .cam-btn {
+    width: 44px;
+    min-height: 44px;
+  }
+  .hud.sheet-up .hud-layers,
+  .hud.sheet-up .hud-camera {
+    visibility: hidden;
+  }
+}
+
+@media print {
+  .hud-layers,
+  .hud-camera {
+    display: none;
+  }
+}

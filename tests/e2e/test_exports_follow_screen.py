@@ -149,7 +149,7 @@ def test_reform_screen_exports_the_reform_on_screen(browser, base_url):
     use = page.get_by_test_id("decision-view").locator("[data-step=use]")
     brief = page.expect_request(lambda r: "/export/html" in r.url)
     with brief as asked, page.expect_download() as got:
-        use.get_by_role("button", name="One-page brief").click()
+        use.get_by_role("button", name="Full brief").click()
     assert got.value.suggested_filename == "visionhousing-TL-fees-seed0.html"
     assert "r=fees" in asked.value.url
     # The question box answers for the reform on screen, not the baseline.

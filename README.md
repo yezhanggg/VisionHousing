@@ -36,13 +36,13 @@ flowchart LR
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
-| Baseline (no reform): homes permitted | 55,887 to 153,628 (middle 126,398); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 614 of 996 (62%) | - | - |
-| Accessory dwelling units | 1,970 to 9,030 (middle 4,573) | 1.7% to 10.4% (middle 4.2%) | 1,970 to 9,030 (middle 4,573) |
-| Missing middle | 119 to 1,886 (middle 560) | 0.1% to 2.0% (middle 0.5%) | 88 to 1,407 (middle 415) |
-| Transit-oriented density | 4 to 1,466 (middle 319) | 0.0% to 1.4% (middle 0.3%) | 4 to 1,353 (middle 300) |
-| Parking requirement reduction | 595 to 2,528 (middle 1,319) | 0.7% to 2.0% (middle 1.2%) | 595 to 2,528 (middle 1,319) |
-| Development fee reduction | 1,869 to 9,305 (middle 4,636) | 2.1% to 7.6% (middle 4.4%) | 1,869 to 9,305 (middle 4,636) |
-| All five together | 7,812 to 19,990 (middle 13,071) | 7.5% to 19.8% (middle 12.1%) | - |
+| Baseline (no reform): homes permitted | 55,900 to 154,000 (middle 126,000); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 614 of 996 (62%) | - | - |
+| Accessory dwelling units | 1,970 to 9,030 (middle 4,570) | 1.7% to 10.4% (middle 4.2%) | 1,970 to 9,030 (middle 4,570) |
+| Missing middle | 119 to 1,890 (middle 560) | 0.1% to 2.0% (middle 0.5%) | 88 to 1,410 (middle 415) |
+| Transit-oriented density | 4 to 1,470 (middle 319) | 0.0% to 1.4% (middle 0.3%) | 4 to 1,350 (middle 300) |
+| Parking requirement reduction | 595 to 2,530 (middle 1,320) | 0.7% to 2.0% (middle 1.2%) | 595 to 2,530 (middle 1,320) |
+| Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.1% to 7.6% (middle 4.4%) | 1,870 to 9,310 (middle 4,640) |
+| All five together | 7,810 to 20,000 (middle 13,100) | 7.5% to 19.8% (middle 12.1%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -55,7 +55,7 @@ flowchart LR
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.12, pinned in `.python-version`), Node 22.12 or later, and `make`. No key is required. An optional `CENSUS_API_KEY` only makes the survey download faster; the numbers are the same. An optional `API_DATA_GOV_KEY` adds FBI crime counts to the place profile.
+You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.12, pinned in `.python-version`), Node 22.12 or later, and `make`. The estimate and `make data` need no key (with a `CENSUS_API_KEY` set, the survey download of `make data` is faster; the numbers are the same). The American Community Survey facts of `make context` need a free `CENSUS_API_KEY`; without it those facts show as "not in this build". An optional `API_DATA_GOV_KEY` adds FBI crime counts to the place profile.
 
 `make setup` installs everything once: the Python packages, the test browser and the web build tools. On a fresh machine that is a few minutes of downloads; after that it takes seconds.
 
@@ -106,7 +106,7 @@ make context STATE=PA        # migration, large employers, home-purchase loans, 
 make context-sun STATE=PA    # the sunny-yard sample, tile by tile; hours per state, resumes where it stopped
 ```
 
-`make context` downloads the public files and builds the state's facts and the national comparison; its American Community Survey step reads `CENSUS_API_KEY` from `.env`. `make context-sun` measures the sampled tiles, sums them and rebuilds the same facts. Without them, the panel says which facts are not in this build; the estimate is the same either way.
+`make context` needs `make data` for that state first. It downloads the public files and builds the state's facts and the national comparison. Its American Community Survey facts need a free `CENSUS_API_KEY` in `.env` (copy `.env.example`); without the key or the file those two steps say so, the rest still runs, and those facts show as "not in this build". `make context-sun` measures the sampled tiles, sums them and rebuilds the same facts. Without them, the panel says which facts are not in this build; the estimate is the same either way.
 
 Working on the interface? `make dev` gives live reload at http://127.0.0.1:5173.
 To refresh the no-server copy (for example on Vercel) after a change, run `make warm` and `make export-static` for each state, then commit `web/public/data/`.

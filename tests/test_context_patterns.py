@@ -114,6 +114,78 @@ def test_changing_any_declared_pair_stops_every_pattern(tmp_path, monkeypatch):
         pat.check(copy)
 
 
+FIRST_SHA = "423b456c017425f2c56b4626f032a55a0838aef71d5a3795ed48d5a94f457444"
+
+
+def test_the_decision_rule_has_its_own_fingerprint_and_the_first_is_unchanged():
+    raw = yaml.safe_load(pat.PREREGISTRATION_PATH.read_text(encoding="utf-8"))
+    assert raw["sha256"] == FIRST_SHA == pat.fingerprint(raw)  # pairs block untouched
+    assert raw["rule_sha256"] == pat.rule_fingerprint(raw)
+    assert str(raw["rule_declared_on"]) == "2026-11-29" and "stricter" in raw["rule_note"]
+    block = pat.check()
+    assert block["rule"]["verdict"] == pat.RULE_VERDICT
+    # The settings the figures use are the declared ones.
+    s = pat.load_settings()
+    for k, v in block["rule"].items():
+        if k != "verdict":
+            assert s[k] == v, k
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("interval_level: 0.90", "interval_level: 0.80"),
+        ("critical_alpha: 0.05", "critical_alpha: 0.10"),
+        ("min_counties: 8", "min_counties: 5"),
+        ("verdict: interval_excludes_zero_and_rho_at_least_critical", "verdict: interval_only"),
+        ("only made stricter", "made stricter"),
+    ],
+)
+def test_changing_a_rule_setting_stops_every_pattern(tmp_path, old, new):
+    text = pat.PREREGISTRATION_PATH.read_text(encoding="utf-8")
+    assert old in text
+    copy = tmp_path / "preregistration.yaml"
+    copy.write_text(text.replace(old, new), "utf-8")
+    assert pat.fingerprint(yaml.safe_load(copy.read_text("utf-8"))) == FIRST_SHA
+    with pytest.raises(pat.NotDeclaredError, match="rule"):
+        pat.check(copy)
+    reply = pat.state_patterns("ZZ", path=copy)
+    assert reply["status"] == "not_declared" and reply["pairs"] == []
+
+
+def test_a_declaration_without_its_rule_block_shows_nothing(tmp_path):
+    raw = yaml.safe_load(pat.PREREGISTRATION_PATH.read_text(encoding="utf-8"))
+    for key in ("rule", "rule_sha256"):
+        copy = tmp_path / f"no_{key}.yaml"
+        copy.write_text(yaml.safe_dump({k: v for k, v in raw.items() if k != key}), "utf-8")
+        with pytest.raises(pat.NotDeclaredError, match="rule"):
+            pat.check(copy)
+
+
+def test_moves_with_needs_rho_to_reach_the_critical_value():
+    rng = np.random.default_rng(3)
+    x = rng.random(N)
+    y = x + 0.3 * rng.random(N)
+    pair = {"id": "p", "x": "a", "y": "b", "question": "Q?"}
+    xs, ys = dict(zip(GEO, x, strict=True)), dict(zip(GEO, y, strict=True))
+    loose = pat.describe(pair, xs, ys, critical=lambda n: 0.0)
+    assert loose["interval"][0] > 0 and loose["verdict"] == "moves with"
+    strict = pat.describe(pair, xs, ys, critical=lambda n: 0.999)
+    assert strict["rho"] == loose["rho"] and strict["interval"] == loose["interval"]
+    assert strict["verdict"] == "no clear pattern" and strict["direction"] == ""
+    assert strict["critical_value"] == 0.999
+
+
+def test_reply_carries_the_rule_and_its_fingerprint(zz):
+    reply, _, _ = zz
+    block = pat.check()
+    assert reply["rule_sha256"] == block["rule_sha256"]
+    assert reply["rule_declared_on"] == "2026-11-29" and reply["rule_note"] == block["rule_note"]
+    for k, v in block["rule"].items():
+        if k != "verdict":
+            assert reply["settings"][k] == v
+
+
 def test_computed_pairs_are_exactly_the_declared_pairs(zz):
     reply, _, _ = zz
     block = pat.check()
@@ -251,7 +323,14 @@ def test_only_the_fixed_words_are_used(zz):
         assert p["verdict"] in (s["words"]["moves_with"], s["words"]["none"])
         assert p["direction"] in ("", s["words"]["same"], s["words"]["opposite"])
         if p["verdict"] == s["words"]["none"]:
-            assert p["interval"][0] <= 0 <= p["interval"][1] or p["rho"] is None
+            assert (
+                p["rho"] is None
+                or p["interval"][0] <= 0 <= p["interval"][1]
+                or abs(p["rho"]) < p["critical_value"]
+            )
+        else:  # "moves with": the interval leaves out zero and rho reaches the printed value
+            assert not p["interval"][0] <= 0 <= p["interval"][1]
+            assert abs(p["rho"]) >= p["critical_value"]
 
 
 def test_no_fitted_line(zz):
@@ -302,6 +381,9 @@ def test_real_states_when_built():
         assert reply["status"] == "ok" and pat.matches_declared(reply, block), st
         assert scan_payload(reply, pattern=True) == [], st
         crit = {p["n"]: p["critical_value"] for p in reply["patterns"] if p.get("rho") is not None}
+        for p in reply["patterns"]:  # the words follow the printed test
+            if p.get("verdict") == "moves with":
+                assert abs(p["rho"]) >= p["critical_value"], (st, p["id"])
         s = pat.load_settings()
         for n, c in crit.items():
             assert c == pat.critical_value(

@@ -63,7 +63,15 @@ import pandas as pd
 
 from visionhousing.intake.value_state import LABELS, OBSERVED, count_states
 
-__all__ = ["INPUTS", "Input", "load_pack_files", "main", "report_card", "to_markdown"]
+__all__ = [
+    "INPUTS",
+    "Input",
+    "load_pack_files",
+    "main",
+    "report_card",
+    "share_text",
+    "to_markdown",
+]
 
 _TEXT = ("geoid", "county", "tract", "stop_id", "feed_id", "ntd_id", "schedule_feed")
 
@@ -432,6 +440,23 @@ def load_pack_files(folder: Path) -> dict[str, Any]:
 # --------------------------------------------------------------------------- the card
 
 
+def share_text(share: float) -> str:
+    """Write a share as a whole percent; one strictly between 0 and 1 never shows 0% or 100%.
+
+    Such a share gets one decimal instead (1,647 of 1,649 is "99.9%"); if one decimal still
+    rounds to 0.0% or 100.0%, it prints as the nearest one-decimal value inside the range
+    ("0.1%" or "99.9%").
+    """
+    text = f"{share:.0%}"
+    if 0 < share < 1 and text in ("0%", "100%"):
+        text = f"{share:.1%}"
+        if text == "100.0%":
+            text = "99.9%"
+        elif text == "0.0%":
+            text = "0.1%"
+    return text
+
+
 def _columns(frame: pd.DataFrame, wanted: Sequence[str]) -> list[str]:
     out: list[str] = []
     for w in wanted:
@@ -465,7 +490,7 @@ def _coverage(item: Input, frame: pd.DataFrame) -> tuple[float, str]:
         )
         share = filled_cells / cells
         return share, (
-            f"{share:.0%} of status cells filled ({filled_cells:,} of {cells:,}: "
+            f"{share_text(share)} of status cells filled ({filled_cells:,} of {cells:,}: "
             f"{len(frame):,} rows x {len(wanted)} status columns, "
             f"{', '.join(wanted)})"
         )
@@ -476,13 +501,19 @@ def _coverage(item: Input, frame: pd.DataFrame) -> tuple[float, str]:
         else:
             counted = int(bus["weekday_departures"].notna().sum())
         share = counted / len(bus) if len(bus) else 0.0
-        return share, f"departures counted for {counted:,} of {len(bus):,} bus stops ({share:.0%})"
+        return (
+            share,
+            f"departures counted for {counted:,} of {len(bus):,} bus stops ({share_text(share)})",
+        )
     cols = _columns(frame, item.columns)
     if not cols or frame.empty:
         return 0.0, "no rows"
     filled = frame[cols].notna().all(axis=1)
     share = float(filled.mean())
-    return share, f"{share:.0%} of {len(frame):,} {item.table.replace('_', ' ')} rows filled"
+    return (
+        share,
+        f"{share_text(share)} of {len(frame):,} {item.table.replace('_', ' ')} rows filled",
+    )
 
 
 def _sources_for(item: Input, dictionary: Mapping[str, Any]) -> tuple[list[str], str]:
@@ -615,7 +646,7 @@ def _state_notes(item: Input, state: str, tables: Mapping[str, pd.DataFrame]) ->
             recent = frame[frame["year"] >= frame["year"].max() - 4]
             share = float(pd.to_numeric(recent["imputed"], errors="coerce").fillna(0).gt(0).mean())
             out.append(
-                f"{share:.0%} of county-years in the last five years carry Census Bureau "
+                f"{share_text(share)} of county-years in the last five years carry Census Bureau "
                 "imputation for permit offices that did not report."
             )
     return out
@@ -988,7 +1019,7 @@ def to_markdown(card: Mapping[str, Any]) -> str:
         if state != OBSERVED and not r["coverage"]:
             cov = LABELS[state]  # never "0%" for absent data or a failed feed
         else:
-            cov = "-" if r["coverage"] is None else f"{r['coverage']:.0%}"
+            cov = "-" if r["coverage"] is None else share_text(r["coverage"])
         vintage = str(r["vintage"]).replace("|", "/")
         if r.get("hand_saved"):
             vintage += " (hand-saved)"

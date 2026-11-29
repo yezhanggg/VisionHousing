@@ -3,7 +3,8 @@
  *
  * Before, the layers were switched from five places (the measure buttons in the map key,
  * "What this law changes" in the Reform panel, "Permits by year" in the key, "Districts" and
- * "Basemap" by the search box). They are now one group over the top of the map:
+ * "Basemap" by the search box). They are now one slim bar at the top centre of the map (the
+ * screen tabs sit in the left column), its label inline:
  *
  *   Homes added · What the law changes · Evidence coverage · More ▾
  *     More: Permits by year · Funnel stage · Districts · Sunny yard, and the basemap (a
@@ -164,8 +165,8 @@ export function MapShows({ name, param, map, measure, opening, state, overrides 
   ];
   const inMore = more.some(([id]) => id === layer);
   return html`<div class="map-shows" role="group" aria-labelledby="map-shows-title" data-zone="layers" data-layer=${layer}>
-    <span class="map-shows-title" id="map-shows-title">Map shows</span>
     <div class="map-shows-row">
+      <span class="map-shows-title" id="map-shows-title">Map shows</span>
       ${top.map(([id, long, short, why]) => html`<button type="button" class="seg ms-btn" data-layer=${id}
           aria-pressed=${layer === id ? "true" : "false"} aria-disabled=${why ? "true" : undefined}
           aria-label=${long} title=${why || long} data-testid=${id === "law" ? "law-mode" : `layer-${id}`}

@@ -56,17 +56,27 @@ MAX_CLICKS = 12
 
 
 def check_gaps(page: Page) -> int:
-    """Every gap on the page is one of the six kinds and says that kind's word."""
-    gaps = page.locator(".gap[data-gap]")
-    n = gaps.count()
-    for i in range(n):
-        g = gaps.nth(i)
-        kind = g.get_attribute("data-gap")
+    """Every gap on the page is one of the six kinds and says that kind's word.
+
+    Kind, word and mark are read in one snapshot: a "Working" gap can turn into its answer
+    between two separate reads under load, which once failed a clean-clone run.
+    """
+    page.wait_for_timeout(300)
+    gaps = page.evaluate(GAPS_JS)
+    for g in gaps:
+        kind = g["kind"]
         assert kind in GAP_WORDS, kind
-        if g.locator(".gap-word").count():
-            expect(g.locator(".gap-word").first).to_have_text(GAP_WORDS[kind])
-        expect(g.locator(".gap-mark").first).to_have_attribute("data-gap", kind)
-    return n
+        if g["word"] is not None:
+            assert " ".join(g["word"].split()) == GAP_WORDS[kind], g
+        assert g["mark"] == kind, g
+    return len(gaps)
+
+
+GAPS_JS = """() => [...document.querySelectorAll('.gap[data-gap]')].map((g) => ({
+  kind: g.dataset.gap,
+  word: g.querySelector('.gap-word')?.textContent ?? null,
+  mark: g.querySelector('.gap-mark')?.dataset.gap ?? null,
+}))"""
 
 
 # ---------------------------------------------------------------- one layer control

@@ -125,8 +125,21 @@ denominators:
   residents:
     label: "residents"
     unit: "people"
-    meaning: "Residents of the municipality (2024 estimates)."
-    source_ids: [census_subcounty_pop, pa_dced_munstats]
+    meaning: "Residents of the municipality."
+    source_ids: []
+    # The meaning's vintage and the source ids are the state's own, read from its
+    # pack's data_dictionary.json: the municipal rows' column when the pack has
+    # municipal rows, else the census tracts' column. The two lines above are
+    # used only when the pack lists neither column.
+    from_pack:
+      municipal:
+        table: municipal_planning
+        column: population
+        meaning: "Residents of the municipality ({vintage})."
+      county:
+        table: tracts
+        column: population
+        meaning: "Residents of the county's census tracts ({vintage})."
   station_homes:
     label: "homes near a major transit stop"
     unit: "homes"
@@ -195,6 +208,7 @@ reforms:
     fallback_params: [parking.required_spaces_per_unit_multifamily, parking.required_spaces_per_unit_attached]
     condition_params: []
     state_provisions: [mpc_604_1]
+    capacity_note: "This reform relaxes a condition or a cost; it adds no legal homes per lot, so it has no legal capacity figure."
     stages:
       already_allowed: "County reach: a parking minimum of zero is read here; the reform removes nothing (the county's parking estimate is scaled down where it qualifies)."
       changed_condition: "Saved parking cost per new home: a minimum above zero is read here and the reform removes it."
@@ -207,6 +221,7 @@ reforms:
     fallback_params: [fees.fee_total_per_unit, fees.fee_cut_share]
     condition_params: []
     state_provisions: [mpc_503_a, mpc_504_a, mpc_507_a, mpc_503_1]
+    capacity_note: "This reform relaxes a condition or a cost; it adds no legal homes per lot, so it has no legal capacity figure."
     stages:
       already_allowed: "Not used: every place charges some fee, so none is already at the cut."
       changed_condition: "Cost per new home: the fee read here is cut."
@@ -219,6 +234,7 @@ reforms:
     fallback_params: [tod.current_far_allowed, tod.upzoned_far]
     condition_params: []
     state_provisions: [mpc_605_2_i]
+    capacity_note: "Transit-oriented density allows more height or floor area near major transit stops, not a set number of homes per lot, and no local rule is read for it yet, so this view has no legal capacity figure. The engine works out station-area capacity from the ledger's floor-area entries."
     stages:
       already_allowed: "Station-area capacity: today's floor area already reaches the upzoned floor area."
       changed_condition: "Station-area capacity: more height or floor area than today's rule."

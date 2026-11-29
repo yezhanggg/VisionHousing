@@ -150,6 +150,69 @@ def test_lever_and_plausibility_keys_hold_the_settings_stamp(tmp_path, monkeypat
     assert len(seen) == 2
 
 
+def _count_requests(monkeypatch) -> list:
+    """Count the scenario requests the lever route sends to ``execute``."""
+    import visionhousing.api.cards as cards_mod
+
+    made: list = []
+    real = cards_mod.RunRequest
+
+    def counted(*args, **kwargs):
+        made.append(kwargs.get("reforms"))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(cards_mod, "RunRequest", counted)
+    return made
+
+
+def test_default_lever_card_is_kept_after_the_first_call(tmp_path, monkeypatch):
+    """A second default call runs nothing; a new server reads the kept reply from disk."""
+    monkeypatch.setenv("VISIONHOUSING_COMPARISONS_DIR", str(tmp_path / "cmp"))
+    made = _count_requests(monkeypatch)
+    app = create_app(packs_dir=tmp_path / "packs")
+    c = AsgiClient(app)
+    first = c.get(f"{API}/lever/TL?r=adu&draws={DRAWS}")
+    assert first.status == 200, first.text
+    n = len(made)
+    assert n == 1 + len(load_cards()["lever"]["reforms"]["adu"]["variants"])
+    second = c.get(f"{API}/lever/TL?r=adu&draws={DRAWS}")
+    assert second.status == 200 and second.body == first.body
+    assert len(made) == n  # no benchmark and no variant run asked for again
+    assert list((tmp_path / "cmp" / "TL").rglob("lever_adu.json.gz"))
+    app.fastapi.state.runner.shutdown()
+    fresh = create_app(packs_dir=tmp_path / "packs")
+    again = AsgiClient(fresh).get(f"{API}/lever/TL?r=adu&draws={DRAWS}")
+    assert again.status == 200 and again.body == first.body
+    assert len(made) == n
+    fresh.fastapi.state.runner.shutdown()
+
+
+def test_lever_card_with_overrides_is_computed_each_time(tmp_path, monkeypatch):
+    monkeypatch.setenv("VISIONHOUSING_COMPARISONS_DIR", str(tmp_path / "cmp"))
+    made = _count_requests(monkeypatch)
+    c = AsgiClient(create_app(packs_dir=tmp_path / "packs"))
+    url = f"{API}/lever/TL?r=fees&draws={DRAWS}&a=fees.fee_cut_share~h"
+    assert c.get(url).status == 200
+    n = len(made)
+    assert c.get(url).status == 200
+    assert len(made) == 2 * n
+    assert not list((tmp_path / "cmp").rglob("lever_*.json.gz"))
+
+
+def test_lever_warm_entry_point_writes_every_state_card(tmp_path, monkeypatch, capsys):
+    from visionhousing.api import cards as cards_mod
+
+    monkeypatch.setenv("VISIONHOUSING_COMPARISONS_DIR", str(tmp_path / "cmp"))
+    assert cards_mod.main(["--state", "TL", "--draws", str(DRAWS)]) == 0
+    kept = {p.name for p in (tmp_path / "cmp" / "TL").rglob("lever_*.json.gz")}
+    want = {f"lever_{k}.json.gz" for k, v in load_cards()["lever"]["reforms"].items()
+            if v.get("variants")}  # fmt: skip
+    assert kept == want
+    assert "lever" in capsys.readouterr().out
+    monkeypatch.setenv("VISIONHOUSING_COMPARISONS_DIR", "none")
+    assert cards_mod.main(["--state", "TL", "--draws", str(DRAWS)]) == 1
+
+
 def test_lever_card_checks_its_query(client):
     assert client.get(f"{API}/lever/TL?r=adu,fees&draws={DRAWS}").status == 400
     assert client.get(f"{API}/lever/TL?draws={DRAWS}").status == 400

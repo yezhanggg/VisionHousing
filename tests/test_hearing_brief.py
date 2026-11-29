@@ -746,3 +746,64 @@ def test_saved_pa_brief_chart_reads_the_saved_context(key):
                            budget=hearing.static_extras(DATA, "PA", key)[1],
                            context=saved)  # fmt: skip
     assert len(after.encode()) - len(before.encode()) < 4096
+
+
+# ------------------------------------------------------------------ words checked in review
+
+
+def test_other_reform_briefs_never_say_they_count_adus(fees_run):
+    doc = hearing.hearing_doc(fees_run)
+    (line,) = doc["scope"]
+    assert "ADU" not in line and "counts counted" not in line
+    assert line.startswith("Development fee reduction: the headline counts new homes")
+
+
+def test_fee_brief_drops_the_zero_draws_sentence_only_when_the_share_is_zero(fees_run):
+    rec = f"reform_results.fees.readouts.{hearing.FEE_ZERO_GAIN}"
+    assert fees_run["explanation"]["numbers"][rec]["value"] == 0.0  # Testland: every draw adds
+    text = " ".join(hearing.hearing_doc(fees_run)["cost"][0]["lines"])
+    assert "of the modeled draws the cut adds no homes" not in text
+    run = json.loads(json.dumps(fees_run))
+    run["explanation"]["numbers"][rec].update(value=0.12, shown={"value": "12%"})
+    text = " ".join(hearing.hearing_doc(run)["cost"][0]["lines"])
+    assert "In 12% of the modeled draws the cut adds no homes" in text
+
+
+def test_sun_appendix_prints_the_borrowed_correction(adu_run, tl_context):
+    ctx = json.loads(json.dumps(tl_context))
+    words = "Borrowed correction: every yard here is moved by a correction measured elsewhere."
+    ctx["sun"]["correction"] = words
+    ctx["sun"]["limits"] = [words, *ctx["sun"]["limits"]]
+    doc = hearing.hearing_doc(adu_run, context=ctx)
+    assert doc["sun"]["correction"] == words
+    assert doc["sun"]["limit"] == f"Largest limit: {tl_context['sun']['limits'][0]}"
+    html = hearing.to_html(doc)
+    appendix = html.split('<section class="appendix"')[1]
+    assert appendix.count(words) == 1 and words not in _main_pages(html)
+    assert hearing.to_markdown(doc).count(words) == 1
+    # Not borrowed (empty or absent): nothing extra is printed.
+    assert hearing.hearing_doc(adu_run, context=tl_context)["sun"]["correction"] == ""
+
+
+def test_sun_appendix_says_why_a_missing_state_row_is_not_shown(adu_run, tl_context):
+    ctx = json.loads(json.dumps(tl_context))
+    for day in ctx["sun"]["days"]:
+        col = ctx["values"]["state"][day["id"]]
+        col.update(value=[None], low=[None], high=[None], text=["no data"])
+        col["note_text"] = ["covers 27% of the place"]
+    doc = hearing.hearing_doc(adu_run, context=ctx)
+    assert doc["sun"]["note"] == "Not shown: covers 27% of the place."
+    html = hearing.to_html(doc)
+    assert "Not shown: covers 27% of the place." in html.split('<section class="appendix"')[1]
+    assert "Not shown:" not in _main_pages(html)
+    assert hearing.hearing_doc(adu_run, context=tl_context)["sun"]["note"] == ""
+
+
+def test_uncapped_words_are_said_once_whether_or_not_the_title_has_them():
+    row = {"status": "built", "added": {"mid": "1", "range": "0 to 2"},
+           "diff": {"mid": "1", "range": "0 to 2"}}  # fmt: skip
+    view = {"headline": {"what": "x"}, "summary": {"headline": "y"}, "rows": [
+        {**row, "id": hearing.UNCAPPED[0], "title": f"A{hearing.UNCAPPED_TAG}"},
+        {**row, "id": hearing.UNCAPPED[1], "title": "B"}]}  # fmt: skip
+    titles = [r[0] for r in hearing._appendix(view)["rows"]]
+    assert titles == [f"A{hearing.UNCAPPED_TAG}", f"B{hearing.UNCAPPED_TAG}"]

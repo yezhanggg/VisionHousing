@@ -262,9 +262,74 @@ def test_sun_basis_prints_the_tile_count_from_the_sample_file(tmp_path, reply):
     assert "1,234 sampled tiles" in view["basis"] and view["tiles"] == 1234
     assert view["tiles_text"] == "1,234 sampled tiles" and view["map_note"]
     assert view["days"][0]["short"] == "December 21"
-    assert view["limits"] == ["First.", "Second."]
+    assert view["limits"][0] == "First." and view["limits"][-1] == "Second."
+    assert view["correction"] == "" and view["thin_rule"] == ""  # no such block in that file
     assert view["geometry"]["status"] == "not_built"  # no geometry file in that root
     assert view["geometry"]["message"] == cfg["sun_geometry_view"]["not_built"]
+
+
+def _sun_file(tmp_path, *, borrowed: bool) -> None:
+    (tmp_path / "TL").mkdir(exist_ok=True)
+    per = {
+        "rural-detached": {"planned": 60, "measured": 55, "failed_no_1m_ground": 5},
+        "urban-attached": {"planned": 60, "measured": 58, "failed_no_1m_ground": 0,
+                           "failed_fetch": 2},
+    }  # fmt: skip
+    data = {
+        "sample": {"tiles": 113, "per_stratum": per},
+        "limits": ["Trees first.", "Second."],
+        "yard_estimate_correction": {"borrowed": borrowed, "words": "Borrowed correction: here."},
+        "thin_rule": {"words": "A place with too few homes covered gets no value."},
+    }
+    (tmp_path / "TL" / "sun_yard.json").write_text(json.dumps(data))
+
+
+def test_borrowed_yard_correction_reaches_the_sun_block_first(tmp_path, reply):
+    cfg = pn.load_panel()
+    _sun_file(tmp_path, borrowed=True)
+    view = pn.sun_view("TL", reply["indicators"], panel=cfg, root=tmp_path)
+    assert view["correction"] == "Borrowed correction: here."
+    assert view["limits"][0] == view["correction"] and view["limits"][1] == "Trees first."
+    assert view["thin_rule"] == "A place with too few homes covered gets no value."
+    _sun_file(tmp_path, borrowed=False)  # measured here: no correction words, trees first
+    view = pn.sun_view("TL", reply["indicators"], panel=cfg, root=tmp_path)
+    assert view["correction"] == "" and view["limits"][0] == "Trees first."
+
+
+def test_sun_basis_says_measured_of_planned_and_why_tiles_were_left_out(tmp_path, reply):
+    cfg = pn.load_panel()
+    _sun_file(tmp_path, borrowed=False)
+    view = pn.sun_view("TL", reply["indicators"], panel=cfg, root=tmp_path)
+    assert "113 measured tiles of 120 planned" in view["basis"]
+    assert "5 left out for lack of 1 m ground elevation" in view["basis"]
+    assert "2 not measured for other reasons" in view["basis"]
+    assert view["basis"].count("tiles") == 1  # said once
+
+
+def test_leaf_off_days_get_the_evergreen_limit(tmp_path, reply):
+    cfg = pn.load_panel()
+    _sun_file(tmp_path, borrowed=False)
+    view = pn.sun_view("TL", reply["indicators"], panel=cfg, root=tmp_path)
+    line = view["limits"][1]  # right after the trees line
+    assert "evergreens included" in line
+    assert "December 21" in line and "March 20" in line and "June" not in line
+    assert banned_hits(line) == []
+
+
+def test_real_borrowed_states_carry_the_correction_words():
+    """On a computer with built context folders: VT and WY say their correction is borrowed."""
+    for st in ("VT", "WY", "PA"):
+        rep = store.payload(st)
+        if rep.get("status") != "ok":  # not built on this computer
+            continue
+        sun = rep["sun"]
+        if st == "PA":
+            assert sun.get("correction") == ""
+        else:
+            assert sun["correction"].startswith("Borrowed correction")
+            assert sun["limits"][0] == sun["correction"]
+        if st == "VT":  # its state value is left out for thin cover: the rule says why
+            assert sun["thin_rule"]
 
 
 def test_geometry_view_is_the_middle_latitude_with_its_range(reply):

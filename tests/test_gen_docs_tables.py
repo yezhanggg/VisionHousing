@@ -18,6 +18,8 @@ INPUTS = [
     "docs/TECHNICAL_APPENDIX.md",
     "docs/modules/baseline.md",
     "docs/methods/fees.md",
+    "docs/methods/adu.md",
+    "docs/modules/zone_rules.md",
     "docs/restatement_2026-12.md",
     "assumptions/restatement_causes.yaml",
     "src/visionhousing/data/sources.yaml",
@@ -32,6 +34,7 @@ INPUTS = [
     "web/package.json",
     "web/package-lock.json",
     "web/public/data/PA/runs",
+    "web/public/data/PA/alternatives.json",
     "web/public/data/PA/pool.json",
     "web/public/data/PA/report-card.json",
     "web/public/data/PA/validation.json",
@@ -324,3 +327,35 @@ def test_generated_docs_carry_no_old_words():
             body = found.group(0)
             assert "forecast gap" not in body and "posted None" not in body, (rel, name)
             assert not re.search(r"\d e[+-]\d|\de\+\d", body), (rel, name)
+
+
+def test_variant_table_reads_the_saved_alternatives(tmp_path):
+    """The zoning-district variants table is generated from the saved Alternatives rows.
+
+    So the benchmark it names is the current headline, never a typed earlier figure.
+    """
+    import json
+
+    folder = tmp_path / "web" / "public" / "data" / "PA"
+    folder.mkdir(parents=True)
+    head = {"p50": 4573.2, "mid": "4,570", "range": "1,970 to 9,030"}
+    row = {"id": "adu_zoning_districts", "status": "built",
+           "added": {"mid": "4,520", "range": "1,950 to 8,930"},
+           "diff": {"mid": "\u221250", "range": "\u2212101 to \u221221"},
+           "below": {"text": "100%", "se_text": "0.0 points"}}  # fmt: skip
+    alt = {"seed": 0, "draws": 2000, "reforms": {"adu": {"headline": head, "rows": [row]}}}
+    (folder / "alternatives.json").write_text(json.dumps(alt))
+    build = g.variant_table("PA", "adu", ("adu_zoning_districts", "adu_zoning_districts_guidance"))
+    text = build(tmp_path)
+    assert "| Benchmark | 4,570 (1,970 to 9,030) |" in text
+    assert (
+        "| `adu_zoning_districts` | 4,520 (1,950 to 8,930) | \u221250 (\u2212101 to \u221221) |"
+        in text
+    )
+    assert "100% (MC SE 0.0 points)" in text
+    assert "| `adu_zoning_districts_guidance` | not in the saved run |" in text
+    assert "seed 0, 2,000 draws" in text and "8,011" not in text
+    assert "No saved alternatives" in g.variant_table("VT", "adu", ("x",))(tmp_path)
+    for doc in ("docs/methods/adu.md", "docs/modules/zone_rules.md"):
+        assert "zoning_district_variants_pa" in g.DOCUMENTS[doc], doc
+        assert "benchmark 8,011" not in (ROOT / doc).read_text()

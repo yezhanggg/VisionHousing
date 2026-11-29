@@ -15,7 +15,10 @@
  *
  * The day picker is in "Map shows" (ui/map-shows.js) and shows only while the layer is on.
  * A county with no value is drawn with the "Unknown" hatch (class "nodata"), never as a zero
- * and never as the lowest fifth.
+ * and never as the lowest fifth. When fewer counties than the server's `sun.fifths_min` have a
+ * value on the day shown, the key draws no fifths: the counties with a value share one colour
+ * (class "ctx_value") and the key says why in the server's words (`sun.few_counties`). The
+ * basis line is the server's `sun.basis` (it holds the tile count), said once.
  *
  * Nothing here computes a number. The class is the server's `bin` (0 = lowest fifth); the
  * printed value and range are the server's `text` and `range_text`; the day words (`sun.days`),
@@ -42,7 +45,14 @@ export const CONTEXT_COLOURS = {
   ctx_2: "--seq-4",
   ctx_3: "--seq-5",
   ctx_4: "--seq-6",
+  // Too few counties with a value to split into fifths: one colour, no ramp.
+  ctx_value: "--seq-4",
 };
+
+/** Fill a server sentence template ("{n} of {of}") with the server's own values. */
+function fill(template, values) {
+  return String(template || "").replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
+}
 
 /** The day word for a sun indicator: the reply's own label, else its title after "sunny yard, ". */
 function dayLabel(ind, given) {
@@ -80,10 +90,13 @@ export function sunView(reply, state, names = {}) {
       const cols = counties[id];
       const at = (k, i) => (Array.isArray(cols[k]) ? cols[k][i] : undefined);
       const rows = {};
+      const valued = cols.geoid.filter((g, i) => HAS_VALUE.has(at("value_state", i)) && at("bin", i) != null).length;
+      // Fewer counties with a value than the server's minimum: no fifths (one colour).
+      const fifths = valued >= (Number(sun.fifths_min) || 5);
       cols.geoid.forEach((g, i) => {
         const has = HAS_VALUE.has(at("value_state", i)) && at("bin", i) != null;
         rows[g] = {
-          cls: has ? `ctx_${at("bin", i)}` : "nodata",
+          cls: has ? (fifths ? `ctx_${at("bin", i)}` : "ctx_value") : "nodata",
           text: at("text", i) || "",
           range: at("range_text", i) || "",
           note: at("note_text", i) || "",
@@ -96,6 +109,8 @@ export function sunView(reply, state, names = {}) {
         title: ind.title || id,
         unit: ind.unit || "",
         basis: sun.basis || panel.words?.[`basis_${ind.basis}`] || "",
+        fifths,
+        few: fifths ? "" : fill(sun.few_counties, { n: valued, of: cols.geoid.length }),
         rows,
       };
     });
@@ -186,14 +201,17 @@ export function ContextKey({ keyRef = null }) {
     <p class="ctx-key-badge" data-testid="ctx-key-badge">${view.banner}</p>
     <div class="key-body">
       <h2 class="key-title" id="map-key-title">${day.title}</h2>
-      <ol class="key-ramp key-ramp-5 ctx-key-ramp" style=${`--cols: ${view.bins.length || 5}`} aria-label="Map key: each county's fifth within the state">
+      ${day.fifths
+        ? html`<ol class="key-ramp key-ramp-5 ctx-key-ramp" style=${`--cols: ${view.bins.length || 5}`} aria-label="Map key: each county's fifth within the state">
         ${view.bins.map((word, i) => html`<li class="key-step" data-class=${`ctx_${i}`}>
           <span class="key-chip is-static"><span class="key-swatch" style=${`background: var(${CONTEXT_COLOURS[`ctx_${i}`]})`}></span>
             <span class="key-label">${word}</span></span>
         </li>`)}
-      </ol>
+      </ol>`
+        : html`<p class="key-hint" data-testid="ctx-key-few"><span class="key-chip is-static"><span class="key-swatch"
+            style=${`background: var(${CONTEXT_COLOURS.ctx_value})`}></span><span class="key-label">${day.few}</span></span></p>`}
       ${view.note && html`<p class="key-hint" data-testid="ctx-key-note">${view.note}</p>`}
-      <p class="key-hint" data-testid="ctx-key-basis">${[day.basis, view.tiles].filter(Boolean).join("; ")}</p>
+      <p class="key-hint" data-testid="ctx-key-basis">${day.basis || view.tiles}</p>
     </div>
     <div class="key-foot">
       <ul class="key-grey"><li><${Gap} kind="unknown" testid="key-gap">${view.empty}<//></li></ul>

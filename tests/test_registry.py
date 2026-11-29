@@ -136,3 +136,21 @@ def test_load_and_get_from_a_file(tmp_path):
     assert get_source("demo_source", path).publisher == "Demo agency"
     with pytest.raises(RegistryError, match="source 'nope': not in the registry"):
         get_source("nope", path)
+
+
+def _shipped_entries() -> list[dict]:
+    return yaml.safe_load(REGISTRY_PATH.read_text(encoding="utf-8"))["sources"]
+
+
+def test_no_licence_or_vintage_is_left_to_be_confirmed():
+    for src in _shipped_entries():
+        for field in ("licence", "vintage"):
+            text = " ".join(str(src.get(field) or "").split()).lower()
+            assert "to be confirmed" not in text, (src["id"], field)
+
+
+def test_sources_checked_since_the_robots_rule_carry_a_robots_note():
+    for src in _shipped_entries():
+        checked = str(src.get("checked_on") or "")
+        if checked >= "2026-11-27":
+            assert "robots" in str(src.get("notes") or "").lower(), src["id"]

@@ -13,9 +13,9 @@ status: validation
 use: 'The API shows each state''s card beside the baseline; the release fixture test checks the reconciled
   values. Changes no estimate. Method: docs/modules/baseline.md.'
 provenance:
-  summary: What the baseline reads (years, permit columns, data release, information cutoff, forecast
-    gap), the shipped rule applied to each state's own totals, a Pennsylvania window sensitivity and a
-    2026 nowcast diagnostic.
+  summary: What the baseline reads (years, permit columns, data release, information cutoff, gap year),
+    the shipped rule applied to each state's own totals, a Pennsylvania window sensitivity and a 2026
+    nowcast diagnostic.
   method: Census Building Permits Survey state annual and monthly year-to-date files; visionhousing.baseline.card;
     settings in assumptions/baseline_card.yaml (baseline_card).
   generated_by: visionhousing baseline-card

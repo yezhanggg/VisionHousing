@@ -27,6 +27,7 @@ from visionhousing.engine.comparisons.bench import Bench
 from visionhousing.engine.context import load_context
 from visionhousing.engine.core import compute, prepare
 from visionhousing.engine.registry import get_reform
+from visionhousing.explain.numbers import count
 from visionhousing.scenarios.adu import SCOPE_STAGE
 
 DRAWS = 300
@@ -164,9 +165,11 @@ def test_headline_line_carries_the_bound(default_run):
     head = o.accounting.headline
     recs = o.accounting.records
     line = head["line"]
-    assert line.startswith(f"{o.added.p50:,.0f} ({o.added.p10:,.0f}-{o.added.p90:,.0f})")
-    assert f"{recs['comparable_with_uncertain'].p50:,.0f}" in line
-    assert f"{recs['added_all_work_types'].p50:,.0f}" in line
+    # Every count in the line prints by the one display rule (three figures).
+    c = count
+    assert line.startswith(f"{c(o.added.p50)} ({c(o.added.p10)}-{c(o.added.p90)})")
+    assert c(recs["comparable_with_uncertain"].p50) in line
+    assert c(recs["added_all_work_types"].p50) in line
     assert "all work types" not in line
     assert head["setting"] == "headline_scope.adu"
     assert "permit survey" in head["text"]
@@ -219,3 +222,28 @@ def test_user_range_is_paired_in_the_baseline_ledger(ctx):
     _rc, shared = prepare(ctx, {pid: {"low": 0.2}}, seed=0, draws=10)
     assert shared.ledger.pairing is not None
     assert shared.ledger.pairing[pid] == ctx.ledger[pid]
+
+
+def test_other_reforms_never_say_they_count_adus(default_run):
+    """A reform without a scope setting is labelled in its own words, never the ADU words.
+
+    Every reader prints the label after "the headline counts", so no label may start with
+    "counted" (no "counts counted").
+    """
+    rules = oc.load_rules()
+    for key, o in default_run.reforms.items():
+        head = o.accounting.headline
+        sentence = f"the headline counts {head['scope_label']}."
+        assert "counts counted" not in sentence, key
+        if key == "adu":
+            assert "ADU" in head["scope_label"]
+            continue
+        assert "ADU" not in head["scope_label"], key
+        assert "ADU" not in head["text"], key
+    for scope in oc.SCOPES:
+        assert not oc.scope_words(scope, rules)["label"].startswith("counted"), scope
+    # The words for a family that is not listed, both cases, from the rules file.
+    for comparable in (True, False):
+        block = oc._headline_block("fees", "all_work_types", comparable, {}, rules)
+        assert "ADU" not in block["scope_label"] and "ADU" not in block["text"]
+        assert block["setting"] is None and block["line"] is None

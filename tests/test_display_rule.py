@@ -122,3 +122,44 @@ def test_question_box_answers_copy_the_same_text(result, explained):
                     assert numbers_in(rec["shown"][q])[0] in _rule_forms(rec[q]), (ref, q)
             checked += 1
     assert checked, answer
+
+
+# ------------------------------------------------------------------ the generated documents
+
+
+def _doc_tables():
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    sys.path.insert(0, str(root / "scripts"))
+    import gen_docs_tables as g
+    from visionhousing.export_static import read_saved
+
+    saved = root / "web" / "public" / "data" / "PA" / "comparisons" / "ranking.json"
+    ranking = read_saved(saved)["ranking"]
+    return root, g, ranking
+
+
+def test_generated_tables_print_each_result_like_the_screens():
+    """The documents' result tables print the text the screens print (``shown``).
+
+    That is the display rule's three figures, never whole homes.
+    """
+    root, g, ranking = _doc_tables()
+    ranges = ranking["benchmark"]["ranges"]
+    titles = ranking["titles"]
+    table = g.headline_table("PA", bills=False)(root)
+    rows = {r.split(" | ")[0].lstrip("| "): r for r in table.splitlines() if r.startswith("| ")}
+    for key, rec in ranges.items():
+        sh = rec["shown"]
+        want = f"{sh['p10']} to {sh['p90']} (middle {sh['p50']})"
+        assert want in rows[titles[key]], (key, rows[titles[key]])
+    sparse = g.sparse_state_comparison(root)
+    sh = ranges["adu"]["shown"]
+    assert f"{sh['p10']} to {sh['p90']}, middle {sh['p50']}" in sparse
+    for doc in ("README.md", "docs/POLICY_SCENARIO_COMPARISON.md"):
+        text = (root / doc).read_text()
+        for key, rec in ranges.items():
+            sh = rec["shown"]
+            assert f"{sh['p10']} to {sh['p90']} (middle {sh['p50']})" in text, (doc, key)

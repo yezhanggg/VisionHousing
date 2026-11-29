@@ -88,7 +88,9 @@ def test_pair_line_on_the_first_view_equals_the_api(browser, base_url):
     expect(head).to_have_attribute("aria-pressed", "true")
     for scope, v in others.items():
         btn = box.locator(f'.pair-scopes .seg[data-scope="{scope}"]')
-        expect(btn).to_have_text(rank["by_scope"][scope]["label"])
+        # Short words on the button, the long label as its title (both the server's).
+        expect(btn).to_have_text(rank["by_scope"][scope]["short"])
+        expect(btn).to_have_attribute("title", rank["by_scope"][scope]["label"])
         btn.focus()
         page.keyboard.press("Enter")
         expect(btn).to_have_attribute("aria-pressed", "true")
@@ -286,3 +288,41 @@ def test_not_measured_reform_is_labelled_and_never_paired(browser, base_url):
     shot(page, "ask-not-measured")
     assert watch.problems == []
     context.close()
+
+
+def route_leading_pair(page, share: float, near_tie: bool) -> None:
+    """The ranking reply with its leading pair's ranges overlapping at ``share``."""
+
+    def ranking_reply(route):
+        reply = route.fetch()
+        body = reply.json()
+        pair = leading_pair(body["ranking"])
+        pair.update(ranges_overlap=True, share_draws_higher_adds_more=share, near_tie=near_tie)
+        for entry in (pair.get("by_scope") or {}).values():
+            entry["near_tie"] = near_tie
+        route.fulfill(response=reply, body=json.dumps(body))
+
+    page.route("**/api/v1/states/TL/comparisons?part=ranking*", ranking_reply)
+
+
+def test_not_settled_note_only_for_a_near_tie(browser, base_url):
+    """Overlapping ranges at 94% get no "not settled" note; a near tie does."""
+    for share, tie in ((0.94, False), (0.51, True)):
+        context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL")
+        wait_results(page)
+        expect(page.get_by_test_id("pair-line")).to_be_visible(timeout=SLOW)
+        route_leading_pair(page, share, tie)
+        page.reload()
+        wait_results(page)
+        box = page.get_by_test_id("pair-line")
+        expect(box).to_be_visible(timeout=SLOW)
+        if tie:
+            expect(box).to_contain_text("not settled")
+            expect(box.get_by_test_id("pair-not-settled")).to_have_count(1)
+        else:
+            expect(box.get_by_test_id("pair-line-text")).to_be_visible()
+            expect(box).not_to_contain_text("not settled")
+        box.scroll_into_view_if_needed()
+        shot(page, f"compare-not-settled-{'tie' if tie else 'apart'}")
+        assert watch.problems == []
+        context.close()

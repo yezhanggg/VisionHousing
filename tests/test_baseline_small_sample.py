@@ -85,6 +85,7 @@ def test_shipped_rule_is_well_formed():
     assert vals == sorted(vals)
 
 
+@pytest.mark.realdata  # reads the built PA pack; deselected by make test
 @pytest.mark.skipif(not (PACKS_DIR / "PA").is_dir(), reason="needs the PA pack (make data)")
 def test_prior_matches_the_pennsylvania_back_test_and_pa_is_unchanged():
     from visionhousing.baseline.backtest import backtest_cases, backtest_origins, lead_years

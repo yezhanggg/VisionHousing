@@ -93,17 +93,26 @@ yard:
   # marked thin when at least thin_row_share of its homes get a borrowed share.
   min_tiles_to_report: 5
   thin_row_share: 0.5
+  # A place (tract, county, state) gets no value when less than this share of
+  # its single-family homes have a share (the rest are in strata too thin to
+  # report): its value would speak for the few, not the place.
+  min_coverage_to_report: 0.5
   thin_words: >-
     A share is reported from its own tiles only when at least
     {min_tiles_to_report} sampled tiles have {min_lots_per_tile} or more lots of
     that kind; otherwise the other building type's share in the same kind of
     area is used, and the row is marked thin when {thin_row_pct} or more of its
-    homes get such a share.
+    homes get such a share. A place where fewer than {min_coverage_pct} of the
+    single-family homes have a share gets no value.
   # 1 m ground: a tile needs this share of its area (core and margin) inside a
   # 1 m lidar project of the 3DEP image service (catalog items of category 1 with
   # a 1 m pixel), checked on a coarse grid; else it is recorded as failed, never
   # measured on coarser ground and never counted as zero.
   fine_ground: {where: "Category = 1 AND LowPS <= 1.01", check_cell_m: 5, min_share: 0.95}
+  # Fetching per tile: retries after the first try, and the wait per request (s).
+  # A tile whose fetch still fails is logged and tried again on the next run, so
+  # few retries keep a busy service from holding a run for long.
+  fetch: {retries: 1, timeout_s: 120}
   bootstrap: {draws: 2000, band: [0.05, 0.95]}
   # Tile geometry (ground metres) and sun steps.
   core_m: 400

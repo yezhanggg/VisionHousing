@@ -106,6 +106,17 @@ def test_static_site_data_stays_under_the_limit():
     assert size <= SIZE_LIMIT_BYTES, f"web/public/data is {size:,} bytes (ceiling 60 MB)"
 
 
+def test_committed_context_files_stay_within_their_own_budget():
+    """Every state's context, Patterns and all-states files together, as committed."""
+    from visionhousing.context.static import load_settings, static_files, static_size
+
+    data = WEB / "public" / "data"
+    assert any(p.name == "context_patterns.json" for p in static_files(data))
+    budget = int(load_settings()["static_budget_gzip_bytes"])
+    packed = static_size(data)[1]
+    assert packed <= budget, f"context files are {packed:,} B gzip (budget {budget:,})"
+
+
 def test_tract_column_files_stay_small():
     """Each statewide tract-column file (points, one scenario's values, one funnel) is small."""
     data = WEB / "public" / "data"

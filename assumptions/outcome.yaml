@@ -176,12 +176,19 @@ family_work_type:
 # families every work type is already survey-comparable. On the headline line
 # the headline reads "P50 (P10-P90) <short>" and each other scope its `line`
 # ({p50} is that scope's own record), so the bound travels with the number.
+# Every reader prints a label after "the headline counts", so a label is a noun
+# phrase. `unlisted` holds the labels of a family with no setting here: its own
+# words, never the ADU ones (comparable: every work type is survey-comparable;
+# all_work_types: some of its units may fall outside the survey).
 headline_scope:
   adu: comparable
+  unlisted:
+    comparable: "new homes the permit survey counts, the same as the baseline"
+    all_work_types: "every work type of this reform, including units the permit survey may leave out"
   scopes:
     comparable:
       counts: [comparable]
-      label: "counted by the permit survey (detached ADUs)"
+      label: "detached ADUs, which the permit survey counts"
       short: "counted by the permit survey"
       line: "{p50} counted by the permit survey"
     comparable_with_uncertain:

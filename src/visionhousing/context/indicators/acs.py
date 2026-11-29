@@ -86,6 +86,7 @@ import hashlib
 import json
 import math
 import os
+import sys
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -780,6 +781,16 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.step == "fetch":
+        from visionhousing.data.http import KEY_ENV
+
+        if not os.environ.get(KEY_ENV, "").strip():
+            print(
+                f"acs fetch {args.state.upper()}: skipped. The American Community Survey facts "
+                f"need a free {KEY_ENV} (put it in .env); without it they show as not in "
+                "this build.",
+                file=sys.stderr,
+            )
+            return 2
         files = fetch(args.state, args.out, refresh=args.refresh)
         print(f"acs fetch {args.state.upper()}: {len(files)} reply files")
         return 0

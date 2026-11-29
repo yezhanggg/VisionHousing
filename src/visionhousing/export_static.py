@@ -81,6 +81,9 @@ Files written under ``--out`` (``ST`` is the state code)::
     ST/pool.json                      the state's shared pool (see "Packed files")
     ST/context.json                   the state context layer's state and county values
                                       (``context`` in the index; only when built)
+    ST/context_patterns.json          the context layer's Patterns view, from this export's
+                                      own saved runs (written after ``index.json``; then
+                                      the context budget is checked with it counted)
     US/context_state.json             the context layer's values for every state
 
 Each card, the comparisons and the districts are flagged in ``index.json`` (``confidence``,
@@ -143,7 +146,7 @@ The whole ``--out`` folder must stay under two limits, both set here and checked
   checkout and the built site stay a sensible size even for files that compress very well.
 
 Over the budget the exporter drops, in this order: the law-change read-next bounds, the
-state's context file, the hearing briefs other than the package's and each benchmark's, the
+state's context files, the hearing briefs other than the package's and each benchmark's, the
 switch ranges' county records, the tract profiles (``--tracts auto``), the run explanations
 (``--explain auto``). Headlines, ranges, citations, status views, the baseline card, the
 accounting, the reproducibility record and the Alternatives table are never dropped.
@@ -1164,6 +1167,11 @@ def export_static(
         "note": "Default assumptions only. Changing assumptions needs the local app (make app).",
     }
     w.save(f"{code}/index.json", json.dumps(index, indent=1).encode("utf-8"), "index")
+    if flags.get("context") and not _export_patterns(w, code, context_root):
+        # Over the context budget once the Patterns file counts: the context goes to the
+        # local app, and the index says so.
+        report.context = index["context"] = False
+        w.save(f"{code}/index.json", json.dumps(index, indent=1).encode("utf-8"), "index")
     _merge_states(w, code)
     big = sorted(
         p.relative_to(out).as_posix()
@@ -1414,12 +1422,45 @@ def _export_context(w: _Writer, code: str, root: Path | None) -> bool:
     return True
 
 
+def _export_patterns(w: _Writer, code: str, root: Path | None) -> bool:
+    """Save the state's Patterns file, then check the context budget with it counted.
+
+    ``ST/context_patterns.json`` is the reply of ``/context/patterns``
+    (:func:`visionhousing.context.patterns.write_static_patterns`), read from this
+    export's own saved runs, so it is written after the state's ``index.json``. The
+    context budget (``over_budget``) is checked after it, so every context file counts.
+    Over it, the state's context files are left out with a note and ``False`` is
+    returned. A state whose Patterns view cannot be built gets a note only.
+    """
+    from visionhousing.context import static as context_static
+    from visionhousing.context.patterns import STATIC_FILE, write_static_patterns
+    from visionhousing.context.store import context_root
+
+    base = Path(root) if root is not None else context_root(code)
+    res = write_static_patterns(code, w.out, root=base, saved=w.out)
+    if res.get("written"):
+        rel = f"{code}/{STATIC_FILE}"
+        w.written.add(rel)
+        w.kinds[rel] = "context"
+        w.report.add("context", res["bytes"])
+    else:
+        w.report.notes.append(f"Patterns view not saved: {res.get('message', '')}")
+    if context_static.over_budget(w.out):
+        _drop_context(w, code)
+        w.report.notes.append("context left to the local app: the context files are over "
+                              "their own static budget")  # fmt: skip
+        return False
+    return True
+
+
 def _drop_context(w: _Writer, code: str) -> None:
-    """Remove the state's context file (and the all-states file once no state uses it)."""
+    """Remove the state's context files (and the all-states file once no state uses it)."""
+    from visionhousing.context.patterns import STATIC_FILE as PATTERNS_FILE
     from visionhousing.context.static import STATE_FILE, US_FILE
     from visionhousing.context.store import US
 
     w.drop(f"{code}/{STATE_FILE}", "context")
+    w.drop(f"{code}/{PATTERNS_FILE}", "context")
     if not list(w.out.glob(f"*/{STATE_FILE}")):
         w.drop(f"{US}/{US_FILE}", "context")
 
@@ -1862,6 +1903,8 @@ def update_saved_state(
         index["tract_sections_local"] = done["local"]
         index["tract_sections_note"] = note if done["local"] else ""
     index["context"] = context and _export_context(w, code, context_root)
+    if index["context"]:
+        index["context"] = _export_patterns(w, code, context_root)
     done["context"] = index["context"]
     done["notes"] = report.notes
     index_path.write_bytes(json.dumps(index, indent=1).encode("utf-8"))

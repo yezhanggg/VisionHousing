@@ -27,6 +27,13 @@ const GRADE_TONE = { A: "strong", B: "mid", C: "weak", D: "none" };
 
 /** Variants with no appropriation limit (labelled as such on the card). */
 const UNCAPPED = ["adu_financing_access", "adu_both"];
+const UNCAPPED_WORDS = " (old uncapped variant: no appropriation limit)";
+
+/** The variant's title, with the uncapped words added once (the server's title may carry them). */
+function titleOf(x) {
+  if (!UNCAPPED.includes(x.variant) || /uncapped/i.test(x.title || "")) return x.title;
+  return `${x.title}${UNCAPPED_WORDS}`;
+}
 
 /** One effect range around zero, on the card's shared scale [lo, hi]. */
 function EffectRow({ e, title, lo, hi }) {
@@ -34,7 +41,7 @@ function EffectRow({ e, title, lo, hi }) {
   const pct = (v) => Math.max(0, Math.min(100, (100 * (v - lo)) / span));
   const sh = e.shown || {};
   const words = `${title}: ${sh.p10} to ${sh.p90}, middle ${sh.p50}, compared with the benchmark`;
-  return html`<li class="ec-eff">
+  return html`<li class="ec-eff" data-variant=${e.variant}>
     <span class="ec-eff-title">${title}</span>
     <span class="ec-eff-bar" role="img" aria-label=${words}>
       <span class="ec-eff-track"></span>
@@ -59,7 +66,7 @@ export function LeverCard({ state, county = "", reform, h = 2 }) {
   // read as the result of a budget-capped program (the capped ones are adu_finance_budget*).
   const effects = (d?.effects || []).map((x) => ({
     ...x,
-    title: UNCAPPED.includes(x.variant) ? `${x.title} (old uncapped variant: no appropriation limit)` : x.title,
+    title: titleOf(x),
     use: where && x.county_effect ? x.county_effect : x.effect,
   }));
   const ends = effects.flatMap((x) => [x.use.p10, x.use.p90]).filter(Number.isFinite);
@@ -75,7 +82,7 @@ export function LeverCard({ state, county = "", reform, h = 2 }) {
     ${d &&
     html`${effects.length > 0 &&
       html`<p class="ec-sub-title">Effect of a change, against the benchmark${where ? ` (${where})` : ""}</p>
-        <ul class="ec-eff-list">${effects.map((x) => html`<${EffectRow} e=${x.use} title=${x.title} lo=${lo} hi=${hi} />`)}</ul>`}
+        <ul class="ec-eff-list">${effects.map((x) => html`<${EffectRow} e=${{ ...x.use, variant: x.variant }} title=${x.title} lo=${lo} hi=${hi} />`)}</ul>`}
       <p class="ec-row">
         <span class="ec-label">Evidence</span>
         ${d.grade ? html`<${GradeChip} text=${`Grade ${d.grade.grade}`} tone=${GRADE_TONE[d.grade.grade] || ""} label=${d.grade.sentence} />` : html`<span class="ec-quiet">not graded</span>`}

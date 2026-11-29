@@ -21,7 +21,10 @@ source the pack really used. Its read date is the latest recorded for that
 source's files; a file saved by hand shows "hand-saved, edition X", a rule file
 read by hand says so, and a file whose date was never written down shows "date
 not recorded" rather than a guess. "not yet fetched" appears only in the
-machine-wide list, for a source with no download at all.
+machine-wide list, for a source with no download at all. A source the download log
+has no line for, but that a built pack or context layer used, is dated from that
+build (:func:`built_read_dates`): the pack's own read date, else "used in the context
+build of <day> (read date not recorded)".
 
 :func:`stale_entries` and :func:`prune_missing` find (and remove, keeping a
 note under ``removed``) manifest entries whose file is no longer in the cache,
@@ -44,6 +47,8 @@ from visionhousing.data.registry import Source, load_registry
 
 ROOT = Path(__file__).resolve().parents[3]
 MANIFEST_PATH = ROOT / "data" / "manifest.json"
+PACKS_ROOT = ROOT / "data" / "packs"
+CONTEXT_ROOT = ROOT / "data" / "context"
 SCHEMA_VERSION = 1
 NOT_FETCHED = "not yet fetched"
 DATE_NOT_RECORDED = "date not recorded"
@@ -250,16 +255,63 @@ class ProvenanceRow:
     tier: int = 0
 
 
+def built_read_dates(
+    packs_root: Path = PACKS_ROOT, context_root: Path = CONTEXT_ROOT
+) -> dict[str, str]:
+    """Read dates of sources, as the built packs and context layers record them.
+
+    A pack's ``inputs`` give each file's read day; the latest per source is kept
+    (hand-saved and hand-read files lend no date). A context layer's manifest
+    lists the sources it was built from but no read day, so a source found only
+    there reads "used in the context build of <built_on> (read date not recorded)"
+    (the latest build).
+    Missing or unreadable manifests are skipped.
+    """
+    packs: dict[str, str] = {}
+    for path in sorted(packs_root.glob("*/pack_manifest.json")):
+        try:
+            inputs = json.loads(path.read_text(encoding="utf-8")).get("inputs") or []
+        except (OSError, ValueError, AttributeError):
+            continue
+        for r in inputs:
+            if not isinstance(r, Mapping) or r.get("route") in (HAND_SAVED, HAND_READ):
+                continue
+            day = str(r.get("accessed") or "")[:10]
+            sid = str(r.get("source") or "")
+            if sid and day and day > packs.get(sid, ""):
+                packs[sid] = day
+    built: dict[str, str] = {}
+    for path in sorted(context_root.glob("*/context_manifest.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            day, ids = str(data.get("built_on") or "")[:10], data.get("sources") or []
+        except (OSError, ValueError, AttributeError):
+            continue
+        for sid in ids if day else []:
+            if day > built.get(str(sid), ""):
+                built[str(sid)] = day
+    words = "used in the context build of {} (read date not recorded)"
+    out = {sid: words.format(day) for sid, day in built.items()}
+    out.update(packs)
+    return out
+
+
 def provenance_rows(
     sources: Mapping[str, Source] | None = None,
     entries: Iterable[ManifestEntry] | None = None,
+    *,
+    read_dates: Mapping[str, str] | None = None,
 ) -> list[ProvenanceRow]:
     """Return one provenance row per registry source, in registry order.
 
-    The access date is the latest ``accessed`` day in the manifest for that source,
-    or "not yet fetched" when nothing has been downloaded yet.
+    The access date is the latest ``accessed`` day in the manifest for that source.
+    When the manifest has no line for it, the date comes from ``read_dates`` (by
+    default, when the machine's own manifest is read, :func:`built_read_dates`;
+    with an explicit ``entries`` list, none), else "not yet fetched".
     """
     sources = load_registry() if sources is None else sources
+    if read_dates is None:
+        read_dates = built_read_dates() if entries is None else {}
     entries = load_manifest() if entries is None else list(entries)
     latest: dict[str, str] = {}
     for e in entries:
@@ -271,7 +323,9 @@ def provenance_rows(
             ProvenanceRow(
                 source=f"{s.name} ({s.publisher})",
                 version=s.vintage,
-                access_date=latest[s.id][:10] if s.id in latest else NOT_FETCHED,
+                access_date=(
+                    latest[s.id][:10] if s.id in latest else read_dates.get(s.id, NOT_FETCHED)
+                ),
                 licence=s.licence,
                 terms=s.terms_url,
                 cleaning=s.cleaning or "None beyond parsing.",

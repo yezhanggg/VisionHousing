@@ -749,8 +749,14 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
     vv = deck.use(val) or {}
     b = (base_run or {}).get("baseline")
     deck.use(base_got)
+    # The screens' own plain rule names (validation contest view), never the rule ids.
+    rule_names = {
+        str(r.get("rule")): str(r.get("name"))
+        for r in (vv.get("contest_view") or {}).get("rules") or []
+        if r.get("name")
+    }
     rows = "".join(
-        _contest_row(r, deck, val)
+        _contest_row(r, deck, val, rule_names)
         for r in sorted(
             vv.get("rows", []),
             key=lambda r: (not r.get("chosen"), r.get("median_abs_log_ratio") or 9.0),
@@ -1402,14 +1408,34 @@ def _restatement_slide(data: Data, deck: Deck, st: str, runs: dict[str, Got | No
     )
 
 
-def _contest_row(r: dict[str, Any], deck: Deck, val: Got | None) -> str:
-    """One row of the baseline rule contest."""
+def state_range_backtest(validation: dict[str, Any] | None) -> str | None:
+    """The state range's back-test sentence, or ``None`` when the saved view lacks it.
+
+    It is the record the screens and briefs print (``reliability.state_range`` of the
+    validation view: covered of cases, about how many independent periods).
+    """
+    state = ((validation or {}).get("reliability") or {}).get("state_range") or {}
+    s = state.get("sentence")
+    return str(s) if s else None
+
+
+def _contest_row(
+    r: dict[str, Any], deck: Deck, val: Got | None, names: dict[str, str] | None = None
+) -> str:
+    """One row of the baseline rule contest.
+
+    The rule's plain name, its past cases (a data count, exact with thousands commas),
+    typical miss and share caught.
+    """
     chosen = bool(r.get("chosen"))
     miss = r.get("median_abs_log_ratio")
+    name = (names or {}).get(str(r["rule"])) or str(r["rule"]).replace("_", " ")
+    cases = r.get("cases")
+    cases_text = "-" if cases is None else f"{int(cases):,}"
     return (
-        f"<tr{' class="chosen"' if chosen else ''}><td><code>{esc(r['rule'])}</code>"
+        f"<tr{' class="chosen"' if chosen else ''}><td>{esc(name)}"
         f"{' (chosen)' if chosen else ''}</td>"
-        f"<td>{deck.n(str(r.get('cases')), 'back-test cases', val)}</td>"
+        f"<td>{deck.n(cases_text, 'back-test cases', val)}</td>"
         f"<td>{deck.n('-' if miss is None else f'{miss:.2f}', 'typical miss', val)}</td>"
         f"<td>{deck.n(share(r.get('coverage_80')), 'range caught', val)}</td></tr>"
     )
@@ -1558,8 +1584,8 @@ def _validation_slide(data: Data, deck: Deck, st: str) -> None:
         by_reform[e.get("reform", "?")] = by_reform.get(e.get("reform", "?"), 0) + 1
     pl = data.either([f"{st}/plausibility.json"], f"/plausibility/{st}")
     plv = deck.use(pl) if pl else None
-    conf = data.either([f"{st}/confidence.json"], f"/confidence/{st}")
-    cfv = deck.use(conf) if conf else None
+    val = data.either([f"{st}/validation.json"], f"/validation?state={st}")
+    vv = deck.use(val) if val else None
     grades = []
     for k in ("baseline", *BENCHMARKS):
         g = data.either(
@@ -1587,10 +1613,11 @@ def _validation_slide(data: Data, deck: Deck, st: str) -> None:
                 f"{deck.n(f'{shown_b.get("low")} to {shown_b.get("high")}', 'observed', pl)}"
                 f" ({esc(band.get('position', ''))} the observed band).</p>"
             )
-    if cfv:
-        s = (cfv.get("baseline_performance") or {}).get("sentence")
-        if s:
-            left += f"<h3>Held-out state check</h3><p>{deck.n(s, 'held-out check', conf)}</p>"
+    s = state_range_backtest(vv)
+    if s:
+        left += (
+            f"<h3>Back-test of the state range</h3><p>{deck.n(s, 'state range back-test', val)}</p>"
+        )
     names = {
         "baseline": "Baseline",
         "adu": "ADUs",

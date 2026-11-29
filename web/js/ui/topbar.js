@@ -1,20 +1,22 @@
 /**
- * The mode switcher and the brand mark, floating over the map (there is no top bar).
+ * The steering bar at the top of the left column, over the left panel (there is no top bar).
  *
- *   ModeSwitcher  State · Reform · Compare · Place · Method & data, one pill at the top centre
- *                 of the map. A white pill glides under the current mode; a light highlight
- *                 follows the pointer. The map stays put when the mode changes; only the side
- *                 panels change (ui/shell.js). On a phone the icons hide and "Method & data"
- *                 shows as "Method" (its full name stays for screen readers), so all five fit.
- *   Brand         the product mark and name, small, in the top-left corner (it opens the State
- *                 mode). The name hides on narrow screens.
+ *   BackHome      a small, quiet back button (a chevron): it goes to the home page (the intro,
+ *                 "#/"), which also holds Method & data ("#method").
+ *   ModeSwitcher  State · Reform · Compare · Place, a compact segmented row beside it. A soft
+ *                 pill glides under the current screen; a light highlight follows the pointer.
+ *                 The map stays put when the screen changes; only the side panels change
+ *                 (ui/shell.js). Method & data lives on the home page now; its old route
+ *                 ("#/method?...") still opens the screen for links and bookmarks, with no tab
+ *                 lit.
  *
+ * The top centre of the map is "Map shows" (ui/map-shows.js), the one layer control.
  * The links are plain links to the routes (#/state, #/reform/adu ...), so share links, Back
  * and Forward keep working.
  */
 import { html, useEffect, useLayoutEffect, useRef } from "../lib/html.js";
-import { defaultReform, hrefFor, route } from "../state/store.js";
-import { Icon, Mark } from "./icons.js";
+import { defaultReform, hrefFor, INTRO_METHOD_HASH, route } from "../state/store.js";
+import { Icon } from "./icons.js";
 import { reducedMotion } from "./motion.js";
 
 export const TABS = [
@@ -22,8 +24,11 @@ export const TABS = [
   { name: "reform", label: "Reform", icon: "funnel" },
   { name: "compare", label: "Compare", icon: "compare" },
   { name: "place", label: "Place", icon: "pin" },
-  { name: "method", label: "Method & data", short: "Method", icon: "book" },
 ];
+
+/** The home page (the intro) and its Method & data section (store.js `INTRO_METHOD_HASH`). */
+export const HOME_HREF = "#/";
+export const METHOD_HREF = INTRO_METHOD_HASH;
 
 export function tabHref(name) {
   return name === "reform" ? hrefFor("reform", defaultReform()) : hrefFor(name);
@@ -60,9 +65,10 @@ function useGlide(row, pill, current) {
   }, []);
 }
 
-export function Brand() {
-  return html`<a class="brand" href=${hrefFor("state")} aria-label="VisionHousing, go to the State mode" data-zone="brand">
-    <${Mark} /><span class="brand-name">VisionHousing</span>
+/** The back button: home page. Icon only, with its name for screen readers and on hover. */
+export function BackHome() {
+  return html`<a class="back-home" href=${HOME_HREF} aria-label="Back to the home page" title="Back to the home page" data-zone="brand">
+    <${Icon} name="chevronLeft" size=${18} />
   </a>`;
 }
 
@@ -87,9 +93,7 @@ export function ModeSwitcher() {
     <span class="tabs-glide" aria-hidden="true" ref=${glide}></span>
     ${TABS.map(
       (t) => html`<a class="tab" href=${tabHref(t.name)} aria-current=${current === t.name ? "page" : undefined}>
-        <${Icon} name=${t.icon} size=${15} /><span class="tab-label">${t.short
-          ? html`${t.short}<span class="tab-more">${t.label.slice(t.short.length)}</span>`
-          : t.label}</span></a>`,
+        <span class="tab-label">${t.label}</span></a>`,
     )}
   </nav>`;
 }

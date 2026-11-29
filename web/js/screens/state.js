@@ -5,8 +5,10 @@
  *                reaches the same lots as a reform that is on is greyed out with its reason
  *                (the back end refuses that package); "All five reforms" stays the benchmarks.
  *                On the static site the panel says up front what it holds ("On this site: one
- *                reform, or all five") and greys each switch whose press would make a mix the
- *                export did not save, with the reason beside it (`useUnsaved`).
+ *                reform, or all five"). A switch whose press would make a mix the export did
+ *                not save (`useUnsaved`) shows no warning while the saved mix is on: only when it
+ *                is focused or pressed does it grey and give the reason, as its hint, and the
+ *                press does nothing.
  *   right panel  "Results", with the Share and export menu in its header and a loading bar
  *                while the engine runs. Tabs (Left / Right arrows move between them):
  *                  Results   one headline number (homes added, a likely range) and the
@@ -61,6 +63,7 @@ import { Gap } from "../ui/gap.js";
 import { HiddenRange, hiddenView, PackageNotes, PartialLabel, statusView } from "../ui/tod-status.js";
 import { Dock } from "../ui/dock.js";
 import { Icon } from "../ui/icons.js";
+import { METHOD_HREF } from "../ui/topbar.js";
 import { Ticker, useHeightMorph } from "../ui/motion.js";
 import { panelProps, Tabs } from "../ui/panel.js";
 import { Explain, Num, Term } from "../ui/popover.js";
@@ -131,6 +134,9 @@ function ScenarioBody() {
   const allFive = BENCHMARK_IDS.every((id) => sc.reforms.includes(id)) && sc.reforms.length === BENCHMARK_IDS.length;
   const card = useRef(null);
   const unsaved = useUnsaved(sc, offered.map((r) => r.id));
+  // The switch focused or pressed (static site): only it shows the "not saved" hint.
+  const [touched, setTouched] = useState("");
+  const press = (id) => (unsaved.has(id) ? setTouched(id) : toggleReform(id));
   // "Choose in Scenario" (the results' prompt): open the panel, flash it, focus its first switch.
   const ask = attention.value;
   useEffect(() => {
@@ -154,9 +160,11 @@ function ScenarioBody() {
         <p class="field-label" id=${`reforms-label-${gi}`}>${title}</p>
         <div class="switches">
           ${list.map(
-            (r, i) => html`<div class="stagger" style=${`--i: ${i}`}><${Switch} on=${sc.reforms.includes(r.id)} label=${r.name} caption=${r.line}
-              id=${r.id} onToggle=${() => toggleReform(r.id)}
-              reason=${(sc.reforms.includes(r.id) ? "" : overlapReason(catalog.blockers(r.id, sc.reforms))) || (unsaved.has(r.id) ? NOT_SAVED : "")} /></div>`,
+            (r, i) => html`<div class="stagger" style=${`--i: ${i}`} data-unsaved=${IS_STATIC ? String(unsaved.has(r.id)) : undefined}
+                onFocusCapture=${() => setTouched(r.id)} onBlurCapture=${() => setTouched((t) => (t === r.id ? "" : t))}>
+              <${Switch} on=${sc.reforms.includes(r.id)} label=${r.name} caption=${r.line}
+              id=${r.id} onToggle=${() => press(r.id)}
+              reason=${(sc.reforms.includes(r.id) ? "" : overlapReason(catalog.blockers(r.id, sc.reforms))) || (unsaved.has(r.id) && touched === r.id ? NOT_SAVED : "")} /></div>`,
           )}
         </div>
       </div>`,
@@ -409,7 +417,8 @@ function LimitsTab({ run, sc }) {
       <summary>${g.title}<span class="limit-count">${g.items.length}</span></summary>
       <ul class="limits-list">${g.items.map((t) => html`<li>${t.text}</li>`)}</ul>
     </details>`,
-  )}`;
+  )}
+  <p class="method-link"><a href=${METHOD_HREF}>How the method works: Method & data, on the home page</a></p>`;
 }
 
 /** The right panel's tabs. */

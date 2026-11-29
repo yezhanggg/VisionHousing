@@ -40,6 +40,12 @@ the other GET addresses, a real state answers only the default seed (0) and
 draws (another is a 400 ``default_sampling_only``); Testland takes any. The
 variants are the ones listed for the reform in ``assumptions/cards.yaml``.
 
+A default scenario's card (no overrides, the central preset) is also kept as the
+exact bytes sent, in memory and in the comparisons disk cache (:class:`KeptLevers`),
+so a later ask, also after a restart, runs nothing. ``python -m
+visionhousing.api.cards --state ST`` (part of ``make warm``) keeps the state-level
+card of every reform with variants.
+
 Static export (for the export job): ``GET /confidence/ST`` as
 ``ST/confidence.json``, ``GET /implementation/ST`` (no ``r``, no ``geoid``:
 every reform and every place) as ``ST/implementation.json``, and
@@ -69,13 +75,16 @@ from visionhousing.ledger.loader import ROOT
 
 __all__ = [
     "CARDS_PATH",
+    "KeptLevers",
     "confidence_payload",
     "data_notes",
     "implementation_rows",
     "lever_payload",
     "load_cards",
+    "main",
     "paired_effect",
     "register",
+    "warm_levers",
 ]
 
 CARDS_PATH = ROOT / "assumptions" / "cards.yaml"
@@ -746,6 +755,87 @@ def _records_source(state: str) -> str:
 _GEOID = re.compile(r"^(\d{5}|\d{10})$")
 
 
+LEVER_PART = "lever"
+"""Name the default lever cards are kept under in the comparisons disk cache."""
+
+LEVER_MEMORY_ITEMS = 64
+"""Default lever cards also kept in the server's memory (each a few kilobytes)."""
+
+
+class KeptLevers:
+    """Rendered lever cards of default scenarios, in memory and in the comparisons disk cache.
+
+    A default scenario is one with no assumption overrides and the central preset. The
+    card is kept as the exact bytes the route sent, under the comparisons fingerprint
+    (pack, calibration, ledger, code, engine and words assumption files, seed, draws;
+    :func:`visionhousing.api.comparison_cache.fingerprint`) joined with the card's own
+    stamp (the state folder's files and the settings files) and the variant list, one
+    file per reform and per county-or-state:
+    ``data/cache/comparisons/<ST>/<key>/lever_<reform>[_<county>].json.gz``. A changed
+    input changes the key, so an old card is never read. With the disk cache off, the
+    memory copy still spares a second ask. Anything else (overrides, another preset) is
+    computed as before and never kept.
+    """
+
+    def __init__(self) -> None:
+        from collections import OrderedDict
+
+        self.memory: OrderedDict[tuple[str, str, str], bytes] = OrderedDict()
+
+    @staticmethod
+    def place(
+        ctx: Any, req: Any, key: str, county: str | None, names: Sequence[str], files: str
+    ) -> tuple[str, str, str] | None:
+        """``(state, key, part)`` of a default scenario's card; ``None`` for any other."""
+        import hashlib
+        import json
+
+        from visionhousing.api.comparison_cache import fingerprint
+
+        if req.overrides or req.preset != "central":
+            return None
+        shared = fingerprint(ctx, seed=req.seed, draws=req.draws, words=True)
+        raw = json.dumps({"shared": shared, "card": files, "variants": list(names)},
+                         sort_keys=True, separators=(",", ":"))  # fmt: skip
+        part = f"{LEVER_PART}_{key}" + (f"_{county}" if county is not None else "")
+        return str(ctx.state), hashlib.sha256(raw.encode()).hexdigest()[:32], part
+
+    def load(self, where: tuple[str, str, str] | None) -> bytes | None:
+        """The kept bytes, from memory, else from disk (then also kept in memory)."""
+        from visionhousing.api.comparison_cache import default_cache
+
+        if where is None:
+            return None
+        if where in self.memory:
+            self.memory.move_to_end(where)
+            return self.memory[where]
+        cache = default_cache()
+        hit = cache.load(*where) if cache is not None else None
+        if hit is None or not isinstance(hit.get("value"), str):
+            return None
+        body = hit["value"].encode("utf-8")
+        self._remember(where, body)
+        return body
+
+    def save(self, where: tuple[str, str, str] | None, body: bytes) -> None:
+        """Keep a freshly rendered card (memory always, disk when the cache is on)."""
+        from visionhousing.api.comparison_cache import default_cache
+
+        if where is None:
+            return
+        self._remember(where, body)
+        cache = default_cache()
+        if cache is not None:
+            state, _shared, part = where
+            cache.save(*where, {"state": state, "part": part}, body.decode("utf-8"))
+
+    def _remember(self, where: tuple[str, str, str], body: bytes) -> None:
+        self.memory[where] = body
+        self.memory.move_to_end(where)
+        while len(self.memory) > LEVER_MEMORY_ITEMS:
+            self.memory.popitem(last=False)
+
+
 def register(
     app: FastAPI,
     *,
@@ -771,6 +861,8 @@ def register(
     def reply(body: Any) -> Response:
         return Response(body if isinstance(body, bytes) else service.dumps(body),
                         media_type="application/json")  # fmt: skip
+
+    kept_levers = KeptLevers()
 
     def code(st: str) -> str:
         c = st.upper()
@@ -819,12 +911,20 @@ def register(
         if county is not None and not re.match(r"^\d{5}$", county):
             raise error(400, "invalid_county", "county must be a 5-digit code")
         ctx = context(req.state)
+        names = (load_cards()["lever"]["reforms"].get(family) or {}).get("variants") or []
+        # The reply also depends on files the engine run does not read (the cards, plausibility,
+        # variants and grades settings, and the state's grade inputs), so their stamp is in
+        # the key: an edited file is never answered from an old reply.
+        files = stamp(folder(ctx.state)) if folder is not None else stamp(ROOT / "assumptions")
+        kept = kept_levers.place(ctx, req, key, county, names, files)
+        hit = kept_levers.load(kept)
+        if hit is not None:  # a default scenario's card, kept: nothing runs
+            return reply(hit)
         base = {"overrides": req.overrides, "preset": req.preset, "seed": req.seed,
                 "draws": req.draws, "explain": False}  # fmt: skip
         bkey, bench = execute(RunRequest(state=req.state, reforms=[key], **base))
         if county is not None and county not in bench.county_ids:
             raise error(404, "county_not_found", f"no county {county} in {ctx.state}")
-        names = (load_cards()["lever"]["reforms"].get(family) or {}).get("variants") or []
         runs = {}
         for name in names:
             _vk, runs[name] = execute(
@@ -847,11 +947,9 @@ def register(
             body["state"] = ctx.state
             return service.dumps(body)
 
-        # The reply also depends on files the engine run does not read (the cards, plausibility,
-        # variants and grades settings, and the state's grade inputs), so their stamp is in
-        # the key: an edited file is never answered from an old reply.
-        files = stamp(folder(ctx.state)) if folder is not None else stamp(ROOT / "assumptions")
-        return reply(timed(Runner.key("lever", bkey, tuple(names), county, files), render))
+        body = timed(Runner.key("lever", bkey, tuple(names), county, files), render)
+        kept_levers.save(kept, body)
+        return reply(body)
 
     @app.get(f"{api}/implementation/{{st}}")
     def implementation(st: str, request: Request) -> Response:
@@ -891,3 +989,75 @@ def _state_fips(state: str) -> str:
     from visionhousing.data.sources import STATE_FIPS
 
     return STATE_FIPS.get(state, "")
+
+
+# ------------------------------------------------------------------ command line
+
+
+def warm_levers(
+    state: str,
+    *,
+    seed: int = 0,
+    draws: int | None = None,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, str]:
+    """Ask for the state-level lever card of every reform with variants, so each is kept.
+
+    The cards go through the app's own route in memory, so the kept bytes are exactly
+    what a later call is answered with. Returns reform key to ``"kept"`` or the error.
+
+    Raises:
+        RuntimeError: The comparisons disk cache is off or its folder is not there.
+    """
+    from urllib.parse import urlencode
+
+    from visionhousing.api import create_app
+    from visionhousing.api.answers import app_caller
+    from visionhousing.api.comparison_cache import default_cache
+    from visionhousing.engine.registry import get_reform
+    from visionhousing.ledger import DEFAULT_DRAWS
+
+    store = default_cache()
+    if store is None or not store.available():
+        raise RuntimeError(
+            "the comparisons disk cache is off or its folder is not there "
+            "(check VISIONHOUSING_COMPARISONS_DIR and that data/cache's drive is mounted)"
+        )
+    say = progress or (lambda _m: None)
+    code = state.upper()
+    reforms = load_cards()["lever"]["reforms"]
+    keys = [k for k in BENCHMARKS if (reforms.get(get_reform(k).family) or {}).get("variants")]
+    app = create_app(workers=1, any_sampling=True)
+    call = app_caller(app)
+    status: dict[str, str] = {}
+    try:
+        for key in keys:
+            query = urlencode({"r": key, "seed": seed, "draws": draws or DEFAULT_DRAWS})
+            code_, raw = call("GET", f"/api/v1/lever/{code}?{query}", None)
+            status[key] = "kept" if code_ == 200 else f"error {code_}: {raw[:200].decode()}"
+            say(f"lever {code} {key}: {status[key]}")
+    finally:
+        getattr(app, "fastapi", app).state.runner.shutdown()
+    return status
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """``python -m visionhousing.api.cards --state ST``: keep the state's lever cards."""
+    import argparse
+    import sys
+
+    p = argparse.ArgumentParser(description="Keep a state's default lever cards on disk.")
+    p.add_argument("--state", default="PA", help="state code (default PA)")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--draws", type=int, default=None)
+    args = p.parse_args(list(argv) if argv is not None else None)
+    try:
+        status = warm_levers(args.state, seed=args.seed, draws=args.draws, progress=print)
+    except (RuntimeError, FileNotFoundError, KeyError, ValueError) as err:
+        print(f"lever cards: {err}", file=sys.stderr)
+        return 1
+    return 0 if all(v == "kept" for v in status.values()) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

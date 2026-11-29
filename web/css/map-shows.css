@@ -1,71 +1,106 @@
-/* "Map shows" (top of the map) and the camera stack (the map's right edge): ui/map-shows.js.
-   Both sit in the map's free area (the grid's "centre" cell), so they never take room from a
-   panel. Colour tokens only. */
+/* "Map shows" (the slim bar at the top centre of the map) and the camera stack (the map's
+   right edge): ui/map-shows.js. The bar sits in the shell's top-centre zone (.hud-top,
+   css/shell.css) with the same height and glass as the steering bar in the left column; the
+   camera sits in the map's free area (the grid's "centre" cell). Colour tokens only. */
 
-.hud-layers,
+/* The camera spans the map's free area and the key row under it, so a tall open question box
+   (which makes the free area short) never pushes it up into the "Map shows" bar. */
 .hud-camera {
   grid-area: centre;
+  grid-row: 2 / 4;
   min-width: 0;
   pointer-events: none;
-}
-
-.hud-layers {
-  align-self: start;
-  justify-self: center;
-  max-width: 100%;
-}
-
-.hud-camera {
   align-self: end;
   justify-self: end;
 }
 
-.hud-layers > *,
 .hud-camera > * {
   pointer-events: auto;
 }
 
+/* One surface: the bar, and (only while its layer is on) the unit or day row attached under
+   it, inside the same glass, split by a hairline. */
 .map-shows {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 4px 6px;
-  border-radius: var(--radius-lg);
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 22px;
   background: var(--glass);
   box-shadow: var(--shadow-2);
   -webkit-backdrop-filter: blur(14px) saturate(1.5);
   backdrop-filter: blur(14px) saturate(1.5);
+  animation: drop-in var(--dur-panel) var(--spring-panel) 60ms backwards;
 }
 
+/* The bar: label inline, then the layers (34 px inside the 44 px surface). */
 .map-shows-row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  max-width: 100%;
+  height: 34px;
 }
 
 .map-shows-title {
-  font-size: var(--text-xs);
+  flex: none;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  margin-right: 2px;
+  padding: 0 10px 0 8px;
+  border-right: 1px solid var(--line);
+  font-size: 11px;
   font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .map-shows .ms-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 32px;
+  min-height: 34px;
   padding: 0 10px;
+  border-color: transparent;
   border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
   font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.map-shows .ms-btn:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.map-shows .ms-btn[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px rgb(13 107 115 / 0.18);
+  color: var(--accent-strong);
+  font-weight: var(--weight-medium);
+}
+
+.map-shows .ms-btn:focus-visible,
+.map-shows .ms-unit:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .map-shows .ms-btn[aria-disabled="true"] {
   color: var(--text-quiet);
-  border-style: dashed;
+  background: transparent;
   cursor: not-allowed;
 }
 
@@ -73,13 +108,29 @@
   display: none;
 }
 
+/* The unit (or day) of the layer that is on: a small, quieter row under the bar. */
 .map-shows-units {
   display: flex;
-  gap: 4px;
+  justify-content: center;
+  gap: 2px;
+  align-self: stretch;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
 }
 
-.ms-unit {
+.map-shows .ms-unit {
+  min-height: 26px;
+  padding: 0 10px;
+  border-color: transparent;
   border-radius: var(--radius-pill);
+  background: transparent;
+}
+
+.map-shows .ms-unit[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px rgb(13 107 115 / 0.18);
 }
 
 .ms-more {
@@ -158,7 +209,9 @@
   gap: 2px;
 }
 
-@media (max-width: 1100px) and (min-width: 768px) {
+/* The bar takes the short words when the middle of the screen is narrow (a container query
+   on .hud-top), and drops its label when narrower still; the label stays for screen readers. */
+@container (max-width: 600px) {
   .ms-long {
     display: none;
   }
@@ -167,13 +220,28 @@
   }
 }
 
-@media (max-width: 767px) {
-  .hud-layers {
-    justify-self: stretch;
+@container (max-width: 380px) {
+  .map-shows-row,
+  .map-shows-units {
+    flex-wrap: wrap;
+    justify-content: center;
+    height: auto;
   }
+  .map-shows-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    padding: 0;
+    border: 0;
+  }
+}
+
+@media (max-width: 767px) {
   .map-shows {
     align-items: stretch;
-    padding: 4px;
   }
   .map-shows-title {
     display: none;
@@ -182,6 +250,8 @@
   .map-shows-units {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    height: auto;
+    border-radius: 18px;
   }
   .map-shows-units {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -207,6 +277,9 @@
   .ms-more .ms-btn {
     width: 100%;
   }
+  .hud-camera {
+    grid-area: centre;
+  }
   /* The map area is short on a phone: the camera lies in one row at its bottom right. */
   .camera-stack,
   .cam-view {
@@ -216,14 +289,13 @@
     width: 44px;
     min-height: 44px;
   }
-  .hud.sheet-up .hud-layers,
+  .hud.sheet-up .hud-top,
   .hud.sheet-up .hud-camera {
     visibility: hidden;
   }
 }
 
 @media print {
-  .hud-layers,
   .hud-camera {
     display: none;
   }

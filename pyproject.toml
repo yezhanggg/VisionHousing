@@ -45,7 +45,7 @@ module-root = "src"
 testpaths = ["tests"]
 pythonpath = ["scripts"]
 addopts = "-ra --strict-markers"
-markers = ["realdata: runs against the live published files; excluded from make test, run with make test-realdata"]
+markers = ["realdata: runs against the live published files, the built state packs or saved local copies (none are published); excluded from make test, run with make test-realdata"]
 
 [tool.ruff]
 line-length = 100

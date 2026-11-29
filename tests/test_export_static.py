@@ -1017,11 +1017,41 @@ def test_context_files_are_saved_counted_and_flagged(exported):
     assert saved == json.loads(json.dumps(static_payload("TL")))
     assert set(saved["values"]) <= {"state", "county"}
     assert (out / "US" / "context_state.json").is_file()
-    assert report.counts["context"] == 2
-    assert report.sizes["context"] == sum(
-        p.stat().st_size for p in (out / "TL" / "context.json", out / "US" / "context_state.json")
-    )
+    files = (out / "TL" / "context.json", out / "US" / "context_state.json",
+             out / "TL" / "context_patterns.json")  # fmt: skip
+    assert report.counts["context"] == len(files)
+    assert report.sizes["context"] == sum(p.stat().st_size for p in files)
     assert report.total == folder_size(out)  # counted in the folder-wide check
+
+
+def test_export_writes_the_patterns_file_from_its_own_saved_runs(exported):
+    """``make export-static`` leaves the Patterns view whole (it used to clear it)."""
+    from visionhousing.context.patterns import state_patterns
+
+    out, _report = exported
+    path = out / "TL" / "context_patterns.json"
+    assert path.is_file()
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["status"] == "ok"
+    assert saved == json.loads(json.dumps(state_patterns("TL", saved=out)))
+
+
+def test_context_budget_check_counts_the_patterns_file(tmp_path, packs, monkeypatch):
+    """The context budget is checked after the Patterns file is written, so it is counted."""
+    import visionhousing.context.static as cs
+
+    def over(folder):  # over the budget only once the Patterns file is there
+        return any(Path(folder).glob("*/context_patterns.json"))
+
+    monkeypatch.setattr(cs, "over_budget", over)
+    out = tmp_path / "data"
+    report = export_static("TL", out, packs_dir=packs, draws=DRAWS, tracts="no", explain="no",
+                           comparisons=False)  # fmt: skip
+    assert read(out / "TL" / "index.json")["context"] is False and not report.context
+    for rel in ("TL/context.json", "TL/context_patterns.json", "US/context_state.json"):
+        assert not (out / rel).exists(), rel
+    assert any("over their own static budget" in n for n in report.notes)
+    assert report.total == folder_size(out)
 
 
 def test_context_off_or_not_built_says_false(tmp_path, packs):

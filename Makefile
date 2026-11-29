@@ -28,13 +28,17 @@ data:  ## Fetch sources and build the state data pack (STATE=PA)
 # The state context layer: background facts beside the estimate, never in it
 # (docs/modules/context.md). The ACS fetch needs a free Census key in CENSUS_API_KEY,
 # loaded from .env by uv; nothing is stored in git (data/context/ is ignored).
-context:  ## Fetch and build the state context layer (STATE=PA; ACS needs CENSUS_API_KEY in .env)
-	$(RUN) --env-file .env python -m visionhousing.context.indicators.acs fetch --state $(STATE)
-	$(RUN) --env-file .env python -m visionhousing.context.indicators.acs fetch --state US
+# The American Community Survey facts need a free CENSUS_API_KEY, read from .env when the file
+# exists. Without a key those two lines say so and the build goes on without those facts.
+ENV_FILE := $(if $(wildcard .env),--env-file .env,)
+
+context:  ## Fetch and build the state context layer (STATE=PA; needs make data first; ACS facts need CENSUS_API_KEY)
 	$(RUN) python -m visionhousing.context.indicators.migration fetch
 	$(RUN) python -m visionhousing.context.indicators.employers fetch
 	$(RUN) python -m visionhousing.context.indicators.screen fetch
 	$(RUN) python -m visionhousing.context.indicators.hmda fetch --state $(STATE)
+	-$(RUN) $(ENV_FILE) python -m visionhousing.context.indicators.acs fetch --state $(STATE)
+	-$(RUN) $(ENV_FILE) python -m visionhousing.context.indicators.acs fetch --state US
 	$(RUN) visionhousing context-sun-geometry --state $(STATE)
 	$(RUN) visionhousing context build --state $(STATE)
 	$(RUN) visionhousing context build --state US
@@ -97,6 +101,7 @@ warm:  ## Pre-compute the live app's slow cards for a state (STATE=PA; PA 30-40 
 	$(RUN) python -m visionhousing.api.alternatives --state $(STATE)
 	$(RUN) python -m visionhousing.api.law_changes --state $(STATE) --read-next
 	$(RUN) visionhousing adu-budget-grid --state $(STATE)
+	$(RUN) python -m visionhousing.api.cards --state $(STATE)
 
 web-static:  ## Build the no-server site (reads web/public/data) into web/dist
 	cd web && $(NPM) run build:static

@@ -84,9 +84,9 @@ def test_tour_opens_from_the_button_and_steps_by_keyboard(browser, base_url):
     expect(page.locator(".tour")).to_have_count(0)
     box = offer.bounding_box()
     o = {"l": box["x"], "t": box["y"], "r": box["x"] + box["width"], "b": box["y"] + box["height"]}
+    # It sits under "Map shows" and covers no zone (the tabs moved to the left column).
     for z in page.evaluate(ZONES_JS):
-        if z["zone"] != "switch":
-            assert apart(o, z), (z, o)
+        assert apart(o, z), (z, o)
     shoot(page, "desktop-tour-offer")
 
     button = page.locator('[data-zone="left"] .dock-actions').get_by_role(

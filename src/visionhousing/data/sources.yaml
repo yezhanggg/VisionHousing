@@ -683,7 +683,14 @@ sources:
     checked_on: 2026-11-22
     notes: >-
       The agency address listed in the catalog is tried first (http upgraded to https);
-      the catalog's mirror copy is the fallback.
+      the catalog's mirror copy is the fallback. Robots status: github.com's robots file
+      disallows /*/raw/ for every agent (read 2026-11-29). One feed is read from such an
+      address: the deprecated Lehigh and Northampton Transportation Authority (LANTA)
+      schedule (catalog feed 506, valid 2021-12-23 to 2022-12-25), the agency's own file at
+      the address the catalog lists, read once on 2026-11-22 and kept in the cache since.
+      It counts no stop: in the Pennsylvania pack it matches no National Transit Map stop,
+      and LANTA's bus stops are counted from its current schedule (tl-lanta-pa). The status
+      is recorded here and in DISCLOSURES.md.
 
   - id: osm_overpass_walk
     name: OpenStreetMap walking network (streets, sidewalks and paths) near major transit stops, via the Overpass API
@@ -977,7 +984,8 @@ sources:
       variable and never stored. Without it the safety table is left empty. Not
       confirmed live: no key was available when this entry was written; the reader
       follows the published API's shape and is checked by a real-data test that
-      runs only when a key is set.
+      runs only when a key is set. Not re-checked: no robots read or address check is
+      recorded for this entry, so no checked_on is given.
 
   # ---------------------------------------------------------------- local refinement (tier 2):
   # zoning status, plans, parcels, owners, city permits, LIHTC awards (visionhousing.data.local)
@@ -1071,7 +1079,7 @@ sources:
     url_pattern: https://phl.carto.com/api/v2/sql
     vintage: Assessment file as read on the build date (tax year 2027 values at the time of writing)
     geography: [parcel]
-    licence: City of Philadelphia open data; licence to be confirmed before release (only derived totals are kept, and the City is credited)
+    licence: City of Philadelphia open data on OpenDataPhilly, under the City's terms of use (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/); the licence named on this dataset's own listing is not yet checked (only derived totals are kept, and the City is credited)
     terms_url: https://opendataphilly.org/datasets/philadelphia-properties-and-assessment-history/
     parser: phl_opa.fetch_opa_parcels
     limits: >-
@@ -1094,7 +1102,7 @@ sources:
     url_pattern: https://phl.carto.com/api/v2/sql
     vintage: Transfer records as read on the build date
     geography: [parcel]
-    licence: City of Philadelphia open data; licence to be confirmed before release (only yearly totals are kept)
+    licence: City of Philadelphia open data on OpenDataPhilly, under the City's terms of use (https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/); the licence named on this dataset's own listing is not yet checked (only yearly totals are kept)
     terms_url: https://opendataphilly.org/datasets/real-estate-transfers/
     parser: phl_opa.fetch_deed_flow
     limits: >-
@@ -2361,8 +2369,8 @@ sources:
       City of Philadelphia License ("Public Use; Free"; the City reserves all rights in the
       database and gives no title to it; data as is, without warranty). Retrieval and
       analysis: allowed. Redistribution of the raw outlines: not granted, so they stay in the
-      local cache. Derived counts and shares: published with attribution, to be confirmed
-      with the City before release
+      local cache. Derived counts and shares: published with attribution; the City has not
+      been asked in writing whether that is fine
     terms_url: https://opendataphilly.org/datasets/zoning-base-districts/
     parser: zoning_layers.fetch_layer
     limits: >-
@@ -2533,7 +2541,11 @@ sources:
       Cells B25032 001-004 and 013-015 with margins, counties and states only; same
       rules as the 2020-2024 cells. Replies are kept in data/context/_raw/context_acs/2019/.
     checked_on: 2026-11-27
-    notes: Needs a free key in CENSUS_API_KEY. Read by src/visionhousing/context/indicators/acs.py.
+    notes: >-
+      Needs a free key in CENSUS_API_KEY. Robots: same host as acs5_context_2024;
+      api.census.gov answered robots.txt with a "Request Rejected" page on 2026-11-27 (no
+      robots rules served); the API's terms of service allow scripted use with a key. Read
+      by src/visionhousing/context/indicators/acs.py.
 
   - id: census_popest_county_components
     name: County Population Totals and Components of Change, 2020-2025 (Vintage 2025)
@@ -2747,12 +2759,15 @@ sources:
       One uncompressed float32 GeoTIFF per sampled tile (about 700 m square) on a Web
       Mercator grid of 1 ground metre; held in memory, never saved. Context only.
     checked_on: 2026-11-28
+    notes: >-
+      Robots checked 2026-11-27 and read again on 2026-11-28 before the sample runs:
+      elevation.nationalmap.gov answers the robots address with 403 and serves no robots file, so it sets no rule. Read per sampled tile only.
 
   - id: usa_structures
     name: USA Structures (building footprints with occupancy class and height), map-service layer
     publisher: Oak Ridge National Laboratory and FEMA Geospatial Response Office
     url_pattern: https://services2.arcgis.com/FiaPA4ga0iQKduv3/ArcGIS/rest/services/USA_Structures_View/FeatureServer/0/query
-    vintage: Layer as read on the sample date (2026-11-28)
+    vintage: Layer as read on the sample dates (2026-11-28 to 2026-11-29); the layer states no edition date
     geography: [building]
     licence: Public domain (U.S. government work, data.gov); the Living Atlas copy is labelled CC BY 4.0 - credited either way
     terms_url: https://www.usa.gov/government-works
@@ -2767,6 +2782,9 @@ sources:
       asked for); "Single Family Dwelling" marks single-family homes. Kept in memory only;
       only tile counts are written. Context only.
     checked_on: 2026-11-28
+    notes: >-
+      Robots checked 2026-11-27 and read again on 2026-11-28 before the sample runs:
+      services2.arcgis.com answers the robots address with 403 "Invalid URL" and serves no robots file, so it sets no rule. Read per sampled tile only.
 
   - id: ms_global_buildings
     name: Microsoft Global ML Building Footprints (model building heights)
@@ -2787,6 +2805,9 @@ sources:
       the centre point and height of each building, then deleted. Heights are joined to USA
       Structures outlines by centre point. Context only.
     checked_on: 2026-11-28
+    notes: >-
+      Robots checked 2026-11-27 and read again on 2026-11-28 before the sample runs:
+      bfppub.blob.core.windows.net answers the robots address with 400 and serves no robots file, so it sets no rule. Only the files that hold sampled tiles are read.
 
   - id: meta_chm_v2
     name: Meta and World Resources Institute High Resolution Canopy Height Maps, version 2 (CHMv2)
@@ -2808,12 +2829,15 @@ sources:
       (about 250 KB per tile); nearest pixel onto the tile grid; cells under 2 m are not
       trees. Held in memory only. Context only; derived shares only.
     checked_on: 2026-11-28
+    notes: >-
+      Robots checked 2026-11-27 and read again on 2026-11-28 before the sample runs:
+      the dataforgood-fb-data bucket on s3.amazonaws.com answers the robots address with 404 (no robots file), so it sets no rule. Read per sampled tile only.
 
   - id: massgis_l3_parcels
     name: MassGIS Level 3 Property Tax Parcels (lot lines, use code, storeys)
     publisher: Commonwealth of Massachusetts Bureau of Geographic Information (MassGIS)
     url_pattern: https://services1.arcgis.com/hGdibHYSPO59RG1h/ArcGIS/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query
-    vintage: Fiscal year 2026 parcels as read on the sample date
+    vintage: Fiscal year 2026 parcels as read on the sample dates (2026-11-28 to 2026-11-29)
     geography: [parcel]
     licence: Public data with a disclaimer ("a representation of property boundaries, not an authoritative source"); MassGIS credited; aggregates only
     terms_url: https://www.mass.gov/info-details/massgis-data-property-tax-parcels
@@ -2828,12 +2852,15 @@ sources:
       fields are never asked for); fee and tax parcels kept; use codes 101x are single-family.
       Kept in memory only. Context only.
     checked_on: 2026-11-28
+    notes: >-
+      Robots checked 2026-11-27 and read again on 2026-11-28 before the sample runs:
+      services1.arcgis.com answers the robots address with 403 "Invalid URL" and serves no robots file, so it sets no rule. Read per sampled tile only.
 
   - id: phl_pwd_parcels
     name: Philadelphia Water Department stormwater billing parcels
     publisher: City of Philadelphia, Water Department (OpenDataPhilly)
     url_pattern: https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/PWD_PARCELS/FeatureServer/0/query
-    vintage: Layer as read on the sample date
+    vintage: Layer as read on the sample dates (2026-11-28 to 2026-11-29); the layer states no edition date
     geography: [parcel]
     licence: City of Philadelphia License (OpenDataPhilly listing, https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/); only aggregates kept
     terms_url: https://opendataphilly.org/datasets/pwd-stormwater-billing-parcels/
@@ -2846,12 +2873,15 @@ sources:
       Per sampled tile: outline, parcel id and building description only (owner and address
       fields are never asked for). Kept in memory only. Context only.
     checked_on: 2026-11-28
+    notes: >-
+      Robots checked 2026-11-27 and read again on 2026-11-28 before the sample runs:
+      services.arcgis.com answers the robots address with 403 "Invalid URL" and serves no robots file, so it sets no rule. Read per sampled tile only.
 
   - id: phl_li_footprints
     name: Philadelphia Licenses and Inspections building footprints (measured heights), validation only
     publisher: City of Philadelphia, Department of Licenses and Inspections (OpenDataPhilly)
     url_pattern: https://services.arcgis.com/fLeGjb7u4uXqeF9q/ArcGIS/rest/services/LI_BUILDING_FOOTPRINTS/FeatureServer/0/query
-    vintage: Layer as read on the sample date (2015 imagery, updated since)
+    vintage: Layer as read on the sample dates (2026-11-28 to 2026-11-29); 2015 imagery, updated since
     geography: [building]
     licence: City of Philadelphia License (OpenDataPhilly listing, https://metadata.phila.gov/#help/help-faqs/what-are-the-terms-of-use/); only aggregates kept
     terms_url: https://opendataphilly.org/datasets/building-footprints/
@@ -2865,6 +2895,9 @@ sources:
       Per validation tile: outline and approximate height (feet, converted to metres) only;
       joined to USA Structures outlines by centre point. Kept in memory only.
     checked_on: 2026-11-28
+    notes: >-
+      Robots checked 2026-11-27 and read again on 2026-11-28 before the sample runs:
+      services.arcgis.com answers the robots address with 403 "Invalid URL" and serves no robots file, so it sets no rule. Read per sampled tile only.
 
   # The three inputs of the ADU lot-fit table (assumptions/calibration/adu_fit.yaml).
   # The table is an outside measurement: it was measured once, outside the product,
@@ -2886,6 +2919,9 @@ sources:
     tier: 2
     access: page
     cleaning: None in the product; only the shares of assumptions/calibration/adu_fit.yaml are kept.
+    notes: >-
+      Not re-checked: the address and its robots file were not read by script for this
+      registry, so no checked_on is given. Read once, outside the product.
 
   - id: microsoft_building_footprints
     name: US Building Footprints (ADU lot-fit table input; read outside the product)
@@ -2902,6 +2938,9 @@ sources:
     tier: 2
     access: page
     cleaning: None in the product; only the shares of assumptions/calibration/adu_fit.yaml are kept.
+    notes: >-
+      Not re-checked: the address and its robots file were not read by script for this
+      registry, so no checked_on is given. Read once, outside the product.
 
   - id: county_parcel_layers
     name: County parcel layers, six Pennsylvania counties (ADU lot-fit table input; read outside the product)
@@ -2920,3 +2959,6 @@ sources:
     tier: 2
     access: page
     cleaning: None in the product; only the shares of assumptions/calibration/adu_fit.yaml are kept.
+    notes: >-
+      Not re-checked: the address and its robots file were not read by script for this
+      registry, so no checked_on is given. Read once, outside the product.

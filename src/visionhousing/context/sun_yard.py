@@ -972,10 +972,12 @@ def aggregate(
         "thin_rule": {
             "min_tiles_to_report": min_report,
             "thin_row_share": float(cfg["thin_row_share"]),
+            "min_coverage_to_report": float(cfg["min_coverage_to_report"]),
             "words": str(cfg["thin_words"]).format(
                 min_tiles_to_report=min_report,
                 min_lots_per_tile=min_lots,
                 thin_row_pct=f"{float(cfg['thin_row_share']):.0%}",
+                min_coverage_pct=f"{float(cfg['min_coverage_to_report']):.0%}",
             ),
         },
         "yard_estimate_gap": gaps,
@@ -1200,7 +1202,12 @@ def command(args: argparse.Namespace) -> int:
         from visionhousing.data.http import HttpClient
 
         n, bad = precheck_tiles(
-            tiles, cfg, work=args.work / state / "tiles", client=HttpClient(retries=3, timeout=120)
+            tiles,
+            cfg,
+            work=args.work / state / "tiles",
+            client=HttpClient(
+                retries=int(cfg["fetch"]["retries"]), timeout=float(cfg["fetch"]["timeout_s"])
+            ),
         )
         print(f"context-sun-yard precheck {state}: {n} tiles checked, {bad} without 1 m ground")
         return 0

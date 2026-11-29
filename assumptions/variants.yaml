@@ -234,7 +234,7 @@ variants:
 
   adu_financing_access:
     reform: adu
-    title: "ADUs with homeowner financing access (state program + counted rent)"
+    title: "ADUs with homeowner financing access (state program + counted rent) (old uncapped variant: no appropriation limit)"
     question: "If a state program pays part of the owner's cash share and lenders count part of the ADU's rent, how many more ADUs become feasible?"
     overrides:
       adu.financing_program_amount: adu.financing_access_program_amount
@@ -243,7 +243,7 @@ variants:
 
   adu_both:
     reform: adu
-    title: "ADUs with predictable approval and financing access"
+    title: "ADUs with predictable approval and financing access (old uncapped variant: no appropriation limit)"
     question: "With both levers on the same draws: how many authorizations move into 2027-2031, and how many are newly feasible?"
     overrides:
       adu.timing_tail_pull_share: adu.timing_reliable_tail_pull_share

@@ -15,15 +15,15 @@ VisionHousing estimates how many **more homes a state would likely permit over f
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
-| Baseline (no reform): homes permitted | 55,887 to 153,628 (middle 126,398); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 614 of 996 (62%) | - | - |
-| Accessory dwelling units | 1,970 to 9,030 (middle 4,573) | 1.7% to 10.4% (middle 4.2%) | 1,970 to 9,030 (middle 4,573) |
-| Missing middle | 119 to 1,886 (middle 560) | 0.1% to 2.0% (middle 0.5%) | 88 to 1,407 (middle 415) |
-| Transit-oriented density | 4 to 1,466 (middle 319) | 0.0% to 1.4% (middle 0.3%) | 4 to 1,353 (middle 300) |
-| Parking requirement reduction | 595 to 2,528 (middle 1,319) | 0.7% to 2.0% (middle 1.2%) | 595 to 2,528 (middle 1,319) |
-| Development fee reduction | 1,869 to 9,305 (middle 4,636) | 2.1% to 7.6% (middle 4.4%) | 1,869 to 9,305 (middle 4,636) |
-| Pennsylvania HB 2186: one ADU by right on any residential lot | 1,983 to 9,094 (middle 4,597) | 1.7% to 10.5% (middle 4.2%) | 1,983 to 9,094 (middle 4,597) |
-| Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 1,950 to 8,890 (middle 4,486) | 1.7% to 10.3% (middle 4.1%) | 1,950 to 8,890 (middle 4,486) |
-| All five together | 7,812 to 19,990 (middle 13,071) | 7.5% to 19.8% (middle 12.1%) | - |
+| Baseline (no reform): homes permitted | 55,900 to 154,000 (middle 126,000); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 614 of 996 (62%) | - | - |
+| Accessory dwelling units | 1,970 to 9,030 (middle 4,570) | 1.7% to 10.4% (middle 4.2%) | 1,970 to 9,030 (middle 4,570) |
+| Missing middle | 119 to 1,890 (middle 560) | 0.1% to 2.0% (middle 0.5%) | 88 to 1,410 (middle 415) |
+| Transit-oriented density | 4 to 1,470 (middle 319) | 0.0% to 1.4% (middle 0.3%) | 4 to 1,350 (middle 300) |
+| Parking requirement reduction | 595 to 2,530 (middle 1,320) | 0.7% to 2.0% (middle 1.2%) | 595 to 2,530 (middle 1,320) |
+| Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.1% to 7.6% (middle 4.4%) | 1,870 to 9,310 (middle 4,640) |
+| Pennsylvania HB 2186: one ADU by right on any residential lot | 1,980 to 9,090 (middle 4,600) | 1.7% to 10.5% (middle 4.2%) | 1,980 to 9,090 (middle 4,600) |
+| Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 1,950 to 8,890 (middle 4,490) | 1.7% to 10.3% (middle 4.1%) | 1,950 to 8,890 (middle 4,490) |
+| All five together | 7,810 to 20,000 (middle 13,100) | 7.5% to 19.8% (middle 12.1%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -57,10 +57,10 @@ VisionHousing estimates how many **more homes a state would likely permit over f
 
 | Step | Homes, 2027-2031: range (P10-P90) | Mean over the draws |
 |---|---|---|
-| Each reform alone, added up | 7,628 to 19,591 (middle 12,744) | 13,334 |
+| Each reform alone, added up | 7,630 to 19,600 (middle 12,700) | 13,300 |
 | Minus lots counted twice (overlap) | 2 to 30 (middle 9) | 13 |
 | Plus savings that help another reform (interaction) | 108 to 616 (middle 249) | 325 |
-| Then all five together | 7,812 to 19,990 (middle 13,071) | 13,646 |
+| Then all five together | 7,810 to 20,000 (middle 13,100) | 13,600 |
 <!-- /generated: package_waterfall_pa -->
 
 ## The assumptions that matter most
@@ -70,16 +70,16 @@ VisionHousing estimates how many **more homes a state would likely permit over f
 
 | Reform | Input | Added homes at its low value | At its high value |
 |---|---|---|---|
-| Accessory dwelling units | Share of feasible lots that add an ADU each year (`adu.takeup_feasible_annual`) | 1,505 at 0.003 | 12,539 at 0.025 |
-| Accessory dwelling units | Construction cost of a new detached ADU per square foot (`adu.hard_cost_per_sqft`) | 9,702 at 175 | 2,629 at 375 |
-| Missing middle | Share of feasible lots redeveloped each year (`missing_middle.redevelopment_hazard_annual`) | 97 at 0.0005 | 1,946 at 0.01 |
-| Missing middle | Capitalisation rate used to value the finished building (`missing_middle.cap_rate`) | 1,484 at 0.05 | 139 at 0.075 |
-| Transit-oriented density | Capitalisation rate used to value a finished mid-rise building (`multifamily.cap_rate`) | 1,399 at 0.045 | 1 at 0.07 |
+| Accessory dwelling units | Share of feasible lots that add an ADU each year (`adu.takeup_feasible_annual`) | 1,500 at 0.003 | 12,500 at 0.025 |
+| Accessory dwelling units | Construction cost of a new detached ADU per square foot (`adu.hard_cost_per_sqft`) | 9,700 at 175 | 2,630 at 375 |
+| Missing middle | Share of feasible lots redeveloped each year (`missing_middle.redevelopment_hazard_annual`) | 97 at 0.0005 | 1,950 at 0.01 |
+| Missing middle | Capitalisation rate used to value the finished building (`missing_middle.cap_rate`) | 1,480 at 0.05 | 139 at 0.075 |
+| Transit-oriented density | Capitalisation rate used to value a finished mid-rise building (`multifamily.cap_rate`) | 1,400 at 0.045 | 0.991 at 0.07 |
 | Transit-oriented density | Construction cost per square foot, mid-rise apartment building (`multifamily.hard_cost_per_sqft`) | 1,290 at 230 | 4 at 400 |
-| Parking requirement reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 726 at 0.3 | 2,218 at 2 |
-| Parking requirement reduction | Extra units a small site can hold when parking is not required (`parking.site_yield_gain`) | 877 at 0 | 2,265 at 0.15 |
+| Parking requirement reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 726 at 0.3 | 2,220 at 2 |
+| Parking requirement reduction | Extra units a small site can hold when parking is not required (`parking.site_yield_gain`) | 877 at 0 | 2,270 at 0.15 |
 | Development fee reduction | Share of a fee cut that reaches the decision to build (`fees.passthrough_k`) | 545 at 0.05 | 10,900 at 1 |
-| Development fee reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 1,635 at 0.3 | 10,900 at 2 |
+| Development fee reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 1,640 at 0.3 | 10,900 at 2 |
 <!-- /generated: top_drivers_pa -->
 
 For each reform, the share of new permissions that owners or builders actually use each year, and the share of a saving that reaches builders, are the largest uncertainties. **Why these ranges are reasonable:** each range is wide enough to hold the published evidence the team found, such as ADU permit counts in cities and states that legalised ADUs, studies of who keeps a cut in development fees, and published construction and parking costs. Every value, its source and what would change it are in the Assumption Ledger ([Overview, section 2](MODEL_AND_ASSUMPTIONS.md#2-core-assumptions-and-their-rationale)).
@@ -93,13 +93,13 @@ The same method runs, unchanged, for Vermont, which has none of Pennsylvania's l
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
-| Baseline (no reform): homes permitted | 5,481 to 17,656 (middle 12,340); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 133 of 210 (63%) | - | - |
+| Baseline (no reform): homes permitted | 5,480 to 17,700 (middle 12,300); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 133 of 210 (63%) | - | - |
 | Accessory dwelling units | 41 to 222 (middle 103) | 0.3% to 2.5% (middle 0.9%) | 41 to 222 (middle 103) |
-| Missing middle | 1 to 17 (middle 4) | 0.0% to 0.2% (middle 0.0%) | 1 to 15 (middle 4) |
+| Missing middle | 1 to 17 (middle 4) | 0.0% to 0.2% (middle 0.0%) | 0.977 to 14 (middle 4) |
 | Transit-oriented density | 0 to 0 (middle 0) | 0.0% to 0.0% (middle 0.0%) | 0 to 0 (middle 0) |
 | Parking requirement reduction | 30 to 143 (middle 71) | 0.4% to 1.0% (middle 0.6%) | 30 to 143 (middle 71) |
 | Development fee reduction | 174 to 917 (middle 441) | 1.9% to 7.1% (middle 4.1%) | 174 to 917 (middle 441) |
-| All five together | 340 to 1,205 (middle 663) | 3.6% to 9.7% (middle 6.1%) | - |
+| All five together | 340 to 1,200 (middle 663) | 3.6% to 9.7% (middle 6.1%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 

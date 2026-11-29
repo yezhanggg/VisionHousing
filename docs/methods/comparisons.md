@@ -22,8 +22,14 @@ difference). The middle of a difference is never the difference of two middles.
 When the thing changed is an input's range (a named variant, a user's own low
 and high, the hidden-data test), that input's draws are placed in the order of
 its benchmark draws (rank pairing): the k-th smallest new value meets the k-th
-smallest benchmark value. A range that is higher at every rank is then higher
-in every draw.
+smallest benchmark value. The pairing holds at every rank of the sample, not
+at every point of the two distributions: the two samples are drawn separately
+and then sorted. A range that is higher at both ends is then higher in every
+draw. Where two ranges share an end (for example both reach the same high
+value), the "higher" one can come out lower in a handful of draws, about 1 in
+2,000 in the cases tested, so "in every draw" there reads "in almost every
+draw". Placing the new draws by quantile instead would remove this, but it
+would move the variants' numbers after they were frozen, so it is not done.
 
 The comparisons start from one prepared run (the bench). Its packages are built
 by the engine's own package rules, so the package of all five equals the

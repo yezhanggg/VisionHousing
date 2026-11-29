@@ -39,7 +39,7 @@ export const TOUR_STEPS = [
     id: "pick",
     selector: ['[data-zone="left"] .switch', '[data-zone="right"] .five-row', '[data-zone="left"]'],
     title: "Pick a reform",
-    body: "Switch a reform on here, or press one of the five rows in Results. The map and the results change to show what it adds over five years, compared with today's rules.",
+    body: "Switch a reform on here, or press one of the five rows in Results. The map and the results change to show what it adds over five years, compared with today's rules. The tabs above this panel open the other screens.",
   },
   {
     id: "range",
@@ -58,7 +58,7 @@ export const TOUR_STEPS = [
     id: "where",
     selector: ['[data-zone="layers"]', ".hud-legend", '[data-zone="controls"]'],
     title: "See where",
-    body: "Map shows picks what the map shades: the homes added, what the law changes, or how much evidence each county has. The key under it explains the colours. Click a county to open it.",
+    body: "Map shows, the bar at the top of the map, picks what it shades: the homes added, what the law changes, or how much evidence each county has. The map key in the corner explains the colours. Click a county to open it.",
   },
   {
     id: "trust",
@@ -71,7 +71,7 @@ export const TOUR_STEPS = [
     selector: '[data-zone="right"] [role="tab"]',
     text: "Why and limits",
     title: "Know the limits",
-    body: "Under the drivers, the same tab says plainly what these estimates cannot tell you. Read it before you quote a range.",
+    body: "Under the drivers, the same tab says plainly what these estimates cannot tell you. Read it before you quote a range. The home page's Method & data section explains the whole method.",
   },
   {
     id: "share",

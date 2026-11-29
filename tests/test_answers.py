@@ -682,3 +682,29 @@ def test_custom_scenario_is_not_replaced_by_the_default(testland):
     default = resolve(q, ctx("TL", ["adu"]), LiveReader(call))
     assert live["status"] == "answered" and "a=adu.takeup_feasible_annual~h" in live["link"]
     assert live["records"][0]["shown"] != default["records"][0]["shown"]
+
+
+def _set_fee_adu_pair(src: Path, dst: Path, share: float, near_tie: bool) -> None:
+    """A copy of a Testland export whose fee/ADU pair has overlapping ranges and ``share``."""
+    shutil.copytree(src, dst)
+    rank_path = dst / "TL" / "comparisons" / "ranking.json"
+    held = read_saved(rank_path)
+    pair = next(p for p in held["ranking"]["pairs"] if {p["higher"], p["lower"]} == {"adu", "fees"})
+    pair.update(ranges_overlap=True, share_draws_higher_adds_more=share, near_tie=near_tie)
+    pair["by_scope"] = {}
+    rank_path.write_text(json.dumps(held), encoding="utf-8")
+
+
+@pytest.mark.parametrize(("share", "tie", "said"), [(0.94, False, False), (0.51, True, True)])
+def test_not_settled_is_said_only_for_a_near_tie(testland, tmp_path, share, tie, said):
+    """Overlapping ranges alone are not "not settled": only a pair inside the near-tie band."""
+    folder, _call = testland
+    if not (folder / "TL" / "comparisons" / "ranking.json").is_file():
+        pytest.skip("this Testland export holds no ranking")
+    _set_fee_adu_pair(folder, tmp_path / "data", share, tie)
+    reader = StaticReader.from_folder(tmp_path / "data")
+    case = ("Does the fee cut add more than ADUs?", ctx("TL", BENCH))
+    a = resolve(*case, reader)
+    words = load_table()["templates"]["rank_overlap"]
+    assert (words in a["text"]) is said, a["text"]
+    assert run_node(tmp_path / "data", [case]) == [a]

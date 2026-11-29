@@ -1221,7 +1221,9 @@ class Answer {
     this.say("rank_pair", { text: str(p.text) });
     this.citePair(p);
     this.sayPairScopes(rk, p);
-    if (p.ranges_overlap === true) this.say("rank_overlap");
+    // "Not settled" only inside the near-tie band (the server's `near_tie`); outside it the
+    // pair's own sentence already says the ranges overlap.
+    if (p.near_tie === true) this.say("rank_overlap");
     this.say("rank_note");
   }
 

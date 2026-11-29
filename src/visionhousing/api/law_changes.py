@@ -96,10 +96,12 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import re
 import sys
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -125,6 +127,7 @@ __all__ = [
     "draft_row",
     "load_corrections",
     "load_settings",
+    "pack_denominator",
     "read_next",
     "read_tables",
     "register",
@@ -863,6 +866,66 @@ def _engine_use(
     return out
 
 
+@lru_cache(maxsize=16)
+def _dictionary_columns(path: str, mtime_ns: int) -> dict[tuple[str, str], dict[str, Any]]:
+    """``(table, column)`` to its entry in a pack's ``data_dictionary.json`` (read once)."""
+    del mtime_ns  # in the cache key only: a rebuilt pack is read again
+    with open(path, encoding="utf-8") as fh:
+        cols = (json.load(fh) or {}).get("columns") or []
+    return {(str(c.get("table")), str(c.get("name"))): c for c in cols if isinstance(c, dict)}
+
+
+def _pack_column(ctx: Any, table: Any, column: Any) -> dict[str, Any] | None:
+    """The pack's dictionary entry of one column, or ``None`` (no pack folder or no entry)."""
+    from visionhousing.engine.context import PACK_FOLDER_KEY
+
+    folder = getattr(ctx, "derived", {}).get(PACK_FOLDER_KEY)
+    if folder is None:
+        return None
+    path = Path(folder) / "data_dictionary.json"
+    try:
+        cols = _dictionary_columns(str(path), path.stat().st_mtime_ns)
+    except (OSError, ValueError):
+        return None
+    return cols.get((str(table), str(column)))
+
+
+def _vintage(description: str) -> str:
+    """The vintage words of a column's description: its last bracket, else the whole text."""
+    inside = re.findall(r"\(([^()]*)\)", description)
+    text = (inside[-1] if inside else description).strip()
+    return "" if text.lower() in ("", "residents") else text
+
+
+def pack_denominator(ctx: Any, den: dict[str, Any], *, municipal: bool) -> dict[str, Any]:
+    """A denominator with the state's own sources and vintage, from its pack's dictionary.
+
+    A denominator with ``from_pack`` in the settings takes its ``source_ids`` and the
+    vintage in its ``meaning`` from the column the weights are read from: the municipal
+    rows' column when the pack has municipal rows, else the census tracts' column. So a
+    state never cites another state's sources. With neither column listed, the settings'
+    own ``meaning`` and ``source_ids`` stay. ``from_pack`` itself is not in the reply.
+    """
+    out = dict(den)
+    spec = out.pop("from_pack", None) or {}
+    if not spec:
+        return out
+    for basis in ("municipal", "county") if municipal else ("county",):
+        s = spec.get(basis) or {}
+        entry = _pack_column(ctx, s.get("table"), s.get("column"))
+        if entry is None:
+            continue
+        vintage = _vintage(str(entry.get("description") or ""))
+        words = str(s.get("meaning") or out.get("meaning") or "")
+        out["meaning"] = (
+            words.format(vintage=vintage) if vintage else words.replace(" ({vintage})", "")
+        )
+        out["source_ids"] = [x.strip() for x in str(entry.get("source") or "").split(",")
+                             if x.strip()]  # fmt: skip
+        break
+    return out
+
+
 def _county_frame(ctx: Any, tables: Mapping[str, pd.DataFrame]) -> pd.DataFrame:
     """County ids and names, with tract-level weights (lots, homes, homes near a stop)."""
     t = ctx.tracts.copy()
@@ -1201,10 +1264,17 @@ def build_payload(
             outside_mpc = set()
     counties = _county_frame(ctx, tables)
     munis = _munis(tables)
+    den = pack_denominator(ctx, den, municipal=munis is not None)
     # Transit density counts homes near a stop per county; its municipal rows are
     # listed with their residents.
     weight_col = "sf_lots" if den_id == "sf_lots" else "residents"
-    muni_den = den if den_id != "station_homes" else dict(settings["denominators"]["residents"])
+    muni_den = (
+        den
+        if den_id != "station_homes"
+        else pack_denominator(
+            ctx, dict(settings["denominators"]["residents"]), municipal=munis is not None
+        )
+    )
     den_sources = list(den.get("source_ids") or [])
     if den_id == "station_homes" and "station_homes" not in counties.columns:
         den["label"] = "homes (this pack has no transit catchment)"
@@ -1547,12 +1617,11 @@ def build_payload(
                 state_sources,
                 [cap_pid, *st_ids],
             ),
+            # The settings' own sentence for a reform with no capacity per lot (parking and
+            # fees relax a cost; transit density adds floor area, not homes per lot).
             "capacity_note": None
             if proposed is not None
-            else (
-                "This reform relaxes a condition or a cost; it adds no legal homes per lot, so it "
-                "has no legal capacity figure."
-            ),
+            else (" ".join(str(spec.get("capacity_note") or "").split()) or None),
             "units": state_units,
         },
         "readings": {

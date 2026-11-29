@@ -216,23 +216,36 @@ export function PairLine({ state, run, canOpen = true }) {
   if (!pair) return null;
   const others = Object.entries(pair.by_scope || {}).filter(([, v]) => v?.text);
   const adu = [pair.higher, pair.lower].find((k) => run?.reform_results?.[k]?.accounting?.headline?.setting);
-  const headLabel = run?.reform_results?.[adu]?.accounting?.headline?.scope_label || "Headline count";
+  // The headline scope's own words are long ("detached ADUs, which the permit survey counts") and
+  // wrap in the left panel, so the button says "Headline count" and carries the words as its
+  // title and description; the other buttons print the server's `short` words the same way.
+  const headLabel = run?.reform_results?.[adu]?.accounting?.headline?.scope_label || "";
   const shown = others.find(([s]) => s === scope);
   const text = shown ? shown[1].text : pair.text;
   const flips = reversals(rank, pair);
   return html`<section class="pair-box" data-testid="pair-line" data-higher=${pair.higher} data-lower=${pair.lower}
       data-scope=${shown ? shown[0] : rank.scope || ""} aria-label="How often the leading reform adds more">
     <p class="pair-line" data-testid="pair-line-text" aria-live="polite">${text}</p>
-    ${pair.ranges_overlap && html`<p class="pair-note">Their likely ranges overlap, so the order between these two is not settled.</p>`}
+    ${(shown ? shown[1].near_tie : pair.near_tie) === true &&
+    html`<p class="pair-note" data-testid="pair-not-settled">Their likely ranges overlap, so the order between these two is not settled.</p>`}
     ${Object.entries(skip).map(([k, u]) => html`<p class="pair-note" key=${k} data-testid="pair-not-measured" data-key=${k}>
       <span class="tod-badge">${u.label}</span> ${u.text}</p>`)}
     ${others.length > 0 &&
     html`<div class="seg-row pair-scopes" role="group" aria-labelledby="pair-scopes-label">
       <span class="pair-sub" id="pair-scopes-label">Which ADUs to count</span>
       <button type="button" class="seg" data-scope=${rank.scope || "headline"} aria-pressed=${shown ? "false" : "true"}
-        onClick=${() => setScope("")}>${headLabel}</button>
-      ${others.map(([s]) => html`<button type="button" class="seg" data-scope=${s} aria-pressed=${shown?.[0] === s ? "true" : "false"}
-        onClick=${() => setScope(s)}>${rank.by_scope?.[s]?.label || s}</button>`)}
+        title=${headLabel || undefined} aria-describedby=${headLabel ? "pair-scope-head-words" : undefined}
+        onClick=${() => setScope("")}>Headline count</button>
+      ${headLabel && html`<span class="visually-hidden" id="pair-scope-head-words">${headLabel}</span>`}
+      ${others.map(([s]) => {
+        // The server's short words on the button; its long label as title and description.
+        const words = rank.by_scope?.[s] || {};
+        const label = words.label || s;
+        const id = `pair-scope-words-${s}`;
+        return html`<button type="button" class="seg" data-scope=${s} aria-pressed=${shown?.[0] === s ? "true" : "false"}
+          title=${label} aria-describedby=${id} onClick=${() => setScope(s)}>${words.short || label}</button>
+          <span class="visually-hidden" id=${id}>${label}</span>`;
+      })}
     </div>`}
     <div class="pair-reverse">
       <p class="pair-sub">What would reverse it</p>

@@ -15,7 +15,7 @@
  *                                     range (and the top county's, when the export kept counties)
  *                                     as the engine wrote it. Only a reform with no saved file
  *                                     says it needs the local app
- *                    5 Use it         the one-page brief, the table and the share link, of the
+ *                    5 Use it         the full brief, the table and the share link, of the
  *                                     scenario on screen (on Reform: this reform alone, with any
  *                                     input moved in step 4), never the address's other reforms
  *   HowSure        the paired readouts: "share of modeled draws in which it adds at least N" as a
@@ -210,7 +210,7 @@ export function DecisionView({ run, map, id, onTab = null, compact = false, use 
       <//>
       <${Step} n=${5} title="Use it" testid="use">
         <div class="decision-links">
-          <button type="button" class="btn btn-quiet btn-xs" onClick=${() => openBrief(shownSc)}><${Icon} name="page" size=${14} /><span>One-page brief</span></button>
+          <button type="button" class="btn btn-quiet btn-xs" onClick=${() => openBrief(shownSc)}><${Icon} name="page" size=${14} /><span>Full brief</span></button>
           <button type="button" class="btn btn-quiet btn-xs" onClick=${() => downloadCsv(shownSc)}><${Icon} name="download" size=${14} /><span>Table (CSV)</span></button>
           <button type="button" class="btn btn-quiet btn-xs" onClick=${shareLink}><${Icon} name="link" size=${14} /><span>Share link</span></button>
         </div>

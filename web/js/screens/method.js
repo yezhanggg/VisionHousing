@@ -20,6 +20,11 @@
  * each county's median signed error with its map class, and the sentences written from them;
  * every figure on that part is the engine's own text (`error_text`, `caught_text` ...). Values the API sends without a text form (ledger
  * entries, backtest errors) are only rounded for display (lib/format.js).
+ *
+ * The intro page's "Method & data" section (screens/intro.js, address "#method") reuses this
+ * screen's parts rather than repeating them: `SECTIONS`, `METHOD_LEAD`, and the cards
+ * `Validation`, `Contest`, `Provenance`, `ReportCard`, `Ledger`, `Glossary` and `Downloads`
+ * are exported for it.
  */
 import { Gap } from "../ui/gap.js";
 import { glossaryList } from "../content/glossary.js";
@@ -28,6 +33,20 @@ import { api, API_BASE, baselineContest, contestView, baselineStress, baselineSu
 import { useJson } from "../lib/data.js";
 import { downloadCsv, openBrief } from "../lib/exports.js";
 import { percent, plain, shortHash, withUnit } from "../lib/format.js";
+
+/**
+ * A report-card share as a whole percent, by the report card's own rule (share_text in
+ * src/visionhousing/data/report_card.py): a share strictly between 0 and 1 never prints as 0% or
+ * 100%; it gets one decimal instead, kept inside the range (1,647 of 1,649 is "99.9%").
+ */
+export function shareText(v) {
+  const x = Number(v);
+  if (v === null || v === undefined || !Number.isFinite(x)) return "—";
+  const whole = `${Math.round(x * 100)}%`;
+  if (!(x > 0 && x < 1) || (whole !== "0%" && whole !== "100%")) return whole;
+  const one = `${(x * 100).toFixed(1)}%`;
+  return one === "100.0%" ? "99.9%" : one === "0.0%" ? "0.1%" : one;
+}
 import { html, useEffect, useState } from "../lib/html.js";
 import { scenario } from "../state/store.js";
 import { ConfidencePanel } from "../ui/confidence.js";
@@ -42,7 +61,8 @@ import { SourceLink, sourceLink, Term } from "../ui/popover.js";
 import { AblationCard, ComparisonFold, TakeupCostMatrix } from "../ui/comparisons.js";
 import { BaselineCard } from "../ui/baseline-card.js";
 
-const SECTIONS = [
+/** The sections of the Method & data screen, in order (also the intro page's folded list). */
+export const SECTIONS = [
   { id: "validation", label: "Validation (back-test)" },
   { id: "baseline-card", label: "Baseline card" },
   { id: "stress-tests", label: "Sparse-data test" },
@@ -70,7 +90,7 @@ function jump(id) {
   el.querySelector("h2")?.focus({ preventScroll: true });
 }
 
-function ReportCard({ state }) {
+export function ReportCard({ state }) {
   const card = useJson(`report-card:${state}`, () => api.reportCard(state));
   const c = card.data;
   return html`<${Card} id="report-card" title="Data report card"
@@ -91,7 +111,7 @@ function ReportCard({ state }) {
               <td class="rc-status"><span class=${`tag tag-${i.status}`}>${i.status}</span></td>
               <td data-label="Tier">${i.tier ?? "—"}</td>
               <td data-label="Edition">${i.vintage || "—"}</td>
-              <td data-label="Coverage">${i.coverage === null || i.coverage === undefined ? "—" : percent(i.coverage)}</td>
+              <td data-label="Coverage">${shareText(i.coverage)}</td>
               <td class="rc-limits">${limits}</td>
             </tr>`;
           })}
@@ -101,7 +121,7 @@ function ReportCard({ state }) {
   <//>`;
 }
 
-function Provenance({ state }) {
+export function Provenance({ state }) {
   const prov = useJson(`provenance:${state}`, () => api.provenance(state));
   const rows = prov.data?.sources || [];
   return html`<${Card} id="provenance" title="Sources" sub="Source, version, access date, licence, cleaning and limits.">
@@ -128,7 +148,7 @@ function Provenance({ state }) {
   <//>`;
 }
 
-function Ledger({ state }) {
+export function Ledger({ state }) {
   const [query, setQuery] = useState("");
   const [q, setQ] = useState("");
   useEffect(() => {
@@ -182,7 +202,7 @@ const VALIDATION_COLS = [
   ["coverage_cases", (v) => plain(v)],
 ];
 
-function Validation({ state }) {
+export function Validation({ state }) {
   const val = useJson(`validation:${state}`, () => api.validation(state));
   const v = val.data;
   return html`<${Card} id="validation" title="Validation"
@@ -223,7 +243,7 @@ function missText(validation, r) {
   return contestView(validation)?.rules.find((x) => x.rule === r.rule)?.text || percent(r.abs_pct);
 }
 
-function Contest({ state }) {
+export function Contest({ state }) {
   const val = useJson(`validation:${state}`, () => api.validation(state));
   const c = baselineContest(val.data);
   const stress = baselineStress(val.data);
@@ -380,7 +400,7 @@ function PlaceErrors({ state }) {
   <//>`;
 }
 
-function Downloads({ state }) {
+export function Downloads({ state }) {
   const sc = scenario.value;
   const base = IS_STATIC ? DATA_BASE : API_BASE;
   const files = IS_STATIC
@@ -411,12 +431,33 @@ function Downloads({ state }) {
   <//>`;
 }
 
-export function MethodMode({ validation }) {
-  const state = scenario.value.state;
+/** The one-line lead of the Method & data screen (the intro page's method section reuses it). */
+export const METHOD_LEAD =
+  "Every number in this tool comes from one engine run, with its formula, sources and assumptions. This is decision support, not a forecast.";
+
+/** The glossary card: plain words for every technical term, with a filter. */
+export function Glossary() {
   const [query, setQuery] = useState("");
   const terms = glossaryList().filter(
     (t) => !query || `${t.term} ${t.text}`.toLowerCase().includes(query.toLowerCase()),
   );
+  return html`<${Card} id="glossary" title="Glossary" sub="Plain words for every technical term.">
+    <label class="field field-search">
+      <span class="visually-hidden">Filter the glossary</span>
+      <${Icon} name="search" />
+      <input class="input" type="search" placeholder="Filter the glossary" value=${query}
+        onInput=${(e) => setQuery(e.currentTarget.value.slice(0, 60))} />
+    </label>
+    ${terms.length === 0
+      ? html`<${Empty} kind="not_applicable">No term matches "${query}".<//>`
+      : html`<dl class="glossary">
+          ${terms.map((t) => html`<div class="glossary-row"><dt>${t.term}</dt><dd>${t.text}</dd></div>`)}
+        </dl>`}
+  <//>`;
+}
+
+export function MethodMode({ validation }) {
+  const state = scenario.value.state;
   const v = validation?.data;
   const view = contestView(v);
   const bars = (view?.rules || []).map((r) => ({
@@ -428,8 +469,7 @@ export function MethodMode({ validation }) {
   const usedRow = view?.rules.find((r) => r.used);
   return html`<${Dock} side="left" mode="method" title="How the numbers are made" icon="book"
       sub=${`Method & data · ${stateName(state)}`} chip=${view ? `Rule: ${view.usedName}` : v ? `Rule: ${v.chosen_rule}` : ""}>
-      <p class="sentence">Every number in this tool comes from one engine run, with its formula, sources and
-        assumptions. This is decision support, not a forecast.</p>
+      <p class="sentence">${METHOD_LEAD}</p>
       ${usedRow &&
       html`<div class="lead" data-testid="method-lead"><p class="lead-label">Baseline rule (${view.usedName}): ${view.measure.toLowerCase()} in the back-test</p>
         <p class="lead-number">${usedRow.text || percent(usedRow.value)}</p></div>`}
@@ -458,19 +498,7 @@ export function MethodMode({ validation }) {
         <${Provenance} state=${state} />
         <${ReportCard} state=${state} />
         <${Ledger} state=${state} />
-        <${Card} id="glossary" title="Glossary" sub="Plain words for every technical term.">
-          <label class="field field-search">
-            <span class="visually-hidden">Filter the glossary</span>
-            <${Icon} name="search" />
-            <input class="input" type="search" placeholder="Filter the glossary" value=${query}
-              onInput=${(e) => setQuery(e.currentTarget.value.slice(0, 60))} />
-          </label>
-          ${terms.length === 0
-            ? html`<${Empty} kind="not_applicable">No term matches "${query}".<//>`
-            : html`<dl class="glossary">
-                ${terms.map((t) => html`<div class="glossary-row"><dt>${t.term}</dt><dd>${t.text}</dd></div>`)}
-              </dl>`}
-        <//>
+        <${Glossary} />
         <${Downloads} state=${state} />
       </div>
     <//>`;

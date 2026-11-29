@@ -7,3 +7,15 @@ pairs:
     y: tl_gross_rent_yield
     question: Do counties with a larger share of loans for investment properties also have a higher gross rent yield?
 sha256: 5c373a04595cb75cc40b0e1cf9db745af497799e221a3fcd1fc02469e9fe5ffe
+# The decision rule, with its own fingerprint (rule_sha256, written by the same command).
+rule_declared_on: "2026-11-29"
+rule_note: "Testland's copy of the decision rule: \"moves with\" needs the interval to leave out zero and rho to reach the critical value."
+rule:
+  verdict: interval_excludes_zero_and_rho_at_least_critical
+  seed: 20261127
+  interval_level: 0.90
+  bootstrap_draws: 2000
+  critical_alpha: 0.05
+  permutation_draws: 20000
+  min_counties: 8
+rule_sha256: f0538b9bdd7d48199ceff58e7b4a14e8dbdb35f99afa74f32c31513f697eb0c9

@@ -49,3 +49,21 @@ pairs:
     question: Do counties with more modeled accessory dwelling units per 1,000 homes have a larger share of one-unit homes that are rented?
     why: Sets the tool's own accessory dwelling result beside a fact the model does not read, as a prompt to check where the modeled homes fall.
 sha256: 423b456c017425f2c56b4626f032a55a0838aef71d5a3795ed48d5a94f457444
+# Second block: the decision rule (the settings that turn the figures into words).
+# Added on 2026-11-29, after the first computation, with its own fingerprint (SHA-256 of
+# the canonical JSON of rule_declared_on, rule_note and rule). The first fingerprint
+# above covers declared_on and pairs only and is unchanged. If either fingerprint fails,
+# nothing is shown.
+# verdict: "moves with" needs both: the interval leaves out zero, and |rho| is at least
+# the critical value for that number of counties (the one printed beside rho).
+rule_declared_on: "2026-11-29"
+rule_note: "The decision rule was written down on 2026-11-29, after the first computation, and only made stricter: \"moves with\" now also needs rho to reach the critical value printed beside it."
+rule:
+  verdict: interval_excludes_zero_and_rho_at_least_critical
+  seed: 20261127
+  interval_level: 0.90
+  bootstrap_draws: 2000
+  critical_alpha: 0.05
+  permutation_draws: 20000
+  min_counties: 8
+rule_sha256: 740326779e35e97c28137199c8f03b386a0f95f4a905385daf2c201dfc368da8

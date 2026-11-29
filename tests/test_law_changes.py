@@ -627,3 +627,37 @@ def test_implementation_card_finds_the_massachusetts_statute(tmp_path, monkeypat
     adu = next(row for row in rows if row["provision_id"] == "ma_40a_3_adu")
     assert adu["legal"]["state"] == "legally_effective"
     assert "states/ma.yaml" in r.json()["source"]
+
+
+# ------------------------------------------------------------------ denominator sources, notes
+
+
+def test_residents_denominator_cites_the_packs_own_sources(ctx):
+    """Residents are cited from the state's own pack, never another state's sources."""
+    from visionhousing.engine.context import PACK_FOLDER_KEY
+
+    folder = ctx.derived[PACK_FOLDER_KEY]
+    dictionary = json.loads((folder / "data_dictionary.json").read_text(encoding="utf-8"))
+    tract = next(c for c in dictionary["columns"]
+                 if (c["table"], c["name"]) == ("tracts", "population"))  # fmt: skip
+    want = [s.strip() for s in tract["source"].split(",")]
+    for tables in ({}, TABLES):  # no municipal rows (as in MA, VT, WY), and hand-made ones
+        for key in ("parking", "fees"):
+            p = lc.build_payload(ctx, key, tables, None, settings=SETTINGS, hooks=HOOKS,
+                                 as_of=AS_OF)  # fmt: skip
+            den = p["denominator"]
+            assert not any(s.startswith("pa_") for s in den["source_ids"]), den
+            assert "2024" not in den["meaning"], den
+            if not tables:
+                assert den["source_ids"] == want, den
+                assert "census tracts" in den["meaning"], den
+
+
+def test_capacity_note_is_said_only_where_it_is_true(ctx):
+    notes = {
+        key: payload(ctx, key)["statewide"]["capacity_note"] for key in ("parking", "fees", "tod")
+    }
+    for key in ("parking", "fees"):
+        assert "adds no legal homes per lot" in notes[key], key
+    assert notes["tod"] and "adds no legal homes per lot" not in notes["tod"]
+    assert "transit" in notes["tod"].lower()

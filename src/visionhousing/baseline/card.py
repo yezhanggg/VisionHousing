@@ -76,6 +76,7 @@ import numpy as np
 import yaml
 
 from visionhousing.baseline.rules import Rule, project
+from visionhousing.data import manifest as mf
 
 __all__ = [
     "BLOCK",
@@ -360,8 +361,13 @@ def _bridge(
     cutoff: str,
     raw: Path,
     client: Any,
+    manifest: Path | None = mf.MANIFEST_PATH,
 ) -> dict[str, Any]:
-    """The carry-annual method and the monthly nowcast diagnostic (or 'unavailable')."""
+    """The carry-annual method and the monthly nowcast diagnostic (or 'unavailable').
+
+    ``manifest`` is the download log the monthly files are recorded in: the real
+    ``data/manifest.json`` by default, ``None`` to record nothing (tests).
+    """
     from visionhousing.data.sources import bps_monthly as bm
 
     spec = settings["bridge"]
@@ -384,7 +390,9 @@ def _bridge(
     try:
         found = None
         for m in range(12, 0, -1):
-            got = bm.fetch_ytd([(year, m)], raw, client=client, released_by=cutoff)[(year, m)]
+            got = bm.fetch_ytd(
+                [(year, m)], raw, client=client, manifest=manifest, released_by=cutoff
+            )[(year, m)]
             if got["path"] is not None:
                 found = (m, got)
                 break
@@ -397,10 +405,12 @@ def _bridge(
         month, now = found
         nxt = None
         if month < 12:
-            nxt = bm.fetch_ytd([(year, month + 1)], raw, client=client, released_by=cutoff)[
-                (year, month + 1)
-            ]
-        past = bm.fetch_ytd([(y, month) for y in hist], raw, client=client, released_by=cutoff)
+            nxt = bm.fetch_ytd(
+                [(year, month + 1)], raw, client=client, manifest=manifest, released_by=cutoff
+            )[(year, month + 1)]
+        past = bm.fetch_ytd(
+            [(y, month) for y in hist], raw, client=client, manifest=manifest, released_by=cutoff
+        )
     except Exception as err:
         out["nowcast"].update(status="unavailable", reason=f"monthly files not fetchable: {err}")
         return out

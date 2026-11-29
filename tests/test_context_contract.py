@@ -62,8 +62,16 @@ MODEL_PACKAGES = (
     "law",
     "features",
     "data",
+    "report",
+    "explain",
+    "grades",
 )
-"""Packages whose code makes or feeds an estimate (``data`` builds the packs)."""
+"""Packages whose code makes, feeds or puts into words an estimate (``data`` builds the packs;
+``report``, ``explain`` and ``grades`` read a finished run and print it)."""
+WALL_EXCEPTIONS = {"report/hearing.py": ("sun_block", "context_reply")}
+"""The one named exception: the hearing brief's appendix F (the sunny-yard chart), drawn
+after the estimate. Only these functions of that file may import the layer, inside their
+own bodies; an import anywhere else in the file still fails."""
 WALLED = ("visionhousing.context", "visionhousing.api.context")
 
 
@@ -143,17 +151,52 @@ def test_the_walker_tells_the_layer_from_the_run_context():
         assert any(_walled(m) for m in mods) is bad, src
 
 
+def _wall_breaks(tree: ast.AST, name: str, is_package: bool, rel: str) -> list[str]:
+    """Imports of the layer and module-name strings, outside the named exception's functions."""
+    allowed = WALL_EXCEPTIONS.get(rel, ())
+    if allowed:  # judge the file without the allowed functions' bodies
+        tree = ast.Module(
+            body=[
+                n
+                for n in tree.body  # type: ignore[attr-defined]
+                if not (isinstance(n, ast.FunctionDef) and n.name in allowed)
+            ],
+            type_ignores=[],
+        )
+    bad = [f"{rel} imports {m}" for m in _imports(tree, name, is_package) if _walled(m)]
+    return bad + [f"{rel} names {s}" for s in _string_mentions(tree)]
+
+
 def test_no_model_module_imports_the_context_layer():
-    """Any import, anywhere in the file (function bodies too), and any module-name string."""
+    """Any import, anywhere in the file (function bodies too), and any module-name string.
+
+    ``report``, ``explain`` and ``grades`` are inside the wall too, with one named exception
+    (``WALL_EXCEPTIONS``: the brief's appendix F).
+    """
     bad = []
     for path in _model_files():
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        name = _module_name(path)
-        for mod in _imports(tree, name, path.name == "__init__.py"):
-            if _walled(mod):
-                bad.append(f"{path.relative_to(PKG)} imports {mod}")
-        bad += [f"{path.relative_to(PKG)} names {s}" for s in _string_mentions(tree)]
+        rel = path.relative_to(PKG).as_posix()
+        bad += _wall_breaks(tree, _module_name(path), path.name == "__init__.py", rel)
     assert bad == []
+
+
+def test_the_wall_exception_is_only_the_named_functions():
+    rel, (fn, _) = next(iter(WALL_EXCEPTIONS.items()))
+    name = "visionhousing.report.hearing"
+    inside = f"def {fn}():\n    from visionhousing.context.panel import sun_view\n"
+    assert _wall_breaks(ast.parse(inside), name, False, rel) == []
+    for src in (
+        "from visionhousing.context.panel import sun_view\n",  # module level
+        "def page_one():\n    from visionhousing.context import store\n",  # another function
+    ):
+        assert _wall_breaks(ast.parse(inside + src), name, False, rel), src
+    # The same import in another reader package is not excused.
+    assert _wall_breaks(ast.parse(inside), "visionhousing.explain.x", False, "explain/x.py")
+    # The excused functions exist in the file (the exception names real code).
+    tree = ast.parse((PKG / rel).read_text(encoding="utf-8"))
+    names = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
+    assert set(WALL_EXCEPTIONS[rel]) <= names
 
 
 def test_nothing_a_model_module_loads_at_import_reaches_the_layer():
@@ -759,11 +802,16 @@ def test_pairs_are_fingerprinted_before_anything_is_computed(tmp_path):
     with pytest.raises(pat.NotDeclaredError, match="changed after"):
         pat.declare(path)
     fresh = tmp_path / "new.yaml"
-    fresh.write_text('declared_on: "2026-11-27"\npairs: []\n', encoding="utf-8")
+    rule = yaml.safe_load((FIXTURE / "preregistration.yaml").read_text(encoding="utf-8"))
+    head = {k: rule[k] for k in ("rule_declared_on", "rule_note", "rule")}
+    fresh.write_text(
+        'declared_on: "2026-11-27"\npairs: []\n' + yaml.safe_dump(head), encoding="utf-8"
+    )
     with pytest.raises(pat.NotDeclaredError, match="no fingerprint"):
         pat.check(fresh)
-    digest = pat.declare(fresh)
-    assert pat.check(fresh)["sha256"] == digest
+    digest = pat.declare(fresh)  # writes both fingerprints
+    block = pat.check(fresh)
+    assert block["sha256"] == digest and block["rule_sha256"] == pat.rule_fingerprint(block)
     many = tmp_path / "many.yaml"
     pairs = [{"id": f"p{i}", "x": "a", "y": "b", "question": "Q?"} for i in range(9)]
     many.write_text(yaml.safe_dump({"declared_on": "2026-11-27", "pairs": pairs}), encoding="utf-8")

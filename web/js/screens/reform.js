@@ -46,6 +46,7 @@ import { PlausibilityCard } from "../ui/plausibility.js";
 import { CountyPanel } from "../ui/county-panel.js";
 import { CountyTable } from "../ui/county-table.js";
 import { Icon } from "../ui/icons.js";
+import { METHOD_HREF } from "../ui/topbar.js";
 import { Dock } from "../ui/dock.js";
 import { Ticker } from "../ui/motion.js";
 import { MapFunnelSteps, previewStage, stageOfRow, stagesOf, useFunnelPreview, useTractFunnel } from "../ui/map-funnel.js";
@@ -224,6 +225,7 @@ function Limits({ run, id }) {
       <ul class="limits-list">${general.items.map((t) => html`<li>${t.text}</li>`)}</ul>`}
     ${notes.length > 0 && html`<p class="field-label">Notes on this reform</p>
       <ul class="limits-list">${notes.map((t) => html`<li>${t.text}</li>`)}</ul>`}
+    <p class="method-link"><a href=${METHOD_HREF}>How the method works: Method & data, on the home page</a></p>
   <//>`;
 }
 

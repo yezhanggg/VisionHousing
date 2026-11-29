@@ -1,5 +1,6 @@
 {
  "published_on": "2026-11-26",
+ "published_commit": "744ec57",
  "states": {
   "VT": {
    "rows": [
@@ -21,10 +22,12 @@
       "p90": 17656.00432385164,
       "unit": "units"
      },
-     "new_run_id": "VT/baseline/dfd1e6c4b69e.619e1571731d.381cdd0b14a7/seed-0/draws-2000",
+     "new_run_id": "VT/baseline/7d8a3b9b6a93.619e1571731d.5c17dc5024d5/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "12,243 (5,110 to 17,665) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -68,10 +71,12 @@
       "p90": 222.03754088485596,
       "unit": "units"
      },
-     "new_run_id": "VT/adu/dfd1e6c4b69e.619e1571731d.381cdd0b14a7/seed-0/draws-2000",
+     "new_run_id": "VT/adu/7d8a3b9b6a93.619e1571731d.5c17dc5024d5/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "0.912 (0.336 to 2.48) % of baseline",
      "reproduced": "173.44 (69.09 to 371.46) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "scope",
@@ -115,10 +120,12 @@
       "p90": 16.863675146257105,
       "unit": "units"
      },
-     "new_run_id": "VT/missing_middle/dfd1e6c4b69e.619e1571731d.381cdd0b14a7/seed-0/draws-2000",
+     "new_run_id": "VT/missing_middle/7d8a3b9b6a93.619e1571731d.5c17dc5024d5/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "0.039 (0.00927 to 0.179) % of baseline",
      "reproduced": "4.36 (1.17 to 16.86) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [],
      "causes": []
     },
@@ -140,10 +147,12 @@
       "p90": 0.0,
       "unit": "units"
      },
-     "new_run_id": "VT/tod/dfd1e6c4b69e.619e1571731d.381cdd0b14a7/seed-0/draws-2000",
+     "new_run_id": "VT/tod/7d8a3b9b6a93.619e1571731d.5c17dc5024d5/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "0 (0 to 0) % of baseline",
      "reproduced": "0 (0 to 0) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [],
      "causes": []
     },
@@ -165,10 +174,12 @@
       "p90": 143.39888800637746,
       "unit": "units"
      },
-     "new_run_id": "VT/parking/dfd1e6c4b69e.619e1571731d.381cdd0b14a7/seed-0/draws-2000",
+     "new_run_id": "VT/parking/7d8a3b9b6a93.619e1571731d.5c17dc5024d5/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "0.638 (0.365 to 1.02) % of baseline",
      "reproduced": "67.57 (27.47 to 138.7) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -213,10 +224,12 @@
       "p90": 916.5047737649136,
       "unit": "units"
      },
-     "new_run_id": "VT/fees/dfd1e6c4b69e.619e1571731d.381cdd0b14a7/seed-0/draws-2000",
+     "new_run_id": "VT/fees/7d8a3b9b6a93.619e1571731d.5c17dc5024d5/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "4.07 (1.94 to 7.12) % of baseline",
      "reproduced": "432.99 (163.35 to 912.19) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -261,10 +274,12 @@
       "p90": 1204.9710230998332,
       "unit": "units"
      },
-     "new_run_id": "VT/package/dfd1e6c4b69e.619e1571731d.381cdd0b14a7/seed-0/draws-2000",
+     "new_run_id": "VT/package/7d8a3b9b6a93.619e1571731d.5c17dc5024d5/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "6.13 (3.58 to 9.66) % of baseline",
      "reproduced": "743.08 (386.69 to 1,314) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -324,11 +339,9 @@
      "new_diff": "+93 (+32 to +170)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -340,11 +353,9 @@
      "new_diff": "+61 (+20 to +122)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -356,11 +367,9 @@
      "new_diff": "+5 (+2 to +12)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -372,11 +381,9 @@
      "new_diff": "+7 (+3 to +18)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -385,30 +392,26 @@
      "old": "170 (68 to 362)",
      "new": "101 (40 to 217)",
      "old_diff": "\u22123 (\u221210 to \u22120.89)",
-     "new_diff": "\u22122 (\u22126 to \u22120.52)",
+     "new_diff": "\u22122 (\u22126 to \u22120.522)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
      "id": "census_comparable",
      "title": "Census-comparable scope (work types the permit survey counts)",
      "old": "103 (41 to 222)",
-     "new": "",
+     "new": "now the headline",
      "old_diff": "\u221268 (\u2212157 to \u221227)",
      "new_diff": "",
      "status": "",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "now the headline"
     },
     {
      "family": "adu",
@@ -420,11 +423,9 @@
      "new_diff": "\u22128 (\u221224 to \u22122)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -436,11 +437,9 @@
      "new_diff": "+2 (\u22123 to +11)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -452,11 +451,9 @@
      "new_diff": "\u221211 (\u221236 to \u22124)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -468,11 +465,9 @@
      "new_diff": "+79 (+19 to +243)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -484,11 +479,9 @@
      "new_diff": "+93 (+25 to +277)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -500,11 +493,9 @@
      "new_diff": "\u221217 (\u221237 to \u22127)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -513,14 +504,12 @@
      "old": "174 (69 to 372)",
      "new": "103 (41 to 225)",
      "old_diff": "+0.84 (\u22124 to +7)",
-     "new_diff": "+0.69 (\u22121 to +5)",
+     "new_diff": "+0.688 (\u22121 to +5)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -529,14 +518,12 @@
      "old": "127 (41 to 334)",
      "new": "78 (19 to 202)",
      "old_diff": "\u22122 (\u2212142 to +5)",
-     "new_diff": "\u22120.27 (\u221287 to +3)",
+     "new_diff": "\u22120.268 (\u221287 to +3)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -545,14 +532,12 @@
      "old": "175 (70 to 419)",
      "new": "104 (41 to 250)",
      "old_diff": "\u22120.62 (\u221297 to +141)",
-     "new_diff": "\u22120.41 (\u221258 to +83)",
+     "new_diff": "\u22120.406 (\u221258 to +83)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -564,13 +549,10 @@
      "new_diff": "+5 (\u22120.62 to +19)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
       "municipal ADU readings by tract (named variant)",
-      "budget and hazard variants on the headline scope",
       "owner-occupancy conditions void from 2026-07-01 (Vermont)"
-     ]
+     ],
+     "cause_basis": "new row"
     },
     {
      "family": "adu",
@@ -582,11 +564,9 @@
      "new_diff": "+68 (+27 to +157)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "new row"
     },
     {
      "family": "adu",
@@ -598,11 +578,9 @@
      "new_diff": "+33 (+13 to +78)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "new row"
     },
     {
      "family": "missing_middle",
@@ -617,7 +595,8 @@
       "baseline rule re-selected on the shipped range",
       "variants paired by rank with the benchmark",
       "package means, uncertainty sentence, comparability marks"
-     ]
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
@@ -626,14 +605,12 @@
      "old": "4 (1 to 17)",
      "new": "4 (1 to 16)",
      "old_diff": "0 (0 to 0)",
-     "new_diff": "\u22120.02 (\u22120.51 to 0)",
+     "new_diff": "\u22120.0204 (\u22120.507 to 0)",
      "status": "built",
      "causes": [
-      "as-of date 2026-11-24 -> 2026-11-30",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark",
-      "package means, uncertainty sentence, comparability marks"
-     ]
+      "as-of date 2026-11-24 -> 2026-11-30"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "missing_middle",
@@ -642,9 +619,12 @@
      "old": "4 (1 to 14)",
      "new": "4 (1 to 14)",
      "old_diff": "\u22120.44 (\u22123 to \u22120.086)",
-     "new_diff": "\u22120.44 (\u22123 to \u22120.086)",
+     "new_diff": "\u22120.442 (\u22123 to \u22120.0862)",
      "status": "built",
-     "causes": []
+     "causes": [
+      "display rounding, no record changed"
+     ],
+     "cause_basis": "text"
     },
     {
      "family": "missing_middle",
@@ -659,14 +639,15 @@
       "baseline rule re-selected on the shipped range",
       "variants paired by rank with the benchmark",
       "package means, uncertainty sentence, comparability marks"
-     ]
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
      "id": "market_choice_capacity",
      "title": "Project choice and a building-capacity limit (five-reform package)",
      "old": "30 (3 to 169)",
-     "new": "23 (0.53 to 120)",
+     "new": "23 (0.527 to 120)",
      "old_diff": "+25 (\u22120.21 to +147)",
      "new_diff": "+19 (\u22122 to +101)",
      "status": "built",
@@ -674,18 +655,22 @@
       "baseline rule re-selected on the shipped range",
       "variants paired by rank with the benchmark",
       "package means, uncertainty sentence, comparability marks"
-     ]
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
      "id": "correlated_stress",
      "title": "Correlated high cost, tight credit and slow review",
      "old": "4 (0.88 to 26)",
-     "new": "4 (0.88 to 26)",
+     "new": "4 (0.882 to 26)",
      "old_diff": "+0.076 (\u22128 to +16)",
-     "new_diff": "+0.076 (\u22128 to +16)",
+     "new_diff": "+0.0756 (\u22128 to +16)",
      "status": "built",
-     "causes": []
+     "causes": [
+      "display rounding, no record changed"
+     ],
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -696,7 +681,8 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -707,7 +693,8 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -718,7 +705,8 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -732,7 +720,8 @@
      "causes": [
       "baseline rule re-selected on the shipped range",
       "variants paired by rank with the benchmark"
-     ]
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "tod",
@@ -743,7 +732,8 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -754,7 +744,8 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -768,7 +759,8 @@
      "causes": [
       "baseline rule re-selected on the shipped range",
       "variants paired by rank with the benchmark"
-     ]
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "tod",
@@ -779,7 +771,8 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "parking",
@@ -792,9 +785,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -807,10 +800,10 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "as-of date 2026-11-24 -> 2026-11-30",
       "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "as-of date 2026-11-24 -> 2026-11-30"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -823,9 +816,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -838,9 +831,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -853,9 +846,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -868,9 +861,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -883,9 +876,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -898,9 +891,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -913,9 +906,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -928,9 +921,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -939,13 +932,13 @@
      "old": "83 (34 to 153)",
      "new": "71 (30 to 133)",
      "old_diff": "\u22122 (\u221266 to +62)",
-     "new_diff": "\u22120.57 (\u221256 to +51)",
+     "new_diff": "\u22120.569 (\u221256 to +51)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -958,9 +951,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -973,9 +966,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -988,9 +981,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -1003,9 +996,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -1018,9 +1011,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -1033,9 +1026,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -1044,13 +1037,13 @@
      "old": "476 (194 to 1,040)",
      "new": "434 (179 to 958)",
      "old_diff": "\u22126 (\u2212400 to +389)",
-     "new_diff": "+0.068 (\u2212352 to +344)",
+     "new_diff": "+0.0681 (\u2212352 to +344)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     }
    ],
    "ranking": [
@@ -1058,10 +1051,19 @@
      "higher": "fees",
      "lower": "adu",
      "old": "Development fee reduction adds more homes than Accessory dwelling units in 86% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Accessory dwelling units in 94% of the modeled draws (Monte Carlo standard error 0.5 percentage points, 2,000 draws).",
+     "new": "Development fee reduction adds more homes than Accessory dwelling units in 94% of the modeled draws (Monte Carlo standard error 0.5 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Development fee reduction adds more homes than Accessory dwelling units in 89% of the modeled draws (Monte Carlo standard error 0.7 percentage points, 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
+      "all_work_types": "Development fee reduction adds more homes than Accessory dwelling units in 84% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
+     },
+     "old_shares": {
+      "headline": 0.856
+     },
+     "new_shares": {
+      "headline": 0.941,
+      "comparable_with_uncertain": 0.888,
+      "all_work_types": 0.838
      }
     },
     {
@@ -1069,30 +1071,60 @@
      "lower": "parking",
      "old": "Development fee reduction adds more homes than Parking requirement reduction in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
      "new": "Development fee reduction adds more homes than Parking requirement reduction in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.9995
+     },
+     "new_shares": {
+      "headline": 0.9995
+     }
     },
     {
      "higher": "fees",
      "lower": "missing_middle",
      "old": "Development fee reduction adds more homes than Missing middle in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
      "new": "Development fee reduction adds more homes than Missing middle in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.9985
+     },
+     "new_shares": {
+      "headline": 0.9985
+     }
     },
     {
      "higher": "fees",
      "lower": "tod",
      "old": "Development fee reduction adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
      "new": "Development fee reduction adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 1.0
+     },
+     "new_shares": {
+      "headline": 1.0
+     }
     },
     {
      "higher": "adu",
      "lower": "parking",
      "old": "Accessory dwelling units adds more homes than Parking requirement reduction in 80% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Parking requirement reduction in 67% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "new": "Accessory dwelling units adds more homes than Parking requirement reduction in 67% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Parking requirement reduction in 77% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
+      "all_work_types": "Accessory dwelling units adds more homes than Parking requirement reduction in 84% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
+     },
+     "old_shares": {
+      "headline": 0.8005
+     },
+     "new_shares": {
+      "headline": 0.6655,
+      "comparable_with_uncertain": 0.77,
+      "all_work_types": 0.8435
      }
     },
     {
@@ -1100,9 +1132,18 @@
      "lower": "missing_middle",
      "old": "Accessory dwelling units adds more homes than Missing middle in 99.2% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws).",
      "new": "Accessory dwelling units adds more homes than Missing middle in 98.0% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws).",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Missing middle in 98.8% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Missing middle in 99.2% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+     },
+     "old_shares": {
+      "headline": 0.992
+     },
+     "new_shares": {
+      "headline": 0.9795,
+      "comparable_with_uncertain": 0.988,
+      "all_work_types": 0.992
      }
     },
     {
@@ -1110,9 +1151,18 @@
      "lower": "tod",
      "old": "Accessory dwelling units adds more homes than Transit-oriented density in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
      "new": "Accessory dwelling units adds more homes than Transit-oriented density in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Transit-oriented density in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Transit-oriented density in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+     },
+     "old_shares": {
+      "headline": 0.999
+     },
+     "new_shares": {
+      "headline": 0.999,
+      "comparable_with_uncertain": 0.999,
+      "all_work_types": 0.999
      }
     },
     {
@@ -1120,43 +1170,96 @@
      "lower": "missing_middle",
      "old": "Parking requirement reduction adds more homes than Missing middle in 97.8% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws).",
      "new": "Parking requirement reduction adds more homes than Missing middle in 97.1% of the modeled draws (Monte Carlo standard error 0.4 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.9775
+     },
+     "new_shares": {
+      "headline": 0.971
+     }
     },
     {
      "higher": "parking",
      "lower": "tod",
      "old": "Parking requirement reduction adds more homes than Transit-oriented density in 99.8% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
      "new": "Parking requirement reduction adds more homes than Transit-oriented density in 99.8% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.998
+     },
+     "new_shares": {
+      "headline": 0.998
+     }
     },
     {
      "higher": "missing_middle",
      "lower": "tod",
      "old": "Missing middle adds more homes than Transit-oriented density in 98.0% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws).",
      "new": "Missing middle adds more homes than Transit-oriented density in 98.0% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.9805
+     },
+     "new_shares": {
+      "headline": 0.9805
+     }
     }
    ],
    "budget_grid": [
     {
      "record": "added",
      "old": "not published",
-     "new": "202.75 (82.16 to 375.2) units"
+     "new": "202.75 (82.16 to 375.2) units",
+     "old_value": null,
+     "new_value": {
+      "p10": 82.15551839329883,
+      "p50": 202.75320731232574,
+      "p90": 375.2025995576466,
+      "unit": "units"
+     },
+     "causes": []
     },
     {
      "record": "program_added_comparable",
      "old": "not published",
-     "new": "96.25 (32.94 to 175.46) units"
+     "new": "96.25 (32.94 to 175.46) units",
+     "old_value": null,
+     "new_value": {
+      "p10": 32.944191132156575,
+      "p50": 96.25144644928127,
+      "p90": 175.4569772133777,
+      "unit": "units"
+     },
+     "causes": []
     },
     {
      "record": "cost_per_added_comparable",
      "old": "not published",
-     "new": "161,618 (109,893 to 245,851) $/unit"
+     "new": "161,618 (109,893 to 245,851) $/unit",
+     "old_value": null,
+     "new_value": {
+      "p10": 109893.47302679192,
+      "p50": 161618.34144279987,
+      "p90": 245850.92720812312,
+      "unit": "$/unit"
+     },
+     "causes": []
     },
     {
      "record": "cost_per_added_unit",
      "old": "not published",
-     "new": "161,618 (109,893 to 245,851) $/unit"
+     "new": "161,618 (109,893 to 245,851) $/unit",
+     "old_value": null,
+     "new_value": {
+      "p10": 109893.47302679192,
+      "p50": 161618.34144279987,
+      "p90": 245850.92720812312,
+      "unit": "$/unit"
+     },
+     "causes": []
     }
    ]
   },
@@ -1180,10 +1283,12 @@
       "p90": 114793.10370242962,
       "unit": "units"
      },
-     "new_run_id": "MA/baseline/dfd1e6c4b69e.956beb84a763.b71131e9231e/seed-0/draws-2000",
+     "new_run_id": "MA/baseline/7d8a3b9b6a93.956beb84a763.0e210c5322ea/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "66,715 (30,812 to 114,793) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -1227,10 +1332,12 @@
       "p90": 3008.7933514549445,
       "unit": "units"
      },
-     "new_run_id": "MA/adu/dfd1e6c4b69e.956beb84a763.b71131e9231e/seed-0/draws-2000",
+     "new_run_id": "MA/adu/7d8a3b9b6a93.956beb84a763.0e210c5322ea/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "2.16 (0.725 to 6.17) % of baseline",
      "reproduced": "2,365 (913.9 to 4,977) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "scope",
@@ -1274,10 +1381,12 @@
       "p90": 2612.6160254569695,
       "unit": "units"
      },
-     "new_run_id": "MA/missing_middle/dfd1e6c4b69e.956beb84a763.b71131e9231e/seed-0/draws-2000",
+     "new_run_id": "MA/missing_middle/7d8a3b9b6a93.956beb84a763.0e210c5322ea/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "0.996 (0.121 to 4.81) % of baseline",
      "reproduced": "656.21 (77.97 to 2,613) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [],
      "causes": []
     },
@@ -1299,10 +1408,12 @@
       "p90": 3891.7291329056434,
       "unit": "units"
      },
-     "new_run_id": "MA/tod/dfd1e6c4b69e.956beb84a763.b71131e9231e/seed-0/draws-2000",
+     "new_run_id": "MA/tod/7d8a3b9b6a93.956beb84a763.0e210c5322ea/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "1.86 (0.00519 to 6.37) % of baseline",
      "reproduced": "1,155 (3.5 to 3,903) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -1346,10 +1457,12 @@
       "p90": 2516.3075388228426,
       "unit": "units"
      },
-     "new_run_id": "MA/parking/dfd1e6c4b69e.956beb84a763.b71131e9231e/seed-0/draws-2000",
+     "new_run_id": "MA/parking/7d8a3b9b6a93.956beb84a763.0e210c5322ea/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "1.82 (1.07 to 2.89) % of baseline",
      "reproduced": "1,105 (463.37 to 2,367) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -1415,10 +1528,12 @@
       "p90": 4182.109726765307,
       "unit": "units"
      },
-     "new_run_id": "MA/fees/dfd1e6c4b69e.956beb84a763.b71131e9231e/seed-0/draws-2000",
+     "new_run_id": "MA/fees/7d8a3b9b6a93.956beb84a763.0e210c5322ea/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "3.01 (1.44 to 5.29) % of baseline",
      "reproduced": "1,860 (727.66 to 4,182) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -1463,10 +1578,12 @@
       "p90": 12773.299734559938,
       "unit": "units"
      },
-     "new_run_id": "MA/package/dfd1e6c4b69e.956beb84a763.b71131e9231e/seed-0/draws-2000",
+     "new_run_id": "MA/package/7d8a3b9b6a93.956beb84a763.0e210c5322ea/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "11.75 (7.08 to 21.07) % of baseline",
      "reproduced": "8,867 (5,030 to 14,232) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -1551,12 +1668,9 @@
      "new_diff": "+121 (+59 to +175)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1568,12 +1682,9 @@
      "new_diff": "+78 (+17 to +129)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1585,12 +1696,9 @@
      "new_diff": "+66 (+21 to +164)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1602,12 +1710,9 @@
      "new_diff": "+100 (+34 to +245)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1619,12 +1724,9 @@
      "new_diff": "\u221227 (\u221280 to \u22127)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1636,29 +1738,23 @@
      "new_diff": "+1,110 (+380 to +2,560)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
      "id": "census_comparable",
      "title": "Census-comparable scope (work types the permit survey counts)",
      "old": "1,390 (523 to 3,010)",
-     "new": "",
+     "new": "now the headline",
      "old_diff": "\u2212950 (\u22122,100 to \u2212355)",
      "new_diff": "",
      "status": "",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "now the headline"
     },
     {
      "family": "adu",
@@ -1670,12 +1766,9 @@
      "new_diff": "\u2212167 (\u2212347 to \u221260)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1687,12 +1780,9 @@
      "new_diff": "+36 (\u221262 to +175)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1704,12 +1794,9 @@
      "new_diff": "\u2212248 (\u2212506 to \u221296)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1721,12 +1808,9 @@
      "new_diff": "+1,140 (+269 to +3,580)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1738,12 +1822,9 @@
      "new_diff": "+1,340 (+369 to +4,000)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1755,12 +1836,9 @@
      "new_diff": "\u2212341 (\u2212772 to \u2212124)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1772,12 +1850,9 @@
      "new_diff": "\u221275 (\u2212279 to +6)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1789,12 +1864,9 @@
      "new_diff": "\u2212146 (\u2212957 to \u22126)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1806,12 +1878,9 @@
      "new_diff": "\u22126 (\u22121,020 to +1,230)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -1823,12 +1892,9 @@
      "new_diff": "+950 (+355 to +2,100)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "new row"
     },
     {
      "family": "adu",
@@ -1840,12 +1906,9 @@
      "new_diff": "+466 (+172 to +1,080)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "new row"
     },
     {
      "family": "missing_middle",
@@ -1856,7 +1919,8 @@
      "old_diff": "+1,690 (+282 to +5,450)",
      "new_diff": "+1,690 (+282 to +5,450)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "missing_middle",
@@ -1867,7 +1931,8 @@
      "old_diff": "\u2212316 (\u22121,280 to \u221239)",
      "new_diff": "\u2212316 (\u22121,280 to \u221239)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "missing_middle",
@@ -1882,7 +1947,8 @@
       "baseline rule re-selected on the shipped range",
       "variants paired by rank with the benchmark",
       "package means, uncertainty sentence, comparability marks"
-     ]
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
@@ -1897,7 +1963,8 @@
       "baseline rule re-selected on the shipped range",
       "variants paired by rank with the benchmark",
       "package means, uncertainty sentence, comparability marks"
-     ]
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
@@ -1908,7 +1975,8 @@
      "old_diff": "+16 (\u22121,230 to +1,690)",
      "new_diff": "+16 (\u22121,230 to +1,690)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -1920,11 +1988,9 @@
      "new_diff": "\u2212183 (\u2212681 to 0)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -1933,14 +1999,12 @@
      "old": "1,180 (4 to 3,970)",
      "new": "1,180 (4 to 3,950)",
      "old_diff": "+7 (+0.002 to +54)",
-     "new_diff": "+7 (+0.002 to +53)",
+     "new_diff": "+7 (+0.00197 to +53)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -1952,27 +2016,23 @@
      "new_diff": "\u221240 (\u2212247 to +48)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
      "id": "tod_network_quarter_mile",
      "title": "TOD within a 1/4-mile walk (peak frequent-bus rule)",
      "old": "657 (0.35 to 2,560)",
-     "new": "656 (0.35 to 2,540)",
+     "new": "656 (0.347 to 2,540)",
      "old_diff": "\u2212402 (\u22121,420 to \u22123)",
      "new_diff": "\u2212396 (\u22121,420 to \u22123)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -1984,11 +2044,9 @@
      "new_diff": "+182 (0 to +755)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -2000,11 +2058,9 @@
      "new_diff": "+1,530 (+395 to +3,300)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -2016,11 +2072,9 @@
      "new_diff": "\u2212266 (\u22121,020 to \u22120.99)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -2032,11 +2086,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -2048,11 +2100,9 @@
      "new_diff": "0 (\u2212451 to 0)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -2064,11 +2114,9 @@
      "new_diff": "0 (\u22121,980 to +3,210)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -2081,11 +2129,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -2098,11 +2146,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -2115,11 +2163,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -2132,11 +2180,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -2149,11 +2197,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -2166,11 +2214,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -2183,11 +2231,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -2200,11 +2248,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -2217,11 +2265,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -2234,11 +2282,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -2251,9 +2299,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -2266,9 +2314,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -2281,9 +2329,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -2296,9 +2344,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -2311,9 +2359,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -2326,9 +2374,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -2341,9 +2389,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     }
    ],
    "ranking": [
@@ -2351,105 +2399,215 @@
      "higher": "fees",
      "lower": "adu",
      "old": "Accessory dwelling units adds more homes than Development fee reduction in 54% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Accessory dwelling units in 61% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "new": "Development fee reduction adds more homes than Accessory dwelling units in 61% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 50% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 41% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+     },
+     "old_shares": {
+      "headline": 0.5435
+     },
+     "new_shares": {
+      "headline": 0.611,
+      "comparable_with_uncertain": 0.5015,
+      "all_work_types": 0.4085
      }
     },
     {
      "higher": "fees",
      "lower": "parking",
      "old": "Development fee reduction adds more homes than Parking requirement reduction in 78% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Parking requirement reduction in 82% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "new": "Development fee reduction adds more homes than Parking requirement reduction in 82% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.779
+     },
+     "new_shares": {
+      "headline": 0.8185
+     }
     },
     {
      "higher": "fees",
      "lower": "tod",
      "old": "Development fee reduction adds more homes than Transit-oriented density in 68% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Transit-oriented density in 65% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "new": "Development fee reduction adds more homes than Transit-oriented density in 65% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.6805
+     },
+     "new_shares": {
+      "headline": 0.6455
+     }
     },
     {
      "higher": "fees",
      "lower": "missing_middle",
      "old": "Development fee reduction adds more homes than Missing middle in 81% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Missing middle in 78% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "new": "Development fee reduction adds more homes than Missing middle in 78% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.807
+     },
+     "new_shares": {
+      "headline": 0.785
+     }
     },
     {
      "higher": "adu",
      "lower": "parking",
      "old": "Accessory dwelling units adds more homes than Parking requirement reduction in 71% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Parking requirement reduction in 57% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "new": "Too close to call at the middle: Accessory dwelling units adds more homes than Parking requirement reduction in 57% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Parking requirement reduction in 69% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
+      "all_work_types": "Accessory dwelling units adds more homes than Parking requirement reduction in 78% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
+     },
+     "old_shares": {
+      "headline": 0.711
+     },
+     "new_shares": {
+      "headline": 0.5725,
+      "comparable_with_uncertain": 0.6935,
+      "all_work_types": 0.785
      }
     },
     {
      "higher": "adu",
      "lower": "tod",
      "old": "Accessory dwelling units adds more homes than Transit-oriented density in 72% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Transit-oriented density in 57% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "new": "Too close to call at the middle: Accessory dwelling units adds more homes than Transit-oriented density in 57% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Transit-oriented density in 66% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
+      "all_work_types": "Accessory dwelling units adds more homes than Transit-oriented density in 72% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
+     },
+     "old_shares": {
+      "headline": 0.718
+     },
+     "new_shares": {
+      "headline": 0.567,
+      "comparable_with_uncertain": 0.658,
+      "all_work_types": 0.718
      }
     },
     {
      "higher": "adu",
      "lower": "missing_middle",
      "old": "Accessory dwelling units adds more homes than Missing middle in 83% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Missing middle in 71% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws).",
+     "new": "Accessory dwelling units adds more homes than Missing middle in 71% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Missing middle in 78% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
+      "all_work_types": "Accessory dwelling units adds more homes than Missing middle in 83% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
+     },
+     "old_shares": {
+      "headline": 0.83
+     },
+     "new_shares": {
+      "headline": 0.7055,
+      "comparable_with_uncertain": 0.783,
+      "all_work_types": 0.83
      }
     },
     {
      "higher": "parking",
      "lower": "tod",
      "old": "Parking requirement reduction adds more homes than Transit-oriented density in 56% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new": "Parking requirement reduction adds more homes than Transit-oriented density in 50% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "new": "Too close to call at the middle: Parking requirement reduction adds more homes than Transit-oriented density in 50% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.556
+     },
+     "new_shares": {
+      "headline": 0.501
+     }
     },
     {
      "higher": "parking",
      "lower": "missing_middle",
      "old": "Parking requirement reduction adds more homes than Missing middle in 72% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws).",
-     "new": "Parking requirement reduction adds more homes than Missing middle in 66% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "new": "Parking requirement reduction adds more homes than Missing middle in 66% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.724
+     },
+     "new_shares": {
+      "headline": 0.6645
+     }
     },
     {
      "higher": "tod",
      "lower": "missing_middle",
      "old": "Transit-oriented density adds more homes than Missing middle in 58% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new": "Transit-oriented density adds more homes than Missing middle in 58% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "new": "Too close to call at the middle: Transit-oriented density adds more homes than Missing middle in 58% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.5835
+     },
+     "new_shares": {
+      "headline": 0.583
+     }
     }
    ],
    "budget_grid": [
     {
      "record": "added",
      "old": "not published",
-     "new": "1,515 (679.24 to 3,081) units"
+     "new": "1,515 (679.24 to 3,081) units",
+     "old_value": null,
+     "new_value": {
+      "p10": 679.2355137095557,
+      "p50": 1515.2988799486645,
+      "p90": 3081.311458865439,
+      "unit": "units"
+     },
+     "causes": []
     },
     {
      "record": "program_added_comparable",
      "old": "not published",
-     "new": "153.66 (112.76 to 200.55) units"
+     "new": "153.66 (112.76 to 200.55) units",
+     "old_value": null,
+     "new_value": {
+      "p10": 112.7645905697438,
+      "p50": 153.6561316683295,
+      "p90": 200.54920348875712,
+      "unit": "units"
+     },
+     "causes": []
     },
     {
      "record": "cost_per_added_comparable",
      "old": "not published",
-     "new": "130,152 (99,726 to 176,874) $/unit"
+     "new": "130,152 (99,726 to 176,874) $/unit",
+     "old_value": null,
+     "new_value": {
+      "p10": 99726.16719168819,
+      "p50": 130152.36974274518,
+      "p90": 176873.59155193152,
+      "unit": "$/unit"
+     },
+     "causes": []
     },
     {
      "record": "cost_per_added_unit",
      "old": "not published",
-     "new": "130,152 (99,726 to 176,874) $/unit"
+     "new": "130,152 (99,726 to 176,874) $/unit",
+     "old_value": null,
+     "new_value": {
+      "p10": 99726.16719168819,
+      "p50": 130152.36974274518,
+      "p90": 176873.59155193152,
+      "unit": "$/unit"
+     },
+     "causes": []
     }
    ]
   },
@@ -2473,10 +2631,12 @@
       "p90": 17764.09804952815,
       "unit": "units"
      },
-     "new_run_id": "WY/baseline/dfd1e6c4b69e.f4c342a3f682.29d1a359b5a8/seed-0/draws-2000",
+     "new_run_id": "WY/baseline/7d8a3b9b6a93.f4c342a3f682.b1a2c79d2e4a/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "10,090 (4,934 to 17,764) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -2520,10 +2680,12 @@
       "p90": 415.07697176851906,
       "unit": "units"
      },
-     "new_run_id": "WY/adu/dfd1e6c4b69e.f4c342a3f682.29d1a359b5a8/seed-0/draws-2000",
+     "new_run_id": "WY/adu/7d8a3b9b6a93.f4c342a3f682.b1a2c79d2e4a/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "2.07 (0.788 to 5.63) % of baseline",
      "reproduced": "361.86 (158.23 to 699.21) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "scope",
@@ -2567,10 +2729,12 @@
       "p90": 27.42181885889125,
       "unit": "units"
      },
-     "new_run_id": "WY/missing_middle/dfd1e6c4b69e.f4c342a3f682.29d1a359b5a8/seed-0/draws-2000",
+     "new_run_id": "WY/missing_middle/7d8a3b9b6a93.f4c342a3f682.b1a2c79d2e4a/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "0.0363 (0 to 0.309) % of baseline",
      "reproduced": "3.67 (0 to 27.42) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [],
      "causes": []
     },
@@ -2592,12 +2756,21 @@
       "p90": 0.0,
       "unit": "units"
      },
-     "new_run_id": "WY/tod/dfd1e6c4b69e.f4c342a3f682.29d1a359b5a8/seed-0/draws-2000",
+     "new_run_id": "WY/tod/7d8a3b9b6a93.f4c342a3f682.b1a2c79d2e4a/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "0 (0 to 0) % of baseline",
      "reproduced": "0 (0 to 0) units",
      "export_matches": true,
+     "status_change": {
+      "old": "not measured",
+      "new": "measured",
+      "old_label": "partial footprint: 135 of 349 bus stops (38.6%) from 2 of 7 agencies have measured service",
+      "new_label": "partial footprint: 307 of 349 bus stops (87.9%) from 5 of 7 agencies have measured service"
+     },
      "effects": [],
-     "causes": []
+     "causes": [
+      "newly paired transit schedules"
+     ]
     },
     {
      "row": "parking",
@@ -2617,30 +2790,13 @@
       "p90": 50.80986566311645,
       "unit": "units"
      },
-     "new_run_id": "WY/parking/dfd1e6c4b69e.f4c342a3f682.29d1a359b5a8/seed-0/draws-2000",
+     "new_run_id": "WY/parking/7d8a3b9b6a93.f4c342a3f682.b1a2c79d2e4a/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "0.237 (0.125 to 0.385) % of baseline",
      "reproduced": "17.49 (6.88 to 39.7) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
-      {
-       "stage": "baseline",
-       "causes": [
-        "baseline rule re-selected on the shipped range"
-       ],
-       "effect": {
-        "name": "change in parking from stage baseline",
-        "value": null,
-        "p10": -0.14634484280438845,
-        "p50": -5.951853035135457e-05,
-        "p90": 0.0,
-        "unit": "units",
-        "formula": "P10, P50, P90 of 2,000 seeded draws of parking after stage baseline minus parking before it, in the same draw = -0.146 units, -5.95e-05 units, 0 units",
-        "inputs": [],
-        "assumption_ids": [],
-        "source_ids": [],
-        "tier": null
-       }
-      },
       {
        "stage": "packs",
        "causes": [
@@ -2663,7 +2819,6 @@
      ],
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
       "newly paired transit schedules"
      ]
     },
@@ -2685,10 +2840,12 @@
       "p90": 755.1703776411531,
       "unit": "units"
      },
-     "new_run_id": "WY/fees/dfd1e6c4b69e.f4c342a3f682.29d1a359b5a8/seed-0/draws-2000",
+     "new_run_id": "WY/fees/7d8a3b9b6a93.f4c342a3f682.b1a2c79d2e4a/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "3.54 (1.68 to 6.12) % of baseline",
      "reproduced": "338.05 (134.29 to 755.17) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -2733,10 +2890,12 @@
       "p90": 1109.027891848487,
       "unit": "units"
      },
-     "new_run_id": "WY/package/dfd1e6c4b69e.f4c342a3f682.29d1a359b5a8/seed-0/draws-2000",
+     "new_run_id": "WY/package/7d8a3b9b6a93.f4c342a3f682.b1a2c79d2e4a/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "6.51 (3.74 to 10.63) % of baseline",
      "reproduced": "804.32 (449.53 to 1,326) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -2816,11 +2975,9 @@
      "new_diff": "+49 (+16 to +115)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -2832,11 +2989,9 @@
      "new_diff": "+34 (+11 to +84)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -2848,11 +3003,9 @@
      "new_diff": "+10 (+4 to +23)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -2864,11 +3017,9 @@
      "new_diff": "+15 (+6 to +35)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -2880,11 +3031,9 @@
      "new_diff": "\u22124 (\u221211 to \u22121)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -2895,23 +3044,22 @@
      "old_diff": "",
      "new_diff": "",
      "status": "not_built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "adu",
      "id": "census_comparable",
      "title": "Census-comparable scope (work types the permit survey counts)",
      "old": "212 (91 to 415)",
-     "new": "",
+     "new": "now the headline",
      "old_diff": "\u2212143 (\u2212298 to \u221260)",
      "new_diff": "",
      "status": "",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "now the headline"
     },
     {
      "family": "adu",
@@ -2923,11 +3071,9 @@
      "new_diff": "\u221211 (\u221229 to \u22122)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -2939,11 +3085,9 @@
      "new_diff": "+2 (\u22124 to +14)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -2955,11 +3099,9 @@
      "new_diff": "\u221216 (\u221243 to \u22124)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -2971,11 +3113,9 @@
      "new_diff": "+147 (+40 to +423)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -2987,11 +3127,9 @@
      "new_diff": "+175 (+53 to +484)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -3003,11 +3141,9 @@
      "new_diff": "\u221237 (\u221276 to \u221215)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -3016,14 +3152,12 @@
      "old": "363 (159 to 703)",
      "new": "213 (92 to 419)",
      "old_diff": "+1 (\u22127 to +10)",
-     "new_diff": "+0.97 (\u22123 to +6)",
+     "new_diff": "+0.965 (\u22123 to +6)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -3035,11 +3169,9 @@
      "new_diff": "\u22125 (\u221276 to +4)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -3048,14 +3180,12 @@
      "old": "360 (160 to 759)",
      "new": "212 (93 to 453)",
      "old_diff": "\u22120.55 (\u2212138 to +178)",
-     "new_diff": "\u22120.4 (\u221281 to +106)",
+     "new_diff": "\u22120.401 (\u221281 to +106)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -3067,11 +3197,9 @@
      "new_diff": "+143 (+60 to +298)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "new row"
     },
     {
      "family": "adu",
@@ -3083,22 +3211,23 @@
      "new_diff": "+70 (+29 to +148)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "new row"
     },
     {
      "family": "missing_middle",
      "id": "missing_middle_prototype_choice",
      "title": "Missing middle: builder picks the most profitable prototype on each lot",
      "old": "17 (0.67 to 95)",
-     "new": "17 (0.67 to 95)",
+     "new": "17 (0.672 to 95)",
      "old_diff": "+13 (+0.24 to +71)",
-     "new_diff": "+13 (+0.24 to +71)",
+     "new_diff": "+13 (+0.243 to +71)",
      "status": "built",
-     "causes": []
+     "causes": [
+      "display rounding, no record changed"
+     ],
+     "cause_basis": "text"
     },
     {
      "family": "missing_middle",
@@ -3109,7 +3238,8 @@
      "old_diff": "\u22121 (\u221210 to 0)",
      "new_diff": "\u22121 (\u221210 to 0)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "missing_middle",
@@ -3124,22 +3254,24 @@
       "baseline rule re-selected on the shipped range",
       "variants paired by rank with the benchmark",
       "package means, uncertainty sentence, comparability marks"
-     ]
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
      "id": "market_choice_capacity",
      "title": "Project choice and a building-capacity limit (five-reform package)",
      "old": "23 (2 to 135)",
-     "new": "16 (0.94 to 111)",
+     "new": "16 (0.941 to 111)",
      "old_diff": "+18 (+0.14 to +110)",
-     "new_diff": "+11 (\u22120.12 to +85)",
+     "new_diff": "+11 (\u22120.117 to +85)",
      "status": "built",
      "causes": [
       "baseline rule re-selected on the shipped range",
       "variants paired by rank with the benchmark",
       "package means, uncertainty sentence, comparability marks"
-     ]
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
@@ -3150,7 +3282,8 @@
      "old_diff": "0 (\u221214 to +23)",
      "new_diff": "0 (\u221214 to +23)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -3162,10 +3295,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "range text, no record changed"
+     ],
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -3177,10 +3309,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "range text, no record changed"
+     ],
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -3192,10 +3323,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "range text, no record changed"
+     ],
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -3207,10 +3337,9 @@
      "new_diff": "0 (0 to +4)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -3222,10 +3351,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "range text, no record changed"
+     ],
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -3237,10 +3365,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "range text, no record changed"
+     ],
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -3252,10 +3379,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "range text, no record changed"
+     ],
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -3267,10 +3393,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "range text, no record changed"
+     ],
+     "cause_basis": "text"
     },
     {
      "family": "parking",
@@ -3283,10 +3408,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -3295,15 +3419,14 @@
      "old": "21 (8 to 48)",
      "new": "23 (9 to 51)",
      "old_diff": "0 (0 to 0)",
-     "new_diff": "\u22120.1 (\u22120.21 to \u22120.044)",
+     "new_diff": "\u22120.1 (\u22120.215 to \u22120.0435)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "as-of date 2026-11-24 -> 2026-11-30",
-      "baseline rule re-selected on the shipped range",
       "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "as-of date 2026-11-24 -> 2026-11-30"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -3316,10 +3439,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -3328,14 +3450,13 @@
      "old": "47 (16 to 116)",
      "new": "45 (16 to 109)",
      "old_diff": "+25 (\u22120.29 to +78)",
-     "new_diff": "+22 (+0.83 to +66)",
+     "new_diff": "+22 (+0.828 to +66)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -3348,10 +3469,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -3364,10 +3484,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -3380,10 +3499,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -3392,14 +3510,13 @@
      "old": "18 (7 to 43)",
      "new": "20 (8 to 45)",
      "old_diff": "\u22122 (\u22126 to \u22120.54)",
-     "new_diff": "\u22122 (\u22126 to \u22120.6)",
+     "new_diff": "\u22122 (\u22126 to \u22120.604)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -3412,10 +3529,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -3428,10 +3544,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -3440,14 +3555,13 @@
      "old": "21 (9 to 46)",
      "new": "23 (10 to 48)",
      "old_diff": "+0.012 (\u221220 to +18)",
-     "new_diff": "+0.078 (\u221222 to +20)",
+     "new_diff": "+0.0779 (\u221222 to +20)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "variants paired by rank with the benchmark"
-     ]
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -3460,9 +3574,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -3475,9 +3589,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -3490,9 +3604,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -3505,9 +3619,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -3520,9 +3634,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -3535,9 +3649,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -3546,13 +3660,13 @@
      "old": "374 (156 to 857)",
      "new": "336 (137 to 779)",
      "old_diff": "\u22122 (\u2212352 to +355)",
-     "new_diff": "+0.013 (\u2212326 to +324)",
+     "new_diff": "+0.0134 (\u2212326 to +324)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     }
    ],
    "ranking": [
@@ -3560,10 +3674,19 @@
      "higher": "fees",
      "lower": "adu",
      "old": "Development fee reduction adds more homes than Accessory dwelling units in 53% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Accessory dwelling units in 70% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws).",
+     "new": "Development fee reduction adds more homes than Accessory dwelling units in 70% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 58% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 48% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+     },
+     "old_shares": {
+      "headline": 0.5315
+     },
+     "new_shares": {
+      "headline": 0.695,
+      "comparable_with_uncertain": 0.58,
+      "all_work_types": 0.4835
      }
     },
     {
@@ -3571,30 +3694,60 @@
      "lower": "parking",
      "old": "Development fee reduction adds more homes than Parking requirement reduction in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
      "new": "Development fee reduction adds more homes than Parking requirement reduction in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 1.0
+     },
+     "new_shares": {
+      "headline": 1.0
+     }
     },
     {
      "higher": "fees",
      "lower": "missing_middle",
      "old": "Development fee reduction adds more homes than Missing middle in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
      "new": "Development fee reduction adds more homes than Missing middle in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.9995
+     },
+     "new_shares": {
+      "headline": 0.9995
+     }
     },
     {
      "higher": "fees",
      "lower": "tod",
      "old": "Development fee reduction adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
      "new": "Development fee reduction adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 1.0
+     },
+     "new_shares": {
+      "headline": 1.0
+     }
     },
     {
      "higher": "adu",
      "lower": "parking",
      "old": "Accessory dwelling units adds more homes than Parking requirement reduction in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
      "new": "Accessory dwelling units adds more homes than Parking requirement reduction in 99.2% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws).",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Parking requirement reduction in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Parking requirement reduction in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+     },
+     "old_shares": {
+      "headline": 0.9995
+     },
+     "new_shares": {
+      "headline": 0.9925,
+      "comparable_with_uncertain": 0.9985,
+      "all_work_types": 0.9995
      }
     },
     {
@@ -3602,9 +3755,18 @@
      "lower": "missing_middle",
      "old": "Accessory dwelling units adds more homes than Missing middle in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
      "new": "Accessory dwelling units adds more homes than Missing middle in 99.5% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws).",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Missing middle in 99.8% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Missing middle in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+     },
+     "old_shares": {
+      "headline": 1.0
+     },
+     "new_shares": {
+      "headline": 0.995,
+      "comparable_with_uncertain": 0.998,
+      "all_work_types": 1.0
      }
     },
     {
@@ -3612,53 +3774,115 @@
      "lower": "tod",
      "old": "Accessory dwelling units adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
      "new": "Accessory dwelling units adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+     },
+     "old_shares": {
+      "headline": 1.0
+     },
+     "new_shares": {
+      "headline": 1.0,
+      "comparable_with_uncertain": 1.0,
+      "all_work_types": 1.0
      }
     },
     {
      "higher": "parking",
      "lower": "missing_middle",
      "old": "Parking requirement reduction adds more homes than Missing middle in 85% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws).",
-     "new": "Parking requirement reduction adds more homes than Missing middle in 85% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "new": "Parking requirement reduction adds more homes than Missing middle in 85% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.846
+     },
+     "new_shares": {
+      "headline": 0.8545
+     }
     },
     {
      "higher": "parking",
      "lower": "tod",
      "old": "Parking requirement reduction adds more homes than Transit-oriented density in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
      "new": "Parking requirement reduction adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.9995
+     },
+     "new_shares": {
+      "headline": 1.0
+     }
     },
     {
      "higher": "missing_middle",
      "lower": "tod",
      "old": "Missing middle adds more homes than Transit-oriented density in 77% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws).",
-     "new": "Missing middle adds more homes than Transit-oriented density in 77% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "new": "Missing middle adds more homes than Transit-oriented density in 77% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.769
+     },
+     "new_shares": {
+      "headline": 0.769
+     }
     }
    ],
    "budget_grid": [
     {
      "record": "added",
      "old": "not published",
-     "new": "269.13 (114.9 to 522.05) units"
+     "new": "269.13 (114.9 to 522.05) units",
+     "old_value": null,
+     "new_value": {
+      "p10": 114.90140328113088,
+      "p50": 269.1337122245589,
+      "p90": 522.0537680632578,
+      "unit": "units"
+     },
+     "causes": []
     },
     {
      "record": "program_added_comparable",
      "old": "not published",
-     "new": "53.76 (18.53 to 125.54) units"
+     "new": "53.76 (18.53 to 125.54) units",
+     "old_value": null,
+     "new_value": {
+      "p10": 18.52930425772795,
+      "p50": 53.75753273555848,
+      "p90": 125.53938289240867,
+      "unit": "units"
+     },
+     "causes": []
     },
     {
      "record": "cost_per_added_comparable",
      "old": "not published",
-     "new": "192,072 (132,460 to 289,151) $/unit"
+     "new": "192,072 (132,460 to 289,151) $/unit",
+     "old_value": null,
+     "new_value": {
+      "p10": 132459.5493266584,
+      "p50": 192072.437734353,
+      "p90": 289150.9583652456,
+      "unit": "$/unit"
+     },
+     "causes": []
     },
     {
      "record": "cost_per_added_unit",
      "old": "not published",
-     "new": "192,072 (132,460 to 289,151) $/unit"
+     "new": "192,072 (132,460 to 289,151) $/unit",
+     "old_value": null,
+     "new_value": {
+      "p10": 132459.5493266584,
+      "p50": 192072.437734353,
+      "p90": 289150.9583652456,
+      "unit": "$/unit"
+     },
+     "causes": []
     }
    ]
   },
@@ -3682,10 +3906,12 @@
       "p90": 153627.6516948085,
       "unit": "units"
      },
-     "new_run_id": "PA/baseline/dfd1e6c4b69e.0b4417142c7e.3ade3b95c469/seed-0/draws-2000",
+     "new_run_id": "PA/baseline/7d8a3b9b6a93.0b4417142c7e.a11dcf513d33/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "151,882 (71,363 to 192,239) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -3729,10 +3955,12 @@
       "p90": 9030.306205850944,
       "unit": "units"
      },
-     "new_run_id": "PA/adu/dfd1e6c4b69e.0b4417142c7e.3ade3b95c469/seed-0/draws-2000",
+     "new_run_id": "PA/adu/7d8a3b9b6a93.0b4417142c7e.a11dcf513d33/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "4.18 (1.69 to 10.41) % of baseline",
      "reproduced": "8,011 (3,481 to 15,671) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "scope",
@@ -3776,10 +4004,12 @@
       "p90": 1885.6141338843352,
       "unit": "units"
      },
-     "new_run_id": "PA/missing_middle/dfd1e6c4b69e.0b4417142c7e.3ade3b95c469/seed-0/draws-2000",
+     "new_run_id": "PA/missing_middle/7d8a3b9b6a93.0b4417142c7e.a11dcf513d33/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "0.525 (0.101 to 1.97) % of baseline",
      "reproduced": "560.12 (118.52 to 1,886) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [],
      "causes": []
     },
@@ -3801,10 +4031,12 @@
       "p90": 1465.7005362235682,
       "unit": "units"
      },
-     "new_run_id": "PA/tod/dfd1e6c4b69e.0b4417142c7e.3ade3b95c469/seed-0/draws-2000",
+     "new_run_id": "PA/tod/7d8a3b9b6a93.0b4417142c7e.a11dcf513d33/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "0.307 (0.00341 to 1.43) % of baseline",
      "reproduced": "367.18 (3.96 to 1,721) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -3848,10 +4080,12 @@
       "p90": 2528.076326084507,
       "unit": "units"
      },
-     "new_run_id": "PA/parking/dfd1e6c4b69e.0b4417142c7e.3ade3b95c469/seed-0/draws-2000",
+     "new_run_id": "PA/parking/7d8a3b9b6a93.0b4417142c7e.a11dcf513d33/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "1.2 (0.703 to 1.95) % of baseline",
      "reproduced": "2,156 (1,002 to 4,164) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -3917,10 +4151,12 @@
       "p90": 9305.013414177482,
       "unit": "units"
      },
-     "new_run_id": "PA/fees/dfd1e6c4b69e.0b4417142c7e.3ade3b95c469/seed-0/draws-2000",
+     "new_run_id": "PA/fees/7d8a3b9b6a93.0b4417142c7e.a11dcf513d33/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "4.37 (2.07 to 7.58) % of baseline",
      "reproduced": "5,772 (2,408 to 11,570) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -3965,10 +4201,12 @@
       "p90": 19989.655800075016,
       "unit": "units"
      },
-     "new_run_id": "PA/package/dfd1e6c4b69e.0b4417142c7e.3ade3b95c469/seed-0/draws-2000",
+     "new_run_id": "PA/package/7d8a3b9b6a93.0b4417142c7e.a11dcf513d33/seed-0/draws-2000",
+     "new_run_id_from": "export",
      "new_pct": "12.07 (7.48 to 19.83) % of baseline",
      "reproduced": "19,081 (11,529 to 29,142) units",
      "export_matches": true,
+     "status_change": null,
      "effects": [
       {
        "stage": "baseline",
@@ -4053,12 +4291,9 @@
      "new_diff": "+45 (\u2212108 to +127)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4070,12 +4305,9 @@
      "new_diff": "+12 (\u2212148 to +92)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4087,12 +4319,9 @@
      "new_diff": "+215 (+76 to +506)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4104,12 +4333,9 @@
      "new_diff": "+329 (+124 to +746)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4121,12 +4347,9 @@
      "new_diff": "\u221291 (\u2212251 to \u221224)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4138,12 +4361,9 @@
      "new_diff": "\u221250 (\u2212101 to \u221221)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4155,29 +4375,23 @@
      "new_diff": "\u221250 (\u2212101 to \u221221)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
      "id": "census_comparable",
      "title": "Census-comparable scope (work types the permit survey counts)",
      "old": "4,570 (1,970 to 9,030)",
-     "new": "",
+     "new": "now the headline",
      "old_diff": "\u22123,290 (\u22126,820 to \u22121,390)",
      "new_diff": "",
      "status": "",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "now the headline"
     },
     {
      "family": "adu",
@@ -4189,12 +4403,9 @@
      "new_diff": "\u2212374 (\u2212926 to \u2212123)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4206,12 +4417,9 @@
      "new_diff": "+82 (\u2212142 to +434)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4223,12 +4431,9 @@
      "new_diff": "\u2212547 (\u22121,320 to \u2212196)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4240,12 +4445,9 @@
      "new_diff": "+3,470 (+879 to +10,100)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4257,12 +4459,9 @@
      "new_diff": "+4,080 (+1,190 to +11,500)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4274,12 +4473,9 @@
      "new_diff": "\u2212704 (\u22121,460 to \u2212289)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4291,12 +4487,9 @@
      "new_diff": "\u2212160 (\u2212483 to \u22126)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4308,12 +4501,9 @@
      "new_diff": "\u2212248 (\u22123,210 to \u221228)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4325,12 +4515,9 @@
      "new_diff": "\u221221 (\u22122,440 to +3,230)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -4342,13 +4529,9 @@
      "new_diff": "\u221230 (\u221286 to \u22125)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "municipal ADU readings by tract (named variant)",
-      "budget and hazard variants on the headline scope"
-     ]
+      "municipal ADU readings by tract (named variant)"
+     ],
+     "cause_basis": "new row"
     },
     {
      "family": "adu",
@@ -4360,12 +4543,9 @@
      "new_diff": "+3,290 (+1,390 to +6,820)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "new row"
     },
     {
      "family": "adu",
@@ -4377,12 +4557,9 @@
      "new_diff": "+1,620 (+664 to +3,540)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "ADU headline on the permit survey's scope",
-      "small data fixes",
-      "variants paired by rank with the benchmark",
-      "budget and hazard variants on the headline scope"
-     ]
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "new row"
     },
     {
      "family": "missing_middle",
@@ -4393,7 +4570,8 @@
      "old_diff": "+1,140 (+297 to +3,370)",
      "new_diff": "+1,140 (+297 to +3,370)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "missing_middle",
@@ -4404,7 +4582,8 @@
      "old_diff": "\u2212145 (\u2212498 to \u221230)",
      "new_diff": "\u2212145 (\u2212498 to \u221230)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "missing_middle",
@@ -4419,7 +4598,8 @@
       "baseline rule re-selected on the shipped range",
       "variants paired by rank with the benchmark",
       "package means, uncertainty sentence, comparability marks"
-     ]
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
@@ -4434,7 +4614,8 @@
       "baseline rule re-selected on the shipped range",
       "variants paired by rank with the benchmark",
       "package means, uncertainty sentence, comparability marks"
-     ]
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
@@ -4445,7 +4626,8 @@
      "old_diff": "+17 (\u2212859 to +1,180)",
      "new_diff": "+17 (\u2212859 to +1,180)",
      "status": "built",
-     "causes": []
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -4457,11 +4639,9 @@
      "new_diff": "+14 (\u2212189 to +93)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -4473,11 +4653,9 @@
      "new_diff": "\u221280 (\u2212495 to 0)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -4489,11 +4667,9 @@
      "new_diff": "+108 (\u22126 to +314)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -4505,11 +4681,9 @@
      "new_diff": "+886 (+334 to +1,810)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -4518,14 +4692,12 @@
      "old": "303 (3 to 1,390)",
      "new": "267 (3 to 1,180)",
      "old_diff": "\u221267 (\u2212312 to \u22120.45)",
-     "new_diff": "\u221253 (\u2212275 to \u22120.45)",
+     "new_diff": "\u221253 (\u2212275 to \u22120.449)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -4537,11 +4709,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -4553,11 +4723,9 @@
      "new_diff": "0 (\u2212184 to 0)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -4569,11 +4737,9 @@
      "new_diff": "0 (\u2212708 to +1,180)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
-      "stale stops no longer major (transit columns)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -4586,11 +4752,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -4599,15 +4765,15 @@
      "old": "2,640 (1,230 to 5,050)",
      "new": "1,320 (596 to 2,530)",
      "old_diff": "+2 (+0.98 to +5)",
-     "new_diff": "+0.33 (\u22120.2 to +1)",
+     "new_diff": "+0.331 (\u22120.205 to +1)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -4620,11 +4786,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -4637,11 +4803,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -4654,11 +4820,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -4671,11 +4837,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -4688,11 +4854,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -4705,11 +4871,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -4722,11 +4888,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -4739,11 +4905,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -4756,11 +4922,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -4773,11 +4939,11 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "newly paired transit schedules",
       "stale stops no longer major (parking)",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range",
+      "newly paired transit schedules"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -4790,9 +4956,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -4805,9 +4971,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -4820,9 +4986,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -4835,9 +5001,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -4850,9 +5016,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -4865,9 +5031,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -4880,9 +5046,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -4895,9 +5061,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "fees",
@@ -4910,9 +5076,9 @@
      "status": "built",
      "causes": [
       "fee and parking ramps",
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ]
+      "baseline rule re-selected on the shipped range"
+     ],
+     "cause_basis": "measured"
     }
    ],
    "ranking": [
@@ -4920,41 +5086,80 @@
      "higher": "fees",
      "lower": "adu",
      "old": "Accessory dwelling units adds more homes than Development fee reduction in 60% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Accessory dwelling units in 51% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "new": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 51% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Development fee reduction adds more homes than Accessory dwelling units in 36% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
+      "all_work_types": "Development fee reduction adds more homes than Accessory dwelling units in 26% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
+     },
+     "old_shares": {
+      "headline": 0.5975
+     },
+     "new_shares": {
+      "headline": 0.5075,
+      "comparable_with_uncertain": 0.3615,
+      "all_work_types": 0.2585
      }
     },
     {
      "higher": "fees",
      "lower": "parking",
      "old": "Development fee reduction adds more homes than Parking requirement reduction in 94% of the modeled draws (Monte Carlo standard error 0.5 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Parking requirement reduction in 98.4% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "new": "Development fee reduction adds more homes than Parking requirement reduction in 98.4% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.941
+     },
+     "new_shares": {
+      "headline": 0.9835
+     }
     },
     {
      "higher": "fees",
      "lower": "missing_middle",
      "old": "Development fee reduction adds more homes than Missing middle in 98.4% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Missing middle in 96.1% of the modeled draws (Monte Carlo standard error 0.4 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "new": "Development fee reduction adds more homes than Missing middle in 96.1% of the modeled draws (Monte Carlo standard error 0.4 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.9835
+     },
+     "new_shares": {
+      "headline": 0.961
+     }
     },
     {
      "higher": "fees",
      "lower": "tod",
      "old": "Development fee reduction adds more homes than Transit-oriented density in 98.8% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws).",
      "new": "Development fee reduction adds more homes than Transit-oriented density in 98.4% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.988
+     },
+     "new_shares": {
+      "headline": 0.9835
+     }
     },
     {
      "higher": "adu",
      "lower": "parking",
      "old": "Accessory dwelling units adds more homes than Parking requirement reduction in 92% of the modeled draws (Monte Carlo standard error 0.6 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Parking requirement reduction in 93% of the modeled draws (Monte Carlo standard error 0.6 percentage points, 2,000 draws).",
+     "new": "Accessory dwelling units adds more homes than Parking requirement reduction in 93% of the modeled draws (Monte Carlo standard error 0.6 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Parking requirement reduction in 97.4% of the modeled draws (Monte Carlo standard error 0.4 percentage points, 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Parking requirement reduction in 98.8% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+     },
+     "old_shares": {
+      "headline": 0.917
+     },
+     "new_shares": {
+      "headline": 0.9345,
+      "comparable_with_uncertain": 0.9735,
+      "all_work_types": 0.9875
      }
     },
     {
@@ -4962,9 +5167,18 @@
      "lower": "missing_middle",
      "old": "Accessory dwelling units adds more homes than Missing middle in 99.0% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws).",
      "new": "Accessory dwelling units adds more homes than Missing middle in 96.0% of the modeled draws (Monte Carlo standard error 0.4 percentage points, 2,000 draws).",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Missing middle in 98.0% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Missing middle in 99.0% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+     },
+     "old_shares": {
+      "headline": 0.99
+     },
+     "new_shares": {
+      "headline": 0.96,
+      "comparable_with_uncertain": 0.9805,
+      "all_work_types": 0.99
      }
     },
     {
@@ -4972,53 +5186,133 @@
      "lower": "tod",
      "old": "Accessory dwelling units adds more homes than Transit-oriented density in 99.7% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
      "new": "Accessory dwelling units adds more homes than Transit-oriented density in 98.7% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws).",
+     "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": null,
-      "all_work_types": null
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Transit-oriented density in 99.6% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Transit-oriented density in 99.8% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+     },
+     "old_shares": {
+      "headline": 0.9965
+     },
+     "new_shares": {
+      "headline": 0.9865,
+      "comparable_with_uncertain": 0.996,
+      "all_work_types": 0.998
      }
     },
     {
      "higher": "parking",
      "lower": "missing_middle",
      "old": "Parking requirement reduction adds more homes than Missing middle in 92% of the modeled draws (Monte Carlo standard error 0.6 percentage points, 2,000 draws).",
-     "new": "Parking requirement reduction adds more homes than Missing middle in 77% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "new": "Parking requirement reduction adds more homes than Missing middle in 77% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.915
+     },
+     "new_shares": {
+      "headline": 0.7695
+     }
     },
     {
      "higher": "parking",
      "lower": "tod",
      "old": "Parking requirement reduction adds more homes than Transit-oriented density in 94% of the modeled draws (Monte Carlo standard error 0.6 percentage points, 2,000 draws).",
-     "new": "Parking requirement reduction adds more homes than Transit-oriented density in 85% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "new": "Parking requirement reduction adds more homes than Transit-oriented density in 85% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.935
+     },
+     "new_shares": {
+      "headline": 0.848
+     }
     },
     {
      "higher": "missing_middle",
      "lower": "tod",
      "old": "Missing middle adds more homes than Transit-oriented density in 59% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new": "Missing middle adds more homes than Transit-oriented density in 62% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new_by_scope": {}
+     "new": "Missing middle adds more homes than Transit-oriented density in 62% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws); the likely ranges overlap.",
+     "old_by_scope": {},
+     "new_by_scope": {},
+     "old_shares": {
+      "headline": 0.589
+     },
+     "new_shares": {
+      "headline": 0.6195
+     }
     }
    ],
    "budget_grid": [
     {
      "record": "added",
-     "old": "4,615 (2,082 to 8,980) units",
-     "new": "4,615 (2,082 to 8,980) units"
+     "old": "8,085 (3,676 to 15,450) units",
+     "new": "4,615 (2,082 to 8,980) units",
+     "old_value": {
+      "p10": 3676.1761265769173,
+      "p50": 8084.644156878375,
+      "p90": 15449.636486557152,
+      "unit": "units"
+     },
+     "new_value": {
+      "p10": 2082.469509610908,
+      "p50": 4614.558182826832,
+      "p90": 8979.93720057156,
+      "unit": "units"
+     },
+     "causes": [
+      "ADU headline on the permit survey's scope",
+      "budget grid credits the program with its own homes",
+      "budget and hazard variants on the headline scope"
+     ]
     },
     {
      "record": "program_added_comparable",
-     "old": "140.14 (99.29 to 188.56) units",
-     "new": "140.14 (99.29 to 188.56) units"
+     "old": "not published",
+     "new": "140.14 (99.29 to 188.56) units",
+     "old_value": null,
+     "new_value": {
+      "p10": 99.29209423620469,
+      "p50": 140.1353983019357,
+      "p90": 188.56458948479718,
+      "unit": "units"
+     },
+     "causes": []
     },
     {
      "record": "cost_per_added_comparable",
-     "old": "142,719 (106,064 to 201,426) $/unit",
-     "new": "142,719 (106,064 to 201,426) $/unit"
+     "old": "4,334 (2,227 to 9,582) $/unit",
+     "new": "142,719 (106,064 to 201,426) $/unit",
+     "old_value": {
+      "p10": 2227.1871016238333,
+      "p50": 4334.109529056912,
+      "p90": 9582.2870150987,
+      "unit": "$/unit"
+     },
+     "new_value": {
+      "p10": 106064.45287140574,
+      "p50": 142719.11493649927,
+      "p90": 201425.98638322376,
+      "unit": "$/unit"
+     },
+     "causes": [
+      "ADU headline on the permit survey's scope",
+      "budget grid credits the program with its own homes",
+      "budget and hazard variants on the headline scope"
+     ]
     },
     {
      "record": "cost_per_added_unit",
-     "old": "142,719 (106,064 to 201,426) $/unit",
-     "new": "142,719 (106,064 to 201,426) $/unit"
+     "old": "not published",
+     "new": "142,719 (106,064 to 201,426) $/unit",
+     "old_value": null,
+     "new_value": {
+      "p10": 106064.45287140574,
+      "p50": 142719.11493649927,
+      "p90": 201425.98638322376,
+      "unit": "$/unit"
+     },
+     "causes": []
     }
    ]
   }
@@ -5035,8 +5329,11 @@
   "stale_stops",
   "paired_variants",
   "municipal_readings",
+  "budget_grid_own_homes",
   "adu_budget_scope",
   "explanation_records",
-  "owner_occupancy_void"
+  "owner_occupancy_void",
+  "display_rounding",
+  "range_text"
  ]
 }

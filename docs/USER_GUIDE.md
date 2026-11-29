@@ -47,7 +47,7 @@ twelve clicks. Esc closes anything that opens on top.
 3. Press any **underlined number**. The panel shows its formula, inputs, assumptions and
    sources. Press Esc.
 4. Press the **Why and limits** tab: what drives the result and what the model cannot tell you.
-5. Press **Place** in the mode switcher.
+5. Press **Place** in the screen tabs.
 6. Click a **county** on the map. Its profile opens on the right.
 7. Press **Background facts: state context** (left panel). The context panel opens; none of its
    facts feeds the estimate.
@@ -57,7 +57,8 @@ twelve clicks. Esc closes anything that opens on top.
 10. then **Sunny yard**. The map shades the counties by that share; the day buttons in the map
     key switch the season.
 11. Press **Share and export** in the right panel's header,
-12. then **Share link**. The link reopens this exact view.
+12. then **Share link**. The link reopens the same state, reforms and place, with your changed
+    assumptions. It does not keep the map layer or the open tab: pick those again.
 
 Next: **Reform** for one reform's decision view and its Alternatives, **Compare** for the five
 side by side, **Method & data** for the sources and the Assumption Ledger.
@@ -67,15 +68,16 @@ side by side, **Method & data** for the sources and the Assumption Ledger.
 There is no top bar. One map fills the screen and stays put; everything else floats over it in
 fixed places, so nothing covers anything else:
 
-- **Top left:** the product mark. It takes you to the State mode.
-- **Top centre:** the mode switcher: State, Reform, Compare, Place, Method & data. The map stays
-  when the mode changes; only the two side panels change.
+- **Top left, over the left panel:** a back button (‹) to the home page, and the screen tabs:
+  State, Reform, Compare, Place. The map stays when the screen changes; only the two side panels
+  change. Method & data is on the home page (its section "Method & data"); "Why and limits"
+  links to it, and old links to the Method & data screen still open it.
 - **Left and right panels:** what they hold depends on the mode (see below). The **–** button in a
   panel's header folds it into a small box with its title and one key number; press the box to
   open the panel again. Drag the right panel's inner edge (or focus it and press Left / Right)
   to make it wider or narrower. This browser remembers both choices.
 - **Bottom left:** "Ask about this run", the question box (see [Ask about this run](#ask-about-this-run)).
-- **Top of the map: "Map shows".** The one control that picks what the map shades:
+- **Top centre: "Map shows".** The bar at the top of the map, the one control that picks what the map shades:
   **Homes added** (the default; a second row picks the unit: *% of baseline*, *Per 1,000 homes*
   or *Number of homes*), **What the law changes** (on the Reform screen; see below), **Evidence
   coverage**, and **More**: *Permits by year*, *Funnel stage* (Reform screen, reforms that work
@@ -115,15 +117,20 @@ On a phone the panels become one sheet at the bottom; tap "Show all controls" or
 handle up to pull it up, and drag it down (or tap "Show the map") to lower it. The question box and
 the legend sit just above the sheet and step aside while it is up.
 
-With a keyboard, Tab moves through the screen in reading order: the modes, "Map shows", the left
+With a keyboard, Tab moves through the screen in reading order: the back button and the screen
+tabs, "Map shows", the left
 panel, the map, the search and the camera, the right panel, the legend and the question box. On the map, Left and Right
 step through the counties from the most homes added down, and Enter opens the one named.
 
 ## Ask about this run
 
 The question box in the bottom-left corner answers a plain question from the run on screen.
-Press "Ask" to open it, type a question and press Enter, or press one of the suggested
-questions for the state. It can answer:
+Press "Ask" to open it, type a question and press Enter (Shift+Enter starts a new line), or
+press one of the suggested questions for the state. Your question shows on the right; under it,
+"Looked up N records" opens the list of the records this answer read (this run, the back-test,
+the ledger and so on), then the answer. While it reads, the round button turns into a stop
+square. No AI model is involved: the answer is a fixed template filled from those records.
+It can answer:
 
 - **How many homes?** The likely range a reform (or all five) adds, its middle estimate and the
   baseline it is compared with.
@@ -150,7 +157,7 @@ questions for the state. It can answer:
   download.
 
 Each answer has a status ("From this run", "Not known from this run", "Out of range", "Not in this
-run", "Can't answer"), the run id and period, a link that reopens the exact view, and "Show the
+run", "Can't answer"), the run id and period, a link that reopens the same scenario, and "Show the
 record", which opens every record the answer cites with its formula and sources. A scenario with
 changed assumptions on the static site says it is not in this run; it never falls back to the
 default run's number.
@@ -169,7 +176,7 @@ explains and puts a small card beside it, never on top of it.
 - **Start it** with "Take the tour" in the Scenario panel's header (State mode), or on the
   introduction page. If no reform is on, the tour switches on accessory dwelling units first, so
   the range and the drivers have something to show.
-- **First visit:** the State screen shows a small note under the mode switcher, "New here? A
+- **First visit:** the State screen shows a small note under "Map shows", "New here? A
   short tour shows how to read the results", with "Take the tour" and a close button ("Not
   now"). It never starts the tour by itself. Closing the note, or finishing or skipping the
   tour, stops the note coming back in this browser.
@@ -318,7 +325,7 @@ slide preview), **Why and limits** (the drivers, what would narrow the range, th
   good, partial or thin evidence; Drivers and Limits are one press away. *What to change*: the
   question to ask next, and one variation: the input that matters most moved to its high value,
   on the same simulated futures (on the static website this needs the local app). *Use it*: the
-  one-page brief, the table and the share link.
+  Full brief, the table and the share link.
 - **How sure:** the share of the modeled draws in which the reform adds at least each of a few
   set numbers of homes (the thresholds are Assumption Ledger entries), as a step chart, each with
   its Monte Carlo standard error (draw-to-draw noise only); the homes added as a share of the baseline in the same simulated future; and what it
@@ -697,7 +704,7 @@ the local app (`make app`).
 
 ## Share link
 
-**Share link** in the **Share and export** menu copies the page address. The whole scenario lives in the address: the state, the reforms that are on, and every assumption you changed. Anyone who opens the link sees the same view. There are no accounts and nothing is saved on a server.
+**Share link** in the **Share and export** menu copies the page address. The whole scenario lives in the address: the state, the reforms that are on, and every assumption you changed. Anyone who opens the link sees the same scenario and place. The map layer and the open tab are not in the link. There are no accounts and nothing is saved on a server.
 
 The baseline housing cycle (Low, Central, High, under the Assumptions tab of a reform) is part of
 the link too: `preset=low` or `preset=high` (Central is the default and is not written).

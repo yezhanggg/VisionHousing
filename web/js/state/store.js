@@ -93,12 +93,15 @@ export function backToBaseline() {
 /**
  * The intro page. When the build holds one (screens/intro.js), an address with no route
  * ("#/" or nothing) shows it; any route ("#/state", a shared link) opens the tool directly.
+ * "#method" (no slash) also shows the intro, scrolled to its Method & data section; the
+ * Method & data screen itself stays at "#/method?...".
  */
+export const INTRO_METHOD_HASH = "#method";
 let introOn = false;
 export function enableIntro() {
   introOn = true;
 }
-const bare = (h) => /^#?\/?$/.test(h || "");
+const bare = (h) => /^#?\/?$/.test(h || "") || h === INTRO_METHOD_HASH;
 export const atIntro = computed(() => introOn && bare(hash.value));
 
 /** Start listening to the address and write it in its canonical form. */

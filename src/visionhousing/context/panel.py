@@ -395,7 +395,26 @@ def decorate(
         _us_ranks(reply["values"].get("state", {}), us_values, reply["state_fips"], panel)
     reply["panel"] = panel_block(reply["indicators"], panel, reply.get("missing"))
     reply["sun"] = sun_view(reply["state"], reply["indicators"], panel=panel, root=root)
+    sun = reply["sun"]
+    if sun.get("thin_rule") and not _sun_gap_with_note(reply["values"], sun):
+        sun["thin_rule"] = ""  # no day value is left out with a reason here: keep the file small
     return reply
+
+
+def _sun_gap_with_note(values: dict[str, Any], sun: dict[str, Any]) -> bool:
+    """True when some sun day value (any level) has no number but carries a note."""
+    for d in sun.get("days") or []:
+        for by in values.values():
+            cols = by.get(d["id"]) or {}
+            notes = cols.get("note_text") or []
+            for i, state in enumerate(cols.get("value_state") or []):
+                has = (
+                    state in STATES_WITH_VALUE
+                    and (cols.get("value") or [None] * (i + 1))[i] is not None
+                )
+                if not has and i < len(notes) and notes[i]:
+                    return True
+    return False
 
 
 # ---------------------------------------------------------------- sun and shade
@@ -529,6 +548,33 @@ def geometry_view(
     }
 
 
+def _sample_basis(sample: dict[str, Any], view: dict[str, Any], *, core_m: str) -> str:
+    """The basis line with tiles measured of planned and why the rest were left out, or ""."""
+    per = (sample.get("sample") or {}).get("per_stratum") or {}
+    if not per or not view.get("basis_sample"):
+        return ""
+    total = {
+        k: sum(int((v or {}).get(k) or 0) for v in per.values())
+        for k in ("planned", "measured", "failed_no_1m_ground")
+    }
+    if not total["planned"]:
+        return ""
+    ground = total["failed_no_1m_ground"]
+    other = total["planned"] - total["measured"] - ground
+    left = ""
+    if ground > 0:
+        left += _fill(view["left_out_ground"], n=f"{ground:,}")
+    if other > 0:
+        left += _fill(view["left_out_other"], n=f"{other:,}")
+    return _fill(
+        view["basis_sample"],
+        measured=f"{total['measured']:,}",
+        planned=f"{total['planned']:,}",
+        core_m=core_m,
+        left_out=left,
+    )
+
+
 def sun_view(
     state: str,
     defs: list[dict[str, Any]],
@@ -540,8 +586,14 @@ def sun_view(
 
     The values themselves are the reply's own columns (``values[level][id]``); this block
     names which entry is which day, the day's test, how the shares were made (with the
-    tile count from the state's ``sun_yard.json``), the yardstick sentence and the limits,
-    largest first. ``status`` is ``not_built`` when no day entry is in the reply.
+    tiles measured of those planned and why the rest were left out, from the state's
+    ``sun_yard.json``), the yardstick sentence and the limits, largest first.
+    ``status`` is ``not_built`` when no day entry is in the reply.
+
+    Two more fields (readers use ``.get``): ``correction``, the yard-estimate correction's
+    words when that correction is borrowed from other states ("" otherwise; also the first
+    limit), and ``thin_rule``, the words of the rule that leaves a thin place without a
+    value. ``fifths_min`` and ``few_counties`` tell the map key when to draw no fifths.
     """
     panel = panel or load_panel()
     view = panel["sun_view"]
@@ -572,11 +624,24 @@ def sun_view(
         )
     sample = _read_json(_state_folder(state, root) / "sun_yard.json") or {}
     tiles = (sample.get("sample") or {}).get("tiles")
-    if tiles:
-        basis = _fill(view["basis"], tiles=f"{tiles:,}", core_m=f"{yard.get('core_m', 0):g}")
-    else:
-        basis = view["basis_no_tiles"]
+    core_m = f"{yard.get('core_m', 0):g}"
+    basis = _sample_basis(sample, view, core_m=core_m)
+    if not basis:
+        basis = (
+            _fill(view["basis"], tiles=f"{tiles:,}", core_m=core_m)
+            if tiles
+            else view["basis_no_tiles"]
+        )
     limits = list(sample.get("limits") or yard.get("limits") or [])
+    leaf_off = [d for d in view["days"] if (yard.get("leaves") or {}).get(d) == "leaf_off"]
+    if leaf_off and view.get("leaf_off_limit"):  # after the trees line (the largest)
+        names = " and ".join(str(s["days"][d]["label"]).split(" (")[0] for d in leaf_off)
+        limits.insert(min(1, len(limits)), _fill(view["leaf_off_limit"], days=names))
+    # The yard-estimate correction, when it is borrowed from other states, is the first limit.
+    corr = sample.get("yard_estimate_correction") or {}
+    correction = str(corr.get("words") or "") if corr.get("borrowed") else ""
+    if correction:
+        limits.insert(0, correction)
     return {
         **out,
         "status": "ok",
@@ -588,6 +653,10 @@ def sun_view(
         "yardstick": " ".join(str(view["yardstick"]).split()),
         "limits_title": view["limits_title"],
         "limits": limits,
+        "correction": correction,
+        "thin_rule": str((sample.get("thin_rule") or {}).get("words") or ""),
+        "fifths_min": int(view.get("min_counties_for_fifths", 5)),
+        "few_counties": view.get("few_counties", ""),
         "words": {k: view[k] for k in ("middle_value", "range", "day", "test")},
     }
 

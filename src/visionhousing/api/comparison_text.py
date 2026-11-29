@@ -17,7 +17,9 @@ number writer (``explain.numbers``):
   inside the near-tie band (``near_tie_share`` in ``assumptions/decision.yaml``)
   is a near tie: ``near_tie`` is true and its ``text`` starts "Too close to call
   at the middle" before the engine's share-of-draws sentence; overlapping outside
-  the band, the sentence ends "; the likely ranges overlap." (also per permit scope).
+  the band, the sentence ends "; the likely ranges overlap." (also per permit scope);
+- each other permit scope of the ranking (``by_scope``) gets ``short``, the
+  scope's short words from ``assumptions/outcome.yaml``, for narrow buttons.
 
 Nothing is computed beyond rounding for display, choosing the smallest and
 largest cell of the matrix, and counting cases; every value written comes from
@@ -30,6 +32,7 @@ import copy
 from functools import lru_cache
 from typing import Any
 
+from visionhousing.engine.outcome import scope_words
 from visionhousing.explain.numbers import DISPLAY_SIG, DRAW_SHARE_SIG, count, num, show
 from visionhousing.explain.payload import NEAR_TIE_WORDS, in_near_tie_band, near_tie_band
 
@@ -392,6 +395,10 @@ def _ranking(r: dict[str, Any]) -> None:
             if _finite(f.get("rho")):
                 f["rho_text"] = f"{float(f['rho']):.2f}".replace("-", "\u2212")
     scopes = r.get("by_scope") or {}
+    for scope, v in scopes.items():
+        # The scope's short words (outcome.yaml `short`), for a button too narrow for the label.
+        if isinstance(v, dict) and not v.get("short"):
+            v["short"] = scope_words(scope)["short"]
     band = near_tie_band()
     for p in r.get("pairs", []):
         p["share_text"] = _draw_share(p.get("share_draws_higher_adds_more"))

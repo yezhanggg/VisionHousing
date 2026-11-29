@@ -168,6 +168,7 @@ def test_stale_stops_are_not_major(rule):
     assert len(major_stop_table(stops.drop(columns=["frequency"]), rule)) == 3
 
 
+@pytest.mark.realdata  # reads the built state packs; deselected by make test
 @pytest.mark.parametrize("state", ["PA", "MA", "WY", "VT"])
 def test_major_stops_by_the_land_rule_equal_the_pack_flag(state, rule):
     path = REPO / "data" / "packs" / state / "transit_stops.csv.gz"

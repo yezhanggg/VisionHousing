@@ -1030,7 +1030,14 @@ def accounting(
 
 
 def _fmt(x: Any) -> str:
-    return f"{float(x):,.0f}"
+    """A count of homes by the one display rule (``explain.numbers.count``, three figures)."""
+    from visionhousing.explain.numbers import count  # read at call time: no import cycle
+
+    return count(float(x))
+
+
+NOT_FAMILIES = ("scopes", "text", "unlisted")
+"""Keys of ``headline_scope`` that hold words, not a family's setting."""
 
 
 def _headline_block(
@@ -1046,17 +1053,22 @@ def _headline_block(
     named in :data:`SCOPE_RECORDS`), shown beside the headline for a family
     with a ``headline_scope`` setting. The line puts the headline and its
     companions in one sentence, every number read from those records.
+
+    A family with no setting gets the label of ``headline_scope.unlisted`` (its own
+    words), never the words of the ADU scopes.
     """
-    setting = (rules.get("headline_scope") or {}).get(family)
-    listed = setting is not None and family != "scopes"
+    block_rules = rules.get("headline_scope") or {}
+    setting = block_rules.get(family)
+    listed = setting is not None and family not in NOT_FAMILIES
+    unlisted = block_rules.get("unlisted") or {}
     if listed:
         words = scope_words(scope_id, rules)
         text = words["text"]
     elif is_comparable:
-        words = scope_words("comparable", rules)
+        words = {"label": _words(unlisted.get("comparable") or "comparable")}
         text = "The headline equals the additional comparable authorizations."
     else:
-        words = scope_words(ALL_WORK_TYPES, rules)
+        words = {"label": _words(unlisted.get(ALL_WORK_TYPES) or "every work type")}
         text = (
             "The headline counts every work type of this reform, including units the "
             "Building Permits Survey may leave out (uncertain classifications and conversions). "

@@ -292,6 +292,7 @@ def test_not_measured_question_box_gives_the_status_text(browser, base_url):
     close(context)
 
 
+@pytest.mark.realdata  # serves the built PA pack; deselected by make test
 def test_pennsylvania_shows_the_range_with_the_partial_label(browser, real_url):
     body = {"state": "PA", "reforms": ["tod"], "overrides": {}, "seed": 0, "explain": True}
     v = api(real_url, "run", {**body, "drivers": False})["status_views"]["tod"]

@@ -3,7 +3,7 @@
  * in fixed zones of one grid, so nothing covers anything else.
  *
  *   columns: left (--lw)  ·  middle (the rest)  ·  right (--rw, dragged by its edge)
- *   rows:    top (brand, mode switcher)  ·  middle (panels)  ·  key (the map key's upper part)
+ *   rows:    top (back button and screen tabs, left; "Map shows", middle)  ·  middle (panels)  ·  key (the map key's upper part)
  *            ·  bottom (chat, and the lower part of the map controls and the map key)
  *
  * The left panel runs down to the question box: the map key and the map controls span the
@@ -110,14 +110,21 @@ body.is-resizing .hud {
   grid-area: brand;
   display: flex;
   align-items: center;
+  min-width: 0;
 }
 
+/* "Map shows" and the notes under it sit at the top of the middle column. They span the top
+   two rows, so a taller bar (its unit row) never pushes the left panel down. */
 .hud-top {
   grid-area: switch;
+  grid-row: 1 / 3;
+  align-self: start;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+  container-type: inline-size;
 }
 
 .hud-sheet,
@@ -145,44 +152,62 @@ body.is-resizing .hud {
   justify-content: flex-end;
 }
 
-/* ---------- Brand mark ---------- */
-.hud .brand {
+/* ---------- The steering bar: back button and screen tabs (top of the left column) ---------- */
+.steer {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
   height: 44px;
-  padding: 0 14px 0 8px;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / 0.7);
   border-radius: var(--radius-pill);
   background: var(--glass);
   box-shadow: var(--shadow-2);
-  font-size: var(--text-md);
   -webkit-backdrop-filter: blur(14px) saturate(1.5);
   backdrop-filter: blur(14px) saturate(1.5);
   animation: drop-in var(--dur-panel) var(--spring-panel) backwards;
 }
 
-.hud .brand:focus-visible {
+.back-home {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.back-home:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.back-home:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
 
-.hud .brand .mark {
-  width: 28px;
-  height: 28px;
-}
-
-/* ---------- Mode switcher ---------- */
 .switcher {
   position: relative;
-  max-width: 100%;
-  height: 44px;
+  flex: 1;
+  min-width: 0;
+  height: 34px;
   align-items: center;
-  padding: 4px;
+  gap: 0;
+  margin-left: 2px;
+  padding: 0 0 0 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  border-radius: var(--radius-pill);
-  background: var(--glass);
-  box-shadow: var(--shadow-2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
-  animation: drop-in var(--dur-panel) var(--spring-panel) 60ms backwards;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
 }
 
 .switcher::-webkit-scrollbar {
@@ -192,18 +217,12 @@ body.is-resizing .hud {
 .switcher .tab {
   position: relative;
   z-index: 1;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 10px;
   border-radius: var(--radius-pill);
-}
-
-.switcher .tab .icon {
-  opacity: 0.75;
-}
-
-.switcher .tab[aria-current="page"] .icon {
-  opacity: 1;
+  font-size: var(--text-sm);
 }
 
 .switcher .tab:focus-visible {
@@ -213,8 +232,8 @@ body.is-resizing .hud {
 
 .switcher .tabs-glide {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
+  top: 0;
+  bottom: 0;
   left: 0;
   z-index: 0;
   border-radius: var(--radius-pill);
@@ -223,18 +242,9 @@ body.is-resizing .hud {
 }
 
 .switcher .tabs-hover {
-  top: 4px;
-  bottom: 4px;
+  top: 0;
+  bottom: 0;
   border-radius: var(--radius-pill);
-}
-
-@media (max-width: 1400px) and (min-width: 768px) {
-  .switcher .tab {
-    padding: 0 11px;
-  }
-  .switcher .tab .icon {
-    display: none;
-  }
 }
 
 .hud .static-note {
@@ -1306,18 +1316,24 @@ button.hbar-btn:hover .hbar-fill {
     padding: 8px;
     padding-bottom: 0;
   }
+  /* The back button and the screen tabs stay at the top; "Map shows" sits under them. */
   .hud-left-col {
-    display: none;
+    grid-area: switch;
   }
   .hud-top {
+    grid-area: centre;
     align-items: stretch;
+  }
+  .steer {
+    height: auto;
+    min-height: 52px;
   }
   .hud .switcher.tabs {
     display: flex;
-    width: 100%;
+    height: auto;
   }
   .switcher .tab {
-    padding: 0 12px;
+    padding: 0 8px;
   }
   .hud-sheet {
     grid-area: sheet;
@@ -1431,6 +1447,10 @@ button.hbar-btn:hover .hbar-fill {
     max-width: 100%;
     min-width: 0;
     padding: 6px 8px;
+  }
+  /* A no-reform key holds only its title, hint and grey rows, all hidden here: no empty box. */
+  .hud .map-legend.is-bare {
+    display: none;
   }
   .map-legend .key-chip {
     display: flex;
@@ -2607,25 +2627,18 @@ button.hbar-btn:hover .hbar-fill {
   .map-legend .key-label > .key-range:only-child {
     display: inline;
   }
-  /* All five modes fit without a cut-off word: no icons, "Method" for "Method & data". */
+  /* The four screen names fit whole beside the back button. */
   .hud .switcher {
     height: auto;
   }
   .hud .switcher .tab {
     flex: 1 0 auto;
     justify-content: center;
-    padding: 0 8px;
+    padding: 0 6px;
   }
-  .hud .switcher .tab .icon {
-    display: none;
-  }
-  .switcher .tab-more {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .hud .back-home {
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -2671,4 +2684,20 @@ button.hbar-btn:hover .hbar-fill {
   font-size: var(--text-xs);
   color: var(--notice-text);
   white-space: nowrap;
+}
+
+/* "How the method works": the link from Why and limits to the home page's Method & data. */
+.method-link {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+}
+
+.method-link a {
+  color: var(--accent);
+}
+
+.method-link a:focus-visible {
+  outline: none;
+  border-radius: 2px;
+  box-shadow: var(--focus-ring);
 }

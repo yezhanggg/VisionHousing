@@ -36,6 +36,8 @@ checkpoints/
 *.tif
 *.tiff
 *.zip
+# small public Census CBP extracts (10 rows each) used by the context tests
+!tests/fixtures/context_employers/*.zip
 *.duckdb
 *.sqlite
 

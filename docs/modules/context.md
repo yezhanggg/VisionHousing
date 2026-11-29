@@ -208,9 +208,19 @@ carry the same words:
 - one `sun` block (`panel.sun_view`): which sun entry is which day, in season
   order (21 December, 20 March, 21 June, 22 September; `sun_view.days`), each
   day's test ("2 hours of sun or more"; the hours from `sun.yaml`), how the shares
-  were made with the tile count from the state's `sun_yard.json`, the yardstick
-  sentence, and the limits, largest first (trees, modelled heights, lot lines,
-  clear sky, four days). The values are the reply's own columns. With no sun
+  were made with the tiles measured of those planned and how many were left out
+  for lack of 1 m ground elevation (`sample.per_stratum` of the state's
+  `sun_yard.json`), the yardstick sentence, and the limits, largest first
+  (trees, then the leaf-off line: on the leaf-off days every tree is treated as
+  leafless, evergreens included; modelled heights, lot lines, clear sky, four
+  days). Where the yard-estimate correction is borrowed from other states
+  (Vermont, Wyoming), `correction` holds its words and they are the first
+  limit; `thin_rule` holds the words of the rule that leaves a thin place
+  without a value (`""` when absent; readers use `.get`). `fifths_min` and
+  `few_counties` tell the map key to draw no fifths when fewer counties have a
+  value (one colour, and the reason in words). The panel's sun table shows each
+  value's label tag ("assumed") and a gap's own note (the share of the
+  place covered) with that rule. The values are the reply's own columns. With no sun
   entry built, the block says `not_built` and the panel prints "Not in this
   build". Inside it, `geometry` (`panel.geometry_view`): a trimmed copy of
   `sun_geometry.json`, the middle latitude's noon sun height, each prototype's
@@ -282,8 +292,18 @@ share of home-purchase loans for investment properties, the renter share of
 one-unit homes and the seasonal-homes share; and the modeled accessory
 dwelling units per 1,000 homes against the renter share of one-unit homes.
 
+The decision rule ("moves with" needs the interval to leave out zero and |rho|
+to reach the printed critical value) and its settings are a second block of
+the same file (`rule`, `rule_declared_on`, `rule_note`), fingerprinted on its
+own (`rule_sha256`, `patterns.rule_fingerprint`). It was added after the first
+computation and only made the test stricter; the first fingerprint is
+unchanged. `check` refuses both a changed pair and a changed rule; the
+declared settings override `patterns.yaml`, and the reply carries
+`rule_declared_on`, `rule_note` and `rule_sha256`. A matrix cell prints the
+verdict with its direction ("moves with, in the opposite direction").
+
 `patterns.state_patterns(st)` is the reply of `/context/patterns?state=`: it
-checks the fingerprint, then computes exactly the declared pairs in order
+checks both fingerprints, then computes exactly the declared pairs in order
 (`matches_declared` tests that), and adds each measure's definition once
 (`measures`), county names once (`names`), the fixed sentence, the
 leave-one-out line, each county's ranks for a dot chart (no fitted line), and
@@ -310,11 +330,15 @@ bytes too.
 
 ## Tests
 
-`tests/test_context_contract.py`: the wall (three ways), fingerprints, the
+`tests/test_context_contract.py`: the wall (three ways; `report`, `explain` and
+`grades` are inside it, with one named exception: the brief's appendix F in
+`report/hearing.py`), fingerprints, the
 registry and row rules, the build (withholding, pooling, missing sources,
 ownership, size), the byte-stable example, the loader (read-only, not built,
 ranks), the API, the static files, banned words, patterns and the CLI.
-`tests/test_context_patterns.py`: the declaration and its fingerprint,
+`tests/test_context_patterns.py`: the declaration and its fingerprint, the
+decision rule and its own fingerprint (any changed setting stops every
+pattern; "moves with" implies |rho| ≥ the printed critical value),
 computed pairs equal the declared pairs, a pair not built is shown, seeded
 interval, critical value computed per n (never typed), the county left out,
 the modeled side read from a saved run, banned words (reply, settings, pairs,

@@ -11,7 +11,8 @@ address from the Transitland Atlas list. The rules under test:
   Casper in Wyoming) each have a feed or a named reason;
 - an agency searched for and not found is listed apart, so it is never "discovered";
 - the cached Atlas rows are read again when the register's list of feeds changes;
-- a current schedule beats an expired one when both match the same stops.
+- a current schedule beats an expired one when both match the same stops;
+- the robots paragraph of DISCLOSURES.md names every recorded robots exception.
 
 No network.
 """
@@ -20,13 +21,16 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 import pandas as pd
+import yaml
 
 from tests.pack_fakes import FileServer, client
 from visionhousing.data.sources import transit as tr
 from visionhousing.features import transit_status as ts
 
+ROOT = Path(__file__).resolve().parents[1]
 STATUSES = {"usable", "forbidden", "host_refused", "terms_unclear", "not_reviewed"}
 NOT_FOUND = {"not_published", "terms_unclear", "not_reviewed"}
 
@@ -182,3 +186,39 @@ def test_a_current_schedule_beats_an_expired_one_when_pairing_by_place():
         stops, [(old, feed), (new, feed)], agencies, reverse_min_share=0.5, name_similarity=0.8
     )
     assert pairs == {"7_1": (1, "place")}
+
+
+# The robots paragraph of DISCLOSURES.md lists every recorded exception: each registry
+# note that says "Robots status: <host>'s robots file disallows ..." names one host.
+COUNT_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
+
+
+def _robots_exception_hosts() -> set[str]:
+    from visionhousing.data.registry import REGISTRY_PATH
+
+    hosts: set[str] = set()
+    for src in yaml.safe_load(REGISTRY_PATH.read_text(encoding="utf-8"))["sources"]:
+        notes = " ".join(str(src.get("notes") or "").split())
+        hosts |= set(re.findall(r"Robots status: ([a-z0-9.-]+)'s robots file disallows", notes))
+    return hosts
+
+
+def _robots_paragraph() -> str:
+    text = (ROOT / "DISCLOSURES.md").read_text(encoding="utf-8")
+    start = text.index("**Robots files and client names.**")
+    return text[start : text.index("HUD User", start)]
+
+
+def test_the_robots_paragraph_names_every_recorded_exception_and_counts_them():
+    hosts = _robots_exception_hosts()
+    assert "github.com" in hosts  # the deprecated LANTA feed, read from a /raw/ address
+    para = _robots_paragraph()
+    for host in hosts:
+        assert f"`{host}`" in para, host
+    assert f"with {COUNT_WORDS[len(hosts)]} recorded exceptions" in para
+
+
+def test_code_host_addresses_are_the_publishers_own_files_not_mirrors():
+    para = " ".join(_robots_paragraph().split())
+    assert "raw.githubusercontent.com" in para and "releases" in para
+    assert "none of these three code-host files is a mirror" in para.lower()

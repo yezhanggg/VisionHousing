@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -136,6 +137,9 @@ def test_dry_run_lists_every_step_on_testland_and_writes_nothing(tmp_path, capsy
     assert "[todo] stage reproduce TL" in out and "[todo] stage scope TL" in out
     assert "make warm STATE=TL" in out and "make verify" in out
     assert "to come:" in out
+    # Testland only: the rule table (real packs) is skipped, said plainly, never run.
+    assert "[skip] rule-table: no real state in this run" in out
+    assert "baseline-card --rule-table" not in out
     assert not work.exists()
 
 
@@ -272,3 +276,109 @@ def test_duplicate_copies_finds_synced_names(tmp_path):
     (tmp_path / "index 2.json").write_text("")
     (tmp_path / "ok.json").write_text("")
     assert R.duplicate_copies(tmp_path) == ["PA 3", "index 2.json"]
+
+
+# ----------------------------------------------------------------- the committed table
+# These read the repository copy (docs/restatement_2026-12.json) and the committed export
+# (web/public/data), so they run offline on a clean checkout.
+
+COPY = ROOT / "docs" / "restatement_2026-12.json"
+EXPORT = ROOT / "web" / "public" / "data"
+
+
+def _copy() -> dict:
+    return json.loads(COPY.read_text(encoding="utf-8"))
+
+
+def test_committed_table_names_the_old_editions_commit():
+    table = _copy()
+    assert table["published_commit"] == R.load_register()["published_commit"] == "744ec57"
+    md = (ROOT / "docs" / "restatement_2026-12.md").read_text(encoding="utf-8")
+    assert "744ec57" in md
+
+
+def test_committed_budget_cell_old_is_the_first_editions_own():
+    budget = {b["record"]: b for b in _copy()["states"]["PA"]["budget_grid"]}
+    cost = budget["cost_per_added_comparable"]
+    assert cost["old_value"]["p50"] < 10_000
+    assert cost["old_value"]["p50"] != cost["new_value"]["p50"]
+    assert budget["added"]["old_value"]["p50"] != budget["added"]["new_value"]["p50"]
+    # A record the first edition did not have prints "not published".
+    assert budget["program_added_comparable"]["old"] == "not published"
+
+
+def test_committed_table_prints_no_python_object():
+    import gen_docs_tables as g
+
+    lines = [
+        *g.restatement_table(ROOT).splitlines(),
+        *g.restatement_causes(ROOT).splitlines(),
+        *(ROOT / "docs" / "restatement_2026-12.md").read_text(encoding="utf-8").splitlines(),
+    ]
+    bad = [x for x in lines if "None" in x or "{'" in x]
+    assert bad == []
+
+
+def test_committed_ranking_row_carries_each_scopes_share():
+    rows = _copy()["states"]["PA"]["ranking"]
+    pair = next(r for r in rows if {r.get("higher"), r.get("lower")} == {"fees", "adu"})
+    assert len(pair["new_shares"]) == 3
+    assert all(isinstance(v, float) for v in pair["new_shares"].values())
+    assert all(isinstance(t, str) and t for t in pair["new_by_scope"].values())
+
+
+def test_committed_new_run_ids_are_the_exports_own():
+    table = _copy()
+    n = 0
+    for st, body in table["states"].items():
+        export = R.edition_rows(EXPORT, st)
+        for r in body["rows"]:
+            want = R.run_id(st, r["row"], export[r["row"]]["hashes"], 0, 2000)
+            assert r["new_run_id"] == want, (st, r["row"])
+            n += 1
+    assert n == 28
+
+
+def test_committed_effects_under_half_a_home_are_not_listed():
+    for body in _copy()["states"].values():
+        for r in body["rows"]:
+            for e in r["effects"]:
+                size = max(abs(e["effect"][k]) for k in ("p10", "p50", "p90"))
+                assert size >= R.load_register()["effect_floor"]
+    md = (ROOT / "docs" / "restatement_2026-12.md").read_text(encoding="utf-8")
+    assert "e-0" not in md
+
+
+def test_committed_variant_rows_name_moving_causes_and_now_the_headline():
+    table = _copy()
+    rounding = R.load_register()["causes"]["range_text"]["title"]
+    for st, body in table["states"].items():
+        for v in body["variants"]:
+            if v["id"] == "census_comparable":
+                assert v["new"] == "now the headline", st
+        wy = {(v["family"], v["id"]): v for v in body["variants"]} if st == "WY" else {}
+        if wy:
+            assert wy[("tod", "tod_network_half_mile")]["causes"] == [rounding]
+    pa = {(v["family"], v["id"]): v for v in table["states"]["PA"]["variants"]}
+    # A row names the causes measured on its benchmark, not every cause that can reach it.
+    fin = pa[("adu", "adu_financing_easy")]["causes"]
+    assert "ADU headline on the permit survey's scope" in fin
+    assert "municipal ADU readings by tract (named variant)" not in fin
+
+
+def test_committed_wy_transit_density_names_its_status_change():
+    row = next(r for r in _copy()["states"]["WY"]["rows"] if r["row"] == "tod")
+    assert row["status_change"] and row["status_change"]["old"] == "not measured"
+    assert row["status_change"]["new"] == "measured"
+    assert row["causes"] == ["newly paired transit schedules"]
+
+
+def test_cause_words_carry_no_typed_estimate():
+    from visionhousing.explain.numbers import numbers_in
+
+    date = re.compile(r"\d{4}-\d{2}-\d{2}")
+    for cid, c in R.load_register()["causes"].items():
+        for key in ("title", "what", "documented"):
+            text = date.sub("", str(c.get(key, "")))
+            text = text.replace("Act 179", "")
+            assert numbers_in(text) == [], (cid, key, numbers_in(text))

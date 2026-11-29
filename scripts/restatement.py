@@ -516,6 +516,7 @@ def edition_rows(static: Path, state: str) -> dict[str, Any]:
             "pct": rr.get("pct_change"),
             "hashes": d.get("hashes"),
             "key": key,
+            "measured": measured_status(rr),
         }
     f = runs / "package.json"
     if f.is_file():
@@ -527,6 +528,19 @@ def edition_rows(static: Path, state: str) -> dict[str, Any]:
             "key": "package",
         }
     return out
+
+
+def measured_status(rr: dict[str, Any]) -> dict[str, Any] | None:
+    """Whether a saved reform result is shown as measured statewide, with the engine's label.
+
+    Transit-oriented density carries a status block (``status.statewide``): ``shown`` is
+    false when too few bus stops have a measured schedule, and the reform is then "not
+    measured". Other reforms carry none (``None``).
+    """
+    wide = ((rr.get("status") or {}).get("statewide")) or {}
+    if "shown" not in wide:
+        return None
+    return {"measured": bool(wide["shown"]), "label": str(wide.get("label") or "")}
 
 
 def run_id(state: str, key: str, hashes: dict[str, Any] | None, seed: int, draws: int) -> str:
@@ -560,6 +574,27 @@ def shown(rec: dict[str, Any] | None) -> str:
         return format_number(float(rec["value"]), unit) if rec.get("value") is not None else "n/a"
     p10, p50, p90 = (format_number(float(rec[k])) for k in ("p10", "p50", "p90"))
     return f"{p50} ({p10} to {p90}) {unit}".strip()
+
+
+def shown_display(rec: dict[str, Any] | None) -> str:
+    """``P50 (P10 to P90) unit`` by the display rule (``visionhousing.explain.numbers``).
+
+    Three significant figures; homes whole from one up. Used for the per-draw effects,
+    which are differences, so the engine's full figures would print float noise.
+    """
+    from visionhousing.explain.numbers import COUNT_UNITS, count, num
+
+    if not rec or rec.get("p50") is None:
+        return "n/a"
+    unit = rec.get("unit", "")
+    fmt = count if unit in COUNT_UNITS else num
+    p10, p50, p90 = (fmt(float(rec[k])) for k in ("p10", "p50", "p90"))
+    return f"{p50} ({p10} to {p90}) {unit}".strip()
+
+
+def effect_size(rec: dict[str, Any]) -> float:
+    """Largest absolute P10 / P50 / P90 of a per-draw effect."""
+    return max(abs(float(rec[k])) for k in ("p10", "p50", "p90"))
 
 
 def figures(rec: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -624,18 +659,45 @@ def _effect(a: Any, b: Any, row: str, stage: str, unit: str) -> dict[str, Any]:
     return rec.model_dump()
 
 
-def _moved(rec: dict[str, Any]) -> bool:
-    return any(abs(float(rec[k])) > 1e-9 for k in ("p10", "p50", "p90"))
+def _moved(rec: dict[str, Any], floor: float = 0.0) -> bool:
+    """True when a per-draw effect reaches ``floor`` (homes) at P10, P50 or P90.
+
+    An effect under the floor (half a home by default, ``effect_floor`` in the register)
+    is float noise or far below anything the table could print, so it is not listed.
+    """
+    return effect_size(rec) >= floor and effect_size(rec) > 1e-9
+
+
+def status_change(o: dict[str, Any], n: dict[str, Any]) -> dict[str, Any] | None:
+    """Old -> new "measured" status of a row, when it changed (else ``None``)."""
+    a, b = (o or {}).get("measured"), (n or {}).get("measured")
+    if not a or not b or a["measured"] == b["measured"]:
+        return None
+
+    def word(s: dict[str, Any]) -> str:
+        return "measured" if s["measured"] else "not measured"
+
+    return {"old": word(a), "new": word(b), "old_label": a["label"], "new_label": b["label"]}
 
 
 def build_table(plan: Plan, reg: dict[str, Any], published: Path, new_static: Path | None) -> dict:
-    """The old -> new table per state, with per-draw effects by stage and cause words."""
+    """The old -> new table per state, with per-draw effects by stage and cause words.
+
+    ``new_run_id`` is the run id of the export's own saved run (``<static>/<ST>/runs``),
+    the run a reader can open; only when no export is at hand (a Testland table) is it
+    the final stage run's id.
+    """
     import numpy as np
 
     causes = reg["causes"]
     stages = [s["id"] for s in reg["stages"]]
     free = [c for c, v in causes.items() if v["switch"] == "none"]
-    out: dict[str, Any] = {"published_on": reg.get("published_on"), "states": {}}
+    floor = float(reg.get("effect_floor", 0.0))
+    out: dict[str, Any] = {
+        "published_on": reg.get("published_on"),
+        "published_commit": reg.get("published_commit"),
+        "states": {},
+    }
     for state in plan.states:
         old = edition_rows(published, state)
         runs = {s: json.loads(run_file(plan, s, state).read_text("utf-8")) for s in stages}
@@ -659,7 +721,7 @@ def build_table(plan: Plan, reg: dict[str, Any], published: Path, new_static: Pa
             for i in range(1, len(stages)):
                 a, b = draws[stages[i - 1]][row], draws[stages[i]][row]
                 eff = _effect(a, b, row, stages[i], unit)
-                if not _moved(eff):
+                if not _moved(eff, floor):
                     continue
                 own = [
                     causes[c]["title"]
@@ -670,6 +732,15 @@ def build_table(plan: Plan, reg: dict[str, Any], published: Path, new_static: Pa
                 cause_words.extend(words)
                 effects.append({"stage": stages[i], "causes": words, "effect": eff})
             exp = export.get(row, {})
+            status = status_change(o, exp)
+            if status:  # e.g. not measured -> measured: a change even when 0 stays 0
+                cause_words.extend(
+                    causes[c]["title"]
+                    for c in causes
+                    if row in (causes[c].get("moves_status") or [])
+                    and reaches(causes[c], state, row)
+                )
+            hashes = exp.get("hashes") if exp else final["hashes"]
             rows.append(
                 {
                     "row": row,
@@ -681,19 +752,22 @@ def build_table(plan: Plan, reg: dict[str, Any], published: Path, new_static: Pa
                     "old_pct": shown(o.get("pct")) if o.get("pct") else "",
                     "new": shown(n["value"]),
                     "new_value": figures(n["value"]),
-                    "new_run_id": run_id(state, row, final["hashes"], plan.seed, plan.draws),
+                    "new_run_id": run_id(state, row, hashes, plan.seed, plan.draws),
+                    "new_run_id_from": "export" if exp else "stage run",
                     "new_pct": shown(n.get("pct")) if n.get("pct") else "",
                     "reproduced": shown(runs["reproduce"]["rows"][row]["value"]),
                     "export_matches": (same_range(exp.get("value"), n["value"]) if exp else None),
+                    "status_change": status,
                     "effects": effects,
                     "causes": list(dict.fromkeys(cause_words)),
                 }
             )
+        measured = {r["row"]: r["causes"] for r in rows}
         out["states"][state] = {
             "rows": rows,
-            "variants": variant_rows(reg, state, published, new_static),
+            "variants": variant_rows(reg, state, published, new_static, measured),
             "ranking": ranking_rows(state, published, new_static),
-            "budget_grid": budget_rows(state, published, new_static),
+            "budget_grid": budget_rows(state, published, new_static, reg),
         }
     return out
 
@@ -703,8 +777,85 @@ def _alternatives(static: Path | None, state: str) -> dict[str, Any]:
     return _saved(f) if f and f.is_file() else {}
 
 
-def variant_rows(reg: dict[str, Any], state: str, published: Path, new_static: Path | None) -> list:
-    """Every named variant's Alternatives row, old -> new, with the causes that reach it."""
+def _row_moved(o: dict[str, Any], n: dict[str, Any]) -> bool:
+    """True when an Alternatives row's numbers differ (P50s, shares of draws, status)."""
+    for k in ("added", "diff"):
+        a, b = (o.get(k) or {}).get("p50"), (n.get(k) or {}).get("p50")
+        if (a is None) != (b is None):
+            return True
+        if a is not None and abs(float(a) - float(b)) > 1e-9 * max(1.0, abs(float(a))):
+            return True
+    shares = [(r.get(k) or {}).get("share") for r in (o, n) for k in ("below", "above")]
+    return o.get("status") != n.get("status") or shares[:2] != shares[2:]
+
+
+def _titles(reg: dict[str, Any], ids: Iterable[str]) -> list[str]:
+    return list(dict.fromkeys(reg["causes"][c]["title"] for c in ids))
+
+
+def variant_causes(
+    reg: dict[str, Any],
+    state: str,
+    fam: str,
+    vid: str,
+    o: dict[str, Any] | None,
+    n: dict[str, Any] | None,
+    measured: dict[str, list[str]],
+) -> tuple[list[str], str]:
+    """The causes that moved one Alternatives row, and how they were found.
+
+    Returns ``(titles, basis)``. Basis ``measured``: the causes measured on the row's own
+    benchmark (a variant is paired with its benchmark draw by draw, so what moved the
+    benchmark moved the variant), plus a cause the register names for this row by id.
+    ``new row`` / ``now the headline``: the register says which cause added the row or made
+    it the headline (``adds_rows``, ``now_headline``). ``text``: no number moved, only the
+    printed text. ``can reach``: nothing was measured on the row, so the causes that can
+    reach it are listed as such, never as measured.
+    """
+    causes = reg["causes"]
+    in_state = [c for c, v in causes.items() if reaches_variant(v, state, fam, vid)]
+    by_id = [
+        c
+        for c in in_state
+        if isinstance(causes[c]["reaches"].get("variants"), list)
+        and vid in causes[c]["reaches"]["variants"]
+    ]
+    if o == n:
+        return [], ""
+    if not o:
+        adds = [c for c in in_state if vid in (causes[c].get("adds_rows") or [])]
+        return _titles(reg, [*adds, *by_id]), "new row"
+    if not n:
+        now = [c for c in causes if vid in (causes[c].get("now_headline") or [])]
+        return _titles(reg, now), "now the headline" if now else "dropped"
+    if not _row_moved(o, n):
+        other = {k for k in {*o, *n} if o.get(k) != n.get(k)} - {"added", "diff"}
+        if not other:
+            # Same numbers, only the printed figures: range text ("not shown" became a
+            # printed range) or the display rule; no record changed either way.
+            ranged = "not shown" in json.dumps(o) and "not shown" not in json.dumps(n)
+            cid = "range_text" if ranged else "display_rounding"
+            return _titles(reg, [cid] if cid in causes else []), "text"
+    title_of = {v["title"]: c for c, v in causes.items()}
+    bench = [title_of[t] for t in measured.get(fam, []) if t in title_of]
+    found = [c for c in bench if c in in_state] + by_id
+    if found:
+        return _titles(reg, found), "measured"
+    return _titles(reg, in_state), "can reach"
+
+
+def variant_rows(
+    reg: dict[str, Any],
+    state: str,
+    published: Path,
+    new_static: Path | None,
+    measured: dict[str, list[str]] | None = None,
+) -> list:
+    """Every named variant's Alternatives row, old -> new, with the causes that moved it.
+
+    ``measured`` maps each headline row (``adu``, ``fees``, ...) to the causes the table
+    measured on it; see :func:`variant_causes`.
+    """
     old, new = _alternatives(published, state), _alternatives(new_static, state)
     out = []
     families = list(dict.fromkeys([*(old.get("reforms") or {}), *(new.get("reforms") or {})]))
@@ -718,20 +869,23 @@ def variant_rows(reg: dict[str, Any], state: str, published: Path, new_static: P
                 v = (r or {}).get(k) or {}
                 return f"{v.get('mid', '')} ({v.get('range', '')})".strip() if v else ""
 
-            words = [
-                c["title"] for c in reg["causes"].values() if reaches_variant(c, state, fam, vid)
-            ]
+            words, basis = variant_causes(reg, state, fam, vid, o, n, measured or {})
+            if n:
+                new_cell = cell(n, "added")
+            else:
+                new_cell = basis if basis == "now the headline" else "not in this edition"
             out.append(
                 {
                     "family": fam,
                     "id": vid,
                     "title": (n or o or {}).get("title", ""),
                     "old": cell(o, "added") if o else "not published",
-                    "new": cell(n, "added") if n else "",
+                    "new": new_cell,
                     "old_diff": cell(o, "diff"),
                     "new_diff": cell(n, "diff"),
                     "status": (n or {}).get("status", ""),
-                    "causes": words if o != n else [],
+                    "causes": words,
+                    "cause_basis": basis,
                 }
             )
     return out
@@ -750,21 +904,37 @@ def ranking_rows(state: str, published: Path, new_static: Path | None) -> list:
         return (p.get("higher"), p.get("lower"))
 
     o = {key(p): p for p in old.get("pairs") or []}
+
+    def scope_texts(p: dict[str, Any]) -> dict[str, str]:
+        # Each scope's own sentence from the payload (share, error and scope words).
+        return {
+            s: str(v["text"])
+            for s, v in (p.get("by_scope") or {}).items()
+            if isinstance(v, dict) and v.get("text")
+        }
+
+    def shares(p: dict[str, Any]) -> dict[str, float]:
+        out = {}
+        if p.get("share_draws_higher_adds_more") is not None:
+            out["headline"] = float(p["share_draws_higher_adds_more"])
+        for s, v in (p.get("by_scope") or {}).items():
+            if isinstance(v, dict) and v.get("share_draws_higher_adds_more") is not None:
+                out[s] = float(v["share_draws_higher_adds_more"])
+        return out
+
     rows = []
     for p in new.get("pairs") or old.get("pairs") or []:
         before = o.get(key(p)) or o.get((p.get("lower"), p.get("higher"))) or {}
-        scopes = {
-            s: v.get("share_text")
-            for s, v in (p.get("by_scope") or {}).items()
-            if isinstance(v, dict)
-        }
         rows.append(
             {
                 "higher": p.get("higher"),
                 "lower": p.get("lower"),
                 "old": before.get("text", ""),
                 "new": p.get("text", "") if new else "",
-                "new_by_scope": scopes,
+                "old_by_scope": scope_texts(before),
+                "new_by_scope": scope_texts(p) if new else {},
+                "old_shares": shares(before),
+                "new_shares": shares(p) if new else {},
             }
         )
     if new.get("not_measured"):
@@ -772,8 +942,14 @@ def ranking_rows(state: str, published: Path, new_static: Path | None) -> list:
     return rows
 
 
-def budget_rows(state: str, published: Path, new_static: Path | None) -> list:
-    """The budget grid's $20 million / $25,000 cell with the law change, old -> new."""
+def budget_rows(
+    state: str, published: Path, new_static: Path | None, reg: dict[str, Any] | None = None
+) -> list:
+    """The budget grid's $20 million / $25,000 cell with the law change, old -> new.
+
+    A record the first edition did not have prints "not published". A record that moved
+    names the register's causes for the budget grid in this state.
+    """
 
     def cell(static: Path | None) -> dict[str, Any]:
         f = static / state / "adu-budget-grid.json" if static else None
@@ -788,11 +964,19 @@ def budget_rows(state: str, published: Path, new_static: Path | None) -> list:
     if not (o or n):
         return []
     keys = ("added", "program_added_comparable", "cost_per_added_comparable", "cost_per_added_unit")
+    words = [
+        c["title"]
+        for c in ((reg or {}).get("causes") or {}).values()
+        if reaches(c, state, "budget_grid")
+    ]
     return [
         {
             "record": k,
             "old": shown(o.get(k)) if o.get(k) else "not published",
             "new": shown(n.get(k)) if n.get(k) else "",
+            "old_value": figures(o.get(k)),
+            "new_value": figures(n.get(k)),
+            "causes": words if o.get(k) and not same_range(o.get(k), n.get(k)) else [],
         }
         for k in keys
     ]
@@ -805,7 +989,9 @@ def table_markdown(table: dict[str, Any], *, level: int = 1) -> str:
     the same text can sit inside a larger document.
     """
     h = "#" * level
-    lines = [f"{h} Restatement: published {table.get('published_on')} -> restated", ""]
+    commit = table.get("published_commit")
+    edition = f"{table.get('published_on')}" + (f" (commit {commit})" if commit else "")
+    lines = [f"{h} Restatement: published {edition} -> restated", ""]
     for state, body in table["states"].items():
         lines += [
             f"{h}# {state}",
@@ -816,9 +1002,14 @@ def table_markdown(table: dict[str, Any], *, level: int = 1) -> str:
         for r in body["rows"]:
             pct = f"{r['old_pct']} -> {r['new_pct']}" if r["new_pct"] else ""
             effects = "; ".join(
-                f"{', '.join(e['causes'])}: {shown(e['effect'])}" for e in r["effects"]
+                f"{', '.join(e['causes'])}: {shown_display(e['effect'])}" for e in r["effects"]
             )
             causes = effects or ", ".join(r["causes"]) or "unchanged"
+            st = r.get("status_change")
+            if st:
+                causes = f"status {st['old']} -> {st['new']}: {', '.join(r['causes'])}" + (
+                    f"; {effects}" if effects else ""
+                )
             if r["effects"] and len(r["causes"]) > sum(len(e["causes"]) for e in r["effects"]):
                 causes += "; also " + ", ".join(
                     c for c in r["causes"] if not any(c in e["causes"] for e in r["effects"])
@@ -836,9 +1027,14 @@ def table_markdown(table: dict[str, Any], *, level: int = 1) -> str:
                 "|---|---|---|---|---|---|",
             ]
             for v in body["variants"]:
+                words = ", ".join(v["causes"])
+                if v.get("cause_basis") == "can reach" and words:
+                    words = f"not measured on this row; can reach it: {words}"
+                diff = (
+                    f"{v['old_diff']} -> {v['new_diff']}" if v["old_diff"] or v["new_diff"] else ""
+                )
                 lines.append(
-                    f"| {v['family']} | {v['id']} | {v['old']} | {v['new']} | "
-                    f"{v['old_diff']} -> {v['new_diff']} | {', '.join(v['causes'])} |"
+                    f"| {v['family']} | {v['id']} | {v['old']} | {v['new']} | {diff} | {words} |"
                 )
         if body["ranking"]:
             lines += ["", "Ranking pairs:", ""]
@@ -848,11 +1044,17 @@ def table_markdown(table: dict[str, Any], *, level: int = 1) -> str:
                 else:
                     lines.append(
                         f"- {p['higher']} over {p['lower']}: {p['old'] or 'n/a'} -> "
-                        f"{p['new'] or 'n/a'} {p['new_by_scope'] or ''}".rstrip()
+                        f"{p['new'] or 'n/a'}"
                     )
+                    for text in (p.get("new_by_scope") or {}).values():
+                        lines.append(f"  - Other scope, restated: {text}")
         if body["budget_grid"]:
             lines += ["", "Budget grid, $20 million and $25,000 awards, with the law change:", ""]
-            lines += [f"- {b['record']}: {b['old']} -> {b['new']}" for b in body["budget_grid"]]
+            lines += [
+                f"- {b['record']}: {b['old']} -> {b['new']}"
+                + (f" ({', '.join(b['causes'])})" if b.get("causes") else "")
+                for b in body["budget_grid"]
+            ]
         lines.append("")
     return "\n".join(lines)
 
@@ -865,6 +1067,8 @@ def named_causes(table: dict[str, Any], reg: dict[str, Any]) -> list[str]:
             titles.update(r["causes"])
         for v in body["variants"]:
             titles.update(v["causes"])
+        for b in body.get("budget_grid") or []:
+            titles.update(b.get("causes") or [])
     return [c for c, v in reg["causes"].items() if v["title"] in titles]
 
 
@@ -878,15 +1082,48 @@ def causes_markdown(table: dict[str, Any], reg: dict[str, Any]) -> str:
     lines = []
     for c in named_causes(table, reg):
         v = reg["causes"][c]
-        line = f"- **{v['title']}.** {' '.join(str(v['what']).split())}"
+        line = f"- **{v['title']}.** {cause_words(v['what'])}"
         if v["switch"] == "none":
-            documented = " ".join(str(v.get("documented", "")).split())
+            documented = cause_words(v.get("documented", ""))
             line += " No old setting is kept, so it is in every stage."
-            line += f" Measured at landing: {documented}"
+            line += f" How it was measured when it landed: {documented}" if documented else ""
         else:
             line += " Measured in this run, inside each draw (see the stage effects above)."
+            if isinstance(v["switch"], list):
+                line += (
+                    " Setting: "
+                    + "; ".join(
+                        f"`{e['file']}` {'.'.join(map(str, e['path']))} {e['old']} -> {e['new']}"
+                        for e in v["switch"]
+                    )
+                    + "."
+                )
         lines.append(line)
     return "\n".join(lines) if lines else "- No cause moved a published number."
+
+
+def near_tie_words(root: Path = ROOT) -> str:
+    """The near-tie band as words ("40% to 60%"), read from ``assumptions/decision.yaml``."""
+    from visionhousing.explain.numbers import num
+
+    f = root / "assumptions" / "decision.yaml"
+    band = (
+        (yaml.safe_load(f.read_text("utf-8")) or {}).get("near_tie_share") if f.is_file() else None
+    )
+    if not band:
+        return "the near-tie band (`near_tie_share` in assumptions/decision.yaml)"
+    lo, hi = (num(100 * float(x)) for x in band)
+    return f"{lo}% to {hi}%"
+
+
+def cause_words(text: Any) -> str:
+    """A register text on one line, with ``{near_tie_share}`` filled from its setting.
+
+    The register holds words only; a number it needs (the near-tie band) comes from the
+    file that sets it, so the words and the setting cannot drift apart.
+    """
+    out = " ".join(str(text or "").split())
+    return out.replace("{near_tie_share}", near_tie_words()) if "{near_tie_share}" in out else out
 
 
 # ----------------------------------------------------------------- size checks
@@ -1081,7 +1318,16 @@ def step_rebuild(plan: Plan, reg: dict[str, Any]) -> int:
         for st in real
         if st == "VT"
     ]
-    regen += [("rule-table", [*UV, "visionhousing", "baseline-card", "--rule-table"])]
+    # The rule table lists the real states only and loads their packs. A Testland-only run
+    # has no real pack to read (a clean checkout has none), so it skips this piece and says so.
+    if real:
+        regen += [("rule-table", [*UV, "visionhousing", "baseline-card", "--rule-table"])]
+    else:
+        plan.say(
+            "[skip] rule-table: no real state in this run; the baseline rule table covers"
+            " the real states' packs only, so assumptions/calibration/baseline_rule_table.yaml"
+            " is left as it is"
+        )
     regen += [
         (f"uncertainty.{st}", [*UV, "visionhousing", "uncertainty-structure", "--state", st])
         for st in real

@@ -174,3 +174,20 @@ def test_cycle_case_prints_the_preset_words():
     # Without the input row, the words come from assumptions/comparisons.yaml.
     bare = comparison_texts({"ranking": {"cases": rank["cases"][:1]}})["ranking"]["cases"]
     assert bare[0]["value_text"] == "baseline housing cycle: weak"
+
+
+def test_ranking_scopes_carry_the_short_words():
+    """Each other ADU scope in the ranking reply carries outcome.yaml's `short` words.
+
+    Compare's scope buttons print the short words and keep the long label as title.
+    """
+    from visionhousing.engine import outcome as oc
+
+    rep = {"ranking": {"pairs": [], "by_scope": {s: {"label": "x"} for s in oc.SCOPES[1:]}}}
+    out = comparison_texts(rep)["ranking"]["by_scope"]
+    for scope, entry in out.items():
+        want = oc.scope_words(scope)
+        assert entry["short"] == want["short"], scope
+        assert entry["label"] == "x", scope  # the long label is left as it was
+    assert out["comparable_with_uncertain"]["short"] == "counting attached ADUs too"
+    assert out["all_work_types"]["short"] == "counting every locally authorized ADU"

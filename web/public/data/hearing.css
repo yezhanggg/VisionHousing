@@ -25,6 +25,26 @@ td.r, th.r { text-align: right; white-space: nowrap; }
 .stamp code { color: var(--ink); background: var(--soft); padding: 0 .2rem;
   overflow-wrap: anywhere; font-size: .95em; }
 .appendix h2 { margin-top: 0; }
+.gap { color: var(--muted); }
+.gap-word { color: var(--ink); font-weight: 600; }
+.gap-mark { display: inline-block; width: .85em; height: .85em; margin-right: .3em;
+  vertical-align: -.1em; border: 1px solid #8c96a1; border-radius: 2px; background: #ffffff; }
+.gap-mark[data-gap="unknown"] {
+  background: repeating-linear-gradient(135deg, #8c96a1 0 1.5px, #eceff2 1.5px 4px); }
+.gap-mark[data-gap="none_picked"] { border-style: dashed; }
+.gap-mark[data-gap="measured_none"] {
+  background: linear-gradient(#55606d, #55606d) center / 60% 2px no-repeat, #ffffff; }
+.gap-mark[data-gap="not_applicable"] { background: linear-gradient(to top right,
+  transparent calc(50% - 1px), #8c96a1 calc(50% - 1px) calc(50% + 1px),
+  transparent calc(50% + 1px)), #f3f5f7; }
+.gap-mark[data-gap="not_built"] { border: 2px dotted #8c96a1; background: #f3f5f7; }
+.gap-mark[data-gap="working"] { border-radius: 50%; background: var(--accent); }
+.sun-badge { display: inline-block; font-size: .8em; font-weight: 600; color: var(--muted);
+  border: 1px solid var(--rule); border-radius: 3px; padding: 0 .3rem; }
+.sun-chart { width: 9rem; height: .8rem; display: block; }
+.sun-track { fill: #e6e9ed; }
+.sun-range { fill: #9fd0cb; }
+.sun-mid { fill: var(--accent); }
 @page { size: letter; margin: 0.5in 0.55in 0.55in; }
 @media print {
   body { max-width: none; padding: 0; font-size: 9pt; line-height: 1.35; }
@@ -37,5 +57,6 @@ td.r, th.r { text-align: right; white-space: nowrap; }
   .appendix { break-before: page; }
   h2, h3 { break-after: avoid; }
   tr, .lead, .banner { break-inside: avoid; }
-  .banner, .lead, th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .banner, .lead, th, .gap-mark, .sun-chart {
+    print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

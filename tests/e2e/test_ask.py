@@ -15,6 +15,7 @@ Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from urllib.error import HTTPError
 
@@ -84,6 +85,17 @@ def test_live_question_matches_the_api_and_stays_in_the_page(browser, base_url):
     assert lines_of(card) == want["lines"]
     expect(page.get_by_test_id("ask-run-id")).to_have_text(want["run_id"])
     expect(page.get_by_test_id("ask-live")).to_contain_text(want["title"])
+    # The transcript: the question as asked, then the lookups this answer really made (no AI,
+    # no "thinking"): a closed pill that opens a list of done steps.
+    expect(page.get_by_test_id("ask-question")).to_contain_text(question)
+    pill = page.get_by_test_id("ask-steps").get_by_role("button")
+    expect(pill).to_have_text(re.compile(r"^Looked up \d+ records?$"))
+    expect(pill).to_have_attribute("aria-expanded", "false")
+    pill.click()
+    steps = page.locator(".ask-step")
+    expect(steps.first).to_have_attribute("data-kind", "run")
+    expect(page.locator(".ask-step.is-busy")).to_have_count(0)
+    expect(page.locator("#chat-input")).to_have_value("")
     show = card.get_by_role("button", name="Show the record")
     show.focus()
     page.keyboard.press("Enter")
@@ -112,6 +124,8 @@ def test_live_suggested_and_unsupported_questions(browser, base_url):
     assert lines_of(card) == want["lines"]
     card = ask(page, "Tell me a joke")
     expect(card).to_have_attribute("data-status", "unsupported")
+    # Nothing was looked up, so no steps are shown.
+    expect(page.get_by_test_id("ask-steps")).to_have_count(0)
     expect(card).to_contain_text("I can't answer that from this run")
     expect(card.locator(".ask-chip").first).to_be_visible()
     shot(page, "live-unsupported")
@@ -138,6 +152,32 @@ def test_static_answers_equal_the_python_resolver(browser, static_url):
     expect(card).to_have_attribute("data-status", "unavailable")
     expect(card).to_contain_text("does not fall back to the default run")
     shot(page, "static-custom-unavailable")
+    assert watch.problems == []
+    context.close()
+
+
+def test_composer_keys(browser, base_url):
+    """Shift+Enter makes a new line (nothing is asked); Enter asks; the box grows, capped."""
+    context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
+    open_box(page)
+    box = page.locator("#chat-input")
+    send = page.locator(".ask-send")
+    expect(send).to_be_disabled()
+    expect(send).to_have_attribute("aria-label", "Ask")
+    box.press_sequentially("How many homes")
+    h0 = box.evaluate("el => el.getBoundingClientRect().height")
+    box.press("Shift+Enter")
+    box.press_sequentially("would ADUs add?")
+    expect(box).to_have_value("How many homes\nwould ADUs add?")
+    expect(page.get_by_test_id("ask-answer")).to_have_count(0)
+    for _ in range(8):
+        box.press("Shift+Enter")
+    h1 = box.evaluate("el => el.getBoundingClientRect().height")
+    assert 64 <= h0 < h1 <= 121, (h0, h1)
+    box.press("Enter")
+    card = page.get_by_test_id("ask-answer")
+    expect(card).to_be_visible(timeout=60000)
+    expect(card).to_have_attribute("data-status", "answered")
     assert watch.problems == []
     context.close()
 

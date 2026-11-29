@@ -545,6 +545,11 @@ def test_a_thin_stratum_borrows_or_is_left_out_by_the_setting(tmp_path):
     }
     assert rows["42001000100"]["thin"] == 1 and rows["42001000200"]["thin"] == 0
     assert rows["42003000100"]["value"] is None and rows["42003000100"]["value_state"] == "missing"
+    # a place mostly in thin strata gets no value: the state here has rural homes left out
+    cov = doc["state_share"]["mar20"]["coverage"]
+    doc["thin_rule"]["min_coverage_to_report"] = cov + 0.01
+    st = sun_ind._row(ids[0], "state", "42", doc["state_share"], ["usa_structures"], doc)
+    assert st["value"] is None and st["value_state"] == "missing" and st["coverage"] == cov
     for r in rows.values():
         check_row(r, reg.indicators[r["indicator"]])
     assert "at least 3 sampled tiles" in " ".join(doc["thin_rule"]["words"].split())

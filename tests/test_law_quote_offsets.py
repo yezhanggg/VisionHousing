@@ -14,7 +14,8 @@ Two checks:
   checker itself fails on a quote that is 13 characters off;
 - when the saved copy is on disk (``data/raw/local/law``, any file whose text
   has the record's SHA-256): every quote starts within 2 characters of its
-  offset. Without the saved copy the case is skipped, never passed.
+  offset. This check is marked ``realdata`` (the saved copies are not published),
+  so ``make test`` leaves it out; without the saved copy a case is skipped, never passed.
 
 Before LR-VT2-R1 no test looked at the offsets at all (``test_law_versions``
 only asked for a non-empty locator), which is how three Vermont § 4412(1)(D)
@@ -118,6 +119,7 @@ def test_the_checker_catches_a_shifted_offset():
     assert not _found_near(text, offset - 13, words)
 
 
+@pytest.mark.realdata  # reads the saved law copies in data/raw; deselected by make test
 @pytest.mark.parametrize("record", QUOTED_RECORDS, ids=lambda r: r.record_id)
 def test_quotes_found_at_their_offsets_in_the_fingerprinted_text(record):
     text = _saved_texts().get(_fingerprint(record))

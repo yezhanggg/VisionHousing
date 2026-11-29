@@ -12,8 +12,10 @@
  *
  * Grouped by tabs: Migration, Jobs at large firms, Housing costs, Buyers, Growth rank, Sun and
  * shade. Sun and shade has its own view (SunView): the sunny-yard share on the four days in
- * season order, each with its middle value and range, the tile count, the yardstick and the
- * limits, then the sun height and shadow table (SunGeometry); with no records it prints
+ * season order, each with its middle value, its label tag ("assumed") and range, a gap's own
+ * reason ("covers N% of the place") with the rule that leaves it out, the borrowed yard
+ * correction when the server sends one, the tiles measured of those planned, the yardstick
+ * and the limits, then the sun height and shadow table (SunGeometry); with no records it prints
  * "Not in this build". A county's Migration tab ends with its top five moves in and out
  * (FlowsView, tax filers, local app only; the static site says "In the local app"). Each value carries its label ("a floor", "a stand-in"), a short caveat
  * beside it ("not a cap rate", "tax filers"), and an (i) button that opens its period, formula,
@@ -292,6 +294,12 @@ function SunView({ reply, level, geoid, county }) {
     </div>`;
   }
   const sw = sun.words;
+  const tags = reply.panel.label_tags || {};
+  // A day with no value but a note ("covers N% of the place"): the rule that leaves it out.
+  const thin = sun.thin_rule && sun.days.some((d) => {
+    const e = pick(d.id);
+    return e && !HAS_VALUE.has(e.state) && e.note;
+  });
   return html`<div class="ctx-sun" data-testid="ctx-sun">
     <h4>${sun.title}</h4>
     <div class="ctx-table-wrap"><table class="ctx-table ctx-sun-days" data-testid="ctx-sun-days" aria-label=${sun.title} data-cols="2">
@@ -304,18 +312,21 @@ function SunView({ reply, level, geoid, county }) {
         return html`<tr data-indicator=${d.id} data-day=${d.day}>
           <th scope="row"><span class="ctx-title">${d.label}</span> <span class="ctx-sub" data-testid="ctx-sun-test">${d.test}</span></th>
           <td data-th=${sw.middle_value} data-testid="ctx-sun-value">${has
-            ? html`<span class="ctx-value">${e.text}</span>`
+            ? html`<span class="ctx-value">${e.text}</span>
+              ${e.label && tags[e.label] && html` <span class="ctx-tag" data-label=${e.label} data-testid="ctx-sun-tag">${tags[e.label]}</span>`}`
             : html`<${ContextGap} kind=${e ? gapKind(e.state) : "no_level"}>${e ? e.text : w.no_level}<//>`}</td>
           <td data-th=${sw.range} data-testid="ctx-sun-range">${has && e.range ? html`<span class="ctx-sub">${e.range}</span>` : ""}
-            ${has && e.note ? html`<span class="ctx-sub ctx-note">${e.note}</span>` : ""}</td>
+            ${e && e.note ? html`<span class="ctx-sub ctx-note" data-testid="ctx-sun-note">${e.note}</span>` : ""}</td>
         </tr>`;
       })}</tbody>
     </table></div>
+    ${thin && html`<p class="ctx-sub ctx-note" data-testid="ctx-sun-thin">${sun.thin_rule}</p>`}
+    ${sun.correction && html`<p class="ctx-sub ctx-note" data-caveat="" data-testid="ctx-sun-correction">${sun.correction}</p>`}
     <p class="ctx-sub" data-testid="ctx-sun-basis">${sun.basis}</p>
     <p class="ctx-sub" data-testid="ctx-sun-yardstick">${sun.yardstick}</p>
     ${sun.limits.length > 0 && html`<details class="ctx-more" data-testid="ctx-sun-limits">
       <summary>${sun.limits_title}</summary>
-      <ol>${sun.limits.map((t) => html`<li data-caveat="">${t}</li>`)}</ol>
+      <ol>${sun.limits.map((t) => html`<li data-caveat="" data-shown=${t === sun.correction ? "above" : undefined}>${t}</li>`)}</ol>
     </details>`}
     <${SunGeometry} g=${sun.geometry} />
   </div>`;

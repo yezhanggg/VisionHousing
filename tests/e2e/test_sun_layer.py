@@ -96,16 +96,25 @@ def sun_item(page: Page):
 
 
 def expected_classes(reply: dict, ident: str) -> dict[str, str]:
+    """The server's fifth per county; one colour ("ctx_value") when too few have a value."""
     cols = reply["values"]["county"][ident]
     ok = {"observed", "true_zero", "imputed"}
+    has = [
+        cols["value_state"][i] in ok and cols["bin"][i] is not None
+        for i in range(len(cols["geoid"]))
+    ]
+    fifths = sum(has) >= int(sun_block(reply).get("fifths_min") or 5)
     return {
-        g: (
-            f"ctx_{cols['bin'][i]}"
-            if cols["value_state"][i] in ok and cols["bin"][i] is not None
-            else "nodata"
-        )
+        g: (f"ctx_{cols['bin'][i]}" if fifths else "ctx_value") if has[i] else "nodata"
         for i, g in enumerate(cols["geoid"])
     }
+
+
+def with_fifths(reply: dict) -> dict:
+    """A copy whose sun block lets Testland's three counties with a value take fifths."""
+    out = copy.deepcopy(reply)
+    out["sun"]["fifths_min"] = 1
+    return out
 
 
 def shown_classes(page: Page) -> dict[str, str]:
@@ -150,8 +159,10 @@ def hover_equals(page: Page, reply: dict, ident: str) -> str:
 
 
 def test_layer_on_day_switched_key_colours_and_hover(browser, base_url):
-    reply = four_days(api(base_url, "states/TL/context"))
-    context, page, watch = open_place(browser, base_url, None, "")
+    # Testland has three counties with a value, too few for fifths by the server's rule; this
+    # test lowers the server's minimum so the fifths, the day switch and the classes are seen.
+    reply = with_fifths(four_days(api(base_url, "states/TL/context")))
+    context, page, watch = open_place(browser, base_url, reply, r"/api/v1/states/TL/context$")
     item = sun_item(page)
     expect(item).not_to_have_attribute("aria-disabled", "true", timeout=30000)
     item.click()
@@ -310,4 +321,74 @@ def test_static_site_hover_equals_context_json(browser, static_url):
     missing = watch.missing
     assert all(u.endswith("/context_patterns.json") for u in missing), missing
     assert [p for p in watch.problems if not (missing and "404" in p)] == []
+    context.close()
+
+
+def test_assumed_tag_gap_reason_borrowed_words_and_few_counties(browser, base_url):
+    """Assumed values, a value left out with its reason, a borrowed correction, few counties.
+
+    A state like Wyoming (values built on an assumed setting, correction borrowed) and one
+    like Vermont (a value left out for thin cover; one county with a value): the panel says so
+    and the key draws no fifths. The reply is the fixture's, with those fields set.
+    """
+    reply = copy.deepcopy(four_days(api(base_url, "states/TL/context")))
+    ids = sun_ids(reply)
+    ok = {"observed", "true_zero", "imputed"}
+    # Day 1: the state value is built on an assumed setting.
+    first = reply["values"]["state"][ids[0]]
+    first["label"] = ["assumed"] * len(first["geoid"])
+    assert first["value_state"][0] in ok
+    # Day 2: the state has no value; the row's own note says why.
+    second = reply["values"]["state"][ids[1]]
+    second["value_state"][0], second["value"][0] = "missing", None
+    second["text"][0] = reply["panel"]["words"]["empty_value"]
+    second["note_text"] = ["covers 27% of the place"]
+    sun = reply["sun"]
+    sun["thin_rule"] = "A place where too few homes are covered gets no value."
+    sun["correction"] = "Borrowed correction: measured elsewhere, not tested here."
+    sun["limits"] = [sun["correction"], *sun["limits"]]
+    # Day 1 on the map: one county keeps its value, every other one is a gap.
+    cols = reply["values"]["county"][ids[0]]
+    keep = next(i for i, s in enumerate(cols["value_state"]) if s in ok)
+    for i in range(len(cols["geoid"])):
+        if i != keep:
+            cols["value_state"][i], cols["value"][i], cols["bin"][i] = "missing", None, None
+            cols["text"][i] = reply["panel"]["words"]["empty_value"]
+    context, page, watch = open_place(browser, base_url, reply, r"/api/v1/states/TL/context$")
+    panel = page.get_by_test_id("context-panel")
+    sun_title = next(g["title"] for g in reply["panel"]["groups"] if g["id"] == "sun")
+    panel.get_by_role("tab", name=sun_title).click()
+    table = panel.get_by_test_id("ctx-sun-days")
+    tag = reply["panel"]["label_tags"]["assumed"]
+    expect(
+        table.locator(f"tr[data-indicator='{ids[0]}']").get_by_test_id("ctx-sun-tag")
+    ).to_have_text(tag)
+    row2 = table.locator(f"tr[data-indicator='{ids[1]}']")
+    expect(row2.get_by_test_id("ctx-sun-value").get_by_test_id("ctx-gap")).to_be_visible()
+    expect(row2.get_by_test_id("ctx-sun-note")).to_have_text("covers 27% of the place")
+    expect(panel.get_by_test_id("ctx-sun-thin")).to_have_text(sun["thin_rule"])
+    expect(panel.get_by_test_id("ctx-sun-correction")).to_have_text(sun["correction"])
+    shoot(page, "sun-tab-assumed-thin")
+    # The map key: one county with a value is too few for fifths; it says so, once.
+    item = sun_item(page)
+    expect(item).not_to_have_attribute("aria-disabled", "true", timeout=30000)
+    item.click()
+    key = page.get_by_test_id("ctx-key")
+    expect(key).to_have_attribute("data-day", ids[0])
+    expect(key.locator(".key-step")).to_have_count(0)
+    n = len(cols["geoid"])
+    want = sun["few_counties"].replace("{n}", "1").replace("{of}", str(n))
+    expect(key.get_by_test_id("ctx-key-few")).to_have_text(want)
+    expect(key.get_by_test_id("ctx-key-basis")).to_have_text(sun["basis"])
+    assert key.get_by_test_id("ctx-key-basis").inner_text().count("tiles") <= 1
+    got = shown_classes(page)
+    assert got[cols["geoid"][keep]] == "ctx_value"
+    assert sum(c == "nodata" for c in got.values()) == n - 1
+    # Another day keeps Testland's three counties: still too few for fifths (the server's rule).
+    page.get_by_test_id("sun-days").get_by_role("button").nth(1).click()
+    expect(key).to_have_attribute("data-day", ids[1])
+    expect(key.locator(".key-step")).to_have_count(0)
+    expect(key.get_by_test_id("ctx-key-few")).to_contain_text("3 of 4")
+    shoot(page, "sun-layer-few-counties")
+    assert watch.problems == []
     context.close()

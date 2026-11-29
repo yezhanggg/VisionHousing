@@ -16,7 +16,10 @@
  *   `ScopeNote`      what a reform's headline counts (outcome accounting): the server's scope
  *                    words (`accounting.headline.scope_label`, for ADUs by default "counted by
  *                    the permit survey (detached ADUs)"), with the other scopes' ranges beside
- *                    it (`accounting.headline.companions`, each read from its own record).
+ *                    it (`accounting.headline.companions`, each read from its own record). Shown
+ *                    only for a reform with a headline-scope setting (`accounting.headline.
+ *                    setting`, today ADUs); the other reforms' scope words stay in the title text
+ *                    and the brief, so five reforms on do not push the results down.
  *   `HearingButton`  opens the two-page hearing brief of the scenario (GET /export/hearing, or
  *                    the exported file); disabled, with the reason in words, when this build
  *                    cannot give it.
@@ -97,7 +100,7 @@ export function BaselineCard({ state, compact = false, h = 2 }) {
 export function ScopeNote({ run, id }) {
   const acc = run?.reform_results?.[id]?.accounting;
   const head = acc?.headline;
-  if (!head?.scope) return null;
+  if (!head?.scope || !head.setting) return null;
   // `scope` is an id since the one-scope change; older exports wrote the words there.
   const words = head.scope_label || head.scope;
   const name = run.reform_results[id].title || id;

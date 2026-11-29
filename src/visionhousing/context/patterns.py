@@ -12,6 +12,12 @@ says why. The rules:
    ``pairs`` block) is stored beside them. :func:`check` refuses to compute
    anything when the file is missing, has no fingerprint, or its pairs no
    longer match it. At most ``max_pairs`` (settings) pairs.
+   **The decision rule** (the settings below and the verdict test) is a
+   second block of the same file (``rule``, ``rule_declared_on``,
+   ``rule_note``) with its own fingerprint, ``rule_sha256``. It was written
+   down after the first computation and only made the test stricter; the
+   note says so. If either fingerprint fails, nothing is shown. The
+   declared settings override ``patterns.yaml``.
 2. **Rank correlation.** Spearman's rho (the correlation of the two measures'
    ranks; ties share the average rank), over the counties that have a number
    for both.
@@ -22,9 +28,10 @@ says why. The rules:
    it is never typed. The value with the most influential county left out is
    shown beside it.
 4. **Fixed words.** "moves with" (with "in the same direction" or "in the
-   opposite direction") when the interval leaves out zero, else "no clear
-   pattern"; and on every chart: "A pattern across N counties is a prompt for
-   a question, not a finding." No fitted line. A side that is a modeled result
+   opposite direction") when the interval leaves out zero **and** |rho| is
+   at least the critical value printed beside it, else "no clear pattern";
+   and on every chart: "A pattern across N counties is a prompt for a
+   question, not a finding." No fitted line. A side that is a modeled result
    says "modeled result, not an observation".
 
 The functions take plain ``{county code: value}`` mappings, so a modeled
@@ -58,6 +65,7 @@ from __future__ import annotations
 import hashlib
 import json
 import zlib
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -70,6 +78,7 @@ from visionhousing.context.wording import banned_hits
 __all__ = [
     "PATTERNS_PATH",
     "PREREGISTRATION_PATH",
+    "RULE_VERDICT",
     "RUN_PREFIX",
     "STATIC_FILE",
     "NotDeclaredError",
@@ -83,6 +92,7 @@ __all__ = [
     "matches_declared",
     "modeled_side",
     "rank_interval",
+    "rule_fingerprint",
     "spearman",
     "state_patterns",
     "write_static_patterns",
@@ -93,6 +103,17 @@ PREREGISTRATION_PATH = CONTEXT_ASSUMPTIONS / "preregistration.yaml"
 RUN_PREFIX = "run:"
 """A pair side named ``run:<id>`` is a modeled result read from a finished run."""
 STATIC_FILE = "context_patterns.json"
+RULE_VERDICT = "interval_excludes_zero_and_rho_at_least_critical"
+"""The only verdict rule this module knows (the declared ``rule.verdict`` must name it)."""
+RULE_KEYS = (
+    "seed",
+    "interval_level",
+    "bootstrap_draws",
+    "critical_alpha",
+    "permutation_draws",
+    "min_counties",
+)
+"""The settings of the decision rule; declared in ``preregistration.yaml`` (``rule``)."""
 
 
 class NotDeclaredError(ContextError):
@@ -100,9 +121,22 @@ class NotDeclaredError(ContextError):
 
 
 def load_settings(path: Path | str | None = None) -> dict[str, Any]:
-    """Read ``assumptions/context/patterns.yaml``."""
+    """Read ``assumptions/context/patterns.yaml``, with the declared rule's settings over it.
+
+    The rule's settings (``RULE_KEYS``) are read from the ``rule`` block of
+    ``preregistration.yaml``; :func:`state_patterns` uses them only after
+    :func:`check` has matched both fingerprints.
+    """
     with Path(path or PATTERNS_PATH).open(encoding="utf-8") as fh:
-        return yaml.safe_load(fh) or {}
+        settings = yaml.safe_load(fh) or {}
+    try:
+        declared = yaml.safe_load(PREREGISTRATION_PATH.read_text(encoding="utf-8")) or {}
+    except OSError:
+        declared = {}
+    rule = declared.get("rule") if isinstance(declared, dict) else None
+    if isinstance(rule, dict):
+        settings.update({k: rule[k] for k in RULE_KEYS if k in rule})
+    return settings
 
 
 def fingerprint(block: dict[str, Any]) -> str:
@@ -110,6 +144,28 @@ def fingerprint(block: dict[str, Any]) -> str:
     body = {"declared_on": str(block.get("declared_on")), "pairs": block.get("pairs") or []}
     text = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def rule_fingerprint(block: dict[str, Any]) -> str:
+    """SHA-256 of the canonical JSON of ``rule_declared_on``, ``rule_note`` and ``rule``."""
+    body = {
+        "rule_declared_on": str(block.get("rule_declared_on")),
+        "rule_note": block.get("rule_note"),
+        "rule": block.get("rule"),
+    }
+    text = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _check_rule(data: dict[str, Any], name: str) -> None:
+    """Refuse a missing, changed or unknown decision rule."""
+    rule = data.get("rule")
+    if not isinstance(rule, dict) or not data.get("rule_sha256"):
+        raise NotDeclaredError(f"{name}: the decision rule is not declared with its fingerprint")
+    if rule_fingerprint(data) != data["rule_sha256"]:
+        raise NotDeclaredError(f"{name}: the decision rule no longer matches its fingerprint")
+    if rule.get("verdict") != RULE_VERDICT or any(k not in rule for k in RULE_KEYS):
+        raise NotDeclaredError(f"{name}: the decision rule is not one this reader knows")
 
 
 def _read(path: Path) -> dict[str, Any]:
@@ -161,17 +217,25 @@ def declare(path: Path | str | None = None) -> str:
     if not data.get("sha256"):
         text = p.read_text(encoding="utf-8").rstrip("\n") + f"\nsha256: {digest}\n"
         p.write_text(text, encoding="utf-8")
+    if isinstance(data.get("rule"), dict):  # the decision rule's own fingerprint, once
+        rule_digest = rule_fingerprint(data)
+        if data.get("rule_sha256") and data["rule_sha256"] != rule_digest:
+            raise NotDeclaredError(f"{p.name}: the decision rule changed after it was declared")
+        if not data.get("rule_sha256"):
+            text = p.read_text(encoding="utf-8").rstrip("\n") + f"\nrule_sha256: {rule_digest}\n"
+            p.write_text(text, encoding="utf-8")
     return digest
 
 
 def check(path: Path | str | None = None) -> dict[str, Any]:
-    """The declared block if its fingerprint matches; else raise :class:`NotDeclaredError`."""
+    """The declared block if both fingerprints match; else raise :class:`NotDeclaredError`."""
     p = Path(path or PREREGISTRATION_PATH)
     data = _read(p)
     if not data.get("sha256"):
         raise NotDeclaredError(f"{p.name}: the pairs have no fingerprint; run 'context declare'")
     if fingerprint(data) != data["sha256"]:
         raise NotDeclaredError(f"{p.name}: the pairs no longer match their fingerprint")
+    _check_rule(data, p.name)
     _check_pairs(data["pairs"], load_settings())
     return data
 
@@ -243,6 +307,7 @@ def describe(
     *,
     settings: dict[str, Any] | None = None,
     names: dict[str, str] | None = None,
+    critical: Callable[[int], float] | None = None,
 ) -> dict[str, Any]:
     """One pattern record: rho, n, interval, critical value, leave-one-out, and its fixed words.
 
@@ -254,6 +319,9 @@ def describe(
         y: The same for the second measure.
         settings: Patterns settings (default ``assumptions/context/patterns.yaml``).
         names: Optional county names for the leave-one-out line.
+        critical: Optional ``n -> critical value`` (the figure printed beside rho;
+            :func:`state_patterns` passes one figure per number of counties).
+            Default: a permutation seeded by the pair.
     """
     s = settings if settings is not None else load_settings()
     both = sorted(g for g in x if x.get(g) is not None and y.get(g) is not None)
@@ -286,13 +354,17 @@ def describe(
     low, high = rank_interval(
         xs, ys, level=float(s["interval_level"]), draws=int(s["bootstrap_draws"]), seed=seed
     )
-    crit = critical_value(
-        n, alpha=float(s["critical_alpha"]), draws=int(s["permutation_draws"]), seed=seed + 1
-    )
+    if critical is not None:
+        crit = float(critical(n))
+    else:
+        crit = critical_value(
+            n, alpha=float(s["critical_alpha"]), draws=int(s["permutation_draws"]), seed=seed + 1
+        )
     loo = leave_one_out(both, xs, ys)
     if names and loo["geoid"]:
         loo["name"] = names.get(loo["geoid"], loo["geoid"])
-    clear = rho is not None and (low > 0 or high < 0)
+    # The declared rule: the interval leaves out zero and |rho| reaches the printed value.
+    clear = rho is not None and (low > 0 or high < 0) and abs(rho) >= crit
     return {
         **out,
         "rho": rho,
@@ -507,9 +579,13 @@ def state_patterns(
             "feeds_model": False,
             "pairs": [],
         }
+    s = {**s, **{k: block["rule"][k] for k in RULE_KEYS}}  # the declared rule wins
     head = {
         "declared_on": str(block["declared_on"]),
         "sha256": block["sha256"],
+        "rule_declared_on": str(block["rule_declared_on"]),
+        "rule_note": block["rule_note"],
+        "rule_sha256": block["rule_sha256"],
         "feeds_model": False,
         "badge": s["view"]["badge"],
         "view": s["view"],
@@ -572,12 +648,13 @@ def state_patterns(
             )
             continue
         x, y = values[pair["x"]], values[pair["y"]]
-        rec = describe(pair, x, y, settings=s, names=names)
+        # One critical value per number of counties (seeded by n, not by pair), so two
+        # pairs over the same counties print the same figure, and the words use that figure.
+        rec = describe(
+            pair, x, y, settings=s, names=names, critical=lambda n: _critical_for(n, s, cache=crit)
+        )
         if rec.get("rho") is not None:
-            # One critical value per number of counties (seeded by n, not by pair), so two
-            # pairs over the same counties print the same figure.
             rec["critical_seed"] = int(s["seed"]) + int(rec["n"])
-            rec["critical_value"] = _critical_for(rec["n"], s, cache=crit)
         loo = rec.get("leave_one_out")
         if loo and loo.get("geoid"):
             loo["name"] = names.get(loo["geoid"], loo["geoid"])

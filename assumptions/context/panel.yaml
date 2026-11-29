@@ -239,6 +239,16 @@ sun_view:
     gardens on 21 March; the December and June tests are our choice.
   basis: "Worked out here from {tiles} sampled tiles of about {core_m} m by {core_m} m; not measured in every place."
   basis_no_tiles: "Worked out here from sampled tiles; the tile count is not in this build."
+  # With the sample's own count per stratum (sun_yard.json sample.per_stratum): measured
+  # of planned, and why the rest were left out. {left_out} is "" when none was.
+  basis_sample: "Worked out here from {measured} measured tiles of {planned} planned, each about {core_m} m by {core_m} m{left_out}; not measured in every place."
+  left_out_ground: "; {n} left out for lack of 1 m ground elevation"
+  left_out_other: "; {n} not measured for other reasons"
+  # One more limit, after the trees line. {days} are the leaf-off days of sun.yaml.
+  leaf_off_limit: "On {days} every tree is treated as leafless, evergreens included; where evergreens are common, those days' shares may be too high."
+  # The key of the map layer draws no fifths when fewer counties than this have a value.
+  min_counties_for_fifths: 5
+  few_counties: "Only {n} of {of} counties have a value, too few to split into fifths: no colour ramp."
   # For the map key (Place map, "Sunny yard" layer).
   tiles_text: "{tiles} sampled tiles"
   map_note: "County differences mostly reflect the housing mix (detached or attached homes; urban, suburban or rural) more than the sun."

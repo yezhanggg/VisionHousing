@@ -150,6 +150,18 @@ def number(value: float) -> str:
     return f"{value:.6g}"
 
 
+def shown(value: float) -> str:
+    """A result (homes added, homes permitted) by the one display rule the screens use.
+
+    Three significant figures, written whole from 1 up (``explain.numbers.count``), so a
+    document table prints the same text as the screens, briefs and slides. Formulas, the
+    baseline card's diagnostics and data totals keep :func:`number` (exact values).
+    """
+    from visionhousing.explain.numbers import count
+
+    return count(float(value))
+
+
 def plain(value: float) -> str:
     """Show an input value plainly, never in exponent form: ``1,000``, ``0.035``, ``12.5``."""
     v = float(value)
@@ -158,19 +170,6 @@ def plain(value: float) -> str:
     text = f"{v:.3g}"
     if "e" in text:  # very small values: fixed notation, trailing zeros dropped
         text = f"{v:.6f}".rstrip("0").rstrip(".")
-    return text
-
-
-PLAIN_WORDS = {"forecast gap": "gap year", "Forecast gap": "Gap year"}
-"""Words the documents never use, as an older saved record file may still hold them, and
-their plain form. The writer (``baseline.card``) now says "gap year" itself; this swap only
-covers a results file written before that, and can go once the file is rewritten."""
-
-
-def plain_words(text: str) -> str:
-    """Swap the words the style rule forbids ("forecast") for their plain form."""
-    for old, new in PLAIN_WORDS.items():
-        text = text.replace(old, new)
     return text
 
 
@@ -377,7 +376,7 @@ def calibration_provenance(root: Path) -> str:
         when = prov.get("measured_on") or prov.get("read_between")
         if when:
             lines.append(f"- Measured or read: {when}")
-        lines.append(f"- What it is: {plain_words(cell(prov.get('summary', '')))}")
+        lines.append(f"- What it is: {cell(prov.get('summary', ''))}")
         if prov.get("method"):
             lines.append(f"- Method: {cell(prov['method'])}")
         lines.append("")
@@ -671,10 +670,7 @@ def sparse_state_comparison(root: Path) -> str:
             r = ranges[st]
             pct = pcts[st]
             share = "" if not pct or pct.get("p50") is None else f" ({pct['p50']:.1f}% of baseline)"
-            cells.append(
-                f"{number(round(r['p10']))} to {number(round(r['p90']))}, "
-                f"middle {number(round(r['p50']))}{share}"
-            )
+            cells.append(f"{shown(r['p10'])} to {shown(r['p90'])}, middle {shown(r['p50'])}{share}")
             cells.append("-" if widths[st] is None else f"{widths[st]:.2f}")
         ratio = (widths[b] / widths[a]) if widths[a] and widths[b] is not None else None
         cells.append("-" if ratio is None else f"{ratio:.2f}x")
@@ -759,10 +755,10 @@ def _saved_json(root: Path, rel: str) -> Any:
 
 
 def _span(r: dict[str, Any] | None) -> str:
-    """``P10 to P90 (middle P50)`` in whole units, or ``-``."""
+    """``P10 to P90 (middle P50)`` by the display rule (:func:`shown`), or ``-``."""
     if not r or r.get("p50") is None:
         return "-"
-    lo, mid, hi = (number(round(r[k])) for k in ("p10", "p50", "p90"))
+    lo, mid, hi = (shown(r[k]) for k in ("p10", "p50", "p90"))
     return f"{lo} to {hi} (middle {mid})"
 
 
@@ -911,6 +907,54 @@ def headline_table(state: str, bills: bool = True, docs_link: str | None = None)
     return build
 
 
+def variant_table(state: str, reform: str, ids: tuple[str, ...]) -> Builder:
+    """Named variants beside their benchmark, read from the saved Alternatives rows.
+
+    Every cell is the row's own shown text (``alternatives.json``), so the benchmark named
+    is the current headline and the variant figures are the current run's.
+    """
+
+    def build(root: Path) -> str:
+        rel = f"{state}/alternatives.json"
+        alt = _saved_json(root, rel)
+        view = ((alt or {}).get("reforms") or {}).get(reform)
+        if not view:
+            return f"*No saved alternatives for {state}: run `make export-static STATE={state}`.*"
+        head = view.get("headline") or {}
+        rows = [["Benchmark", f"{head.get('mid', '-')} ({head.get('range', '-')})", "", ""]]
+        by_id = {r.get("id"): r for r in view.get("rows") or []}
+        for vid in ids:
+            r = by_id.get(vid)
+            if not r or r.get("status") != "built":
+                rows.append([f"`{vid}`", "not in the saved run", "", ""])
+                continue
+            a, d, below = r.get("added") or {}, r.get("diff") or {}, r.get("below") or {}
+            rows.append([
+                f"`{vid}`",
+                f"{a.get('mid', '-')} ({a.get('range', '-')})",
+                f"{d.get('mid', '-')} ({d.get('range', '-')})",
+                f"{below.get('text', '-')} (MC SE {below.get('se_text', '-')})",
+            ])  # fmt: skip
+        header = [
+            "Run",
+            "Added, middle (likely range)",
+            "Paired change against the benchmark (same draws)",
+            "Draws below the benchmark",
+        ]
+        note = (
+            f"*Generated from `web/public/data/{rel}` (seed {alt.get('seed')}, "
+            f"{number(alt.get('draws') or 0)} draws), on the benchmark's headline scope. The "
+            "change is worked out draw by draw, never as a difference of two middles.*"
+        )
+        return note + "\n\n" + table(header, rows)
+
+    return build
+
+
+ZONING_DISTRICT_VARIANTS = ("adu_zoning_districts", "adu_zoning_districts_guidance")
+"""The two named ADU variants that read the zoning-district sample."""
+
+
 def annual_table(state: str) -> Builder:
     """Build the yearly split (baseline and all five together) from the saved package run."""
 
@@ -956,7 +1000,7 @@ def package_waterfall(state: str) -> Builder:
         note = f"*Generated from `web/public/data/{state}/runs/package.json`."
         if all((means.get(k) or {}).get("value") is not None for _l, k in steps):
             header.append("Mean over the draws")
-            rows = [[label, _span(p.get(k)), number(round(means[k]["value"]))]
+            rows = [[label, _span(p.get(k)), shown(means[k]["value"])]
                     for label, k in steps]  # fmt: skip
             note += (
                 " The means add up step by step (sum - overlap + interaction = all five "
@@ -990,8 +1034,8 @@ def top_drivers(state: str, per_reform: int = 3) -> Builder:
                     [
                         entry.get("title", key),
                         f"{item['label']} (`{item['parameter']}`)",
-                        f"{number(round(item['total_low']))} at {plain(item['low'])}",
-                        f"{number(round(item['total_high']))} at {plain(item['high'])}",
+                        f"{shown(item['total_low'])} at {plain(item['low'])}",
+                        f"{shown(item['total_high'])} at {plain(item['high'])}",
                     ]
                 )
         if not rows:
@@ -1488,6 +1532,12 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
     },
     "docs/methods/fees.md": {
         "local_fee_prototypes": local_fee_prototypes,
+    },
+    "docs/methods/adu.md": {
+        "zoning_district_variants_pa": variant_table("PA", "adu", ZONING_DISTRICT_VARIANTS),
+    },
+    "docs/modules/zone_rules.md": {
+        "zoning_district_variants_pa": variant_table("PA", "adu", ZONING_DISTRICT_VARIANTS),
     },
     "docs/modules/baseline.md": {
         "baseline_reconciliation": baseline_reconciliation,

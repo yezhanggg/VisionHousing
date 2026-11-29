@@ -110,13 +110,17 @@ The benchmark does not read these tables, and its headline does not change. Foll
 
 The variant's records add `already_legal_share_zoning_districts` (statewide reached lots), `zoning_districts_sample_lots` and `zoning_districts_sample_legal_share` (the sample alone), each with its formula and ids; the run notes cite the table's SHA-256 and the class mix.
 
-**Results (PA, seed 0, 2,000 draws, run 2026-11-26, before the restatement; table sha256 `92baf1313345`).** Current values are in the Alternatives table. Added ADUs authorized 2027-2031, P50 (P10-P90):
+**Results (PA; table sha256 `92baf1313345`).** Added ADUs authorized 2027-2031, generated from the saved Alternatives rows (the same values as the Alternatives table):
 
-| Run | Added ADUs | Paired change against the benchmark (same draws) | Draws below the benchmark |
+<!-- generated: zoning_district_variants_pa -->
+*Generated from `web/public/data/PA/alternatives.json` (seed 0, 2,000 draws), on the benchmark's headline scope. The change is worked out draw by draw, never as a difference of two middles.*
+
+| Run | Added, middle (likely range) | Paired change against the benchmark (same draws) | Draws below the benchmark |
 |---|---|---|---|
-| Benchmark (unchanged) | 8,011 (3,481-15,671) | | |
-| `adu_zoning_districts` | 7,931 (3,448-15,507) | -85 (-171 to -37) | 100% (MC SE 0.0%) |
-| `adu_zoning_districts_guidance` | 7,930 (3,447-15,505) | -86 (-172 to -37) | 100% (MC SE 0.0%) |
+| Benchmark | 4,570 (1,970 to 9,030) | - | - |
+| `adu_zoning_districts` | 4,520 (1,950 to 8,930) | −50 (−101 to −21) | 100% (MC SE 0.0 points) |
+| `adu_zoning_districts_guidance` | 4,520 (1,950 to 8,930) | −50 (−101 to −21) | 100% (MC SE 0.0 points) |
+<!-- /generated: zoning_district_variants_pa -->
 
 Why lower: Pittsburgh's 70,572 detached lots are known by right under Ordinance 31, so the benchmark adds nothing there, where the benchmark range counts only part of them as already legal; Frankstown's 2,508 lots become fully exposed (newly eligible), which adds far fewer. In the verified variant Philadelphia stays at the statewide draw (its rows are guidance or unread); counting the guidance moves its RSA-5 and CMX-1 lots to "conditions relaxed" and changes the result by about one more ADU (P50). Sample reached lots (detached, after the lot-count correction): 122,612 (119,206-126,080); their already-legal share 58.8% (57.3%-60.3%) verified, 60.1% (58.3%-61.9%) with guidance.
 

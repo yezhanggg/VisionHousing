@@ -79,7 +79,7 @@ function Matrix({ reply, pick, picked }) {
               return html`<td class=${`pt-cell ${ok && p.direction ? "pt-cell-moves" : ""}`}>
                 <button type="button" class="pt-cell-btn" aria-pressed=${picked === id} onClick=${() => pick(id)}>
                   <span class="pt-cell-rho">${ok ? fmtRho(p.rho) : "–"}</span>
-                  <span class="pt-cell-word">${ok ? p.verdict : view.cell_not_built}</span>
+                  <span class="pt-cell-word">${ok ? [p.verdict, p.direction].filter(Boolean).join(", ") : view.cell_not_built}</span>
                 </button>
               </td>`;
             })}
@@ -176,6 +176,8 @@ export function PatternsView({ state }) {
     </header>
     <p class="pt-intro">${view.intro}</p>
     <p class="pt-declared">${fill(view.declared, { date: reply.declared_on, sha: String(reply.sha256).slice(0, 12) })}</p>
+    ${reply.rule_note &&
+    html`<p class="pt-declared pt-rule" data-testid="pt-rule">${reply.rule_note}${reply.rule_declared_on && !reply.rule_note.includes(reply.rule_declared_on) ? ` (${reply.rule_declared_on})` : ""}</p>`}
     <${Matrix} reply=${reply} pick=${pick} picked=${picked} />
     <div class="pt-cards">
       ${reply.patterns.map((p) => html`<${PairCard} key=${p.id} p=${p} reply=${reply} open=${picked === p.id} />`)}

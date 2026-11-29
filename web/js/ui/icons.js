@@ -38,6 +38,8 @@ const PATHS = {
   play: "M8 5v14l11-7z",
   pause: "M8 5v14M16 5v14",
   calendar: "M4 6h16v14H4zM4 10h16M9 3v5M15 3v5",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  arrowUp: "M12 19V5M6 11l6-6 6 6",
 };
 
 /** Render one icon by name. */

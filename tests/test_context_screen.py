@@ -544,14 +544,17 @@ def test_make_context_fetches_then_builds():
     text = (ROOT / "Makefile").read_text(encoding="utf-8")
     block = text.split("\ncontext:", 1)[1].split("\n\n", 1)[0]
     order = [
-        "visionhousing.context.indicators.acs fetch --state $(STATE)",
-        "visionhousing.context.indicators.acs fetch --state US",
+        # The keyless fetches first; the two ACS lines (need a key, may fail) after them.
         "visionhousing.context.indicators.migration fetch",
         "visionhousing.context.indicators.employers fetch",
         "visionhousing.context.indicators.screen fetch",
+        "visionhousing.context.indicators.acs fetch --state $(STATE)",
+        "visionhousing.context.indicators.acs fetch --state US",
         "visionhousing context build --state $(STATE)",
         "visionhousing context build --state US",
     ]
     at = [block.index(s) for s in order]
     assert at == sorted(at)
-    assert "--env-file .env" in block
+    # The key file is passed only when it exists (a clean checkout has none).
+    assert "$(ENV_FILE)" in block
+    assert "ENV_FILE := $(if $(wildcard .env),--env-file .env,)" in text

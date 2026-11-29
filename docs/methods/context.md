@@ -72,7 +72,11 @@ descriptive: a prompt for a question, not a finding.
    unrelated, computed by a seeded permutation of ranks rather than typed from
    a table; and rho recomputed with the most influential county left out.
 4. **Fixed words.** "moves with" (in the same or the opposite direction) only
-   when the interval leaves out zero; otherwise "no clear pattern". Too few
+   when both hold: the interval leaves out zero, and rho (either sign) is at
+   least the critical value printed beside it; otherwise "no clear pattern".
+   This decision rule was written down on 2026-11-29, after the first
+   computation, with its own fingerprint; it only made the test stricter (the
+   first version needed the interval alone), and the file says so. Too few
    counties with both values also gives "no clear pattern". No fitted line is
    drawn. Every chart says: "A pattern across N counties is a prompt for a
    question, not a finding." When one side is a modeled result from the tool,
@@ -93,10 +97,11 @@ descriptive: a prompt for a question, not a finding.
    the estimate. Such a pair carries the "Modeled" badge.
 
 The declared pairs, each with its question and a one-line reason, are in
-`assumptions/context/preregistration.yaml`. The settings (seed, interval
-level, number of draws, the critical value's significance level, the minimum
-number of counties, the fixed sentences, the screen's words) are in
-`assumptions/context/patterns.yaml`.
+`assumptions/context/preregistration.yaml`, and so is the decision rule with
+its settings (seed, interval level, number of draws, the critical value's
+significance level, the minimum number of counties), each block with its own
+fingerprint; if either no longer matches, nothing is shown. The fixed
+sentences and the screen's words are in `assumptions/context/patterns.yaml`.
 
 ## Limits
 

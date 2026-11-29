@@ -384,9 +384,10 @@ def _cost_blocks(
             if recip:
                 lines.append(recip)
             numbers = (run.get("explanation") or {}).get("numbers") or {}
-            zero = ((numbers.get(f"reform_results.{k}.readouts.{FEE_ZERO_GAIN}") or {})
-                    .get("shown") or {}).get("value")  # fmt: skip
-            if zero:
+            zero_rec = numbers.get(f"reform_results.{k}.readouts.{FEE_ZERO_GAIN}") or {}
+            zero = (zero_rec.get("shown") or {}).get("value")
+            # Said only when some draws add no homes: "In 0% of the draws ..." says nothing.
+            if zero and zero_rec.get("value") != 0:
                 lines.append(
                     f"In {zero} of the modeled draws the cut adds no homes; the revenue is "
                     "given up in those draws too."
@@ -748,9 +749,22 @@ def sun_block(context: Mapping[str, Any] | None, key: str) -> dict[str, Any] | N
         return {**out, "gap": Gap("not_built", _gap_reason(words["not_built"], "not_built"))}
     first = defs.get(rows[0]["id"]) or {}
     basis = str(_first((state.get(rows[0]["id"]) or {}).get("basis")) or first.get("basis") or "")
-    limits = list(view.get("limits") or [])
+    # The borrowed yard correction (empty when not borrowed) is printed on its own line;
+    # it also leads the limits, so the "largest limit" is the next one.
+    correction = " ".join(str(view.get("correction") or "").split())
+    limits = [x for x in view.get("limits") or [] if " ".join(str(x).split()) != correction]
+    # A state row with no value says why, from its own record (``note_text``).
+    reasons = []
+    for r in rows:
+        if r["marks"] is None:
+            why = str(_first((state.get(r["id"]) or {}).get("note_text")) or "").strip()
+            if why and why not in reasons:
+                reasons.append(why)
+    note = f"Not shown: {'; '.join(reasons)}." if reasons else ""
     return {
         **out,
+        "correction": correction,
+        "note": note,
         "badge": str(context.get("badge") or ""),
         "unit": str(first.get("unit") or ""),
         "basis": f"Basis: {basis}. {view.get('basis', '')}".strip() if basis else view.get("basis"),
@@ -938,7 +952,12 @@ def _sun_html(block: Mapping[str, Any]) -> str:
         f'<p><span class="sun-badge">{escape(block["badge"])}</span> '
         f'<span class="small">{escape(block["unit"])}; the whole state.</span></p>'
         f'<table class="sun"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
-        f'<p class="small">{escape(block["basis"])}</p>'
+        + "".join(
+            f'<p class="small">{escape(block[k])}</p>'
+            for k in ("note", "correction")
+            if block.get(k)
+        )
+        + f'<p class="small">{escape(block["basis"])}</p>'
         + (f'<p class="small">{escape(block["limit"])}</p>' if block["limit"] else "")
     )
 
@@ -949,7 +968,11 @@ def _sun_md(block: Mapping[str, Any]) -> list[str]:
     day, test, _chart, middle, rng = block["heads"]
     rows = [[r["label"], r["test"], r["text"], r["range"]] for r in block["rows"]]
     out = [f"*{block['badge']}* ({block['unit']}; the whole state)", ""]
-    out += [*_md_table((day, test, middle, rng), rows), "", block["basis"], ""]
+    out += [*_md_table((day, test, middle, rng), rows), ""]
+    for k in ("note", "correction"):
+        if block.get(k):
+            out += [block[k], ""]
+    out += [block["basis"], ""]
     return out + ([block["limit"], ""] if block["limit"] else [])
 
 
@@ -1326,8 +1349,12 @@ def _appendix(view: Mapping[str, Any] | None) -> dict[str, Any] | None:
 
     if not view:
         return None
+    # The variant titles carry the words themselves now; add them only to a title
+    # saved before that, so the appendix never says them twice.
     rows = [
-        {**r, "title": f"{r['title']}{UNCAPPED_TAG}"} if r.get("id") in UNCAPPED else r
+        {**r, "title": f"{r['title']}{UNCAPPED_TAG}"}
+        if r.get("id") in UNCAPPED and not str(r.get("title", "")).endswith(UNCAPPED_TAG)
+        else r
         for r in view.get("rows") or []
     ]
     return alt.hearing_rows({**view, "rows": rows})

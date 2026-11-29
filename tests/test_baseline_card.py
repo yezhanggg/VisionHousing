@@ -95,6 +95,7 @@ def test_shipped_export_middle_values_match_the_fixture(doc):
         assert round(p50) == (want if "range_scoring" in contest else PRIOR[s])
 
 
+@pytest.mark.realdata  # reads data/raw (Census state files); deselected by make test
 @pytest.mark.skipif(
     not (RAW / "bps" / "st2025a.txt").is_file(), reason="Census state files not fetched"
 )
@@ -286,7 +287,7 @@ def test_bridge_nowcast_from_fake_files(tmp_path):
     annual = {"PA": {y: 80 for y in range(2021, 2026)}}  # 4 x 15 = 60 of 80: s = 0.75
     out = card._bridge(
         settings, ["PA"], annual, {"PA": 90.0}, {"PA": "x"}, [2026], "2026-11-24",
-        tmp_path, _client(_Server(files)),
+        tmp_path, _client(_Server(files)), manifest=None,
     )  # fmt: skip
     nc = out["nowcast"]
     assert nc["status"] == "available" and nc["through_month"] == 9
@@ -300,7 +301,7 @@ def test_bridge_unavailable_when_no_monthly_file(tmp_path):
     settings = card.load_settings()
     out = card._bridge(
         settings, ["PA"], {"PA": {}}, {"PA": 1.0}, {"PA": "x"}, [2026], "2026-11-24",
-        tmp_path, _client(_Server({})),
+        tmp_path, _client(_Server({})), manifest=None,
     )  # fmt: skip
     assert out["method"] == "carry_annual"
     assert out["nowcast"]["status"] == "unavailable"

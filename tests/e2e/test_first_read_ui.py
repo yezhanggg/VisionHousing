@@ -1,0 +1,361 @@
+"""End-to-end: what a first reader meets on the five-minute path (Testland, live and static).
+
+- static, State, all five on: no switch shows "Not saved on this site" and none is greyed; the
+  line "On this site: one reform, or all five" stays above the list; a switch whose press would
+  leave the saved set shows the note as its hint only once it is focused or pressed, and the
+  press changes nothing;
+- live, State, all five on: one scope note (the reform with a headline-scope setting, ADUs),
+  not one per reform;
+- live, Reform, ADU: the lever card names the old financing variants "uncapped" exactly once,
+  whether or not the server's title already says it;
+- live: the question box opens by keyboard with focus in its text box, and Escape closes it
+  and gives focus back to its toggle;
+- live: the decision view calls the long brief "Full brief" (it prints on several pages);
+- the introduction says "Live from the engine" only on the live build; the static build says
+  its figures are saved runs;
+- the introduction has four calm parts (hero card with its top tab, the engine's figures, how it
+  works with three folding rows and the trust line, Method & data) and the closing button; no
+  separate questions or trust sections; no sideways scroll from 360 to 1440 pixels; headings in
+  order; "#method" opens it at Method & data, whose folds draw the Method screen's own cards,
+  while "#/method" still opens the Method & data screen;
+- live, following "#method" on the introduction logs no console error and gets no 4xx answer;
+- live, the county card of "What this law changes" writes its denominator once
+  ("... single-family lots", never "lots single-family lots");
+- static, "This rule changed here": the button says why the form needs the local app (the
+  server writes the form and the draft from the law table) and names the commands that start it.
+- live, Method: the report card's Coverage column never prints a share strictly between 0 and 1
+  as 0% or 100% (the report card's own rule: 0.9988 is "99.9%").
+
+Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from pathlib import Path
+
+import test_shell as shell
+from playwright.sync_api import expect
+from test_shell import DESKTOP, SHOTS, api, open_route, wait_results
+
+base_url = shell.base_url
+static_url = shell.static_url
+browser = shell.browser
+
+OUT = Path(os.environ.get("VH_SHOTS") or SHOTS)
+BENCHMARKS = ("adu", "missing_middle", "tod", "parking", "fees")
+ALL_FIVE = f"v=1&s=TL&r={','.join(BENCHMARKS)}"
+NOT_SAVED = "Not saved on this site"
+UNCAPPED = ("adu_financing_access", "adu_both")
+SUFFIX = " (old uncapped variant: no appropriation limit)"
+
+
+def shot(page, name: str) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    page.wait_for_timeout(300)
+    page.screenshot(path=str(OUT / f"first-read-{name}.png"))
+
+
+# ---------------------------------------------------------------- State switches (static)
+
+
+def test_static_all_five_shows_no_unsaved_warning_until_a_switch_is_touched(browser, static_url):
+    context, page, watch = open_route(browser, static_url, "state", DESKTOP, query=ALL_FIVE)
+    wait_results(page)
+    left = page.locator('[data-zone="left"]')
+    expect(left.get_by_test_id("static-mixes")).to_contain_text(
+        "On this site: one reform, or all five"
+    )
+    # The saved-mix check has run: each benchmark switch knows its press leaves the saved set.
+    fees = left.locator('.switch[data-reform="fees"]')
+    expect(left.locator('[data-unsaved="true"] .switch[data-reform="fees"]')).to_have_count(
+        1, timeout=15000
+    )
+    expect(left.locator('[data-unsaved="true"]')).to_have_count(
+        left.locator("[data-unsaved]").count()
+    )
+    # Nothing reads as an error while the saved mix is on.
+    expect(left.get_by_text(NOT_SAVED)).to_have_count(0)
+    # (A bill that reaches the same lots as a reform that is on stays greyed with its own reason.)
+    for r in BENCHMARKS:
+        expect(left.locator(f'.switch[data-reform="{r}"]')).not_to_have_class(
+            re.compile("is-blocked")
+        )
+    expect(fees).not_to_have_attribute("aria-disabled", "true")
+    shot(page, "static-all-five-quiet")
+    # Focused: the switch says what its press would do, and only that switch.
+    fees.focus()
+    expect(fees.locator(".switch-why")).to_contain_text(NOT_SAVED)
+    expect(fees).to_have_attribute("aria-disabled", "true")
+    expect(left.get_by_text(NOT_SAVED)).to_have_count(1)
+    shot(page, "static-all-five-hint")
+    # Pressed: nothing changes (all five stay on).
+    fees.click(force=True)
+    expect(fees).to_have_attribute("aria-pressed", "true")
+    expect(left.locator('.switch[aria-pressed="true"]')).to_have_count(5)
+    # Focus moves on: the hint goes with it.
+    left.locator('.switch[data-reform="adu"]').focus()
+    expect(fees.locator(".switch-why")).to_have_count(0)
+    expect(left.get_by_text(NOT_SAVED)).to_have_count(1)
+    assert watch.problems == []
+    context.close()
+
+
+# ---------------------------------------------------------------- scope notes (live)
+
+
+def test_all_five_show_one_scope_note(browser, base_url):
+    context, page, watch = open_route(browser, base_url, "state", DESKTOP, query=ALL_FIVE)
+    wait_results(page)
+    expect(page.locator(".verdict-list")).to_be_visible(timeout=60000)
+    notes = page.get_by_test_id("scope-note")
+    expect(notes).to_have_count(1)
+    expect(notes).to_have_attribute("data-reform", "adu")
+    assert watch.problems == []
+    context.close()
+
+
+# ---------------------------------------------------------------- lever card (live)
+
+
+def _lever_with_titles(route) -> None:
+    """The real lever reply, with one uncapped title already saying it and one not."""
+    reply = route.fetch()
+    body = reply.json()
+    effects = body.get("effects") or []
+    assert effects, "the lever reply has effects"
+    by = {e["variant"]: e for e in effects}
+    for v in UNCAPPED:
+        if v not in by:
+            by[v] = {**effects[0], "variant": v, "title": v}
+            effects.append(by[v])
+    # One title already carries the words (as the server's variant titles now do), one does not.
+    first = by[UNCAPPED[0]]
+    if "uncapped" not in first["title"].lower():
+        first["title"] = f"{first['title']}{SUFFIX}"
+    second = by[UNCAPPED[1]]
+    second["title"] = second["title"].split(" (old uncapped")[0].replace("uncapped", "").strip()
+    body["effects"] = effects
+    route.fulfill(response=reply, body=json.dumps(body))
+
+
+def test_lever_says_uncapped_once_with_either_title(browser, base_url):
+    context = browser.new_context(viewport=DESKTOP)
+    page = context.new_page()
+    page.route("**/api/v1/lever/TL?r=adu*", _lever_with_titles)
+    page.goto(f"{base_url}#/reform/adu?v=1&s=TL&r=adu")
+    card = page.get_by_test_id("lever")
+    expect(card.locator(".ec-eff-list")).to_be_visible(timeout=240000)
+    for v in UNCAPPED:
+        title = card.locator(f'.ec-eff[data-variant="{v}"] .ec-eff-title')
+        expect(title).to_have_count(1)
+        assert title.inner_text().lower().count("uncapped") == 1, title.inner_text()
+    shot(page, "lever-uncapped")
+    context.close()
+
+
+# ---------------------------------------------------------------- question box (live)
+
+
+def test_question_box_takes_focus_and_closes_on_escape(browser, base_url):
+    context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
+    toggle = page.locator(".ask .chat-toggle")
+    toggle.focus()
+    page.keyboard.press("Enter")
+    expect(toggle).to_have_attribute("aria-expanded", "true")
+    expect(page.locator("#chat-input")).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    expect(page.locator("#chat-input")).to_be_hidden()
+    expect(toggle).to_be_focused()
+    assert watch.problems == []
+    context.close()
+
+
+# ---------------------------------------------------------------- brief name (live)
+
+
+def test_decision_view_calls_the_long_brief_full_brief(browser, base_url):
+    context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
+    wait_results(page)
+    use = page.get_by_test_id("decision-view").locator("[data-step=use]")
+    expect(use.get_by_role("button", name="Full brief")).to_be_visible(timeout=60000)
+    expect(page.get_by_text("One-page brief")).to_have_count(0)
+    assert watch.problems == []
+    context.close()
+
+
+# ---------------------------------------------------------------- introduction
+
+
+def test_intro_says_live_only_on_the_live_build(browser, base_url, static_url):
+    for url, live in ((base_url, True), (static_url, False)):
+        context = browser.new_context(viewport=DESKTOP)
+        page = context.new_page()
+        page.goto(url)
+        lede = page.get_by_test_id("figures-lede")
+        expect(lede).to_be_attached(timeout=30000)
+        if live:
+            expect(lede).to_contain_text("Live from the engine")
+        else:
+            expect(lede).not_to_contain_text("Live from the engine")
+            expect(lede).to_contain_text("saved runs")
+        context.close()
+
+
+INTRO_WIDTHS = (360, 390, 768, 1200, 1440)
+
+
+def test_intro_is_four_calm_sections_at_every_width(browser, base_url):
+    for width in INTRO_WIDTHS:
+        context = browser.new_context(
+            viewport={"width": width, "height": 900}, reduced_motion="reduce"
+        )
+        page = context.new_page()
+        page.goto(base_url)
+        intro = page.locator("main.intro")
+        expect(intro).to_be_visible()
+        expect(intro.locator("h1")).to_have_count(1)
+        expect(intro.locator(".intro-hero-card")).to_be_visible()
+        expect(page.get_by_test_id("intro-promise")).to_be_visible()
+        expect(page.get_by_role("link", name="Open the tool")).to_have_count(2)
+        expect(page.get_by_role("button", name="Take the tour")).to_be_visible()
+        expect(intro.locator(".intro-board .intro-figs")).to_be_visible(timeout=30000)
+        # Short fixed labels; the engine's numbers and its full labels stay (notes under the row).
+        expect(intro.locator(".intro-fig-label").first).to_have_text(
+            "Baseline: homes under today's rules"
+        )
+        expect(intro.locator(".intro-how details.intro-fold")).to_have_count(3)
+        expect(page.get_by_test_id("intro-trust")).to_contain_text("No AI inside")
+        expect(intro.locator("#method details.intro-fold")).to_have_count(9)
+        # The old questions and trust sections are gone.
+        expect(intro.locator(".intro-q, .intro-trust-list")).to_have_count(0)
+        levels = intro.locator("h1, h2").evaluate_all("els => els.map(e => e.tagName)")
+        assert levels[0] == "H1" and set(levels[1:]) == {"H2"}, levels
+        assert page.evaluate("document.documentElement.scrollWidth") <= width, width
+        context.close()
+
+
+def test_intro_method_anchor_and_the_method_screen(browser, base_url):
+    context = browser.new_context(viewport=DESKTOP, reduced_motion="reduce")
+    page = context.new_page()
+    page.goto(f"{base_url}#method")
+    expect(page.locator("main.intro")).to_be_visible()
+    method = page.locator("#method")
+    expect(method).to_be_in_viewport()
+    fold = method.locator('details[data-part="provenance"]')
+    expect(fold.locator(".card")).to_have_count(0)  # drawn only once opened
+    fold.locator("summary").click()
+    expect(fold.locator(".card table")).to_be_visible(timeout=30000)
+    # The Method & data screen keeps its own address.
+    page.goto(f"{base_url}#/method?v=1&s=TL")
+    expect(page.locator("main.intro")).to_have_count(0)
+    expect(page.locator("#provenance")).to_be_attached(timeout=30000)
+    context.close()
+
+
+def test_intro_method_anchor_logs_no_console_error(browser, base_url):
+    """Following #method on the home page asks for nothing that is not there (no 404)."""
+    context = browser.new_context(viewport=DESKTOP, reduced_motion="reduce")
+    page = context.new_page()
+    watch = shell.Watch(page, base_url)
+    missing: list[str] = []
+    page.on("response", lambda r: r.status >= 400 and missing.append(f"{r.status} {r.url}"))
+    page.goto(f"{base_url}#method")
+    expect(page.locator("main.intro")).to_be_visible()
+    expect(page.locator("#method")).to_be_in_viewport()
+    expect(page.get_by_test_id("figures-lede")).to_be_visible(timeout=30000)
+    page.wait_for_timeout(1500)  # the second scroll to the section, after the figures
+    assert missing == []
+    assert watch.problems == []
+    context.close()
+
+
+# ---------------------------------------------------------------- law card (live)
+
+
+def test_law_card_writes_the_denominator_once(browser, base_url):
+    from test_law_changes_ui import _open_county_card, turn_on
+
+    d = api(base_url, "states/TL/law-changes?r=adu")["changes"]
+    c = d["counties"][0]
+    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL&r=adu")
+    wait_results(page)
+    turn_on(page)
+    card = _open_county_card(page, c["name"])
+    den = card.get_by_test_id("law-denominator")
+    expect(den).to_contain_text(d["denominator"]["label"])
+    number = c["denominator"]["shown"].removesuffix(f" {c['denominator']['unit']}")
+    expect(den).to_contain_text(number)
+    assert f"{c['denominator']['unit']} {d['denominator']['label']}" not in den.inner_text()
+    assert watch.problems == []
+    context.close()
+
+
+# ---------------------------------------------------------------- rule changed (static)
+
+
+def test_static_rule_changed_says_why_and_how(browser, static_url):
+    from tests.test_law_changes import AS_OF, HOOKS, RULES, TABLES, replace_law
+
+    from visionhousing.api import law_changes as lc
+    from visionhousing.api.comparison_cache import _clean
+    from visionhousing.engine.context import load_context
+
+    ctx = replace_law(load_context("TL"), RULES)
+    d = lc.build_payload(ctx, "adu", TABLES, None, hooks=HOOKS, as_of=AS_OF)
+    body = json.dumps(_clean({"changes": d, "read_next": None}))
+    context, page, _watch = open_route(
+        browser, static_url, "reform", DESKTOP, query="v=1&s=TL&r=adu"
+    )
+    page.route(
+        "**/data/TL/law_changes/adu.json",
+        lambda route: route.fulfill(status=200, content_type="application/json", body=body),
+    )
+    from test_law_changes_ui import _open_county_card, turn_on
+
+    expect(page.get_by_test_id("law-mode")).to_be_visible(timeout=30000)
+    turn_on(page)
+    card = _open_county_card(page, d["counties"][0]["name"])
+    opener = card.locator(".rule-changed-open")
+    opener.get_by_test_id("rule-changed").click()
+    said = opener.get_by_test_id("rule-changed-static")
+    expect(said).to_contain_text("needs the local app")
+    expect(said).to_contain_text("law table")
+    expect(said).to_contain_text("make setup")
+    expect(said).to_contain_text("make app")
+    shot(page, "static-rule-changed")
+    context.close()
+
+
+# ---------------------------------------------------------------- report card shares (live)
+
+SHARES = [(0.9988, "99.9%"), (0.0004, "0.1%"), (0.85, "85%"), (1.0, "100%"), (0.0, "0%")]
+
+
+def test_report_card_coverage_never_rounds_a_part_to_all_or_none(browser, base_url):
+    """The Coverage column follows the report card's own share rule (data/report_card.py)."""
+    from visionhousing.data.report_card import share_text
+
+    assert [share_text(v) for v, _ in SHARES] == [t for _, t in SHARES]
+    context = browser.new_context(viewport=DESKTOP)
+    page = context.new_page()
+
+    def with_shares(route):
+        reply = route.fetch()
+        body = reply.json()
+        inputs = body["inputs"]
+        assert len(inputs) >= len(SHARES)
+        for i, (v, _) in enumerate(SHARES):
+            inputs[i]["coverage"] = v
+        route.fulfill(response=reply, body=json.dumps(body))
+
+    page.route("**/api/v1/report-card*", with_shares)
+    page.goto(f"{base_url}#/method?v=1&s=TL")
+    rows = page.locator("#report-card tbody tr")
+    expect(rows.first).to_be_visible(timeout=30000)
+    for i, (_, text) in enumerate(SHARES):
+        expect(rows.nth(i).locator('td[data-label="Coverage"]')).to_have_text(text)
+    context.close()

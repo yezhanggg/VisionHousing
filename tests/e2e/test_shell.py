@@ -5,15 +5,18 @@ the real FastAPI app on Testland in a background thread, opens every route on a 
 phone viewport, and checks that:
 - there are no console errors, page errors or requests to other hosts (so the Content
   Security Policy and the bundled MapLibre worker work together);
-- there is no top bar: the brand and the five mode tabs float over the one map, which stays
-  mounted when the mode changes; the scenario's one "Share and export" menu (Share link, Open
+- there is no top bar: the back button and the four screen tabs sit at the top of the left
+  column, and "Map shows" is the bar at the top centre of the one map, which stays mounted when
+  the mode changes; Method & data is not a tab (it is on the home page) but its old route still
+  opens; the scenario's one "Share and export" menu (Share link, Open
   slides and the four exports) sits in the right panel's header on every mode, and is
   reachable by keyboard;
-- the floating zones (brand, mode switcher, both panels, chat box, map controls, legend) never
-  overlap, at 1440 x 900, at 1280 x 720 and on a phone; a panel folds into a small box and
-  back, the right panel is resized by its edge (pointer and keys) and keeps its width, and a
-  picked county sits at the middle of the screen;
-- the bare address shows the intro page, and its button opens the tool;
+- the floating zones (back button, screen tabs, "Map shows", both panels, chat box, map
+  controls, legend) never overlap, at 1440 x 900, at 1280 x 720 and on a phone; a panel folds
+  into a small box and back, the right panel is resized by its edge (pointer and keys) and
+  keeps its width, and a picked county sits at the middle of the screen;
+- the bare address shows the intro page, and its button opens the tool; the back button goes
+  back to it, and "Why and limits" links to its Method & data section;
 - the slides move with the arrow keys and print one slide per page;
 - the Share and export menu (menu button: arrows, Home/End, Esc returns focus, Tab leaves), the
   glossary popover and Share link work by keyboard, and on a phone the menu's targets are 44 px;
@@ -84,7 +87,7 @@ ROUTES = {
     "method": "#/method",
     "slides": "#/slides",
 }
-TABS = ["State", "Reform", "Compare", "Place", "Method & data"]
+TABS = ["State", "Reform", "Compare", "Place"]
 BUTTONS = ["Share and export"]
 MENU_ITEMS = [
     "Share link",
@@ -391,15 +394,25 @@ def test_route_loads_cleanly_on_desktop(browser, base_url, route):
     actions = page.locator(where).first
     for label in BUTTONS:
         expect(actions.get_by_text(label, exact=True)).to_be_visible()
-    current = dict(zip(["state", "reform", "compare", "place", "method"], TABS, strict=True))
+    current = dict(zip(["state", "reform", "compare", "place"], TABS, strict=True))
     if route in current:
         expect(page.locator('.tab[aria-current="page"]')).to_have_text(current[route])
+    if route == "method":
+        # Method & data has no tab now (it is on the home page); its old link still opens.
+        expect(page.locator('.tab[aria-current="page"]')).to_have_count(0)
     wait_screen(page, route)
     if route != "slides":
         # Testland has county outlines, so the map draws them and shows no message.
         expect(page.locator(".map-area")).to_have_attribute("data-map-status", "ready")
         zones = no_overlaps(page)
         assert {"brand", "switch", "left", "right", "chat", "controls", "legend"} <= set(zones)
+        if route != "method":
+            assert "layers" in zones
+            # "Map shows" is the bar at the top centre; the tabs sit over the left panel.
+            box = {z: page.locator(f'[data-zone="{z}"]').first.bounding_box() for z in zones}
+            assert box["switch"]["y"] + box["switch"]["height"] <= box["left"]["y"] + 1
+            steer = page.locator(".steer").bounding_box()
+            assert abs(box["layers"]["y"] - steer["y"]) <= 2, (box["layers"], steer)
     shoot(page, f"desktop-{route}")
     assert watch.problems == []
     context.close()
@@ -446,16 +459,21 @@ def test_top_bar_is_keyboard_reachable_in_order(browser, base_url):
     page.locator("body").focus()
     page.evaluate("document.activeElement.blur()")
     seen = []
-    # Skip link, the brand, then the five modes (the map comes after the left panel).
+    name = (
+        "(document.activeElement.getAttribute('aria-label')"
+        " || document.activeElement.innerText).trim()"
+    )
+    # Skip link, the back button, then the four screens (the map comes after the left panel).
     for _ in range(9):
         page.keyboard.press("Tab")
-        seen.append(page.evaluate("document.activeElement.innerText.trim()"))
-    order = [s for s in seen if s in ["VisionHousing", *TABS]]
-    assert order[: 1 + len(TABS)] == ["VisionHousing", *TABS], seen
+        seen.append(page.evaluate(name))
+    back = "Back to the home page"
+    order = [s for s in seen if s in [back, *TABS]]
+    assert order[: 1 + len(TABS)] == [back, *TABS], seen
     # Then the left panel, then the right panel with its Share and export button.
     for _ in range(80):
         page.keyboard.press("Tab")
-        seen.append(page.evaluate("document.activeElement.innerText.trim()"))
+        seen.append(page.evaluate(name))
     later = [s for s in seen[len(order) :] if s in BUTTONS]
     assert later[: len(BUTTONS)] == BUTTONS, seen
     # A focused tab shows a visible focus ring.
@@ -1246,6 +1264,31 @@ def test_bare_address_shows_the_intro_and_opens_the_tool(browser, base_url):
     # A deep link skips the intro.
     page.goto(f"{base_url}#/compare?v=1&s=TL")
     expect(page.locator("main.intro")).to_have_count(0)
+    # The back button (top left, no logo) goes back to the home page.
+    expect(page.locator(".brand")).to_have_count(0)
+    page.get_by_role("link", name="Back to the home page").click()
+    expect(page.locator("main.intro")).to_be_visible()
+    expect(page.locator("nav.switcher")).to_have_count(0)
+    context.close()
+
+
+def test_method_lives_on_the_home_page(browser, base_url):
+    """No Method tab; Why and limits links to the home page's Method & data section."""
+    context, page, watch = open_route(browser, base_url, "state", DESKTOP)
+    wait_results(page)
+    nav = page.get_by_role("navigation", name="Screens")
+    expect(nav.get_by_role("link", name="Method & data")).to_have_count(0)
+    page.locator('[data-zone="right"]').get_by_role("tab", name="Why and limits").click()
+    link = page.locator('[data-zone="right"] .method-link a')
+    expect(link).to_have_attribute("href", "#method")
+    assert watch.problems == []
+    link.click()
+    expect(page.locator("main.intro")).to_be_visible()
+    expect(page.locator("#method")).to_be_visible()
+    # The old route still opens the Method & data screen (bookmarks and links keep working).
+    page.goto(f"{base_url}#/method?v=1&s=TL")
+    expect(page.locator("nav.switcher")).to_be_visible()
+    expect(page.locator('.tab[aria-current="page"]')).to_have_count(0)
     context.close()
 
 
@@ -1326,6 +1369,7 @@ def test_panels_fold_resize_and_the_map_stays(browser, base_url):
     page.locator(".dock-right .dock-chip").click()
     expect(page.locator(".dock-left .switch").first).to_be_visible()
     page.wait_for_timeout(700)  # the boxes grow back into panels
+    settle(page)  # under load the 420 ms morph can outlast the fixed wait; measure after it
     # Resize the right panel by keyboard and by pointer; the width is kept.
     handle = page.get_by_role("separator", name="Resize the right panel")
     right = page.locator(".dock-right")
@@ -1364,7 +1408,7 @@ def test_panels_fold_resize_and_the_map_stays(browser, base_url):
     page.keyboard.press("Escape")
     # Changing mode keeps the same map canvas (it is never drawn again from scratch).
     page.locator(".map-canvas canvas").evaluate("el => { el.dataset.kept = 'yes'; }")
-    for name in ["Reform", "Compare", "Place", "Method & data", "State"]:
+    for name in ["Reform", "Compare", "Place", "State"]:
         page.get_by_role("link", name=name, exact=True).click()
         expect(page.locator(".map-canvas canvas")).to_have_attribute("data-kept", "yes")
     assert watch.problems == []
@@ -1849,8 +1893,9 @@ def test_card_headings_are_unique_and_levelled(browser, base_url):
 
 ZONE_OF_JS = """() => {
   const el = document.activeElement;
-  const zones = [['skip', '.skip-link'], ['brand', '.hud-left-col'], ['switch', '.hud-top'],
-    ['layers', '.hud-layers'], ['left', '[data-zone=left]'], ['map', '.map-canvas'],
+  const zones = [['skip', '.skip-link'], ['brand', '[data-zone=brand]'],
+    ['switch', '[data-zone=switch]'], ['layers', '.hud-top'], ['left', '[data-zone=left]'],
+    ['map', '.map-canvas'],
     ['controls', '.hud-controls'], ['camera', '.hud-camera'], ['right', '[data-zone=right]'],
     ['legend', '.hud-legend'], ['chat', '.hud-chat']];
   const hit = zones.find(([, sel]) => el && el.closest(sel));

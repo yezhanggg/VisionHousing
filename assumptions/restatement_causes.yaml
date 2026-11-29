@@ -31,6 +31,12 @@
 
 version: 1
 published_on: "2026-11-26"
+# The first edition is read from this commit (`git archive <commit> web/public/data`),
+# not from a later copy of the folder, so the "published" column is that edition's.
+published_commit: "744ec57"
+# Per-draw effects smaller than this (homes, at P10, P50 and P90) are not listed:
+# far below anything the table prints, and often float noise.
+effect_floor: 0.5
 seed: 0
 draws: 2000
 
@@ -70,12 +76,10 @@ causes:
       states: all
       variants: [fees, parking]
     documented: >-
-      Same draws, old = new / ramp factor. PA fees 5,188 (2,086-10,449) ->
-      4,636 (1,869-9,305); PA parking 1,544 (707-2,944) -> 1,272 (573-2,425);
-      VT fees 493 -> 441, parking 87 -> 71; MA fees 2,060 -> 1,845, parking
-      1,420 -> 1,170; WY fees 379 -> 337, parking 21.0 -> 17.4. Factor P50
-      0.896 for fees, 0.826 for parking.
-
+      Paired run on the same draws: old equals new divided by
+      the ramp factor, in every state, for the fee cut and the parking reform.
+      The table's fee and parking rows carry the published and reproduced
+      figures.
   fee_relief_ramp:
     title: "fee relief with affordability follows the fee ramp"
     what: >-
@@ -88,9 +92,8 @@ causes:
       states: all
       variants: [fee_deferral_with_affordability]
     documented: >-
-      VT 28.08 (10.06-74.66) -> 25.09 (8.91-67.36); WY 22.85 -> 20.54; MA
-      127.26 -> 114.27; factor 0.90 (0.86-0.93).
-
+      Paired run on the same draws: the scenario falls by the fee cut's
+      adoption factor in every state where it is built.
   as_of_date:
     title: "as-of date 2026-11-24 -> 2026-11-30"
     what: >-
@@ -105,11 +108,9 @@ causes:
       states: all
       variants: [vt_missing_middle_town_bylaws, vt_parking_town_bylaws, wy_parking_local]
     documented: >-
-      Every benchmark and the package identical draw for draw in all four
-      states. Named variants move: VT town parking 70.74 -> 25.86 (8 towns
-      now count), VT town missing middle 4.36 -> 4.32, WY local parking 17.43
-      -> 17.40.
-
+      Every benchmark and the package identical draw for draw in every state.
+      Three named variants move: Vermont town parking (more towns now count),
+      Vermont town missing middle and Wyoming local parking.
   baseline_rule:
     title: "baseline rule re-selected on the shipped range"
     what: >-
@@ -132,10 +133,9 @@ causes:
       states: all
       variants: all
     documented: >-
-      Baseline P50 (P10-P90): PA 151,882 (71,363-192,239) -> 126,398
-      (55,887-153,628); VT 12,243 (5,110-17,665) -> 12,340 (5,481-17,656); MA
-      66,715, low end 30,812 -> 29,911; WY 10,090, low end 4,934 -> 4,860.
-
+      Paired run: the baseline middle moves in Pennsylvania and Vermont (rule
+      re-selected); the low end moves in Massachusetts and Wyoming
+      (small-sample prior). The table's baseline rows carry the figures.
   headline_scope:
     title: "ADU headline on the permit survey's scope"
     what: >-
@@ -149,11 +149,14 @@ causes:
       records: [adu, package, pct, ranking, budget_grid]
       states: all
       variants: [adu]
+    # Alternatives rows this change adds, and the old row that is now the headline.
+    adds_rows: [adu_all_work_types, adu_with_attached]
+    now_headline: [census_comparable]
     documented: >-
-      PA ADU 8,011 (3,481-15,671) -> 4,573 (1,970-9,030); percent of baseline
-      P50 7.13% -> 4.18%; ADU adds more than fees in 74.2% of draws (all work
-      types), 63.9% (with attached), 49.3% (comparable). Testland ADU 84 -> 47;
-      Testland package 329 -> 257, ADU 34-174 -> 19-100.
+      Paired run: the ADU headline falls to the survey's scope in every state;
+      its percent of the baseline and the share of draws in which ADUs add
+      more than the fee cut fall with it. The table's ADU, package and ranking
+      rows carry the figures.
 
   # ------------------------------------------------------------ the rebuilt packs
   transit_schedules:
@@ -166,11 +169,12 @@ causes:
       records: [tod, parking, package, pct, ranking]
       states: [PA, MA, WY]
       variants: [tod, parking]
+    # Rows whose status (measured or not measured) this change can turn.
+    moves_status: [tod]
     documented: >-
-      Bus stops counted: PA 60.1% -> 97.6% (major bus stops 6,175 -> 6,322);
-      MA 83.0% -> 97.9% (2,273 -> 2,419); WY 38.7% -> 88.0% (8 -> 24). Wyoming
-      transit density may change from not measured to a number.
-
+      More bus stops have a counted schedule in Pennsylvania, Massachusetts
+      and Wyoming, so more stops can qualify as major. Wyoming transit density
+      moves from not measured to measured.
   stale_stops_in_packs:
     title: "stale stops no longer major (transit columns)"
     what: >-
@@ -182,14 +186,15 @@ causes:
       states: [PA, MA]
       variants: [tod]
     documented: >-
-      Homes near major transit on the current stop tables: MA 795,301 ->
-      765,847; PA 1,097,272 -> 1,095,431 (before the newly paired schedules).
-
+      Fewer homes counted near major transit on the rebuilt stop tables in
+      Massachusetts and Pennsylvania (measured before the newly paired
+      schedules).
   data_fixes:
     title: "small data fixes"
     what: >-
       Massachusetts income limits joined by town, recoded towns mapped to
-      2020 codes, Vintage 2025 town population for the local-law weights.
+      the current census codes, the latest town population estimates for the
+      local-law weights.
     switch: packs
     reaches:
       records: [adu, package, pct]
@@ -214,11 +219,9 @@ causes:
       states: all
       variants: []
     documented: >-
-      PA package 13,168 (7,976-20,151) -> 12,998 (7,760-19,900), paired -119
-      (-465 to -30), lower in 100% of draws; all interactions 392 -> 249 P50;
-      fees -> missing middle 231 -> 101. Each reform alone identical draw for
-      draw; Testland package unchanged.
-
+      Paired run on the same draws: the Pennsylvania package is lower in every
+      draw; each reform alone is identical draw for draw; the Testland package
+      is unchanged.
   stale_stops:
     title: "stale stops no longer major (parking)"
     what: >-
@@ -230,9 +233,8 @@ causes:
       states: [PA, MA]
       variants: [parking]
     documented: >-
-      PA parking 573/1,272/2,425 -> 567/1,258/2,398 (814 -> 809 tracts); MA
-      481/1,170/2,524 -> 453/1,101/2,367 (148 stale stops).
-
+      Paired run: parking slightly lower in Pennsylvania and Massachusetts,
+      because fewer tracts count as transit-rich.
   not_measured_ranking:
     title: "not measured is not ranked"
     what: >-
@@ -259,10 +261,9 @@ causes:
       states: all
       variants: all
     documented: >-
-      PA: easier ADU financing below the benchmark 34.7% -> 28.6% of draws;
-      tighter financing above it 8.2% -> 0%; hidden-data ADU below 31.6% ->
-      27.8%.
-
+      Pennsylvania: the shares of draws in which the financing variants and
+      the hidden-data ADU variant fall below or above the benchmark now
+      compare like with like.
   municipal_readings:
     title: "municipal ADU readings by tract (named variant)"
     what: >-
@@ -273,10 +274,10 @@ causes:
       records: [variants]
       states: [PA, VT]
       variants: [adu_readings_by_municipality]
+    adds_rows: [adu_readings_by_municipality]
     documented: >-
-      PA 4,545 (1,955-8,966) beside the benchmark 4,573, paired -30; VT 125.56
-      (49.46-262.75) beside 102.96, paired +19.73. A new Alternatives row.
-
+      A new Alternatives row in Pennsylvania and Vermont, beside the
+      benchmark; its figures are in the variant rows.
   budget_grid_own_homes:
     title: "budget grid credits the program with its own homes"
     what: >-
@@ -288,9 +289,9 @@ causes:
       states: [PA]
       variants: []
     documented: >-
-      $20M with $25,000 awards, law and program: cost per comparable ADU
-      $4,334 -> $142,719 (106,064-201,426).
-
+      The cost per comparable ADU of a budget cell now counts only the
+      program's own homes, so it is much higher than before. The table's
+      budget grid lines carry the first edition's and this edition's records.
   adu_budget_scope:
     title: "budget and hazard variants on the headline scope"
     what: >-
@@ -302,9 +303,9 @@ causes:
       states: all
       variants: [adu]
     documented: >-
-      $20M both: added 8,085 (every work type) -> 4,615 (2,082-8,980) on the
-      headline scope; cost per added unit $82,342 -> $142,719.
-
+      The budget-capped variants now count homes on the headline scope, so
+      their added homes fall with the benchmark's. The table's budget grid
+      lines carry the first edition's and this edition's records.
   explanation_records:
     title: "package means, uncertainty sentence, comparability marks"
     what: >-
@@ -318,10 +319,9 @@ causes:
       states: all
       variants: [missing_middle]
     documented: >-
-      PA waterfall 13,300 - 13 + 325 = 13,600 (means); all five PA sentences
-      now say the effect is at least as uncertain, for its size, as the
-      future level; Vermont missing-middle rows marked not comparable.
-
+      Pennsylvania's package waterfall now adds exactly in means; the
+      Pennsylvania uncertainty sentences now compare relative widths; Vermont
+      missing-middle rows are marked not comparable.
   quote_locators:
     title: "quote locators corrected (no number change)"
     what: >-
@@ -348,35 +348,48 @@ causes:
       states: [VT]
       variants: [adu_readings_by_municipality]
     documented: >-
-      VT adu_readings_by_municipality 125.56 -> 110.62; benchmark unchanged.
-
+      The Vermont municipal-readings variant falls; the benchmark is
+      unchanged.
   baseline_card_rows:
     title: "baseline card: nowcast check and rule table"
     what: >-
-      The baseline card warns when the carried level falls outside the 2026
-      nowcast and lists the state baseline under every contest rule.
+      The baseline card warns when the carried level falls outside the
+      current-year nowcast and lists the state baseline under every contest rule.
     switch: none
     reaches:
       records: [words]
       states: all
       variants: []
     documented: >-
-      Warning fires in VT (8,255, -33.1%) and WY (9,165, -9.2%); PA and MA
-      inside.
-
+      The warning fires in Vermont and Wyoming; Pennsylvania and Massachusetts
+      sit inside the nowcast.
   display_rounding:
     title: "display rounding, no record changed"
     what: >-
       Every record now prints at three significant figures everywhere it is
       shown (headline, slides, brief, question box, Compare, funnel,
-      appendix); sentences and slides printed two before. The leading pair's
-      words say "too close to call at the middle" when their likely ranges
-      overlap. Text only: no record value changes.
+      appendix); sentences and slides printed two before. The words "too
+      close to call at the middle" appear for any two ranked reforms whose
+      likely ranges overlap and where one adds more in {near_tie_share} of the
+      draws (the band is set in assumptions/decision.yaml). Text only: no
+      record value changes.
     switch: none
     reaches:
       records: [words]
       states: all
       variants: []
     documented: >-
-      Display rounding, no record changed. PA ADUs and the fee cut, both
-      printed "4,600" in sentences, now print 4,570 and 4,640.
+      Every record value equal before and after; only the printed text
+      changed.
+
+  range_text:
+    title: "range text, no record changed"
+    what: >-
+      A zero range that printed "not shown" now prints its low and high ends
+      as a range. Text only: no record value changes.
+    switch: none
+    reaches:
+      records: [words]
+      states: all
+      variants: []
+    documented: "Every record value equal before and after; only the range text changed."

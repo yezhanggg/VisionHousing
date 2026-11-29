@@ -316,3 +316,52 @@ def test_budget_note_names_the_programs_own_homes():
     del view["cells"][1]["program_added"]
     assert "own addition" not in bd.budget_note(view, bd.Deck(), got)
     assert bd.budget_note({"cells": []}, bd.Deck(), got) == ""
+
+
+def _slide(page: str, title: str) -> str:
+    """The HTML of the first slide whose text holds ``title``."""
+    for part in page.split('<section class="slide')[1:]:
+        if title in part:
+            return part
+    raise AssertionError(f"no slide holds {title!r}")
+
+
+def test_baseline_slide_names_rules_and_writes_counts_with_commas(site, built):
+    """The contest table shows the rules' plain names (as the screens do), never their ids.
+
+    The case counts are data totals: exact, with thousands commas.
+    """
+    root, _ = site
+    out, _ = built
+    page = (out / bd.HTML_NAME).read_text(encoding="utf-8")
+    slide = _slide(page, "Range caught the real total")
+    val = bd.read_file(root / "data" / "TL" / "validation.json")
+    names = {r["rule"]: r["name"] for r in val["contest_view"]["rules"]}
+    for row in val["rows"]:
+        assert f"<code>{row['rule']}</code>" not in slide, row["rule"]
+    chosen = next(r for r in val["rows"] if r.get("chosen"))
+    assert names[chosen["rule"]] in slide
+    assert f">{chosen['cases']:,}<" in slide
+
+
+def test_validation_slide_uses_the_screens_back_test_record(site, built):
+    """The validation slide quotes the state range's back-test record the screens print.
+
+    Not the separate held-out state check, so one claim has one record.
+    """
+    sentence = "In past years, ranges like this caught the real total in 8 of 8 cases."
+    view = {"reliability": {"state_range": {"sentence": sentence, "covered": 8, "cases": 8}}}
+    assert bd.state_range_backtest(view) == sentence
+    assert bd.state_range_backtest({}) is None and bd.state_range_backtest(None) is None
+    root, _ = site
+    out, _ = built
+    page = (out / bd.HTML_NAME).read_text(encoding="utf-8")
+    slide = _slide(page, "Checked against the past and against other places")
+    val = bd.read_file(root / "data" / "TL" / "validation.json")
+    saved = bd.state_range_backtest(val)
+    if saved:
+        assert saved in slide
+    conf = bd.read_file(root / "data" / "TL" / "confidence.json") or {}
+    held = (conf.get("baseline_performance") or {}).get("sentence")
+    if held:
+        assert held not in slide

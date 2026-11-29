@@ -394,3 +394,14 @@ def test_adu_fit_row_carries_the_outside_measurement_label():
         row = {r["id"]: r for r in card["inputs"]}["adu_physical_fit"]
         assert any(x.startswith(label) for x in row["limits"]), state
         assert any("accuracy check" in x for x in row["limits"]), state
+
+
+def test_a_share_below_one_never_prints_as_100_percent():
+    item = next(i for i in rc.INPUTS if i.id == "transit_frequency")
+    bus = pd.DataFrame({"mode": ["bus"] * 1649, "frequency": ["counted"] * 1647 + ["unknown"] * 2})
+    share, text = rc._coverage(item, bus)
+    assert share < 1
+    assert "100%" not in text and "1,647 of 1,649 bus stops (99.9%)" in text
+    assert rc.share_text(1.0) == "100%" and rc.share_text(0.0) == "0%"
+    assert rc.share_text(0.5) == "50%"
+    assert rc.share_text(0.99996) == "99.9%" and rc.share_text(0.00004) == "0.1%"

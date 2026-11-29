@@ -184,13 +184,13 @@ Vermont is small and has much less of Pennsylvania's local data: town zoning rul
 
 | Run | PA likely range (units, 2027-2031) | PA width | VT likely range (units, 2027-2031) | VT width | VT width / PA width |
 |---|---|---|---|---|---|
-| Baseline (no change) | 55,887 to 153,628, middle 126,398 | 0.77 | 5,481 to 17,656, middle 12,340 | 0.99 | 1.28x |
-| Accessory dwelling units | 1,970 to 9,030, middle 4,573 (4.2% of baseline) | 1.54 | 41 to 222, middle 103 (0.9% of baseline) | 1.76 | 1.14x |
-| Missing middle | 119 to 1,886, middle 560 (0.5% of baseline) | 3.15 | 1 to 17, middle 4 (0.0% of baseline) | 3.60 | 1.14x |
-| Transit-oriented density | 4 to 1,466, middle 319 (0.3% of baseline) | 4.58 | 0 to 0, middle 0 (0.0% of baseline) | - | - |
-| Parking requirement reduction | 595 to 2,528, middle 1,319 (1.2% of baseline) | 1.47 | 30 to 143, middle 71 (0.6% of baseline) | 1.60 | 1.09x |
-| Development fee reduction | 1,869 to 9,305, middle 4,636 (4.4% of baseline) | 1.60 | 174 to 917, middle 441 (4.1% of baseline) | 1.68 | 1.05x |
-| All five together | 7,812 to 19,990, middle 13,071 (12.1% of baseline) | 0.93 | 340 to 1,205, middle 663 (6.1% of baseline) | 1.30 | 1.40x |
+| Baseline (no change) | 55,900 to 154,000, middle 126,000 | 0.77 | 5,480 to 17,700, middle 12,300 | 0.99 | 1.28x |
+| Accessory dwelling units | 1,970 to 9,030, middle 4,570 (4.2% of baseline) | 1.54 | 41 to 222, middle 103 (0.9% of baseline) | 1.76 | 1.14x |
+| Missing middle | 119 to 1,890, middle 560 (0.5% of baseline) | 3.15 | 1 to 17, middle 4 (0.0% of baseline) | 3.60 | 1.14x |
+| Transit-oriented density | 4 to 1,470, middle 319 (0.3% of baseline) | 4.58 | 0 to 0, middle 0 (0.0% of baseline) | - | - |
+| Parking requirement reduction | 595 to 2,530, middle 1,320 (1.2% of baseline) | 1.47 | 30 to 143, middle 71 (0.6% of baseline) | 1.60 | 1.09x |
+| Development fee reduction | 1,870 to 9,310, middle 4,640 (4.4% of baseline) | 1.60 | 174 to 917, middle 441 (4.1% of baseline) | 1.68 | 1.05x |
+| All five together | 7,810 to 20,000, middle 13,100 (12.1% of baseline) | 0.93 | 340 to 1,200, middle 663 (6.1% of baseline) | 1.30 | 1.40x |
 <!-- /generated: sparse_state_comparison -->
 
 **What this means for a policymaker.**
@@ -404,15 +404,15 @@ The five benchmark presets stay exactly as the Handbook defines them. Beside the
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
-| Baseline (no reform): homes permitted | 55,887 to 153,628 (middle 126,398); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 614 of 996 (62%) | - | - |
-| Accessory dwelling units | 1,970 to 9,030 (middle 4,573) | 1.7% to 10.4% (middle 4.2%) | 1,970 to 9,030 (middle 4,573) |
-| Missing middle | 119 to 1,886 (middle 560) | 0.1% to 2.0% (middle 0.5%) | 88 to 1,407 (middle 415) |
-| Transit-oriented density | 4 to 1,466 (middle 319) | 0.0% to 1.4% (middle 0.3%) | 4 to 1,353 (middle 300) |
-| Parking requirement reduction | 595 to 2,528 (middle 1,319) | 0.7% to 2.0% (middle 1.2%) | 595 to 2,528 (middle 1,319) |
-| Development fee reduction | 1,869 to 9,305 (middle 4,636) | 2.1% to 7.6% (middle 4.4%) | 1,869 to 9,305 (middle 4,636) |
-| Pennsylvania HB 2186: one ADU by right on any residential lot | 1,983 to 9,094 (middle 4,597) | 1.7% to 10.5% (middle 4.2%) | 1,983 to 9,094 (middle 4,597) |
-| Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 1,950 to 8,890 (middle 4,486) | 1.7% to 10.3% (middle 4.1%) | 1,950 to 8,890 (middle 4,486) |
-| All five together | 7,812 to 19,990 (middle 13,071) | 7.5% to 19.8% (middle 12.1%) | - |
+| Baseline (no reform): homes permitted | 55,900 to 154,000 (middle 126,000); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 614 of 996 (62%) | - | - |
+| Accessory dwelling units | 1,970 to 9,030 (middle 4,570) | 1.7% to 10.4% (middle 4.2%) | 1,970 to 9,030 (middle 4,570) |
+| Missing middle | 119 to 1,890 (middle 560) | 0.1% to 2.0% (middle 0.5%) | 88 to 1,410 (middle 415) |
+| Transit-oriented density | 4 to 1,470 (middle 319) | 0.0% to 1.4% (middle 0.3%) | 4 to 1,350 (middle 300) |
+| Parking requirement reduction | 595 to 2,530 (middle 1,320) | 0.7% to 2.0% (middle 1.2%) | 595 to 2,530 (middle 1,320) |
+| Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.1% to 7.6% (middle 4.4%) | 1,870 to 9,310 (middle 4,640) |
+| Pennsylvania HB 2186: one ADU by right on any residential lot | 1,980 to 9,090 (middle 4,600) | 1.7% to 10.5% (middle 4.2%) | 1,980 to 9,090 (middle 4,600) |
+| Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 1,950 to 8,890 (middle 4,490) | 1.7% to 10.3% (middle 4.1%) | 1,950 to 8,890 (middle 4,490) |
+| All five together | 7,810 to 20,000 (middle 13,100) | 7.5% to 19.8% (middle 12.1%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -482,21 +482,21 @@ Sensitivity results come from the engine (`docs/modules/sensitivity.md`; methods
 
 | Reform | Input | Added homes at its low value | At its high value |
 |---|---|---|---|
-| Accessory dwelling units | Share of feasible lots that add an ADU each year (`adu.takeup_feasible_annual`) | 1,505 at 0.003 | 12,539 at 0.025 |
-| Accessory dwelling units | Construction cost of a new detached ADU per square foot (`adu.hard_cost_per_sqft`) | 9,702 at 175 | 2,629 at 375 |
-| Accessory dwelling units | Share of fitting lots where an owner builds for family use regardless of rent (`adu.nonfinancial_share`) | 3,459 at 0.01 | 8,907 at 0.15 |
-| Missing middle | Share of feasible lots redeveloped each year (`missing_middle.redevelopment_hazard_annual`) | 97 at 0.0005 | 1,946 at 0.01 |
-| Missing middle | Capitalisation rate used to value the finished building (`missing_middle.cap_rate`) | 1,484 at 0.05 | 139 at 0.075 |
-| Missing middle | Rent premium of a new 2-6 unit building's homes over the census two-bedroom median (`missing_middle.new_unit_rent_premium`) | 200 at 1.05 | 1,484 at 1.5 |
-| Transit-oriented density | Capitalisation rate used to value a finished mid-rise building (`multifamily.cap_rate`) | 1,399 at 0.045 | 1 at 0.07 |
+| Accessory dwelling units | Share of feasible lots that add an ADU each year (`adu.takeup_feasible_annual`) | 1,500 at 0.003 | 12,500 at 0.025 |
+| Accessory dwelling units | Construction cost of a new detached ADU per square foot (`adu.hard_cost_per_sqft`) | 9,700 at 175 | 2,630 at 375 |
+| Accessory dwelling units | Share of fitting lots where an owner builds for family use regardless of rent (`adu.nonfinancial_share`) | 3,460 at 0.01 | 8,910 at 0.15 |
+| Missing middle | Share of feasible lots redeveloped each year (`missing_middle.redevelopment_hazard_annual`) | 97 at 0.0005 | 1,950 at 0.01 |
+| Missing middle | Capitalisation rate used to value the finished building (`missing_middle.cap_rate`) | 1,480 at 0.05 | 139 at 0.075 |
+| Missing middle | Rent premium of a new 2-6 unit building's homes over the census two-bedroom median (`missing_middle.new_unit_rent_premium`) | 200 at 1.05 | 1,480 at 1.5 |
+| Transit-oriented density | Capitalisation rate used to value a finished mid-rise building (`multifamily.cap_rate`) | 1,400 at 0.045 | 0.991 at 0.07 |
 | Transit-oriented density | Construction cost per square foot, mid-rise apartment building (`multifamily.hard_cost_per_sqft`) | 1,290 at 230 | 4 at 400 |
-| Transit-oriented density | Floor area per mid-rise apartment (`multifamily.unit_size_sqft`) | 1,354 at 700 | 148 at 1,000 |
-| Parking requirement reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 726 at 0.3 | 2,218 at 2 |
-| Parking requirement reduction | Extra units a small site can hold when parking is not required (`parking.site_yield_gain`) | 877 at 0 | 2,265 at 0.15 |
-| Parking requirement reduction | Share of a cost saving that reaches the decision to build (`supply.saving_passthrough_k`) | 814 at 0.2 | 2,042 at 0.9 |
+| Transit-oriented density | Floor area per mid-rise apartment (`multifamily.unit_size_sqft`) | 1,350 at 700 | 148 at 1,000 |
+| Parking requirement reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 726 at 0.3 | 2,220 at 2 |
+| Parking requirement reduction | Extra units a small site can hold when parking is not required (`parking.site_yield_gain`) | 877 at 0 | 2,270 at 0.15 |
+| Parking requirement reduction | Share of a cost saving that reaches the decision to build (`supply.saving_passthrough_k`) | 814 at 0.2 | 2,040 at 0.9 |
 | Development fee reduction | Share of a fee cut that reaches the decision to build (`fees.passthrough_k`) | 545 at 0.05 | 10,900 at 1 |
-| Development fee reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 1,635 at 0.3 | 10,900 at 2 |
-| Development fee reduction | Baseline housing cycle (permits at the low or high end of their likely range) (`engine.baseline_cycle_position`) | 2,410 at 0.442 | 6,624 at 1.22 |
+| Development fee reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 1,640 at 0.3 | 10,900 at 2 |
+| Development fee reduction | Baseline housing cycle (permits at the low or high end of their likely range) (`engine.baseline_cycle_position`) | 2,410 at 0.442 | 6,620 at 1.22 |
 <!-- /generated: top_drivers_pa -->
 
 What changes when an input changes, in short: for ADUs, take-up and construction cost dominate; for missing middle and transit-oriented density, whether a new building is worth more than it costs (cost per square foot, and the capitalisation rate: the yearly yield investors ask of a finished building); for parking and fees, how strongly builders respond to a saving and how much of the saving reaches them rather than raising land prices. The table above gives the size of each swing.

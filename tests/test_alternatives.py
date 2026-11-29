@@ -203,3 +203,18 @@ def test_deck_summary_slide_reads_the_saved_table(tmp_path, table):
     empty = bd.Deck()
     bd._alternatives_slide(bd.Data(tmp_path / "none", "TL"), empty, "TL")
     assert "not in this build" in empty.slides[-1].body
+
+
+def test_old_uncapped_variants_say_so_in_their_titles():
+    """The two financing variants with no appropriation limit say so in their own title.
+
+    Every surface that prints the title (Alternatives, deck, briefs) then says so too.
+    """
+    from visionhousing.report.hearing import UNCAPPED, UNCAPPED_TAG
+
+    variants = load_variants()
+    for vid in UNCAPPED:
+        title = variants[vid].title
+        assert "uncapped" in title and title.endswith(UNCAPPED_TAG), vid
+    others = [v.title for k, v in variants.items() if k not in UNCAPPED]
+    assert not any("uncapped" in t for t in others)

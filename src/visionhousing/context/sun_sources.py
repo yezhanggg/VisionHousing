@@ -904,7 +904,8 @@ def run_tiles(
 
     work.mkdir(parents=True, exist_ok=True)
     raw.mkdir(parents=True, exist_ok=True)
-    client = client or HttpClient(retries=3, timeout=180)
+    fetch = cfg["fetch"]
+    client = client or HttpClient(retries=int(fetch["retries"]), timeout=float(fetch["timeout_s"]))
     ms = MicrosoftHeights(client, raw) if cfg.get("use_ms_heights", True) else None
     done = failed = 0
     start = time.perf_counter()

@@ -23,8 +23,9 @@
  * quote. The server (POST /states/ST/law-changes/correction?r=KEY) checks it and replies with
  * a what-if (a named sensitivity, run on the benchmark's seed and draws; the benchmark never
  * moves) and a draft row whose status is "proposed — not verified", offered as a YAML file to
- * save and send for review. Nothing is applied. On the static site the button says it needs
- * the local app.
+ * save and send for review. Nothing is applied. On the static site the button says why it needs
+ * the local app (the form's choices and the draft row are written by the server from the state's
+ * law table, which the static files do not hold) and names the commands that start it.
  *
  * Data: GET /states/ST/law-changes?r=KEY and /law-changes/read-next?r=KEY (live); static:
  * data/ST/law_changes/KEY.json ({changes, read_next}) when the export holds it, else the
@@ -121,6 +122,19 @@ function Shown({ n, text = null, label = "" }) {
   const value = text ?? drawn ?? (typeof n.shown === "string" ? n.shown : n.text ?? `${n.shown.p10} to ${n.shown.p90}`);
   const ids = [...(n.source_ids || []), ...(n.assumption_ids || [])];
   return html`<span class="law-num" title=${`${label ? `${label}: ` : ""}${n.formula || ""}${ids.length ? ` [${ids.join(", ")}]` : ""}`}>${value}</span>`;
+}
+
+/**
+ * A count with its denominator's words, said once: "130,000 single-family lots", not
+ * "130,000 lots single-family lots". The unit is dropped from the server's text only when the
+ * label already names it; otherwise the label follows in brackets.
+ */
+function DenominatorText({ n, label }) {
+  const text = typeof n?.shown === "string" ? n.shown : "";
+  const unit = n?.unit ? ` ${n.unit}` : "";
+  const named = unit && text.endsWith(unit) && ` ${label}`.endsWith(unit);
+  if (!text) return html`<${Shown} n=${n} /> ${label}`;
+  return named ? html`<${Shown} n=${n} text=${`${text.slice(0, -unit.length)} ${label}`} />` : html`<${Shown} n=${n} /> (${label})`;
 }
 
 function Swatch({ answer }) {
@@ -267,7 +281,7 @@ export function LawCard({ state, reform, fips, onClose }) {
           html`<div><dt>State law today</dt><dd><ul class="law-sections">${p.current_law.map(
             (x) => html`<li>${x.citation}${x.effective_date ? ` (effective ${x.effective_date})` : ""}: ${x.summary}</li>`,
           )}</ul></dd></div>`}
-          <div><dt>Denominator</dt><dd><${Shown} n=${c.denominator} /> ${d.denominator.label}${c.outside?.value > 0 ? html`; outside the reform: <${Shown} n=${c.outside} />` : ""}</dd></div>
+          <div><dt>Denominator</dt><dd data-testid="law-denominator"><${DenominatorText} n=${c.denominator} label=${d.denominator.label} />${c.outside?.value > 0 ? html`; outside the reform: <${Shown} n=${c.outside} />` : ""}</dd></div>
           <div><dt>${view === "capacity" ? "Legal additional capacity" : "Additional units authorized"}</dt><dd>${viewValue(c, view)}</dd></div>
           ${c.resolved && html`<div><dt>Answered</dt><dd><${Shown} n=${c.resolved.share} label="Share answered" /> of ${d.denominator.label}${c.resolved.by_state_law ? html`; by state law: <${Shown} n=${c.resolved.by_state_law} />` : ""}</dd></div>`}
           <div><dt>Observed or fallback</dt><dd>${c.observed.text}</dd></div>
@@ -395,6 +409,13 @@ export function ReadNext({ state, reform }) {
 
 /** The note on the static site: the what-if is a server run. */
 export const CORRECTION_LOCAL_ONLY = "Proposing a correction needs the local app (make app): the server runs the what-if.";
+
+/**
+ * What the static site's button says: why (the form and the draft row come from the server and
+ * the state's law table, which this site does not hold) and the two commands that start the app.
+ */
+export const CORRECTION_STATIC =
+  "Proposing a correction needs the local app: the server writes the form's choices and the draft row from the state's law table, which this site does not hold, and runs the what-if. Run make setup, then make app, and press this button on the same county card.";
 
 const correctionUrl = (st, reform) => `${API_BASE}/states/${encodeURIComponent(st)}/law-changes/correction?r=${encodeURIComponent(reform)}`;
 
@@ -535,7 +556,7 @@ export function RuleChangedButton({ onOpen, label = "This rule changed here" }) 
   if (IS_STATIC) {
     return html`<span class="rule-changed-static"><button type="button" class="btn btn-xs btn-quiet" data-testid="rule-changed" onClick=${() => setSaid(true)}>
       <${Icon} name="page" size=${14} /><span>${label}</span></button>
-      ${said && html`<span class="card-sub" role="status" data-testid="rule-changed-static">${CORRECTION_LOCAL_ONLY}</span>`}</span>`;
+      ${said && html`<span class="card-sub" role="status" data-testid="rule-changed-static">${CORRECTION_STATIC}</span>`}</span>`;
   }
   return html`<button type="button" class="btn btn-xs btn-quiet" data-testid="rule-changed" onClick=${onOpen}>
     <${Icon} name="page" size=${14} /><span>${label}</span></button>`;

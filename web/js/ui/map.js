@@ -1089,7 +1089,10 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
   if (ctxOn) return html`<${ContextKey} keyRef=${ref} />`;
   const list = custom ? classes : map?.classes || [];
   const pick = spec || !custom;
-  return html`<section class=${`map-key map-legend card ${any ? "is-shaded" : "is-prompt"}`} aria-labelledby="map-key-title"
+  // A prompt key with nothing but its title, hint and grey rows: a phone hides those three, so
+  // such a key would be an empty box there; `is-bare` lets the phone layout leave it out.
+  const bare = !any && !body && !children && !top && !onTable;
+  return html`<section class=${`map-key map-legend card ${any ? "is-shaded" : "is-prompt"}${bare ? " is-bare" : ""}`} aria-labelledby="map-key-title"
       ref=${ref} data-zone="legend">
     ${top}
     ${layer && html`<p class="key-layer" data-testid="key-layer">${layer}</p>`}

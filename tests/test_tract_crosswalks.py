@@ -7,7 +7,7 @@
   reading (7-digit ``geoid``) is placed on tracts through ``tract_places``.
 
 Everything is offline except the last test, which reads the built VT and WY
-packs when they are present and is skipped otherwise.
+packs; it is marked ``realdata``, so ``make test`` leaves it out.
 """
 
 from __future__ import annotations
@@ -219,6 +219,7 @@ def test_a_place_reading_enters_the_mix_through_tract_places(tl, monkeypatch):
     assert any("no tract_places table" in n for n in d.result.notes)
 
 
+@pytest.mark.realdata  # reads the built VT and WY packs; deselected by make test
 @pytest.mark.skipif(
     not (PACKS / "VT" / "tract_municipalities.csv.gz").is_file()
     or not (PACKS / "WY" / "tract_places.csv.gz").is_file(),

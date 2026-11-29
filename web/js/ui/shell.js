@@ -2,23 +2,25 @@
  * The shell: one map that fills the screen and stays put, with everything else floating over
  * it in fixed zones, so nothing ever covers anything else.
  *
- *   ┌ brand ┬──────── mode switcher ────────┬ right panel ┐
- *   │ left  │       "Map shows" ▾           │  (results,  │
- *   │ panel │          the map          cam │  charts,    │
- *   │       │                           era │  counties)  │
- *   ├ chat ─┴──────── search ───────────────┴─ legend ────┘
+ *   ┌ ‹ screens ┬───── "Map shows" bar ──────┬ right panel ┐
+ *   │ left      │                            │  (results,  │
+ *   │ panel     │          the map       cam │  charts,    │
+ *   │           │                        era │  counties)  │
+ *   ├ chat ─────┴──────── search ────────────┴─ legend ────┘
  *
  * The zones are one CSS grid (`.hud`, css/shell.css): three columns (left, middle, right)
- * and three rows (top, middle, bottom). The left column holds the brand, the left panel and
- * the question box (ui/ask.js); the right column the right panel and the legend; the middle column the mode
- * switcher at the top and the county search at the bottom. Inside the map's free area (the
- * "centre" cell) float the one layer control, "Map shows" (top), and the camera stack (zoom,
- * fit, 2D / 3D, north; right edge), both in ui/map-shows.js. The legend only explains. A panel that is folded into its
+ * and three rows (top, middle, bottom). The left column is the one place to steer: at its top
+ * the back button (to the home page) and the screen tabs (ui/topbar.js), then the left panel
+ * and the question box (ui/ask.js); the right column the right panel and the legend; the
+ * middle column the one layer control, the "Map shows" bar, at the top and the county search
+ * at the bottom. The camera stack (zoom, fit, 2D / 3D, north; right edge of the map's free
+ * area, the "centre" cell) and "Map shows" are both in ui/map-shows.js. The legend only explains. A panel that is folded into its
  * box, or a right panel made narrower, makes its column narrower, and the map's free area
  * grows. The shell measures the zones and tells the map (`mapInsets`), so the state is fitted
  * inside the free area and a picked county sits in the true middle of the screen.
  *
- * Modes (the routes #/state, #/reform/<id>, #/compare, #/place/<geoid>, #/method) only change
+ * Modes (the routes #/state, #/reform/<id>, #/compare, #/place/<geoid>, and #/method, which has
+ * no tab now: Method & data is on the home page, the route stays for old links) only change
  * what the two panels hold and what the map shades; the map is never drawn again from
  * scratch. Each mode's screen module renders its two panels (`<Dock side="left">` and
  * `<Dock side="right">`) with the map data the shell gives it:
@@ -44,10 +46,11 @@
  * instead of the counties, "Find my district" takes the county search's place, the map key
  * shows the district classes, and a picked district takes the right panel
  * (ui/district-panel.js) while the mode's own right panel waits, hidden. On a phone the two panels become one bottom sheet; the chat box and
- * the legend sit in a row above the sheet and hide while it is pulled up.
+ * the legend sit in a row above the sheet and hide while it is pulled up; the back button and
+ * the screen tabs stay at the top of the screen, with "Map shows" under them.
  *
  * The guided tour (ui/tour.js) is mounted here, once, while `tourOpen` is true; on a phone it
- * pulls the sheet up first. On the State screen a first-visit note under the mode switcher
+ * pulls the sheet up first. On the State screen a first-visit note under "Map shows"
  * offers it (`TourOffer`) until this browser has seen the tour; it never starts by itself.
  */
 import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
@@ -71,7 +74,7 @@ import { CameraStack, LAYER_WORDS, layerOf, MapShows, UNITS } from "./map-shows.
 import { StaticNote } from "./static-note.js";
 import { markTourSeen, Tour, tourSeen } from "./tour.js";
 import { LAW_REFORMS, LawKey, lawClasses, lawView, useLawChanges } from "./law-changes.js";
-import { Brand, ModeSwitcher } from "./topbar.js";
+import { BackHome, ModeSwitcher } from "./topbar.js";
 
 /** The scenario the map shades in each mode. */
 function mapScenario(name, param, sc) {
@@ -100,20 +103,19 @@ function useInsets(hud) {
       };
       const phone = W < 768;
       if (phone) {
-        const top = rect('[data-zone="switch"]');
+        const top = rect('[data-zone="layers"]') || rect('[data-zone="switch"]');
         const low = rect(".hud-sheet");
         mapInsets.value = { top: top ? Math.round(top.bottom) : 56, bottom: low ? Math.round(H - low.top) : Math.round(H * 0.4), left: 0, right: 0 };
         return;
       }
-      const left = [rect('[data-zone="left"]'), rect('[data-zone="brand"]')].filter(Boolean);
+      const left = [rect('[data-zone="left"]'), rect('[data-zone="brand"]'), rect('[data-zone="switch"]')].filter(Boolean);
       const right = rect('[data-zone="right"]');
-      const sw = rect('[data-zone="switch"]');
       const layers = rect('[data-zone="layers"]');
       const ctrl = rect('[data-zone="controls"]');
       const next = {
         left: left.length ? Math.round(Math.max(...left.map((r) => r.right))) : 0,
         right: right ? Math.round(W - right.left) : 0,
-        top: Math.round(Math.max(sw ? sw.bottom : 0, layers ? layers.bottom : 0)),
+        top: Math.round(layers ? layers.bottom : 0),
         bottom: ctrl ? Math.round(H - ctrl.top) : 0,
       };
       const was = mapInsets.peek();
@@ -298,14 +300,14 @@ function useRankKeys(map, pick, say) {
 }
 
 /**
- * The keyboard path through the floating zones, in reading order: brand, mode switcher, left
- * panel ("Map shows" just before it), the map, the search and the camera, right panel, legend,
- * chat. Tab moves as usual inside a
+ * The keyboard path through the floating zones, in reading order: the back button and the
+ * screen tabs, "Map shows" (and the notes under it), the left panel, the map, the search and
+ * the camera, right panel, legend, chat. Tab moves as usual inside a
  * zone; at a zone's last stop it goes to the next zone's first (Shift+Tab: back). The DOM
  * order alone cannot give this, because the map stays mounted outside the panels. Phones
  * keep the DOM order (the panels are one sheet there).
  */
-const ZONES = [".hud-left-col", ".hud-top", ".hud-layers", '[data-zone="left"]', ".map-canvas", ".hud-controls", ".hud-camera", '[data-zone="right"]', ".hud-legend", ".hud-chat"];
+const ZONES = [".hud-left-col", ".hud-top", '[data-zone="left"]', ".map-canvas", ".hud-controls", ".hud-camera", '[data-zone="right"]', ".hud-legend", ".hud-chat"];
 const TABBABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]';
 
 function tabbables(zone) {
@@ -565,10 +567,11 @@ export function Shell({ modes, hidden = false }) {
     ${!bp && html`<${DistrictLayer} sc=${mapSc} />`}
     <main id=${hidden ? undefined : "main"} tabindex="-1" class=${`hud ${sheet ? "sheet-up" : ""} ${districtOpen ? "has-district" : ""}`} ref=${hud}>
       <div class="hud-left-col">
-        <${Brand} />
+        <div class="steer"><${BackHome} /><${ModeSwitcher} /></div>
       </div>
       <div class="hud-top">
-        <${ModeSwitcher} />
+        ${!bp && html`<${MapShows} name=${name} param=${r.param} map=${map.data} measure=${measure}
+          opening=${opening.measure} state=${sc.state} overrides=${mapSc.overrides} />`}
         <${StaticNote} />
         ${name === "state" && !hidden && html`<${TourOffer} />`}
       </div>
@@ -584,8 +587,6 @@ export function Shell({ modes, hidden = false }) {
             table=${table} setTable=${setTable} validation=${val} />
         </div>
       </div>
-      ${!bp && html`<div class="hud-layers"><${MapShows} name=${name} param=${r.param} map=${map.data} measure=${measure}
-        opening=${opening.measure} state=${sc.state} overrides=${mapSc.overrides} /></div>`}
       <div class="hud-camera"><${CameraStack} years=${yearsOn} /></div>
       <div class="hud-controls"><${MapControls} sc=${mapSc} counties=${map.data?.counties || []} onFind=${(f) => {
         hoveredCounty.value = f;
@@ -600,7 +601,7 @@ export function Shell({ modes, hidden = false }) {
 }
 
 /**
- * The first-visit offer: a small note under the mode switcher, "New here? Take the tour",
+ * The first-visit offer: a small note under "Map shows", "New here? Take the tour",
  * shown on the State screen until this browser has seen the tour (the tour's own flag,
  * `tourSeen()`). It never opens the tour by itself. "Not now" sets the same flag, so it
  * shows once. Starting from here puts focus on the left panel's "Take the tour" button

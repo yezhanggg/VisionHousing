@@ -15,7 +15,9 @@ Every row is ``basis: modeled`` with its low and high values. ``n`` is the
 place's single-family homes (American Community Survey) and ``coverage`` the
 share of them that a measured stratum covers. ``thin`` is 1 when at least the
 settings' ``thin_row_share`` of those homes get a share borrowed from the other
-building type (their own was too thin to report). In a state whose yards are
+building type (their own was too thin to report). A place whose ``coverage`` is
+below ``min_coverage_to_report`` gets no value (``missing``, with its coverage).
+In a state whose yards are
 all estimated and whose yard-estimate correction is borrowed from Pennsylvania
 and Massachusetts (Vermont, Wyoming), every row carries the label
 ``assumed``, and ``sun_yard.json`` says why in words. A state whose sample has not
@@ -66,6 +68,10 @@ def _row(
     }
     if not day or not cell.get("homes"):
         return {**base, "value": None, "value_state": "missing"}
+    floor = (doc or {}).get("thin_rule", {}).get("min_coverage_to_report")
+    if floor is not None and float(day.get("coverage") or 0.0) < float(floor):
+        # most of the place's homes are in strata too thin to report
+        return {**base, "value": None, "value_state": "missing", "coverage": day.get("coverage")}
     doc = doc or {}
     borrowed = bool(doc.get("yard_estimate_correction", {}).get("borrowed"))
     thin_at = doc.get("thin_rule", {}).get("thin_row_share")

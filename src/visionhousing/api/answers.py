@@ -1602,7 +1602,9 @@ class _Answer:
         self.say("rank_pair", {"text": _str(p.get("text"))})
         self.cite_pair(p)
         self.say_pair_scopes(rk, p)
-        if p.get("ranges_overlap") is True:
+        # "Not settled" only inside the near-tie band (the server's ``near_tie``); outside
+        # it the pair's own sentence already says the ranges overlap.
+        if p.get("near_tie") is True:
             self.say("rank_overlap")
         self.say("rank_note")
 

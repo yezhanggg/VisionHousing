@@ -110,7 +110,8 @@ def test_map_click_opens_the_card(browser, base_url):
     word = next(k["word"] for k in d["classes"] if k["id"] == c["answer"])
     expect(card.locator(".law-answer")).to_contain_text(word)
     expect(card).to_contain_text(d["provision"]["effective_text"])
-    expect(card).to_contain_text(c["denominator"]["shown"])
+    unit = c["denominator"]["unit"]
+    expect(card).to_contain_text(c["denominator"]["shown"].removesuffix(f" {unit}"))
     expect(card).to_contain_text(c["observed"]["text"])
     for cid in ORDER:
         r = card.locator(f".law-shares tr[data-answer={cid}]")

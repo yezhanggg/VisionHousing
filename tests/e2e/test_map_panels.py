@@ -18,8 +18,8 @@ On Testland, in a headless browser, live (the back end) unless named static:
   (`scope_label`), never the scope id;
 - a baseline-card row with no sources prints no stray "0";
 - the compact Share and export menu is aligned by its CSS class, not an inline style;
-- static: the State screen says "On this site: one reform, or all five" and greys a switch
-  whose press would make an unsaved mix.
+- static: the State screen says "On this site: one reform, or all five"; a switch whose press
+  would make an unsaved mix says so (and is greyed) once it is focused, never before.
 
 Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
 """
@@ -350,7 +350,12 @@ def test_static_state_says_what_it_holds_and_greys_unsaved_mixes(browser, static
     )
     left = page.locator('[data-zone="left"]')
     fees = left.locator('.switch[data-reform="fees"]')
-    expect(fees).to_have_attribute("aria-disabled", "true", timeout=15000)
+    expect(left.locator('[data-unsaved="true"] .switch[data-reform="fees"]')).to_have_count(
+        1, timeout=15000
+    )
+    expect(left.get_by_text("Not saved on this site")).to_have_count(0)
+    fees.focus()
+    expect(fees).to_have_attribute("aria-disabled", "true")
     expect(fees.locator(".switch-why")).to_contain_text("Not saved on this site")
     adu = left.locator('.switch[data-reform="adu"]')
     expect(adu).not_to_have_attribute("aria-disabled", "true")

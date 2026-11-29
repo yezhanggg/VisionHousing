@@ -208,7 +208,7 @@
    "sources": [
     "web/public/data/evidence.json (saved 2026-11-29)",
     "web/public/data/PA/plausibility.json (saved 2026-11-29)",
-    "web/public/data/PA/confidence.json (saved 2026-11-29)",
+    "web/public/data/PA/validation.json (saved 2026-11-29)",
     "web/public/data/PA/grades/baseline.json (saved 2026-11-29)",
     "web/public/data/PA/grades/adu.json (saved 2026-11-29)",
     "web/public/data/PA/grades/missing_middle.json (saved 2026-11-29)",
@@ -330,7 +330,7 @@
   },
   {
    "slide": 7,
-   "shown": "1394",
+   "shown": "1,394",
    "what": "back-test cases",
    "source": "web/public/data/PA/validation.json (saved 2026-11-29)",
    "ref": ""
@@ -351,7 +351,7 @@
   },
   {
    "slide": 7,
-   "shown": "1394",
+   "shown": "1,394",
    "what": "back-test cases",
    "source": "web/public/data/PA/validation.json (saved 2026-11-29)",
    "ref": ""
@@ -372,7 +372,7 @@
   },
   {
    "slide": 7,
-   "shown": "1395",
+   "shown": "1,395",
    "what": "back-test cases",
    "source": "web/public/data/PA/validation.json (saved 2026-11-29)",
    "ref": ""
@@ -393,7 +393,7 @@
   },
   {
    "slide": 7,
-   "shown": "1395",
+   "shown": "1,395",
    "what": "back-test cases",
    "source": "web/public/data/PA/validation.json (saved 2026-11-29)",
    "ref": ""
@@ -414,7 +414,7 @@
   },
   {
    "slide": 7,
-   "shown": "1395",
+   "shown": "1,395",
    "what": "back-test cases",
    "source": "web/public/data/PA/validation.json (saved 2026-11-29)",
    "ref": ""
@@ -1156,7 +1156,7 @@
   },
   {
    "slide": 21,
-   "shown": "ADUs with predictable approval and financing access: +4,080 at the middle",
+   "shown": "ADUs with predictable approval and financing access (old uncapped variant: no appropriation limit): +4,080 at the middle",
    "what": "adu widest swing",
    "source": "web/public/data/PA/alternatives.json (saved 2026-11-29)",
    "ref": ""
@@ -1387,9 +1387,9 @@
   },
   {
    "slide": 23,
-   "shown": "In 11 past start years, the state's likely range caught the real five-year total 10 times (a range aims for about 8 in 10).",
-   "what": "held-out check",
-   "source": "web/public/data/PA/confidence.json (saved 2026-11-29)",
+   "shown": "In past years, ranges like this caught the real five-year total in 8 of 8 cases (out of time); the cases overlap, so they hold about 2 independent five-year periods.",
+   "what": "state range back-test",
+   "source": "web/public/data/PA/validation.json (saved 2026-11-29)",
    "ref": ""
   },
   {

@@ -416,7 +416,10 @@ def range_chart(rows: list[tuple[str, dict[str, Any] | None, str]], width: int =
     good = [r for _, r, _ in rows if r and r.get("p90") is not None]
     hi = max([r["p90"] for r in good] + [1.0])
     lo = min([r["p10"] for r in good] + [0.0])
-    row_h, label_w, text_w = 50, 320, 330
+    # The label column widens for a long label (about 10 px a character at the label size),
+    # so no label runs under its bar.
+    longest = max((len(str(label)) for label, _, _ in rows), default=0)
+    row_h, label_w, text_w = 50, max(320, 10 * longest + 20), 330
     total_w = label_w + width + text_w
     out = [f'<svg class="chart" viewBox="0 0 {total_w} {row_h * len(rows) + 10}" role="img">']
     for i, (label, r, text) in enumerate(rows):

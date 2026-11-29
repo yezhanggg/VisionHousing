@@ -416,11 +416,11 @@ The five benchmark presets stay exactly as the Handbook defines them. Beside the
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
-*Accessory dwelling units: the headline counts counted by the permit survey (detached ADUs). By permit scope: 4,573 (1,970-9,030) counted by the permit survey; up to 6,325 if attached ADUs are reported as new units; 8,011 counting every locally authorized ADU.*
+*Accessory dwelling units: the headline counts detached ADUs, which the permit survey counts. By permit scope: 4,570 (1,970-9,030) counted by the permit survey; up to 6,330 if attached ADUs are reported as new units; 8,010 counting every locally authorized ADU.*
 
-*Pennsylvania HB 2186: one ADU by right on any residential lot: the headline counts counted by the permit survey (detached ADUs). By permit scope: 4,597 (1,983-9,094) counted by the permit survey; up to 6,408 if attached ADUs are reported as new units; 8,124 counting every locally authorized ADU.*
+*Pennsylvania HB 2186: one ADU by right on any residential lot: the headline counts detached ADUs, which the permit survey counts. By permit scope: 4,600 (1,980-9,090) counted by the permit survey; up to 6,410 if attached ADUs are reported as new units; 8,120 counting every locally authorized ADU.*
 
-*Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh: the headline counts counted by the permit survey (detached ADUs). By permit scope: 4,486 (1,950-8,890) counted by the permit survey; up to 6,065 if attached ADUs are reported as new units; 7,604 counting every locally authorized ADU.*
+*Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh: the headline counts detached ADUs, which the permit survey counts. By permit scope: 4,490 (1,950-8,890) counted by the permit survey; up to 6,070 if attached ADUs are reported as new units; 7,600 counting every locally authorized ADU.*
 
 *What changed since the first results: [the restatement](restatement_2026-12.md) lists each old and new value with its cause.*
 <!-- /generated: headline_table_pa -->

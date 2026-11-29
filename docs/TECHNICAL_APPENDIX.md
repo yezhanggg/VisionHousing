@@ -584,7 +584,7 @@ Massachusetts is the third state the method is set up for. Two things differ fro
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
-*Accessory dwelling units: the headline counts counted by the permit survey (detached ADUs). By permit scope: 1,385 (523-3,009) counted by the permit survey; up to 1,870 if attached ADUs are reported as new units; 2,365 counting every locally authorized ADU.*
+*Accessory dwelling units: the headline counts detached ADUs, which the permit survey counts. By permit scope: 1,390 (523-3,010) counted by the permit survey; up to 1,870 if attached ADUs are reported as new units; 2,360 counting every locally authorized ADU.*
 <!-- /generated: headline_table_ma -->
 
 ### G.4 Wyoming: few transit schedules, patchy reporting
@@ -612,5 +612,5 @@ Wyoming is a sparse-data state with a different gap from Vermont. It runs with t
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
-*Accessory dwelling units: the headline counts counted by the permit survey (detached ADUs). By permit scope: 212 (91-415) counted by the permit survey; up to 286 if attached ADUs are reported as new units; 362 counting every locally authorized ADU.*
+*Accessory dwelling units: the headline counts detached ADUs, which the permit survey counts. By permit scope: 212 (91-415) counted by the permit survey; up to 286 if attached ADUs are reported as new units; 362 counting every locally authorized ADU.*
 <!-- /generated: headline_table_wy -->

@@ -86,6 +86,27 @@
   position: relative;
 }
 
+/* The context layer's day row ("Sunny yard"): it wraps rather than widen the group. */
+.ms-days {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+
+/* While the context layer is on, its own hover card (ui/context-layer.js) replaces the homes one. */
+.shell:has(.ctx-hover) .map-hover:not(.ctx-hover) {
+  display: none;
+}
+
+/* The context layer's key (ui/context-layer.js, drawn by MapLegend in ui/map.js). */
+.ctx-key-badge {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  color: var(--text-muted);
+}
+
+
 .ms-menu {
   left: auto;
   right: 0;
@@ -164,6 +185,9 @@
   }
   .map-shows-units {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .map-shows-units.ms-days {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .map-shows .ms-btn,
   .map-shows .ms-unit {

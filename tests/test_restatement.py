@@ -196,6 +196,16 @@ def test_table_names_each_cause_with_its_per_draw_effect(restated):
     assert scope["effect"]["p50"] < 0
     assert rows["missing_middle"]["causes"] == [] and rows["missing_middle"]["effects"] == []
     assert adu["old_run_id"].startswith("TL/adu/") and adu["new_run_id"].endswith("/draws-100")
+    for r in rows.values():  # unrounded record figures beside the printed ones
+        for side in ("old", "new"):
+            rec = r[f"{side}_value"]
+            assert set(rec) == {"p10", "p50", "p90", "unit"}
+            assert R.shown(rec) == r[side]
+    assert adu["old_value"]["p50"] != adu["new_value"]["p50"]
+    assert R.figures(None) is None and R.figures({"value": 3.0, "unit": "x"}) == {
+        "value": 3.0,
+        "unit": "x",
+    }
     md = (work / "table/restatement_table.md").read_text()
     assert "## TL" in md and "ADU headline on the permit survey's scope" in md
 

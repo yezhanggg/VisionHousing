@@ -374,3 +374,42 @@
 .ctx-patterns h4 {
   margin: 0 0 var(--space-2);
 }
+
+/* Sun and shade: the four days, the geometry table, the limits. */
+.ctx-sun h4,
+.ctx-sun-geometry h4,
+.ctx-flows h4 {
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.ctx-sun h5,
+.ctx-sun-geometry h5,
+.ctx-flows h5 {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: inherit;
+}
+
+.ctx-sun ol {
+  margin: var(--space-1) 0 0;
+  padding-left: 1.25rem;
+}
+
+.ctx-geo td .ctx-sub {
+  display: block;
+}
+
+/* Top five moves: two lists side by side, stacked on a phone. */
+.ctx-flow-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+}
+
+.ctx-flow-list ol {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.ctx-flow-list li {
+  overflow-wrap: anywhere;
+}

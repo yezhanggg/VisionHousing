@@ -297,8 +297,10 @@ today, for each state listed in `assumptions/validation_state_holdouts.yaml`
 
 - Method: `pa_blend`, the state's own state-total error record blended toward
   Pennsylvania's with w = min(1, n / full_weight_cases), only ever widened. The
-  growth-aware widening the third test adopted is not included, because the
-  engine does not use it yet; scoring it would be a new block.
+  growth-aware widening the third test adopted is not included. The engine
+  now applies it to the sparse states the growth coverage study lists, so for
+  those states this is not the full shipped range; scoring it would be a new
+  block.
 - Out of time only, with the first test's rule, quantiles and minimum cases.
 - Reported per state: cases scored, coverage, misses above and below, mean
   width, the weight on the state's own record, and whether coverage sits inside
@@ -317,7 +319,9 @@ First run (November 2026, origins 2009-2019, 11 cases each): Massachusetts
 Wyoming 10 of 11 (91%; 1 miss below; width 1.06); Vermont 11 of 11 (100%;
 width 0.90). These equal the current-rule figures of the third test, as they
 should (same method, same cases). Massachusetts' range is too narrow on the
-high side; the growth-aware widening, once wired, is the change aimed at that.
+high side; the growth-aware widening, which the engine now applies to the
+sparse states the growth coverage study lists, is the change aimed at that
+(this check does not score it).
 Wyoming and Vermont are above the band: their ranges are wider than needed
 there.
 

@@ -1,15 +1,19 @@
 {
  "built_on": null,
- "bytes": 191,
+ "bytes": 312,
  "context_hash": null,
  "feeds_model": false,
  "indicators": [
   "tl_homes_per_100",
-  "tl_net_migration_per_1000"
+  "tl_net_migration_per_1000",
+  "tl_sun_yard_dec21",
+  "tl_sun_yard_jun21",
+  "tl_sun_yard_mar20",
+  "tl_sun_yard_sep22"
  ],
  "missing": [],
  "registry": "tests/fixtures/context/indicators.yaml",
- "registry_sha256": "956888d3b9be4c8d7bb1cf0a905152855cb4fa2dd1d8d9c2d6687f9e5c1ebfcf",
+ "registry_sha256": "ae934004d81e4c7124b58db6452133d0b10d8af9e1824f0ba5b897dd89f5fe3b",
  "schema": "visionhousing-context-v1",
  "settings_sha256": "71533032eb151a78037d55bd3c2dd9ab577ca43e418c53e68aaf3bf4de3866ec",
  "sources": [
@@ -19,9 +23,9 @@
  "state_fips": null,
  "tables": {
   "context_state.csv.gz": {
-   "bytes": 191,
-   "rows": 2,
-   "sha256": "a58557a16e14cb1df6063f59999acbc0faaef6c654a2db82aae74edf71b6889e"
+   "bytes": 312,
+   "rows": 6,
+   "sha256": "a674878f35de58423ef9b5f9723745a0b8eb4366a868788bbc556109884e465f"
   }
  }
 }

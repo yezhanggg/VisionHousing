@@ -179,8 +179,10 @@ def run_check(
                 "Each state is scored on about a dozen overlapping five-year windows, so its "
                 "coverage moves in steps of several points.",
                 "All origins share one national housing cycle (the recovery after the bust).",
-                "The growth-aware widening adopted by the third test is not scored here: the "
-                "engine is not wired to it yet.",
+                "The growth-aware widening adopted by the third test is not scored here. The "
+                "engine applies it to the sparse states the growth coverage study lists "
+                "(ledger switch baseline.growth_widen), so for those states this coverage is "
+                "not that of the full shipped range.",
             ],
         },
         "preregistration": {

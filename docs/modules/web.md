@@ -122,7 +122,13 @@ names in every district reply) is stored once in `data/ST/pool.json` and replace
 pool once per state and puts every file back exactly (Python: `export_static.read_saved`).
 Nothing is rounded or dropped. Packing cut Pennsylvania's runs from about 12.5 MB to about 2.6 MB (the whole folder from 27.8 MB to 16.9 MB), which
 leaves room for a second state. Files offered as downloads (ledger, sources, report card,
-backtest) are never packed. Options: `--tracts auto|yes|compact|no` (tract profiles; `auto` saves them whole under
+backtest) are never packed. The source list (`provenance.json`) names a file the download step
+cut out of a publisher's file (one state's rows, the tables used) by the publisher's own file
+name, with the cut in a `part` field (`"file": "acs/2024/ACS20245YR_Table_Shells.txt",
+"part": "subset"`); checksum and dates are kept. The export stops before writing anything if
+the saved source list would trip the repository's secret scan, and
+`export_static.rewrite_provenance(out, state)` applies the same rule to a folder already
+exported, with no engine run. Options: `--tracts auto|yes|compact|no` (tract profiles; `auto` saves them whole under
 `--tract-budget-mb`, default 12, measured before packing, and **compact** over it; `make export-static` passes `TRACT_BUDGET_MB`, default 4), `--explain auto|yes|no` (each run's explanation; `auto` drops it
 only if the folder would be over the budget), `--tract-cache DIR` (see below), `--comparisons yes|no` (the five comparisons parts; run `visionhousing comparisons --warm --state ST` first, or each part takes minutes on a large state), `--extras` (also save each extra scenario alone, `extra_runs` in the index; without it the extra switches say "Needs the local app (make app)."), `--law-changes yes|no` (default yes: "What this law changes" per reform in `ST/law_changes/KEY.json`, listed under `law_changes` in the index; each file carries the read-next bounds only when `python -m visionhousing.api.law_changes --state ST --read-next` has cached them), `--budget-grid yes|no` (default yes: the ADU budget-and-target grid in `ST/adu-budget-grid.json`, `adu_budget_grid: true` in the index, read from the disk cache only, so run `visionhousing adu-budget-grid --state ST` first; without it the panel says it needs the local app), `--alternatives yes|no` (default yes: the five benchmarks' Alternatives table in `ST/alternatives.json`, compact (P10/P90 numbers and standard errors left out, their text kept), `alternatives: true` in the index, read from the disk cache only, so run `python -m visionhousing.api.alternatives --state ST` first; without it the table says it needs the local app), `--draws`, `--seed`. The cards, the grades and the districts (for a state whose pack holds district outlines, both chambers) are always saved; each is flagged in the index only once all its files are saved. Exporting a second state adds to
 `states.json`.
@@ -237,10 +243,11 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `css/tokens.css` | Design tokens: colours, type scale, spacing, radius, shadow, focus ring, motion |
 | `css/app.css` | Cards, popovers, the screens' parts, tables, phone rules |
 | `css/shell.css` | The shell's zones (one grid), the floating panels and their boxes, the resize handle, the mode switcher, legend, the county search, chat box, charts, rankings, the phone sheet |
-| `js/ui/map-shows.js`, `css/map-shows.css` | "Map shows", the one layer control over the top of the map (Homes added with its unit row, What the law changes, Evidence coverage, More: permits by year, funnel stage, districts and the basemap; one layer at a time, `layerOf` reads the existing signals), and the camera stack on the map's right edge (zoom, fit, 2D / 3D, Show range, North up). See "Map shows" below |
+| `js/ui/map-shows.js`, `css/map-shows.css` | "Map shows", the one layer control over the top of the map (Homes added with its unit row, What the law changes, Evidence coverage, More: permits by year, funnel stage, districts, sunny yard (Place, with its day row) and the basemap; one layer at a time, `layerOf` reads the existing signals), and the camera stack on the map's right edge (zoom, fit, 2D / 3D, Show range, North up). See "Map shows" below |
 | `js/ui/gap.js`, `css/gap.css` | The one "no number here" component: `Gap({kind, children, block, wait})` and `GapMark`; six kinds with one word and one mark each (Nothing picked, Unknown, Measured: none, Not applicable, Not in this build, Working). `Empty` and `Status` (`ui/bits.js`), the context panel's `ContextGap`, the map key's grey rows, the county table, the question box status and the transit "not shown" word all draw it; the map hatches counties with no data (`gap-hatch` layer in `ui/map.js`). See "No number here" below |
 | `css/slides.css` | Slides view and its print rules (one slide per page) |
 | `js/main.js` | Imports the stylesheets, mounts the intro page (bare address), the shell (every mode) or the slides view |
+| `js/ui/context-layer.js` | The "Sunny yard" context layer on the Place map: reads the state context reply into `contextView`, its map key (`ContextKey`, drawn by `MapLegend`) and hover card (`ContextHover`, drawn by `MapView`). See "Sunny yard" below |
 | `js/ui/shell.js` | The shell: the map that stays mounted, the zones, the free area it tells the map (`mapInsets`), the hover card, the county search alone at the bottom ("Find a county", `/` to jump there), "Map shows" and the camera (`ui/map-shows.js`), the legend (it only explains), picking a county (centred; Esc closes), Left / Right stepping through the counties by rank while the map has focus, the phone sheet, the guided tour (mounted while `tourOpen` is true; on a phone it pulls the sheet up first), and the first-visit tour offer (`TourOffer`: a small note under the mode switcher on State, shown until `tourSeen()`; "Not now" sets the same flag; it never starts the tour by itself). Desktop grid: the left panel runs down to the question box (the map key and the map controls span the last two rows, the question box sits in the last one) and the map key is capped at `--key-max` (`min(38vh, 340px)`) and scrolls inside. "Find a county" opens, on Enter, the county whose name is the text, else the first that starts with it, else the first that contains it, and says "No county matches" in a polite status otherwise |
 | `js/ui/dock.js` | A side panel ("dock"): header, scrolling body, fold into a box (icon, title, key number) with a size morph, and the right panel's resize handle (pointer and arrow keys; width kept in this browser) |
 | `js/ui/charts.js` | Hand-written SVG charts: donut, bars, 100% stack, small range bar, sparkline, rank words, a step chart ("share of modeled draws with at least N", with each share's Monte Carlo standard error) and year columns with a likely-range whisker; each a figure with a spoken summary and a table twin. A chart's source line and method words sit behind "(i) About this chart" (`About`, a native disclosure). `ProfileChart` draws a place profile's `charts` entries |
@@ -258,7 +265,7 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `js/ui/law-changes.js` | "What this law changes" on the Reform screen (see "What this law changes" below): the `LawToggle` button (no longer mounted: the layer is in "Map shows"), the map key with the four answers and the value switch, the county card, the table twin, the "Read next" list and the "This rule changed here" form; `lawView` signal (on, `units` or `capacity`); fetches `law-changes` (live) or `data/ST/law_changes/KEY.json` (static) |
 | `css/law-changes.css` | Its styles (colour tokens only; the swatches use the same tokens as the map classes) |
 | `js/ui/topbar.js` | The floating mode switcher and the brand mark |
-| `js/lib/api.js` | The one data client: live back end or static files. A run that passes the back end's time limit (504) is asked for again a few times |
+| `js/lib/api.js` | The one data client: live back end or static files. A run that passes the back end's time limit (504) is asked for again a few times; a full run queue (503 `busy`) is asked again after the wait its `Retry-After` names (at most 5 s, four times) |
 | `js/lib/data.js` | `useJson` / `useRun` / `useMap` hooks (with a small reply cache), `numberOf` (a run's "explain this number" payload) and the sources/assumptions lookups the Explain panel reads |
 | `js/lib/exports.js` | CSV and brief downloads of the current scenario (made by the engine) |
 | `js/lib/format.js` | Rounds raw API values that carry no text form (ledger, evidence, backtest) for display; never derives a number |
@@ -574,8 +581,37 @@ The map key only explains: its first line (`key-layer`) names the layer, the uni
 ("Homes added · % of baseline · by county"). The camera (zoom in, zoom out, fit, 2D / 3D, Show
 range, North up) is one stack on the map's right edge (a row at its bottom on a phone); the
 county search sits alone at the bottom middle. On a phone the layer buttons use short words
-(Homes, Law, Coverage, More) and every target is 44 px. Context indicators and the sunny-yard
-layer would join More when a build draws them on the map (`MORE_LATER`); none is offered now.
+(Homes, Law, Coverage, More) and every target is 44 px. Other context indicators would join
+More when a build draws them on the map (`MORE_LATER`); none is offered now.
+
+### Sunny yard (`js/ui/context-layer.js`)
+
+**Sunny yard** (More, Place screen only) shades each county by its fifth within the state for one
+of four days (December 21, March 20, June 21, September 22): the share of single-family lots
+where at least half the yard gets the day's hours of direct sun. It is a context layer:
+background facts that the estimate never reads, and the key says so with the reply's own banner
+("Background facts. Not used in the estimate."). The data is the state context reply already
+used by the Place screen's context panel (`GET /states/ST/context`, or `ST/context.json` on the
+static site), loaded once per state while Place is open (`useContextLayer`, called by "Map
+shows"); `sunView` turns it into `contextView` (`js/ui/map-state.js`). Nothing is computed in the
+browser:
+
+- the class is the server's `bin` (0 = lowest fifth), coloured with the context panel's ramp
+  (`CONTEXT_COLOURS`, `--seq-2` to `--seq-6`); a county with no value (withheld, missing) is
+  `nodata`, drawn with the "Unknown" hatch, never as a zero or as the lowest fifth;
+- the hover card prints the county's `text` and `range_text` for the day shown (it replaces
+  the homes card while the layer is on);
+- the key's first line is "Sunny yard · " + the indicator's unit + " · county"; under it the
+  banner, the day's title, the five fifths (`panel.bin_words`), the housing-mix line
+  (`sun.map_note`), the basis and tile count (`sun.basis`, `sun.tiles_text`) and the gap row;
+- the day row shows only while the layer is on; its words and order are the reply's
+  `sun.days` (`short`, else `label`); a reply without them falls back to the sun group's
+  order and each title after "sunny yard, ".
+
+Elsewhere the item is greyed with its reason ("Open Place to see sunny yards by county"), as it
+is in a state whose reply has no sunny-yard records or no context at all. The 3D view is off
+while it is on (the columns show homes). Leaving Place switches it off. Tested in
+`tests/e2e/test_sun_layer.py`.
 
 ## No number here (`js/ui/gap.js`)
 
@@ -910,7 +946,7 @@ Where a view says `shown: false`, no screen shows a statewide range for that ref
 headline, its chip and the decision view show `HiddenRange`; "How sure", the lever,
 plausibility and dial cards and the drivers give way to the rule; the State screen's lead, key
 figures, verdict and "Each reform alone" bars use the measured text; Compare's bar has no range
-bar and its table row says "Not shown" (with the measured middle); the "How the reforms add up"
+bar and its table row says "Not measured" (with the measured middle); the "How the reforms add up"
 table marks the row; the slides (`content/slides.js` `deckOf`) replace the reform slide's big
 number and drop its bar from interval charts; package totals keep the server's package record
 and add `PackageNotes`. The funnel keeps its steps (they count land near measured stops) with
@@ -924,6 +960,7 @@ The hearing brief (`report/hearing.py`) prints the same text and rows. An older 
 without `status_views` shows the screens as before until it is exported again.
 
 Tests: `tests/test_status_view.py` (the view, the hearing brief, the question box in Python
-and Node), `tests/e2e/test_tod_status_ui.py` (Wyoming: no range on Reform, Compare and the
-question box, the status table and county ladder; Pennsylvania: range with the partial label;
-skipped without the built WY / PA packs).
+and Node), `tests/e2e/test_tod_status_ui.py` (not measured, on Testland with a route override
+that gives every run reply a status built by the server's own functions from a small made-up
+stop table: no range on Reform, Compare and the question box, the status table and county
+ladder; Pennsylvania: range with the partial label, skipped without the built PA pack).

@@ -33,7 +33,16 @@ Appendix (its own page, labelled "Appendix", after the two pages)
   A. **The baseline** card in full; B. **Alternatives at a glance** (named
   alternatives with their likely range and paired difference from the
   benchmark; the old uncapped financing variants keep their warning);
-  C. **Run fingerprints** (the three hashes, cycle, baseline-card source).
+  C. **Run fingerprints** (the three hashes, cycle, baseline-card source);
+  F. in the ADU and missing-middle briefs only, **homes with a sunny yard**: one small
+  chart of the four sunny-yard days (middle mark and range) read from the state's
+  context records, with the context badge, the basis and the largest limit. It is
+  background only (the context layer never feeds the estimate), so nothing from it
+  is on pages one and two. A state without the records gets one gap line.
+
+Missing values print with the same six gap words as the screens (``web/js/ui/gap.js``,
+:data:`GAP_WORDS`), each with its mark (the "Unknown" hatch, the dotted "Not in this
+build" box ...): a value is never left blank and never shown as a zero.
 
 All reads of cost records go through one small adapter (:data:`COST_ROWS`,
 :func:`_cost_blocks`), so a change in the engine's field names is one edit here.
@@ -63,10 +72,13 @@ __all__ = [
     "CSS",
     "CSS_FILE",
     "FORMATS",
+    "GAP_WORDS",
     "STATIC_CSS_HREF",
+    "Gap",
     "add_parser",
     "command",
     "context_folder",
+    "context_reply",
     "hearing_doc",
     "hearing_from_result",
     "hearing_reply",
@@ -74,6 +86,8 @@ __all__ = [
     "refresh_static",
     "render",
     "run_key",
+    "static_context",
+    "sun_block",
     "to_html",
     "to_markdown",
 ]
@@ -135,6 +149,46 @@ UNCAPPED = ("adu_financing_access", "adu_both")
 UNCAPPED_TAG = " (old uncapped variant: no appropriation limit)"
 
 DASH = "\u2013"
+
+GAP_WORDS = {
+    "none_picked": "Nothing picked",
+    "unknown": "Unknown",
+    "measured_none": "Measured: none",
+    "not_applicable": "Not applicable",
+    "not_built": "Not in this build",
+    "working": "Working",
+}
+"""The six words for "there is no number here", the same as ``web/js/ui/gap.js`` (tested)."""
+
+
+class Gap(str):
+    """A cell or line with no number: its kind's word (:data:`GAP_WORDS`), then why.
+
+    It is a string (the Markdown brief and the checks read the words), and it keeps its
+    ``kind`` so the HTML brief draws the kind's mark beside it. ``word=False`` leaves the
+    word out where the reason already says it (the transit status's "Not measured").
+    """
+
+    kind: str
+
+    def __new__(cls, kind: str, reason: str = "", *, word: bool = True) -> Gap:
+        """``"<word>: <reason>"``, the word alone, or the reason alone (``word=False``)."""
+        lead = GAP_WORDS[kind] if word else ""
+        text = f"{lead}: {reason}" if lead and reason else (lead or reason)
+        obj = super().__new__(cls, text)
+        obj.kind = kind
+        return obj
+
+
+def _gap_cells(rng: str, mid: str, had_range: bool) -> tuple[str, str]:
+    """A table's range and middle cells, with gap words where a value is missing."""
+    if not rng and not mid:
+        return Gap("unknown"), Gap("unknown")
+    if not mid:
+        # A range with no middle is missing one; a single value has no middle to show.
+        return rng, Gap("unknown") if had_range else Gap("not_applicable")
+    return rng or Gap("unknown"), mid
+
 
 CSS_FILE = "hearing.css"
 """The style rules as a file: static ``data/hearing.css``; live ``GET /export/hearing.css``."""
@@ -218,8 +272,16 @@ def _scope_lines(run: Mapping[str, Any]) -> list[str]:
 def _number_row(run: Mapping[str, Any], key: str, field: str, label: str) -> list[str] | None:
     """``[label, "P10 to P90", "P50"]`` of one readout record's shown text, or ``None``."""
     numbers = (run.get("explanation") or {}).get("numbers") or {}
-    rng, mid = _shown_range(numbers.get(f"reform_results.{key}.readouts.{field}"))
-    return [label, rng, mid] if rng or mid else None
+    n = numbers.get(f"reform_results.{key}.readouts.{field}")
+    rng, mid = _shown_range(n)
+    if not rng and not mid:
+        return None
+    return [label, *_gap_cells(rng, mid, _has_range(n))]
+
+
+def _has_range(n: Mapping[str, Any] | None) -> bool:
+    sh = (n or {}).get("shown") or {}
+    return sh.get("p10") is not None or sh.get("p90") is not None
 
 
 def _readout(run: Mapping[str, Any], key: str, field: str) -> Mapping[str, Any]:
@@ -365,7 +427,13 @@ def _law_block(law: Mapping[str, Any] | None) -> dict[str, Any] | None:
         count = (rec.get("count") or {}).get("shown")
         if share is None and count is None:
             continue
-        rows.append([str(c.get("word", c.get("id"))), str(share or ""), str(count or "")])
+        rows.append(
+            [
+                str(c.get("word", c.get("id"))),
+                str(share) if share is not None else Gap("unknown"),
+                str(count) if count is not None else Gap("unknown"),
+            ]
+        )
     prov = law.get("provision") or {}
     lines = []
     if prov.get("citation"):
@@ -470,6 +538,7 @@ def hearing_doc(
     run_date: str | None = None,
     alternatives: Mapping[str, Any] | None = None,
     budget: Mapping[str, Any] | None = None,
+    context: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The hearing brief as data (both formats draw this).
 
@@ -480,6 +549,9 @@ def hearing_doc(
         run_date: Date to print, or ``None``.
         alternatives: The appendix rows (``api.alternatives.hearing_rows``), or ``None``.
         budget: The ADU budget grid's text view (``api.budget_view.grid_view``), or ``None``.
+        context: The state's context reply (:func:`context_reply`, or the static
+            ``ST/context.json``: :func:`static_context`), read only for the sunny-yard
+            chart of the ADU and missing-middle appendix; ``None`` prints its gap line.
     """
     from visionhousing.api.answers import run_id
 
@@ -513,11 +585,15 @@ def hearing_doc(
     hidden = alone is not None and not alone["shown"]
     rows = []
     for n in head.get("numbers") or []:
-        rng, mid = _shown_range(n)
+        rng, mid = _gap_cells(*_shown_range(n), _has_range(n))
+        # The transit status's own words ("Not measured") stand in for a hidden range;
+        # they carry the "Unknown" mark (gap.js: not_measured is an unknown).
         if hidden and n.get("key") == "added":
-            rng, mid = alone["hidden_word"], alone["measured"]["text"]
+            rng = Gap("unknown", alone["hidden_word"], word=False)
+            mid = alone["measured"]["text"]
         elif hidden and n.get("key") == "pct_change":
-            rng, mid = alone["not_shown"], alone["not_shown"]
+            rng = Gap("unknown", alone["not_shown"], word=False)
+            mid = Gap("unknown", alone["not_shown"], word=False)
         elif alone is not None and alone["partial"] and n.get("key") == "added":
             rng = f"{rng} ({alone['label']})"
         rows.append([_txt(n.get("label")), rng, mid])
@@ -563,13 +639,18 @@ def hearing_doc(
         "baseline_rows": baseline_rows,
         "baseline_note": ""
         if view
-        else "No baseline card for this state (the synthetic test state, or a card not built).",
+        else (
+            Gap("not_applicable", "the synthetic test state has no baseline card.")
+            if run.get("synthetic")
+            else Gap("not_built", "no baseline card was built for this state.")
+        ),
         "law": _law_block(law),
         "drivers": [] if hidden else _drivers(run, key),
         "unknowns": _unknowns(run, law),
         "limits": _limits(run),
         "cost": _cost_blocks(run, budget),
-        "alternatives": dict(alternatives) if alternatives else None,
+        "alternatives": _alt_gaps(alternatives),
+        "sun": sun_block(context, key),
         "uncapped_note": _uncapped_note(alternatives),
         "stamp": {
             "run_id": run_id(run, key),
@@ -578,7 +659,7 @@ def hearing_doc(
             "assumptions": hashes.get("assumptions", ""),
             "seed": run.get("seed"),
             "draws": run.get("draws"),
-            "cycle": run.get("cycle"),
+            "cycle": run.get("cycle") if run.get("cycle") is not None else Gap("unknown"),
             "run_date": run_date,
             "command": cmd,
             "quick": quick,
@@ -590,6 +671,121 @@ def hearing_doc(
             "disclaimer": str(stamp.get("disclaimer") or ""),
         },
     }
+
+
+def _alt_gaps(alternatives: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """The appendix table with "Not in this build" where an alternative has no run ("-")."""
+    if not alternatives:
+        return None
+    out = dict(alternatives)
+    out["rows"] = [
+        [r[0], *(Gap("not_built") if c == "-" else c for c in r[1:-1]), r[-1]]
+        for r in alternatives.get("rows") or []
+    ]
+    return out
+
+
+# ------------------------------------------------------------------ sunny yards (appendix)
+
+SUN_REFORMS = ("adu", "missing_middle")
+"""The briefs whose appendix carries the sunny-yard chart (yards are where ADUs and small
+infill go); every other brief leaves it out."""
+
+
+def _first(col: Any) -> Any:
+    """The state row's entry of a value column (the state level holds one row)."""
+    if isinstance(col, list):
+        return col[0] if col else None
+    return col
+
+
+def _gap_reason(message: str, kind: str) -> str:
+    """A message without its leading gap word (the line prints the word itself)."""
+    lead = f"{GAP_WORDS[kind]}: "
+    return message[len(lead) :] if message.startswith(lead) else message
+
+
+def sun_block(context: Mapping[str, Any] | None, key: str) -> dict[str, Any] | None:
+    """The appendix's sunny-yard chart: the four days of the state's context records.
+
+    Read only from the context reply (``context.store.payload`` or the static
+    ``ST/context.json``): the day order, labels, tests, basis sentence and limits from its
+    ``sun`` block (:func:`visionhousing.context.panel.sun_view`; worked out from the reply's
+    entries when a file saved before that block lacks it), the printed value and range from
+    the state row's ``text`` and ``range_text``, and the raw ``value``, ``low`` and ``high``
+    only to place the marks. ``None`` for a brief that carries no chart; ``{"gap": ...}``
+    when the state has no sunny-yard records.
+    """
+    if key not in SUN_REFORMS:
+        return None
+    from visionhousing.context.panel import load_panel, sun_view
+
+    words = load_panel()["sun_view"]
+    out: dict[str, Any] = {"title": words["title"]}
+    ok = bool(context) and context.get("status") == "ok"
+    view = (context or {}).get("sun") if ok else None
+    if ok and not view:
+        view = sun_view(str(context.get("state")), list(context.get("indicators") or []))
+    if not view or view.get("status") != "ok":
+        msg = str((view or {}).get("message") or (context or {}).get("message") or "")
+        return {**out, "gap": Gap("not_built", _gap_reason(msg or words["not_built"], "not_built"))}
+    state = (context.get("values") or {}).get("state") or {}
+    defs = {d["id"]: d for d in context.get("indicators") or []}
+    rows = []
+    for day in view.get("days") or []:
+        col = state.get(day["id"]) or {}
+        value, low, high = (_first(col.get(f)) for f in ("value", "low", "high"))
+        text, rng = str(_first(col.get("text")) or ""), str(_first(col.get("range_text")) or "")
+        row = {"id": day["id"], "label": str(day["short"]), "test": str(day.get("test") or "")}
+        if value is None:
+            row.update(text=Gap("unknown", text), range="", marks=None)
+        else:
+            lo = low if low is not None else value
+            hi = high if high is not None else value
+            row.update(text=text, range=rng, marks=(float(lo), float(value), float(hi)))
+        rows.append(row)
+    if not rows:
+        return {**out, "gap": Gap("not_built", _gap_reason(words["not_built"], "not_built"))}
+    first = defs.get(rows[0]["id"]) or {}
+    basis = str(_first((state.get(rows[0]["id"]) or {}).get("basis")) or first.get("basis") or "")
+    limits = list(view.get("limits") or [])
+    return {
+        **out,
+        "badge": str(context.get("badge") or ""),
+        "unit": str(first.get("unit") or ""),
+        "basis": f"Basis: {basis}. {view.get('basis', '')}".strip() if basis else view.get("basis"),
+        "limit": f"Largest limit: {limits[0]}" if limits else "",
+        "heads": (
+            words["day"],
+            words["test"],
+            f"{words['middle_value']} (tick) and {words['range'].lower()} (band)",
+            words["middle_value"],
+            words["range"],
+        ),
+        "rows": rows,
+    }
+
+
+def context_reply(state: str) -> dict[str, Any] | None:
+    """The state's context reply (state row only), or ``None`` when it cannot be read.
+
+    Optional by design, like the law section: the brief stands without it (the chart's
+    gap line says so).
+    """
+    try:
+        from visionhousing.context.store import payload
+
+        return payload(state, levels=("state",))
+    except Exception:  # optional appendix part: the brief stands without it
+        return None
+
+
+def static_context(data: Path, state: str) -> dict[str, Any] | None:
+    """The context reply saved in a static export (``ST/context.json``), if any."""
+    from visionhousing.export_static import read_saved
+
+    path = Path(data) / state.upper() / "context.json"
+    return read_saved(path) if path.is_file() else None
 
 
 # ------------------------------------------------------------------ drawing
@@ -622,6 +818,26 @@ td.r, th.r { text-align: right; white-space: nowrap; }
 .stamp code { color: var(--ink); background: var(--soft); padding: 0 .2rem;
   overflow-wrap: anywhere; font-size: .95em; }
 .appendix h2 { margin-top: 0; }
+.gap { color: var(--muted); }
+.gap-word { color: var(--ink); font-weight: 600; }
+.gap-mark { display: inline-block; width: .85em; height: .85em; margin-right: .3em;
+  vertical-align: -.1em; border: 1px solid #8c96a1; border-radius: 2px; background: #ffffff; }
+.gap-mark[data-gap="unknown"] {
+  background: repeating-linear-gradient(135deg, #8c96a1 0 1.5px, #eceff2 1.5px 4px); }
+.gap-mark[data-gap="none_picked"] { border-style: dashed; }
+.gap-mark[data-gap="measured_none"] {
+  background: linear-gradient(#55606d, #55606d) center / 60% 2px no-repeat, #ffffff; }
+.gap-mark[data-gap="not_applicable"] { background: linear-gradient(to top right,
+  transparent calc(50% - 1px), #8c96a1 calc(50% - 1px) calc(50% + 1px),
+  transparent calc(50% + 1px)), #f3f5f7; }
+.gap-mark[data-gap="not_built"] { border: 2px dotted #8c96a1; background: #f3f5f7; }
+.gap-mark[data-gap="working"] { border-radius: 50%; background: var(--accent); }
+.sun-badge { display: inline-block; font-size: .8em; font-weight: 600; color: var(--muted);
+  border: 1px solid var(--rule); border-radius: 3px; padding: 0 .3rem; }
+.sun-chart { width: 9rem; height: .8rem; display: block; }
+.sun-track { fill: #e6e9ed; }
+.sun-range { fill: #9fd0cb; }
+.sun-mid { fill: var(--accent); }
 @page { size: letter; margin: 0.5in 0.55in 0.55in; }
 @media print {
   body { max-width: none; padding: 0; font-size: 9pt; line-height: 1.35; }
@@ -634,9 +850,27 @@ td.r, th.r { text-align: right; white-space: nowrap; }
   .appendix { break-before: page; }
   h2, h3 { break-after: avoid; }
   tr, .lead, .banner { break-inside: avoid; }
-  .banner, .lead, th { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .banner, .lead, th, .gap-mark, .sun-chart {
+    print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 """.strip()
+
+
+def _gap_html(g: Gap) -> str:
+    """A gap's mark, word and reason (the mark is hidden from screen readers)."""
+    mark = f'<span class="gap-mark" data-gap="{g.kind}" aria-hidden="true"></span>'
+    word = GAP_WORDS[g.kind]
+    if str(g).startswith(word):
+        rest = str(g)[len(word) :]
+        return f'{mark}<span class="gap-word">{escape(word)}</span>{escape(rest)}'
+    return mark + escape(str(g))
+
+
+def _td(c: str, a: str) -> str:
+    if isinstance(c, Gap):
+        cls = "r gap" if a == "r" else "gap"
+        return f'<td class="{cls}" data-gap="{c.kind}">{_gap_html(c)}</td>'
+    return f"<td{' class="r"' if a == 'r' else ''}>{escape(c)}</td>"
 
 
 def _table(head: Sequence[str], rows: Sequence[Sequence[str]], align: str) -> str:
@@ -647,11 +881,7 @@ def _table(head: Sequence[str], rows: Sequence[Sequence[str]], align: str) -> st
     body = "".join(
         "<tr>"
         + "".join(
-            (
-                f'<th scope="row">{escape(c)}</th>'
-                if i == 0
-                else f"<td{' class="r"' if a == 'r' else ''}>{escape(c)}</td>"
-            )
+            (f'<th scope="row">{escape(c)}</th>' if i == 0 else _td(c, a))
             for i, (c, a) in enumerate(zip(row, align, strict=True))
         )
         + "</tr>"
@@ -662,6 +892,65 @@ def _table(head: Sequence[str], rows: Sequence[Sequence[str]], align: str) -> st
 
 def _ul(items: Sequence[str]) -> str:
     return "<ul>" + "".join(f"<li>{escape(x)}</li>" for x in items) + "</ul>"
+
+
+def _sun_svg(row: Mapping[str, Any]) -> str:
+    """One day's mark: the range as a band and the middle as a tick, on a 0-to-all track.
+
+    The positions are the record's own value, low and high (shares from 0 to 1) scaled to
+    the drawing's width; no number is printed in the drawing.
+    """
+    lo, mid, hi = row["marks"]
+    x = [max(0.0, min(1.0, v)) * 100 for v in (lo, mid, hi)]
+    label = f"{row['label']}: {row['text']}" + (f", {row['range']}" if row["range"] else "")
+    return (
+        f'<svg class="sun-chart" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" '
+        f'aria-label="{escape(label)}">'
+        '<rect class="sun-track" x="0" y="4" width="100" height="2" fill="#e6e9ed"/>'
+        f'<rect class="sun-range" x="{x[0]:.2f}" y="2" width="{x[2] - x[0]:.2f}" height="6" '
+        'fill="#9fd0cb"/>'
+        f'<rect class="sun-mid" x="{max(0.0, x[1] - 0.8):.2f}" y="0" width="1.6" height="10" '
+        'fill="#0b6e69"/></svg>'
+    )
+
+
+def _sun_html(block: Mapping[str, Any]) -> str:
+    """The appendix's sunny-yard part: badge, chart table, basis, largest limit."""
+    if block.get("gap") is not None:
+        g = block["gap"]
+        return f'<p class="gap" data-gap="{g.kind}">{_gap_html(g)}</p>'
+    day, test, chart, middle, rng = block["heads"]
+    body = "".join(
+        f'<tr><th scope="row">{escape(r["label"])}</th><td>{escape(r["test"])}</td>'
+        + (
+            f"<td>{_sun_svg(r)}</td>" + _td(r["text"], "r") + _td(r["range"], "r")
+            if r["marks"] is not None
+            else "<td></td>" + _td(r["text"], "r") + "<td></td>"
+        )
+        + "</tr>"
+        for r in block["rows"]
+    )
+    head = "".join(
+        f'<th scope="col"{' class="r"' if i > 2 else ""}>{escape(h)}</th>'
+        for i, h in enumerate((day, test, chart, middle, rng))
+    )
+    return (
+        f'<p><span class="sun-badge">{escape(block["badge"])}</span> '
+        f'<span class="small">{escape(block["unit"])}; the whole state.</span></p>'
+        f'<table class="sun"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+        f'<p class="small">{escape(block["basis"])}</p>'
+        + (f'<p class="small">{escape(block["limit"])}</p>' if block["limit"] else "")
+    )
+
+
+def _sun_md(block: Mapping[str, Any]) -> list[str]:
+    if block.get("gap") is not None:
+        return [str(block["gap"]), ""]
+    day, test, _chart, middle, rng = block["heads"]
+    rows = [[r["label"], r["test"], r["text"], r["range"]] for r in block["rows"]]
+    out = [f"*{block['badge']}* ({block['unit']}; the whole state)", ""]
+    out += [*_md_table((day, test, middle, rng), rows), "", block["basis"], ""]
+    return out + ([block["limit"], ""] if block["limit"] else [])
 
 
 ALT_HEAD = ("Alternative", "Added, middle (likely range)", "Change from benchmark", "Status")
@@ -729,7 +1018,8 @@ def _parts(doc: Mapping[str, Any], appendix: bool = True) -> list[tuple[str, Any
 
     Steps: ``("h1"|"h2"|"h3"|"p"|"lead"|"question"|"strong"|"small"|"banner", text)``,
     ``("ul", items)``, ``("table", (head, rows, align))``, ``("stamp", lines)``,
-    ``("appendix", None)`` (the page break before the appendix), ``("section", id)``.
+    ``("appendix", None)`` (the page break before the appendix), ``("section", id)``,
+    ``("gap", Gap)`` (a line with no number) and ``("sun", block)`` (the sunny-yard chart).
     """
     o: list[tuple[str, Any]] = [("h1", doc["title"])]
     if doc["banner"]:
@@ -787,7 +1077,7 @@ def _parts(doc: Mapping[str, Any], appendix: bool = True) -> list[tuple[str, Any
     if doc["baseline_rows"]:
         o.append(("table", (("Item", "What the baseline uses"), doc["baseline_rows"], "ll")))
     else:
-        o.append(("p", doc["baseline_note"]))
+        o.append(("gap", doc["baseline_note"]))
     alt = doc.get("alternatives")
     if alt:
         o += [("h3", "B. Named alternatives at a glance"), ("p", alt["headline"])]
@@ -801,6 +1091,9 @@ def _parts(doc: Mapping[str, Any], appendix: bool = True) -> list[tuple[str, Any
     for block in full:
         o += [("h3", f"E. {block['title']}: the money in full")]
         o.append(("table", (COST_HEAD, block["rows"], "lrr")))
+    # Background only, so it stays in the appendix, after everything about the estimate.
+    if doc.get("sun"):
+        o += [("h3", f"F. Background: {doc['sun']['title'].lower()}"), ("sun", doc["sun"])]
     return o
 
 
@@ -844,6 +1137,10 @@ def to_html(doc: Mapping[str, Any], css_href: str | None = None, *, appendix: bo
             p.append(_ul(value))
         elif kind == "table":
             p.append(_table(*value))
+        elif kind == "gap":
+            p.append(f'<p class="gap" data-gap="{value.kind}">{_gap_html(value)}</p>')
+        elif kind == "sun":
+            p.append(_sun_html(value))
         elif kind == "stamp":
             p.append(
                 '<footer class="stamp" aria-label="Reproduce this brief">'
@@ -892,8 +1189,10 @@ def to_markdown(doc: Mapping[str, Any], *, appendix: bool = True) -> str:
             o += [f"> **{value}**", ""]
         elif kind in ("question", "strong"):
             o += [f"**{value}**", ""]
-        elif kind in ("lead", "p", "small"):
-            o += [value, ""]
+        elif kind in ("lead", "p", "small", "gap"):
+            o += [str(value), ""]
+        elif kind == "sun":
+            o += _sun_md(value)
         elif kind == "ul":
             o += [*[f"- {x}" for x in value], ""]
         elif kind == "table":
@@ -917,11 +1216,13 @@ def render(
     css_href: str | None = None,
     alternatives: Mapping[str, Any] | None = None,
     budget: Mapping[str, Any] | None = None,
+    context: Mapping[str, Any] | None = None,
 ) -> str:
     """The hearing brief of a run reply as ``html`` or ``md`` text (see :func:`to_html`)."""
     if fmt not in FORMATS:
         raise ValueError(f"format must be one of {', '.join(FORMATS)}")
-    doc = hearing_doc(run, card, law, run_date=run_date, alternatives=alternatives, budget=budget)
+    doc = hearing_doc(run, card, law, run_date=run_date, alternatives=alternatives,
+                      budget=budget, context=context)  # fmt: skip
     return to_html(doc, css_href) if fmt == "html" else to_markdown(doc)
 
 
@@ -935,6 +1236,7 @@ def hearing_from_result(
     css_href: str | None = None,
     alternatives: Mapping[str, Any] | None = None,
     budget: Mapping[str, Any] | None = None,
+    context: Mapping[str, Any] | None = None,
 ) -> str:
     """Render from an engine result: the run reply is built exactly as ``POST /run`` builds it."""
     from visionhousing.api import service
@@ -945,14 +1247,15 @@ def hearing_from_result(
         service.dumps({**result.to_dict(), "explanation": payload, "explanation_status": status})
     )
     return render(reply, fmt, card=card, law=law, run_date=run_date, css_href=css_href,
-                  alternatives=alternatives, budget=budget)  # fmt: skip
+                  alternatives=alternatives, budget=budget, context=context)  # fmt: skip
 
 
 def hearing_reply(ctx: Any, folder: Path, result: Any) -> bytes:
     """The API's ``GET /export/hearing`` body: the brief of a run, with the state's card.
 
     The baseline card is compared with this run's baseline record; the law section is
-    added for one reform when its payload exists.
+    added for one reform when its payload exists; the ADU and missing-middle appendix reads
+    the state's context records for its sunny-yard chart.
     """
     from visionhousing.api.baseline_view import view_for
 
@@ -970,8 +1273,13 @@ def hearing_reply(ctx: Any, folder: Path, result: Any) -> bytes:
     alts = _cached_alternatives(ctx, result) if len(reforms) == 1 else None
     return hearing_from_result(
         result, card=card, law=law, css_href=API_CSS_HREF, alternatives=alts,
-        budget=_cached_budget(ctx, result),
+        budget=_cached_budget(ctx, result), context=_sun_context(result.state, reforms),
     ).encode("utf-8")  # fmt: skip
+
+
+def _sun_context(state: str, reforms: Sequence[str]) -> dict[str, Any] | None:
+    """The context reply, read only for a brief that carries the sunny-yard chart."""
+    return context_reply(state) if run_key(reforms) in SUN_REFORMS else None
 
 
 def _cached_budget(ctx: Any, result: Any) -> dict[str, Any] | None:
@@ -1153,6 +1461,7 @@ def refresh_static(data: Path, state: str) -> list[Path]:
     card_path = folder / "baseline-card.json"
     card = read_saved(card_path) if card_path.is_file() else None
     briefs: list[str] = []
+    saved_context = static_context(Path(data), code)
     for key in [*(index.get("runs") or []), *(index.get("extra_runs") or [])]:
         run_path = folder / "runs" / f"{key}.json"
         if not run_path.is_file():
@@ -1164,7 +1473,8 @@ def refresh_static(data: Path, state: str) -> list[Path]:
         out.parent.mkdir(parents=True, exist_ok=True)
         appendix, budget = static_extras(Path(data), code, key)
         out.write_text(render(run, "html", card=card, css_href=STATIC_CSS_HREF,
-                              alternatives=appendix, budget=budget), encoding="utf-8")  # fmt: skip
+                              alternatives=appendix, budget=budget,
+                              context=saved_context), encoding="utf-8")  # fmt: skip
         written.append(out)
         briefs.append(key)
     new = {"schema_version": STATIC_SCHEMA_VERSION}
@@ -1234,7 +1544,7 @@ def command(args: Any) -> int:
             return 2
         alts, budget = static_extras(args.static, state, run_key(reforms))
         text = render(run, args.format, card=card, run_date=args.date, alternatives=alts,
-                      budget=budget)  # fmt: skip
+                      budget=budget, context=static_context(args.static, state))  # fmt: skip
     else:
         from visionhousing.api.baseline_view import view_for
         from visionhousing.engine import run as engine_run
@@ -1256,7 +1566,8 @@ def command(args: Any) -> int:
             alts = _cached_alternatives(rc.state, result)
             budget = _cached_budget(rc.state, result)
         text = hearing_from_result(result, card=card, law=law, fmt=args.format, run_date=args.date,
-                                   alternatives=alts, budget=budget)  # fmt: skip
+                                   alternatives=alts, budget=budget,
+                                   context=_sun_context(state, reforms))  # fmt: skip
     out = (
         args.out
         or Path("outputs") / "reports" / f"{state}-{run_key(reforms)}-hearing.{args.format}"

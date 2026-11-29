@@ -18,13 +18,18 @@ Only digits count as numbers. Words such as "five-year" or "nine in ten" are fix
 
 ## How numbers are written (`numbers.py`)
 
-| Where | Rule | Example |
+One display rule, one constant (`DISPLAY_SIG`, three significant figures): every record prints the same text everywhere it is shown (headline, slides, brief, question box, Compare, funnel, appendix), so two records never print alike when they differ in the third figure (4,573 → 4,570 and 4,636 → 4,640). The older names `SENTENCE_SIG` and `TABLE_SIG` are kept and both equal it.
+
+| What | Rule | Example |
 |---|---|---|
-| Sentences, big numbers, slides | two significant figures | 8,010.5 → 8,000; 6.203 → 6.2 |
-| Tables | three significant figures; homes and lots as whole numbers | 41,903.9 → 41,900; 34.2 → 34 |
-| Percent of baseline | two significant figures | 0.804 → 0.8% |
-| Shares | as a percent | 0.0987 → 9.9% |
-| Money | dollars with the unit | $25,000/unit |
+| Homes and lots | three significant figures, whole numbers | 41,903.9 → 41,900; 34.2 → 34 |
+| Other numbers | three significant figures | 8,010.5 → 8,010; 6.203 → 6.2 |
+| Percent of baseline, shares | three significant figures, as a percent | 0.804 → 0.804%; 0.0987 → 9.87% |
+| Money | three significant figures, dollars with the unit | $25,000/unit |
+| Shares of draws | their own rule: whole percents with the Monte Carlo standard error, never finer than the draws support (`engine.readouts.share_percent`; `DRAW_SHARE_SIG`, two figures, when the draw count is not at hand) | in 51% of the modeled draws (Monte Carlo standard error 1.1 percentage points) |
+| Exact counts (rows, counties, draws) | whole | 2,000 draws |
+
+Rounding is for display only. "Explain this number" also shows the unrounded value, and verdict words are chosen on the unrounded middle estimate. The browser prints the server's text; it rounds only the few replies that carry no text of their own (ledger entries, back-test errors), also at three figures.
 
 The engine keeps full precision; the CSV export does too.
 
@@ -39,7 +44,7 @@ Cites can also point at a variance share (`uncertainty.<reform>.<i>`, fields `sh
 | Key | Contents |
 |---|---|
 | `headline` | The one sentence and three numbers: baseline five-year homes, homes added, percent change, each P10 / P50 / P90; `frequency`, the same range said as "In eight of ten simulated futures …" |
-| `verdicts` | Per reform: the word, the middle-estimate percent, and a sentence saying which rule picked it |
+| `verdicts` | Per reform: the word, the middle-estimate percent, and a sentence saying which rule picked it; `near_tie` (below) on the leading pair when their likely ranges overlap |
 | `funnels` | Per reform: each step's label, plain meaning, range (or central value), rounded form, formula and tier |
 | `drivers` | Per reform: the top five tornado inputs, with values at low and high and one sentence each |
 | `readouts` | Per reform (`readouts.py`): `frequency` ("In eight of ten simulated futures, this reform adds between X and Y homes"), `paired` (the paired sentence with both widths), `chances` (one sentence per ledger threshold), `share_of_baseline`, `added_label`, and `cost` (`framing`, `texts`, `state_fees`, `targeted`) |
@@ -50,6 +55,15 @@ Cites can also point at a variance share (`uncertainty.<reform>.<i>`, fields `sh
 | `assumptions`, `sources` | The ledger entries and sources those payloads point to |
 | `slides` | The slide deck spec (below) |
 | `stamp` | Code, data and assumption hashes, seed, draws, and the disclaimer |
+
+### Near ties
+
+The two reforms with the largest middle estimates are the **leading pair**. When their likely ranges (P10 to P90) overlap, both verdicts end `why` with one more sentence (also as `pair`). The share of the paired draws in which the first adds more is worked out draw by draw on the two reforms' totals (cite `pair:<a>><b>`, fields `share` and `se`).
+
+- Share inside the near-tie band (`near_tie_share: [0.40, 0.60]` in `assumptions/decision.yaml`, edges included; team judgement): "Too close to call at the middle: A and B have overlapping likely ranges; A adds more homes in X% of the modeled draws (Monte Carlo standard error S percentage points)." The verdict's `near_tie` holds it.
+- Share outside the band: "A adds more homes than B in X% of the modeled draws (Monte Carlo standard error S percentage points); the likely ranges overlap." No "too close to call"; `near_tie` is empty.
+
+No sentence calls one of them "ahead". The comparisons reply follows the same rule for every pair of the ranking test (`api/comparison_text.py`: `near_tie` and the pair's text, also per permit scope), so the Compare pair line says it too. A baseline-cycle case of the ranking test prints its preset ("baseline housing cycle: weak"), not the quantile.
 
 ### The sentence
 

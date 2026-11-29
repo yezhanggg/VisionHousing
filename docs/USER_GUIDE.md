@@ -33,6 +33,35 @@ about a minute once the tools are installed.
   minutes each for Pennsylvania). The card waits and asks again by itself; the answer is
   kept, so the next visit is instant.
 
+## First five minutes
+
+The shortest path through the tool, on the public site (`make site` shows the same), in
+twelve clicks. Esc closes anything that opens on top.
+
+1. **Open the tool** on the introduction page. The State screen opens on Pennsylvania.
+2. In the left panel, press **All five reforms**. The right panel leads with the homes the five
+   add together, as a likely range, and one sentence; below it, each reform alone and a verdict
+   for each. When the two reforms that add most have overlapping ranges, the verdict says
+   "Too close to call at the middle" and how often one adds more (see
+   [How numbers are written](#how-numbers-are-written)).
+3. Press any **underlined number**. The panel shows its formula, inputs, assumptions and
+   sources. Press Esc.
+4. Press the **Why and limits** tab: what drives the result and what the model cannot tell you.
+5. Press **Place** in the mode switcher.
+6. Click a **county** on the map. Its profile opens on the right.
+7. Press **Background facts: state context** (left panel). The context panel opens; none of its
+   facts feeds the estimate.
+8. Press its **Sun and shade** tab: homes with a sunny yard in each season, and how high the
+   sun stands (see [Place](#place)).
+9. In **Map shows**, press **More**,
+10. then **Sunny yard**. The map shades the counties by that share; the day buttons in the map
+    key switch the season.
+11. Press **Share and export** in the right panel's header,
+12. then **Share link**. The link reopens this exact view.
+
+Next: **Reform** for one reform's decision view and its Alternatives, **Compare** for the five
+side by side, **Method & data** for the sources and the Assumption Ledger.
+
 ## The layout
 
 There is no top bar. One map fills the screen and stays put; everything else floats over it in
@@ -51,7 +80,8 @@ fixed places, so nothing covers anything else:
   or *Number of homes*), **What the law changes** (on the Reform screen; see below), **Evidence
   coverage**, and **More**: *Permits by year*, *Funnel stage* (Reform screen, reforms that work
   tract by tract), *Districts* (where the state has legislative districts; see "My district"
-  below) and the *Basemap* (streets and place names under the counties). One layer shows at a
+  below) the *Basemap* (streets and place names under the counties) and, on the Place screen only,
+  *Sunny yard* (see [Place](#place)). One layer shows at a
   time; pressing the one that is on goes back to Homes added. A layer that does not apply here
   is greyed, with the reason.
 - **Right edge of the map:** the camera: zoom in, zoom out, fit (the open county or the whole
@@ -381,7 +411,7 @@ same ladder for that county.
 
 When fewer than half of a state's bus stops have measured service (Wyoming today), the tool does
 not show a statewide range for transit-oriented density anywhere: the headline, the decision view,
-Compare, the slides, the hearing brief and the question box say **Statewide range not shown**,
+Compare, the slides, the hearing brief and the question box say **Not measured** (statewide),
 give the completeness label ("Partial footprint: … bus stops … have measured service") and the
 **measured contribution** (the middle of the homes near stops that were measured). The lever,
 plausibility and dial cards and the drivers are left out for that reform, with the rule in their
@@ -477,9 +507,35 @@ measured never means zero.
 
 **Background facts (context).** Beside the profile, a context panel shows facts about the
 state and its counties: migration, jobs at large employers, investor-financed home purchases,
-a county screen, and (for Pennsylvania and Massachusetts) a sun-and-shade pilot for backyard
-homes. Each value carries the badge "Context — not used in the estimate": none of it feeds
-the estimate. **Patterns** set two of these measures side by side across the counties, from
+a county screen, and a sun-and-shade pilot for backyard homes. Each value carries the badge
+"Context — not used in the estimate": none of it feeds the estimate. With no place picked the
+panel shows the state; on a county's profile it sits behind **Background facts: state context**.
+
+- **Top five moves.** In a county, the **Migration** tab ends with "Top five moves, tax filers":
+  the five counties most people moved in from and the five they moved out to, from the IRS
+  county-to-county files. These are tax filers, not all residents. The public site says "In the
+  local app" here: the pairs are not in the static files.
+- **Sun and shade.** "Homes with a sunny yard, by season": one row each for December 21,
+  March 20, June 21 and September 22, in that order, with the middle value and its range. A
+  yard counts as sunny when at least half of it gets the day's hours of direct sun on a clear
+  day; the yardstick sentence under the rows says which hours and where the test comes from.
+  The basis line says how many sampled tiles the share is worked out from; it is not measured in
+  every place. The limits follow, largest first (trees, modelled building heights, lot lines,
+  clear sky, four days only). A state where the sample has not been run says "Not in this
+  build".
+- **Sun geometry.** A table in the same tab: for the four days, the sun's height at solar
+  noon, the noon shadow of three typical building types, and the hours of sun lost north of a
+  building at four distances. It is worked out at the middle latitude of where the state's
+  residents live, with the southern and northern ends as the range. Plain geometry: flat
+  ground, a long wall, clear sky.
+- **Sunny yard on the map.** On the Place screen, **Map shows** → **More** → **Sunny yard**
+  shades each county by its fifth within the state for one day; the buttons in the map key pick
+  the day. Pointing at a county shows its share and range. A county with no value is hatched
+  "Unknown", never drawn as the lowest fifth. The key repeats "Background facts. Not used in
+  the estimate." and notes that county differences mostly follow the housing mix (detached or
+  attached homes; urban or rural) more than the sun. On other screens the layer is greyed with
+  the reason; 3D is off while it is on.
+ **Patterns** set two of these measures side by side across the counties, from
 pairs declared in advance. Each chart says it is "a prompt for a question, not a finding".
 `make context STATE=PA` builds these facts on your computer
 ([method](methods/context.md)).
@@ -521,6 +577,21 @@ it ran high). The left panel lists the sections; pressing one scrolls the right 
 - **Explain this number.** Every underlined number opens a panel with what it is, its likely
   range, the formula, its inputs, the assumptions behind it and the sources.
 - **Grey means no result.** "No data" is shown in grey and never counts as a result.
+
+### How numbers are written
+
+- **One rounding rule.** Every number from the engine (homes, dollars, percent of the baseline)
+  is written to three significant figures, the same on every screen, slide, brief, download
+  sentence and question-box answer. Homes are whole numbers; a value under one keeps its three
+  figures so it does not read as zero. Exact counts (counties, rows, draws) are written whole.
+- **Shares of draws** ("in X% of the modeled draws") are whole percents with their Monte Carlo
+  standard error, never finer than the draws support.
+- **Rounding is for reading only.** The record keeps its full value: "explain this number"
+  shows it unrounded, and verdict classes and rankings are decided on the unrounded values.
+- **Near ties.** When the two reforms that add most have overlapping likely ranges, their
+  verdicts and the ranking in Compare say "Too close to call at the middle", name both, and give
+  the share of the modeled draws in which the first adds more, with its Monte Carlo standard
+  error. That share is worked out draw by draw on the same simulated futures.
 
 ## Slides
 

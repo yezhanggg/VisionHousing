@@ -43,7 +43,7 @@ Counts summed per town (atlas capacity and acres, development-tracker units) sta
 
 | Missing file | What the pack does |
 |---|---|
-| Compliance status sheet | `mbta_3a_status` is built from the atlas alone (`status_source = atlas`): only the towns HLC found compliant, with no category, deadline or required capacity. The other MBTA communities are missing, not "noncompliant" |
+| Compliance status sheet | `mbta_3a_status` is built from the atlas alone (`status_source = atlas`): only the towns HLC found compliant, with no category, deadline or required capacity. The other MBTA communities are missing, not "noncompliant". The report card labels the row "(compliant communities only, from the atlas)" and shows its coverage as the share of status cells filled, never 100% by row count |
 | Categories or development tracker | Their columns stay empty |
 | ADU survey | `ma_adu_survey` is left out; the statewide totals stay in the evidence library (`ev.adu.massachusetts_2025`); the profile, report card and plausibility card say "not supplied" |
 | Atlas (service down) | `mbta_3a_districts` is left out; `mbta_3a_status` is built only if the status sheet was read |

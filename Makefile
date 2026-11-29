@@ -11,7 +11,7 @@ TRACT_BUDGET_MB ?= 4
 
 .DEFAULT_GOAL := help
 .PHONY: help setup data test test-realdata lint format licence secrets verify app all clean-clone \
-	web web-static dev export-static site warm context
+	web web-static dev export-static site warm context context-sun
 
 help:  ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -34,6 +34,16 @@ context:  ## Fetch and build the state context layer (STATE=PA; ACS needs CENSUS
 	$(RUN) python -m visionhousing.context.indicators.migration fetch
 	$(RUN) python -m visionhousing.context.indicators.employers fetch
 	$(RUN) python -m visionhousing.context.indicators.screen fetch
+	$(RUN) python -m visionhousing.context.indicators.hmda fetch --state $(STATE)
+	$(RUN) visionhousing context-sun-geometry --state $(STATE)
+	$(RUN) visionhousing context build --state $(STATE)
+	$(RUN) visionhousing context build --state US
+
+# The sunny-yard sample reads elevation, canopy and building tiles one by one, so it takes
+# hours per state; it resumes where it stopped (docs/modules/sun.md, "Sunny yards").
+context-sun:  ## Measure the sunny-yard sample and rebuild the context layer (STATE=PA; long, resumable)
+	$(RUN) visionhousing context-sun-yard sample --state $(STATE)
+	$(RUN) visionhousing context-sun-yard aggregate --state $(STATE)
 	$(RUN) visionhousing context build --state $(STATE)
 	$(RUN) visionhousing context build --state US
 

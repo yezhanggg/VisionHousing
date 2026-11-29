@@ -22,7 +22,7 @@ uv run python -m visionhousing.data.report_card TL --out tmp/   # TL_report_card
 | Status | `used`: in the pack and read by the engine. `available`: in the pack as context or evidence; the engine uses a ledger value. `assumed`: no state data; ledger parameters stand in. `missing`: no data and no stand-in. |
 | Tier | 0 national files for every state; 1 published for many states (transit schedules); 2 local data only (zoning, parcels, fees). |
 | Vintage | The source edition from the manifest's provenance rows; for transit frequency also the range of schedule dates; `synthetic` for Testland; `ledger` for assumed inputs. |
-| Coverage | Share of the table's rows where the input's columns are all filled; for transit frequency, the share of bus stops whose departures were counted. When there is nothing to measure, the cell shows the value state in words (for example "source failed to load (not zero)"), never "0%". |
+| Coverage | Share of the table's rows where the input's columns are all filled; for transit frequency, the share of bus stops whose departures were counted. For the Massachusetts 3A status list, the share of its six status cells (compliance status, details, deadline, pre-adoption review, adopted zoning, category) that hold a value, counted over every row: the rows exist even when the detail is blank, so a row count would read 100%. When there is nothing to measure, the cell shows the value state in words (for example "source failed to load (not zero)"), never "0%". |
 | Value state (JSON `value_state`, `row_states`) | Why a value is or is not there, in the six shared words of [intake.md](intake.md): a table the data dictionary lists but the pack lacks, or one with no rows, is a `feed_failure`; no state data is `missing`; filled rows are `observed`. `row_states` counts the states row by row (imputed permit offices, withheld county pay estimated from other counties). |
 | Limits | The coverage sentence, the module's own note, and each source's limits from the manifest. Ledger ids that stand in are named. |
 
@@ -43,7 +43,7 @@ development tracker, and the ADU survey) are optional. When one was not supplied
 says so: a limits line starting "not supplied" names the file under `data/raw/local/ma/`,
 the JSON row has `not_supplied: true`, and that file's source is left out of the row's
 sources and vintage, so a table built without it never claims its edition. The 3A status
-list built from the atlas alone stays `available`; the ADU survey stays `missing`. When the survey copy is supplied (`data/raw/local/ma/ma_adu_survey.csv` with its
+list built from the atlas alone stays `available`, its label ends "(compliant communities only, from the atlas)" (`status_source` or `status_route` is `atlas` in every row), and its coverage is the share of status cells filled (today 33%: the atlas fills only the status and adopted-zoning columns); the ADU survey stays `missing`. When the survey copy is supplied (`data/raw/local/ma/ma_adu_survey.csv` with its
 `.edition.yaml` note), the row is `available`, marked hand-saved with its edition, and one
 limits line gives the observed counts per survey period and the towns that answered
 (`features.ma_intake.survey_context`): context, never a rate.
@@ -68,6 +68,14 @@ ADU already-legal share, ADU physical fit, development fees, parking minimums; a
 (Tier 2) tables a state may or may not have: town-by-town zoning rules, county parcel records,
 and state bills (Pennsylvania only); and Massachusetts's own Section 3A and ADU survey tables.
 The list is `INPUTS` in the module; a test checks every ledger id it names exists.
+
+The ADU physical-fit row carries the lot-fit table's own label from
+`assumptions/calibration/adu_fit.yaml` (`provenance.measurement`: an outside measurement, not
+rebuilt by `make data`) with its open accuracy check, in the same words as the ADU lever card
+(`api.cards.fit_measurement_note`, words in `assumptions/cards.yaml`), for every state. The
+Method & data screen prints it in the row's limits. The table's three inputs (NAIP 2022
+imagery, Microsoft building footprints, county parcel layers) are registry rows in
+`data/sources.yaml`, marked "read outside the product; not fetched by `make data`".
 
 For a real state the card also says what is thinner than in the calibration state: whether
 the ADU fit table is borrowed and widened (`assumptions/transfer.yaml`) and whether the

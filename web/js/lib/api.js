@@ -57,30 +57,63 @@ export class LocalOnlyError extends Error {
 /** The back end's time limit passed (504); the run continues there. */
 class SlowRunError extends Error {}
 
+/** The back end's run queue was full (503 "busy"); `waitMs` is what it asked us to wait. */
+class BusyError extends Error {
+  constructor(message, waitMs) {
+    super(message);
+    this.waitMs = waitMs;
+  }
+}
+
+/** Seconds in a Retry-After header as milliseconds, kept between 1 s and BUSY_WAIT_MAX_MS. */
+export function busyWait(header) {
+  const seconds = Number.parseFloat(header ?? "");
+  if (!Number.isFinite(seconds) || seconds < 0) return BUSY_WAIT_MS;
+  return Math.min(Math.max(seconds * 1000, 1000), BUSY_WAIT_MAX_MS);
+}
+
 async function getJson(url, init = {}) {
   const reply = await fetch(url, { ...init, headers: { accept: "application/json", ...init.headers } });
   const body = await reply.json().catch(() => null);
   const message = body?.message || `the request failed (${reply.status})`;
   if (reply.status === 504) throw new SlowRunError(message);
+  if (reply.status === 503 && body?.error === "busy") {
+    throw new BusyError(message, busyWait(reply.headers.get("retry-after")));
+  }
   if (!reply.ok) throw new Error(message);
   return body;
 }
 
 const RETRY_MS = 15000;
 const RETRIES = 6;
+/** A full run queue: wait what the back end asks (Retry-After), but at most 5 s, 4 times. */
+const BUSY_WAIT_MS = 2000;
+const BUSY_WAIT_MAX_MS = 5000;
+const BUSY_RETRIES = 4;
 
 /**
  * Ask for something that runs the engine. A long run on a large state can pass the back
  * end's time limit (504); the run keeps going there and its result is cached, so ask again
- * a few times before giving up.
+ * a few times before giving up. A full run queue (503 "busy") clears as other runs finish,
+ * so ask again after a short wait too; if it is still full, the back end's own plain message
+ * ("the tool is busy with other runs; try again in about N seconds") is the error shown.
  */
 async function retrying(ask) {
-  for (let attempt = 0; ; attempt += 1) {
+  let slow = 0;
+  let busy = 0;
+  for (;;) {
     try {
       return await ask();
     } catch (err) {
-      if (!(err instanceof SlowRunError) || attempt >= RETRIES) throw err;
-      await new Promise((ok) => setTimeout(ok, RETRY_MS));
+      if (err instanceof SlowRunError && slow < RETRIES) {
+        slow += 1;
+        await new Promise((ok) => setTimeout(ok, RETRY_MS));
+      } else if (err instanceof BusyError && busy < BUSY_RETRIES) {
+        busy += 1;
+        await new Promise((ok) => setTimeout(ok, err.waitMs));
+      } else {
+        throw err;
+      }
     }
   }
 }
@@ -581,6 +614,12 @@ const live = {
     getJson(`${API_BASE}/states/${code(st)}/context${county ? `?level=tract&county=${encodeURIComponent(county)}` : ""}`),
   /** Where to download the county screen as CSV; "" when not available. */
   contextScreenCsv: async (st) => `${API_BASE}/states/${code(st)}/context/screen?format=csv`,
+  /**
+   * The five largest moves into and out of one county (GET /states/ST/context/flows),
+   * tax filers, with the server's printed texts. Local app only.
+   */
+  contextFlows: (st, county) =>
+    getJson(`${API_BASE}/states/${code(st)}/context/flows?county=${encodeURIComponent(county)}`),
 };
 
 const fixed = {
@@ -740,6 +779,10 @@ const fixed = {
   /** The saved state context (state and county values only; tracts stay in the local app). */
   context: (st) => contextSaved(st),
   contextScreenCsv: async () => "",
+  /** The moves between counties stay in the local app (the panel prints its own words). */
+  contextFlows: async () => {
+    throw new LocalOnlyError(CONTEXT_LOCAL_ONLY);
+  },
 };
 
 /** The client for this build. Every screen imports this, never `fetch` directly. */

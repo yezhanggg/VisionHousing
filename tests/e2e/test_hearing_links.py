@@ -17,8 +17,9 @@ On Testland, live (the back end) and static (the exported files):
 - hearing brief: the button opens a page that holds the run id of the same run and its
   headline numbers, live and static; printed, the brief is at most two pages and the appendix
   starts on its own labelled page after it. Every saved Pennsylvania brief (with a law section
-  of the size the live brief prints) is also printed and counted: at most two pages before
-  the appendix.
+  of the size the live brief prints, and the ADU and missing-middle briefs with the sunny-yard
+  chart of the saved context file in their appendix) is also printed and counted: at most two
+  pages before the appendix.
 
 Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
 """
@@ -277,12 +278,19 @@ def test_saved_pa_briefs_print_on_two_pages_then_the_appendix(browser, tmp_path)
     context = browser.new_context()
     page = context.new_page()
     counts = {}
+    saved_context = hearing.static_context(data, "PA")
     for key in keys:
         reforms = hearing._reforms_arg("none" if key == "baseline" else key)
         run, card = hearing.from_static(data, "PA", reforms)
         alts, budget = hearing.static_extras(data, "PA", key)
         law = LAW if len(reforms) == 1 else None
-        doc = hearing.hearing_doc(run, card, law, alternatives=alts, budget=budget)
+        doc = hearing.hearing_doc(
+            run, card, law, alternatives=alts, budget=budget, context=saved_context
+        )
+        if key in hearing.SUN_REFORMS:
+            # The sunny-yard chart is in the appendix only, never on pages one and two.
+            assert doc["sun"] and doc["sun"].get("rows"), f"PA {key}: no sunny-yard chart"
+            assert '<svg class="sun-chart"' not in hearing.to_html(doc, appendix=False)
         for name, html in (
             ("brief", hearing.to_html(doc, appendix=False)),
             ("full", hearing.to_html(doc)),

@@ -24,7 +24,13 @@ from visionhousing.explain import (
     verdict_word,
 )
 from visionhousing.explain import wording as w
-from visionhousing.explain.numbers import count, normalise
+from visionhousing.explain.numbers import (
+    DISPLAY_SIG,
+    SENTENCE_SIG,
+    TABLE_SIG,
+    count,
+    normalise,
+)
 from visionhousing.sensitivity import drivers, uncertainty
 
 REFORMS = ["adu", "fees", "parking"]
@@ -83,6 +89,13 @@ def make_resolver(result, explanation):
                 if p.get("level") == "county" and p.get("geoid") == geoid:
                     return p[field]
             raise KeyError(ref)
+        if ref.startswith("pair:"):
+            # Worked out here from the engine's own per-draw totals, independently.
+            a, b = ref.split(":", 1)[1].split(">")
+            x = result.reforms[a].state_draws
+            y = result.reforms[b].state_draws
+            share = float((x > y).mean())
+            return share if field == "share" else math.sqrt(share * (1 - share) / x.size)
         if ref.startswith("source:"):
             return explanation["sources"][ref.split(":", 1)[1]][field]
         node = resolve(data, ref)
@@ -125,23 +138,29 @@ def check_cites(texts, get):
 
 
 def test_rounding_and_units():
-    assert round_sig(8010.5) == 8000.0
-    assert num(8010.5) == "8,000"
+    # The one display rule: three significant figures (explain.numbers.DISPLAY_SIG).
+    assert DISPLAY_SIG == 3 and SENTENCE_SIG == TABLE_SIG == DISPLAY_SIG
+    assert round_sig(8010.5) == 8010.0
+    assert round_sig(8010.5, 2) == 8000.0
+    assert num(8010.5) == "8,010"
+    assert num(8010.5, 2) == "8,000"
     assert num(6.203) == "6.2"
-    assert num(0.3333) == "0.33"
-    assert num(99.6) == "100"
-    assert num(25490) == "25,000"
+    assert num(0.3333) == "0.333"
+    assert num(99.96) == "100"
+    assert num(25490) == "25,500"
     assert num(0) == "0"
-    assert num(-1234, 3) == "\u22121,230"
-    assert show(0.0987, "share") == "9.9%"
+    assert num(-1234) == "\u22121,230"
+    assert show(0.0987, "share") == "9.87%"
     assert show(0.01, "share per year") == "1% a year"
     assert show(6.2, "% of baseline") == "6.2%"
     assert show(25000, "$/unit") == "$25,000/unit"
-    assert show(1.05, "ratio", 3) == "\u00d71.05"
+    assert show(1.05, "ratio") == "\u00d71.05"
     assert show(2030, "year") == "2030"
     assert count(34.22) == "34"
-    assert count(0.587) == "0.59"
+    assert count(0.587) == "0.587"
     assert count(41903.9) == "41,900"
+    # The PA near tie: two different records never print the same text.
+    assert num(4573) == "4,570" and num(4636) == "4,640"
 
 
 def test_numbers_in_skips_words_and_hashes():
@@ -169,12 +188,20 @@ def test_golden_sentence_on_testland(explained):
     stood at each origin: the out-of-time pools moved Testland's baseline. Updated
     again when the ADU headline moved to the permit survey's scope (detached ADUs
     only, like the baseline) and the fee and parking totals began to follow their
-    start delay and ramp.
+    start delay and ramp. The numbers now come from the fixture's own records,
+    written by the one display rule, so only the words are golden.
     """
-    assert explained["headline"]["sentence"]["text"] == (
-        "Over 2027\u20132031, Testland would likely permit between 120 and 460 more homes "
-        "(4.6\u201312%) with accessory dwelling units (ADUs) allowed, development fees cut "
-        "in half and parking minimums removed, on top of a baseline of 1,400\u20135,100 homes "
+    assert explained["headline"]["sentence"]["text"] == _golden_headline(explained)
+
+
+def _golden_headline(explained):
+    nums = {n["key"]: n for n in explained["headline"]["numbers"]}
+    b, a, p = nums["baseline"], nums["added"], nums["pct_change"]
+    return (
+        f"Over 2027\u20132031, Testland would likely permit between {num(a['p10'])} and "
+        f"{num(a['p90'])} more homes ({num(p['p10'])}\u2013{num(p['p90'])}%) with accessory "
+        "dwelling units (ADUs) allowed, development fees cut in half and parking minimums "
+        f"removed, on top of a baseline of {num(b['p10'])}\u2013{num(b['p90'])} homes "
         "expected under today's rules."
     )
 
@@ -190,9 +217,110 @@ def test_golden_verdicts_on_testland(explained):
     """
     words = {k: v["word"] for k, v in explained["verdicts"].items()}
     assert words == {"adu": "Adds some", "fees": "Adds some", "parking": "Adds some"}
-    assert explained["verdicts"]["adu"]["why"]["text"] == (
-        "Middle estimate: 1.4% more homes than the baseline. “Adds some” means 1% to under 5%."
+    adu = explained["verdicts"]["adu"]
+    mid = num(adu["pct_p50"])
+    rule = (
+        f"Middle estimate: {mid}% more homes than the baseline. “Adds some” means 1% to under 5%."
     )
+    pair = adu["pair"]
+    assert adu["why"]["text"] == (f"{rule} {pair['text']}" if pair else rule)
+
+
+def test_testland_overlapping_pair_at_88_percent_is_not_a_near_tie(result, explained):
+    """Testland's leading pair overlaps, but the leader adds more in most draws: plain words."""
+    from visionhousing.explain import payload as pl
+
+    pair = pl.leading_pair(result)
+    a, b = (result.reforms[k].added for k in pair)
+    assert a.p10 <= b.p90 and b.p10 <= a.p90  # the fixture's leading pair overlaps
+    tie = pl.near_tie(result)
+    assert tie is not None and (tie["higher"], tie["lower"]) == pair
+    share = float(
+        (result.reforms[pair[0]].state_draws > result.reforms[pair[1]].state_draws).mean()
+    )
+    assert tie["share"] == share and share > pl.near_tie_band()[1]  # 88%: outside the band
+    assert tie["near_tie"] is False
+    text = tie["text"]["text"]
+    assert "too close to call" not in text.lower() and "ahead" not in text.lower()
+    assert text.endswith("; the likely ranges overlap.")
+    assert "of the modeled draws" in text and "Monte Carlo standard error" in text
+    for k, v in explained["verdicts"].items():
+        assert v["near_tie"] is None
+        assert pl.NEAR_TIE_WORDS not in v["why"]["text"]
+        if k in pair:
+            assert v["pair"] == tie["text"] and v["why"]["text"].endswith(text)
+        else:
+            assert v["pair"] is None
+
+
+def _stand_in(share_hi_wins: float, n: int = 1000):
+    """Two overlapping reforms whose paired draws give the first-listed leader that share."""
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    wins = round(share_hi_wins * n)
+    lead = np.full(n, 100.0)
+    other = np.where(np.arange(n) < wins, 90.0, 110.0)
+
+    def one(p50, draws):
+        return SimpleNamespace(
+            added=SimpleNamespace(p10=80.0, p50=p50, p90=120.0), shown=True,
+            title="Reform", state_draws=draws,
+        )  # fmt: skip
+
+    return SimpleNamespace(reforms={"a": one(101.0, lead), "b": one(99.0, other)})
+
+
+def test_pa_like_pair_at_51_percent_is_a_near_tie():
+    """The PA fees-vs-ADU case: overlapping ranges, 51% of draws: too close to call."""
+    from visionhousing.explain import payload as pl
+
+    tie = pl.near_tie(_stand_in(0.51))
+    assert tie["share"] == 0.51 and tie["near_tie"] is True
+    assert tie["text"]["text"].startswith(pl.NEAR_TIE_WORDS + ":")
+    assert "51% of the modeled draws" in tie["text"]["text"]
+    assert "ahead" not in tie["text"]["text"].lower()
+
+
+def test_near_tie_band_edges():
+    """The band comes from assumptions/decision.yaml and includes its edges."""
+    from visionhousing.explain import payload as pl
+
+    low, high = pl.near_tie_band()
+    assert (low, high) == (0.40, 0.60)
+    assert pl.in_near_tie_band(low) and pl.in_near_tie_band(high)
+    assert not pl.in_near_tie_band(high + 1e-9) and not pl.in_near_tie_band(low - 1e-9)
+    assert pl.near_tie(_stand_in(0.60))["near_tie"] is True
+    assert pl.near_tie(_stand_in(0.601))["near_tie"] is False
+    assert pl.near_tie(_stand_in(0.40))["near_tie"] is True
+
+
+def test_near_tie_band_is_checked(tmp_path):
+    from visionhousing.explain import payload as pl
+
+    bad = tmp_path / "decision.yaml"
+    bad.write_text("near_tie_share: [0.6, 0.7]\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        pl.near_tie_band(bad)
+
+
+def test_no_pair_sentence_when_the_ranges_are_apart():
+    """Separate likely ranges: no pair sentence at all (checked on a stand-in result)."""
+    from types import SimpleNamespace
+
+    from visionhousing.explain import payload as pl
+
+    def one(p10, p50, p90):
+        return SimpleNamespace(
+            added=SimpleNamespace(p10=p10, p50=p50, p90=p90), shown=True, title="x",
+            state_draws=[p50],
+        )  # fmt: skip
+
+    far = SimpleNamespace(reforms={"a": one(10, 20, 30), "b": one(40, 50, 60)})
+    assert pl.near_tie(far) is None
+    near = SimpleNamespace(reforms={"a": one(10, 20, 45), "b": one(40, 50, 60)})
+    assert pl.near_tie(near)["higher"] == "b"
 
 
 def test_three_numbers_are_the_engine_ranges(result, explained):

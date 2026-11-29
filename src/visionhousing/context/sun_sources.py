@@ -63,15 +63,18 @@ __all__ = [
     "LAYERS",
     "Feature",
     "MicrosoftHeights",
+    "NoFineGroundError",
     "TiffHeader",
     "TiffWindowError",
     "build_layers",
     "fetch_canopy",
     "fetch_features",
     "fetch_ground",
+    "fine_ground_share",
     "ground_scale",
     "inverse_mercator",
     "mercator",
+    "precheck_tiles",
     "quadkey",
     "read_tiff_header",
     "read_tiff_window",
@@ -413,6 +416,53 @@ def _ground_part(
     return values
 
 
+class NoFineGroundError(ValueError):
+    """The tile has too little 1 m bare-earth elevation; it is recorded as failed."""
+
+
+def fine_ground_share(
+    client: HttpClient, grid: Any, ground_cell: float, cfg: dict[str, Any]
+) -> float:
+    """Share of the tile (core and margin) that a 1 m lidar elevation project covers.
+
+    The image service mixes 1 m projects with coarser elevation where none
+    exists. This asks the same service for the tile once more, at a coarse
+    check cell (``fine_ground.check_cell_m``), limited to the catalog items the
+    setting ``fine_ground.where`` names (1 m projects); cells it leaves empty
+    have no 1 m elevation.
+    """
+    fg = cfg["fine_ground"]
+    k = grid.cell / ground_cell  # map units per ground metre
+    step = float(fg["check_cell_m"]) * k
+    width, height = grid.cols * grid.cell, grid.rows * grid.cell
+    cols, rows = max(1, round(width / step)), max(1, round(height / step))
+    rule = {
+        "mosaicMethod": "esriMosaicAttribute",
+        "sortField": "Best",
+        "sortValue": "0",
+        "ascending": True,
+        "where": str(fg["where"]),
+    }
+    params = {
+        "bbox": f"{grid.x0},{grid.y0 - height},{grid.x0 + width},{grid.y0}",
+        "bboxSR": "3857",
+        "imageSR": "3857",
+        "size": f"{cols},{rows}",
+        "format": "tiff",
+        "pixelType": "F32",
+        "noDataInterpretation": "esriNoDataMatchAny",
+        "compression": "None",
+        "mosaicRule": json.dumps(rule),
+        "f": "image",
+    }
+    g = read_geotiff(client.get_bytes(source_url(DEM_SOURCE), params))
+    values = g.values.astype(np.float64)
+    if g.nodata is not None:
+        values[values == g.nodata] = np.nan
+    values[values < -1000] = np.nan
+    return float(np.isfinite(values).mean())
+
+
 def fetch_ground(
     client: HttpClient, x0: float, y0: float, cell: float, rows: int, cols: int
 ) -> np.ndarray:
@@ -667,6 +717,12 @@ def build_layers(
     box = grid.bbox
     k = grid.cell / cell
     info: dict[str, Any] = {}
+    if cfg.get("fine_ground"):
+        known = tile.get("ground_1m_share")
+        share = float(known) if known is not None else fine_ground_share(client, grid, cell, cfg)
+        info["ground_1m_share"] = round(share, 4)
+        if share < float(cfg["fine_ground"]["min_share"]):
+            raise NoFineGroundError(share)
     ground = fetch_ground(client, grid.x0, grid.y0, grid.cell, grid.rows, grid.cols)
     canopy, used = fetch_canopy(client, grid.x0, grid.y0, grid.cell, grid.rows, grid.cols)
     info["canopy_bytes"] = used
@@ -833,12 +889,14 @@ def run_tiles(
     raw: Path,
     limit: int | None = None,
     client: HttpClient | None = None,
+    max_minutes: float | None = None,
 ) -> tuple[int, int]:
     """Measure each tile not yet in ``work`` (one JSON of counts per tile); return (done, failed).
 
     A tile that fails is logged in ``work/errors.jsonl`` and tried again on the
     next run. Downloads (Microsoft heights) go to ``raw``; the fetcher refuses
-    to start one below its free-disk floor.
+    to start one below its free-disk floor. With ``max_minutes`` no new tile is
+    started after that many minutes (so a run fits a time slot).
     """
     from copy import deepcopy
 
@@ -849,13 +907,21 @@ def run_tiles(
     client = client or HttpClient(retries=3, timeout=180)
     ms = MicrosoftHeights(client, raw) if cfg.get("use_ms_heights", True) else None
     done = failed = 0
+    start = time.perf_counter()
+    checked = _read_checks(work)
     for tile in tiles:
         if limit is not None and done >= limit:
             break
+        if max_minutes is not None and time.perf_counter() - start > 60 * max_minutes:
+            break
         target = work / f"{tile['id']}.json"
         if target.exists():
+            if cfg.get("fine_ground"):
+                _check_saved(client, target, cfg)
             continue
         t0 = time.perf_counter()
+        if tile["id"] in checked:
+            tile = {**tile, "ground_1m_share": checked[tile["id"]]}
         try:
             layers, info, extra = build_layers(client, tile, cfg, ms)
             t1 = time.perf_counter()
@@ -868,6 +934,13 @@ def run_tiles(
             res["inputs"] = info
             res["seconds_fetch"] = round(t1 - t0, 1)
             res["seconds"] = round(time.perf_counter() - t0, 1)
+        except NoFineGroundError as err:
+            # Recorded as failed for good (never as zero, never tried again).
+            failed += 1
+            tile = {k: v for k, v in tile.items() if k != "ground_1m_share"}
+            _write(target, {**tile, **_failed_record(float(err.args[0]), cfg)})
+            print(f"  {tile['id']}: failed, 1 m ground on {float(err.args[0]):.0%}", flush=True)
+            continue
         except Exception as err:
             failed += 1
             with (work / "errors.jsonl").open("a", encoding="utf-8") as fh:
@@ -876,9 +949,8 @@ def run_tiles(
                     + "\n"
                 )
             continue
-        tmp = target.with_name(target.name + ".tmp")
-        tmp.write_text(json.dumps({**tile, "result": res}, sort_keys=True) + "\n", encoding="utf-8")
-        tmp.replace(target)
+        tile = {k: v for k, v in tile.items() if k != "ground_1m_share"}
+        _write(target, {**tile, "result": res})
         done += 1
         print(
             f"  {tile['id']}: {res['seconds']} s, lots {info.get('lots', '-')}, "
@@ -886,3 +958,84 @@ def run_tiles(
             flush=True,
         )
     return done, failed
+
+
+def _write(target: Path, doc: dict[str, Any]) -> None:
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_text(json.dumps(doc, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.replace(target)
+
+
+def _failed_record(share: float, cfg: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "failed": "no 1 m ground elevation",
+        "ground_1m_share": round(share, 4),
+        "min_share": float(cfg["fine_ground"]["min_share"]),
+    }
+
+
+def _check_saved(client: HttpClient, target: Path, cfg: dict[str, Any]) -> bool:
+    """Add the 1 m ground check to a tile measured before the check existed.
+
+    A tile below the rule becomes a failed record (its counts set aside, not
+    kept as a share). Returns True when the file was checked now.
+    """
+    doc = json.loads(target.read_text(encoding="utf-8"))
+    if "result" not in doc or "ground_1m_share" in doc["result"].get("inputs", {}):
+        return False
+    grid, cell, _ = tile_grid(doc["lon"], doc["lat"], cfg)
+    share = fine_ground_share(client, grid, cell, cfg)
+    if share < float(cfg["fine_ground"]["min_share"]):
+        doc.pop("result")
+        doc.update(_failed_record(share, cfg))
+    else:
+        doc["result"].setdefault("inputs", {})["ground_1m_share"] = round(share, 4)
+    _write(target, doc)
+    return True
+
+
+CHECKS_FILE = "fine_ground_checks.jsonl"
+"""Per tile folder: 1 m ground shares checked ahead of measuring (one JSON line per tile)."""
+
+
+def _read_checks(work: Path) -> dict[str, float]:
+    path = work / CHECKS_FILE
+    out: dict[str, float] = {}
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                out[str(row["id"])] = float(row["ground_1m_share"])
+    return out
+
+
+def precheck_tiles(
+    tiles: list[dict[str, Any]], cfg: dict[str, Any], *, work: Path, client: HttpClient
+) -> tuple[int, int]:
+    """Check 1 m ground for tiles not yet measured, ahead of measuring (network only).
+
+    A tile below the rule is saved as a failed record at once; a tile above it
+    has its share noted in ``work/fine_ground_checks.jsonl`` so measuring does
+    not ask again. A request that fails on every retry is skipped. Returns
+    (checked, failed).
+    """
+    work.mkdir(parents=True, exist_ok=True)
+    known = _read_checks(work)
+    checked = failed = 0
+    for tile in tiles:
+        target = work / f"{tile['id']}.json"
+        if target.exists() or tile["id"] in known:
+            continue
+        grid, cell, _ = tile_grid(tile["lon"], tile["lat"], cfg)
+        try:
+            share = fine_ground_share(client, grid, cell, cfg)
+        except FetchError:
+            continue  # asked again on the next run, or when the tile is measured
+        checked += 1
+        if share < float(cfg["fine_ground"]["min_share"]):
+            failed += 1
+            _write(target, {**tile, **_failed_record(share, cfg)})
+        else:
+            with (work / CHECKS_FILE).open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"id": tile["id"], "ground_1m_share": round(share, 4)}) + "\n")
+    return checked, failed

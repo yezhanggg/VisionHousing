@@ -196,24 +196,47 @@ def browser() -> Iterator[Browser]:
         browser.close()
 
 
+BUSY_LINE = "the server responded with a status of 503"
+
+
 class Watch:
-    """Collects console errors, page errors and off-site requests for one page."""
+    """Collects console errors, page errors and off-site requests for one page.
+
+    A full run queue answers ``503 busy`` and the screens ask again (``retrying`` in
+    web/js/lib/api.js). Chromium still logs "Failed to load resource: ... 503" for the first
+    answer, so that one line is dropped when the same address later answered without an
+    error; a 503 the screen never got past stays a problem.
+    """
 
     def __init__(self, page: Page, base: str):
-        self.problems: list[str] = []
-        page.on(
-            "console",
-            lambda m: m.type == "error" and self.problems.append(f"console: {m.text}"),
-        )
-        page.on("pageerror", lambda e: self.problems.append(f"page error: {e}"))
+        self._problems: list[str] = []
+        self._busy: list[tuple[str, str]] = []  # (address, console line) of 503 lines
+        self._ok: set[str] = set()  # addresses that later answered without an error
+        page.on("console", self._console)
+        page.on("response", lambda r: r.status < 400 and self._ok.add(r.url))
+        page.on("pageerror", lambda e: self._problems.append(f"page error: {e}"))
         page.on(
             "request",
             lambda r: (
                 not r.url.startswith((base, "data:", "blob:"))
-                and self.problems.append(f"off-site request: {r.url}")
+                and self._problems.append(f"off-site request: {r.url}")
             ),
         )
-        page.on("requestfailed", lambda r: self.problems.append(f"failed: {r.url}"))
+        page.on("requestfailed", lambda r: self._problems.append(f"failed: {r.url}"))
+
+    def _console(self, m) -> None:
+        if m.type != "error":
+            return
+        line = f"console: {m.text}"
+        if BUSY_LINE in m.text and m.location.get("url"):
+            self._busy.append((m.location["url"], line))
+        else:
+            self._problems.append(line)
+
+    @property
+    def problems(self) -> list[str]:
+        """Every problem so far (a busy answer the screen asked past is not one)."""
+        return self._problems + [line for url, line in self._busy if url not in self._ok]
 
 
 def api(base: str, path: str, body: dict | None = None) -> dict:
@@ -314,16 +337,30 @@ ZONES_JS = """() => [...document.querySelectorAll('.hud [data-zone]')]
     return { zone: el.dataset.zone, l: r.left, t: r.top, r: r.right, b: r.bottom }; })"""
 
 
+SETTLE_JS = """(ms) => Promise.race([
+  Promise.all(document.getAnimations()
+    .filter((a) => a.playState === "running"
+      && a.effect?.getComputedTiming().iterations !== Infinity)
+    .map((a) => a.finished.catch(() => null))),
+  new Promise((done) => setTimeout(done, ms)),
+])"""
+
+
+def settle(page: Page, ms: int = 3000) -> None:
+    """Wait for running finite animations to end, but never longer than ``ms``.
+
+    A paused or idle animation never finishes, so only running ones are awaited, and a timer
+    caps the wait (an unbounded wait once hung a whole test run).
+    """
+    page.evaluate(SETTLE_JS, ms)
+
+
 def no_overlaps(page: Page, skip: tuple[str, ...] = ()) -> list[str]:
     """Every floating zone is inside the window and clear of every other zone."""
     page.wait_for_timeout(600)  # let the panels' entrance settle
-    # A loaded machine can run the entrance slower than that: also wait for every finite
-    # animation or transition still running (endless ones, such as a spinner, are skipped).
-    page.evaluate(
-        """() => Promise.all(document.getAnimations()
-          .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-          .map((a) => a.finished.catch(() => null)))"""
-    )
+    # A loaded machine can run the entrance slower than that: also wait for the finite
+    # animations still running (endless ones, such as a spinner, are skipped), at most 3 s.
+    settle(page)
     zones = [z for z in page.evaluate(ZONES_JS) if z["zone"] not in skip]
     size = page.viewport_size
     seen = [z["zone"] for z in zones]

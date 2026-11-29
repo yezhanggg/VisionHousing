@@ -31,7 +31,7 @@ a policymaker asks next.
 | `dials.py` | Each dial's levels (state record and county table), paired steps, "each step adds about X homes", the diminishing-return level, the target seeker (`invert_curve`) and the ADU adoption threshold |
 | `matrix.py` | ADU take-up × construction cost: P10 / P50 / P90 per cell, one funnel run per cost column, take-up from the cached feasible stage |
 | `ablation.py` | `masked_context` (hide data inputs so fallbacks fire; the masked context keeps the folder its state was read from), `context_at_tier`, the four measures (middle shift paired per draw), tiers 2/1/0, one-input masks and the "hurts most" ranking |
-| `ranking.py` | Top inputs per reform by rank correlation; rankings with each at its low and high end; overlapping pairs and paired win shares |
+| `ranking.py` | The tested set (per reform: top inputs by rank correlation, top tornado swings as the switch runs rank them; plus the baseline housing cycle at its weak and strong presets), each input with why it is in the set; rankings with each at its low and high end; overlapping pairs and paired win shares |
 | `common.py` | Records, compact county tables, plain number wording |
 | `__init__.py` | `comparisons(state, part=...)`: runs the parts asked for on one bench |
 
@@ -99,7 +99,9 @@ benchmark cell is the headline and the matrix moves the right way; masks change
 what they say; the middle shift is paired per draw, not a difference of medians;
 the Testland fixture with all three tiers (read local law added) runs tiers
 2/1/0 and a lower tier is never narrower at the default draws; ranking cases and
-pairs; settings reject a benchmark level that changes something or a level that
+pairs, every input with its reason, the switch runs' top tornado inputs in the
+tested set, the weak-cycle preset swapping a close fee/ADU pair (a smaller fee
+cut on Testland) while the benchmark order, ranges and pairs stay the same; settings reject a benchmark level that changes something or a level that
 changes another reform; the API endpoint. `tests/test_benchmark_variants.py`
 checks the TOD decomposition keeps a user's override on a low-rise target.
 `tests/test_cli.py` runs `visionhousing run` at each data tier.

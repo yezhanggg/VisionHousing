@@ -8,6 +8,8 @@
 - "Try it at its high value" keeps naming the input it moved, flags the headline
   ("Assumption changed: ..."), and "Back to the benchmark" undoes exactly that change;
 - the Reform screen's funnel card stacks its words over its value in a narrow panel;
+- a full run queue (``503 busy`` with ``Retry-After``) is asked again, and the screen shows
+  its numbers with no error line;
 - the data report card's rows are compact (one block per input);
 - the Method screen's left panel lists the rules by their plain names on the rule contest's
   own measure, with the server's text;
@@ -135,7 +137,17 @@ def test_year_chart_stays_inside_its_step(browser, base_url):
 
 
 def test_switching_state_drops_the_old_numbers_at_once(browser, base_url):
-    context, page, _watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
+    # The test server builds Testland only, so a link to Vermont would be sent back to
+    # Testland (the missing-pack fallback) and Testland's numbers would come back. List
+    # Vermont as built for this page, before its first load, so the switch stays on Vermont.
+    states = api(base_url, "states")
+    vermont = {"code": "VT", "name": "Vermont", "synthetic": False, "pack_hash": None}
+    states["states"].append(vermont)
+    context = browser.new_context(viewport=DESKTOP)
+    context.route(re.compile(r".*/api/v1/states$"), lambda route: route.fulfill(json=states))
+    page = context.new_page()
+    page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
+    expect(page.locator(".map-canvas canvas")).to_have_count(1, timeout=15000)
     wait_results(page)
     old = page.get_by_test_id("headline-sentence").inner_text()
 
@@ -144,7 +156,7 @@ def test_switching_state_drops_the_old_numbers_at_once(browser, base_url):
         body = route.request.post_data or ""
         if "VT" in route.request.url or '"VT"' in body:
             return  # left pending on purpose
-        route.continue_()
+        route.fallback()
 
     page.route(re.compile(r".*/api/v1/.*"), hold)
     page.evaluate("location.hash = location.hash.replace('s=TL', 's=VT')")
@@ -205,6 +217,34 @@ def test_funnel_card_stacks_in_the_narrow_panel(browser, base_url):
         assert text["width"] >= 0.5 * card["width"], (text, card)
         assert value["y"] >= text["y"] + text["height"] - 1, (text, value)
     shot(page, "funnel-card")
+    assert watch.problems == []
+    context.close()
+
+
+def test_a_busy_run_queue_is_asked_again(browser, base_url):
+    """The first run request is answered "busy"; the screen waits and asks again."""
+    context = browser.new_context(viewport=DESKTOP)
+    asked = {"busy": 0, "runs": 0}
+
+    def busy_once(route):
+        asked["runs"] += 1
+        if asked["busy"]:
+            route.continue_()
+            return
+        asked["busy"] += 1
+        route.fulfill(
+            status=503,
+            headers={"Retry-After": "1", "content-type": "application/json"},
+            body=json.dumps({"error": "busy", "message": "the tool is busy with other runs"}),
+        )
+
+    context.route(re.compile(r"/api/v1/run(\?|$)"), busy_once)
+    page = context.new_page()
+    watch = shell.Watch(page, base_url)
+    page.goto(f"{base_url}#/reform/adu?v=1&s=TL&r=adu")
+    wait_results(page)
+    assert asked["busy"] == 1 and asked["runs"] >= 2, asked
+    expect(page.get_by_text("the tool is busy")).to_have_count(0)
     assert watch.problems == []
     context.close()
 

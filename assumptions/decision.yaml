@@ -165,3 +165,19 @@ permit_years:
   title: "Homes permitted in the year per 1,000 existing homes"
   first_year: 2000
   breaks: [1, 2.5, 5]
+
+# Near ties (read by visionhousing.explain.payload and api.comparison_text). When the two
+# reforms with the largest middle estimates have overlapping likely ranges AND the share of
+# the paired draws in which the first adds more lies inside this band (edges included), the
+# words say "too close to call at the middle". Overlapping ranges outside the band get a
+# plain sentence with the share instead. A wording threshold, not a model input: no
+# estimate depends on it.
+near_tie_share: [0.40, 0.60]
+near_tie_share_note:
+  id: decision.near_tie_share
+  kind: judgement
+  rationale: >-
+    Team judgement. With 2,000 paired draws a share's Monte Carlo standard error is about
+    1.1 percentage points, so a share between 40% and 60% means neither reform adds more in
+    a clear majority of the modeled futures; nearer one end, one reform usually adds more
+    even though the likely ranges overlap, and calling that a toss-up would mislead.

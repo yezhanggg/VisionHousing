@@ -370,7 +370,7 @@ def test_aggregate_writes_modelled_shares_and_records(tmp_path):
                 for k in t["result"]["days"][day].values():
                     k["attached"] = {"lots": 0, "measured": 0, "low": 0, "central": 0, "high": 0}
         (tiles / f"PA-{i}.json").write_text(json.dumps(t))
-    cfg = _cfg(min_lots_per_tile=5)
+    cfg = _cfg(min_lots_per_tile=5, min_tiles_to_report=1)
     cfg["bootstrap"] = {"draws": 200, "band": [0.05, 0.95]}
     root = tmp_path / "ctx"
     doc = sy.aggregate("PA", settings=cfg, work=work, pack=pack, root=root)
@@ -405,3 +405,205 @@ def test_missing_sample_is_not_built(tmp_path):
     inputs = BuildInputs("VT", tmp_path, None, {}, reg)
     with pytest.raises(FileNotFoundError):
         sun_ind.build(inputs, tuple(sun_ind.DAY_OF), root=tmp_path)
+
+
+# ---------------------------------------------------------------- more tiles, more states
+
+
+def _big_pack(tmp_path, n_blocks=80):
+    """Three tracts with many blocks about 1.1 km apart (more than a core), for long plans."""
+    pack = _pack(tmp_path)
+    rows = []
+    for t, lat in (("42001000100", 40.0), ("42001000200", 40.0), ("42003000100", 41.0)):
+        lon0 = {"42001000100": -77.0, "42001000200": -76.0, "42003000100": -77.0}[t]
+        for k in range(n_blocks):
+            rows.append(
+                {
+                    "geoid": f"{t}{k:04d}",
+                    "tract": t,
+                    "housing_units": 5 + k % 7,
+                    "land_area_m2": 1,
+                    "lat": lat + (k // 10) * 0.01,
+                    "lon": lon0 + (k % 10) * 0.013,
+                }
+            )
+    pd.DataFrame(rows).to_csv(pack / "blocks.csv.gz", index=False)
+    return pack
+
+
+def test_tiles_per_stratum_is_60_for_pa_and_ma_and_20_elsewhere():
+    cfg = sy.yard_settings()
+    assert sy.tiles_per_stratum(cfg, "PA") == 60 and sy.tiles_per_stratum(cfg, "MA") == 60
+    assert sy.tiles_per_stratum(cfg, "VT") == 20 and sy.tiles_per_stratum(cfg, "WY") == 20
+    assert sy.tiles_per_stratum({"tiles_per_stratum": 7}, "PA") == 7
+
+
+def test_the_first_20_tiles_per_stratum_do_not_change_at_60(tmp_path):
+    pack = _big_pack(tmp_path)
+    cfg = _cfg(core_m=400)
+    cfg["tiles_per_stratum"] = {"default": 20, "PA": 60}
+    small = sy.plan_sample("PA", cfg, pack=pack, per_stratum=20)
+    big = sy.plan_sample("PA", cfg, pack=pack)
+    for stratum in {t["stratum"] for t in small}:
+        a = [t for t in small if t["stratum"] == stratum]
+        b = [t for t in big if t["stratum"] == stratum]
+        assert len(a) == 20 and len(b) > 20
+        assert b[:20] == a  # same ids, same blocks, same points, same order
+
+
+def test_thin_strata_are_measured_first_in_seeded_order():
+    tiles = [{"id": f"{s}-{k}", "stratum": s} for s in ("a", "b") for k in range(4)]
+    done = {"a-0", "a-1", "a-2", "b-0"}
+    order = [t["id"] for t in sy.thin_first(tiles, done) if t["id"] not in done]
+    assert order == ["b-1", "b-2", "b-3", "a-3"]
+    assert sorted(t["id"] for t in sy.thin_first(tiles, done)) == sorted(t["id"] for t in tiles)
+
+
+def test_a_tile_without_1m_ground_is_recorded_as_failed_not_zero(tmp_path, monkeypatch):
+    calls = []
+
+    def share(client, grid, cell, cfg):
+        calls.append(1)
+        return 0.4
+
+    monkeypatch.setattr(ss, "fine_ground_share", share)
+    cfg = _cfg(use_ms_heights=False)
+    tile = {
+        "id": "WY-rural-detached-001",
+        "state": "WY",
+        "stratum": "rural-detached",
+        "lon": -107.0,
+        "lat": 43.0,
+        "county": "56025",
+        "tract": "56025000100",
+        "block": "x",
+    }
+    work = tmp_path / "WY" / "tiles"
+    done, failed = ss.run_tiles([tile], cfg, work=work, raw=tmp_path / "raw", client=object())
+    assert (done, failed) == (0, 1)
+    doc = json.loads((work / "WY-rural-detached-001.json").read_text())
+    assert doc["failed"] == "no 1 m ground elevation" and "result" not in doc
+    assert doc["ground_1m_share"] == 0.4
+    # never tried again
+    assert ss.run_tiles([tile], cfg, work=work, raw=tmp_path / "raw", client=object()) == (0, 0)
+    assert len(calls) == 1
+
+
+def _write_tiles(work, state, specs):
+    tiles = work / state / "tiles"
+    tiles.mkdir(parents=True, exist_ok=True)
+    for i, (stratum, source, shares) in enumerate(specs):
+        t = {
+            "id": f"{state}-{i}",
+            "state": state,
+            "stratum": stratum,
+            "result": _result(source, shares),
+        }
+        for day in sy.DAYS:
+            for k in t["result"]["days"][day].values():
+                for b in sy.TYPES:
+                    if b not in shares:
+                        k[b] = {"lots": 0, "measured": 0, "low": 0, "central": 0, "high": 0}
+        (tiles / f"{state}-{i}.json").write_text(json.dumps(t))
+    (tiles / f"{state}-failed.json").write_text(
+        json.dumps(
+            {
+                "id": f"{state}-failed",
+                "stratum": "rural-detached",
+                "failed": "no 1 m ground elevation",
+                "ground_1m_share": 0.1,
+            }
+        )
+    )
+
+
+def test_a_thin_stratum_borrows_or_is_left_out_by_the_setting(tmp_path):
+    pack = _pack(tmp_path)
+    work = tmp_path / "work"
+    specs = [("urban-detached", "estimate", {"detached": 0.9})] * 3 + [
+        ("urban-attached", "estimate", {"attached": 0.5, "detached": 0.8}),
+        ("rural-detached", "estimate", {"detached": 1.0}),
+    ]
+    _write_tiles(work, "PA", specs)
+    cfg = _cfg(min_lots_per_tile=5, min_tiles_to_report=3)
+    cfg["bootstrap"] = {"draws": 100, "band": [0.05, 0.95]}
+    doc = sy.aggregate("PA", settings=cfg, work=work, pack=pack, root=tmp_path / "ctx")
+    cells = doc["cells"]
+    assert cells["urban-detached"]["days"]["mar20"]["tiles"] == 4
+    assert cells["urban-attached"]["days"]["mar20"]["basis"].startswith("too few tiles (1)")
+    assert cells["rural-detached"]["too_few_tiles"]["mar20"] == 1
+    assert "mar20" not in cells["rural-detached"]["days"]  # left out, never zero
+    assert "mar20" not in doc["tracts"]["42003000100"]
+    assert doc["counties"]["42001"]["mar20"]["coverage"] == 1.0
+    assert doc["state_share"]["mar20"]["coverage"] < 1.0
+    ids = tuple(sun_ind.DAY_OF)
+    from visionhousing.context.schema import check_row, load_registry
+
+    reg = load_registry()
+    rows = {
+        r["geoid"]: r for r in sun_ind.rows_from(doc, ids[:1], reg.indicators[ids[0]].sources).tract
+    }
+    assert rows["42001000100"]["thin"] == 1 and rows["42001000200"]["thin"] == 0
+    assert rows["42003000100"]["value"] is None and rows["42003000100"]["value_state"] == "missing"
+    for r in rows.values():
+        check_row(r, reg.indicators[r["indicator"]])
+    assert "at least 3 sampled tiles" in " ".join(doc["thin_rule"]["words"].split())
+
+
+def test_failures_are_reported_per_stratum_and_a_borrowed_correction_is_labelled(tmp_path):
+    pack = _pack(tmp_path)
+    work = tmp_path / "work"
+    # real-lot tiles in PA give the correction; VT has estimated yards only
+    _write_tiles(work, "PA", [("urban-attached", "lots", {"attached": 0.6, "detached": 0.8})])
+    _write_tiles(work, "VT", [("urban-detached", "estimate", {"detached": 0.9})] * 2)
+    cfg = _cfg(min_lots_per_tile=5, min_tiles_to_report=1, core_m=400)
+    cfg["bootstrap"] = {"draws": 100, "band": [0.05, 0.95]}
+    cfg["tiles_per_stratum"] = {"default": 2}
+    doc = sy.aggregate("VT", settings=cfg, work=work, pack=pack, root=tmp_path / "ctx")
+    corr = doc["yard_estimate_correction"]
+    assert corr["borrowed"] is True and corr["from_states"] == ["PA", "MA"]
+    assert "Borrowed" in corr["words"]
+    per = doc["sample"]["per_stratum"]
+    assert set(per) == {"urban-attached", "urban-detached", "rural-detached"}
+    assert all(
+        r["planned"]
+        == r["measured"] + r["failed_no_1m_ground"] + r["failed_fetch"] + r["not_tried"]
+        for r in per.values()
+    )
+    ids = tuple(sun_ind.DAY_OF)
+    from visionhousing.context.schema import load_registry
+
+    reg = load_registry()
+    rows = sun_ind.rows_from(doc, ids, reg.indicators[ids[0]].sources)
+    assert {r["label"] for r in rows.tract if r["value"] is not None} == {"assumed"}
+    pa = sy.aggregate("PA", settings=cfg, work=work, pack=pack, root=tmp_path / "ctx")
+    assert pa["yard_estimate_correction"]["borrowed"] is False
+
+
+def test_precheck_saves_failed_tiles_and_notes_the_rest(tmp_path, monkeypatch):
+    shares = {"a": 0.2, "b": 1.0}
+    monkeypatch.setattr(ss, "fine_ground_share", lambda c, g, cell, cfg: shares[cur[0]])
+    cur = [""]
+    cfg = _cfg(use_ms_heights=False)
+    tiles = [
+        {"id": k, "state": "VT", "stratum": "rural-detached", "lon": -72.6, "lat": 44.3}
+        for k in ("a", "b")
+    ]
+    work = tmp_path / "tiles"
+    for t in tiles:
+        cur[0] = t["id"]
+        ss.precheck_tiles([t], cfg, work=work, client=object())
+    assert json.loads((work / "a.json").read_text())["failed"] == "no 1 m ground elevation"
+    assert not (work / "b.json").exists()
+    assert ss._read_checks(work) == {"b": 1.0}
+    # measuring uses the noted share and asks no more
+    monkeypatch.setattr(ss, "fine_ground_share", lambda *a: pytest.fail("asked again"))
+    seen = {}
+
+    def layers(client, tile, cfg, ms):
+        seen.update(tile)
+        raise RuntimeError("stop here")
+
+    monkeypatch.setattr(ss, "build_layers", layers)
+    ss.run_tiles(tiles, cfg, work=work, raw=tmp_path / "raw", client=object())
+    assert seen["ground_1m_share"] == 1.0

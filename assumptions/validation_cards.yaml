@@ -107,16 +107,20 @@ card_text:
       contest's leave-one-county-out test, out of time).
     target: Five-year total of units authorized by building permits in each county
   state_holdouts:
-    study: State confidence check (current range method, held out of time)
+    study: State confidence check (shipped rule, held out of time, without the growth-aware widening)
     command: visionhousing validate-state-holdouts
     method: >-
-      The state's own state-total error record blended toward Pennsylvania's, only
-      widened, scored with one fixed rule for every state (not each state's shipped rule).
+      The last_3_mean rule, which every state now ships, with the state's own state-total
+      error record blended toward Pennsylvania's, only widened. The growth-aware widening
+      the engine applies to sparse states is not part of it, so this is not the full
+      shipped range; the baseline's own reliability counts are the ones for that range.
     target: Five-year total of units authorized by building permits in the state (national BPS county panel)
   national_state_calibration:
     study: National state-total calibration (pre-registered test; not adopted)
     command: visionhousing validate-national-state-calibration
     method: >-
       A state range from every state's earlier state-total errors (two variants);
-      listed here with its counts only.
+      listed here with its counts only. The "shock" variant's ends multiply the shock's
+      P10 by the residual's P10 (and the two P90s), which is not an 80% range, so its
+      result above the band does not show that national pooling fails.
     target: Five-year total of units authorized by building permits in the state (national BPS county panel)

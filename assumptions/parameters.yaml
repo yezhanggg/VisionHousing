@@ -255,11 +255,13 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Part of any cut in fees or parking cost is captured by landowners as higher
-      land prices rather than turning into more homes. Half is a neutral start;
-      the range is wide because the evidence on who bears fees is mixed.
+      Part of any cut in fees or parking cost is captured by landowners as higher land
+      prices rather than turning into more homes. Half is a neutral start (team
+      judgement); the range is wide because the evidence on who bears fees is mixed
+      (evidence library entry ev.fees.florida_incidence, a secondary summary).
     used_by: [fees, parking, tod, transit_zoning_funded_infrastructure]
-    revisit: "Read the evidence on fee incidence and narrow the range."
+    revisit: >-
+      Read the original fee-incidence papers and narrow the range.
     status: draft
 
   # ---------------------------------------------------------------- fees (benchmark 5)
@@ -403,11 +405,16 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      After minimums are removed, projects near frequent transit
-      still build about 60% of the spaces once required, because lenders and
-      buyers still want parking.
+      After minimums are removed, projects near frequent transit still build most of the
+      spaces once required, because lenders and buyers still want parking. In Seattle's
+      reformed areas (2012 to 2017) developments built about 40% fewer spaces than the old
+      rules required, so about 60% were still built (evidence library entry
+      ev.parking.seattle_2012). That is one large, transit-rich city; the range around it
+      is team judgement.
     used_by: [parking, tod, transit_zoning_funded_infrastructure]
-    revisit: "Cite the post-reform studies of what developers built."
+    revisit: >-
+      Add post-reform counts from a mid-size city with frequent transit, closer to
+      Pennsylvania's.
     status: draft
 
   parking.share_still_built_elsewhere:
@@ -420,10 +427,14 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Away from transit, most projects keep building close to the
-      old minimum (85-100%), so the saving is small.
+      Away from transit, most projects keep building close to the old minimum, so the
+      saving is small. The 85-100% range is team judgement. It leans on Buffalo, which
+      removed minimums citywide in 2017: fewer than half (47%) of 36 major developments
+      built fewer spaces than the old minimum, and single-use projects in total built more
+      (evidence library entry ev.parking.buffalo_2017, read in the abstract only).
     used_by: [parking]
-    revisit: "Cite the post-reform studies of what developers built."
+    revisit: >-
+      Read the full Buffalo study and add a car-dependent place with post-reform counts.
     status: draft
 
   parking.mix_structured_transit_rich:
@@ -589,10 +600,14 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Counting lots from census units-in-structure tables overstates real lots
-      by about 9-13% in two cities where both were measured; this scales it down.
+      Team judgement. Census units-in-structure tables count homes by building type, not
+      lots, so a lot count built from them runs high; this scales it down by about a
+      tenth. A comparison with parcel counts in two cities pointed to about 9-13%, but
+      that comparison is not part of the product or its sources, so the size is not a
+      sourced figure.
     used_by: [adu, missing_middle, pa_hb2186, pa_sb1346, starter_home_lots]
-    revisit: "Recompute from Tier 2 parcel counties."
+    revisit: >-
+      Recompute from parcel counts in Tier 2 counties and attach the result.
     status: draft
 
   adu.fit_share_sf_detached:
@@ -605,9 +620,11 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Measured near 0.54 for detached homes in two Pennsylvania cities with
-      4-foot setbacks. Suburban and rural lots are larger, so the high end is
-      well above the city value.
+      Fallback for a tract whose area type is not in the fit table. The table
+      (assumptions/calibration/adu_fit.yaml, with its own provenance block) measures about
+      0.54 for detached homes in Philadelphia and Pittsburgh with 4-foot setbacks.
+      Suburban and rural lots are larger, so the high end is well above the city value;
+      the range is team judgement.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Becomes calibrated from the physical-fit table."
     status: draft
@@ -622,8 +639,10 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Measured between about 0.02 (rows) and 0.29 (semi-detached) in two cities;
-      attached lots rarely have the yard space.
+      Fallback for a tract whose area type is not in the fit table. The table
+      (assumptions/calibration/adu_fit.yaml) measures about 0.02 for row lots in
+      Philadelphia and 0.29 for semi-detached lots in Pittsburgh; attached lots rarely
+      have the yard space. The range across the two is team judgement.
     used_by: [adu, pa_hb2186]
     revisit: "Becomes calibrated from the physical-fit table."
     status: draft
@@ -637,7 +656,11 @@ parameters:
     shape: pert
     kind: judgement
     source: []
-    rationale: "Measured between about 0.09 and 0.40 in two cities; only HB 2186 reaches these lots."
+    rationale: >-
+      Fallback for a tract whose area type is not in the fit table. The table
+      (assumptions/calibration/adu_fit.yaml) measures about 0.09 in Philadelphia and about
+      0.4 in Pittsburgh for two- to four-unit lots; only HB 2186 reaches these lots. The
+      range is team judgement.
     used_by: [pa_hb2186]
     revisit: "Becomes calibrated from the physical-fit table."
     status: draft
@@ -652,13 +675,15 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      No free public survey of ADU costs in Pennsylvania was found. Published
-      owner surveys from California report medians near $250 per square foot;
-      the range is wide and skewed up for small-unit cost premiums and 2026 prices.
+      Team judgement. No free public survey of ADU costs in Pennsylvania was found, and no
+      cost survey is attached to this entry. The central value is the team's reading of
+      reported California owner costs, not a figure read here from a source; the range is
+      wide and skewed up for small-unit cost premiums and 2026 prices.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: >-
-      Look for a free public cost source (state housing agency, census
-      construction cost data, or a Pennsylvania builder survey).
+      Attach a read cost source: the cost table of a California ADU owner survey (the
+      Terner Center survey, terner_adu_owner_survey on other ADU entries), a state housing
+      agency, census construction cost data, or a Pennsylvania builder survey.
     status: draft
 
   adu.soft_cost_share:
@@ -701,8 +726,9 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Tap fees vary widely by authority; large cities charge a few hundred
-      dollars, many suburban authorities several thousand. SB 1346 sets this to 0.
+      Team judgement, not read from fee schedules: tap fees vary widely by authority, from
+      a few hundred dollars in some large cities to several thousand at many suburban
+      authorities. SB 1346 sets this to 0.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Sample published tap-fee schedules of Pennsylvania authorities."
     status: draft
@@ -766,7 +792,10 @@ parameters:
     shape: pert
     kind: judgement
     source: []
-    rationale: "A common rule of thumb for small rentals is that 25-35% of gross rent goes to running costs."
+    rationale: >-
+      Team judgement, not read from a source: running costs of a small rental (vacancy,
+      tax, insurance, upkeep) are taken as about 30% of gross rent, the usual rule of
+      thumb, with a wide range.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Build from parts: rental vacancy, property tax rate, insurance, upkeep."
     status: draft
@@ -781,10 +810,14 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Most owners borrow part of the cost (in Seattle about 62% used a loan for
-      some of it); some pay cash.
+      Most owners borrow part of the cost; some pay cash. In Seattle's 2022 survey of ADU
+      owners about 62% used a loan for some of the cost (evidence library entry
+      ev.adu.seattle_2019, from the city's 2023 ADU report). That counts owners, not the
+      share of cost borrowed, so the central value and range are team judgement.
     used_by: [adu, pa_hb2186, pa_sb1346]
-    revisit: "Cite owner survey results once read from the primary reports."
+    revisit: >-
+      Add an owner survey from outside the West Coast that reports the share of cost
+      borrowed.
     status: draft
 
   adu.loan_term_years:
@@ -905,8 +938,10 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Permits climb for a few years after a reform; Seattle's first full year was
-      about half its later plateau.
+      Permits climb for a few years after a reform. Seattle's first full year after its
+      2019 reform (476 permits in 2020) was about half its later plateau (about 910 a year
+      in 2022-2024; evidence library entry ev.adu.seattle_2019). One city; the range is
+      team judgement.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Fit to published post-reform permit paths (the planned hindcasts)."
     status: draft
@@ -920,7 +955,10 @@ parameters:
     shape: pert
     kind: judgement
     source: []
-    rationale: "Seattle reached its plateau about three years after its 2019 reform."
+    rationale: >-
+      Seattle reached its plateau about three years after its 2019 reform (evidence
+      library entry ev.adu.seattle_2019, from the city's 2024 ADU report). One city; the
+      range is team judgement.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Fit to published post-reform permit paths (the planned hindcasts)."
     status: draft
@@ -1085,8 +1123,9 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Most single-family homes sit in zones that allow nothing else; older
-      boroughs and cities often allow two units already.
+      Team judgement, not measured (no statewide zoning map): most single-family homes are
+      taken to sit in zones that allow nothing else, while older boroughs and cities often
+      allow two units already.
     used_by: [missing_middle, starter_home_lots]
     revisit: "Replace with zoning data in Tier 2 counties and the town-rule index."
     status: draft
@@ -1224,7 +1263,9 @@ parameters:
     shape: pert
     kind: judgement
     source: []
-    rationale: "Small builders typically need 10-20% on cost to take on a project."
+    rationale: >-
+      Team judgement, not read from a feasibility study: small builders are taken to need
+      10-20% on cost to take on a project.
     used_by: [missing_middle, starter_home_lots]
     revisit: "Source from published feasibility studies of small multi-unit buildings."
     status: draft
@@ -1267,8 +1308,13 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Redevelopment needs a sale and a builder, so it is rare: well under 1% of
-      feasible lots a year. Early results of gentle-density reforms were small.
+      Redevelopment needs a sale and a builder, so it is rare: well under 1% of feasible
+      lots a year. Early results of gentle-density reforms were mostly small: Minneapolis
+      permitted 317 homes in 2-4 unit buildings in 2020-2025 after its 2040 plan (evidence
+      library entry ev.missing_middle.minneapolis_2040), while Portland's first year under
+      its infill rules was larger (271 middle-housing units;
+      ev.missing_middle.portland_rip_2021). Neither is counted per feasible lot, so the
+      rate is team judgement.
     used_by: [missing_middle]
     revisit: "Calibrate on places with gentle-density reforms and published permits."
     status: draft
@@ -1423,10 +1469,10 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Used only for a value-based feasibility test: an ADU pays where the value
-      it adds (this share of the home's value) covers its total cost. Appraisal
-      practice credits a second unit with a fifth to a third of the main home's
-      value; the range is wide.
+      Used only for a value-based feasibility test: an ADU pays where the value it adds
+      (this share of the home's value) covers its total cost. Team judgement, not read
+      from an appraisal study: a second unit is taken to add a fifth to a third of the
+      main home's value; the range is wide.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Source from appraisal studies or sales of homes with and without ADUs."
     status: draft
@@ -1500,7 +1546,9 @@ parameters:
     shape: pert
     kind: judgement
     source: []
-    rationale: "Developers and their investors typically need 10-20% on cost for larger projects."
+    rationale: >-
+      Team judgement, not read from a feasibility study: developers and their investors
+      are taken to need 10-20% on cost for larger projects.
     used_by: [tod, parking, transit_zoning_funded_infrastructure, commercial_land_housing, adaptive_reuse]
     revisit: "Source from published feasibility studies."
     status: draft
@@ -1596,16 +1644,15 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      FALLBACK ONLY (superseded where the pack has the tract-to-municipality
-      table). SB 1346 leaves Pittsburgh out, but Pittsburgh is a city inside
-      Allegheny County. With the pack's tract_municipalities table (2020 Census
-      block assignment file) the engine removes each Allegheny tract's measured
-      share of homes inside the city instead (engine.place_scope; the record
-      place_pittsburgh_share gives the county-wide share of single-family
-      detached homes, inside this range). Only a pack without that table uses
-      this flat share of every Allegheny tract's eligible lots. Pittsburgh holds
-      about 24% of the county's 2020 residents (302,971 of 1,250,578) but fewer
-      of its detached homes, so the central value is lower.
+      FALLBACK ONLY (superseded where the pack has the tract-to-municipality table). SB
+      1346 leaves Pittsburgh out, but Pittsburgh is a city inside Allegheny County. With
+      the pack's tract_municipalities table (2020 Census block assignment file) the engine
+      removes each Allegheny tract's measured share of homes inside the city instead
+      (engine.place_scope; the record place_pittsburgh_share gives the county-wide share
+      of single-family detached homes, inside this range). Only a pack without that table
+      uses this flat share of every Allegheny tract's eligible lots. Team judgement:
+      Pittsburgh holds about a quarter of the county's residents but a smaller share of
+      its detached homes, so the central value is lower.
     used_by: [pa_sb1346]
     revisit: >-
       Kept as the fallback for packs without tract_municipalities; remove if
@@ -1625,15 +1672,18 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Who gains from a fee cut is the most uncertain step of the fee reform. If
-      landowners raise land prices by the full saving, almost nothing reaches the
-      build decision (near 0); if land prices do not move, all of it does (1).
-      Studies of fee incidence point both ways, so the range is kept wider than
-      the general pass-through share and this parameter leads the fee tornado.
+      Who gains from a fee cut is the most uncertain step of the fee reform. If landowners
+      raise land prices by the full saving, almost nothing reaches the build decision
+      (near 0); if land prices do not move, all of it does (1). Studies of fee incidence
+      point both ways: lot prices fell by about the size of the fee in Dade County,
+      Florida, by about a tenth of it across 43 Texas cities, and a 61-county panel found
+      the effect only in some cases (evidence library entry ev.fees.florida_incidence, as
+      summarised by Burge, 2012). So the range is team judgement, kept wider than the
+      general pass-through share, and this parameter leads the fee tornado.
     used_by: [fees, fee_deferral_with_affordability]
     revisit: >-
-      Read the evidence on development-fee incidence and narrow
-      the range; until then it stays the widest input of the fee reform.
+      Read the original incidence papers (the library holds only Burge's summary) and
+      narrow the range; until then it stays the widest input of the fee reform.
     status: draft
 
   supply.new_construction_value_premium:
@@ -2611,9 +2661,10 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Most land near Pennsylvania stations is zoned for houses, rowhouses or
-      low-rise commercial, roughly FAR 0.4-1.4. Only floor area above this counts
-      as added by the reform; the rest was allowed already (and is in the baseline).
+      Team judgement, not read from zoning codes: most land near Pennsylvania stations is
+      taken to be zoned for houses, rowhouses or low-rise commercial, roughly FAR 0.4-1.4.
+      Only floor area above this counts as added by the reform; the rest was allowed
+      already (and is in the baseline).
     used_by: [tod, transit_zoning_funded_infrastructure]
     revisit: "Read base-district FARs near stations from municipal zoning codes."
     status: draft
@@ -2627,7 +2678,9 @@ parameters:
     shape: pert
     kind: judgement
     source: []
-    rationale: "Corridors, stairs, lobbies and services take 12-25% of gross floor area."
+    rationale: >-
+      Team judgement, not checked against a published efficiency ratio: corridors, stairs,
+      lobbies and services are taken to use 12-25% of gross floor area.
     used_by: [tod, transit_zoning_funded_infrastructure]
     revisit: "Check against published mid-rise efficiency ratios."
     status: draft
@@ -2672,8 +2725,10 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Assembling several lots means paying holdouts above market; upzoning also
-      raises asking prices (Chicago station-area land prices rose after upzoning).
+      Assembling several lots means paying holdouts above market; upzoning also raises
+      asking prices. In Chicago, property values on upzoned station-area parcels rose
+      after the upzoning (evidence library entry ev.tod.chicago_freemark, read in the
+      abstract only). The size of the premium is team judgement.
     used_by: [tod, transit_zoning_funded_infrastructure, commercial_land_housing]
     revisit: "Calibrate on station-area land sales after upzoning."
     status: draft
@@ -3713,13 +3768,13 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Philadelphia prices the electrical permit at $25 for each $1,000 of
-      estimated electrical construction cost (assumptions/fee_schedules.yaml,
-      item phl_li_electrical). The schedule does not say what that cost is, so
-      it is this share of the prototype's construction cost (the ledger's cost
-      per square foot x floor area). Electrical work is commonly about a tenth
-      of the hard cost of a new home or apartment building. Team judgement.
-      Used only by the variant 'fees_documented_local'.
+      Philadelphia prices the electrical permit at $25 for each $1,000 of estimated
+      electrical construction cost (assumptions/fee_schedules.yaml, item
+      phl_li_electrical; source phl_li_fee_schedules). The schedule does not say what that
+      cost is, so it is this share of the prototype's construction cost (the ledger's cost
+      per square foot x floor area). Team judgement, not read from a cost source:
+      electrical work is taken as about a tenth of the hard cost of a new home or
+      apartment building. Used only by the variant 'fees_documented_local'.
     used_by: [fees]
     revisit: "Use the electrical share of permit valuations in the City's permit records."
     status: draft
@@ -3734,14 +3789,15 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Projects in one building type and transit class do not all want the same
-      parking. With no minimum, voluntary spaces per home vary across projects
-      evenly between average x (1 - spread) and average x (1 + spread), so some
-      projects provide more than the old minimum (the minimum never bound them)
-      and some far less. A study of Buffalo after it removed minimums in 2017
-      reported that under half of the major projects built fewer spaces than
-      the old code required; the spread lets the model reproduce that pattern.
-      Used only by the variant 'parking_voluntary_floor'.
+      Projects in one building type and transit class do not all want the same parking.
+      With no minimum, voluntary spaces per home vary across projects evenly between
+      average x (1 - spread) and average x (1 + spread), so some projects provide more
+      than the old minimum (the minimum never bound them) and some far less. In Buffalo,
+      after it removed minimums in 2017, fewer than half (47%) of 36 major projects built
+      fewer spaces than the old code required (evidence library entry
+      ev.parking.buffalo_2017, read in the abstract only); the spread lets the model
+      reproduce that pattern. The size of the spread is team judgement. Used only by the
+      variant 'parking_voluntary_floor'.
     used_by: [parking]
     revisit: "Count stalls per home in a sample of approved Pennsylvania site plans, split mixed-use from residential-only."
     status: draft
@@ -3890,13 +3946,22 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      The lag is drawn as a lognormal: P90 / P50 = exp(1.2816 x spread) and
-      P75 / P50 = exp(0.6745 x spread). Central: Philadelphia's one-unit stage lag,
-      P90 491 / P50 141 days, gives ln(3.48) / 1.2816 = 0.97 (all new homes 533 / 160
-      give 0.94). Low and high: the California ADU donor ranges, P75 / median
-      973 / 670 gives 0.55 and 591 / 196 gives 1.63. Illustrative/transferred.
+      The lag is drawn as a lognormal: P90 / P50 = exp(1.2816 x spread) and P75 / P50 =
+      exp(0.6745 x spread). Central: Philadelphia's one-unit stage lag, P90 491 / P50 141
+      days, gives ln(3.48) / 1.2816 = 0.97 (all new homes 533 / 160 give 0.94). Low and
+      high: the California ADU donor ranges, P75 / median 973 / 670 gives 0.55 and 591 /
+      196 gives 1.63. Read from the same calibration files as adu.permit_lag_median_days
+      (sources phl_li_permits and hcd_apr_table_a). Two known limits of
+      the California ends: they are taken over all applications, with never-issued ones
+      still waiting, so part of the spread is drop-out counted as delay; and each end
+      takes the lowest or highest value across places separately, so 973 / 670 divides one
+      city's P75 by another city's median. The range is therefore wider than timing among
+      issued permits supports. Illustrative/transferred.
     used_by: [adu, pa_hb2186, pa_sb1346]
-    revisit: "Fit to a Pennsylvania cohort with application dates and right-censored pending cases."
+    revisit: >-
+      Fit to a Pennsylvania cohort with application dates and right-censored pending
+      cases; until then, recompute the California ends within each place and among issued
+      permits only.
     status: draft
 
   adu.timing_tail_pull_share:
@@ -4324,10 +4389,9 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Set aside from the appropriation before any award (staff, outreach,
-      inspection). Judgement range typical of state grant programs that cap
-      administration at about 5-10% of a fund. It is a cost whether or not the
-      rest is used.
+      Set aside from the appropriation before any award (staff, outreach, inspection).
+      Team judgement range, not read from a program rule or a survey of grant programs. It
+      is a cost whether or not the rest is used.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Set from the bill's administration cap."
     status: draft
@@ -4581,15 +4645,15 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Team judgement. Where a state publishes only estimated service areas
-      (Massachusetts: MassDEP's estimated sewer service areas, "for broad
-      planning purposes", docs/modules/ma_capacity.md), being inside one is
-      not the same as being connected: some areas are whole towns that are
-      at least 97% served, some are 300 ft buffers around sewer lines, many
-      are not confirmed by the system. So the estimate is its own evidence
-      class with a range below a verified answer (which counts as served),
-      and well above the no-record share (capacity.unknown_sewer_served_share).
-      Homes inside only a placeholder circle are not counted here (unknown).
+      Team judgement. Where a state publishes only estimated service areas (Massachusetts:
+      MassDEP's estimated sewer service areas, source massdep_sewer_service_areas, "for
+      broad planning purposes", docs/modules/ma_capacity.md), being inside one is not the
+      same as being connected: some areas are whole towns that are at least 97% served,
+      some are 300 ft buffers around sewer lines, many are not confirmed by the system. So
+      the estimate is its own evidence class with a range below a verified answer (which
+      counts as served), and well above the no-record share
+      (capacity.unknown_sewer_served_share). Homes inside only a placeholder circle are
+      not counted here (unknown).
     used_by: [packages]
     revisit: "Compare with connection counts or confirmed service areas as systems confirm them."
     status: draft
@@ -5418,8 +5482,11 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      Lot splits are rare even where legal: early California SB 9 years saw very
-      few applications per eligible lot. Near the missing-middle redevelopment rate.
+      Lot splits are rare even where legal. In the first eleven months of California's SB
+      9 (2022), the 13 jurisdictions in the Terner Center's table received 100 lot-split
+      applications and approved 28 (evidence library entry
+      ev.missing_middle.california_sb9_2022). That is not a count per eligible lot, so the
+      yearly rate is team judgement, near the missing-middle redevelopment rate.
     used_by: [starter_home_lots]
     revisit: "Calibrate on lot-split permits after Texas SB 15 or California SB 9."
     status: draft
@@ -5544,8 +5611,9 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      60% of AMI is the common tax-credit rent level; 50% is deeper, 80% is HUD's
-      "low income". Rents follow HUD's limits for the county (hud_income_limits).
+      Team choice, not an estimate: 60% of AMI, the usual tax-credit rent level; 50% is
+      deeper, 80% is HUD's "low income" line. Rents follow HUD's income limits for the
+      county (source hud_income_limits).
     used_by: [fee_deferral_with_affordability]
     revisit: "Set from the modelled programme's income target."
     status: draft

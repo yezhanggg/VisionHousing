@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
 import test_shell as shell
@@ -58,9 +59,21 @@ def test_dial_arrow_key_changes_the_shown_middle(browser, base_url):
     card = page.get_by_test_id("policy-dial")
     num = card.locator(".dial-num strong")
     expect(num).to_have_text(levels[bench]["record"]["shown"]["p50"], timeout=SLOW)
+    # Press only once the screen has settled: both panels done loading (the drivers run
+    # arrives after the plain run and redraws the right panel) and no loading line left,
+    # so nothing redraws the dial or takes the focus between the focus and the key.
+    for side in ("left", "right"):
+        dock = page.locator(f"section.dock.dock-{side}")
+        expect(dock).not_to_have_class(re.compile(r"\bis-busy\b"), timeout=SLOW)
+    expect(page.locator(".status-line[role=status]")).to_have_count(0, timeout=SLOW)
     step, key = (1, "ArrowRight") if bench + 1 < len(levels) else (-1, "ArrowLeft")
-    card.locator(".dial-range").focus()
+    slider = card.locator(".dial-range")
+    expect(slider).to_have_value(str(bench))
+    slider.focus()
+    expect(slider).to_be_focused()
     page.keyboard.press(key)
+    # The key moved the native slider one level; the readout follows that value.
+    expect(slider).to_have_value(str(bench + step))
     expect(num).to_have_text(levels[bench + step]["record"]["shown"]["p50"])
     expect(card.locator(".dial-level")).to_have_text(levels[bench + step]["label"])
     shot(page, "reform-dial")

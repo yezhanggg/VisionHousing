@@ -6,8 +6,8 @@
  * "Basemap" by the search box). They are now one group over the top of the map:
  *
  *   Homes added · What the law changes · Evidence coverage · More ▾
- *     More: Permits by year · Funnel stage · Districts, and the basemap (a background, so it
- *     is a check box, not a layer)
+ *     More: Permits by year · Funnel stage · Districts · Sunny yard, and the basemap (a
+ *     background, so it is a check box, not a layer)
  *
  * The layers are exclusive: picking one switches the others off, and pressing the one that is
  * on goes back to "Homes added" (the default). "Homes added" has a second
@@ -16,8 +16,13 @@
  * (`aria-disabled`; still focusable so the reason is read out). Layers not drawn by this build
  * are listed in `MORE_LATER` only as a note for the next build; none is offered.
  *
+ * "Sunny yard" (ui/context-layer.js) is a context layer: background facts, never read by the
+ * estimate. It is offered on the Place screen only, and greyed with its reason elsewhere and
+ * in a state whose context reply has no sunny-yard records. While it is on, a second row picks
+ * one of its four days (the reply's own day words), as "Homes added" has its unit row.
+ *
  * The state lives where it always did (no new state): `lawView` (ui/law-changes.js),
- * `yearView`, `districtView`, `mapFunnel` (ui/map-state.js), `mapMeasure` (ui/panel.js) and
+ * `yearView`, `districtView`, `mapFunnel`, `contextLayer` (ui/map-state.js), `mapMeasure` (ui/panel.js) and
  * the basemap preference (ui/map.js). `layerOf()` reads them in the same order the shell
  * gives them priority, so the control always shows what the map draws.
  *
@@ -31,11 +36,12 @@ import { reformById } from "../content/reforms.js";
 import { html, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { Icon } from "./icons.js";
 import { basemapState, basemapWanted, camera, setBasemap } from "./map.js";
-import { bearing, dialView, districtView, mapFunnel, showRange, view3d, yearView } from "./map-state.js";
+import { bearing, contextLayer, contextView, dialView, districtView, mapFunnel, showRange, view3d, yearView } from "./map-state.js";
 import { mapMeasure, measurePicked } from "./panel.js";
 import { LAW_REFORMS, lawView } from "./law-changes.js";
 import { setDistricts, useDistrictsAvailable } from "./districts-layer.js";
 import { stagesOf, useTractFunnel } from "./map-funnel.js";
+import { useContextLayer } from "./context-layer.js";
 
 /** The units of "Homes added" (ids of the map reply's measures) and their words. */
 export const UNITS = [
@@ -44,11 +50,12 @@ export const UNITS = [
   ["added", "Number of homes"],
 ];
 
-/** Layers a later build may add to More (context indicator, sunny yard); none is offered now. */
-export const MORE_LATER = ["context indicator", "sunny yard"];
+/** Layers a later build may add to More (a general context indicator); none is offered now. */
+export const MORE_LATER = ["context indicator"];
 
 /** The layer the map shows now, in the shell's order of priority. */
 export function layerOf({ name, measure }) {
+  if (name === "place" && contextLayer.value.on) return "sun";
   if (name === "reform" && lawView.value.on) return "law";
   if (districtView.value.on) return "districts";
   if (yearView.value.on) return "years";
@@ -64,10 +71,12 @@ export const LAYER_WORDS = {
   years: "Permits by year",
   funnel: "Funnel stage",
   districts: "Districts",
+  sun: "Sunny yard",
 };
 
 /** Switch every layer off but `keep`; "homes" and "coverage" go back through the measure. */
 function switchTo(layer, { measure, opening }) {
+  if (layer !== "sun" && contextLayer.peek().on) contextLayer.value = { ...contextLayer.peek(), on: false };
   if (layer !== "law" && lawView.peek().on) lawView.value = { ...lawView.peek(), on: false };
   if (layer !== "years" && yearView.peek().on) yearView.value = { ...yearView.peek(), on: false };
   if (layer !== "districts" && districtView.peek().on) setDistricts({ on: false, picked: "" });
@@ -90,10 +99,23 @@ function switchTo(layer, { measure, opening }) {
   }
   if (layer === "districts") setDistricts({ on: true, picked: "" });
   if (layer === "funnel") mapFunnel.value = { ...mapFunnel.peek(), step: 0, preview: -1 };
+  if (layer === "sun") {
+    // A flat map: the 3D columns show homes, not the context.
+    contextLayer.value = { ...contextLayer.peek(), on: true };
+    view3d.value = false;
+  }
   if (layer === "coverage") {
     mapMeasure.value = "coverage";
     measurePicked.value = true;
   }
+}
+
+/** County names by geoid from the map reply (for the context layer's hover card), kept per reply. */
+const namesOf = new WeakMap();
+function countyNames(map) {
+  if (!map?.counties) return {};
+  if (!namesOf.has(map)) namesOf.set(map, Object.fromEntries(map.counties.map((c) => [c.fips, c.name])));
+  return namesOf.get(map);
 }
 
 /** The reader's last unit of "Homes added" (kept while evidence coverage is shown). */
@@ -121,7 +143,14 @@ export function MapShows({ name, param, map, measure, opening, state, overrides 
   const stages = stagesOf(useTractFunnel(state, name === "reform" ? param : "", overrides).data, param).length;
   const funnelWhy = name !== "reform" ? "Open one reform (Reform screen) to step through its funnel" : stages ? "" : `${reformById(param)?.short || "This reform"} works by county: no tract funnel`;
   const districts = useDistrictsAvailable(state);
-  const ctx = { measure, opening };
+  useContextLayer(name === "place" ? state : "", countyNames(map));
+  const ctx = contextView.value;
+  const sunWhy = name !== "place"
+    ? "Open Place to see sunny yards by county"
+    : !ctx || ctx.state !== state || ctx.status === "loading"
+      ? "Loading the state context…"
+      : ctx.status !== "ok" ? ctx.why : "";
+  const how = { measure, opening };
   const top = [
     ["homes", "Homes added", "Homes", ""],
     ["law", "What the law changes", "Law", lawWhy],
@@ -131,6 +160,7 @@ export function MapShows({ name, param, map, measure, opening, state, overrides 
     ["years", "Permits by year", ""],
     ["funnel", "Funnel stage", funnelWhy],
     ["districts", "Districts", districts ? "" : "No district outlines for this state"],
+    ["sun", "Sunny yard", sunWhy],
   ];
   const inMore = more.some(([id]) => id === layer);
   return html`<div class="map-shows" role="group" aria-labelledby="map-shows-title" data-zone="layers" data-layer=${layer}>
@@ -139,14 +169,21 @@ export function MapShows({ name, param, map, measure, opening, state, overrides 
       ${top.map(([id, long, short, why]) => html`<button type="button" class="seg ms-btn" data-layer=${id}
           aria-pressed=${layer === id ? "true" : "false"} aria-disabled=${why ? "true" : undefined}
           aria-label=${long} title=${why || long} data-testid=${id === "law" ? "law-mode" : `layer-${id}`}
-          onClick=${why ? undefined : () => switchTo(layer === id ? "homes" : id, ctx)}>
+          onClick=${why ? undefined : () => switchTo(layer === id ? "homes" : id, how)}>
         <span class="ms-long">${long}</span><span class="ms-short" aria-hidden="true">${short}</span>
       </button>`)}
-      <${MoreMenu} layer=${layer} inMore=${inMore} items=${more} onPick=${(id) => switchTo(id, ctx)} />
+      <${MoreMenu} layer=${layer} inMore=${inMore} items=${more} onPick=${(id) => switchTo(id, how)} />
     </div>
     ${layer === "homes" && units.length > 1 && html`<div class="map-shows-units" role="group" aria-label="Unit of homes added">
       ${units.map(([id, label]) => html`<button type="button" class="seg seg-xs ms-unit" aria-pressed=${measure === id ? "true" : "false"}
           onClick=${() => pickUnit(id)}>${label}</button>`)}
+    </div>`}
+    ${layer === "sun" && ctx?.status === "ok" && html`<div class="map-shows-units ms-days" role="group" aria-label="Day of the sunny yard" data-testid="sun-days">
+      ${ctx.days.map((d) => {
+        const on = (contextLayer.value.day || ctx.days[0].id) === d.id;
+        return html`<button type="button" class="seg seg-xs ms-unit" data-day=${d.id} aria-pressed=${on ? "true" : "false"}
+            onClick=${() => (contextLayer.value = { ...contextLayer.peek(), day: d.id })}>${d.label}</button>`;
+      })}
     </div>`}
   </div>`;
 }
@@ -231,6 +268,7 @@ function MoreMenu({ layer, inMore, items, onPick }) {
 /** The camera, alone on the map's right edge. `years` disables 3D while the year slider is on. */
 export function CameraStack({ years = false }) {
   const three = view3d.value;
+  const sun = contextLayer.value.on;
   const tilted = three && Math.abs(bearing.value) > 3;
   return html`<div class="camera-stack" role="group" aria-label="Map camera" data-zone="camera">
     <button type="button" class="btn btn-quiet btn-icon cam-btn" onClick=${() => camera.zoomIn()} title="Zoom in">
@@ -241,8 +279,8 @@ export function CameraStack({ years = false }) {
       <${Icon} name="target" size=${15} /><span class="visually-hidden">Fit view</span></button>
     <div class="cam-view" role="group" aria-label="2D or 3D">
       <button type="button" class="seg cam-btn" aria-pressed=${three ? "false" : "true"} onClick=${() => (view3d.value = false)}>2D</button>
-      <button type="button" class="seg cam-btn" aria-pressed=${three ? "true" : "false"} disabled=${years}
-        title=${years ? "The 3D view shows the scenario; switch Permits by year off first" : "Columns: homes added per county and tract"}
+      <button type="button" class="seg cam-btn" aria-pressed=${three ? "true" : "false"} disabled=${years || sun}
+        title=${years ? "The 3D view shows the scenario; switch Permits by year off first" : sun ? "The 3D view shows the scenario; switch Sunny yard off first" : "Columns: homes added per county and tract"}
         onClick=${() => {
           yearView.value = { ...yearView.peek(), on: false };
           view3d.value = true;

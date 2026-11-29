@@ -2865,3 +2865,58 @@ sources:
       Per validation tile: outline and approximate height (feet, converted to metres) only;
       joined to USA Structures outlines by centre point. Kept in memory only.
     checked_on: 2026-11-28
+
+  # The three inputs of the ADU lot-fit table (assumptions/calibration/adu_fit.yaml).
+  # The table is an outside measurement: it was measured once, outside the product,
+  # and only its shares are kept. These rows record the inputs and their terms; none
+  # is fetched by `make data`.
+  - id: usda_naip_2022
+    name: National Agriculture Imagery Program (NAIP) aerial imagery, Pennsylvania 2022 (ADU lot-fit table input; read outside the product)
+    publisher: U.S. Department of Agriculture
+    url_pattern: https://naip-usdaonline.hub.arcgis.com/
+    vintage: 2022 Pennsylvania imagery
+    geography: [state]
+    licence: Public domain (U.S. government work)
+    terms_url: https://naip-usdaonline.hub.arcgis.com/
+    parser: scenarios.adu.load_fit_table
+    limits: >-
+      Read outside the product; not fetched by `make data`. Used only to review the lot-fit
+      results by eye, not in the fit test itself; the table's hand-checked accuracy test is
+      not done yet.
+    tier: 2
+    access: page
+    cleaning: None in the product; only the shares of assumptions/calibration/adu_fit.yaml are kept.
+
+  - id: microsoft_building_footprints
+    name: US Building Footprints (ADU lot-fit table input; read outside the product)
+    publisher: Microsoft
+    url_pattern: https://github.com/microsoft/USBuildingFootprints
+    vintage: Release used for the 2026-11-18 measurement
+    geography: [building]
+    licence: Open Data Commons Open Database License (ODbL) 1.0; the shares are a produced work and are attributed
+    terms_url: https://github.com/microsoft/USBuildingFootprints
+    parser: scenarios.adu.load_fit_table
+    limits: >-
+      Read outside the product; not fetched by `make data`. Outlines are machine-drawn from
+      imagery and miss small sheds (under about 400 sq ft), which slightly overstates fit.
+    tier: 2
+    access: page
+    cleaning: None in the product; only the shares of assumptions/calibration/adu_fit.yaml are kept.
+
+  - id: county_parcel_layers
+    name: County parcel layers, six Pennsylvania counties (ADU lot-fit table input; read outside the product)
+    publisher: City of Philadelphia, Allegheny County and four further Pennsylvania counties
+    url_pattern: https://opendataphilly.org/
+    vintage: Layers as published at the 2026-11-18 measurement
+    geography: [parcel]
+    licence: Varies by county; several state no licence. Only aggregate shares are used and no parcel is kept
+    terms_url: https://opendataphilly.org/
+    parser: scenarios.adu.load_fit_table
+    limits: >-
+      Read outside the product; not fetched by `make data`. About 1 lot in 10 has
+      low-confidence lot lines. Licences differ by county and several are not stated, so
+      no parcel data is redistributed; Philadelphia, Allegheny, Lehigh, Montgomery, Chester
+      and Centre counties only.
+    tier: 2
+    access: page
+    cleaning: None in the product; only the shares of assumptions/calibration/adu_fit.yaml are kept.

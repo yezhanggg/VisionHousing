@@ -79,7 +79,14 @@ EXTRA_KEYS = (
 def _draft_note(ids: Any, ledger: Any) -> list[str]:
     draft = sorted(i for i in ids if i in ledger and ledger[i].status == "draft")
     return (
-        ["Draft inputs (team judgement, wide ranges): " + ", ".join(draft) + "."] if draft else []
+        # Readers see each input's plain label, not its ledger id.
+        [
+            "Draft inputs (team judgement, wide ranges): "
+            + "; ".join(ledger[i].label for i in draft)
+            + "."
+        ]
+        if draft
+        else []
     )
 
 

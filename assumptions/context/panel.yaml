@@ -87,7 +87,9 @@ groups:
     title: "Sun and shade"
     registry_groups: [sun]
     indicators: []
-    hide_when_empty: true
+    # Shown even when nothing is built: the sun view then prints its gap word.
+    # The four sunny-yard days are put first, in the order of `sun_view.days`.
+    order: sun_days
 
 # The columns of the "Counties side by side" table (state view), in order.
 county_table:
@@ -218,3 +220,70 @@ range_words:
   observed: "90% margin: {low} to {high}"
   modeled: "range {low} to {high}"
   rank: "rank {low} to {high} of {of} with each part left out in turn"
+
+# ---------------------------------------------------------------------------
+# The Sun and shade group's own view (context/panel.py, sun_view). Words and layout
+# only: the shares are context records, the day labels, the hours of each day's test
+# and the prototype heights come from assumptions/context/sun.yaml, the tile count
+# and the limits from the state's sunny-yard file (data/context/<ST>/sun_yard.json).
+sun_view:
+  title: "Homes with a sunny yard, by season"
+  # Season order. A registry entry of the sun group whose id ends in "_<day>" is that
+  # day's row.
+  days: [dec21, mar20, jun21, sep22]
+  # {hours} is the day's test in sun.yaml (yard.thresholds_h).
+  day_test: "{hours} hours of sun or more"
+  yardstick: >-
+    Yardstick: a yard counts as sunny when at least half of it gets the hours shown,
+    in direct sun on a clear day. The two-hour test follows BRE BR 209 (2022) for
+    gardens on 21 March; the December and June tests are our choice.
+  basis: "Worked out here from {tiles} sampled tiles of about {core_m} m by {core_m} m; not measured in every place."
+  basis_no_tiles: "Worked out here from sampled tiles; the tile count is not in this build."
+  # For the map key (Place map, "Sunny yard" layer).
+  tiles_text: "{tiles} sampled tiles"
+  map_note: "County differences mostly reflect the housing mix (detached or attached homes; urban, suburban or rural) more than the sun."
+  limits_title: "What it cannot tell you (largest first)"
+  not_built: "Not in this build: the sunny-yard sample has not been run for this state."
+  middle_value: "Middle value"
+  range: "Range"
+  day: "Day"
+  test: "Test"
+
+# The geometry table under the sun view (a trimmed copy of
+# data/context/<ST>/sun_geometry.json, at most a few hundred bytes gzipped; the full
+# table is at /states/ST/context/sun-geometry?full=true in the local app).
+sun_geometry_view:
+  # The sun-height threshold whose hours are shown (one of sun.yaml min_altitudes_deg).
+  min_altitude_deg: 3
+  where: "At {middle} (middle of where residents live); range {south} to {north}, where {share} of residents live."
+  noon_title: "At solar noon"
+  lost_title: "Hours of sun lost north of the building"
+  lost_note: "Between {start} and {end} solar time, sun at least {alt} up; the building is treated as a long wall, flat ground."
+  heads:
+    day: "Day"
+    altitude: "Sun height"
+    shadow: "Noon shadow"
+    building: "Building"
+    distance: "{d} north"
+  not_built: "Not in this build: the sun geometry table has not been written for this state."
+  formats:
+    lat: {kind: number, decimals: 2, suffix: "°N"}
+    altitude: {kind: number, decimals: 0, suffix: "°"}
+    shadow: {kind: number, decimals: 1, suffix: " m"}
+    hours: {kind: number, decimals: 1, suffix: " h"}
+  range_words: "{low} to {high}"
+
+# Top five moves (county view, local app only): the largest county-to-county moves
+# into and out of the county, from the flows table. The first listed flow entry that is
+# built is used.
+flows_view:
+  indicators: [mig_irs_flow_people, tl_filer_flows]
+  top: 5
+  title: "Top five moves, tax filers"
+  into: "Moved in from"
+  out_of: "Moved out to"
+  label: "tax filers"
+  unnamed: "County {geoid}"
+  other_state: "County {geoid}, {state}"
+  none: "No pair large enough to be published."
+  local_only: "In the local app: the moves between counties are not on this page."

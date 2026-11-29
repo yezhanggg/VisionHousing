@@ -58,3 +58,19 @@ export const districtView = signal({ on: false, chamber: "lower", picked: "" });
  * value is the engine's own, from the comparisons reply.
  */
 export const dialView = signal(null);
+
+/**
+ * The context layer on the Place map (ui/context-layer.js, "Map shows" → More → "Sunny yard"):
+ * whether it is on and which of the four days it shows (an indicator id of the context reply,
+ * "" for the first). Only the Place screen offers it; leaving Place switches it off.
+ */
+export const contextLayer = signal({ on: false, day: "" });
+
+/**
+ * What the context layer can draw for the open state, built by ui/context-layer.js from the
+ * context reply (GET /states/ST/context or the static ST/context.json), or null before it has
+ * loaded and away from Place. {state, status: "ok" | "none" | "loading", why, days: [{id,
+ * label}], ...}: every text and every class in it is the server's own (`text`, `range_text`,
+ * `bin`); nothing is computed here.
+ */
+export const contextView = signal(null);

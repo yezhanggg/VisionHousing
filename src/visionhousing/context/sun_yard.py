@@ -118,6 +118,8 @@ __all__ = [
     "plan_sample",
     "proxy_yards",
     "shadow_mask",
+    "thin_first",
+    "tiles_per_stratum",
     "yard_settings",
 ]
 
@@ -138,6 +140,41 @@ def yard_settings(path: Path | str | None = None) -> dict[str, Any]:
     out["year"] = int(data["year"])
     out["days"] = data["days"]
     return out
+
+
+def tiles_per_stratum(settings: dict[str, Any], state: str) -> int:
+    """Planned tiles per stratum for a state.
+
+    ``tiles_per_stratum`` is one number or a mapping by state with a ``default``.
+    """
+    value = settings["tiles_per_stratum"]
+    if isinstance(value, dict):
+        return int(value.get(state, value["default"]))
+    return int(value)
+
+
+def thin_first(tiles: list[dict[str, Any]], done: set[str]) -> list[dict[str, Any]]:
+    """The tile list in the order to measure it: the thinnest strata first.
+
+    Round by round, each stratum's next tile in the seeded order; inside a
+    round the strata with the fewest tiles already measured go first. Only the
+    order of measuring changes: the tiles (and so the sample) are the seeded
+    list, and a stratum's first tiles are always measured before its later
+    ones.
+    """
+    have: dict[str, int] = {}
+    for t in tiles:
+        have.setdefault(str(t["stratum"]), 0)
+        if t["id"] in done:
+            have[str(t["stratum"])] += 1
+    rank: dict[str, int] = {}
+    keyed = []
+    for pos, t in enumerate(tiles):
+        s = str(t["stratum"])
+        k = rank.get(s, 0)
+        rank[s] = k + 1
+        keyed.append(((0 if t.get("validation") else 1, k, have[s], s, pos), t))
+    return [t for _, t in sorted(keyed, key=lambda kv: kv[0])]
 
 
 # ---------------------------------------------------------------- the shadow sweep
@@ -622,7 +659,7 @@ def plan_sample(
     so asking for more tiles later keeps the earlier ones.
     """
     folder = pack or PACKS / state
-    n_want = int(per_stratum if per_stratum is not None else settings["tiles_per_stratum"])
+    n_want = int(per_stratum) if per_stratum is not None else tiles_per_stratum(settings, state)
     tracts = _tracts(state, folder).set_index("geoid")
     blocks = pd.read_csv(folder / "blocks.csv.gz", dtype={"geoid": str, "tract": str})
     blocks = blocks[blocks.tract.isin(tracts.index)].copy()
@@ -779,6 +816,7 @@ def aggregate(
     folder = (work or WORK_ROOT) / state / "tiles"
     tiles = [json.loads(p.read_text()) for p in sorted(folder.glob("*.json"))]
     sample = [t for t in tiles if not t.get("validation") and "result" in t]
+    min_report = int(cfg["min_tiles_to_report"])
     if not sample:
         raise FileNotFoundError(f"no measured sun tiles for {state} in {folder}")
     min_lots = int(cfg["min_lots_per_tile"])
@@ -845,7 +883,9 @@ def aggregate(
                         "boot_hi": float(np.quantile(boot, hi_q)),
                     }
                     tiles_used = max(tiles_used, sum(len(v) for _, v in parts))
-                if len(per_reading) == len(READINGS):
+                if len(per_reading) == len(READINGS) and tiles_used < min_report:
+                    entry.setdefault("too_few_tiles", {})[day] = tiles_used
+                elif len(per_reading) == len(READINGS):
                     central = per_reading["central"]["point"]
                     low = min(per_reading["low"]["boot_lo"], central)
                     high = max(per_reading["high"]["boot_hi"], central)
@@ -859,7 +899,9 @@ def aggregate(
                         "basis": "measured in sampled tiles",
                     }
             cells[f"{area}-{btype}"] = entry
-    # Fill a cell with no tiles from the other building type of the same area type.
+    # Fill a cell with no tiles, or too few to report (``min_tiles_to_report``), from the
+    # other building type of the same area type when that one is reported; else leave it
+    # out (the place's coverage then says how many homes have no share).
     for area in area_types:
         for btype in TYPES:
             key, other = (
@@ -867,19 +909,25 @@ def aggregate(
                 f"{area}-{'attached' if btype == 'detached' else 'detached'}",
             )
             for day in DAYS:
-                if day not in cells[key]["days"] and day in cells[other]["days"]:
-                    cells[key]["days"][day] = {
-                        **cells[other]["days"][day],
-                        "tiles": 0,
-                        "basis": f"no tiles; the {other} share is used",
-                    }
+                if day in cells[key]["days"] or cells[other]["days"].get(day, {}).get("filled"):
+                    continue
+                if day not in cells[other]["days"]:
+                    continue
+                few = cells[key].get("too_few_tiles", {}).get(day)
+                why = f"too few tiles ({few})" if few else "no tiles"
+                cells[key]["days"][day] = {
+                    **cells[other]["days"][day],
+                    "tiles": 0,
+                    "filled": True,
+                    "basis": f"{why}; the {other} share is used",
+                }
 
     def mix(df: pd.DataFrame) -> dict[str, Any]:
         out: dict[str, Any] = {}
         homes = float((df.units_1_detached + df.units_1_attached).sum())
         for day in DAYS:
             num = {k: 0.0 for k in ("value", "low", "high")}
-            den = 0.0
+            den = filled = 0.0
             for row in df.itertuples():
                 for btype, n in (
                     ("detached", row.units_1_detached),
@@ -891,15 +939,18 @@ def aggregate(
                     for k in num:
                         num[k] += float(n) * c[k]
                     den += float(n)
+                    filled += float(n) if c.get("filled") else 0.0
             if den > 0:
                 out[day] = {k: round(v / den, 4) for k, v in num.items()}
                 out[day]["coverage"] = round(den / homes, 4) if homes else 0.0
+                out[day]["filled_share"] = round(filled / den, 4)
         out["homes"] = int(homes)
         return out
 
     tracts_out = {g: mix(df) for g, df in tr.groupby("geoid")}
     counties_out = {c: mix(df) for c, df in tr.groupby("county")}
     state_out = mix(tr)
+    borrowed = state not in cfg["yard_calibration_states"]
     result = {
         "schema": SCHEMA,
         "state": state,
@@ -915,9 +966,24 @@ def aggregate(
                 for k in ("lots", "estimate")
             },
             "seed": cfg["seed"],
-            "tiles_per_stratum_planned": cfg["tiles_per_stratum"],
+            "tiles_per_stratum_planned": tiles_per_stratum(cfg, state),
+            "per_stratum": _per_stratum_report(state, cfg, tiles, folder, pack),
+        },
+        "thin_rule": {
+            "min_tiles_to_report": min_report,
+            "thin_row_share": float(cfg["thin_row_share"]),
+            "words": str(cfg["thin_words"]).format(
+                min_tiles_to_report=min_report,
+                min_lots_per_tile=min_lots,
+                thin_row_pct=f"{float(cfg['thin_row_share']):.0%}",
+            ),
         },
         "yard_estimate_gap": gaps,
+        "yard_estimate_correction": {
+            "from_states": list(cfg["yard_calibration_states"]),
+            "borrowed": borrowed,
+            "words": (cfg["borrowed_words"] if borrowed else cfg.get("own_correction_words", "")),
+        },
         "cells": cells,
         "state_share": state_out,
         "counties": counties_out,
@@ -934,6 +1000,54 @@ def aggregate(
         (json.dumps(result, indent=1, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8"),
     )
     return result
+
+
+def _per_stratum_report(
+    state: str,
+    cfg: dict[str, Any],
+    tiles: list[dict[str, Any]],
+    folder: Path,
+    pack: Path | None,
+) -> dict[str, dict[str, int]]:
+    """Tiles per stratum: planned, measured, failed and not yet tried.
+
+    Failed means no 1 m ground (a saved failed record) or a fetch that failed
+    on every retry (still listed in ``errors.jsonl``).
+    """
+    try:
+        plan = plan_sample(state, cfg, pack=pack)
+    except FileNotFoundError:
+        plan = []
+    by_id = {t["id"]: t for t in tiles}
+    errored: set[str] = set()
+    log = folder / "errors.jsonl"
+    if log.exists():
+        for line in log.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                errored.add(json.loads(line)["id"])
+    out: dict[str, dict[str, int]] = {}
+    for t in plan:
+        row = out.setdefault(
+            t["stratum"],
+            {
+                "planned": 0,
+                "measured": 0,
+                "failed_no_1m_ground": 0,
+                "failed_fetch": 0,
+                "not_tried": 0,
+            },
+        )
+        row["planned"] += 1
+        saved = by_id.get(t["id"])
+        if saved is not None and "result" in saved:
+            row["measured"] += 1
+        elif saved is not None and saved.get("failed"):
+            row["failed_no_1m_ground"] += 1
+        elif t["id"] in errored:
+            row["failed_fetch"] += 1
+        else:
+            row["not_tried"] += 1
+    return dict(sorted(out.items()))
 
 
 def _checks(cells: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1037,7 +1151,7 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
         "context-sun-yard",
         help="Sunny-yard sample: measure tiles, write data/context/ST/sun_yard.json (context only)",
     )
-    p.add_argument("step", choices=("plan", "sample", "aggregate"))
+    p.add_argument("step", choices=("plan", "precheck", "sample", "aggregate"))
     p.add_argument("--state", default="PA")
     p.add_argument(
         "--per-stratum", type=int, default=None, help="tiles per stratum (default: settings)"
@@ -1049,6 +1163,9 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
         "--raw", type=Path, default=WORK_ROOT / "raw", help="download folder (Microsoft heights)"
     )
     p.add_argument("--work", type=Path, default=WORK_ROOT, help="per-tile counts folder")
+    p.add_argument(
+        "--max-minutes", type=float, default=None, help="start no new tile after this many minutes"
+    )
     p.add_argument("--validation", action="store_true", help="also measure the validation tiles")
 
 
@@ -1076,13 +1193,23 @@ def command(args: argparse.Namespace) -> int:
                     f"  {day}: {s[day]['value']:.3f} ({s[day]['low']:.3f} to {s[day]['high']:.3f})"
                 )
         return 0
-    from visionhousing.context.sun_sources import run_tiles
+    from visionhousing.context.sun_sources import precheck_tiles, run_tiles
 
     tiles = plan_sample(state, cfg, per_stratum=args.per_stratum)
+    if args.step == "precheck":
+        from visionhousing.data.http import HttpClient
+
+        n, bad = precheck_tiles(
+            tiles, cfg, work=args.work / state / "tiles", client=HttpClient(retries=3, timeout=120)
+        )
+        print(f"context-sun-yard precheck {state}: {n} tiles checked, {bad} without 1 m ground")
+        return 0
     if args.validation:
         tiles = validation_tiles(state, cfg) + tiles
+    work = args.work / state / "tiles"
+    tiles = thin_first(tiles, {p.stem for p in work.glob("*.json")} if work.exists() else set())
     done, failed = run_tiles(
-        tiles, cfg, work=args.work / state / "tiles", raw=args.raw, limit=args.max_tiles
+        tiles, cfg, work=work, raw=args.raw, limit=args.max_tiles, max_minutes=args.max_minutes
     )
     print(f"context-sun-yard sample {state}: {done} tiles measured this run, {failed} failed")
     return 0 if not failed else 1

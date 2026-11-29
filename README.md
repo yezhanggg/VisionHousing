@@ -99,6 +99,15 @@ Use `STATE=VT`, `STATE=MA` or `STATE=WY` for the other states. `make all` chains
 
 **Massachusetts only (optional).** Four Massachusetts files on www.mass.gov (the MBTA Communities status lists and the state's ADU survey) refuse scripted downloads, and the build respects that. To include them, open each address listed in `assumptions/ma_intake.yaml` in a browser and save the file under the name given there (for example `data/raw/local/ma/mbta3a_compliance_status.csv`). Without them `make data STATE=MA` still finishes, with those tables left out or thinner, and its build notes say which. Pennsylvania and Vermont need no manual step. Details: [`docs/modules/ma_intake.md`](docs/modules/ma_intake.md).
 
+**Background facts (optional).** The context panel and the *Sunny yard* map layer on the Place screen read `data/context/`, which the estimate never reads. Two commands build it:
+
+```
+make context STATE=PA        # migration, large employers, home-purchase loans, county screen, sun geometry
+make context-sun STATE=PA    # the sunny-yard sample, tile by tile; hours per state, resumes where it stopped
+```
+
+`make context` downloads the public files and builds the state's facts and the national comparison; its American Community Survey step reads `CENSUS_API_KEY` from `.env`. `make context-sun` measures the sampled tiles, sums them and rebuilds the same facts. Without them, the panel says which facts are not in this build; the estimate is the same either way.
+
 Working on the interface? `make dev` gives live reload at http://127.0.0.1:5173.
 To refresh the no-server copy (for example on Vercel) after a change, run `make warm` and `make export-static` for each state, then commit `web/public/data/`.
 

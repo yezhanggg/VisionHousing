@@ -2,8 +2,8 @@
 
 Plain-language summary
 ----------------------
-Four addresses, all GET, all read-only, all answering with records the
-context build wrote (no arithmetic here beyond ranks and patterns):
+Six addresses, all GET, all read-only, all answering with records the
+context build wrote (no arithmetic here beyond ranks, patterns and sorting):
 
 ==========================================  ======================================
 ``/states/{st}/context``                    the state's context: definitions once,
@@ -14,6 +14,12 @@ context build wrote (no arithmetic here beyond ranks and patterns):
 ``/states/{st}/context/screen``             the county screen (one row per county,
                                             ranks, colour bins, growth rank band);
                                             ``?format=csv`` gives it as a CSV file
+``/states/{st}/context/sun-geometry``       the trimmed sun height and shadow table
+                                            (the same block as ``sun.geometry`` in the
+                                            state's context); ``?full=true`` gives every
+                                            record with its formula
+``/states/{st}/context/flows?county=``      the five largest moves into and out of one
+                                            county, tax filers (local app only)
 ``/context/us``                             every state's values, ranked across states
 ``/context/patterns?state=``                the declared pairs and, when built,
                                             their patterns across the state's counties
@@ -45,7 +51,7 @@ def patterns_payload(state: str) -> dict[str, Any]:
 
 
 def register(app: Any, *, api: str, error: Callable[[int, str, str], Exception]) -> None:
-    """Add the four context addresses to ``app`` (before its catch-all ``/api/v1/...`` route)."""
+    """Add the six context addresses to ``app`` (before its catch-all ``/api/v1/...`` route)."""
 
     def code(st: str) -> str:
         try:
@@ -80,6 +86,25 @@ def register(app: Any, *, api: str, error: Callable[[int, str, str], Exception])
             media_type="text/csv; charset=utf-8",
             headers={"content-disposition": f'attachment; filename="{name}"'},
         )
+
+    @app.get(f"{api}/states/{{st}}/context/sun-geometry")
+    def context_sun_geometry(st: str, full: bool = False) -> dict:
+        from visionhousing.context.panel import _read_json, _state_folder, geometry_view
+        from visionhousing.context.sun_geometry import FILE_NAME
+
+        state = code(st)
+        if full:
+            table = _read_json(_state_folder(state, None) / FILE_NAME)
+            return table or geometry_view(state)
+        return geometry_view(state)
+
+    @app.get(f"{api}/states/{{st}}/context/flows")
+    def context_flows(st: str, county: str = "") -> dict:
+        from visionhousing.context.panel import flows_view
+
+        if not re.fullmatch(r"\d{5}", county):
+            raise error(400, "invalid_request", "county must be a 5-digit code")
+        return flows_view(code(st), county)
 
     @app.get(f"{api}/context/us")
     def context_us() -> dict:

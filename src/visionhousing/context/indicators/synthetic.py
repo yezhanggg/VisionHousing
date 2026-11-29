@@ -15,7 +15,9 @@ and one seeded random generator (standard library ``random.Random``, using only
 - a count with a withheld part (label ``floor``) and a fully withheld county;
 - a modeled share with a range (``basis: modeled``) and a coverage share;
 - migration per 1,000 residents (state and county) and county-to-county flows,
-  with small flows withheld.
+  with small flows withheld;
+- sunny-yard shares on the four sun days (state and county, modeled, with
+  ranges), one county left without a value.
 
 It is used only with the synthetic registry in ``tests/fixtures/context/``
 (the real registry may not name it). ``scripts/make_context_fixture.py`` runs it.
@@ -218,6 +220,82 @@ def _migration(counties, want, rng):
     return out
 
 
+SUN_DAYS = ("dec21", "mar20", "jun21", "sep22")
+"""The four sun days of ``assumptions/context/sun.yaml``, one fixture entry each."""
+
+
+def _sun_days(counties, want, rng):
+    """Sunny-yard shares on the four days (made up), with ranges, by county and for the state.
+
+    Built after every other example from the same generator, so the values above do not
+    move. December and September (leaves on) stay at or below March, as the real sample
+    checks. The smallest county has no value (a gap, never a zero); the state row adds
+    the counties up by single-family homes.
+    """
+    ids = {d: f"tl_sun_yard_{d}" for d in SUN_DAYS}
+    out = Rows()
+    if not want & set(ids.values()):
+        return out
+    totals = {d: [0.0, 0.0, 0.0, 0] for d in SUN_DAYS}  # value, low, high (home-weighted), homes
+    fips = counties[0]["geoid"][:2]
+    for i, c in enumerate(counties):
+        homes = int(c["housing_units"])
+        mar = 0.55 + 0.4 * rng.random()
+        share = {
+            "mar20": mar,
+            "dec21": mar * (0.35 + 0.5 * rng.random()),
+            "sep22": mar * (0.7 + 0.25 * rng.random()),
+            "jun21": 0.3 + 0.5 * rng.random(),
+        }
+        coverage = 0.6 + 0.4 * rng.random()
+        last = i == len(counties) - 1
+        for d in SUN_DAYS:
+            half = 0.04 + 0.12 * rng.random()
+            v = share[d]
+            lo, hi = max(0.0, v - half), min(1.0, v + 0.6 * half)
+            if ids[d] not in want:
+                continue
+            if last:  # no sampled tile: a gap
+                out.county.append(
+                    _row(ids[d], c["geoid"], "2027 sun (made up)", None, basis="modeled")
+                )
+                continue
+            out.county.append(
+                _row(
+                    ids[d],
+                    c["geoid"],
+                    "2027 sun (made up)",
+                    v,
+                    low=lo,
+                    high=hi,
+                    n=homes,
+                    coverage=coverage,
+                    basis="modeled",
+                )
+            )
+            t = totals[d]
+            t[0] += v * homes
+            t[1] += lo * homes
+            t[2] += hi * homes
+            t[3] += homes
+    for d in SUN_DAYS:
+        v, lo, hi, homes = totals[d]
+        if ids[d] in want and homes:
+            out.state.append(
+                _row(
+                    ids[d],
+                    fips,
+                    "2027 sun (made up)",
+                    v / homes,
+                    low=lo / homes,
+                    high=hi / homes,
+                    n=homes,
+                    basis="modeled",
+                )
+            )
+    return out
+
+
 def build(inputs: BuildInputs, indicators: tuple[str, ...]) -> Rows:
     """Generate every Testland example value this registry asks for (state rows only for US)."""
     pack = inputs.pack or PACK
@@ -232,6 +310,7 @@ def build(inputs: BuildInputs, indicators: tuple[str, ...]) -> Rows:
         _jobs(counties, want, rng),
         _sun(counties, tracts, want, rng),
         _migration(counties, want, rng),
+        _sun_days(counties, want, rng),  # last, so the values above do not move
     ]
     out = Rows()
     for p in parts:

@@ -50,7 +50,14 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+# The one display rule (three significant figures, homes written whole) lives in the
+# explanation layer; the deck calls it so a slide prints the same text as the screens.
+from visionhousing.explain.numbers import count, num  # noqa: E402
+
 DEFAULT_DATA = ROOT / "web" / "public" / "data"
+RESTATEMENT = ROOT / "docs" / "restatement_2026-12.json"
 DEFAULT_OUT = ROOT / "deck"
 TOKENS_CSS = ROOT / "web" / "css" / "tokens.css"
 API = "/api/v1"
@@ -71,10 +78,12 @@ class Screen:
     """One view of the running tool to photograph for the deck.
 
     ``route`` is the address after ``#/`` with ``{st}`` and ``{county}`` filled in. ``step``
-    names an extra action after the page settles: ``"3d"`` presses the legend's 3D switch,
-    ``"people"`` scrolls the place profile to its first charts. ``tries`` is how many times
-    the view is opened before giving up: the tool stops waiting for a long run after a set
-    time but keeps working on it, so asking again picks the finished run up.
+    names an extra action after the page settles: ``"3d"`` presses the camera's 3D switch,
+    ``"law"`` picks "What the law changes" in "Map shows", ``"why"`` opens the right panel's
+    "Why and limits" tab, ``"people"`` scrolls the place profile to its first charts.
+    ``tries`` is how many times the view is opened before giving up: the tool stops waiting
+    for a long run after a set time but keeps working on it, so asking again picks the
+    finished run up.
     """
 
     name: str
@@ -85,13 +94,15 @@ class Screen:
 
 
 SCREENS: tuple[Screen, ...] = (
-    Screen("state-adu-2d", "state?v=1&s={st}&r=adu", "State: one reform on, likely range"),
-    Screen("state-adu-3d", "state?v=1&s={st}&r=adu", "State in 3D: middle and high values", "3d"),
-    Screen("reform-decision", "reform/adu?v=1&s={st}&r=adu", "Reform: the five-step decision view"),
+    Screen("state-five", "state?v=1&s={st}", "State: the five proposals, one press each"),
+    Screen("reform-decision", "reform/adu?v=1&s={st}&r=adu", "Reform: the decision, step by step"),
+    Screen("reform-law", "reform/adu?v=1&s={st}&r=adu", "Map shows: what the law changes", "law"),
+    Screen("reform-why", "reform/adu?v=1&s={st}&r=adu", "Why and limits: drivers and gaps", "why"),
     Screen("place-profile", "place/{county}?v=1&s={st}&r=adu", "Place: county profile", "people"),
-    Screen("method-backtest", "method?v=1&s={st}", "Method: back-test error by county"),
     Screen("compare", "compare?v=1&s={st}", "Compare: each reform alone and together", tries=10),
 )
+"""The six pictures follow the five-minute path of the Part C layout: the five proposals,
+the decision, the law map, why and limits, a place, and Compare."""
 
 # A caller answers (method, path, body) with (status, reply bytes), like the exporter's.
 Caller = Callable[[str, str, Any], tuple[int, bytes]]
@@ -129,39 +140,50 @@ def esc(text: Any) -> str:
     return html.escape(str(text), quote=True)
 
 
+def _missing(x: Any) -> bool:
+    return x is None or (isinstance(x, float) and not math.isfinite(x))
+
+
 def homes(x: float | None) -> str:
-    """A count of homes for a slide: whole numbers, three significant figures above 1,000."""
-    if x is None or (isinstance(x, float) and math.isnan(x)):
+    """A count of homes for a slide, by the one display rule (``explain.numbers.count``).
+
+    Three significant figures, written whole from 1 up (``141,659.9`` -> ``142,000``,
+    ``84.2`` -> ``84``), so a slide prints the same text as the screens and the brief.
+    """
+    if _missing(x):
         return "-"
-    v = float(x)
-    if abs(v) >= 1000:
-        digits = math.floor(math.log10(abs(v))) + 1
-        v = round(v, -(digits - 3))
-    return f"{round(v):,}"
+    return count(float(x))
 
 
-def pct(x: float | None, places: int = 1) -> str:
-    """A percent value (already in percent units) with ``places`` decimals."""
-    if x is None:
+def pct(x: float | None) -> str:
+    """A percent of the baseline (already in percent units) at three significant figures."""
+    if _missing(x):
         return "-"
-    return f"{x:.{places}f}%"
+    return f"{num(float(x))}%"
 
 
 def share(x: float | None) -> str:
-    """A share (0 to 1) as a whole percent."""
-    if x is None:
+    """A share of cases or draws (0 to 1) as a whole percent (their own rule, not three figures)."""
+    if _missing(x):
         return "-"
     return f"{100 * x:.0f}%"
 
 
+def rec_share(x: float | None) -> str:
+    """A share that is an engine record (0 to 1), as a percent at three significant figures."""
+    if _missing(x):
+        return "-"
+    return f"{num(100 * float(x))}%"
+
+
 def money(x: float | None) -> str:
-    """Dollars, three significant figures above $1,000."""
-    if x is None:
+    """Dollars at three significant figures (``$36.4 million``, ``$530,000``)."""
+    if _missing(x):
         return "-"
     for size, word in ((1e9, "billion"), (1e6, "million")):
         if abs(x) >= size:
-            return f"${x / size:.3g} {word}"
-    return "$" + homes(x)
+            return f"${num(x / size)} {word}"
+    return "$" + num(float(x))
 
 
 def span(r: dict[str, Any] | None, fmt: Callable[[float], str] = homes) -> str:
@@ -238,6 +260,19 @@ class Data:
     api: Caller | None = None
     heavy: bool = False
     today: str = field(default_factory=lambda: dt.date.today().isoformat())
+    restatement: Path = RESTATEMENT
+
+    def restated(self) -> Got | None:
+        """The restatement table (old edition against this one), or None when absent."""
+        path = Path(self.restatement)
+        if not path.is_file():
+            return None
+        value = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            rel = path.resolve().relative_to(ROOT).as_posix()
+        except ValueError:
+            rel = path.name
+        return Got(value, f"{rel} (published {value.get('published_on', '?')})")
 
     def _label(self, path: Path) -> str:
         try:
@@ -807,6 +842,9 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
         f"same as a share of the baseline.{_leads_html(leads)}</p>",
     )
 
+    # 9b. Old against new (the restatement table)
+    _restatement_slide(data, deck, st, {**runs, "baseline": base_got})
+
     # 10-14. One slide per reform
     for k in BENCHMARKS:
         g = runs[k]
@@ -867,22 +905,7 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
             rr = deck.use(g)["reform_results"][k]
             rows_b.append((rr["title"].split(":")[0], rr["added"], deck.n(span(rr["added"]), k, g)))
         bg = data.saved(f"{st}/adu-budget-grid.json")
-        bview = (deck.use(bg) or {}).get("view") or {}
-        budget_html = ""
-        # One tested cell: the largest appropriation at the largest award (both arms alike).
-        cells = {(c["arm"], c["appropriation"], c["award"]): c for c in bview.get("cells", [])}
-        pick = max(((a, w) for arm, a, w in cells if arm == "finance_only"), default=(None, None))
-        prog, both = cells.get(("finance_only", *pick)), cells.get(("both", *pick))
-        if prog and both and prog.get("added") and both.get("added"):
-            budget_html = (
-                '<p class="note"><b>Budget-capped ADU financing</b> ('
-                f"{deck.n(prog['appropriation_text'], 'budget appropriation', bg)}, "
-                f"{deck.n(prog['award_text'], 'budget award', bg)} per award): the program "
-                f"alone adds {deck.n(prog['added']['likely'], 'capped program added', bg)}; "
-                "with the ADU law change, "
-                f"{deck.n(both['added']['likely'], 'capped program with law added', bg)}. "
-                f"{esc(bview.get('uncapped_note', ''))}</p>"
-            )
+        budget_html = budget_note((deck.use(bg) or {}).get("view") or {}, deck, bg)
         deck.add(
             "Real bills",
             "The same engine scores bills now before the legislature",
@@ -938,7 +961,8 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
                 else "<p>"
             )
             + (
-                f"Only {deck.n(span(to_added, share), 'share to added homes', fg)} of it reaches "
+                "Only "
+                f"{deck.n(span(to_added, rec_share), 'share to added homes', fg)} of it reaches "
                 "homes that would not have been built anyway.</p>"
                 if to_added
                 else "</p>"
@@ -1156,7 +1180,8 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
 
 
 USABILITY_LINES = [
-    "Slides, a one-page brief, CSV and a share link from every screen.",
+    "One Share and export menu on every screen: slides, the hearing brief, a table and a link.",
+    "One control picks what the map shows; a missing number always says why, in one word.",
     "Keyboard paths, screen-reader labels and a phone layout are tested in a real "
     "browser on every check.",
     "A no-server copy runs from saved files, so anyone can open it.",
@@ -1199,15 +1224,181 @@ def _usability_body(screens: Path | None) -> str:
         )
     return (
         '<div class="grid5">'
-        '<div class="card"><h3>State</h3><p>The baseline and the likely range, with how well '
-        "the rule did in the past.</p></div>"
-        '<div class="card"><h3>Reform</h3><p>A five-step decision view: answer, where, why, '
-        "what would narrow the range.</p></div>"
+        '<div class="card"><h3>State</h3><p>The five proposals, each one press away; the '
+        "baseline and its likely range.</p></div>"
+        '<div class="card"><h3>Reform</h3><p>The decision step by step, what the law changes '
+        "on the map, why and limits.</p></div>"
         '<div class="card"><h3>Compare</h3><p>Reforms side by side and together.</p></div>'
         '<div class="card"><h3>Place</h3><p>A county or tract profile, printable on one '
         "page.</p></div>"
         '<div class="card"><h3>Method &amp; data</h3><p>Back-test, data report card, '
         "assumptions and sources.</p></div></div>" + _ul(USABILITY_LINES)
+    )
+
+
+def budget_note(bview: dict[str, Any], deck: Deck, got: Got | None) -> str:
+    """The budget-capped ADU financing note: the program's own homes, never the law's.
+
+    One tested cell: the largest appropriation at the largest award, in both arms. With the
+    law change on, the cell's ``added`` counts the law's homes too, so the note also gives
+    the program's own addition (``program_added``: against the law change alone, paired per
+    draw) and names the rest as the law's. Every number is the view's own shown text.
+    """
+    cells = {(c["arm"], c["appropriation"], c["award"]): c for c in bview.get("cells", [])}
+    pick = max(((a, w) for arm, a, w in cells if arm == "finance_only"), default=(None, None))
+    prog, both = cells.get(("finance_only", *pick)), cells.get(("both", *pick))
+    if not (prog and both and prog.get("added") and both.get("added")):
+        return ""
+    own = both.get("program_added")
+    law = both.get("law_added")
+    own_html = (
+        f" Of those, the program's own addition is "
+        f"{deck.n(own['likely'], 'capped program own addition with law', got)} (against the "
+        "law change alone, same draws); the rest are the law change's homes"
+        + (f" ({deck.n(law['likely'], 'law change alone added', got)} alone)" if law else "")
+        + "."
+        if own
+        else ""
+    )
+    return (
+        '<p class="note"><b>Budget-capped ADU financing</b> ('
+        f"{deck.n(prog['appropriation_text'], 'budget appropriation', got)}, "
+        f"{deck.n(prog['award_text'], 'budget award', got)} per award): the program "
+        f"alone adds {deck.n(prog['added']['likely'], 'capped program added', got)}; "
+        "the ADU law change and the program together add "
+        f"{deck.n(both['added']['likely'], 'capped program with law added', got)}."
+        f"{own_html} {esc(bview.get('uncapped_note', ''))}</p>"
+    )
+
+
+_TOKEN = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def reround(text: str) -> str:
+    """A restatement cell (``P50 (P10 to P90) unit``) written by the display rule.
+
+    The table prints the engine's own full figures; a slide prints three significant figures
+    like every other slide (homes whole, by ``count``; percents by ``num``). The unit word is
+    dropped (the column says "homes"). This rounds the printed figure, so it is used only
+    where the table holds no record: the slide takes the new column from the export's own
+    record and the old column from ``old_value`` when the table carries it.
+    """
+    stripped = str(text).strip()
+    fmt = count if stripped.endswith("units") else num
+
+    def one(m: re.Match[str]) -> str:
+        return fmt(float(m.group(0).replace(",", "")))
+
+    out = _TOKEN.sub(one, stripped)
+    return re.sub(r"\s*(units|% of baseline)$", "", out).strip()
+
+
+def cell(rec: dict[str, Any]) -> str:
+    """``P50 (P10 to P90)`` of a record by the display rule, in the restatement's order."""
+    return f"{homes(rec['p50'])} ({homes(rec['p10'])} to {homes(rec['p90'])})"
+
+
+def printed_matches(text: str, rec: dict[str, Any]) -> bool:
+    """Whether a restatement cell (``P50 (P10 to P90)``) is the printed form of ``rec``.
+
+    Each printed figure must be the record's value rounded to the figures printed (half a
+    unit in the last printed place, plus a hair for float noise).
+    """
+    toks = _TOKEN.findall(str(text))[:3]
+    if len(toks) < 3:
+        return False
+    for tok, q in zip(toks, ("p50", "p10", "p90"), strict=True):
+        printed, value = float(tok.replace(",", "")), float(rec[q])
+        places = len(tok.split(".")[1]) if "." in tok else 0
+        if abs(abs(printed) - abs(value)) > 0.5 * 10.0**-places + 1e-9 * max(1.0, abs(value)):
+            return False
+    return True
+
+
+def _restatement_slide(data: Data, deck: Deck, st: str, runs: dict[str, Got | None]) -> None:
+    """Old against new for this state, read from ``docs/restatement_2026-12.json``.
+
+    The first edition's numbers and this edition's, row by row, with the named causes. The new
+    column is checked against this export's own records: a row whose new value differs from
+    the export is flagged (the table was made from a different run).
+    """
+    got = data.restated()
+    table = (deck.use(got) or {}).get("states", {}).get(st) if got else None
+    if not table:
+        deck.add(
+            "Restatement",
+            "What changed since the first edition",
+            _pending_box("The restatement table has no rows for this state."),
+        )
+        return
+    names = {"baseline": "Baseline (no reform)", "package": "All five together"}
+    causes: list[str] = []
+    body_rows = []
+    differ = []
+    for r in table.get("rows", []):
+        key = r["row"]
+        g = runs.get(key)
+        rv = (g.value if g else None) or {}
+        if key == "baseline":
+            rec = rv.get("baseline")
+        elif key == "package":
+            rec = (rv.get("package") or {}).get("combined")
+        else:
+            rec = ((rv.get("reform_results") or {}).get(key) or {}).get("added")
+            names.setdefault(key, ((rv.get("reform_results") or {}).get(key) or {}).get("title"))
+        new, new_src = reround(r.get("new", "")), got
+        if rec and rec.get("p50") is not None:
+            if printed_matches(r.get("new", ""), rec):
+                new, new_src = cell(rec), g  # the export's own record, rounded once
+            else:
+                differ.append(names.get(key) or key)
+        old_rec = r.get("old_value")
+        old = (
+            cell(old_rec)
+            if isinstance(old_rec, dict) and old_rec.get("p50") is not None
+            else reround(r.get("old", ""))
+        )
+        refs = []
+        for c in r.get("causes", []):
+            if c not in causes:
+                causes.append(c)
+            refs.append(str(causes.index(c) + 1))
+        body_rows.append(
+            f"<tr><td>{esc(names.get(key) or key)}</td>"
+            f"<td>{deck.n(old, f'{key} first edition', got)}</td>"
+            f"<td>{deck.n(new, f'{key} this edition', new_src)}</td>"
+            f"<td>{esc(', '.join(refs) or '-')}</td></tr>"
+        )
+    lead = next((x for x in table.get("ranking", []) if x.get("new")), None)
+    lead_html = (
+        f'<p class="note"><b>The leading pair now:</b> '
+        f"{deck.n(lead['new'], 'leading pair sentence', got)}</p>"
+        if lead
+        else ""
+    )
+    differ_html = (
+        _pending_box(
+            "This export differs from the table's new column for: " + ", ".join(differ) + "."
+        )
+        if differ
+        else ""
+    )
+    if differ:
+        deck._pending = True
+    deck.add(
+        "Restatement",
+        "What changed since the first edition",
+        "<table><tr><th>Homes, middle (likely range)</th><th>First edition</th>"
+        f"<th>This edition</th><th>Causes</th></tr>{''.join(body_rows)}</table>"
+        + (
+            '<p class="note"><b>Causes:</b> '
+            + "; ".join(f"({i}) {esc(c)}" for i, c in enumerate(causes, 1))
+            + ".</p>"
+            if causes
+            else ""
+        )
+        + lead_html
+        + differ_html,
     )
 
 
@@ -1552,6 +1743,15 @@ def capture_screens(
             if sc.step == "3d":
                 page.get_by_role("button", name="3D", exact=True).first.click()
                 _settle(page, timeout_s)
+            elif sc.step == "law":
+                page.get_by_test_id("law-mode").first.click()
+                page.get_by_test_id("law-key").first.wait_for(state="visible", timeout=60_000)
+                _settle(page, timeout_s)
+            elif sc.step == "why":
+                page.locator('[data-zone="right"]').get_by_role(
+                    "tab", name="Why and limits"
+                ).first.click()
+                _settle(page, timeout_s)
             elif sc.step == "people":
                 page.evaluate(
                     """() => { const h = [...document.querySelectorAll('h3')]
@@ -1580,7 +1780,7 @@ def _settle(page: Any, timeout_s: int) -> None:
     """Wait until no part of the page is loading and the map has had time to draw."""
     page.wait_for_function(
         "() => !document.querySelector('[aria-busy=\"true\"]') && "
-        "!/Running all five|Loading the/.test(document.body.innerText)",
+        "!/Running all five|Loading the|Loading what/.test(document.body.innerText)",
         timeout=timeout_s * 1000,
         polling=500,
     )
@@ -1597,13 +1797,18 @@ def build(
     api: Caller | None = None,
     pdf: bool = True,
     heavy: bool = False,
+    restatement: Path | None = None,
 ) -> dict[str, Any]:
     """Build the deck; return a short report (slides, pages, files).
+
+    ``restatement`` is the old-against-new table (default ``docs/restatement_2026-12.json``).
 
     Raises:
         SystemExit: More than 30 slides, or the PDF has more than 30 pages.
     """
     data = Data(Path(data_dir), state.upper(), api, heavy)
+    if restatement is not None:
+        data.restatement = Path(restatement)
     deck = Deck()
     build_slides(data, deck, out / SCREENS_NAME)
     if len(deck.slides) > MAX_SLIDES:

@@ -405,6 +405,15 @@ def lot_reach(tracts: pd.DataFrame, reach: Any) -> np.ndarray | None:
     return np.full(len(tracts), value)
 
 
+def _draft_note(draft: list[str], ledger: Ledger) -> str:
+    """The "Draft inputs" note: each draft input's plain ledger label, not its id."""
+    return (
+        "Draft inputs (team judgement, wide ranges): "
+        + "; ".join(ledger[i].label for i in draft)
+        + "."
+    )
+
+
 def _variant_notes(family: str, options: Mapping[str, Any]) -> list[str]:
     """A plain note naming the variant a run used (empty for the benchmark preset)."""
     name = options.get(OPTION_VARIANT)
@@ -523,7 +532,7 @@ def _adu_adapter(scenario_id: str):
             i for i in head.assumption_ids if i in ledger and ledger[i].status == "draft"
         )
         if draft:
-            notes.append("Draft inputs (team judgement, wide ranges): " + ", ".join(draft) + ".")
+            notes.append(_draft_note(draft, ledger))
         return ReformResult(
             reform=scenario_id,
             title=scenario.title,
@@ -976,7 +985,7 @@ def _middle_adapter(scenario_id: str):
             i for i in head.assumption_ids if i in ledger and ledger[i].status == "draft"
         )
         if draft:
-            notes.append("Draft inputs (team judgement, wide ranges): " + ", ".join(draft) + ".")
+            notes.append(_draft_note(draft, ledger))
         return ReformResult(
             reform=scenario_id,
             title=scenario.title,
@@ -1258,7 +1267,7 @@ def tod_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -
         notes.append(_tod_status_note(status))
     draft = sorted(i for i in head.assumption_ids if i in ledger and ledger[i].status == "draft")
     if draft:
-        notes.append("Draft inputs (team judgement, wide ranges): " + ", ".join(draft) + ".")
+        notes.append(_draft_note(draft, ledger))
     return ReformResult(
         reform="tod",
         title=scenario.title,

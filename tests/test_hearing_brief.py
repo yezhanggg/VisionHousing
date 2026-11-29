@@ -20,6 +20,12 @@
 - The quick reproduce command printed in the brief runs as printed (it reads the saved
   export, so it works on a fresh copy); the full rerun with no data pack ends in a plain
   message that names the quick command, not a traceback.
+- Gap words: a missing value prints with the six words of ``web/js/ui/gap.js`` (the two
+  lists are equal) and its mark, never as a blank or a zero.
+- Sunny yards (appendix of the ADU and missing-middle briefs only): the chart's values and
+  ranges are the state's context records, with the badge, basis and largest limit; no
+  records gives one gap line; nothing from the context layer is on pages one and two; each
+  brief grows under 4 KB.
 - The static index is versioned: the exporter writes ``schema_version`` and the browser's
   ``STATIC_SCHEMA`` matches it; the committed exports list hearing briefs that exist.
 """
@@ -291,7 +297,9 @@ def test_api_hearing_export_equals_the_run_reply(client, adu_run):
     assert r.status == 200
     assert r.headers["content-type"].startswith("text/html")
     # Served under the app's style policy: the page links its rules, it has no inline style.
-    assert r.text == hearing.render(adu_run, "html", css_href=hearing.API_CSS_HREF)
+    assert r.text == hearing.render(
+        adu_run, "html", css_href=hearing.API_CSS_HREF, context=hearing.context_reply("TL")
+    )
     assert "<style>" not in r.text and '<link rel="stylesheet" href="hearing.css">' in r.text
     css = client.get("/api/v1/export/hearing.css")
     assert css.status == 200 and css.headers["content-type"].startswith("text/css")
@@ -310,7 +318,9 @@ def test_cli_writes_the_brief_from_a_static_export(tmp_path, capsys):
     text = out.read_text()
     run = read_saved(DATA / "PA" / "runs" / "adu.json")
     assert run_id(run, "adu") in text
-    assert "matches the baseline middle value 151,882" in text
+    # The card reconciles against the published baseline (the saved run), not a typed number.
+    base = read_saved(DATA / "PA" / "runs" / "baseline.json")["baseline"]
+    assert f"matches the baseline middle value {round(base['p50']):,}" in text
 
 
 def test_cli_runs_the_engine_for_testland(tmp_path):
@@ -321,7 +331,10 @@ def test_cli_runs_the_engine_for_testland(tmp_path):
                      "--out", str(out)]) == 0  # fmt: skip
     text = out.read_text()
     assert "TL/package/" in text and "--draws 200" in text
-    assert "No baseline card for this state" in text
+    assert '<p class="gap" data-gap="not_applicable">' in text
+    assert "Not applicable: the synthetic test state has no baseline card." in _text_of(
+        text
+    ).replace(" : ", ": ")
 
 
 # ------------------------------------------------------------------ static index version
@@ -518,7 +531,8 @@ def test_quick_reproduce_command_runs_as_printed(key, tmp_path, monkeypatch):
 
     run, card = hearing.from_static(DATA, "PA", hearing._reforms_arg(key))
     alts, budget = hearing.static_extras(DATA, "PA", key)
-    doc = hearing.hearing_doc(run, card, alternatives=alts, budget=budget)
+    saved = hearing.static_context(DATA, "PA")
+    doc = hearing.hearing_doc(run, card, alternatives=alts, budget=budget, context=saved)
     quick = doc["stamp"]["quick"]
     assert quick and quick in hearing.to_html(doc) and quick in hearing.to_markdown(doc)
     args = shlex.split(quick)
@@ -580,3 +594,155 @@ def test_vermont_and_wyoming_show_the_warning_today():
     for state in ("VT", "WY"):
         rows = card_view(card_for(state), {"p50": float(SHIPPED[state])})["rows"]
         assert any(r["kind"] == "warning" for r in rows), state
+
+
+# ------------------------------------------------------------------ gap words
+
+
+def test_gap_words_equal_the_screens():
+    js = (ROOT / "web" / "js" / "ui" / "gap.js").read_text()
+    block = re.search(r"export const GAP_WORDS = \{([^}]*)\}", js)
+    assert block
+    words = dict(re.findall(r'(\w+):\s*"([^"]+)"', block.group(1)))
+    assert words == hearing.GAP_WORDS
+
+
+def _blank_run(adu_run):
+    run = json.loads(json.dumps(adu_run))
+    for n in run["explanation"]["headline"]["numbers"]:
+        n["shown"] = {}
+    return run
+
+
+def test_missing_values_print_gap_words_with_their_mark(adu_run):
+    doc = hearing.hearing_doc(_blank_run(adu_run))
+    for row in doc["answer_rows"]:
+        assert row[1:] == ["Unknown", "Unknown"] and all(
+            isinstance(c, hearing.Gap) for c in row[1:]
+        )
+    html = hearing.to_html(doc)
+    assert html.count('<td class="r gap" data-gap="unknown">') == 2 * len(doc["answer_rows"])
+    assert '<span class="gap-mark" data-gap="unknown" aria-hidden="true"></span>' in html
+    assert (
+        '.gap-mark[data-gap="unknown"]' in hearing.CSS
+        and "repeating-linear-gradient" in hearing.CSS
+    )
+    md = hearing.to_markdown(doc)
+    assert "| Unknown | Unknown |" in md
+    # No baseline card: one gap line with its kind, never an empty block.
+    assert doc["baseline_note"] == "Not applicable: the synthetic test state has no baseline card."
+    assert '<p class="gap" data-gap="not_applicable">' in html
+
+
+def test_gap_cells_follow_the_kinds():
+    assert hearing._gap_cells("", "", True) == ("Unknown", "Unknown")
+    assert hearing._gap_cells("5 to 9", "", True) == ("5 to 9", "Unknown")
+    # A single value has no middle to show.
+    rng, mid = hearing._gap_cells("12%", "", False)
+    assert rng == "12%" and mid == "Not applicable" and mid.kind == "not_applicable"
+    alt = hearing._alt_gaps({"headline": "h", "note": "n", "rows": [["A", "-", "-", "Not built"]]})
+    assert alt["rows"][0][1:3] == ["Not in this build"] * 2
+    assert alt["rows"][0][1].kind == "not_built" and alt["rows"][0][3] == "Not built"
+    hidden = hearing.Gap("unknown", "Not measured", word=False)
+    assert hidden == "Not measured" and hidden.kind == "unknown"
+
+
+# ------------------------------------------------------------------ sunny yards (appendix)
+
+
+@pytest.fixture(scope="module")
+def tl_context():
+    ctx = hearing.context_reply("TL")
+    assert ctx and ctx["status"] == "ok" and ctx["sun"]["status"] == "ok"
+    return ctx
+
+
+def _main_pages(html: str) -> str:
+    return html.split('<section class="appendix"')[0]
+
+
+def test_sun_chart_values_equal_the_context_records(adu_run, tl_context):
+    doc = hearing.hearing_doc(adu_run, context=tl_context)
+    sun = doc["sun"]
+    days = tl_context["sun"]["days"]
+    assert [r["id"] for r in sun["rows"]] == [d["id"] for d in days]
+    state = tl_context["values"]["state"]
+    for r in sun["rows"]:
+        col = state[r["id"]]
+        assert r["text"] == col["text"][0] and r["range"] == col["range_text"][0]
+        assert r["marks"] == (col["low"][0], col["value"][0], col["high"][0])
+    assert sun["badge"] == tl_context["badge"]
+    assert tl_context["sun"]["basis"] in sun["basis"]
+    assert sun["limit"].endswith(tl_context["sun"]["limits"][0])
+    html = hearing.to_html(doc)
+    appendix = html.split('<section class="appendix"')[1]
+    for r in sun["rows"]:
+        assert f'<td class="r">{r["text"]}</td>' in appendix and r["range"] in appendix
+    assert appendix.count('<svg class="sun-chart"') == len(days)
+    # Nothing from the context layer on pages one and two.
+    main = _main_pages(html)
+    assert '<svg class="sun-chart"' not in main and tl_context["badge"] not in main
+    for r in sun["rows"]:
+        assert r["range"] not in main
+    md = hearing.to_markdown(doc)
+    for r in sun["rows"]:
+        assert f"| {r['label']} | {r['test']} | {r['text']} | {r['range']} |" in md
+
+
+def test_sun_chart_only_in_adu_and_missing_middle_briefs(client, adu_run, tl_context):
+    assert hearing.hearing_doc(adu_run, context=tl_context)["sun"]
+    fees = client.post(
+        "/api/v1/run", json_body={"state": "TL", "reforms": ["fees"], "seed": 0, "explain": True}
+    ).json()
+    doc = hearing.hearing_doc(fees, context=tl_context)
+    assert doc["sun"] is None and "<svg" not in hearing.to_html(doc)
+    mm = client.post(
+        "/api/v1/run",
+        json_body={"state": "TL", "reforms": ["missing_middle"], "seed": 0, "explain": True},
+    ).json()
+    assert hearing.hearing_doc(mm, context=tl_context)["sun"]["rows"]
+
+
+def test_no_sun_records_gives_one_gap_line(adu_run):
+    for ctx in (None, {"status": "not_built", "message": "Context not built"}):
+        sun = hearing.hearing_doc(adu_run, context=ctx)["sun"]
+        assert sun["gap"].kind == "not_built" and sun["gap"].startswith("Not in this build: ")
+    html = hearing.to_html(hearing.hearing_doc(adu_run))
+    appendix = html.split('<section class="appendix"')[1]
+    assert appendix.count('data-gap="not_built"') >= 1 and "<svg" not in html
+
+
+def test_one_missing_day_prints_unknown(adu_run, tl_context):
+    ctx = json.loads(json.dumps(tl_context))
+    day = ctx["sun"]["days"][0]["id"]
+    ctx["values"]["state"][day]["value"] = [None]
+    row = hearing.hearing_doc(adu_run, context=ctx)["sun"]["rows"][0]
+    assert row["marks"] is None and row["text"].kind == "unknown"
+    assert '<td class="r gap" data-gap="unknown">' in hearing.to_html(
+        hearing.hearing_doc(adu_run, context=ctx)
+    )
+
+
+def test_sun_chart_adds_under_4_kb(adu_run, tl_context):
+    for fmt in ("html", "md"):
+        with_chart = hearing.render(adu_run, fmt, css_href=hearing.API_CSS_HREF, context=tl_context)
+        gap_only = hearing.render(adu_run, fmt, css_href=hearing.API_CSS_HREF)
+        assert len(with_chart.encode()) - len(gap_only.encode()) < 4096
+
+
+@pytest.mark.parametrize("key", ["adu", "missing_middle"])
+def test_saved_pa_brief_chart_reads_the_saved_context(key):
+    saved = hearing.static_context(DATA, "PA")
+    assert saved is not None, "the committed export holds PA/context.json"
+    run, card = hearing.from_static(DATA, "PA", [key])
+    doc = hearing.hearing_doc(run, card, context=saved)
+    sun = doc["sun"]
+    assert len(sun["rows"]) == 4
+    for r in sun["rows"]:
+        assert r["text"] == saved["values"]["state"][r["id"]]["text"][0]
+    before = (DATA / "PA" / "exports" / f"{key}.hearing.html").read_text()
+    after = hearing.render(run, "html", card=card, css_href=hearing.STATIC_CSS_HREF,
+                           alternatives=hearing.static_extras(DATA, "PA", key)[0],
+                           budget=hearing.static_extras(DATA, "PA", key)[1],
+                           context=saved)  # fmt: skip
+    assert len(after.encode()) - len(before.encode()) < 4096

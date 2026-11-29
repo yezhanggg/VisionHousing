@@ -26,6 +26,13 @@ caveat per indicator for beside the value ("not a cap rate", "tax filers"),
 the words for the column heads and the (i) details, and each source's download
 and terms addresses from the source registry.
 
+Two views have their own blocks. ``sun`` (:func:`sun_view`): the four sunny-yard
+days in season order, each day's test, how the shares were made with the tile
+count, the yardstick and the limits, plus ``geometry`` (:func:`geometry_view`), a
+trimmed sun height and shadow table (middle latitude, with the southern and
+northern latitudes as the range). :func:`flows_view` lists a county's five
+largest moves in and out (tax filers; local app only).
+
 Formats, groups and words live in ``assumptions/context/panel.yaml``. Every
 text is checked against the layer's banned words. This module only reads
 replies the store has already built; it never reaches an estimate.
@@ -33,6 +40,7 @@ replies the store has already built; it never reaches an estimate.
 
 from __future__ import annotations
 
+import json
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -45,10 +53,14 @@ from visionhousing.context.schema import CONTEXT_ASSUMPTIONS, STATES_WITH_VALUE
 __all__ = [
     "PANEL_PATH",
     "decorate",
+    "flows_view",
     "format_number",
+    "geometry_view",
     "load_panel",
     "panel_block",
     "rule_for",
+    "sun_day_ids",
+    "sun_view",
 ]
 
 PANEL_PATH = CONTEXT_ASSUMPTIONS / "panel.yaml"
@@ -286,6 +298,9 @@ def panel_block(
         ]
         if not shown:  # none of the listed measures is built: show the others in their place
             shown, more = more, []
+        if g.get("order") == "sun_days":  # the four sunny-yard days first, in season order
+            days = sun_day_ids(shown + more, panel)
+            shown, more = days, [i for i in shown + more if i not in days]
         if not shown and not more and g.get("hide_when_empty"):
             continue
         entry = {"id": g["id"], "title": g["title"], "indicators": shown, "more": more}
@@ -316,6 +331,11 @@ def panel_block(
             k: {"caveat": v} for k, v in (panel.get("short_caveats") or {}).items() if k in known
         },
         "sources": _sources(defs),
+        # The county view's top five moves (local app only; the static site says so).
+        "flows": {
+            k: (panel.get("flows_view") or {}).get(k, "")
+            for k in ("title", "local_only", "into", "out_of", "none")
+        },
     }
 
 
@@ -341,6 +361,7 @@ def decorate(
     *,
     us_values: dict[str, Any] | None = None,
     panel: dict[str, Any] | None = None,
+    root: Path | str | None = None,
 ) -> dict[str, Any]:
     """Add the printed texts to every value column and the ``panel`` block (in place).
 
@@ -349,6 +370,8 @@ def decorate(
         us_values: The every-state columns (``us_payload()["values"]["state"]``); with
             them, the state's own row also says where it sits among the states.
         panel: Panel settings (default: ``assumptions/context/panel.yaml``).
+        root: Context root that holds the state's sun files (default: the state's own,
+            Testland's fixture or ``data/context``).
     """
     if reply.get("status") != "ok":
         return reply
@@ -371,4 +394,297 @@ def decorate(
     if us_values and reply.get("state_fips"):
         _us_ranks(reply["values"].get("state", {}), us_values, reply["state_fips"], panel)
     reply["panel"] = panel_block(reply["indicators"], panel, reply.get("missing"))
+    reply["sun"] = sun_view(reply["state"], reply["indicators"], panel=panel, root=root)
     return reply
+
+
+# ---------------------------------------------------------------- sun and shade
+
+
+def _sun_settings() -> dict[str, Any]:
+    from visionhousing.context.sun_geometry import load_sun_settings
+
+    return load_sun_settings()
+
+
+def _state_folder(state: str, root: Path | str | None) -> Path:
+    from visionhousing.context.store import state_dir
+
+    return state_dir(state, root)
+
+
+def _read_json(path: Path) -> dict[str, Any] | None:
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def sun_day_ids(ids: list[str], panel: dict[str, Any] | None = None) -> list[str]:
+    """The sunny-yard day entries among ``ids``, in season order (``sun_view.days``)."""
+    panel = panel or load_panel()
+    out = []
+    for day in panel["sun_view"]["days"]:
+        out += [i for i in ids if i.endswith(f"_{day}")]
+    return out
+
+
+def _range_text(lo: str, hi: str, value: str, tpl: str) -> str:
+    if lo == hi == value:
+        return ""
+    return _fill(tpl, low=lo, high=hi)
+
+
+def geometry_view(
+    state: str,
+    *,
+    panel: dict[str, Any] | None = None,
+    root: Path | str | None = None,
+    table: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The trimmed sun geometry table for the Place screen (texts only).
+
+    Read from ``<root>/<ST>/sun_geometry.json`` (written by ``visionhousing
+    context-sun-geometry``). Each cell is the middle latitude's value as printed, with
+    the range from the southern to the northern latitude: noon sun height and noon
+    shadow of each prototype building on each day, and the hours of sun lost at each
+    distance north of it. ``status`` is ``not_built`` when the file is missing.
+    """
+    from visionhousing.context.sun_geometry import FILE_NAME
+
+    panel = panel or load_panel()
+    view = panel["sun_geometry_view"]
+    if table is None:
+        table = _read_json(_state_folder(state, root) / FILE_NAME)
+    if not table:
+        return {"status": "not_built", "message": view["not_built"]}
+    s = _sun_settings()
+    fmts, tpl = view["formats"], view["range_words"]
+    alt_min = view["min_altitude_deg"]
+    places = table["places"]
+    by_id = {r["id"]: r["value"] for r in table["records"]}
+    pid = {p: f"context.sun.{table['state']}.{p}" for p in places}
+
+    def cell(suffix: str, rule: dict[str, Any]) -> list[str]:
+        vals = [by_id.get(f"{pid[p]}.{suffix}") for p in places]
+        mid = by_id.get(f"{pid['middle']}.{suffix}")
+        if mid is None or any(v is None for v in vals):
+            return [""]
+        text = format_number(mid, rule)
+        lo, hi = (format_number(x, rule, suffix_on=False) for x in (min(vals), max(vals)))
+        rng = _range_text(lo, hi, format_number(mid, rule, suffix_on=False), tpl)
+        return [text, rng + rule.get("suffix", "")] if rng else [text]
+
+    lat = {p: format_number(v["lat"], fmts["lat"]) for p, v in places.items()}
+    share = places["north"]["quantile"] - places["south"]["quantile"]
+    days = list(table["days"])
+    builds = list(table["buildings"])
+    noon = [
+        [table["days"][d]["label"], cell(f"{d}.noon_altitude", fmts["altitude"])]
+        + [cell(f"{d}.{b}.noon_shadow", fmts["shadow"]) for b in builds]
+        for d in days
+    ]
+    dists = list(s["north_distances_m"])
+    lost = [
+        [
+            table["buildings"][b]["label"],
+            table["days"][d]["label"],
+            [cell(f"{d}.hours_above_{alt_min:g}.{b}.lost_at_{x:g}m", fmts["hours"]) for x in dists],
+        ]
+        for b in builds
+        for d in days
+    ]
+    w = s["window_solar_hours"]
+    heads = view["heads"]
+    return {
+        "status": "ok",
+        "title": table["title"],
+        "caveat": table["caveat"],
+        "time": table["time"],
+        "where": _fill(
+            view["where"],
+            middle=lat["middle"],
+            south=lat["south"],
+            north=lat["north"],
+            share=f"{share * 100:.0f}%",
+        ),
+        "records": f"context.sun.{table['state']}.*",
+        "buildings": [
+            f"{v['label']} ({format_number(v['height_m'], fmts['shadow'])})"
+            for v in (table["buildings"][b] for b in builds)
+        ],
+        "noon_title": view["noon_title"],
+        "noon_heads": [heads["day"], heads["altitude"]]
+        + [f"{heads['shadow']}: {table['buildings'][b]['label']}" for b in builds],
+        "noon": noon,
+        "lost_title": view["lost_title"],
+        "lost_note": _fill(
+            view["lost_note"],
+            start=f"{w['start']:g}:00",
+            end=f"{w['end']:g}:00",
+            alt=f"{alt_min:g}°",
+        ),
+        "lost_heads": [heads["building"], heads["day"]]
+        + [_fill(heads["distance"], d=f"{x:g} m") for x in dists],
+        "lost": lost,
+    }
+
+
+def sun_view(
+    state: str,
+    defs: list[dict[str, Any]],
+    *,
+    panel: dict[str, Any] | None = None,
+    root: Path | str | None = None,
+) -> dict[str, Any]:
+    """The words of the Sun and shade group: days in season order, basis, yardstick, limits.
+
+    The values themselves are the reply's own columns (``values[level][id]``); this block
+    names which entry is which day, the day's test, how the shares were made (with the
+    tile count from the state's ``sun_yard.json``), the yardstick sentence and the limits,
+    largest first. ``status`` is ``not_built`` when no day entry is in the reply.
+    """
+    panel = panel or load_panel()
+    view = panel["sun_view"]
+    s = _sun_settings()
+    yard = s.get("yard") or {}
+    ids = [d["id"] for d in defs if d.get("group") == "sun"]
+    day_ids = sun_day_ids(ids, panel)
+    out: dict[str, Any] = {
+        "title": view["title"],
+        "geometry": geometry_view(state, panel=panel, root=root),
+    }
+    if not day_ids:
+        return {**out, "status": "not_built", "message": view["not_built"]}
+    hours = yard.get("thresholds_h") or {}
+    days = []
+    for day in view["days"]:
+        ident = next((i for i in day_ids if i.endswith(f"_{day}")), None)
+        if ident is None:
+            continue
+        days.append(
+            {
+                "day": day,
+                "id": ident,
+                "label": s["days"][day]["label"],
+                "short": str(s["days"][day]["label"]).split(" (")[0],
+                "test": _fill(view["day_test"], hours=f"{hours[day]:g}") if day in hours else "",
+            }
+        )
+    sample = _read_json(_state_folder(state, root) / "sun_yard.json") or {}
+    tiles = (sample.get("sample") or {}).get("tiles")
+    if tiles:
+        basis = _fill(view["basis"], tiles=f"{tiles:,}", core_m=f"{yard.get('core_m', 0):g}")
+    else:
+        basis = view["basis_no_tiles"]
+    limits = list(sample.get("limits") or yard.get("limits") or [])
+    return {
+        **out,
+        "status": "ok",
+        "days": days,
+        "tiles": tiles,
+        "tiles_text": _fill(view["tiles_text"], tiles=f"{tiles:,}") if tiles else "",
+        "map_note": view["map_note"],
+        "basis": basis,
+        "yardstick": " ".join(str(view["yardstick"]).split()),
+        "limits_title": view["limits_title"],
+        "limits": limits,
+        "words": {k: view[k] for k in ("middle_value", "range", "day", "test")},
+    }
+
+
+# ---------------------------------------------------------------- top five moves
+
+
+def flows_view(
+    state: str,
+    county: str,
+    *,
+    panel: dict[str, Any] | None = None,
+    root: Path | str | None = None,
+) -> dict[str, Any]:
+    """The five largest moves into and out of one county (local app only; texts only).
+
+    Read from the state's ``flows_county`` table: the first entry of
+    ``flows_view.indicators`` that is built. A pair the publisher withheld is never
+    listed, and never counted as zero.
+    """
+    from visionhousing.context.store import ContextNotBuiltError, open_state
+    from visionhousing.data.sources import STATE_FIPS
+
+    panel = panel or load_panel()
+    view = panel["flows_view"]
+    try:
+        side = open_state(state, root)
+    except ContextNotBuiltError as err:
+        return {"status": "not_built", "message": str(err)}
+    rows = side.rows("flows")
+    built = {r["indicator"] for r in rows}
+    ident = next((i for i in view["indicators"] if i in built), None)
+    base = {
+        "status": "ok",
+        "state": side.state,
+        "county": county,
+        "badge": side.settings["badge"],
+        "feeds_model": False,
+        "title": view["title"],
+        "label": view["label"],
+        "into": view["into"],
+        "out_of": view["out_of"],
+    }
+    if ident is None:
+        return {**base, "status": "not_built", "message": view["none"]}
+    d = side.registry.indicators[ident]
+    names = _county_names(side.state)
+    postal = {v: k for k, v in STATE_FIPS.items()}
+    fips = side.state_fips or county[:2]
+
+    def name(geoid: str) -> str:
+        if geoid in names:
+            return names[geoid]
+        if geoid[:2] != fips and geoid[:2] in postal:
+            return _fill(view["other_state"], geoid=geoid, state=postal[geoid[:2]])
+        return _fill(view["unnamed"], geoid=geoid)
+
+    rule = rule_for(ident, d.unit, panel)
+
+    def top(key: str, other: str) -> list[dict[str, Any]]:
+        mine = [
+            r
+            for r in rows
+            if r["indicator"] == ident
+            and r[key] == county
+            and r[other] != county
+            and r["value_state"] == "observed"
+            and r["value"] not in ("", None)
+        ]
+        mine.sort(key=lambda r: (-float(r["value"]), r[other]))
+        return [
+            {
+                "geoid": r[other],
+                "name": name(r[other]),
+                "text": format_number(float(r["value"]), rule, d.unit),
+                "period": r["period"],
+            }
+            for r in mine[: int(view["top"])]
+        ]
+
+    return {
+        **base,
+        "indicator": ident,
+        "unit": d.unit,
+        "period": d.period,
+        "caveat": d.caveat,
+        "in": top("destination", "origin"),
+        "out": top("origin", "destination"),
+        "none": view["none"],
+    }
+
+
+def _county_names(state: str) -> dict[str, str]:
+    from visionhousing.context.sun_geometry import _read_csv, pack_folder
+
+    try:
+        rows = _read_csv(pack_folder(state), "counties")
+    except FileNotFoundError:
+        return {}
+    return {r["geoid"]: r.get("name", "") for r in rows if r.get("name")}

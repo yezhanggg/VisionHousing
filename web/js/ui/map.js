@@ -36,6 +36,9 @@
  * When the classes change (a reform switched on or off), the counties that change fill in
  * as a wave from west to east. Picking a class in the map key fades the others.
  * Every movement is skipped when the reader asks for less motion.
+ * On the Place screen "Map shows" can switch on the context layer ("Sunny yard",
+ * ui/context-layer.js): the counties are then shaded by the server's fifth for the day picked,
+ * the key and the hover card are the layer's own, and a county with no value is hatched.
  * If the browser cannot draw WebGL, the page says so and the table still works.
  */
 import { effect, signal } from "@preact/signals";
@@ -44,7 +47,8 @@ import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { Gap } from "./gap.js";
 import { Icon } from "./icons.js";
 import { reducedMotion, useHeightMorph } from "./motion.js";
-import { districtView, mainMap, view3d } from "./map-state.js";
+import { contextLayer, contextView, districtView, mainMap, view3d } from "./map-state.js";
+import { CONTEXT_COLOURS, contextClasses, ContextHover, ContextKey } from "./context-layer.js";
 import { focusClass, hoveredCounty, hoverPoint } from "./panel.js";
 
 /** The one basemap host; the Content Security Policy names it (connect-src, img-src). */
@@ -139,6 +143,8 @@ export const MEASURE_COLOURS = {
   law_newly_allowed: "--seq-6",
   law_unresolved: "--no-data",
   law_outside: "--not-modelled",
+  // The context layer (ui/context-layer.js): a county's fifth within the state.
+  ...CONTEXT_COLOURS,
 };
 
 /** Every class id the map can show, in one palette (the ids never clash). */
@@ -638,6 +644,17 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
   const wanted = basemapWanted.value;
   const baseState = basemapState.value;
   const focus = compact ? "" : focusClass.value;
+  // The context layer ("Sunny yard", Place only) shades the counties by the server's fifth
+  // instead; a county the reply has no value for is "nodata" (hatched, never a zero).
+  const ctx = contextView.value;
+  const ctxOn = !compact && contextLayer.value.on && ctx?.status === "ok";
+  if (ctxOn) {
+    classes = contextClasses(ctx, contextLayer.value.day);
+    for (const f of outlines?.features || []) {
+      const id = String(f.properties?.geoid);
+      if (!classes[id]) classes[id] = "nodata";
+    }
+  }
   // The latest values, read when the map starts.
   const now = useRef({});
   now.current = { classes, selected, palette, focus, outlines };
@@ -999,8 +1016,10 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
 
   const shown = status === "ready" && !hasShapes ? "noshapes" : status;
   const message = shown === "ready" || (shown === "loading" && hasShapes) ? "" : MESSAGES[shown];
+  // For the browser checks: the context layer's day and each county's class while it is on.
   return html`<div class=${compact ? "map-area is-compact" : "map-area"} data-map-status=${shown} data-basemap=${baseState}
-      data-drawn=${drawn ? "true" : "false"}>
+      data-drawn=${drawn ? "true" : "false"} data-ctx-day=${ctxOn ? contextLayer.value.day || ctx.days[0].id : undefined}
+      data-ctx-classes=${ctxOn ? JSON.stringify(classes) : undefined}>
     ${hasShapes && drawn < 2 && (shown === "loading" || shown === "ready") &&
     html`<${MapSilhouette} shape=${sil.current.shape} classes=${classes} palette=${palette}
       pad=${fitPadding(box.current, compact)} gone=${drawn === 1} />`}
@@ -1009,6 +1028,7 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
     ${message &&
     html`<div class="map-empty" role="note"><p class="map-empty-title">${message}</p></div>`}
     ${baseState === "on" && html`<${BasemapCredit} />`}
+    ${ctxOn && html`<${ContextHover} />`}
   </div>`;
 }
 
@@ -1062,7 +1082,11 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
   const any = custom || map?.reforms?.length > 0;
   const focus = focusClass.value;
   const ref = useRef(null);
-  useHeightMorph(ref, `${any}|${title}|${m}|${body ? "own" : ""}`);
+  // (Only the Place screen can switch it on; leaving Place switches it off.)
+  const ctxOn = contextLayer.value.on && contextView.value?.status === "ok";
+  useHeightMorph(ref, `${any}|${title}|${m}|${body ? "own" : ""}|${ctxOn ? contextLayer.value.day || "ctx" : ""}`);
+  // The context layer ("Sunny yard") has its own key: its unit, its fifths, its limits.
+  if (ctxOn) return html`<${ContextKey} keyRef=${ref} />`;
   const list = custom ? classes : map?.classes || [];
   const pick = spec || !custom;
   return html`<section class=${`map-key map-legend card ${any ? "is-shaded" : "is-prompt"}`} aria-labelledby="map-key-title"

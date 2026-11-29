@@ -52,7 +52,11 @@ def _quote(ref: str, field: str, text: str) -> dict[str, Any]:
 
 
 def _fmt(value: float, unit: str, sig: int) -> str:
-    """A table number: whole homes for counts, two figures for percents."""
+    """A table number: whole homes for counts; percents and the rest at the one display rule.
+
+    Every figure prints at ``explain.numbers.DISPLAY_SIG`` significant figures
+    (``SENTENCE_SIG`` and ``TABLE_SIG`` are names for it); homes are written whole.
+    """
     if unit in COUNT_UNITS:
         return count(value, sig)
     if unit == "% of baseline":

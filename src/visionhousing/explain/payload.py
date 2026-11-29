@@ -41,17 +41,24 @@ from visionhousing.engine.records import Record
 from visionhousing.explain import wording as w
 from visionhousing.explain.ids import record_index
 from visionhousing.explain.limits import limits_for
-from visionhousing.explain.numbers import SENTENCE_SIG, TABLE_SIG, Cite, Text, count, num, show
+from visionhousing.explain.numbers import DISPLAY_SIG, Cite, Text, count, num, show
 from visionhousing.ledger import Ledger
 
 __all__ = [
     "DISCLAIMER",
+    "NEAR_TIE_KEY",
+    "NEAR_TIE_WORDS",
     "VERDICT_WORDS",
     "explain",
     "explain_number",
     "funnel",
     "headline",
+    "in_near_tie_band",
+    "leading_pair",
     "limits_block",
+    "near_tie",
+    "near_tie_band",
+    "pair_share",
     "source_catalogue",
     "span",
     "top_drivers",
@@ -77,8 +84,13 @@ _SPAN = re.compile(r"(\d{4})-(\d{4})")
 # ---------------------------------------------------------------- small helpers
 
 
-def _cite(ref: str, field: str, value: float, sig: int = SENTENCE_SIG) -> Cite:
+def _cite(ref: str, field: str, value: float, sig: int = DISPLAY_SIG) -> Cite:
     return Cite(ref=ref, field=field, value=float(value), shown=num(value, sig))
+
+
+def _homes(ref: str, field: str, value: float) -> Cite:
+    """A count of homes: the display rule, written whole from one up (``numbers.count``)."""
+    return Cite(ref=ref, field=field, value=float(value), shown=count(value))
 
 
 def _text_cite(ref: str, field: str, value: str, shown: str | None = None) -> Cite:
@@ -120,13 +132,13 @@ def _values(r: Record) -> dict[str, float | None]:
     return {"p10": None, "p50": None, "p90": None, "value": r.value}
 
 
-def _shown(r: Record, sig: int = TABLE_SIG) -> dict[str, str]:
+def _shown(r: Record, sig: int = DISPLAY_SIG) -> dict[str, str]:
     if r.is_range:
         return {q: show(getattr(r, q), r.unit, sig) for q in ("p10", "p50", "p90")}
     return {"value": show(r.point(), r.unit, sig)}
 
 
-def _range_item(ref: str, r: Record, label: dict[str, Any], sig: int = SENTENCE_SIG):
+def _range_item(ref: str, r: Record, label: dict[str, Any], sig: int = DISPLAY_SIG):
     return {
         "ref": ref,
         "label": label,
@@ -249,7 +261,7 @@ def _assumption(pid: str, ledger: Ledger | None, owner: str = "") -> dict[str, A
         "low": p.low,
         "central": p.central,
         "high": p.high,
-        "shown": {f: show(getattr(p, f), p.unit, TABLE_SIG) for f in ("low", "central", "high")},
+        "shown": {f: show(getattr(p, f), p.unit, DISPLAY_SIG) for f in ("low", "central", "high")},
         "source_ids": list(p.source_ids),
     }
 
@@ -284,7 +296,7 @@ def explain_number(result: Any, ref: str, record: Record | None = None) -> dict[
                 "name": i.name,
                 "value": i.value,
                 "unit": i.unit,
-                "shown": show(i.value, i.unit, TABLE_SIG),
+                "shown": show(i.value, i.unit, DISPLAY_SIG),
                 "formula": i.formula,
             }
             for i in r.inputs
@@ -315,7 +327,7 @@ def _reform_list(result: Any, keys: Sequence[str]) -> tuple[str, tuple[Cite, ...
 def headline(result: Any) -> dict[str, Any]:
     """The one sentence and the three numbers.
 
-    Template (two significant figures)::
+    Template (the display rule, ``explain.numbers.DISPLAY_SIG``)::
 
         Over {span}, {state} would likely permit between {p10} and {p90} more
         homes ({pct_p10}-{pct_p90}%) with {reforms}, on top of a baseline of
@@ -331,7 +343,7 @@ def headline(result: Any) -> dict[str, Any]:
     sp = span(result)
     years, span_cites = (sp[0], (sp[1],)) if sp else ("the five years", ())
     b = result.baseline
-    b_lo, b_hi = _cite("baseline", "p10", b.p10), _cite("baseline", "p90", b.p90)
+    b_lo, b_hi = _homes("baseline", "p10", b.p10), _homes("baseline", "p90", b.p90)
     keys = list(result.package.reforms) if result.package is not None else []
     from visionhousing.baseline.reliability import range_tag
 
@@ -353,8 +365,8 @@ def headline(result: Any) -> dict[str, Any]:
         }
     p = result.package
     lo, hi = (
-        _cite("package.combined", "p10", p.combined.p10),
-        _cite("package.combined", "p90", p.combined.p90),
+        _homes("package.combined", "p10", p.combined.p10),
+        _homes("package.combined", "p90", p.combined.p90),
     )
     pct_lo, pct_hi = (
         _cite("package.pct_change", "p10", p.pct_change.p10),
@@ -440,15 +452,145 @@ def _overlap_target(result: Any) -> tuple[str, str] | None:
     return loser, keeper
 
 
+NEAR_TIE_WORDS = "Too close to call at the middle"
+"""Said of the leading pair when their likely ranges overlap and the leader's share of
+draws is inside the near-tie band (never "ahead")."""
+
+
+def leading_pair(result: Any) -> tuple[str, str] | None:
+    """The two measured reforms with the largest middle estimates, higher first (pure lookup).
+
+    Ties on the unrounded middle go by key, as in the ranking test. ``None`` when
+    fewer than two measured reforms ran.
+    """
+    keys = [k for k, o in result.reforms.items() if getattr(o, "shown", True)]
+    if len(keys) < 2:
+        return None
+    order = sorted(keys, key=lambda k: (-float(result.reforms[k].added.p50), k))
+    return order[0], order[1]
+
+
+def pair_share(result: Any, higher: str, lower: str) -> tuple[float, float, int]:
+    """Share of the paired draws in which ``higher`` adds more homes than ``lower``.
+
+    Worked out in each draw (the percentile rule), with its Monte Carlo standard
+    error ``sqrt(p (1 - p) / n)``.
+
+    Returns:
+        ``(share, standard error, draws)``.
+    """
+    from visionhousing.engine.readouts import mc_standard_error
+
+    a = [float(x) for x in result.reforms[higher].state_draws]
+    b = [float(x) for x in result.reforms[lower].state_draws]
+    n = min(len(a), len(b))
+    share = sum(1 for x, y in zip(a[:n], b[:n], strict=True) if x > y) / n
+    return share, mc_standard_error(share, n), n
+
+
+NEAR_TIE_KEY = "near_tie_share"
+"""Key of the near-tie band in ``assumptions/decision.yaml`` (team judgement)."""
+
+
+def near_tie_band(path: Any = None) -> tuple[float, float]:
+    """The near-tie band of the leader's share of draws, ``(low, high)``, edges included.
+
+    Read from ``assumptions/decision.yaml`` (``near_tie_share``); a wording threshold only.
+    """
+    from pathlib import Path
+
+    import yaml
+
+    from visionhousing.ledger.loader import ROOT
+
+    p = Path(path) if path is not None else ROOT / "assumptions" / "decision.yaml"
+    low, high = (yaml.safe_load(p.read_text(encoding="utf-8")) or {})[NEAR_TIE_KEY]
+    if not 0.0 <= float(low) <= 0.5 <= float(high) <= 1.0:
+        raise ValueError(f"{NEAR_TIE_KEY} must hold 0.5 inside [0, 1]: {[low, high]}")
+    return float(low), float(high)
+
+
+def in_near_tie_band(share: float, band: tuple[float, float] | None = None) -> bool:
+    """True when a leader's share of draws is inside the near-tie band (edges included)."""
+    low, high = band if band is not None else near_tie_band()
+    return low <= float(share) <= high
+
+
+def near_tie(result: Any, band: tuple[float, float] | None = None) -> dict[str, Any] | None:
+    """The leading pair's sentence when their likely ranges overlap, else ``None``.
+
+    Overlap is read on the unrounded P10 / P90 records. The share of the paired
+    draws in which the higher middle adds more is worked out draw by draw, with its
+    Monte Carlo standard error. Inside the near-tie band (:func:`near_tie_band`) the
+    sentence says the pair is too close to call at the middle; outside it, a plain
+    sentence gives the share and says the ranges overlap. Never "ahead".
+
+    Returns:
+        ``{"higher", "lower", "share", "se", "draws", "near_tie": bool, "text": Text}``
+        or ``None``.
+    """
+    pair = leading_pair(result)
+    if pair is None:
+        return None
+    hi_key, lo_key = pair
+    a, b = result.reforms[hi_key].added, result.reforms[lo_key].added
+    if not (a.p10 <= b.p90 and b.p10 <= a.p90):
+        return None
+    from visionhousing.engine.readouts import share_percent
+
+    share, se, n = pair_share(result, hi_key, lo_key)
+    tie = in_near_tie_band(share, band)
+    ref = f"pair:{hi_key}>{lo_key}"
+    sh = Cite(ref, "share", share, share_percent(share, n).rstrip("%"))
+    sec = Cite(ref, "se", se, num(100.0 * se, 2))
+    names, cites = [], []
+    for k in (hi_key, lo_key):
+        title = result.reforms[k].title
+        names.append(title)
+        if any(ch.isdigit() for ch in title):
+            cites.append(_text_cite(f"reform_results.{k}", "title", title))
+    share_words = (
+        f"{names[0]} adds more homes in {sh.shown}% of the modeled draws (Monte Carlo "
+        f"standard error {sec.shown} percentage points)"
+    )
+    if tie:
+        words = (
+            f"{NEAR_TIE_WORDS}: {names[0]} and {names[1]} have overlapping likely ranges; "
+            f"{share_words}."
+        )
+    else:
+        words = (
+            f"{names[0]} adds more homes than {names[1]} in {sh.shown}% of the modeled draws "
+            f"(Monte Carlo standard error {sec.shown} percentage points); the likely ranges "
+            "overlap."
+        )
+    return {
+        "higher": hi_key,
+        "lower": lo_key,
+        "share": share,
+        "se": se,
+        "draws": n,
+        "near_tie": tie,
+        "text": Text(words, (*cites, sh, sec)).to_dict(),
+    }
+
+
 def verdicts(result: Any) -> dict[str, dict[str, Any]]:
     """The verdict word for each reform, with the rule that picked it.
+
+    When the two reforms with the largest middle estimates have overlapping
+    likely ranges, both verdicts end ``why`` with the pair sentence
+    (:func:`near_tie`) and carry it as ``pair``; ``near_tie`` holds it only when
+    the leader's share of draws is inside the near-tie band.
 
     Args:
         result: An engine result.
 
     Returns:
-        Reform key to ``{"key", "title", "word", "why": Text, "thresholds"}``.
+        Reform key to ``{"key", "title", "word", "why": Text, "near_tie", "pair",
+        "thresholds"}``.
     """
+    tie = near_tie(result) if len(result.reforms) > 1 else None
     ledger = _run_ledger(result)
     a_lot, some = _threshold(ledger, A_LOT_ID), _threshold(ledger, SOME_ID)
     limit = _threshold(ledger, OVERLAP_ID)
@@ -461,8 +603,8 @@ def verdicts(result: Any) -> dict[str, dict[str, Any]]:
         overlap_text = None
         if target is not None and target[0] == key and o.added.p50 > 0:
             share = result.package.overlap.p50 / o.added.p50
-            ov = _cite("package.overlap", "p50", result.package.overlap.p50)
-            own = _cite(f"{ref}.added", "p50", o.added.p50)
+            ov = _homes("package.overlap", "p50", result.package.overlap.p50)
+            own = _homes(f"{ref}.added", "p50", o.added.p50)
             keeper = result.reforms[target[1]].title
             overlap_text = (ov, own, keeper)
         word = verdict_word(o.pct_change.p50, a_lot, some, share, limit)
@@ -492,12 +634,20 @@ def verdicts(result: Any) -> dict[str, dict[str, Any]]:
                 f"Middle estimate: {mid.shown}% more homes than the baseline. {rule}",
                 (mid, *used),
             )
+        tied = tie is not None and key in (tie["higher"], tie["lower"])
+        if tied:
+            why = Text(
+                f"{why.text} {tie['text']['text']}",
+                (*why.cites, *(Cite(**c) for c in tie["text"]["cites"])),
+            )
         out[key] = {
             "key": key,
             "title": o.title,
             "word": word,
             "pct_p50": o.pct_change.p50,
             "overlap_share": share,
+            "near_tie": tie["text"] if tied and tie["near_tie"] else None,
+            "pair": tie["text"] if tied else None,
             "why": why.to_dict(),
             "thresholds": {A_LOT_ID: a_lot, SOME_ID: some, OVERLAP_ID: limit},
         }
@@ -592,8 +742,8 @@ def top_drivers(result: Any, key: str) -> dict[str, Any]:
     for i, x in enumerate(d.top):
         ref = f"drivers.{key}.{i}"
         row = rows[x.parameter]
-        lo = _cite(ref, "total_low", x.total_low)
-        hi = _cite(ref, "total_high", x.total_high)
+        lo = _homes(ref, "total_low", x.total_low)
+        hi = _homes(ref, "total_high", x.total_high)
         label = x.label
         cites: list[Cite] = [lo, hi]
         if any(ch.isdigit() for ch in label):
@@ -605,8 +755,8 @@ def top_drivers(result: Any, key: str) -> dict[str, Any]:
                 f"range, about {hi.shown} at the high end."
             )
         else:
-            low_v = Cite(ref, "low", float(row.low), show(float(row.low), unit, TABLE_SIG))
-            high_v = Cite(ref, "high", float(row.high), show(float(row.high), unit, TABLE_SIG))
+            low_v = Cite(ref, "low", float(row.low), show(float(row.low), unit, DISPLAY_SIG))
+            high_v = Cite(ref, "high", float(row.high), show(float(row.high), unit, DISPLAY_SIG))
             cites += [low_v, high_v]
             text = (
                 f"{label}: about {lo.shown} homes at its low value ({low_v.shown}), "
@@ -684,7 +834,7 @@ def waterfall(result: Any) -> dict[str, Any] | None:
             **item,
             "mean_ref": f"package.means.{name}",
             "mean": float(m.point()),
-            "mean_shown": count(m.point(), TABLE_SIG),
+            "mean_shown": count(m.point(), DISPLAY_SIG),
         }
 
     steps = []
@@ -714,7 +864,10 @@ def waterfall(result: Any) -> dict[str, Any] | None:
     if all(n in means for n, _, _ in WATERFALL_STEPS):
         c = {
             n: Cite(
-                f"package.means.{n}", "value", means[n].point(), count(means[n].point(), TABLE_SIG)
+                f"package.means.{n}",
+                "value",
+                means[n].point(),
+                count(means[n].point(), DISPLAY_SIG),
             )
             for n, _, _ in WATERFALL_STEPS
         }
@@ -728,7 +881,7 @@ def waterfall(result: Any) -> dict[str, Any] | None:
         )
     else:  # a result saved before the means existed
         c = {
-            n: Cite(f"package.{n}", "p50", getattr(p, n).p50, count(getattr(p, n).p50, TABLE_SIG))
+            n: Cite(f"package.{n}", "p50", getattr(p, n).p50, count(getattr(p, n).p50, DISPLAY_SIG))
             for n, _, _ in WATERFALL_STEPS
         }
         text = Text(

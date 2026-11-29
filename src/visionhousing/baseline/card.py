@@ -10,7 +10,7 @@ A reader of a baseline range should be able to see, in one place:
 * **which data release** it rests on (the vintage and the date the file was
   posted), and the **information cutoff** (the model's as-of date: data
   released after it are not used);
-* the **forecast gap**: the last full year of data is 2025 and the projected
+* the **gap year**: the last full year of data is 2025 and the projected
   years are 2027-2031, so 2026 has no full-year count. The shipped method
   carries the rule's yearly level flat across that year.
 
@@ -599,7 +599,7 @@ def run_card(
         "provenance": {
             "summary": (
                 "What the baseline reads (years, permit columns, data release, information "
-                "cutoff, forecast gap), the shipped rule applied to each state's own totals, a "
+                "cutoff, gap year), the shipped rule applied to each state's own totals, a "
                 "Pennsylvania window sensitivity and a 2026 nowcast diagnostic."
             ),
             "method": (

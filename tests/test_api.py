@@ -218,6 +218,7 @@ def test_export_csv(client):
     assert r.status == 200
     assert r.headers["content-type"].startswith("text/csv")
     assert "attachment" in r.headers["content-disposition"]
+    assert 'filename="visionhousing-TL-adu+fees-' in r.headers["content-disposition"]
     lines = r.text.splitlines()
     assert lines[0].startswith("scope,geography,reform,measure,p10,p50,p90")
     assert any(",baseline," in line for line in lines[1:])
@@ -229,6 +230,7 @@ def test_export_json(client):
     assert r.status == 200
     assert r.json()["reforms"] == ["adu"]
     assert r.headers["content-disposition"].endswith('.json"')
+    assert 'filename="visionhousing-TL-adu-' in r.headers["content-disposition"]
 
 
 def test_export_html_brief(client):

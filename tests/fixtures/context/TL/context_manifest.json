@@ -1,6 +1,6 @@
 {
  "built_on": null,
- "bytes": 2208,
+ "bytes": 2538,
  "context_hash": null,
  "feeds_model": false,
  "indicators": [
@@ -10,11 +10,15 @@
   "tl_investment_loan_share",
   "tl_large_firm_jobs_created",
   "tl_net_migration_per_1000",
+  "tl_sun_yard_dec21",
+  "tl_sun_yard_jun21",
+  "tl_sun_yard_mar20",
+  "tl_sun_yard_sep22",
   "tl_sunny_yard_share"
  ],
  "missing": [],
  "registry": "tests/fixtures/context/indicators.yaml",
- "registry_sha256": "956888d3b9be4c8d7bb1cf0a905152855cb4fa2dd1d8d9c2d6687f9e5c1ebfcf",
+ "registry_sha256": "ae934004d81e4c7124b58db6452133d0b10d8af9e1824f0ba5b897dd89f5fe3b",
  "schema": "visionhousing-context-v1",
  "settings_sha256": "71533032eb151a78037d55bd3c2dd9ab577ca43e418c53e68aaf3bf4de3866ec",
  "sources": [
@@ -24,9 +28,9 @@
  "state_fips": "99",
  "tables": {
   "context_county.csv.gz": {
-   "bytes": 586,
-   "rows": 24,
-   "sha256": "493a3f67bbf745c3da15bee17486ccc9f78873727241010558b3466188abfb70"
+   "bytes": 916,
+   "rows": 40,
+   "sha256": "0985e847fd218863dd455cbcee735f88fdc1ab2bfcf126ba06948bc83467a138"
   },
   "context_tract.csv.gz": {
    "bytes": 1394,

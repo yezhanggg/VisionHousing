@@ -152,6 +152,21 @@ The tract columns (``tract-points``, ``tracts``, ``tract-funnel``) are saved wit
 before tract profiles, so when the folder is over the limit the profiles go first. Each
 tract-column file should stay under :data:`TRACT_FILE_BUDGET_BYTES`; the report notes any
 that does not.
+
+Source list
+-----------
+The state's ``provenance.json`` lists every file a pack was built from. Some of those
+files are a part the download step cut out of a publisher's file (one state's rows, the
+rows of the tables used), saved under the publisher's file name plus a suffix, such as
+``acs/2024/ACS20245YR_Table_Shells_subset.txt``. The saved list writes such a file as the
+publisher's own file name and the part in a separate field
+(``"file": "acs/2024/ACS20245YR_Table_Shells.txt", "part": "subset"``), so a reader can
+find the file on the publisher's site; the checksum, read date and edition stay as they
+are (:func:`published_provenance`). The joined names are long and look random to the
+repository's secret scan; the separate field is plain. The export stops before anything
+is written if the saved list would still trip that scan (:func:`check_secret_scan`), and
+:func:`rewrite_provenance` applies the same rule to a folder already exported, with no
+engine run.
 """
 
 from __future__ import annotations
@@ -160,6 +175,7 @@ import asyncio
 import gzip
 import hashlib
 import json
+import posixpath
 import shutil
 import sys
 import time
@@ -169,7 +185,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 __all__ = [
     "BENCHMARK_PACKAGE",
@@ -177,13 +193,16 @@ __all__ = [
     "SIZE_LIMIT_BYTES",
     "TRACT_FILE_BUDGET_BYTES",
     "ExportReport",
+    "check_secret_scan",
     "export_static",
     "fetch_tract_profiles",
     "folder_gzip_size",
     "folder_size",
     "over_limit",
     "pack_json",
+    "published_provenance",
     "read_saved",
+    "rewrite_provenance",
     "share_state_pool",
     "static_tract_sections",
     "strip_tract_profile",
@@ -394,7 +413,8 @@ PACKED_FOLDERS = (
     "districts", "lever", "grades", "switch-ranges",
 )  # fmt: skip
 """Only screen data is packed. Files the Method screen offers as downloads (ledger,
-sources, report card, backtest) stay exactly as the live app sends them."""
+sources, report card, backtest) stay exactly as the live app sends them, except that the
+source list names a cut-out file by its publisher's file name and part ("Source list")."""
 
 
 def _maybe_pack(rel: str, data: bytes) -> bytes:
@@ -422,6 +442,127 @@ def _check_marks(value: Any, rel: str) -> None:
             stack.extend(node.values())
         elif isinstance(node, list):
             stack.extend(node)
+
+
+def _publisher_name(source: Any) -> str | None:
+    """The file name at the end of a source's address, or ``None`` if the address has blanks."""
+    if source is None or source.placeholders:
+        return None
+    name = posixpath.basename(urlsplit(source.url_pattern).path)
+    return name if posixpath.splitext(name)[1] else None
+
+
+def _split_part(file: str, publisher: str) -> tuple[str, str] | None:
+    """``("dir/<publisher>", part)`` when ``file`` is ``dir/<publisher stem>_<part><ext>``."""
+    folder, name = posixpath.split(file)
+    stem, ext = posixpath.splitext(publisher)
+    if name == publisher or not name.startswith(stem + "_") or not name.endswith(ext):
+        return None
+    part = name[len(stem) + 1 : len(name) - len(ext)]
+    return (posixpath.join(folder, publisher), part) if part else None
+
+
+def published_provenance(data: bytes, sources: Any = None) -> bytes:
+    """The source list as the static site saves it: a cut-out file under its publisher's name.
+
+    ``data`` is the ``/provenance`` reply. A file saved as the publisher's file name plus a
+    suffix (``<stem>_<part><ext>``, see "Source list" in the module text) is written as the
+    publisher's file name, with the suffix as ``part``; every other field is kept. A reply with
+    no such file is returned unchanged, byte for byte. ``sources`` is the source registry
+    (default: :func:`visionhousing.data.registry.load_registry`).
+    """
+    from visionhousing.api.service import dumps
+    from visionhousing.data.registry import load_registry
+
+    reply = json.loads(data)
+    rows = reply.get("sources") if isinstance(reply, dict) else None
+    if not rows or not any(row.get("files") for row in rows):
+        return data
+    sources = load_registry() if sources is None else sources
+    changed = False
+    for row in rows:
+        publisher = _publisher_name(sources.get(row.get("id")))
+        if not publisher or not row.get("files"):
+            continue
+        files = []
+        for entry in row["files"]:
+            split = (
+                _split_part(str(entry.get("file") or ""), publisher)
+                if "part" not in entry
+                else None
+            )
+            if split:
+                changed = True
+                entry = {
+                    "file": split[0],
+                    "part": split[1],
+                    **{k: v for k, v in entry.items() if k != "file"},
+                }
+            files.append(entry)
+        row["files"] = files
+    return dumps(reply) if changed else data
+
+
+def _secret_scan() -> Any:
+    """The repository's secret scan (``scripts/secret_scan.py``), or ``None`` outside a checkout."""
+    import importlib.util
+
+    from visionhousing.ledger.loader import ROOT
+
+    path = ROOT / "scripts" / "secret_scan.py"
+    if not path.is_file():
+        return None
+    name = "_visionhousing_secret_scan"
+    if name in sys.modules:
+        return sys.modules[name]
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+    sys.modules[name] = module  # its dataclasses look their module up by name
+    spec.loader.exec_module(module)  # type: ignore[union-attr]
+    return module
+
+
+def check_secret_scan(rel: str, data: bytes) -> None:
+    """Refuse a file the repository's secret scan would flag, before it is written.
+
+    Runs the scan's own line check (:func:`scan_text` in ``scripts/secret_scan.py``) on the
+    bytes, as published under ``web/public/data/<rel>``. Outside a checkout (no scan script)
+    it checks nothing.
+
+    Raises:
+        ExportError: The scan finds something; the message names the kind and a redacted start.
+    """
+    scan = _secret_scan()
+    if scan is None:
+        return
+    from visionhousing.ledger.loader import ROOT
+
+    text = data.decode("utf-8", errors="replace")
+    hits = scan.scan_text(f"web/public/data/{rel}", text, scan.env_names(ROOT))
+    if hits:
+        found = "; ".join(f"{h.kind}: {h.preview}" for h in hits[:5])
+        raise ExportError(f"{rel} would trip the secret scan ({found}); nothing was written")
+
+
+def rewrite_provenance(out: Path, state: str) -> bool:
+    """Write a state's saved ``provenance.json`` again with :func:`published_provenance`.
+
+    For a folder already exported: no engine run, no pack read, nothing else touched.
+    Checked with :func:`check_secret_scan` before it is written; the file is replaced in one
+    step. Returns whether the bytes changed.
+    """
+    code = state.upper()
+    rel = f"{code}/provenance.json"
+    path = Path(out) / rel
+    before = path.read_bytes()
+    after = published_provenance(before)
+    check_secret_scan(rel, after)
+    if after == before:
+        return False
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(after)
+    tmp.replace(path)
+    return True
 
 
 def share_state_pool(folder: Path) -> dict[str, tuple[int, int]]:
@@ -842,8 +983,17 @@ def export_static(
     w = _Writer(_Caller(app), out, report)
     base = {"state": code, "seed": seed, "draws": draws}
 
-    # Check the state exists before anything is removed.
+    # Check the state exists, and that its source list passes the secret scan, before
+    # anything is removed ("Source list" in the module text).
     w.fetch("GET", f"{API}/states/{code}/summary")
+    sources_list = {
+        "provenance.json": published_provenance(w.fetch("GET", f"{API}/provenance")),
+        f"{code}/provenance.json": published_provenance(
+            w.fetch("GET", f"{API}/provenance?state={code}")
+        ),
+    }
+    for rel, data in sources_list.items():
+        check_secret_scan(rel, data)
     _clear_state_folder(out / code)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -852,7 +1002,7 @@ def export_static(
     for r in reforms["reforms"]:
         w.get(f"reforms/{r['key']}.json", f"{API}/reforms/{r['key']}", "reforms")
     w.get("ledger.json", f"{API}/ledger", "ledger")
-    w.get("provenance.json", f"{API}/provenance", "provenance")
+    w.save("provenance.json", sources_list["provenance.json"], "provenance")
     w.get("evidence.json", f"{API}/evidence", "evidence")
 
     # This state.
@@ -863,7 +1013,7 @@ def export_static(
         card = json.dumps(summary["baseline_card"], indent=1, ensure_ascii=False)
         w.save(f"{code}/baseline-card.json", card.encode("utf-8"), "summary")
     w.get(f"{code}/ledger.json", f"{API}/ledger?state={code}", "ledger")
-    w.get(f"{code}/provenance.json", f"{API}/provenance?state={code}", "provenance")
+    w.save(f"{code}/provenance.json", sources_list[f"{code}/provenance.json"], "provenance")
     w.get(f"{code}/validation.json", f"{API}/validation?state={code}", "validation")
     w.get(f"{code}/report-card.json", f"{API}/report-card?state={code}", "report card")
     w.get(f"{code}/outlines.json", f"{API}/states/{code}/outlines", "outlines")

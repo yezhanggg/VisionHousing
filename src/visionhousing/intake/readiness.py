@@ -153,7 +153,8 @@ def _holdout(state: str, root: Path, synthetic: bool) -> dict[str, str]:
         row = rows.get(state) or None
         if row and row.get("held_out") and row.get("coverage") is not None:
             where.append(
-                f"{check.name}: current range caught {row['coverage']:.0%} of "
+                f"{check.name}: shipped rule, without the growth-aware widening, caught "
+                f"{row['coverage']:.0%} of "
                 f"{row['cases']} out-of-time cases (target 80%; descriptive)"
             )
     if where:

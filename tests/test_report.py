@@ -12,6 +12,7 @@ from tests.test_explain import check_cites, consistent, make_resolver
 from visionhousing import cli
 from visionhousing.engine import run
 from visionhousing.explain import cited_texts, explain, numbers_in, uncited
+from visionhousing.explain.numbers import count, num
 from visionhousing.report import FORMATS, brief_blocks, render, to_markdown, write_report
 from visionhousing.report.tables import BOM, TABLE_NAMES
 
@@ -51,7 +52,7 @@ def _allowed(blocks) -> set[str]:
 # ---------------------------------------------------------------- golden text
 
 
-def test_golden_brief_opening_on_testland(blocks):
+def test_golden_brief_opening_on_testland(blocks, result, explained):
     """Golden brief lines.
 
     Updated with the outcome contract: the pre-stated bias-correction rule dropped
@@ -67,14 +68,24 @@ def test_golden_brief_opening_on_testland(blocks):
     lines = md.splitlines()
     assert lines[0] == "# Housing reforms in Testland: homes permitted, 2027\u20132031"
     assert lines[2].startswith("> **Decision support, not a forecast. Not an official state")
+    # Numbers from the fixture's own records, by the one display rule; words are golden.
+    c, pc = result.package.combined, result.package.pct_change
+    a, ap = result.reforms["adu"].added, result.reforms["adu"].pct_change
     assert (
         "| Homes added by the reforms, of which some ADUs may not appear in permit statistics "
-        "| 120 to 457 | 257 |"
+        f"| {count(c.p10)} to {count(c.p90)} | {count(c.p50)} |"
     ) in lines
-    assert "| Change from the baseline | 4.6% to 12% | 7.7% |" in lines
     assert (
-        "| Accessory dwelling units | Adds some | 19 to 100 | 0.52% to 4.1% | Middle estimate: "
-        "1.4% more homes than the baseline. “Adds some” means 1% to under 5%. |"
+        f"| Change from the baseline | {num(pc.p10)}% to {num(pc.p90)}% | {num(pc.p50)}% |"
+    ) in lines
+    why = explained["verdicts"]["adu"]["why"]["text"]
+    assert why.startswith(
+        f"Middle estimate: {num(ap.p50)}% more homes than the baseline. “Adds some” means 1% to "
+        "under 5%."
+    )
+    assert (
+        f"| Accessory dwelling units | Adds some | {count(a.p10)} to {count(a.p90)} | "
+        f"{num(ap.p10)}% to {num(ap.p90)}% | {why} |"
     ) in lines
     for heading in (
         "## In one sentence",

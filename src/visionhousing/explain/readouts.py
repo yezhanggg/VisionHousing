@@ -36,8 +36,22 @@ from typing import Any
 
 from visionhousing.engine.readouts import share_percent
 from visionhousing.explain import wording as w
-from visionhousing.explain.numbers import SENTENCE_SIG, Cite, Text, num, show
-from visionhousing.explain.payload import _cite, _plain, _range_item, _run_ledger, _text_cite
+from visionhousing.explain.numbers import (
+    DISPLAY_SIG,
+    DRAW_SHARE_SIG,
+    Cite,
+    Text,
+    num,
+    show,
+)
+from visionhousing.explain.payload import (
+    _cite,
+    _homes,
+    _plain,
+    _range_item,
+    _run_ledger,
+    _text_cite,
+)
 
 __all__ = [
     "frequency_text",
@@ -49,9 +63,9 @@ __all__ = [
 MUCH_LESS_ID = "explain.paired_much_less_ratio"
 
 
-def _pct(ref: str, field: str, value: float) -> Cite:
+def _pct(ref: str, field: str, value: float, sig: int = DISPLAY_SIG) -> Cite:
     """A share (0-1) written as a percent."""
-    return Cite(ref=ref, field=field, value=float(value), shown=num(100.0 * float(value)))
+    return Cite(ref=ref, field=field, value=float(value), shown=num(100.0 * float(value), sig))
 
 
 def _money(ref: str, field: str, value: float, unit: str = "$") -> Cite:
@@ -73,7 +87,7 @@ def frequency_text(
     Returns:
         A Text: "In eight of ten simulated futures, {subject} between X and Y homes{tail}."
     """
-    lo, hi = _cite(ref, "p10", record.p10), _cite(ref, "p90", record.p90)
+    lo, hi = _homes(ref, "p10", record.p10), _homes(ref, "p90", record.p90)
     homes = "more homes" if more else "homes"
     end = f", {tail}" if tail and tail.startswith("of which") else (f" {tail}" if tail else "")
     if hi.shown == "0":
@@ -143,8 +157,8 @@ def _paired(result: Any, key: str, o: Any) -> dict:
     """
     ref = f"reform_results.{key}.readouts"
     r = o.readouts
-    bw = _cite(f"{ref}.baseline_width", "value", r["baseline_width"].value)
-    aw = _cite(f"{ref}.added_width", "value", r["added_width"].value)
+    bw = _homes(f"{ref}.baseline_width", "value", r["baseline_width"].value)
+    aw = _homes(f"{ref}.added_width", "value", r["added_width"].value)
     ledger = _run_ledger(result)
     limit = float(ledger[MUCH_LESS_ID].central) if ledger and MUCH_LESS_ID in ledger else 0.25
     rel = r.get("relative_width_ratio")
@@ -219,8 +233,8 @@ def _chances(result: Any, key: str, o: Any) -> list[dict]:
                 ref=ref, field="value", value=float(r.value),
                 shown=share_percent(float(r.value), n).rstrip("%"),
             )  # fmt: skip
-        else:
-            share = _pct(ref, "value", r.value)
+        else:  # shares of draws keep their own rule (explain.numbers)
+            share = _pct(ref, "value", r.value, DRAW_SHARE_SIG)
         se_rec = o.readouts.get(f"{name}_se")
         cites: tuple[Cite, ...] = (n_min, share)
         tail = ""
@@ -394,7 +408,7 @@ def reform_readouts(result: Any, key: str) -> dict[str, Any]:
             f"reform_results.{key}.pct_change",
             o.pct_change,
             _plain("Added homes as a share of the baseline, same simulated future"),
-            SENTENCE_SIG,
+            DISPLAY_SIG,
         ),
     }
     framing = o.readout_texts.get("cost")

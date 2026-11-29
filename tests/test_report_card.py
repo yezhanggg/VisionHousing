@@ -316,3 +316,81 @@ def test_optional_hand_saved_files_not_supplied_are_said_so():
     files["tables"]["mbta_3a_status"] = read
     again = {r["id"]: r for r in rc.report_card(files)["inputs"]}["ma_3a_status"]
     assert again["not_supplied"] is False
+
+
+def _atlas_status(n: int = 4) -> pd.DataFrame:
+    """A 3A status table as the atlas alone builds it: status and zoning filled, detail blank."""
+    return pd.DataFrame(
+        {
+            "municipality": [f"Town {i}" for i in range(n)],
+            "category": [None] * n,
+            "deadline": [None] * n,
+            "compliance_status": ["Compliant"] * n,
+            "compliance_details": [""] * n,
+            "pre_adoption_review": [None] * n,
+            "adopted_zoning": [1] * n,
+            "status_source": ["atlas"] * n,
+            "status_route": ["atlas"] * n,
+            "categories_route": [None] * n,
+            "tracker_route": [None] * n,
+        }
+    )
+
+
+def test_atlas_only_status_is_labelled_and_never_full_coverage():
+    card = _card_for(TESTLAND, "MA", {"mbta_3a_status": _atlas_status()})
+    row = {r["id"]: r for r in card["inputs"]}["ma_3a_status"]
+    assert row["label"].endswith("(compliant communities only, from the atlas)")
+    # two of the six status columns hold a value in every row: computed, not by row count
+    assert row["coverage"] == round(2 / 6, 4)
+    assert row["limits"][0].startswith("33% of status cells filled (8 of 24")
+    assert not any("100%" in x for x in row["limits"])
+    line = next(
+        x for x in rc.to_markdown(card).splitlines() if x.startswith("| Massachusetts Section 3A c")
+    )
+    assert "(compliant communities only, from the atlas)" in line and "| 33% |" in line
+
+
+def test_status_sheet_read_drops_the_atlas_label_and_counts_its_cells():
+    sheet = _atlas_status().assign(
+        status_source="status sheet",
+        status_route="hand_saved",
+        category="Rapid Transit",
+        deadline="2025-12-31",
+        compliance_details="Approved",
+        pre_adoption_review=1,
+    )
+    sheet.loc[0, "deadline"] = None  # one blank cell of 24
+    card = _card_for(TESTLAND, "MA", {"mbta_3a_status": sheet})
+    row = {r["id"]: r for r in card["inputs"]}["ma_3a_status"]
+    assert row["label"] == rc.INPUTS[[i.id for i in rc.INPUTS].index("ma_3a_status")].label
+    assert row["coverage"] == round(23 / 24, 4)
+    # a column the table lacks counts as empty
+    thin = sheet.drop(columns=["category"])
+    row = {r["id"]: r for r in _card_for(TESTLAND, "MA", {"mbta_3a_status": thin})["inputs"]}[
+        "ma_3a_status"
+    ]
+    assert row["coverage"] == round(19 / 24, 4)
+
+
+def test_status_label_and_coverage_do_not_apply_outside_massachusetts():
+    for state in ("PA", "VT", "WY"):
+        card = _card_for(TESTLAND, state)
+        other = {r["id"]: r for r in card["not_applicable"]}
+        assert other["ma_3a_status"]["value_state"] == "not_applicable", state
+        assert "ma_3a_status" not in {r["id"] for r in card["inputs"]}
+
+
+def test_adu_fit_row_carries_the_outside_measurement_label():
+    import yaml
+
+    from visionhousing.scenarios.adu import FIT_PATH
+
+    label = yaml.safe_load(FIT_PATH.read_text(encoding="utf-8"))["provenance"]["measurement"][
+        "label"
+    ]
+    for state in ("TL", "PA", "MA"):
+        card = rc.report_card(_plain_testland()) if state == "TL" else _card_for(TESTLAND, state)
+        row = {r["id"]: r for r in card["inputs"]}["adu_physical_fit"]
+        assert any(x.startswith(label) for x in row["limits"]), state
+        assert any("accuracy check" in x for x in row["limits"]), state

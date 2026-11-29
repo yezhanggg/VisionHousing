@@ -7,8 +7,9 @@ for the state and for every county it says whether a schedule feed was discovere
 its terms allow use, how many bus stops had their service measured, whether any stop
 qualifies as major and whether the mid-rise prototype pencils. When fewer than half of the
 state's bus stops were measured (``tod.status_min_measured_bus_share``), the unmeasured part
-has no defensible bound and the run marks its statewide range as **not shown**
-(``status.statewide.shown`` = false). Wyoming is the case today.
+has no defensible bound and the run marks its statewide range as **not measured**
+(``status.statewide.shown`` = false), the one label :data:`NOT_MEASURED` that the
+engine's mark and the screens' gap word also use.
 
 :func:`status_views` turns that status into a **view** for each reform that carries one,
 written here on the server so that every screen says the same words:
@@ -36,10 +37,23 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-__all__ = ["KINDS", "STAGE_TEXT", "VALUE_TEXT", "VIEW_VERSION", "status_views", "view_of"]
+__all__ = [
+    "KINDS",
+    "NOT_MEASURED",
+    "STAGE_TEXT",
+    "VALUE_TEXT",
+    "VIEW_VERSION",
+    "status_views",
+    "view_of",
+]
 
 VIEW_VERSION = 1
 """Version of the view layout (bumped when a field changes meaning)."""
+
+NOT_MEASURED = "Not measured"
+"""The one label for a statewide value with no defensible bound: the engine's own mark
+(``engine.core.not_measured``, "not measured") and the screens' gap word for that kind
+(``web/js/ui/gap.js``, kind ``unknown``, alias ``not_measured``). Never a zero."""
 
 STAGE_TEXT: dict[str, tuple[str, str]] = {
     "discovered": ("Feed discovered", "Is a schedule feed listed for the agencies here?"),
@@ -156,9 +170,9 @@ def view_of(reply: Mapping[str, Any], key: str) -> dict[str, Any] | None:
             "help": "Homes near stops whose service was measured; stops not measured add "
             "nothing here, which is not a zero.",
         }
-        headline = f"Statewide range not shown. {label}."
+        headline = f"{NOT_MEASURED} statewide. {label}."
         text = (
-            f"{title}: the statewide range is not shown. {label}. "
+            f"{title}: not measured statewide, so no statewide range is shown. {label}. "
             f"Measured contribution only: middle {added['p50']}. {rule} "
             "A feed that is only discovered adds no homes."
         )
@@ -166,8 +180,8 @@ def view_of(reply: Mapping[str, Any], key: str) -> dict[str, Any] | None:
         if key in (package.get("reforms") or []):
             package_note = (
                 f"The package total counts {title[0].lower()}{title[1:]} by its measured "
-                f"contribution only ({label[0].lower()}{label[1:]}); its statewide range is "
-                "not shown."
+                f"contribution only ({label[0].lower()}{label[1:]}); it is not measured "
+                "statewide."
             )
     return {
         "version": VIEW_VERSION,
@@ -177,8 +191,8 @@ def view_of(reply: Mapping[str, Any], key: str) -> dict[str, Any] | None:
         "partial": partial,
         "label": label,
         "badge": "Partial footprint" if partial else "Complete footprint",
-        "hidden_word": "Statewide range not shown",
-        "not_shown": "Not shown",
+        "hidden_word": NOT_MEASURED,
+        "not_shown": NOT_MEASURED,
         "headline": headline,
         "measured": measured,
         "text": text,

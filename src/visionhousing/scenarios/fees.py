@@ -1339,7 +1339,7 @@ def fee_reform(
     draft = sorted(i for i in ids if ledger[i].status == "draft")
     if draft:
         # Readers see each input's plain label, not its ledger id.
-        labels = ", ".join(ledger[i].label for i in draft)
+        labels = "; ".join(ledger[i].label for i in draft)
         notes.append("Draft inputs (team judgement, wide ranges): " + labels + ".")
     return ChannelBResult(
         reform="fees",

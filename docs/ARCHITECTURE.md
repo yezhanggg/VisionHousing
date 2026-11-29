@@ -96,7 +96,7 @@ Package paths are inside `src/visionhousing/`. Each row links to the module note
 | `evidence/` | Retrospective reform panel and cross-state comparison records | [evidence_retro](modules/evidence_retro.md), [evidence_states](modules/evidence_states.md) |
 | `intake/` | Per-input intake manifest, value states, readiness check, "reproduce this number" | [intake](modules/intake.md) |
 | `api/` | FastAPI app, run queue and caches, card and view builders | [api](modules/api.md) |
-| `context/` | Background facts beside the estimate (migration, large employers, investor-financed purchases, county screen, Patterns, sun-and-shade pilot); never read by the engine | [context](modules/context.md), [context_migration](modules/context_migration.md), [context_employers](modules/context_employers.md), [context_hmda](modules/context_hmda.md), [context_screen](modules/context_screen.md), [sun](modules/sun.md) |
+| `context/` | Background facts beside the estimate (migration with the top five moves, large employers, investor-financed purchases, county screen, Patterns, sun-and-shade pilot with its sun geometry table and the Place map's Sunny yard layer); never on the State, Reform or Compare screens, never read by the engine | [context](modules/context.md), [context_migration](modules/context_migration.md), [context_employers](modules/context_employers.md), [context_hmda](modules/context_hmda.md), [context_screen](modules/context_screen.md), [sun](modules/sun.md) |
 | `export_static.py`, `compact_profiles.py` | The no-server copy of the results | [web](modules/web.md) |
 | `cli.py`, `paths.py` | The `visionhousing` command line; safe paths from outside input | [api](modules/api.md), [engine](modules/engine.md) |
 | Synthetic states | Testland and the demo state | [testland](modules/testland.md), [demo_state](modules/demo_state.md) |
@@ -121,6 +121,7 @@ These hold everywhere. Tests check most of them.
 12. **Outside input never builds a raw path.** State codes and file names from requests pass through `visionhousing.paths` (`tests/test_engine_paths.py`).
 13. **Context never feeds the model.** Background facts live in `visionhousing/context/` and `data/context/<ST>/`. No engine, scenario, baseline, sensitivity or ledger module imports them (import-wall test in `tests/test_context_contract.py`). Every indicator carries `feeds_model: false`, and they are outside every fingerprint.
 14. **Not measured is never zero.** A value that could not be measured has its own state and shows no number. It is left out of rankings and shares.
+15. **One way to write a number.** Every record is written by `explain/numbers.py` at one setting, `DISPLAY_SIG` (three significant figures; homes whole), on every screen, slide, brief and answer, so the same record prints the same text everywhere (`tests/test_display_rule.py`). Rounding is for display only: verdicts, classes and rankings use the unrounded values. Shares of draws keep their own rule (whole percents with their Monte Carlo standard error).
 
 ## Fingerprints and caches
 
@@ -190,9 +191,11 @@ Editing `parameters.yaml` or `variants.yaml` changes the assumptions hash, so ev
 | `make app` / `make dev` | Serve the tool at http://localhost:8000 / live-reload interface on :5173 |
 | `make warm STATE=PA` | Work out the live app's slower cards in advance (comparisons, switch ranges, alternatives, budget grid) |
 | `make context STATE=PA` | Fetch and build the background facts in `data/context/PA/` (never read by the engine) |
+| `make context-sun STATE=PA` | Measure the sunny-yard sample tile by tile (hours; resumes where it stopped) and rebuild the background facts |
 | `uv run visionhousing comparisons --warm --state PA` | Compute every comparisons part into the disk cache |
 | `uv run visionhousing switch-ranges --state PA`, `uv run visionhousing adu-budget-grid --state PA`, `uv run python -m visionhousing.api.alternatives --state PA` | Warm the other cached payloads the static export reads |
 | `make export-static STATE=PA` | Save the state's default results to `web/public/data/` |
 | `make web-static` / `make site` | Build / preview the no-server site |
 | `make docs` | Fail if a generated document table is stale |
+| `uv run python scripts/page_check.py` | Print the Overview and the Policy Scenario Comparison to PDF (headless Chromium, US Letter) and fail if either is over its page limit |
 | `uv run visionhousing --help` | Every other command (validation studies, add-on pack steps, profiles, reports) |

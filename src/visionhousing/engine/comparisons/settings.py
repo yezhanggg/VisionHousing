@@ -8,7 +8,7 @@ the code:
 - ``assumptions/comparisons.yaml``: the stated ordering for splitting the
   package among reforms, the names of the mechanisms, the policy dials and
   their levels, the readout thresholds and targets, the adoption search, the
-  two-variable matrix and the ranking-stability rule.
+  two-variable matrix and the ranking-stability rule (which inputs it tests).
 - ``assumptions/data_tiers.yaml``: which inputs are national (tier 0),
   state-level (tier 1) or local (tier 2), and what the engine does when each
   is missing.
@@ -26,6 +26,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from visionhousing.baseline.settings import CYCLES
 from visionhousing.ledger import LedgerError
 from visionhousing.ledger.loader import ROOT, read_yaml
 
@@ -130,6 +131,9 @@ class Comparisons:
     matrix_takeup: tuple[str, tuple[float, ...]]
     matrix_cost: tuple[str, tuple[float, ...]]
     ranking_top: int
+    ranking_tornado_top: int
+    ranking_cycle: tuple[str, str]
+    ranking_cycle_label: str
 
 
 @dataclass(frozen=True)
@@ -267,6 +271,14 @@ def parse_comparisons(data: Any) -> Comparisons:
     top = int((data.get("ranking") or {}).get("top_per_reform", 0))
     if top < 1:
         problems.append("ranking.top_per_reform must be at least 1")
+    rank = data.get("ranking") or {}
+    t_top = need(rank, "ranking", "tornado_top")
+    if t_top is not None and int(t_top) < 0:
+        problems.append("ranking.tornado_top must be 0 or more")
+    cyc = rank.get("baseline_cycle") or {}
+    cyc_ends = (str(cyc.get("low", "")), str(cyc.get("high", "")))
+    if any(c not in CYCLES for c in cyc_ends) or not _words(cyc.get("label")):
+        problems.append(f"ranking.baseline_cycle needs low and high (one of {CYCLES}) and a label")
     if problems:
         raise LedgerError("comparisons.yaml: " + " | ".join(problems))
     return Comparisons(
@@ -283,6 +295,9 @@ def parse_comparisons(data: Any) -> Comparisons:
         matrix_takeup=out_takeup,
         matrix_cost=out_cost,
         ranking_top=top,
+        ranking_tornado_top=int(t_top),
+        ranking_cycle=cyc_ends,
+        ranking_cycle_label=_words(cyc.get("label")),
     )
 
 

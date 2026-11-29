@@ -29,7 +29,9 @@ The steps (``--step``), in order:
     included), the generated document tables, the targeted tests that read the export,
     the duplicate-copy check and ``make verify``.
 ``table``
-    Write the old -> new table (JSON and Markdown) from the saved runs and files.
+    Write the old -> new table (JSON and Markdown) from the saved runs and files. Each
+    row of the JSON holds the printed figures (``old``, ``new``) and the unrounded record
+    figures they come from (``old_value``, ``new_value``: P10, P50, P90 and unit).
 
 Every stage run shares seed 0 and the same draws, so a stage's effect is the
 difference inside each draw, summarised afterwards (the engine's
@@ -560,6 +562,20 @@ def shown(rec: dict[str, Any] | None) -> str:
     return f"{p50} ({p10} to {p90}) {unit}".strip()
 
 
+def figures(rec: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The record's unrounded P10 / P50 / P90 (or value) and unit, for readers that round again.
+
+    ``shown`` prints the engine's own full figures; a slide that prints three significant
+    figures rounds these instead of the printed text, so it rounds once, from the record.
+    """
+    if not rec:
+        return None
+    keys = ("p10", "p50", "p90") if rec.get("p50") is not None else ("value",)
+    if any(rec.get(k) is None for k in keys):
+        return None
+    return {**{k: float(rec[k]) for k in keys}, "unit": rec.get("unit", "")}
+
+
 # ----------------------------------------------------------------- reproduce check
 
 
@@ -658,11 +674,13 @@ def build_table(plan: Plan, reg: dict[str, Any], published: Path, new_static: Pa
                 {
                     "row": row,
                     "old": shown(o.get("value")) if o else "not published",
+                    "old_value": figures(o.get("value")) if o else None,
                     "old_run_id": run_id(state, row, o.get("hashes"), plan.seed, plan.draws)
                     if o
                     else "",
                     "old_pct": shown(o.get("pct")) if o.get("pct") else "",
                     "new": shown(n["value"]),
+                    "new_value": figures(n["value"]),
                     "new_run_id": run_id(state, row, final["hashes"], plan.seed, plan.draws),
                     "new_pct": shown(n.get("pct")) if n.get("pct") else "",
                     "reproduced": shown(runs["reproduce"]["rows"][row]["value"]),

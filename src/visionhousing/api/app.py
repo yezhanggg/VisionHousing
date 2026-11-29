@@ -630,7 +630,7 @@ def create_app(
         req = scenario_query(request)
         ctx = context(req.state)
         # The run's state and data hash are the context's (engine.run copies them).
-        name = f"visionhousing-{ctx.state}-{ctx.data_hash[:8]}-seed{req.seed}.{fmt}"
+        name = f"visionhousing-{ctx.state}-{'+'.join(req.reforms) or 'baseline'}-{ctx.data_hash[:8]}-seed{req.seed}.{fmt}"  # noqa: E501
         disposition = {"content-disposition": f'attachment; filename="{name}"'}
         if fmt == "hearing":
             # The two-page hearing brief (report.hearing), shown in the browser to print.

@@ -13,7 +13,12 @@ file and writes one row per place and day for the four registry entries
 
 Every row is ``basis: modeled`` with its low and high values. ``n`` is the
 place's single-family homes (American Community Survey) and ``coverage`` the
-share of them that a measured stratum covers. A state whose sample has not
+share of them that a measured stratum covers. ``thin`` is 1 when at least the
+settings' ``thin_row_share`` of those homes get a share borrowed from the other
+building type (their own was too thin to report). In a state whose yards are
+all estimated and whose yard-estimate correction is borrowed from Pennsylvania
+and Massachusetts (Vermont, Wyoming), every row carries the label
+``assumed``, and ``sun_yard.json`` says why in words. A state whose sample has not
 been run raises ``FileNotFoundError``, so the build lists these entries as
 "not built" rather than writing anything that could read as zero.
 
@@ -43,7 +48,12 @@ PERIOD = "2027 sun; inputs read 2026-11"
 
 
 def _row(
-    ident: str, level: str, geoid: str, cell: dict[str, Any], sources: list[str]
+    ident: str,
+    level: str,
+    geoid: str,
+    cell: dict[str, Any],
+    sources: list[str],
+    doc: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     day = cell.get(DAY_OF[ident])
     base = {
@@ -56,8 +66,14 @@ def _row(
     }
     if not day or not cell.get("homes"):
         return {**base, "value": None, "value_state": "missing"}
+    doc = doc or {}
+    borrowed = bool(doc.get("yard_estimate_correction", {}).get("borrowed"))
+    thin_at = doc.get("thin_rule", {}).get("thin_row_share")
+    thin = thin_at is not None and float(day.get("filled_share") or 0.0) >= float(thin_at)
     return {
         **base,
+        "label": "assumed" if borrowed else "",
+        "thin": 1 if thin else 0,
         "value": day["value"],
         "low": day["low"],
         "high": day["high"],
@@ -73,9 +89,9 @@ def rows_from(doc: dict[str, Any], indicators: tuple[str, ...], allowed: tuple[s
     sources = [s for s in doc["sources"] + ["acs5_summary_file"] if s in allowed]
     for ident in indicators:
         for geoid, cell in sorted(doc["counties"].items()):
-            out.county.append(_row(ident, "county", geoid, cell, sources))
+            out.county.append(_row(ident, "county", geoid, cell, sources, doc))
         for geoid, cell in sorted(doc["tracts"].items()):
-            out.tract.append(_row(ident, "tract", geoid, cell, sources))
+            out.tract.append(_row(ident, "tract", geoid, cell, sources, doc))
     return out
 
 
@@ -107,7 +123,7 @@ def build(inputs: BuildInputs, indicators: tuple[str, ...], *, root: Path | None
         fips = sorted({g[:2] for g in doc["counties"]})[0]
         sources = [s for s in doc["sources"] + ["acs5_summary_file"] if s in allowed]
         for ident in indicators:
-            out.state.append(_row(ident, "state", fips, doc["state_share"], sources))
+            out.state.append(_row(ident, "state", fips, doc["state_share"], sources, doc))
     if not found:
         raise FileNotFoundError(f"no {FILE_NAME} in {base}")
     return out

@@ -1,0 +1,313 @@
+"""Browser checks for the "Sunny yard" map layer on the Place screen (headless, Testland).
+
+- "Map shows" → More offers "Sunny yard" on Place only; elsewhere, and in a state whose
+  context reply has no sunny-yard records, it stays in place, greyed, with its reason.
+- Switched on, the counties take the server's fifth (`bin`) for the day shown; a county with no
+  value is hatched ("Unknown"), never a zero. The key names the layer, its unit and level, the
+  reply's banner, the fifths, the housing-mix line and the tile count; the day row (only while
+  the layer is on) switches the day, and the key and the classes follow.
+- The hover card prints the server's text and range for the county and day.
+- Pressing the active layer goes back to "Homes added"; 3D is off while the layer is on.
+- It works by keyboard alone, and at phone width nothing scrolls sideways and the day buttons
+  are at least 44 px.
+- On the static site the layer reads ST/context.json, and the hover card equals that file.
+
+The Testland context fixture carries the four sun days (county 99007 has no value on any day:
+a gap). The tests read the fixture's own reply; only the "no records" check answers the
+context request with a copy of it that has its sun values taken out.
+
+Screenshots go to ``nopush/logs/shots/``.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import re
+
+import test_shell as shell
+from playwright.sync_api import Page, expect
+from test_shell import DESKTOP, PHONE, Watch, api, no_sideways_scroll, shoot, static_file
+
+base_url = shell.base_url
+static_url = shell.static_url
+browser = shell.browser
+
+PLACE = "#/place?v=1&s=TL"
+
+
+def sun_block(reply: dict) -> dict:
+    """The reply's sun block (days in season order, basis, words)."""
+    return reply.get("sun") or reply["panel"].get("sun") or {}
+
+
+def sun_ids(reply: dict) -> list[str]:
+    """The sun indicators with county values, in the order the layer shows them."""
+    have = {i["id"] for i in reply["indicators"] if i.get("group") == "sun"}
+    have &= set(reply["values"].get("county", {}))
+    days = sun_block(reply).get("days") or []
+    group = next((g for g in reply["panel"]["groups"] if g["id"] == "sun"), {})
+    order = [d["id"] for d in days] or group.get("indicators") or sorted(have)
+    return [i for i in order if i in have]
+
+
+def four_days(reply: dict) -> dict:
+    """The fixture's reply, checked to carry the four sun days and at least one gap."""
+    ids = sun_ids(reply)
+    assert len(ids) == 4, ids
+    assert any(s != "observed" for i in ids for s in reply["values"]["county"][i]["value_state"]), (
+        "the fixture should hold one county with no value"
+    )
+    return reply
+
+
+def answer(page: Page, pattern: str, reply: dict) -> None:
+    page.route(
+        re.compile(pattern),
+        lambda route: route.fulfill(
+            status=200, content_type="application/json", body=json.dumps(reply)
+        ),
+    )
+
+
+def open_place(chromium, base: str, reply: dict | None, pattern: str, viewport=DESKTOP, **kw):
+    context = chromium.new_context(viewport=viewport, **kw)
+    page = context.new_page()
+    watch = Watch(page, base)
+    watch.missing = []
+    page.on("response", lambda r: r.status == 404 and watch.missing.append(r.url))
+    if reply is not None:
+        answer(page, pattern, reply)
+    page.goto(f"{base}{PLACE}")
+    expect(page.locator(".map-canvas canvas")).to_have_count(1, timeout=30000)
+    page.wait_for_function(
+        """() => Object.keys(JSON.parse(
+            document.querySelector('.map-canvas').dataset.countyPoints || '{}')).length > 0""",
+        timeout=30000,
+    )
+    return context, page, watch
+
+
+def sun_item(page: Page):
+    page.get_by_test_id("layer-more").click()
+    return page.locator("#map-shows-more").get_by_role(
+        "menuitemradio", name=re.compile("Sunny yard")
+    )
+
+
+def expected_classes(reply: dict, ident: str) -> dict[str, str]:
+    cols = reply["values"]["county"][ident]
+    ok = {"observed", "true_zero", "imputed"}
+    return {
+        g: (
+            f"ctx_{cols['bin'][i]}"
+            if cols["value_state"][i] in ok and cols["bin"][i] is not None
+            else "nodata"
+        )
+        for i, g in enumerate(cols["geoid"])
+    }
+
+
+def shown_classes(page: Page) -> dict[str, str]:
+    return json.loads(page.locator(".map-area:not(.is-compact)").get_attribute("data-ctx-classes"))
+
+
+def check_day(page: Page, reply: dict, ident: str, label: str) -> None:
+    """Key, classes and hatch for one day equal the reply."""
+    ind = next(i for i in reply["indicators"] if i["id"] == ident)
+    key = page.get_by_test_id("ctx-key")
+    expect(key).to_have_attribute("data-day", ident)
+    expect(key.locator(".key-title")).to_have_text(ind["title"])
+    expect(page.get_by_test_id("sun-days").get_by_role("button", name=label)).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    area = page.locator(".map-area:not(.is-compact)")
+    expect(area).to_have_attribute("data-ctx-day", ident)
+    want = expected_classes(reply, ident)
+    got = shown_classes(page)
+    for g, cls in want.items():
+        assert got[g] == cls, (ident, g, got[g], cls)
+    gaps = sorted(g for g, c in got.items() if c == "nodata")
+    expect(page.locator(".map-canvas")).to_have_attribute("data-gap-counties", str(len(gaps)))
+
+
+def hover_equals(page: Page, reply: dict, ident: str) -> str:
+    """The hover card (keyboard: the map steps to a county) prints the reply's text and range."""
+    card = page.get_by_test_id("ctx-hover")
+    expect(card).to_have_class(re.compile(r"\bis-on\b"))
+    fips = card.get_attribute("data-fips")
+    cols = reply["values"]["county"][ident]
+    i = cols["geoid"].index(fips)
+    if cols["value_state"][i] in ("observed", "true_zero", "imputed"):
+        expect(card.get_by_test_id("ctx-hover-text")).to_have_text(cols["text"][i])
+        if cols["range_text"][i]:
+            expect(card.get_by_test_id("ctx-hover-range")).to_have_text(cols["range_text"][i])
+    else:
+        expect(card.locator(".gap")).to_contain_text(cols["text"][i])
+    # The homes card is hidden while the layer's own card shows.
+    expect(page.locator(".map-hover:not(.ctx-hover)")).to_be_hidden()
+    return fips
+
+
+def test_layer_on_day_switched_key_colours_and_hover(browser, base_url):
+    reply = four_days(api(base_url, "states/TL/context"))
+    context, page, watch = open_place(browser, base_url, None, "")
+    item = sun_item(page)
+    expect(item).not_to_have_attribute("aria-disabled", "true", timeout=30000)
+    item.click()
+    shows = page.locator(".map-shows")
+    expect(shows).to_have_attribute("data-layer", "sun")
+    expect(page.get_by_test_id("layer-more")).to_have_text("Sunny yard")
+    ids = sun_ids(reply)
+    labels = page.get_by_test_id("sun-days").get_by_role("button")
+    expect(labels).to_have_count(len(ids))
+    sun = sun_block(reply)
+    if sun.get("days"):
+        expect(labels).to_have_text([d.get("short") or d["label"] for d in sun["days"]])
+    unit = next(i for i in reply["indicators"] if i["id"] == ids[0])["unit"]
+    key = page.get_by_test_id("ctx-key")
+    expect(key.get_by_test_id("key-layer")).to_have_text(f"Sunny yard · {unit} · county")
+    expect(key.get_by_test_id("ctx-key-badge")).to_have_text(reply["banner"])
+    if sun.get("map_note"):
+        expect(key.get_by_test_id("ctx-key-note")).to_have_text(sun["map_note"])
+    if sun.get("basis"):
+        expect(key.get_by_test_id("ctx-key-basis")).to_contain_text(sun["basis"])
+    expect(key.locator(".key-step")).to_have_text(reply["panel"]["bin_words"])
+    expect(key.get_by_test_id("key-gap")).to_contain_text(reply["panel"]["words"]["empty_value"])
+    first = labels.nth(0).inner_text()
+    check_day(page, reply, ids[0], first)
+    before = shown_classes(page)
+    # 3D shows homes, so it is off while the layer is on.
+    expect(
+        page.get_by_role("group", name="Map camera").get_by_role("button", name="3D", exact=True)
+    ).to_be_disabled()
+    # Hover card: the map steps to a county by key; the card prints the reply's texts.
+    page.locator(".map-canvas canvas").focus()
+    page.keyboard.press("ArrowRight")
+    fips = hover_equals(page, reply, ids[0])
+    shoot(page, "sun-layer-day-1")
+    # Another day: the key, the classes and the card follow.
+    labels.nth(1).click()
+    check_day(page, reply, ids[1], labels.nth(1).inner_text())
+    assert shown_classes(page) != before
+    page.locator(".map-canvas canvas").focus()
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("ArrowLeft")
+    expect(page.get_by_test_id("ctx-hover")).to_have_attribute("data-fips", fips)
+    hover_equals(page, reply, ids[1])
+    # A real pointer on a county shows the same card.
+    canvas = page.locator(".map-canvas")
+    pts = canvas.evaluate("(el) => JSON.parse(el.dataset.countyPoints || '{}')")
+    at = canvas.bounding_box()
+    x, y = pts[fips]
+    page.mouse.move(at["x"] + x, at["y"] + y)
+    expect(page.get_by_test_id("ctx-hover")).to_have_attribute("data-fips", fips)
+    hover_equals(page, reply, ids[1])
+    shoot(page, "sun-layer-day-2")
+    # Pressing the active layer goes back to Homes added.
+    sun_item(page).click()
+    expect(shows.get_by_role("button", name="Homes added")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    expect(page.get_by_test_id("ctx-key")).to_have_count(0)
+    expect(page.get_by_test_id("sun-days")).to_have_count(0)
+    expect(page.locator(".map-area:not(.is-compact)")).not_to_have_attribute(
+        "data-ctx-classes", re.compile(".")
+    )
+    assert watch.problems == []
+    context.close()
+
+
+def test_greyed_off_place_and_without_records(browser, base_url):
+    context, page, watch = open_place(browser, base_url, None, "")
+    page.goto(f"{base_url}#/state?v=1&s=TL")
+    item = sun_item(page)
+    expect(item).to_have_attribute("aria-disabled", "true")
+    expect(item).to_contain_text("Open Place to see sunny yards by county")
+    page.keyboard.press("Escape")
+    context.close()
+    # A state whose reply has no sun records: greyed with its reason.
+    reply = copy.deepcopy(api(base_url, "states/TL/context"))
+    for ident in sun_ids(reply):
+        reply["values"]["county"].pop(ident, None)
+    context, page, watch = open_place(browser, base_url, reply, r"/api/v1/states/TL/context$")
+    item = sun_item(page)
+    expect(item).to_have_attribute("aria-disabled", "true", timeout=30000)
+    expect(item).to_contain_text("No sunny-yard records for this state")
+    item.click(force=True)
+    expect(page.get_by_test_id("ctx-key")).to_have_count(0)
+    assert watch.problems == []
+    context.close()
+
+
+def test_keyboard_and_phone(browser, base_url):
+    reply = four_days(api(base_url, "states/TL/context"))
+    context, page, watch = open_place(browser, base_url, None, "")
+    expect(page.locator(".map-shows")).to_be_visible()
+    more = page.get_by_test_id("layer-more")
+    more.focus()
+    page.keyboard.press("Enter")
+    menu = page.locator("#map-shows-more")
+    expect(menu).to_be_visible()
+    item = menu.get_by_role("menuitemradio", name=re.compile("Sunny yard"))
+    expect(item).not_to_have_attribute("aria-disabled", "true", timeout=30000)
+    page.keyboard.press("End")
+    page.keyboard.press("ArrowUp")
+    expect(item).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.get_by_test_id("ctx-key")).to_be_visible()
+    expect(more).to_be_focused()
+    # Tab reaches the day row; Enter picks a day.
+    days = page.get_by_test_id("sun-days").get_by_role("button")
+    page.keyboard.press("Tab")
+    expect(days.nth(0)).to_be_focused()
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    expect(days.nth(1)).to_have_attribute("aria-pressed", "true")
+    check_day(page, reply, sun_ids(reply)[1], days.nth(1).inner_text())
+    assert watch.problems == []
+    context.close()
+    # Phone: no sideways scroll; the day buttons are 44 px or more.
+    context, page, watch = open_place(
+        browser, base_url, None, "", viewport=PHONE, is_mobile=True, has_touch=True
+    )
+    item = sun_item(page)
+    expect(item).not_to_have_attribute("aria-disabled", "true", timeout=30000)
+    item.click()
+    expect(page.get_by_test_id("ctx-key")).to_be_attached()
+    days = page.get_by_test_id("sun-days").get_by_role("button")
+    expect(days).to_have_count(len(sun_ids(reply)))
+    heights = days.evaluate_all("(els) => els.map((e) => e.getBoundingClientRect().height)")
+    assert min(heights) >= 44, heights
+    days.nth(2).click()
+    expect(days.nth(2)).to_have_attribute("aria-pressed", "true")
+    no_sideways_scroll(page, PHONE["width"])
+    shoot(page, "sun-layer-phone")
+    assert watch.problems == []
+    context.close()
+
+
+def test_static_site_hover_equals_context_json(browser, static_url):
+    index = static_file(static_url, "TL/index.json")
+    assert index.get("context") is True
+    saved = four_days(static_file(static_url, "TL/context.json"))
+    context, page, watch = open_place(browser, static_url, None, "")
+    item = sun_item(page)
+    expect(item).not_to_have_attribute("aria-disabled", "true", timeout=30000)
+    item.click()
+    ids = sun_ids(saved)
+    days = page.get_by_test_id("sun-days").get_by_role("button")
+    check_day(page, saved, ids[0], days.nth(0).inner_text())
+    page.locator(".map-canvas canvas").focus()
+    page.keyboard.press("ArrowRight")
+    hover_equals(page, saved, ids[0])
+    days.nth(len(ids) - 1).click()
+    check_day(page, saved, ids[-1], days.nth(len(ids) - 1).inner_text())
+    hover_equals(page, saved, ids[-1])
+    shoot(page, "static-sun-layer")
+    # The static exporter writes no patterns file yet (the context panel says "in the local
+    # app"); that one 404 is expected, as in test_context_ui.
+    missing = watch.missing
+    assert all(u.endswith("/context_patterns.json") for u in missing), missing
+    assert [p for p in watch.problems if not (missing and "404" in p)] == []
+    context.close()

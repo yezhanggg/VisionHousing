@@ -10,8 +10,12 @@
  *
  * Under the groups: Patterns (ui/patterns.js), the pre-declared pairs of county measures.
  *
- * Grouped by tabs: Migration, Jobs at large firms, Housing costs, Buyers, Growth rank (and Sun
- * and shade once built). Each value carries its label ("a floor", "a stand-in"), a short caveat
+ * Grouped by tabs: Migration, Jobs at large firms, Housing costs, Buyers, Growth rank, Sun and
+ * shade. Sun and shade has its own view (SunView): the sunny-yard share on the four days in
+ * season order, each with its middle value and range, the tile count, the yardstick and the
+ * limits, then the sun height and shadow table (SunGeometry); with no records it prints
+ * "Not in this build". A county's Migration tab ends with its top five moves in and out
+ * (FlowsView, tax filers, local app only; the static site says "In the local app"). Each value carries its label ("a floor", "a stand-in"), a short caveat
  * beside it ("not a cap rate", "tax filers"), and an (i) button that opens its period, formula,
  * denominator, caveat, source, licence and download address.
  *
@@ -223,11 +227,148 @@ function GroupTable({ ids, reply, level, geoid, county, caption }) {
   </table></div>`;
 }
 
+/** One cell of the sun geometry table: the middle latitude's value and its south-north range. */
+function GeoCell({ c }) {
+  if (!c || !c[0]) return html`<${ContextGap} kind="missing">—<//>`;
+  return html`<span class="ctx-value">${c[0]}</span>${c[1] && html`<span class="ctx-sub">${c[1]}</span>`}`;
+}
+
+/** The sun height and shadow table (the server's trimmed copy; every text is the server's). */
+function SunGeometry({ g }) {
+  if (!g || g.status !== "ok") {
+    return html`<p><${ContextGap} kind="not_built">${g?.message || ""}<//></p>`;
+  }
+  return html`<section class="ctx-sun-geometry" data-testid="ctx-sun-geometry" aria-labelledby="ctx-sun-geo-title">
+    <h4 id="ctx-sun-geo-title">${g.title}</h4>
+    <p class="ctx-sub" data-testid="ctx-sun-where">${g.where} ${g.time}.</p>
+    <p class="ctx-sub">${g.buildings.join(" · ")}</p>
+    <h5>${g.noon_title}</h5>
+    <div class="ctx-scroll" tabindex="0" role="region" aria-label=${g.noon_title}>
+      <table class="ctx-table ctx-wide ctx-geo" data-testid="ctx-sun-noon">
+        <caption class="visually-hidden">${g.noon_title}</caption>
+        <thead><tr>${g.noon_heads.map((h) => html`<th scope="col">${h}</th>`)}</tr></thead>
+        <tbody>${g.noon.map((row) => html`<tr>
+          <th scope="row">${row[0]}</th>
+          ${row.slice(1).map((c, i) => html`<td data-th=${g.noon_heads[i + 1]}><${GeoCell} c=${c} /></td>`)}
+        </tr>`)}</tbody>
+      </table>
+    </div>
+    <h5>${g.lost_title}</h5>
+    <p class="ctx-sub">${g.lost_note}</p>
+    <div class="ctx-scroll" tabindex="0" role="region" aria-label=${g.lost_title}>
+      <table class="ctx-table ctx-wide ctx-geo" data-testid="ctx-sun-lost">
+        <caption class="visually-hidden">${g.lost_title}</caption>
+        <thead><tr>${g.lost_heads.map((h) => html`<th scope="col">${h}</th>`)}</tr></thead>
+        <tbody>${g.lost.map((row) => html`<tr>
+          <th scope="row">${row[0]}</th><td data-th=${g.lost_heads[1]}>${row[1]}</td>
+          ${row[2].map((c, i) => html`<td data-th=${g.lost_heads[i + 2]}><${GeoCell} c=${c} /></td>`)}
+        </tr>`)}</tbody>
+      </table>
+    </div>
+    <p class="ctx-sub" data-caveat="">${g.caveat}</p>
+  </section>`;
+}
+
+/**
+ * Sun and shade: "Homes with a sunny yard, by season" (four rows in season order, each with
+ * its middle value and range from the server), how the shares were made and from how many
+ * tiles, the yardstick, the limits largest first, then the sun height and shadow table.
+ */
+function SunView({ reply, level, geoid, county }) {
+  const sun = reply.sun || {};
+  const w = reply.panel.words;
+  const v = reply.values;
+  const pick = (id) => {
+    if (level === "state") return v.state?.[id] ? entry(v.state[id], null) : null;
+    if (level === "tract" && v.tract?.[id]) return entry(v.tract[id], geoid);
+    const g = level === "tract" ? county : geoid;
+    return v.county?.[id] ? entry(v.county[id], g) : null;
+  };
+  if (sun.status !== "ok") {
+    return html`<div class="ctx-sun" data-testid="ctx-sun">
+      <h4>${sun.title}</h4>
+      <p data-testid="ctx-sun-gap"><${ContextGap} kind="not_built">${sun.message}<//></p>
+      <${SunGeometry} g=${sun.geometry} />
+    </div>`;
+  }
+  const sw = sun.words;
+  return html`<div class="ctx-sun" data-testid="ctx-sun">
+    <h4>${sun.title}</h4>
+    <div class="ctx-table-wrap"><table class="ctx-table ctx-sun-days" data-testid="ctx-sun-days" aria-label=${sun.title} data-cols="2">
+      <caption class="visually-hidden">${sun.title}</caption>
+      <thead><tr><th scope="col">${sw.day}</th>
+        <th scope="col">${sw.middle_value}</th><th scope="col">${sw.range}</th></tr></thead>
+      <tbody>${sun.days.map((d) => {
+        const e = pick(d.id);
+        const has = e && HAS_VALUE.has(e.state);
+        return html`<tr data-indicator=${d.id} data-day=${d.day}>
+          <th scope="row"><span class="ctx-title">${d.label}</span> <span class="ctx-sub" data-testid="ctx-sun-test">${d.test}</span></th>
+          <td data-th=${sw.middle_value} data-testid="ctx-sun-value">${has
+            ? html`<span class="ctx-value">${e.text}</span>`
+            : html`<${ContextGap} kind=${e ? gapKind(e.state) : "no_level"}>${e ? e.text : w.no_level}<//>`}</td>
+          <td data-th=${sw.range} data-testid="ctx-sun-range">${has && e.range ? html`<span class="ctx-sub">${e.range}</span>` : ""}
+            ${has && e.note ? html`<span class="ctx-sub ctx-note">${e.note}</span>` : ""}</td>
+        </tr>`;
+      })}</tbody>
+    </table></div>
+    <p class="ctx-sub" data-testid="ctx-sun-basis">${sun.basis}</p>
+    <p class="ctx-sub" data-testid="ctx-sun-yardstick">${sun.yardstick}</p>
+    ${sun.limits.length > 0 && html`<details class="ctx-more" data-testid="ctx-sun-limits">
+      <summary>${sun.limits_title}</summary>
+      <ol>${sun.limits.map((t) => html`<li data-caveat="">${t}</li>`)}</ol>
+    </details>`}
+    <${SunGeometry} g=${sun.geometry} />
+  </div>`;
+}
+
+/** The five largest moves into and out of a county (local app only; the server's texts). */
+function FlowsView({ state, county, words }) {
+  const [st, setSt] = useState({ data: null, local: false, error: "" });
+  useEffect(() => {
+    let live = true;
+    setSt({ data: null, local: false, error: "" });
+    api.contextFlows(state, county)
+      .then((data) => live && setSt({ data, local: false, error: "" }))
+      .catch((err) => live && setSt({ data: null, local: err instanceof LocalOnlyError, error: String(err.message || err) }));
+    return () => {
+      live = false;
+    };
+  }, [state, county]);
+  const d = st.data;
+  const list = (rows, title, key) => html`<div class="ctx-flow-list" data-list=${key}>
+    <h5>${title}</h5>
+    ${rows.length ? html`<ol>${rows.map((r) => html`<li data-geoid=${r.geoid}><span>${r.name}</span> <span class="ctx-value">${r.text}</span></li>`)}</ol>`
+      : html`<p><${ContextGap} kind="missing">${d.none}<//></p>`}
+  </div>`;
+  return html`<section class="ctx-flows" data-testid="ctx-flows" aria-labelledby="ctx-flows-title">
+    <h4 id="ctx-flows-title">${words.title}</h4>
+    ${st.local && html`<p><${ContextGap} kind="local_only">${words.local_only}<//></p>`}
+    ${st.error && !st.local && html`<p><${ContextGap} kind="missing">${st.error}<//></p>`}
+    ${d && d.status !== "ok" && html`<p><${ContextGap} kind="not_built">${d.message}<//></p>`}
+    ${d && d.status === "ok" && html`<p class="ctx-sub">${d.period}. <span data-caveat="">${d.caveat}</span></p>
+      <div class="ctx-flow-cols">${list(d.in, d.into, "in")}${list(d.out, d.out_of, "out")}</div>`}
+  </section>`;
+}
+
 function Group({ group, reply, level, geoid, county, where }) {
   const w = reply.panel.words;
   const main = shownAt(reply, level, group.indicators);
   const more = shownAt(reply, level, group.more || []);
   const built = group.indicators.length + (group.more || []).length > 0;
+  if (group.id === "sun") {
+    const days = new Set((reply.sun?.days || []).map((d) => d.id));
+    const rest = more.concat(main.filter((id) => !days.has(id)));
+    return html`<div class="ctx-group" data-group=${group.id}>
+      ${group.caveat && html`<p class="ctx-caveat" data-caveat="">${group.caveat}</p>`}
+      <${SunView} reply=${reply} level=${level} geoid=${geoid} county=${county} />
+      ${rest.length > 0 && html`<details class="ctx-more">
+        <summary>${w.more} (${rest.length})</summary>
+        <${GroupTable} ids=${rest} reply=${reply} level=${level} geoid=${geoid} county=${county}
+          caption=${`${group.title}, more: ${where}`} />
+      </details>`}
+    </div>`;
+  }
+  const flowsAt = group.id === "migration" && level !== "state" ? (level === "tract" ? county : geoid) : "";
   return html`<div class="ctx-group" data-group=${group.id}>
     ${group.caveat && html`<p class="ctx-caveat" data-caveat="">${group.caveat}</p>`}
     ${!built && html`<p><${ContextGap} kind="not_built">${w.empty_group}<//></p>`}
@@ -246,6 +387,7 @@ function Group({ group, reply, level, geoid, county, where }) {
     ${(group.links || []).length > 0 && html`<ul class="ctx-links">
       ${group.links.map((l) => html`<li><a href=${l.url} rel="noopener noreferrer" target="_blank">${l.title}</a></li>`)}
     </ul>`}
+    ${flowsAt && reply.panel.flows?.title && html`<${FlowsView} state=${reply.state} county=${flowsAt} words=${reply.panel.flows} />`}
   </div>`;
 }
 

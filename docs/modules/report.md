@@ -126,7 +126,26 @@ variant: no appropriation limit" and the warning from `assumptions/cards.yaml`; 
 `api.alternatives.DIFF_NOTE`, says the change is the middle of the draw-by-draw differences, so it
 need not equal the gap between the two middles), **C. run
 fingerprints** (the three hashes, seed, draws, cycle, the card's source), **D.** any further
-unknowns and limits, and **E.** the full money tables of a package.
+unknowns and limits, **E.** the full money tables of a package, and, in the ADU and
+missing-middle briefs only, **F. homes with a sunny yard**: one small chart of the four
+sunny-yard days (a band for the range, a tick for the middle value), with the printed middle
+value and range beside each day, the context badge ("not used in the estimate"), the basis
+sentence with the tile count, and the largest limit. It reads the state's context records only
+(`context.store.payload` for the API and the CLI; the saved `ST/context.json` for `--static`
+and `--refresh-static`): the day order, labels, tests, basis and limits from the reply's `sun`
+block, the texts from the state row's `text` and `range_text`, and the raw `value`, `low` and
+`high` only to place the marks. The chart is background, so it never appears on pages one and
+two. A state without sunny-yard records gets one "Not in this build" line instead.
+
+**Gap words.** A value the brief cannot show is never a blank cell or a zero. It prints with
+the same six words as the screens (`web/js/ui/gap.js`: "Nothing picked", "Unknown",
+"Measured: none", "Not applicable", "Not in this build", "Working"; `hearing.GAP_WORDS`, and a
+test keeps the two lists equal) and the same mark, drawn in the brief's own style rules (the
+"Unknown" hatch, the dotted "Not in this build" box, the crossed "Not applicable" box). Where
+it is used: a headline, cost or law cell with no shown text ("Unknown"); the middle of a
+single value ("Not applicable"); an alternative with no saved run ("Not in this build"); no
+baseline card ("Not applicable" for the synthetic test state, else "Not in this build"); a
+missing cycle; the transit status's "Not measured" (its own words, with the "Unknown" mark).
 
 Nothing is typed by hand: every number is a `shown` text, a card row, a table row or a budget-grid
 cell. `tests/test_hearing_brief.py` checks that every number in the brief is a number of the run
@@ -134,5 +153,9 @@ reply (and, for every saved Pennsylvania run, of the run, card, table or grid), 
 table, scope and fee money rows equal the records, that every brief has its cost section, that
 the provision line reads as sentences, that the quick reproduce command runs as printed, that a
 missing pack gives a plain message, that `GET /export/hearing` equals the CLI, and that the
-committed static briefs hold their run's id. `tests/e2e/test_hearing_links.py` prints the live
-briefs and every saved Pennsylvania brief and counts at most two pages before the appendix.
+committed static briefs hold their run's id; that missing values print with the gap words and
+their mark; and that the sunny-yard chart equals the context records, sits only in the ADU and
+missing-middle appendix, falls back to one gap line, and adds under 4 KB to a brief.
+`tests/e2e/test_hearing_links.py` prints the live briefs and every saved Pennsylvania brief
+(the ADU and missing-middle ones with their chart) and counts at most two pages before the
+appendix.

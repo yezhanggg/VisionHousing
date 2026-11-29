@@ -76,6 +76,62 @@ indicators:
     feeds_model: false
     basis: modeled
     module: visionhousing.context.indicators.synthetic
+  - id: tl_sun_yard_dec21
+    title: "Single-family lots with a sunny yard, December 21"
+    what: "Share of single-family lots where at least half the yard gets 2 hours or more of direct sun on December 21, on a clear day (made up)."
+    unit: share of single-family lots
+    group: sun
+    levels: [state, county]
+    sources: [testland_context]
+    period: "2027 sun (made up)"
+    formula: "lots meeting the 2-hour test ÷ sampled single-family lots (leaves off)"
+    denominator: single-family lots with open ground
+    caveat: "Modeled from sampled lots; trees and building heights are uncertain. Clear sky only."
+    feeds_model: false
+    basis: modeled
+    module: visionhousing.context.indicators.synthetic
+  - id: tl_sun_yard_mar20
+    title: "Single-family lots with a sunny yard, March 20, leaves off"
+    what: "Share of single-family lots where at least half the yard gets 2 hours or more of direct sun on March 20, on a clear day (made up)."
+    unit: share of single-family lots
+    group: sun
+    levels: [state, county]
+    sources: [testland_context]
+    period: "2027 sun (made up)"
+    formula: "lots meeting the 2-hour test ÷ sampled single-family lots (leaves off)"
+    denominator: single-family lots with open ground
+    caveat: "Modeled from sampled lots; trees and building heights are uncertain. Clear sky only."
+    feeds_model: false
+    basis: modeled
+    module: visionhousing.context.indicators.synthetic
+  - id: tl_sun_yard_jun21
+    title: "Single-family lots with a sunny yard, June 21"
+    what: "Share of single-family lots where at least half the yard gets 6 hours or more of direct sun on June 21, on a clear day (made up)."
+    unit: share of single-family lots
+    group: sun
+    levels: [state, county]
+    sources: [testland_context]
+    period: "2027 sun (made up)"
+    formula: "lots meeting the 6-hour test ÷ sampled single-family lots (leaves on)"
+    denominator: single-family lots with open ground
+    caveat: "Modeled from sampled lots; trees and building heights are uncertain. Clear sky only."
+    feeds_model: false
+    basis: modeled
+    module: visionhousing.context.indicators.synthetic
+  - id: tl_sun_yard_sep22
+    title: "Single-family lots with a sunny yard, September 22, leaves on"
+    what: "Share of single-family lots where at least half the yard gets 2 hours or more of direct sun on September 22, on a clear day (made up)."
+    unit: share of single-family lots
+    group: sun
+    levels: [state, county]
+    sources: [testland_context]
+    period: "2027 sun (made up)"
+    formula: "lots meeting the 2-hour test ÷ sampled single-family lots (leaves on)"
+    denominator: single-family lots with open ground
+    caveat: "Modeled from sampled lots; trees and building heights are uncertain. Clear sky only."
+    feeds_model: false
+    basis: modeled
+    module: visionhousing.context.indicators.synthetic
   - id: tl_net_migration_per_1000
     title: Net moves of tax filers per 1,000 residents
     what: Tax filers who moved in minus those who moved out, per 1,000 residents.

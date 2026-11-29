@@ -1204,7 +1204,7 @@ def parking_reform(
         ),
         # Readers see each input's plain label, not its ledger id.
         "Draft inputs (team judgement, wide ranges): "
-        + ", ".join(ledger[i].label for i in draft)
+        + "; ".join(ledger[i].label for i in draft)
         + ".",
     )
     return ChannelBResult(

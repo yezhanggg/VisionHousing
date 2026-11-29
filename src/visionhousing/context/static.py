@@ -15,7 +15,14 @@ file                                   what it holds
                                        column by column, ranks within the state)
 ``<out>/US/context_state.json``        the reply of ``/context/us`` (every
                                        state's values, ranked across states)
+``<out>/<ST>/context_patterns.json``   the Patterns view (written beside the state
+                                       file; counted in the budget too)
 =====================================  ===========================================
+
+The state file also carries the Sun and shade view (``sun``: the days in
+season order, the tile count, the yardstick and the limits) and a trimmed sun
+geometry table (``sun.geometry``, under 1,500 bytes gzipped). The county-to-
+county moves stay in the local app.
 
 Both are the API's own replies, filtered, so the static site and the local
 app show the same numbers. All context files together must stay within
@@ -39,10 +46,12 @@ import json
 from pathlib import Path
 from typing import Any
 
+from visionhousing.context.patterns import STATIC_FILE as PATTERNS_STATIC_FILE
 from visionhousing.context.schema import load_settings
 from visionhousing.context.store import US, payload, state_dir, us_payload, write_bytes
 
 __all__ = [
+    "PATTERNS_FILE",
     "STATE_FILE",
     "US_FILE",
     "over_budget",
@@ -55,6 +64,8 @@ __all__ = [
 
 STATE_FILE = "context.json"
 US_FILE = "context_state.json"
+PATTERNS_FILE = PATTERNS_STATIC_FILE
+"""The Patterns view's static file (written by the exporter beside ``context.json``)."""
 
 
 def _static_only(reply: dict[str, Any], levels: tuple[str, ...]) -> dict[str, Any]:
@@ -132,11 +143,15 @@ def write_static_us(out: Path | str, *, root: Path | str | None = None) -> dict[
 
 
 def static_files(out: Path | str) -> list[Path]:
-    """Every context file under a static data folder."""
+    """Every context file under a static data folder.
+
+    That is each state's ``context.json`` and ``context_patterns.json`` (the Patterns
+    view's file) and ``US/context_state.json``: all of them count toward the budget.
+    """
     out = Path(out)
-    files = sorted(out.glob(f"*/{STATE_FILE}"))
+    files = sorted(out.glob(f"*/{STATE_FILE}")) + sorted(out.glob(f"*/{PATTERNS_FILE}"))
     us = out / US / US_FILE
-    return files + ([us] if us.is_file() else [])
+    return sorted(files) + ([us] if us.is_file() else [])
 
 
 def static_size(out: Path | str) -> tuple[int, int]:

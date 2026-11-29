@@ -171,6 +171,16 @@ ranking:
   # The inputs tested: for each reform, its most important uncertain inputs by
   # rank correlation with the reform's state total (sensitivity.importance), this many each.
   top_per_reform: 2
+  # Also tested: each reform's largest tornado swings (sensitivity.drivers, the same table
+  # the switch runs use), this many each. The tornado's "baseline housing cycle" row is
+  # tested by the baseline_cycle cases below, not by a ledger override.
+  tornado_top: 3
+  # Also tested: the baseline housing cycle at a low and a high preset (weak / strong;
+  # baseline.cycle_quantile_*). Every reform is rerun on the moved baseline.
+  baseline_cycle:
+    low: weak
+    high: strong
+    label: "Baseline housing cycle (weak or strong preset)"
 
 # ---------------------------------------------------------------- TOD factorial (opt-in part)
 # Read by visionhousing.engine.comparisons.tod_factorial. The TOD benchmark (major stop =

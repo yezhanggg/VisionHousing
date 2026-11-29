@@ -11,6 +11,10 @@
 - The static site reads ST/context.json and prints the same texts; a tract page says its
   tract values are in the local app.
 - At phone width nothing scrolls sideways and the panel's targets are at least 44 px.
+- Sun and shade: the four days in season order print the API's value and range texts (a
+  county with no value prints a gap, never a zero), the tile count, the yardstick and the
+  limits; the sun height and shadow table equals the API's trimmed block, live and static.
+- A county's top five moves equal the API's; the static site says they are in the local app.
 
 Screenshots go to ``nopush/logs/shots/``.
 """
@@ -237,5 +241,137 @@ def test_phone_width(browser, base_url):
     )
     assert heights and min(heights) >= 44
     shoot(page, "phone-context")
+    assert errors == []
+    context.close()
+
+
+def sun_rows_equal(page: Page, reply: dict, level: str, geoid: str | None) -> None:
+    """The four sun rows are in season order and print the reply's own texts."""
+    sun = reply["sun"]
+    rows = page.locator(f"{PANEL} [data-testid=ctx-sun-days] tbody tr")
+    expect(rows).to_have_count(len(sun["days"]))
+    for i, d in enumerate(sun["days"]):
+        row = rows.nth(i)
+        expect(row).to_have_attribute("data-day", d["day"])
+        expect(row.locator("th")).to_contain_text(d["label"])
+        expect(row.get_by_test_id("ctx-sun-test")).to_have_text(d["test"])
+        cols = reply["values"][level][d["id"]]
+        idx = 0 if geoid is None else cols["geoid"].index(geoid)
+        expect(row.get_by_test_id("ctx-sun-value")).to_contain_text(cols["text"][idx])
+        if cols["value_state"][idx] == "observed":
+            expect(row.get_by_test_id("ctx-sun-range")).to_contain_text(cols["range_text"][idx])
+        else:  # a gap: its word and reason, never a zero
+            expect(row.get_by_test_id("ctx-sun-value").get_by_test_id("ctx-gap")).to_be_visible()
+            assert "0" not in row.get_by_test_id("ctx-sun-value").inner_text()
+
+
+def geometry_equal(page: Page, g: dict) -> None:
+    """The sun height and shadow table prints the server's trimmed block cell by cell."""
+    box = page.locator(f"{PANEL} [data-testid=ctx-sun-geometry]")
+    expect(box).to_contain_text(g["title"])
+    expect(box.get_by_test_id("ctx-sun-where")).to_contain_text(g["where"])
+    noon = box.locator("[data-testid=ctx-sun-noon] tbody tr")
+    expect(noon).to_have_count(len(g["noon"]))
+    for i, row in enumerate(g["noon"]):
+        cells = noon.nth(i).locator("td")
+        for j, cell in enumerate(row[1:]):
+            expect(cells.nth(j)).to_contain_text(cell[0])
+            if len(cell) > 1:
+                expect(cells.nth(j)).to_contain_text(cell[1])
+    lost = box.locator("[data-testid=ctx-sun-lost] tbody tr")
+    expect(lost).to_have_count(len(g["lost"]))
+    first = lost.first.locator("td")
+    for j, cell in enumerate(g["lost"][0][2]):
+        expect(first.nth(j + 1)).to_contain_text(cell[0])
+
+
+def test_sun_view_equals_the_api(browser, base_url):
+    reply = api(base_url, "states/TL/context")
+    assert api(base_url, "states/TL/context/sun-geometry") == reply["sun"]["geometry"]
+    context, page, errors = open_page(browser, f"{base_url}#/place?v=1&s=TL")
+    panel = page.locator(PANEL)
+    expect(panel).to_be_visible(timeout=30000)
+    panel.get_by_role("tab", name="Sun and shade").click()
+    sun = panel.get_by_test_id("ctx-sun")
+    expect(sun).to_contain_text(reply["sun"]["title"])
+    sun_rows_equal(page, reply, "state", None)
+    expect(sun.get_by_test_id("ctx-sun-basis")).to_have_text(reply["sun"]["basis"])
+    expect(sun.get_by_test_id("ctx-sun-yardstick")).to_have_text(reply["sun"]["yardstick"])
+    limits = sun.get_by_test_id("ctx-sun-limits")
+    limits.locator("summary").click()
+    expect(limits.locator("li")).to_have_count(len(reply["sun"]["limits"]))
+    expect(limits.locator("li").first).to_have_text(reply["sun"]["limits"][0])
+    geometry_equal(page, reply["sun"]["geometry"])
+    check_words(page)
+    shoot(page, "context-sun-state")
+    assert errors == []
+    context.close()
+
+
+def test_sun_county_view_and_gap(browser, base_url):
+    reply = api(base_url, "states/TL/context")
+    mar = reply["values"]["county"]["tl_sun_yard_mar20"]
+    gap = mar["geoid"][mar["value_state"].index("missing")]
+    seen = mar["geoid"][mar["value_state"].index("observed")]
+    for geoid in (seen, gap):
+        context, page, errors = open_page(browser, f"{base_url}#/place/{geoid}?v=1&s=TL")
+        page.get_by_test_id("open-context").click()
+        panel = page.locator(PANEL)
+        expect(panel).to_have_attribute("data-level", "county", timeout=30000)
+        panel.get_by_role("tab", name="Sun and shade").click()
+        sun_rows_equal(page, reply, "county", geoid)
+        assert errors == []
+        context.close()
+
+
+def test_county_view_lists_the_top_five_moves(browser, base_url):
+    flows = api(base_url, "states/TL/context/flows?county=99001")
+    assert flows["status"] == "ok" and flows["in"]
+    context, page, errors = open_page(browser, f"{base_url}#/place/99001?v=1&s=TL")
+    page.get_by_test_id("open-context").click()
+    panel = page.locator(PANEL)
+    expect(panel).to_have_attribute("data-level", "county", timeout=30000)
+    box = panel.get_by_test_id("ctx-flows")  # the Migration tab is the first
+    expect(box).to_contain_text(flows["title"])
+    for key in ("in", "out"):
+        for row in flows[key]:
+            expect(
+                box.locator(f"[data-list={key}] li[data-geoid='{row['geoid']}']")
+            ).to_contain_text(row["text"])
+    expect(box.locator("li")).to_have_count(len(flows["in"]) + len(flows["out"]))
+    check_words(page)
+    assert errors == []
+    context.close()
+
+
+def test_static_site_sun_view_and_flows_note(browser, static_url):
+    saved = static_file(static_url, "TL/context.json")
+    assert saved["sun"]["status"] == "ok" and saved["sun"]["geometry"]["status"] == "ok"
+    context, page, errors = open_page(browser, f"{static_url}#/place?v=1&s=TL")
+    panel = page.locator(PANEL)
+    expect(panel.locator(".ctx-table").first).to_be_visible(timeout=30000)
+    panel.get_by_role("tab", name="Sun and shade").click()
+    sun_rows_equal(page, saved, "state", None)
+    geometry_equal(page, saved["sun"]["geometry"])
+    page.goto(f"{static_url}#/place/99001?v=1&s=TL")
+    page.get_by_test_id("open-context").click()
+    expect(panel).to_have_attribute("data-level", "county", timeout=15000)
+    box = panel.get_by_test_id("ctx-flows")
+    expect(box.locator("[data-testid=ctx-gap]")).to_contain_text(
+        saved["panel"]["flows"]["local_only"]
+    )
+    expect(box.locator("li")).to_have_count(0)
+    assert errors == []
+    context.close()
+
+
+def test_phone_width_sun_tab(browser, base_url):
+    context, page, errors = open_page(browser, f"{base_url}#/place?v=1&s=TL", viewport=PHONE)
+    panel = page.locator(PANEL)
+    expect(panel.locator(".ctx-tab").first).to_be_attached(timeout=30000)
+    panel.get_by_role("tab", name="Sun and shade").click()
+    expect(panel.get_by_test_id("ctx-sun-geometry")).to_be_visible()
+    no_sideways_scroll(page, PHONE["width"])
+    shoot(page, "phone-context-sun")
     assert errors == []
     context.close()

@@ -162,7 +162,9 @@ def plain(value: float) -> str:
 
 
 PLAIN_WORDS = {"forecast gap": "gap year", "Forecast gap": "Gap year"}
-"""Words the documents never use, as some record files still write them, and their plain form."""
+"""Words the documents never use, as an older saved record file may still hold them, and
+their plain form. The writer (``baseline.card``) now says "gap year" itself; this swap only
+covers a results file written before that, and can go once the file is rewritten."""
 
 
 def plain_words(text: str) -> str:
@@ -475,15 +477,29 @@ def browser_libraries(root: Path) -> str:
 
 
 def dataset_licences(root: Path) -> str:
-    """Every dataset: the registry's sources, then each calibration file's sources."""
+    """Every dataset once: the registry's sources, then each calibration file's sources.
+
+    A calibration source whose ``id`` is already listed (a registry row, or an earlier
+    calibration file) gets no row of its own: the listed row names the calibration
+    files that use it, so each dataset shows one row.
+    """
     from visionhousing.data.registry import load_registry
 
-    rows = [
-        [s.name, s.publisher, s.licence, link("terms", s.terms_url)]
-        for s in load_registry(registry_path(root)).values()
-    ]
+    registry = load_registry(registry_path(root))
+    rows = [[s.name, s.publisher, s.licence, link("terms", s.terms_url)] for s in registry.values()]
+    row_of = {sid: i for i, sid in enumerate(registry)}
+    used_in: dict[int, list[str]] = {}
     for file_name, data in load_calibrations(root):
         for s in data.get("provenance", {}).get("sources", []):
+            sid = s.get("id")
+            if sid and sid in row_of:
+                files = used_in.setdefault(row_of[sid], [])
+                if file_name not in files:
+                    files.append(file_name)
+                continue
+            if sid:
+                row_of[sid] = len(rows)
+                used_in[len(rows)] = [file_name]
             rows.append(
                 [
                     link(cell(s.get("citation", "")), s.get("url")),
@@ -492,6 +508,12 @@ def dataset_licences(root: Path) -> str:
                     "-",
                 ]
             )
+    for i, files in used_in.items():
+        names = ", ".join(f"`{f}`" for f in files)
+        if i < len(registry):
+            rows[i][1] = f"{rows[i][1]}; also used in calibration file(s) {names}"
+        else:
+            rows[i][1] = f"calibration file(s) {names}"
     return table(["Dataset", "Publisher or use", "Licence", "Terms page"], rows)
 
 

@@ -5,9 +5,10 @@ Plain-language summary
 The engine keeps full precision. People read rounded numbers. This module is
 the one place that decides how a number from the engine is written:
 
-- :func:`num` rounds to a fixed count of significant figures (two in
-  sentences and slides, three in tables) and adds thousands commas, so
-  ``8,010.5`` becomes ``8,000`` and ``6.203`` becomes ``6.2``;
+- :func:`num` rounds to :data:`DISPLAY_SIG` significant figures (three,
+  the one display rule for every screen, slide, brief and answer) and adds
+  thousands commas, so ``8,010.5`` becomes ``8,010`` and ``6.203`` becomes
+  ``6.2``;
 - :func:`show` adds the unit: money as ``$25,000/unit``, shares as a percent
   (``0.0987`` becomes ``9.9%``), counts with their unit word.
 
@@ -22,6 +23,19 @@ as ``p10``), the exact value there, and how it was written. Two checks follow:
    the value is there and is written the way :func:`num` writes it.
 
 Only digits count as numbers. Words such as "five-year" are not checked.
+
+The display rule
+----------------
+One rule, one constant: every engine record (homes, dollars, percent of the
+baseline) is written at :data:`DISPLAY_SIG` significant figures wherever it is
+shown, so the headline, slides, brief, question box, Compare, the funnel and
+the appendix all print the same text for the same record. Rounding is for
+display only: the record keeps its full value, "explain this number" shows it
+unrounded, and verdict classes are decided on the unrounded value. Exact counts
+(rows, counties, draws) are written whole. Shares of draws keep their own rule:
+whole percents with their Monte Carlo standard error, never finer than the
+draws support (``engine.readouts.share_percent``; :data:`DRAW_SHARE_SIG` when the
+draw count is not at hand).
 """
 
 from __future__ import annotations
@@ -33,6 +47,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 __all__ = [
+    "DISPLAY_SIG",
+    "DRAW_SHARE_SIG",
     "SENTENCE_SIG",
     "TABLE_SIG",
     "Cite",
@@ -46,11 +62,18 @@ __all__ = [
     "uncited",
 ]
 
-SENTENCE_SIG = 2
-"""Significant figures in sentences, big numbers and slides."""
+DISPLAY_SIG = 3
+"""The one display rule: significant figures for every record shown anywhere."""
 
-TABLE_SIG = 3
-"""Significant figures in tables."""
+SENTENCE_SIG = DISPLAY_SIG
+"""Kept name for :data:`DISPLAY_SIG` (sentences, big numbers and slides)."""
+
+TABLE_SIG = DISPLAY_SIG
+"""Kept name for :data:`DISPLAY_SIG` (tables)."""
+
+DRAW_SHARE_SIG = 2
+"""Significant figures for a share of draws when the draw count is not at hand
+(a share between 10% and 99% is then a whole percent)."""
 
 PERCENT_UNITS = frozenset({"% of baseline", "%"})
 COUNT_UNITS = frozenset({"units", "lots", "tracts"})
@@ -59,8 +82,8 @@ SHARE_UNITS = frozenset({"share", "share per year"})
 _NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?![\w])")
 
 
-def round_sig(value: float, sig: int = SENTENCE_SIG) -> float:
-    """Round to ``sig`` significant figures (``8010.5`` -> ``8000.0`` at 2).
+def round_sig(value: float, sig: int = DISPLAY_SIG) -> float:
+    """Round to ``sig`` significant figures (``8010.5`` -> ``8010.0`` at 3).
 
     Args:
         value: The number.
@@ -76,12 +99,12 @@ def round_sig(value: float, sig: int = SENTENCE_SIG) -> float:
     return float(f"{value:.{sig}g}")
 
 
-def num(value: float, sig: int = SENTENCE_SIG) -> str:
+def num(value: float, sig: int = DISPLAY_SIG) -> str:
     """Write a number rounded to ``sig`` significant figures, with commas.
 
     Values whose rounded form is a whole number are written without decimals
-    (``8,000``, ``22``); smaller values keep only the decimals the significant
-    figures need (``6.2``, ``0.33``). A negative number starts with a minus
+    (``8,010``, ``22``); smaller values keep only the decimals the significant
+    figures need (``6.2``, ``0.333``). A negative number starts with a minus
     sign (U+2212) so it is not read as a dash.
 
     Args:
@@ -106,7 +129,7 @@ def num(value: float, sig: int = SENTENCE_SIG) -> str:
     return sign + text
 
 
-def show(value: float, unit: str, sig: int = SENTENCE_SIG) -> str:
+def show(value: float, unit: str, sig: int = DISPLAY_SIG) -> str:
     """Write a number with its unit, for tables and big numbers.
 
     Args:
@@ -115,7 +138,7 @@ def show(value: float, unit: str, sig: int = SENTENCE_SIG) -> str:
         sig: Significant figures.
 
     Returns:
-        For example ``8,000 units``, ``$25,000/unit``, ``9.9%`` (a share),
+        For example ``8,010 units``, ``$25,000/unit``, ``9.87%`` (a share),
         ``6.2%`` (a percent of baseline), ``1.6 spaces/unit``.
     """
     if unit in SHARE_UNITS:
@@ -138,12 +161,12 @@ def show(value: float, unit: str, sig: int = SENTENCE_SIG) -> str:
     return f"{num(value, sig)} {unit}"
 
 
-def count(value: float, sig: int = TABLE_SIG) -> str:
-    """Write a count of homes or lots: whole numbers from 1 up, else two significant figures.
+def count(value: float, sig: int = DISPLAY_SIG) -> str:
+    """Write a count of homes or lots: whole numbers from 1 up, else ``sig`` significant figures.
 
     ``34.22`` -> ``34``; ``41,903.9`` -> ``41,900`` (at three figures);
-    ``0.587`` -> ``0.59``. Homes come in whole numbers, so a table never shows
-    "34.2 homes"; values under one keep two figures so they do not read as zero.
+    ``0.587`` -> ``0.587``. Homes come in whole numbers, so a table never shows
+    "34.2 homes"; values under one keep their figures so they do not read as zero.
 
     Args:
         value: The count.
@@ -153,7 +176,7 @@ def count(value: float, sig: int = TABLE_SIG) -> str:
         The count as text.
     """
     if abs(value) < 1:
-        return num(value, SENTENCE_SIG)
+        return num(value, sig)
     r = round_sig(float(value), sig)
     return num(float(round(r)), 12)
 

@@ -164,15 +164,30 @@ small widening).
 
 ## 5. Does the order of the reforms hold? (ranking stability)
 
-The reforms are ranked by state P50. For each reform, its uncertain inputs are
-screened by Spearman rank correlation with its state total across the draws (a
-descriptive screen, not a causal measure), and the top ones
-(`comparisons.ranking.top_per_reform`) are pinned at the low and then the high
-end of their ledger range, same seed. The reforms that read the input are
-rerun and ranked again. The tool reports in how many cases the order changed,
+The reforms are ranked by state P50. The check then tests the inputs most likely
+to flip that order. Three rules pick them (`comparisons.ranking` in
+`assumptions/comparisons.yaml`):
+
+- for each reform, its uncertain inputs screened by Spearman rank correlation
+  with its state total across the draws (a descriptive screen, not a causal
+  measure), the top ones (`top_per_reform`);
+- for each reform, its largest tornado swings (each input moved from low to high
+  with every other input at central), the same table and order the switch runs
+  use (`tornado_top`);
+- the baseline housing cycle at a low and a high preset (`baseline_cycle`: weak
+  and strong). Fee-cut and parking homes scale with baseline production and ADU
+  homes do not, so the cycle alone can swap a close pair. When the tornado
+  ranks the baseline's own position in its range among a reform's top swings,
+  these two cases are how it is tested: that position has no ledger entry to pin.
+
+Each input says why it is in the set. Each ledger input is pinned at the low
+and then the high end of its ledger range, same seed, and the reforms that read
+it are rerun; each cycle case rebuilds the run at that preset, same seed, and
+reruns every reform. The tool reports in how many cases the order changed,
 which reforms moved, which pairs have overlapping likely ranges (P10-P90), and
 in what share of the paired draws one reform adds more than the other.
-Overlapping ranges mean the model does not settle the order of that pair.
+Overlapping ranges mean the model does not settle the order of that pair. The
+benchmark order, ranges and pairs do not depend on which inputs are tested.
 
 Every reform is ranked on its headline, and the ADU headline counts only the
 ADUs its permit scope counts (by default detached ADUs, the ones the Building

@@ -363,3 +363,20 @@ causes:
     documented: >-
       Warning fires in VT (8,255, -33.1%) and WY (9,165, -9.2%); PA and MA
       inside.
+
+  display_rounding:
+    title: "display rounding, no record changed"
+    what: >-
+      Every record now prints at three significant figures everywhere it is
+      shown (headline, slides, brief, question box, Compare, funnel,
+      appendix); sentences and slides printed two before. The leading pair's
+      words say "too close to call at the middle" when their likely ranges
+      overlap. Text only: no record value changes.
+    switch: none
+    reaches:
+      records: [words]
+      states: all
+      variants: []
+    documented: >-
+      Display rounding, no record changed. PA ADUs and the fee cut, both
+      printed "4,600" in sentences, now print 4,570 and 4,640.

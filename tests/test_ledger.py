@@ -1,6 +1,7 @@
 """Assumption Ledger: loads, checks, names the bad parameter, samples, hashes, overrides."""
 
 import copy
+import re
 from pathlib import Path
 
 import numpy as np
@@ -92,6 +93,71 @@ def test_every_draft_says_what_to_revisit(ledger):
 def test_every_reform_in_scope_has_parameters(ledger):
     for user in ("baseline", "adu", "fees", "parking", "missing_middle"):
         assert ledger.used_by(user), user
+
+
+EVIDENCE_IN_WORDS = re.compile(r"\bev\.[a-z_]+\.[a-z0-9_]+")
+SOURCE_IN_WORDS = re.compile(r"\bsources? ([a-z][a-z0-9_]+)")
+
+# Draft entries whose rationale once cited a study, survey, place or measured figure
+# in words with no source behind it. Each now names a registered source id in the
+# rationale (an evidence-library entry or a source-registry id) or says it is team
+# judgement (a team choice).
+CITED_IN_WORDS = (
+    "adu.budget_admin_share",
+    "adu.fit_share_sf_attached",
+    "adu.fit_share_sf_detached",
+    "adu.fit_share_two_to_four",
+    "adu.hard_cost_per_sqft",
+    "adu.loan_share",
+    "adu.lot_proxy_adjustment",
+    "adu.operating_cost_share",
+    "adu.permit_lag_log_sd",
+    "adu.pittsburgh_share_of_allegheny_lots",
+    "adu.ramp_first_year_share",
+    "adu.ramp_years_to_full",
+    "adu.utility_connection_fee",
+    "adu.value_uplift_share",
+    "capacity.estimated_sewer_served_share",
+    "fee_aff.ami_level",
+    "fees.local_electrical_cost_share",
+    "fees.passthrough_k",
+    "missing_middle.developer_margin",
+    "missing_middle.redevelopment_hazard_annual",
+    "missing_middle.sf_only_zoned_share",
+    "multifamily.developer_margin",
+    "parking.share_still_built_elsewhere",
+    "parking.share_still_built_transit_rich",
+    "parking.voluntary_project_spread",
+    "starter.split_hazard_annual",
+    "supply.saving_passthrough_k",
+    "tod.acquisition_premium",
+    "tod.current_far_allowed",
+    "tod.net_floor_share",
+)
+
+
+def test_evidence_named_in_a_rationale_is_in_the_library(ledger):
+    from visionhousing.ledger.evidence import load_evidence
+
+    library = load_evidence()
+    for pid, p in ledger.items():
+        for eid in EVIDENCE_IN_WORDS.findall(p.rationale):
+            assert eid in library, f"{pid} names {eid}, which is not in assumptions/evidence.yaml"
+
+
+def test_rationales_that_cite_evidence_name_a_registered_source_or_say_judgement(ledger):
+    from visionhousing.data.registry import load_registry
+
+    registry = load_registry()
+    ledger_ids = {s.id for _, p in ledger.items() for s in p.source}
+    for pid in CITED_IN_WORDS:
+        p = ledger[pid]
+        text = " ".join(p.rationale.split())
+        named = EVIDENCE_IN_WORDS.findall(text) + [
+            sid for sid in SOURCE_IN_WORDS.findall(text) if sid in registry or sid in ledger_ids
+        ]
+        said = "team judgement" in text.lower() or "team choice" in text.lower()
+        assert p.source or named or said, pid
 
 
 def test_per_capita_evidence_is_two_facts_not_a_range(ledger):

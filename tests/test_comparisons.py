@@ -338,6 +338,56 @@ def test_ranking_stability(bench, cfg):
         assert case["rerun"]
     assert len(out["pairs"]) == len(BENCHMARKS) * (len(BENCHMARKS) - 1) // 2
     assert out["sentence"].startswith("Across")
+    # Each input says why it is in the set.
+    for inp in out["inputs"]:
+        assert inp["selected_by"] and inp["why"].startswith("In the set because")
+    assert {w["rule"] for i in out["inputs"] for w in i["selected_by"]} == {
+        "rank_correlation",
+        "tornado",
+        "baseline_cycle",
+    }
+
+
+def test_ranking_set_holds_the_switch_run_drivers(bench, headline, cfg):
+    # The tornado picks are the switch runs' own top inputs (sensitivity.drivers).
+    from visionhousing.engine.comparisons.ranking import CYCLE_ID
+    from visionhousing.engine.montecarlo import BASELINE_STREAM
+    from visionhousing.sensitivity.drivers import drivers
+
+    out = ranking_stability(bench, cfg)
+    tested = {i["parameter"] for i in out["inputs"]}
+    for k in out["reforms"]:
+        top = drivers(headline, k, top=cfg.ranking_tornado_top).tornado.head(
+            cfg.ranking_tornado_top
+        )
+        for pid in top["parameter"]:
+            assert (CYCLE_ID if pid == BASELINE_STREAM else pid) in tested
+    # The cycle is tested at both presets and every reform is rerun.
+    cyc = [c for c in out["cases"] if c["parameter"] == CYCLE_ID]
+    assert [c["preset"] for c in cyc] == list(cfg.ranking_cycle)
+    assert all(c["rerun"] == out["reforms"] for c in cyc)
+    assert {f"baseline.cycle_quantile_{p}" for p in cfg.ranking_cycle} <= set(out["assumption_ids"])
+    assert CYCLE_ID not in out["assumption_ids"]
+
+
+def test_ranking_cycle_preset_flips_a_close_pair(cfg):
+    # A smaller fee cut puts the fee reform just above the ADUs on Testland. Fee homes scale
+    # with baseline production and ADUs do not, so the weak-cycle preset swaps the pair.
+    # Before the cycle was in the tested set, no case caught this.
+    from visionhousing.engine.comparisons.ranking import CYCLE_ID
+
+    close = Bench.build("TL", overrides={"fees.fee_cut_share": 0.2}, seed=SEED, draws=DRAWS)
+    out = ranking_stability(close, cfg)
+    order = out["benchmark"]["order"]
+    assert order.index("fees") < order.index("adu")
+    weak = next(c for c in out["cases"] if c["parameter"] == CYCLE_ID and c["end"] == "low")
+    assert weak["changed"]
+    assert weak["order"].index("adu") < weak["order"].index("fees")
+    assert {"adu", "fees"} <= set(weak["moved"])
+    # The benchmark order, ranges and pairs do not depend on the tested set.
+    plain = ranking_stability(close, replace(cfg, ranking_tornado_top=0))
+    for f in ("benchmark", "pairs", "by_scope"):
+        assert plain[f] == out[f]
 
 
 # ---------------------------------------------------------------- settings and API
@@ -366,9 +416,20 @@ def test_settings_reject_bad_dials():
             "cost": {"parameter": "q", "multipliers": [1.0]},
             "reform": "adu",
         },
-        "ranking": {"top_per_reform": 1},
+        "ranking": {
+            "top_per_reform": 1,
+            "tornado_top": 3,
+            "baseline_cycle": {"low": "weak", "high": "strong", "label": "cycle"},
+        },
     }
     assert parse_comparisons(good).dials["d"].benchmark == "a"
+    assert parse_comparisons(good).ranking_cycle == ("weak", "strong")
+    no_top = {**good, "ranking": {k: v for k, v in good["ranking"].items() if k != "tornado_top"}}
+    with pytest.raises(LedgerError, match=r"ranking\.tornado_top is missing"):
+        parse_comparisons(no_top)
+    bad_cycle = {**good, "ranking": {**good["ranking"], "baseline_cycle": {"low": "boom"}}}
+    with pytest.raises(LedgerError, match=r"ranking\.baseline_cycle"):
+        parse_comparisons(bad_cycle)
     # Every setting lives in the file: none has a code default.
     for block, key in (("interactions", "zero_homes"), ("adoption", "tolerance_homes"),
                        ("matrix", "reform")):  # fmt: skip

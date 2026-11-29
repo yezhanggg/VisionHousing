@@ -67,6 +67,66 @@ def test_headlines_and_row_texts(raw):
         assert pair["share_text"].endswith("%")
 
 
+def test_overlapping_pairs_follow_the_near_tie_band(raw):
+    """Overlap + share in the band: "too close to call"; overlap outside it: plain words."""
+    from visionhousing.engine.readouts import share_percent
+    from visionhousing.explain.payload import in_near_tie_band
+
+    out = comparison_texts(copy.deepcopy(raw))
+    pairs = out["ranking"]["pairs"]
+    before = {(p["higher"], p["lower"]): p["text"] for p in raw["ranking"]["pairs"]}
+    assert any(p["ranges_overlap"] for p in pairs)
+    for p in pairs:
+        engine_text = before[(p["higher"], p["lower"])]
+        assert "ahead" not in p["text"].lower()
+        share = p["share_draws_higher_adds_more"]
+        if p["ranges_overlap"] and in_near_tie_band(share):
+            assert p["near_tie"] is True
+            assert p["text"] == f"Too close to call at the middle: {engine_text}"
+        elif p["ranges_overlap"]:
+            assert p["near_tie"] is False
+            assert p["text"] == engine_text.rstrip(".") + "; the likely ranges overlap."
+        else:
+            assert p["near_tie"] is False and p["text"] == engine_text
+        n = raw["ranking"].get("draws") or 200
+        assert share_percent(share, n) in p["text"]
+    # Writing the texts twice does not repeat the words.
+    again = comparison_texts(out)
+    assert [p["text"] for p in again["ranking"]["pairs"]] == [p["text"] for p in pairs]
+
+
+def _pair(share, overlap=True):
+    text = f"A adds more homes than B in {round(100 * share)}% of the modeled draws."
+    return {"higher": "a", "lower": "b", "ranges_overlap": overlap, "text": text,
+            "share_draws_higher_adds_more": share}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("share", "tie"), [(0.51, True), (0.88, False), (0.40, True), (0.60, True), (0.6001, False)]
+)
+def test_near_tie_band_on_a_pair(share, tie):
+    """PA-like 51% is a near tie; Testland-like 88% is not; the band's edges are inside."""
+    p = comparison_texts({"ranking": {"pairs": [_pair(share)]}})["ranking"]["pairs"][0]
+    assert p["near_tie"] is tie
+    assert p["text"].startswith("Too close to call at the middle: ") is tie
+    if not tie:
+        assert "too close" not in p["text"].lower()
+        assert p["text"].endswith("; the likely ranges overlap.")
+
+
+def test_pair_apart_keeps_the_engine_words():
+    p = comparison_texts({"ranking": {"pairs": [_pair(0.5, overlap=False)]}})["ranking"]["pairs"][0]
+    assert p["near_tie"] is False and p["text"] == _pair(0.5)["text"]
+
+
+def test_draw_shares_keep_their_own_rule():
+    """Shares of draws are whole percents (two figures), records three figures."""
+    pair = {"higher": "a", "lower": "b", "ranges_overlap": False, "text": "t"}
+    rep = {"ranking": {"pairs": [{**pair, "share_draws_higher_adds_more": 0.5134}]}}
+    out = comparison_texts(rep)
+    assert out["ranking"]["pairs"][0]["share_text"] == "51%"
+
+
 def test_homes_text_noise_and_sign():
     assert homes_text(7e-16) == "0"
     assert homes_text(-12.4) == "\u221212"
@@ -93,3 +153,24 @@ def test_waterfall_without_means_chains_middles_and_says_so(raw):
     wf = comparison_texts(old)["interactions"]["waterfall"]
     assert "middle" in wf["title"] and wf["bar_column"] == "Homes (P50)"
     assert wf["steps"][0]["bar"]["to"] == pytest.approx(wf["steps"][0]["record"]["p50"])
+
+
+def test_cycle_case_prints_the_preset_words():
+    """A baseline-cycle case prints its preset ("baseline housing cycle: weak"), not 0.2."""
+    rank = {
+        "inputs": [{"parameter": "engine.baseline_cycle",
+                    "label": "Baseline housing cycle (weak or strong preset)"}],
+        "cases": [
+            {"parameter": "engine.baseline_cycle", "end": "low", "value": 0.2, "preset": "weak"},
+            {"parameter": "engine.baseline_cycle", "end": "high", "value": 0.8,
+             "preset": "strong"},
+        ],
+    }  # fmt: skip
+    cases = comparison_texts({"ranking": rank})["ranking"]["cases"]
+    assert [c["value_text"] for c in cases] == [
+        "baseline housing cycle: weak",
+        "baseline housing cycle: strong",
+    ]
+    # Without the input row, the words come from assumptions/comparisons.yaml.
+    bare = comparison_texts({"ranking": {"cases": rank["cases"][:1]}})["ranking"]["cases"]
+    assert bare[0]["value_text"] == "baseline housing cycle: weak"

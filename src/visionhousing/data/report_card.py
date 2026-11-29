@@ -93,6 +93,10 @@ class Input:
         hand_file: The optional hand-saved file the table is built from alone
             (its name under ``data/raw/local/``); when the table is absent the
             card says the file was not supplied. Empty for scripted tables.
+        coverage_columns: When set, coverage is the share of these columns'
+            cells that hold a value (a column the table lacks counts as empty),
+            not the share of rows whose ``columns`` are filled. For a table
+            whose rows exist but whose detail columns may be blank.
     """
 
     id: str
@@ -107,12 +111,28 @@ class Input:
     derived_from: tuple[str, ...] = ()
     states: tuple[str, ...] = ()
     hand_file: str = ""
+    coverage_columns: tuple[str, ...] = ()
 
     def applies_to(self, state: str, tables: Mapping[str, pd.DataFrame] | None = None) -> bool:
         """True when this input can exist for ``state`` (or its table is in the pack anyway)."""
         if not self.states or state.upper() in self.states:
             return True
         return bool(self.table) and self.table in (tables or {})
+
+
+STATUS_CELLS = (
+    "compliance_status",
+    "compliance_details",
+    "deadline",
+    "pre_adoption_review",
+    "adopted_zoning",
+    "category",
+)
+"""The status columns of ``mbta_3a_status``: the status sheet's own columns plus the
+community category. The atlas alone fills only the first and the fifth."""
+
+ATLAS_ONLY_LABEL = " (compliant communities only, from the atlas)"
+"""Added to the 3A status label when the table was built from the atlas alone."""
 
 
 INPUTS: tuple[Input, ...] = (
@@ -344,10 +364,12 @@ INPUTS: tuple[Input, ...] = (
         limits=(
             "Massachusetts only. Without the state's status sheet (www.mass.gov refuses "
             "scripted downloads; a hand-saved copy is read when present) only the compliant "
-            "towns in the atlas are listed."
+            "towns in the atlas are listed, so coverage counts the status cells filled, not "
+            "the rows."
         ),
         sources=("tier2",),
         states=("MA",),
+        coverage_columns=STATUS_CELLS,
     ),
     Input(
         "ma_adu_survey",
@@ -425,7 +447,28 @@ def _columns(frame: pd.DataFrame, wanted: Sequence[str]) -> list[str]:
 
 
 def _coverage(item: Input, frame: pd.DataFrame) -> tuple[float, str]:
-    """Share of rows where the input is filled, and a sentence saying so."""
+    """Share of rows where the input is filled, and a sentence saying so.
+
+    With ``item.coverage_columns`` it is the share of those columns' cells that
+    hold a value instead (a column the table lacks counts as empty), so a table
+    whose rows exist but whose detail is blank is never shown as 100%.
+    """
+    if item.coverage_columns:
+        wanted = list(item.coverage_columns)
+        held = [c for c in wanted if c in frame.columns]
+        cells = len(frame) * len(wanted)
+        if not cells:
+            return 0.0, "no rows"
+        raw = frame[held]
+        filled_cells = int(
+            (raw.notna() & raw.astype(str).apply(lambda c: c.str.strip()).ne("")).sum().sum()
+        )
+        share = filled_cells / cells
+        return share, (
+            f"{share:.0%} of status cells filled ({filled_cells:,} of {cells:,}: "
+            f"{len(frame):,} rows x {len(wanted)} status columns, "
+            f"{', '.join(wanted)})"
+        )
     if item.id == "transit_frequency":
         bus = frame[frame["mode"].astype(str) == "bus"]
         if "frequency" in frame.columns:
@@ -466,6 +509,38 @@ def _vintage(srcs: Sequence[str], manifest: Mapping[str, Any] | None, synthetic:
 def _limits(srcs: Sequence[str], manifest: Mapping[str, Any] | None) -> list[str]:
     rows = {r["id"]: r for r in (manifest or {}).get("provenance", [])}
     return [str(rows[s]["limits"]).strip() for s in srcs if s in rows and rows[s].get("limits")]
+
+
+def _atlas_only(frame: pd.DataFrame | None) -> bool:
+    """True when a 3A status table was built from the atlas alone (no status sheet read)."""
+    if frame is None or frame.empty:
+        return False
+    for column in ("status_source", "status_route"):
+        if column in frame.columns:
+            values = {str(v).strip() for v in frame[column].dropna()} - {""}
+            return values == {"atlas"}
+    return False
+
+
+def _fit_label() -> list[str]:
+    """The lot-fit table's own label (an outside measurement), in the ADU card's words.
+
+    Read from ``assumptions/calibration/adu_fit.yaml`` and the words of
+    ``assumptions/cards.yaml`` (``data_notes.fit_measurement``), so the Method &
+    data screen and the ADU lever card say the same thing. No number of the
+    table is read.
+    """
+    import yaml
+
+    from visionhousing.api.cards import fit_measurement_note, load_cards
+    from visionhousing.scenarios.adu import FIT_PATH
+
+    fit = yaml.safe_load(FIT_PATH.read_text(encoding="utf-8")) or {}
+    words = (load_cards().get("data_notes") or {}).get("fit_measurement") or {}
+    note = fit_measurement_note(fit, words) if words else None
+    if not note:
+        return []
+    return [f"{note['label']}. {note['text']}" if note["label"] else note["text"]]
 
 
 def _schedule_dates(tables: Mapping[str, pd.DataFrame]) -> str:
@@ -828,6 +903,8 @@ def report_card(pack: Mapping[str, Any]) -> dict[str, Any]:
                 limits.append(f"no {item.table.replace('_', ' ')} data in this pack")
         if item.limits:
             limits.append(item.limits)
+        if item.id == "adu_physical_fit":
+            limits += _fit_label()
         limits += _state_notes(item, state, tables)
         limits += _limits(srcs, manifest)
         value_state = _value_state(item, frame, coverage, promised)
@@ -850,10 +927,13 @@ def report_card(pack: Mapping[str, Any]) -> dict[str, Any]:
         vintage = _vintage(srcs, manifest, synthetic) if item.table else "ledger"
         if item.id == "transit_frequency" and has_data and not synthetic:
             vintage = "; ".join(v for v in (vintage, _schedule_dates(tables)) if v)
+        label = item.label
+        if item.coverage_columns and _atlas_only(frame):
+            label += ATLAS_ONLY_LABEL
         rows.append(
             {
                 "id": item.id,
-                "label": item.label,
+                "label": label,
                 "reforms": list(item.reforms),
                 "status": status,
                 "tier": 2 if item.sources == ("tier2",) else int(tier),

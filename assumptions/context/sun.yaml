@@ -81,10 +81,29 @@ yard:
   half_share: 0.5
   # Sample: tiles drawn in proportion to single-family homes within strata of
   # area type x the tract's main single-family type. The plan's full design is
-  # 600-900 tiles; the pilot measures fewer and reports how many.
+  # 600-900 tiles; the sample measures fewer and reports how many. More tiles
+  # extend the same seeded order, so a state's first tiles never change.
   seed: 20261127
-  tiles_per_stratum: 20
+  tiles_per_stratum: {default: 20, PA: 60, MA: 60}
   min_lots_per_tile: 5
+  # A stratum too thin to report: a share (area type x detached or attached) needs
+  # this many tiles with enough lots of that type. Below it, the other building
+  # type's share of the same area type is used and said so; if that is thin too,
+  # the homes are left out and the place's coverage shows it. A place's row is
+  # marked thin when at least thin_row_share of its homes get a borrowed share.
+  min_tiles_to_report: 5
+  thin_row_share: 0.5
+  thin_words: >-
+    A share is reported from its own tiles only when at least
+    {min_tiles_to_report} sampled tiles have {min_lots_per_tile} or more lots of
+    that kind; otherwise the other building type's share in the same kind of
+    area is used, and the row is marked thin when {thin_row_pct} or more of its
+    homes get such a share.
+  # 1 m ground: a tile needs this share of its area (core and margin) inside a
+  # 1 m lidar project of the 3DEP image service (catalog items of category 1 with
+  # a 1 m pixel), checked on a coarse grid; else it is recorded as failed, never
+  # measured on coarser ground and never counted as zero.
+  fine_ground: {where: "Category = 1 AND LowPS <= 1.01", check_cell_m: 5, min_share: 0.95}
   bootstrap: {draws: 2000, band: [0.05, 0.95]}
   # Tile geometry (ground metres) and sun steps.
   core_m: 400
@@ -112,6 +131,8 @@ yard:
   height_order:
     PA: [usa_structures, ms_model]
     MA: [usa_structures, parcel_storeys, ms_model]
+    VT: [usa_structures, ms_model]
+    WY: [usa_structures, ms_model]
   heights:
     storey_m: 3.0
     roof_m: 1.5
@@ -132,6 +153,8 @@ yard:
   sources:
     PA: [usgs_3dep_dem_1m, usa_structures, ms_global_buildings, meta_chm_v2, phl_pwd_parcels]
     MA: [usgs_3dep_dem_1m, usa_structures, ms_global_buildings, meta_chm_v2, massgis_l3_parcels]
+    VT: [usgs_3dep_dem_1m, usa_structures, ms_global_buildings, meta_chm_v2]
+    WY: [usgs_3dep_dem_1m, usa_structures, ms_global_buildings, meta_chm_v2]
   limits:
     - "Trees are the largest uncertainty: tree heights come from an imagery model, and the share of sun a crown lets through is a setting. The range runs from no trees to solid crowns."
     - "Building heights are measured in few places; elsewhere they are a model estimate, storeys on the parcel record, or a typical height."
@@ -145,3 +168,10 @@ yard:
   # type when at least this many tiles measured it, else pooled.
   yard_calibration_states: [PA, MA]
   yard_calibration_min_tiles: 5
+  own_correction_words: >-
+    The yard-estimate correction is measured in tiles of Pennsylvania and
+    Massachusetts that have real lot lines.
+  borrowed_words: >-
+    Borrowed correction: this state has no open lot lines in the sample, so every
+    yard is estimated and moved by the correction measured in Pennsylvania and
+    Massachusetts tiles with real lot lines. Whether it holds here is not tested.

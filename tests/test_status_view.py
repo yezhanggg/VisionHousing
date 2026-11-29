@@ -171,7 +171,10 @@ def test_hidden_view_says_so_and_names_the_measured_contribution():
     assert v["shown"] is False and v["partial"] is True
     assert v["label"] == LABEL[0].upper() + LABEL[1:]
     assert v["measured"]["text"] == "Measured contribution only: middle 0 units"
-    assert v["text"].startswith("Transit-oriented density: the statewide range is not shown.")
+    assert v["text"].startswith(
+        "Transit-oriented density: not measured statewide, so no statewide range is shown."
+    )
+    assert v["hidden_word"] == v["not_shown"] == "Not measured"  # one label (gap word)
     assert LABEL[1:] in v["text"] and " to " not in v["text"].split("(tod.")[0].split("middle")[0]
     assert v["package_note"] is None  # a reform alone has no package
     assert [c["stage"] for c in v["state"]["cells"]] == STAGES
@@ -200,7 +203,7 @@ def test_package_note_when_hidden_in_a_package():
         "package total counts transit-oriented density by its measured contribution only"
         in (v["package_note"])
     )
-    assert "statewide range is not shown" in v["package_note"]
+    assert "not measured statewide" in v["package_note"]
 
 
 def test_partial_but_shown_keeps_the_range_with_its_label():
@@ -224,9 +227,9 @@ def test_hearing_brief_hides_the_range():
     assert doc["sentence"] == v["text"]
     assert doc["frequency"] == ""
     added = next(row for row in doc["answer_rows"] if row[0] == "Homes added")
-    assert added[1] == "Statewide range not shown" and added[2] == v["measured"]["text"]
+    assert added[1] == "Not measured" and added[2] == v["measured"]["text"]
     change = next(row for row in doc["answer_rows"] if row[0] == "Change")
-    assert change[1:] == ["Not shown", "Not shown"]
+    assert change[1:] == ["Not measured", "Not measured"]
     assert not re.search(r"\b0 units to 0 units\b", json.dumps(doc))
 
 

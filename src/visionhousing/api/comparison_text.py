@@ -12,7 +12,12 @@ number writer (``explain.numbers``):
 - each part gets a one-line ``headline`` written by rule from its own numbers;
 - target rows, adoption rows, matrix axes, ablation measures and ranking pairs
   get the words for each value (``text``, ``homes_text``, ``measures_text``,
-  ``share_text``...).
+  ``share_text``...);
+- a ranking pair whose likely ranges overlap and whose leader's share of draws is
+  inside the near-tie band (``near_tie_share`` in ``assumptions/decision.yaml``)
+  is a near tie: ``near_tie`` is true and its ``text`` starts "Too close to call
+  at the middle" before the engine's share-of-draws sentence; overlapping outside
+  the band, the sentence ends "; the likely ranges overlap." (also per permit scope).
 
 Nothing is computed beyond rounding for display, choosing the smallest and
 largest cell of the matrix, and counting cases; every value written comes from
@@ -25,7 +30,8 @@ import copy
 from functools import lru_cache
 from typing import Any
 
-from visionhousing.explain.numbers import SENTENCE_SIG, TABLE_SIG, count, num, show
+from visionhousing.explain.numbers import DISPLAY_SIG, DRAW_SHARE_SIG, count, num, show
+from visionhousing.explain.payload import NEAR_TIE_WORDS, in_near_tie_band, near_tie_band
 
 __all__ = ["comparison_texts", "homes_text"]
 
@@ -39,7 +45,7 @@ def _finite(v: Any) -> bool:
     )
 
 
-def homes_text(value: float, sig: int = TABLE_SIG) -> str:
+def homes_text(value: float, sig: int = DISPLAY_SIG) -> str:
     """A count of homes as text ("1,230", "0.59", "0"), with a true minus sign."""
     if not _finite(value) or abs(value) < ZERO_HOMES:
         return "0"
@@ -50,7 +56,7 @@ def _signed(text: str) -> str:
     return text if text.startswith("\u2212") or text == "0" else f"+{text}"
 
 
-def _pct(share: Any, sig: int = SENTENCE_SIG, signed: bool = False) -> str:
+def _pct(share: Any, sig: int = DISPLAY_SIG, signed: bool = False) -> str:
     """A share (0.031) as a percent ("3.1%"); "not defined" when missing."""
     if not _finite(share):
         return "not defined"
@@ -60,11 +66,16 @@ def _pct(share: Any, sig: int = SENTENCE_SIG, signed: bool = False) -> str:
     return _signed(t) if signed else t
 
 
-def _value(v: float, unit: str, sig: int = TABLE_SIG) -> str:
+def _draw_share(share: Any) -> str:
+    """A share of the modeled draws ("51%"): its own rule, never finer than the draws support."""
+    return _pct(share, DRAW_SHARE_SIG)
+
+
+def _value(v: float, unit: str, sig: int = DISPLAY_SIG) -> str:
     if unit in ("units", "homes", ""):
         return homes_text(v, sig)
     if unit == "ratio":
-        return _pct(v, SENTENCE_SIG, signed=True)
+        return _pct(v, DISPLAY_SIG, signed=True)
     return show(float(v), unit, sig)
 
 
@@ -83,7 +94,7 @@ def _param_value(pid: str, v: Any) -> str:
         unit = _ledger()[pid].unit
     except Exception:  # an unknown id: the bare number
         unit = ""
-    return show(float(v), unit, TABLE_SIG)
+    return show(float(v), unit, DISPLAY_SIG)
 
 
 def _ranges(node: Any, unit: str = "units") -> None:
@@ -168,10 +179,10 @@ def _interactions(i: dict[str, Any]) -> None:
 def _axis_value(dial: dict[str, Any], x: float) -> str:
     unit = str(dial.get("unit", ""))
     if unit.startswith("share"):
-        return show(float(x), "share", SENTENCE_SIG)
+        return show(float(x), "share", DISPLAY_SIG)
     if unit in ("rule", ""):
-        return num(float(x), SENTENCE_SIG)
-    return f"{num(float(x), SENTENCE_SIG)} {unit}"
+        return num(float(x), DISPLAY_SIG)
+    return f"{num(float(x), DISPLAY_SIG)} {unit}"
 
 
 def _target_text(dial: dict[str, Any], cell: dict[str, Any], labels: dict[str, str]) -> str:
@@ -206,13 +217,13 @@ def _dials(d: dict[str, Any]) -> None:
                 )
         es = dial.get("each_step") or {}
         if _finite(es.get("homes")):
-            es["homes_text"] = homes_text(es["homes"], SENTENCE_SIG)
+            es["homes_text"] = homes_text(es["homes"], DISPLAY_SIG)
         for step in dial.get("steps", []):
             if _finite(step.get("share_of_draws_not_lower")):
-                step["share_not_lower_text"] = _pct(step["share_of_draws_not_lower"])
+                step["share_not_lower_text"] = _draw_share(step["share_of_draws_not_lower"])
         for row in (dial.get("targets") or {}).get("rows", []):
             if _finite(row.get("homes")):
-                row["homes_text"] = homes_text(row["homes"], SENTENCE_SIG)
+                row["homes_text"] = homes_text(row["homes"], DISPLAY_SIG)
             for k in ("p50", "p10"):
                 if isinstance(row.get(k), dict):
                     row[k]["text"] = _target_text(dial, row[k], labels)
@@ -229,7 +240,7 @@ def _dials(d: dict[str, Any]) -> None:
         for row in a.get("rows", []):
             if not _finite(row.get("homes")):
                 continue
-            row["homes_text"] = homes_text(row["homes"], SENTENCE_SIG)
+            row["homes_text"] = homes_text(row["homes"], DISPLAY_SIG)
             for k, futures in (("p50", "in the middle future"), ("p10", "in 9 of 10 futures")):
                 cell = row.get(k)
                 if not isinstance(cell, dict):
@@ -252,7 +263,7 @@ def _matrix(m: dict[str, Any]) -> None:
     for axis in ("rows", "columns"):
         ax = m.get(axis) or {}
         ax["multipliers_text"] = [
-            f"\u00d7{num(float(v), SENTENCE_SIG)}" for v in ax.get("multipliers", [])
+            f"\u00d7{num(float(v), DISPLAY_SIG)}" for v in ax.get("multipliers", [])
         ]
         if _finite(ax.get("central")):
             ax["central_text"] = _param_value(ax.get("parameter", ""), ax["central"])
@@ -283,13 +294,13 @@ def _measures(r: dict[str, Any]) -> dict[str, str]:
         if not _finite(v):
             return "not defined"
         if fmt == "times":
-            return f"{num(float(v), TABLE_SIG)}\u00d7"
+            return f"{num(float(v), DISPLAY_SIG)}\u00d7"
         if fmt == "rho":
             return f"{float(v):.2f}"
-        return _pct(v, SENTENCE_SIG)
+        return _pct(v, DISPLAY_SIG)
 
     return {
-        "middle_shift": _pct(r.get("middle_shift"), SENTENCE_SIG, signed=True),
+        "middle_shift": _pct(r.get("middle_shift"), DISPLAY_SIG, signed=True),
         "range_widening": plain(r.get("range_widening"), "times"),
         "rank_agreement": plain(r.get("rank_agreement"), "rho"),
         "coverage": plain(r.get("coverage"), "pct"),
@@ -303,9 +314,9 @@ def _ablation(a: dict[str, Any]) -> None:
         for r in (t.get("reforms") or {}).values():
             r["measures_text"] = _measures(r)
     for row in (a.get("single_input") or {}).get("rows", []):
-        row["score_text"] = _pct(row.get("score"), SENTENCE_SIG)
+        row["score_text"] = _pct(row.get("score"), DISPLAY_SIG)
         row["widening_text"] = (
-            f"{num(float(row['widening']), TABLE_SIG)}\u00d7"
+            f"{num(float(row['widening']), DISPLAY_SIG)}\u00d7"
             if _finite(row.get("widening"))
             else "not defined"
         )
@@ -341,6 +352,26 @@ def _ablation(a: dict[str, Any]) -> None:
 # ------------------------------------------------------------------ ranking
 
 
+@lru_cache(maxsize=1)
+def _cycle_label() -> str:
+    """``ranking.baseline_cycle.label`` in ``assumptions/comparisons.yaml``."""
+    import yaml
+
+    from visionhousing.ledger.loader import ROOT
+
+    doc = yaml.safe_load((ROOT / "assumptions" / "comparisons.yaml").read_text(encoding="utf-8"))
+    return str(((doc or {}).get("ranking") or {}).get("baseline_cycle", {}).get("label") or "")
+
+
+def _preset_text(label: str | None, preset: str) -> str:
+    """A cycle case's value as words: "baseline housing cycle: weak".
+
+    The name is the payload's input label (else the settings file's), up to any bracket.
+    """
+    name = (label or _cycle_label() or "baseline housing cycle").split(" (")[0].strip()
+    return f"{name[:1].lower()}{name[1:]}: {preset}"
+
+
 def _ranking(r: dict[str, Any]) -> None:
     cases = r.get("cases") or []
     if cases and isinstance(r.get("changed_cases"), int):
@@ -349,15 +380,52 @@ def _ranking(r: dict[str, Any]) -> None:
             f"{len(cases)} cases ({r.get('share_changed', '')}) when one key input moved "
             "to the end of its range."
         )
+    labels = {i.get("parameter"): i.get("label") for i in r.get("inputs", []) if i.get("label")}
     for c in cases:
-        c["value_text"] = _param_value(c.get("parameter", ""), c.get("value"))
+        if c.get("preset"):  # the baseline housing cycle: its preset's word, not the quantile
+            c["value_text"] = _preset_text(labels.get(c.get("parameter")), str(c["preset"]))
+        else:
+            c["value_text"] = _param_value(c.get("parameter", ""), c.get("value"))
         c["p50_text"] = {k: homes_text(v) for k, v in (c.get("p50") or {}).items() if _finite(v)}
     for inp in r.get("inputs", []):
         for f in inp.get("for", []):
             if _finite(f.get("rho")):
                 f["rho_text"] = f"{float(f['rho']):.2f}".replace("-", "\u2212")
+    scopes = r.get("by_scope") or {}
+    band = near_tie_band()
     for p in r.get("pairs", []):
-        p["share_text"] = _pct(p.get("share_draws_higher_adds_more"))
+        p["share_text"] = _draw_share(p.get("share_draws_higher_adds_more"))
+        overlap = p.get("ranges_overlap") is True
+        p["near_tie"] = _pair_words(p, overlap, band)
+        for scope, e in (p.get("by_scope") or {}).items():
+            rng = (scopes.get(scope) or {}).get("ranges") or {}
+            a, b = rng.get(p.get("higher")), rng.get(p.get("lower"))
+            on = bool(a and b and a["p10"] <= b["p90"] and b["p10"] <= a["p90"])
+            e["near_tie"] = _pair_words(e, on, band)
+
+
+OVERLAP_TAIL = "; the likely ranges overlap."
+"""Ends a pair's sentence when the ranges overlap but the share is outside the band."""
+
+
+def _pair_words(e: dict[str, Any], overlap: bool, band: tuple[float, float]) -> bool:
+    """Write a pair's words by the near-tie rule; return whether it is a near tie.
+
+    Overlapping ranges with the leader's share of draws inside the band: the engine's
+    sentence after "Too close to call at the middle:". Overlapping, outside the band: the
+    engine's sentence with "; the likely ranges overlap." Apart: the engine's sentence.
+    No word ranks one "ahead". Written once (a second pass leaves the words alone).
+    """
+    share = e.get("share_draws_higher_adds_more")
+    tie = overlap and _finite(share) and in_near_tie_band(float(share), band)
+    text = str(e.get("text") or "")
+    if not text or text.startswith(NEAR_TIE_WORDS) or text.endswith(OVERLAP_TAIL):
+        return bool(tie)
+    if tie:
+        e["text"] = f"{NEAR_TIE_WORDS}: {text}"
+    elif overlap:
+        e["text"] = text.rstrip(".") + OVERLAP_TAIL
+    return bool(tie)
 
 
 def comparison_texts(payload: dict[str, Any]) -> dict[str, Any]:

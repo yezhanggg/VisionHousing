@@ -28,7 +28,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from visionhousing.explain import wording as w
-from visionhousing.explain.numbers import Cite, Text, num
+from visionhousing.explain.numbers import COUNT_UNITS, Cite, Text, count, num
 from visionhousing.explain.payload import DISCLAIMER, span
 
 __all__ = ["slides"]
@@ -37,9 +37,10 @@ __all__ = ["slides"]
 def _big(item: Mapping[str, Any], label: str) -> dict[str, Any]:
     """A big-number range from a range item (``ref``, ``p10``...)."""
     ref = item["ref"]
-    lo = Cite(ref, "p10", item["p10"], num(item["p10"]))
-    mid = Cite(ref, "p50", item["p50"], num(item["p50"]))
-    hi = Cite(ref, "p90", item["p90"], num(item["p90"]))
+    write = count if item.get("unit", "units") in COUNT_UNITS else num
+    lo = Cite(ref, "p10", item["p10"], write(item["p10"]))
+    mid = Cite(ref, "p50", item["p50"], write(item["p50"]))
+    hi = Cite(ref, "p90", item["p90"], write(item["p90"]))
     pct = item.get("unit") == "% of baseline"
     tail = "%" if pct else ""
     return {
@@ -118,7 +119,7 @@ def slides(result: Any, explanation: Mapping[str, Any]) -> list[dict[str, Any]]:
                 "p10": t.p10,
                 "p50": t.p50,
                 "p90": t.p90,
-                "shown": {q: num(getattr(t, q)) for q in ("p10", "p50", "p90")},
+                "shown": {q: count(getattr(t, q)) for q in ("p10", "p50", "p90")},
             }
         )
     chart = {"type": "interval", "unit": "units", "items": items}
@@ -199,8 +200,8 @@ def slides(result: Any, explanation: Mapping[str, Any]) -> list[dict[str, Any]]:
                         "total_low": i["total_low"],
                         "total_high": i["total_high"],
                         "shown": {
-                            "total_low": num(i["total_low"]),
-                            "total_high": num(i["total_high"]),
+                            "total_low": count(i["total_low"]),
+                            "total_high": count(i["total_high"]),
                         },
                     }
                     for i in d["items"]

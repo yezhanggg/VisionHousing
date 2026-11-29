@@ -174,6 +174,8 @@ withheld or missing value has no rank and is grey, never last.
 |---|---|
 | `GET /api/v1/states/{st}/context` | Definitions once, then state and county values column by column, with ranks. `?level=tract&county=` adds one county's tracts (local app only) |
 | `GET /api/v1/states/{st}/context/screen` | The county screen (one row per county, ranks, colour bins, growth rank band); `?format=csv` gives the CSV file |
+| `GET /api/v1/states/{st}/context/sun-geometry` | The trimmed sun height and shadow table (the same block as `sun.geometry` in the state reply); `?full=true` gives every record with its formula |
+| `GET /api/v1/states/{st}/context/flows?county=` | The five largest moves into and out of one county, tax filers (local app only) |
 | `GET /api/v1/context/us` | Every state's values, ranked across states |
 | `GET /api/v1/context/patterns?state=` | The declared pairs and their patterns across the state's counties |
 
@@ -196,12 +198,32 @@ carry the same words:
 - the state's own row gains `us_rank`, `us_of` and `us_bin`: its place among the
   states, from the every-state table;
 - one `panel` block: the groups in order (Migration, Jobs at large firms,
-  Housing costs, Buyers, Growth rank, and Sun and shade once built), each with
+  Housing costs, Buyers, Growth rank, Sun and shade), each with
   its measures, the rest under "More", the ones not built yet, a group caveat
   and linked pages; a short caveat per measure for beside the value ("not a cap
   rate", "tax filers", "investor-financed purchases — a floor"); the label tags;
   the rank sentence templates; the county table's columns; and each source's
   download and terms addresses from the source registry.
+
+- one `sun` block (`panel.sun_view`): which sun entry is which day, in season
+  order (21 December, 20 March, 21 June, 22 September; `sun_view.days`), each
+  day's test ("2 hours of sun or more"; the hours from `sun.yaml`), how the shares
+  were made with the tile count from the state's `sun_yard.json`, the yardstick
+  sentence, and the limits, largest first (trees, modelled heights, lot lines,
+  clear sky, four days). The values are the reply's own columns. With no sun
+  entry built, the block says `not_built` and the panel prints "Not in this
+  build". Inside it, `geometry` (`panel.geometry_view`): a trimmed copy of
+  `sun_geometry.json`, the middle latitude's noon sun height, each prototype's
+  noon shadow and the hours of sun lost at 3, 6, 10 and 15 m north, each printed
+  with the range from the southern to the northern latitude (about 0.9 KB gzip a
+  state, under the 1,500-byte cap).
+
+A county's Migration tab ends with its top five moves in and out
+(`panel.flows_view`, from `flows_county`; the first built entry of
+`flows_view.indicators`), labelled "tax filers". It is read from the local app
+only; the static site prints "In the local app". A withheld pair is never
+listed and never counted as zero; a county outside the state is named by its
+code and state.
 
 A growth rank is itself a rank, so its colour comes from its composite
 (`colour_from`) and the screen prints only its fifth beside the band. Formats are
@@ -220,10 +242,13 @@ only (tracts and flows stay local; so does any indicator with `static: false`):
 |---|---|
 | `web/public/data/<ST>/context.json` | `/states/<ST>/context` without tracts |
 | `web/public/data/US/context_state.json` | `/context/us` |
+| `web/public/data/<ST>/context_patterns.json` | `/context/patterns?state=<ST>` (written by `patterns.py`) |
 
-All context files together stay within `static_budget_gzip_bytes` in
-`settings.yaml` (gzip level 6 per file, summed, as the exporter measures);
-`static_size` and `over_budget` check it. The static exporter calls
+All context files together (every `context.json`, every
+`context_patterns.json` and `US/context_state.json`) stay within
+`static_budget_gzip_bytes` in `settings.yaml` (gzip level 6 per file, summed,
+as the exporter measures); `static_files`, `static_size` and `over_budget`
+check it. The static exporter calls
 `write_static` for each state and `write_static_us` once, sets `"context":
 true` in the state's `index.json` when a file was written, and counts the
 files in the folder-wide check. Over the limit, the context file is dropped
@@ -274,9 +299,14 @@ screen is `web/js/ui/patterns.js` (`PatternsView`).
 `tests/fixtures/context/` holds a synthetic registry and the tables the real
 build writes from it (`indicators/synthetic.py`, seeded, reading Testland's
 own tables): one example of every kind of value (observed, withheld, floor,
-proxy, modeled with a range and coverage, pooled and thin, state rows, flows).
-`scripts/make_context_fixture.py` writes it; a test rebuilds it and compares
-the bytes.
+proxy, modeled with a range and coverage, pooled and thin, state rows, flows),
+and the sunny-yard share on the four sun days (`tl_sun_yard_dec21`, `_mar20`,
+`_jun21`, `_sep22`: state and county, modeled, with ranges; one county has no
+value, so a gap is shown). `scripts/make_context_fixture.py` writes the tables; a
+test rebuilds them and compares the bytes. Testland's sun geometry table
+(`TL/sun_geometry.json`) is written by `visionhousing context-sun-geometry
+--state TL --root tests/fixtures/context`; a test rebuilds it and compares the
+bytes too.
 
 ## Tests
 

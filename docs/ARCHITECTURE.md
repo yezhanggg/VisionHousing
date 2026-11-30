@@ -101,7 +101,7 @@ Package paths are inside `src/visionhousing/`. Each row links to the module note
 | `cli.py`, `paths.py` | The `visionhousing` command line; safe paths from outside input | [api](modules/api.md), [engine](modules/engine.md) |
 | Synthetic states | Testland and the demo state | [testland](modules/testland.md), [demo_state](modules/demo_state.md) |
 
-Methods, one note per reform and topic: [docs/methods/](methods/) ([outcome contract](methods/outcome.md), [ADU](methods/adu.md), [missing middle](methods/missing_middle.md), [TOD](methods/tod.md), [parking](methods/parking.md), [fees](methods/fees.md), [comparisons](methods/comparisons.md), [evidence](methods/evidence.md), [ADU levers](methods/adu_levers.md), [capacity](methods/capacity.md), [context](methods/context.md), [extra scenarios](methods/extra_scenarios.md), [market](methods/market.md)).
+Methods, one note per reform and topic: [docs/methods/](methods/) ([outcome contract](methods/outcome.md), [ADU](methods/adu.md), [missing middle](methods/missing_middle.md), [TOD](methods/tod.md), [parking](methods/parking.md), [fees](methods/fees.md), [comparisons](methods/comparisons.md), [evidence](methods/evidence.md), [ADU levers](methods/adu_levers.md), [capacity](methods/capacity.md), [context](methods/context.md), [county model](methods/county_model.md), [extra scenarios](methods/extra_scenarios.md), [market](methods/market.md)).
 
 ## Key invariants
 

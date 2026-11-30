@@ -793,6 +793,48 @@ export function resetApiCache() {
   indexes = {};
 }
 
+/** The note when this build holds no national county model (not fitted, or not exported). */
+export const COUNTY_MODEL_NOT_BUILT = "The county model is not in this build yet.";
+
+/**
+ * Whether the static site was built with the national county model's file. Vite lists the
+ * file when it builds (nothing is loaded or bundled here), so a site built without it never
+ * asks for it and never gets a "not found" answer. Outside a Vite build (this file loaded
+ * by Node in the tests) there is no file list, so the answer is "not built".
+ */
+const COUNTY_MODEL_FILE = (() => {
+  try {
+    return (
+      Object.keys(import.meta.glob("/public/data/US/county_model.json", { query: "?url", import: "default" })).length > 0
+    );
+  } catch {
+    return false;
+  }
+})();
+
+/**
+ * The national county model, a check on the baseline that never feeds an estimate: live
+ * GET /context/county-model (`county` adds that county's contributions and past windows,
+ * local app only), static US/county_model.json. Either way the reply says `status: "ok"` or
+ * `status: "not_built"` with a plain message. The static site holds the file only beside real
+ * states: a site with the synthetic test state alone is answered "not built" without asking.
+ */
+export async function countyModel({ county = "" } = {}) {
+  const none = { schema: "county_model.v1", status: "not_built", feeds_model: false, message: COUNTY_MODEL_NOT_BUILT };
+  if (!IS_STATIC) {
+    return getJson(`${API_BASE}/context/county-model${county ? `?county=${encodeURIComponent(county)}` : ""}`);
+  }
+  if (!COUNTY_MODEL_FILE) return none;
+  const list = await file("states.json").catch(() => null);
+  if (!(list?.states || []).some((s) => !s.synthetic)) return none;
+  try {
+    return await file("US/county_model.json", COUNTY_MODEL_NOT_BUILT);
+  } catch (err) {
+    if (err instanceof LocalOnlyError) return none;
+    throw err;
+  }
+}
+
 /**
  * Read the baseline rule contest out of a `/validation` reply (`validation.contest`).
  * Every number in it was computed by the engine (src/visionhousing/baseline/contest.py);

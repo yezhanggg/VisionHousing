@@ -60,6 +60,7 @@ All under `/api/v1`. Errors are JSON: `{"error": code, "message": plain text}`.
 | `GET /states/{st}/context/sun-geometry` | The trimmed sun height and shadow table (the same block as `sun.geometry` in the state's context); `?full=true` gives every record with its formula |
 | `GET /states/{st}/context/flows?county=` | The five largest moves into and out of one county, tax filers (local app only) |
 | `GET /context/us` | Every state's context values, ranked across states |
+| `GET /context/county-model` | The national county model (a check on the baseline, never an input): every county's likely range for the baseline's window, the tests of all four models, groups, growth types, coefficients, importance and the `beside` block for each state with saved runs; `?county=` adds one county's three largest contributions and its past windows (local app only). Answers `status: not_built` until `make county-model` has run. Routes in `context/routes.py`; see [context_county_model.md](context_county_model.md) |
 | `GET /context/patterns?state=` | The declared pairs of context indicators and, when built, their patterns across the state's counties |
 | `GET /places/{st}` | Place search: counties (or tracts with `level=tract`) whose name or code contains `q`, sorted by name, at most `limit` (1-500, default 25) |
 | `GET /profile/{st}/{geoid}` | The place profile of a county (5 digits) or tract (11 digits), exactly as `visionhousing.profile.build_profile` makes it. `format=json` (default), or `md`, `html`, `csv` as a download. See [profile.md](profile.md) |

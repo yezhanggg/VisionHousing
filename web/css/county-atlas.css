@@ -1,0 +1,700 @@
+/*
+ * The county atlas on the home page (js/ui/county-atlas.js, rules under `.ca`, inside the
+ * intro page's `.intro`, so it uses the intro's local tokens) and the county model card on
+ * the Method & data screen (js/ui/county-model-card.js, rules under `.cm-card`, using the
+ * tool's tokens).
+ *
+ * Map colours are custom properties on `.ca`; the script reads them when it draws a view, so
+ * the canvas and the legend swatches always agree. Likely permits and past miss: five steps
+ * that only get darker (lightness falls in one direction), from the intro's pale wash to its
+ * violet; growth types: rose (growing), soft lavender (steady), blue (shrinking); no result:
+ * grey with a hatch, never a colour of a scale. Text contrast: ink 15.6:1, muted 5.4:1 on the
+ * canvas colour (the intro's tokens).
+ *
+ * Motion: the two fill canvases cross-fade by opacity (240 ms) when the view changes; the
+ * section fades in with the intro's own reveal. Only opacity and colour move. Reduced motion:
+ * no fade. No sideways page scroll: the view buttons scroll inside their pill and the table
+ * inside its own wrapper.
+ */
+
+.ca {
+  --ca-plain: #e3e5ec;
+  --ca-mesh: rgb(255 255 255 / 0.75);
+  --ca-border: rgb(32 32 32 / 0.38);
+  --ca-shown: #202020;
+  --ca-pick: #202020;
+  --ca-none: #eeeeee;
+  --ca-none-ink: #c4c4c4;
+  --ca-q1: #e9edfb;
+  --ca-q2: #c6cff3;
+  --ca-q3: #9fa7e6;
+  --ca-q4: #7b74d2;
+  --ca-q5: #4c3a9e;
+  --ca-e1: #f6eef2;
+  --ca-e2: #ecc9d8;
+  --ca-e3: #d99ab6;
+  --ca-e4: #c0638f;
+  --ca-e5: #8a2f5c;
+  --ca-t1: #d2668f;
+  --ca-t2: #c9c3e3;
+  --ca-t3: #4f7fd9;
+  --ca-h1: #7656cc;
+  --ca-h0: #e6e3f1;
+
+  display: grid;
+  gap: 32px;
+  min-width: 0;
+}
+
+.ca-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 40px;
+}
+
+.ca-copy {
+  display: grid;
+  gap: 12px;
+  max-width: 68ch;
+}
+
+/* The server's verdict and coverage sentences under the lede. Their place is kept while the
+   reply loads (min-height), so the page does not move when they arrive. */
+.ca-verdict {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 10em;
+  color: var(--in-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.ca-verdict p {
+  margin: 0;
+}
+
+.ca-tested {
+  justify-self: start;
+  color: var(--in-ink);
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-color: var(--in-line);
+  text-underline-offset: 4px;
+}
+
+.ca-tested:hover {
+  text-decoration-color: currentColor;
+}
+
+/* The view buttons: one pill, as the intro's state picker. */
+.ca-views {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--in-control);
+}
+
+.ca-views.is-off {
+  visibility: hidden;
+}
+
+.ca-view {
+  flex: none;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--in-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.ca-view:hover {
+  color: var(--in-ink);
+}
+
+.ca-view[aria-pressed="true"] {
+  background: var(--in-card);
+  color: var(--in-ink);
+  box-shadow: 0 1px 2px rgb(32 32 32 / 0.08);
+}
+
+.ca-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--in-col-gap);
+  scroll-margin-top: 16px;
+}
+
+.ca-map-card {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 28px;
+  border-radius: var(--in-radius);
+  background: var(--in-wash);
+}
+
+/* A fixed shape (the outline file's frame), so nothing moves when the map arrives. */
+.ca-map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2400 / 1532;
+  cursor: pointer;
+}
+
+.ca[data-status="not_built"] .ca-map,
+.ca[data-status="loading"] .ca-map {
+  cursor: default;
+}
+
+.ca-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.ca-canvas.is-shown,
+.ca-top {
+  opacity: 1;
+}
+
+.ca-top {
+  pointer-events: none;
+}
+
+.ca-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 24px;
+}
+
+/* A grid with a fixed number of rows reserved (two here, three on phones), so the legend
+   never pushes the page when it arrives or when the view changes. */
+.ca-legend {
+  display: grid;
+  flex: 1 1 520px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-content: start;
+  min-height: 46px;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--in-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.ca-legend li {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ca-sw {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgb(32 32 32 / 0.12);
+}
+
+.ca-sw.is-q1 { background: var(--ca-q1); }
+.ca-sw.is-q2 { background: var(--ca-q2); }
+.ca-sw.is-q3 { background: var(--ca-q3); }
+.ca-sw.is-q4 { background: var(--ca-q4); }
+.ca-sw.is-q5 { background: var(--ca-q5); }
+.ca-sw.is-e1 { background: var(--ca-e1); }
+.ca-sw.is-e2 { background: var(--ca-e2); }
+.ca-sw.is-e3 { background: var(--ca-e3); }
+.ca-sw.is-e4 { background: var(--ca-e4); }
+.ca-sw.is-e5 { background: var(--ca-e5); }
+.ca-sw.is-t1 { background: var(--ca-t1); }
+.ca-sw.is-t2 { background: var(--ca-t2); }
+.ca-sw.is-t3 { background: var(--ca-t3); }
+.ca-sw.is-h1 { background: var(--ca-h1); }
+.ca-sw.is-h0 { background: var(--ca-h0); }
+.ca-sw.is-none {
+  background: repeating-linear-gradient(135deg, var(--ca-none) 0 3px, var(--ca-none-ink) 3px 4px);
+}
+
+/* The panel. Beside the map it takes the map card's height and never sets it (size
+   containment; a long held-out text scrolls inside), so nothing it shows can push the page.
+   Under the map (narrow windows) it keeps a fixed minimum height for the same reason. */
+.ca-panel {
+  display: grid;
+  min-width: 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--in-line);
+  outline-offset: 4px;
+}
+
+@media (min-width: 1024px) {
+  .ca-panel {
+    contain: size;
+    overflow-y: auto;
+  }
+}
+
+.ca-panel-main {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Under the map: the table button and the badge, in a row whose height is kept. */
+.ca-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 44px;
+}
+
+.ca-back {
+  justify-self: start;
+}
+
+/* Held out: the named model and the shipped rule side by side. */
+.ca-hold {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ca-hold th,
+.ca-hold td {
+  padding: 6px 6px 6px 0;
+  border-bottom: 1px solid var(--in-line);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+.ca-hold thead th {
+  color: var(--in-muted);
+}
+
+.ca-hold .is-num {
+  text-align: right;
+}
+
+.ca-block {
+  display: block;
+  font-size: 12px;
+}
+
+.ca-status {
+  margin: 0;
+  color: var(--in-muted);
+}
+
+.ca-facts {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ca-where {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ca-dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.ca-dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.ca-dl dt {
+  color: var(--in-muted);
+}
+
+.ca-dl dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.ca-dl > .ca-big {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+}
+
+.ca-num {
+  margin-right: 10px;
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.ca-range,
+.ca-unit,
+.ca-quiet,
+.ca-note,
+.ca-badge {
+  color: var(--in-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.ca-note,
+.ca-badge {
+  margin: 0;
+}
+
+.ca-tag {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--in-control);
+  color: var(--in-ink);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.ca-tag.is-warn {
+  justify-self: start;
+  margin: 0;
+  background: #fdf3df;
+  color: #7a4a00;
+}
+
+.ca-select {
+  display: grid;
+  gap: 6px;
+  color: var(--in-muted);
+  font-size: 13px;
+}
+
+.ca-select select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--in-line);
+  border-radius: 12px;
+  background: var(--in-card);
+  color: var(--in-ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.ca-table-btn {
+  justify-self: start;
+}
+
+.ca-table-btn[aria-expanded="true"] {
+  background: var(--in-ink);
+  color: #ffffff;
+}
+
+/* The county table: one state at a time, sorted by any column; scrolls sideways inside. */
+.ca-table-box {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border-radius: var(--in-radius);
+  background: var(--in-card);
+  box-shadow: 0 1px 2px rgb(32 32 32 / 0.05);
+}
+
+.ca-table-box .ca-select {
+  justify-self: start;
+}
+
+.ca-table-wrap {
+  max-width: 100%;
+  max-height: 520px;
+  overflow: auto;
+}
+
+.ca-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ca-table th,
+.ca-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--in-line);
+  text-align: left;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.ca-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--in-card);
+  color: var(--in-muted);
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.ca-table tbody th {
+  white-space: normal;
+  min-width: 9em;
+}
+
+.ca-caption {
+  padding-bottom: 8px;
+  color: var(--in-muted);
+  font-size: 13px;
+  text-align: left;
+  caption-side: top;
+}
+
+.ca-table .is-num {
+  text-align: right;
+}
+
+.ca-sort,
+.ca-row-pick {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.ca-row-pick {
+  text-decoration: underline;
+  text-decoration-color: var(--in-line);
+  text-underline-offset: 3px;
+}
+
+.ca-row-pick:hover {
+  text-decoration-color: currentColor;
+}
+
+[aria-sort="ascending"] > .ca-sort::after {
+  content: " ↑";
+}
+
+[aria-sort="descending"] > .ca-sort::after {
+  content: " ↓";
+}
+
+#ca-table[hidden] {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .ca-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ca-panel {
+    min-height: 500px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ca-map-card {
+    padding: 16px 12px;
+  }
+
+  .ca-legend {
+    flex-basis: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: 72px;
+  }
+
+  .ca-view {
+    min-height: 44px;
+  }
+
+  .ca-verdict {
+    min-height: 17.5em;
+  }
+
+  .ca-sort,
+  .ca-row-pick {
+    min-height: 44px;
+  }
+
+  .ca-table-box {
+    padding: 16px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ca-canvas,
+  .ca-view {
+    transition: none;
+  }
+}
+
+@media print {
+  .ca-views,
+  .ca-table-btn,
+  .ca-tested {
+    display: none;
+  }
+}
+
+/* ---------- The county model card (Method & data screen) ---------- */
+
+.cm-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.cm-body > *,
+.cm-scores {
+  min-width: 0;
+}
+
+.cm-scores {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cm-scores .table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.cm-badge {
+  margin: 0;
+  color: var(--text-quiet);
+  font-size: var(--text-sm);
+}
+
+.cm-years {
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.cm-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.cm-side {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.cm-side p {
+  margin: 0;
+}
+
+.cm-side-label,
+.cm-side-sub,
+.cm-quiet {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.cm-side-mid {
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-side-range {
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-sentences,
+.cm-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.cm-h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.cm-select {
+  display: inline-grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.cm-select select {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.cm-tag {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--text-xs);
+}
+
+.cm-more summary {
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .cm-sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cm-select select {
+    min-height: 44px;
+  }
+}

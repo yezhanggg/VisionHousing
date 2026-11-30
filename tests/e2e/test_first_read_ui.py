@@ -13,11 +13,14 @@
 - live: the decision view calls the long brief "Full brief" (it prints on several pages);
 - the introduction says "Live from the engine" only on the live build; the static build says
   its figures are saved runs;
-- the introduction has four calm parts (hero card with its top tab, the engine's figures, how it
-  works with three folding rows and the trust line, Method & data) and the closing button; no
-  separate questions or trust sections; no sideways scroll from 360 to 1440 pixels; headings in
-  order; "#method" opens it at Method & data, whose folds draw the Method screen's own cards,
-  while "#/method" still opens the Method & data screen;
+- the introduction has four calm parts (hero card with its top tab and no name mark, the
+  engine's figures, how it works as three open steps and the trust line, Method & data as nine
+  tiles) and the closing button; no separate questions or trust sections; no sideways scroll
+  from 360 to 1440 pixels; headings in order; "#method" opens it at Method & data, whose tiles
+  open the Method screen's own cards in one panel, while "#/method" still opens the Method &
+  data screen;
+- with motion allowed on a wide window, scrolling grows the hero card to the full window (its
+  clip opens to nothing) while every wheel step still moves the page by its full amount;
 - live, following "#method" on the introduction logs no console error and gets no 4xx answer;
 - live, the county card of "What this law changes" writes its denominator once
   ("... single-family lots", never "lots single-family lots");
@@ -219,23 +222,58 @@ def test_intro_is_four_calm_sections_at_every_width(browser, base_url):
         expect(intro).to_be_visible()
         expect(intro.locator("h1")).to_have_count(1)
         expect(intro.locator(".intro-hero-card")).to_be_visible()
+        expect(intro.locator(".intro-mark")).to_have_count(0)
         expect(page.get_by_test_id("intro-promise")).to_be_visible()
         expect(page.get_by_role("link", name="Open the tool")).to_have_count(2)
         expect(page.get_by_role("button", name="Take the tour")).to_be_visible()
         expect(intro.locator(".intro-board .intro-figs")).to_be_visible(timeout=30000)
-        # Short fixed labels; the engine's numbers and its full labels stay (notes under the row).
+        # Short fixed labels; the engine's numbers stay, its full labels are the tooltips.
         expect(intro.locator(".intro-fig-label").first).to_have_text(
             "Baseline: homes under today's rules"
         )
-        expect(intro.locator(".intro-how details.intro-fold")).to_have_count(3)
+        expect(intro.locator(".intro-how .intro-step")).to_have_count(3)
+        expect(intro.locator(".intro-how details")).to_have_count(0)
         expect(page.get_by_test_id("intro-trust")).to_contain_text("No AI inside")
-        expect(intro.locator("#method details.intro-fold")).to_have_count(9)
+        expect(intro.locator("#method .intro-tile")).to_have_count(9)
         # The old questions and trust sections are gone.
         expect(intro.locator(".intro-q, .intro-trust-list")).to_have_count(0)
         levels = intro.locator("h1, h2").evaluate_all("els => els.map(e => e.tagName)")
         assert levels[0] == "H1" and set(levels[1:]) == {"H2"}, levels
         assert page.evaluate("document.documentElement.scrollWidth") <= width, width
         context.close()
+
+
+def test_intro_hero_grows_with_the_scroll(browser, base_url):
+    context = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = context.new_page()
+    page.goto(base_url)
+    card = page.locator(".intro-hero-card")
+    expect(card).to_be_visible()
+    page.wait_for_timeout(300)
+    rest = card.evaluate("e => e.style.clipPath")
+    assert "round 40px" in rest, rest
+    page.mouse.move(700, 450)
+    for _ in range(9):
+        page.mouse.wheel(0, 100)
+        page.wait_for_timeout(100)
+    y = 0
+    for _ in range(30):
+        y = page.evaluate("scrollY")
+        if y >= 900:
+            break
+        page.wait_for_timeout(100)
+    assert y == 900, y  # nine wheel steps of 100 px move the page 900 px: none is held back
+    clip = ""
+    for _ in range(30):  # the smoothing settles within a second
+        clip = card.evaluate("e => e.style.clipPath")
+        if clip.startswith("inset(0px"):
+            break
+        page.wait_for_timeout(100)
+    assert clip.startswith("inset(0px"), clip
+    full = card.evaluate("e => e.getBoundingClientRect()")
+    assert full["width"] == 1440 and full["height"] == 900, full
+    expect(page.get_by_test_id("intro-promise")).to_have_css("opacity", "0")
+    context.close()
 
 
 def test_intro_method_anchor_and_the_method_screen(browser, base_url):
@@ -245,10 +283,14 @@ def test_intro_method_anchor_and_the_method_screen(browser, base_url):
     expect(page.locator("main.intro")).to_be_visible()
     method = page.locator("#method")
     expect(method).to_be_in_viewport()
-    fold = method.locator('details[data-part="provenance"]')
-    expect(fold.locator(".card")).to_have_count(0)  # drawn only once opened
-    fold.locator("summary").click()
-    expect(fold.locator(".card table")).to_be_visible(timeout=30000)
+    panel = method.locator("#intro-method-panel")
+    expect(panel.locator(".card")).to_have_count(0)  # drawn only once opened
+    tile = method.locator('.intro-tile[data-part="provenance"]')
+    tile.click()
+    expect(tile).to_have_attribute("aria-expanded", "true")
+    expect(panel.locator(".card table")).to_be_visible(timeout=30000)
+    tile.click()  # pressed again, it closes
+    expect(panel.locator(".card")).to_have_count(0)
     # The Method & data screen keeps its own address.
     page.goto(f"{base_url}#/method?v=1&s=TL")
     expect(page.locator("main.intro")).to_have_count(0)

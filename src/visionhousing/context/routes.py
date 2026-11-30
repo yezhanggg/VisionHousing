@@ -2,7 +2,7 @@
 
 Plain-language summary
 ----------------------
-Six addresses, all GET, all read-only, all answering with records the
+Seven addresses, all GET, all read-only, all answering with records the
 context build wrote (no arithmetic here beyond ranks, patterns and sorting):
 
 ==========================================  ======================================
@@ -23,6 +23,9 @@ context build wrote (no arithmetic here beyond ranks, patterns and sorting):
 ``/context/us``                             every state's values, ranked across states
 ``/context/patterns?state=``                the declared pairs and, when built,
                                             their patterns across the state's counties
+``/context/county-model``                   the national county model (a check on the
+                                            baseline); ``?county=`` adds one county's
+                                            contributions and past windows (local app)
 ==========================================  ======================================
 
 A state with no context folder answers 200 with ``{"status": "not_built",
@@ -51,7 +54,7 @@ def patterns_payload(state: str) -> dict[str, Any]:
 
 
 def register(app: Any, *, api: str, error: Callable[[int, str, str], Exception]) -> None:
-    """Add the six context addresses to ``app`` (before its catch-all ``/api/v1/...`` route)."""
+    """Add the seven context addresses to ``app`` (before its catch-all ``/api/v1/...`` route)."""
 
     def code(st: str) -> str:
         try:
@@ -113,3 +116,17 @@ def register(app: Any, *, api: str, error: Callable[[int, str, str], Exception])
     @app.get(f"{api}/context/patterns")
     def context_patterns(state: str = "TL") -> dict:
         return patterns_payload(code(state))
+
+    @app.get(f"{api}/context/county-model")
+    def context_county_model(county: str | None = None) -> dict:
+        from visionhousing.context.county_model.payload import county_detail, live_payload
+
+        reply = live_payload()
+        if county is None or reply.get("status") != "ok":
+            return reply
+        if not re.fullmatch(r"\d{5}", county):
+            raise error(400, "invalid_request", "county must be a 5-digit code")
+        detail = county_detail(county)
+        if detail is None:
+            raise error(404, "not_found", f"county {county} is not in the county model")
+        return {**reply, "county_detail": detail}

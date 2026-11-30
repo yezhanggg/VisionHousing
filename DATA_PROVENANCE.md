@@ -66,7 +66,8 @@ The tables below are **generated**. Do not edit them by hand. Run `uv run python
 | Philadelphia Fed (2025) and Pew (2024) reports on Philadelphia home ownership and purchases | Place profile, owners: cited benchmarks shown next to our numbers; not ingested |
 | Philadelphia police incidents and shootings, L&I code violations and 311 requests (Carto SQL) | Place profile, safety and distress: counts per tract and year, without a key |
 | Philadelphia L&I permits map layer (ArcGIS) | Permit timing: zoning-to-building permit stage lag in Philadelphia (issue dates only; no application dates are published) |
-| Building Permits Survey, place (permit office) annual files, and the national county files back to 1990 (Census Bureau) | Validation: the retrospective reform panel and the hold-out-state test of the baseline's range |
+| Building Permits Survey, place (permit office) annual files, and the national county files back to 1990 (Census Bureau) | Validation: the retrospective reform panel and the hold-out-state test of the baseline's range. The national county files and the county population file (2020 estimates base) also feed the national county model, a check beside the baseline that never enters an estimate |
+| Cartographic boundary file, counties, 2025, 1:5,000,000 (Census Bureau) | The national county map's outlines and the county centres the county model's distance input reads. Not yet in the source registry: the outline file records its own download address, checksum and size |
 | Block equivalency files and cartographic boundaries, state legislative districts (Census Bureau) | Results by state House and Senate district, and the district outlines |
 | HUD CHAS, income limits, assisted multifamily, public housing and Housing Choice Voucher layers | Place profile, cost and affordability: cost burden by income, area median income and affordable rents, assisted homes and expiring contracts |
 | NLIHC "The Gap" (2026) and the Philadelphia Fed rental affordability explorer | Cited context only; not ingested |
@@ -225,6 +226,12 @@ The tables below are **generated**. Do not edit them by hand. Run `uv run python
 - **No owner name, mailing address or sponsor contact is downloaded or stored.** Philadelphia owner and grantee names are tested against the word list in `assumptions/owners.yaml` inside the query on the City's server; only 0/1 flags or yearly counts come back. Allegheny figures are added up on WPRDC's server.
 - **City of Philadelphia data.** The permits and the zoning and parcel layers carry the City of Philadelphia License, which gives no right to pass on the raw records; the property assessment and transfer files are City open data under the same terms of use, and the licence named on their own listings is not yet checked. So only derived totals (by tract, county or year) are kept in the pack and shown, each credited to the City.
 - Chester County GIS parcels and the National Zoning Atlas are not used: their terms do not allow it.
+
+### The national county model: what is kept
+
+- `web/public/data/US/county_model.json` (the static site's copy of the county model) and `assumptions/context/county_model_results.yaml` (its test results and fitted settings) are outputs of `make county-model`, computed from the permit and population files above. They hold rates, ranges and test measures per county, no downloaded rows.
+- `web/js/content/us-counties.json` holds simplified county outlines drawn by `scripts/gen_county_shapes.py` from the Census Bureau's 2025 cartographic boundary file (public domain), with that file's address, checksum and size. The full-detail file stays in `data/raw/boundaries/` (not committed). The county centres it writes, `data/context/US/county_centres.csv`, are not committed either.
+- The tested windows of every county are kept only in `data/context/US/county_model/` (not committed).
 
 ### OpenStreetMap: attribution and share-alike
 

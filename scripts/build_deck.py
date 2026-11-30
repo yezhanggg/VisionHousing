@@ -1076,6 +1076,9 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
     # 21. Validation
     _validation_slide(data, deck, st)
 
+    # 21b. The national county model, a check beside the baseline
+    _county_model_slide(data, deck)
+
     # 22. Transparency
     adu = runs["adu"]
     av = deck.use(adu) or {}
@@ -1642,6 +1645,95 @@ def _validation_slide(data: Data, deck: Deck, st: str) -> None:
         "Validation",
         "Checked against the past and against other places",
         f'<div class="two"><div>{left}</div><div>{right}</div></div>',
+    )
+
+
+def _county_model_slide(data: Data, deck: Deck) -> None:
+    """The national county model beside each baseline, and how it did on past years.
+
+    Every number is the saved reply's (``US/county_model.json``). The lead sentence comes
+    from the same sentence builder the documents use (``scripts/gen_docs_tables.py``), so the
+    slide and the methods page say the same thing.
+    """
+    got = data.saved("US/county_model.json")
+    cm = deck.use(got) if got else None
+    title = "A second opinion on the baseline"
+    if not isinstance(cm, dict) or cm.get("status") != "ok":
+        deck.add(
+            "County model",
+            title,
+            _pending_box("The national county model appears here once it is built."),
+        )
+        return
+    import gen_docs_tables as gdt  # the documents' own sentence builder
+
+    s = gdt._cm_sentences(ROOT, cm)
+    names = dict(zip(cm["states"]["code"], cm["states"]["name"], strict=False))
+    beside = cm.get("beside") or []
+    rows = "".join(
+        f"<tr><td>{esc(names.get(b['state'], b['state']))}</td>"
+        f"<td>{deck.n(span(b['shipped']), f'{b["state"]} shipped baseline', got)}</td>"
+        f"<td>{deck.n(span(b['county_model']), f'{b["state"]} county model', got)}</td>"
+        f"<td>{'inside' if b['middle_inside'] else 'outside'}</td></tr>"
+        for b in beside
+    )
+    outside = [names.get(b["state"], b["state"]) for b in beside if not b["middle_inside"]]
+    beside_note = (
+        f"{gdt._cm_and(outside)}: the county model's middle is outside the shipped range. On "
+        "past years it is the less accurate of the two, so this is not a correction."
+        if outside
+        else "Every county-model middle is inside the shipped range."
+    )
+    rr = cm["scores"]["rows"]
+    idx = range(len(rr["model"]))
+    labels = {m["id"]: gdt._cm_name(m["label"]) for m in cm["models"]}
+    tests = "".join(
+        f"<tr><td>{esc(labels.get(rr['model'][i], rr['model'][i]))}</td>"
+        f"<td>{deck.n(gdt._cm_pct(rr['coverage'][i]), f'{rr["model"][i]} coverage', got)}</td>"
+        f"<td>{deck.n(gdt._cm_pct(rr['typical_miss'][i]), f'{rr["model"][i]} miss', got)}</td>"
+        "</tr>"
+        for i in idx
+        if rr["holdout"][i] == "out_of_time"
+    )
+    lo, hi = (gdt._cm_pct(b) for b in cm["scores"]["band"])
+    years = "-".join(str(y) for y in cm["edition"]["target_years"])
+    periods = gdt._cm_and(sorted({str(int(x)) for x in rr["independent"]}))
+    under = all(rr["band"][i] == "under" for i in idx if rr["holdout"][i] in gdt._CM_MAIN)
+    named = cm.get("named_model") or "poisson"
+    groups = [h["id"] for h in cm["holdouts"] if h["id"] not in gdt._CM_MAIN]
+    by = {(rr["holdout"][i], rr["model"][i]): i for i in idx}
+    regions = ", ".join(
+        f"{gdt._cm_name(h['label'])} "
+        + deck.n(gdt._cm_pct(rr["coverage"][by[(h["id"], named)]]), f"{h['id']} coverage", got)
+        for h in cm["holdouts"]
+        if h["id"] in groups
+    )
+    worse = all(
+        rr["middle_error"][by[(g, named)]] > rr["middle_error"][by[(g, "shipped_rule")]]
+        for g in groups
+    )
+    right_note = (
+        ("Every model is under the band, the shipped rule included. " if under else "")
+        + f"The windows overlap: about {deck.n(periods, 'independent periods', got)} independent "
+        "five-year periods, all in the recovery after the housing crash. "
+        f"Regions held out whole ({esc(labels.get(named, named))}): {regions}"
+        + ("; its middle missed by more than the shipped rule's in each." if worse else ".")
+    )
+    deck.add(
+        "County model",
+        title,
+        '<p class="callout">'
+        + deck.n(s["verdict"], "county model verdict", got)
+        + " It is a check beside the baseline and never changes an estimate.</p>"
+        f'<div class="two tight"><div><h3>Beside the shipped baseline, homes {years}</h3>'
+        "<table><tr><th>State</th><th>Shipped</th><th>County model</th>"
+        f"<th>Its middle</th></tr>{rows}</table>"
+        f'<p class="note">{esc(beside_note)}</p>'
+        "</div><div><h3>Tested on earlier years</h3>"
+        f"<table><tr><th>Model</th><th>Caught (band {esc(lo)} to {esc(hi)})</th>"
+        f"<th>Typical miss</th></tr>{tests}</table>"
+        f'<p class="note">{right_note}</p>'
+        "</div></div>",
     )
 
 

@@ -13,6 +13,8 @@ h3 { font-size: 22px; margin: 14px 0 8px; color: var(--accent-strong); }
 p, li, td, th { font-size: 21px; line-height: 1.4; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
 .map-two { grid-template-columns: 1.2fr 1fr; }
+.tight td { font-size: 17px; padding: 3px 6px; } .tight th { font-size: 16px; padding: 4px 6px; }
+.tight .note { font-size: 16px; margin: 8px 0 0; } .tight h3 { margin-top: 4px; }
 .big { font-size: 60px; font-weight: 680; color: var(--accent-strong); margin: 0; line-height: 1.1; }
 .big-sm { font-size: 48px; font-weight: 680; color: var(--accent-strong); margin: 0; }
 .stat-label { color: var(--text-muted); margin: 6px 0 14px; font-size: 20px; }

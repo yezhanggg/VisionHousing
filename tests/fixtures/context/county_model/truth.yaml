@@ -1,0 +1,18 @@
+base_rate_median: 3.5
+counties_per_division: 20
+divisions: 9
+left_out:
+  06950: no_centre
+  '36950': no_residents_count
+  '39000': no_residents_count
+  '42950': no_continuous_record
+  '48950': no_permit_office
+noise_carry_over: 0.6
+noise_sd: 0.25
+rate: exp(base + trend x (year - 2008) + national cycle + division cycle + carried-over
+  noise)
+seed: 20261129
+synthetic: true
+years:
+- 1990
+- 2025

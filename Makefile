@@ -11,7 +11,7 @@ TRACT_BUDGET_MB ?= 4
 
 .DEFAULT_GOAL := help
 .PHONY: help setup data test test-realdata lint format licence secrets verify app all clean-clone \
-	web web-static dev export-static site warm context context-sun
+	web web-static dev export-static site warm context context-sun county-model
 
 help:  ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -50,6 +50,21 @@ context-sun:  ## Measure the sunny-yard sample and rebuild the context layer (ST
 	$(RUN) visionhousing context-sun-yard aggregate --state $(STATE)
 	$(RUN) visionhousing context build --state $(STATE)
 	$(RUN) visionhousing context build --state US
+
+# The national county model: a check beside the baseline, never in the estimate
+# (docs/methods/county_model.md). It reads the national permit files, the county population
+# file and the county outlines' centres (scripts/gen_county_shapes.py); `check` stops if the
+# pre-registered rules or an input are missing. `score` is the long step (about 6 minutes with
+# 4 processes; WORKERS changes the time, never a number). Run it after the last export-static,
+# because `static` reads each state's saved baseline.
+WORKERS ?= 4
+
+county-model:  ## Test and fit the national county model, write US/county_model.json, refresh the docs
+	$(RUN) visionhousing context county-model check
+	$(RUN) visionhousing context county-model score --workers $(WORKERS)
+	$(RUN) visionhousing context county-model fit
+	$(RUN) visionhousing context county-model static --data $(DATA_OUT)
+	$(RUN) python scripts/gen_docs_tables.py
 
 test:  ## Run the test suite (offline; real-data checks excluded)
 	@# Unit tests first (fast, the core logic), then the browser checks.

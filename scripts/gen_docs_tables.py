@@ -29,6 +29,10 @@ What it fills (only the text between ``<!-- generated: NAME -->`` and
   Massachusetts and Wyoming headline results (appendix G.3 and G.4), from their saved runs.
 - ``docs/POLICY_SCENARIO_COMPARISON.md``: the headline results per state, the package
   arithmetic and the top inputs per reform, from the same saved runs.
+- ``docs/methods/county_model.md``, ``docs/modules/context_county_model.md``, appendix F.5,
+  Overview 4.9 and ``docs/USER_GUIDE.md``: the national county model's findings, tests and
+  state comparison, from ``web/public/data/US/county_model.json``, its settings and its
+  results file (``assumptions/context/``).
 - ``docs/restatement_2026-12.md``: the restatement's old -> new table and its cause
   lines, from ``docs/restatement_2026-12.json`` (written by ``scripts/restatement.py
   --step table``) and ``assumptions/restatement_causes.yaml``.
@@ -1066,11 +1070,12 @@ def baseline_contest(state: str) -> Builder:
                 [
                     f"`{r['rule']}`" + (" (chosen)" if r.get("chosen") else ""),
                     number(r.get("cases") or 0),
-                    "-" if r.get("median_abs_log_ratio") is None
+                    "-"
+                    if r.get("median_abs_log_ratio") is None
                     else f"{r['median_abs_log_ratio']:.3f}",
                     "-" if cov is None else f"{100 * cov:.0f}%",
                 ]
-            )  # fmt: skip
+            )
         note = (
             f"*Generated from `web/public/data/{state}/validation.json`. Typical miss = median of "
             "|log(actual / projected)| over past county five-year totals; caught = share of "
@@ -1157,10 +1162,9 @@ def baseline_calibration(root: Path) -> str:
                 f"`{a['rule']}`",
                 f"{100 * a['coverage']:.0f}% / {a['width']:.2f} / {a['median_abs_error']:.3f}",
                 number(a["cases"]),
-                "-" if t.get("coverage") is None
-                else f"{t['covered']} of {t['cases']}",
+                "-" if t.get("coverage") is None else f"{t['covered']} of {t['cases']}",
             ]
-        )  # fmt: skip
+        )
     d = data.get("decision") or {}
     words = {
         "in_band": "pooled coverage inside the band and every state at least the floor",
@@ -1204,9 +1208,14 @@ def baseline_reliability(root: Path) -> str:
         county = st.get("county_ranges") or {}
         groups = county.get("groups") or {}
         rows.append(
-            [state, f"`{st['rule']}`", caught(st.get("state_range")), caught(county.get("all")),
-             *(caught(groups.get(g)) for g in ("small", "medium", "large"))]
-        )  # fmt: skip
+            [
+                state,
+                f"`{st['rule']}`",
+                caught(st.get("state_range")),
+                caught(county.get("all")),
+                *(caught(groups.get(g)) for g in ("small", "medium", "large")),
+            ]
+        )
     pre = data.get("preregistration") or {}
     note = (
         "*Generated from `assumptions/calibration/baseline_reliability.yaml` (block "
@@ -1269,9 +1278,14 @@ def baseline_reconciliation(root: Path) -> str:
             else "outside control only (county shrinkage; not reproducible from state totals)"
         )
         rows.append(
-            [state, *(number(annual.get(y, 0)) for y in years), f"`{st['rule']}`",
-             span((st.get("historical_years") or {}).get("level_years")), check]
-        )  # fmt: skip
+            [
+                state,
+                *(number(annual.get(y, 0)) for y in years),
+                f"`{st['rule']}`",
+                span((st.get("historical_years") or {}).get("level_years")),
+                check,
+            ]
+        )
     gap = ", ".join(str(y) for y in card.get("forecast_gap") or []) or "none"
     note = (
         "*Generated from `assumptions/calibration/baseline_reconciliation.yaml` (command "
@@ -1499,6 +1513,373 @@ def restatement_causes(root: Path) -> str:
     return _restate.causes_markdown(table, reg)
 
 
+# --------------------------------------------------------------------------- county model
+
+COUNTY_MODEL = "US/county_model.json"
+COUNTY_MODEL_SETTINGS = "assumptions/context/county_model.yaml"
+COUNTY_MODEL_RESULTS = "assumptions/context/county_model_results.yaml"
+COUNTY_MODEL_PENDING = (
+    "*Not built yet. `make county-model` writes it (`web/public/data/US/county_model.json`).*"
+)
+COUNTY_MODEL_NOTE = (
+    "*Generated from `web/public/data/US/county_model.json`, written by `visionhousing context "
+    "county-model static` from `assumptions/context/county_model_results.yaml`"
+)
+_CM_FITTED = ("poisson", "trees")
+_CM_MAIN = ("out_of_time", "space_and_time")
+
+
+def _county_model(root: Path) -> dict[str, Any] | None:
+    """The saved national county model reply, or None when it is absent or not built."""
+    d = _saved_json(root, COUNTY_MODEL)
+    return d if isinstance(d, dict) and d.get("status") == "ok" else None
+
+
+def _cm_words(root: Path) -> dict[str, Any]:
+    """The county model's own words (verdicts, band words) from its settings file."""
+    path = root / COUNTY_MODEL_SETTINGS
+    data = yaml.safe_load(path.read_text("utf-8")) if path.is_file() else {}
+    return (data or {}).get("words") or {}
+
+
+def _cm_pct(x: Any) -> str:
+    """A share as a whole percent, rounded half up as the county model card prints it."""
+    return f"{int(float(x) * 100 + 0.5)}%"
+
+
+def _cm_rows(columns: Mapping[str, list[Any]]) -> list[dict[str, Any]]:
+    """Column lists (the reply's layout) as one dict per row."""
+    n = len(next(iter(columns.values()), []))
+    return [{k: v[i] for k, v in columns.items()} for i in range(n)]
+
+
+def _cm_and(items: list[str]) -> str:
+    """``a``, ``a and b``, ``a, b and c``."""
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _cm_count(n: int) -> str:
+    """Small counts in words (``three``), larger ones as digits."""
+    return {2: "two", 3: "three", 4: "four", 5: "five"}.get(n, f"{n:,}")
+
+
+def _cm_name(label: str) -> str:
+    """A model or hold-out label without its bracket or "held out": ``Poisson model``."""
+    return label.split(" (")[0].removesuffix(" held out")
+
+
+def _cm_prose(label: str) -> str:
+    """A model name for running text: ``boosted tree model``; a proper name keeps its capital."""
+    name = _cm_name(label)
+    return name if name.startswith("Poisson") else name[:1].lower() + name[1:]
+
+
+def _cm_state_name(d: dict[str, Any], code: str) -> str:
+    st = d.get("states") or {}
+    names = dict(zip(st.get("code", []), st.get("name", []), strict=False))
+    return names.get(code, code)
+
+
+def _cm_results(root: Path) -> dict[str, Any]:
+    """The county model's results file (scores, every fit's chosen setting), or ``{}``."""
+    path = root / COUNTY_MODEL_RESULTS
+    return (yaml.safe_load(path.read_text("utf-8")) or {}) if path.is_file() else {}
+
+
+def _cm_grid(root: Path) -> list[float]:
+    """The Poisson penalty grid fixed in the pre-registered ``scoring`` block."""
+    path = root / COUNTY_MODEL_SETTINGS
+    data = yaml.safe_load(path.read_text("utf-8")) if path.is_file() else {}
+    poisson = (((data or {}).get("scoring") or {}).get("models") or {}).get("poisson") or {}
+    return [float(x) for x in poisson.get("penalty_grid") or []]
+
+
+def _cm_sentences(root: Path, d: dict[str, Any]) -> dict[str, str]:
+    """The plain findings, every number read from the saved reply or the results file.
+
+    Keys: ``verdict``, ``coverage``, ``regions``, ``beside``, ``amendment``, ``penalty``,
+    ``counties``, ``types``. The result comes first; regions are described by the same
+    template for each (share of windows caught, and whether the middle missed by more than
+    the shipped rule), never as a place where the model "works".
+    """
+    words = _cm_words(root)
+    rows = _cm_rows(d["scores"]["rows"])
+    models = {m["id"]: _cm_prose(m["label"]) for m in d["models"]}
+    holdouts = {h["id"]: _cm_name(h["label"]) for h in d["holdouts"]}
+    by = {(r["holdout"], r["model"]): r for r in rows}
+    oot = {r["model"]: r for r in rows if r["holdout"] == "out_of_time"}
+    lo, hi = (round(b * 100) for b in d["scores"]["band"])
+    ed = d["edition"]
+    origins = d["folds"]["origins"]
+    first_target = origins[0] + ed["lead"]
+    last_target = origins[-1] + ed["lead"] + ed["horizon"] - 1
+    out: dict[str, str] = {}
+
+    verdicts = d["scores"]["verdicts"]
+    vwords = words.get("verdicts") or {}
+    kinds = {verdicts[m]["verdict"] for m in _CM_FITTED}
+    miss = _cm_and([_cm_pct(oot[m]["typical_miss"]) for m in _CM_FITTED])
+    rule = _cm_pct(oot["shipped_rule"]["typical_miss"])
+    fitted = _cm_and(["a " + models[m] for m in _CM_FITTED])
+    if len(kinds) == 1:
+        out["verdict"] = (
+            f"Tested on earlier years, both fitted models ({fitted}) are "
+            f"{vwords.get(kinds.pop(), '?')}: their typical miss was {miss}, against {rule} for "
+            f"the shipped rule, over {int(oot['poisson']['windows']):,} past five-year windows "
+            f"of {len(d['counties']['fips']):,} counties."
+        )
+    else:
+        out["verdict"] = " ".join(verdicts[m]["text"] for m in _CM_FITTED)
+
+    main = [r for r in rows if r["holdout"] in _CM_MAIN]
+    under = all(r["band"] == "under" for r in main)
+    caught = _cm_and([f"{_cm_pct(oot[m]['coverage'])} ({models[m]})" for m in models])
+    periods = _cm_and([str(p) for p in sorted({int(r["independent"]) for r in main})])
+    lead = (
+        f"Every model's likely ranges fall under the {lo}% to {hi}% band, the shipped rule "
+        "included, out of time and with a Census division held out: out of time they caught "
+        if under
+        else f"Out of time (band {lo}% to {hi}%), the likely ranges caught "
+    )
+    out["coverage"] = (
+        f"{lead}{caught} of past county windows, and the overlapping windows (target years "
+        f"{first_target} to {last_target}) hold only about {periods} independent five-year "
+        "periods, all in the recovery after the late-2000s housing crash."
+    )
+
+    named = [h for h in holdouts if h not in _CM_MAIN]
+    shown_m = d.get("named_model") or "poisson"
+    worse = all(
+        by[(h, shown_m)]["middle_error"] > by[(h, "shipped_rule")]["middle_error"] for h in named
+    )
+    low = {m: min(named, key=lambda h, m=m: by[(h, m)]["coverage"]) for m in models}
+    text = (
+        f"With a named region held out whole, the {models[shown_m]}'s ranges caught "
+        + _cm_and(
+            [
+                f"{_cm_pct(by[(h, shown_m)]['coverage'])} of windows in the {holdouts[h]}"
+                for h in named
+            ]
+        )
+        + (
+            f"; in all {_cm_count(len(named))} its middle missed by more than the shipped rule's"
+            if worse
+            else ""
+        )
+    )
+    if len(set(low.values())) == 1:
+        g = next(iter(low.values()))
+        text += (
+            f", and the {holdouts[g]} has the lowest coverage for every model, the shipped rule "
+            f"included ({_cm_pct(by[(g, 'shipped_rule')]['coverage'])})"
+        )
+    out["regions"] = text + "."
+
+    beside = d.get("beside") or []
+    if beside:
+        names = [_cm_state_name(d, b["state"]) for b in beside]
+        overlap = [_cm_state_name(d, b["state"]) for b in beside if b["overlap"]]
+        inside = [_cm_state_name(d, b["state"]) for b in beside if b["middle_inside"]]
+        if len(overlap) == len(names):
+            where = f"all {_cm_count(len(names))} states with saved runs"
+        else:
+            where = _cm_and(overlap) if overlap else "no state"
+        text = f"Beside the shipped baseline, the two ranges overlap in {where}"
+        if inside:
+            text += (
+                f", and the county model's middle is inside the shipped range in {_cm_and(inside)}"
+            )
+        for b in beside:
+            if b["middle_inside"]:
+                continue
+            cm, sh = b["county_model"], b["shipped"]
+            side = "above" if cm["p50"] > sh["p90"] else "below"
+            text += (
+                f"; in {_cm_state_name(d, b['state'])} its middle ({shown(cm['p50'])}) sits "
+                f"{side} the shipped range ({shown(sh['p10'])} to {shown(sh['p90'])}), and as the "
+                "county model is the less accurate of the two on past years, this is not a "
+                "correction of the estimate"
+            )
+        out["beside"] = text + "."
+    else:
+        out["beside"] = "No state with saved runs was set beside it."
+
+    p = oot["poisson"]
+    out["amendment"] = (
+        "The correction for a shared bad year (made before any real fit) moves ranges, not "
+        "middles, so the verdicts do not depend on it. It changed little for counties (the "
+        f"{models['poisson']} caught {_cm_pct(p['coverage_first'])} of windows with the ranges "
+        f"as first registered, {_cm_pct(p['coverage'])} with the correction) and lowered its "
+        f"state-total coverage from {_cm_pct(p['state_coverage_first'])} to "
+        f"{_cm_pct(p['state_coverage'])}."
+    )
+
+    fits = ((_cm_results(root).get("study") or {}).get("fits") or {}).get("poisson_penalty") or []
+    grid = _cm_grid(root)
+    if fits and grid:
+        chosen = sorted({float(x) for x in fits})
+        if chosen == [min(grid)]:
+            out["penalty"] = (
+                f"Every one of the {len(fits)} fits chose the smallest Poisson penalty on the "
+                f"pre-registered grid ({plain(min(grid))}, of {_cm_and([plain(x) for x in grid])})."
+            )
+        else:
+            out["penalty"] = (
+                f"Across the {len(fits)} fits the Poisson penalty chosen was "
+                f"{_cm_and([plain(x) for x in chosen])}, from the grid "
+                f"{_cm_and([plain(x) for x in grid])}."
+            )
+    left = d.get("left_out") or {}
+    kept, gone = len(d["counties"]["fips"]), int(left.get("count", 0))
+    out["counties"] = (
+        f"{kept:,} of the {kept + gone:,} counties of the 50 states and DC have a result; the "
+        f"other {gone:,} are left out and listed with their reason (grey on the map)."
+    )
+    types = d.get("types") or {}
+    if types:
+        pairs = zip(types.get("names", []), types.get("count", []), strict=False)
+        out["types"] = (
+            "Growth types (three, the question asked, not a finding): "
+            + _cm_and([f"{n} {c:,}" for n, c in pairs])
+            + " counties."
+        )
+    return out
+
+
+def county_model_overview(root: Path) -> str:
+    """At most five sentences on the county model for the Overview, from its saved reply."""
+    d = _county_model(root)
+    if d is None:
+        return COUNTY_MODEL_PENDING
+    s = _cm_sentences(root, d)
+    return (
+        "**National county model (a check beside the baseline, never part of the estimate):** "
+        + " ".join(s[k] for k in ("verdict", "coverage", "regions", "beside"))
+    )
+
+
+def county_model_counts(root: Path) -> str:
+    """How many counties have a result and how many are grey, for the user guide."""
+    d = _county_model(root)
+    if d is None:
+        return "The county model is not in this build yet; every county is shown grey."
+    s = _cm_sentences(root, d)
+    return s["counties"] + " " + s["verdict"]
+
+
+def county_model_findings(root: Path) -> str:
+    """The county model's findings as a list, result first, for its methods page and note."""
+    d = _county_model(root)
+    if d is None:
+        return COUNTY_MODEL_PENDING
+    s = _cm_sentences(root, d)
+    named = d.get("named_model") or "poisson"
+    imp = (d.get("importance") or {}).get(named) or {}
+    top = []
+    if imp.get("label") and imp.get("rise"):
+        top = [
+            f"The input the {_cm_prose(next(m['label'] for m in d['models'] if m['id'] == named))} "
+            f"leans on most is the {imp['label'][0]}: shuffling it raises the median log miss by "
+            f"{plain(imp['rise'][0])}, against {plain(imp['rise'][1])} for the next input."
+        ]
+    keys = ("verdict", "coverage", "regions", "beside", "amendment", "penalty")
+    items = [s[k] for k in keys if k in s]
+    items += [d.get("named_model_text") or "", s["counties"], s.get("types", ""), *top]
+    stamp = f"{COUNTY_MODEL_NOTE}, built {d['edition'].get('built_on', '?')}.*"
+    return stamp + "\n\n" + "\n".join(f"- {t}" for t in items if t)
+
+
+def county_model_scores(root: Path) -> str:
+    """Every model on every hold-out: coverage, typical miss, width, independent periods."""
+    d = _county_model(root)
+    if d is None:
+        return COUNTY_MODEL_PENDING
+    models = {m["id"]: _cm_name(m["label"]) for m in d["models"]}
+    holdouts = {h["id"]: h["label"] for h in d["holdouts"]}
+    band_words = {"inside": "inside", "under": "under", "over": "over"}
+    rows = [
+        [
+            holdouts.get(r["holdout"], r["holdout"]),
+            models.get(r["model"], r["model"]),
+            f"{_cm_pct(r['coverage'])} ({int(r['covered']):,} of {int(r['windows']):,})",
+            band_words.get(r["band"], r["band"]),
+            _cm_pct(r["coverage_first"]) if r.get("coverage_first") is not None else "-",
+            _cm_pct(r["typical_miss"]),
+            _cm_pct(r["width"]),
+            str(int(r["independent"])),
+        ]
+        for r in _cm_rows(d["scores"]["rows"])
+    ]
+    lo, hi = (round(b * 100) for b in d["scores"]["band"])
+    head = [
+        "Test",
+        "Model",
+        "Caught (windows)",
+        f"Band {lo}%-{hi}%",
+        "Caught, ranges as first registered",
+        "Typical miss",
+        "Width",
+        "Independent periods",
+    ]
+    note = (
+        f"{COUNTY_MODEL_NOTE}, built {d['edition'].get('built_on', '?')}. Caught: share of past "
+        "county windows inside the likely range. Typical miss: exp(median |log error|) - 1. "
+        "Width: mean of (P90 - P10) / P50.*"
+    )
+    return note + "\n\n" + table(head, rows)
+
+
+def county_model_beside(root: Path) -> str:
+    """The county model's state total beside each state's shipped baseline."""
+    d = _county_model(root)
+    if d is None:
+        return COUNTY_MODEL_PENDING
+    rows = [
+        [
+            _cm_state_name(d, b["state"]),
+            _span(b["shipped"]),
+            _span(b["county_model"]),
+            " ".join(b.get("sentences") or []),
+        ]
+        for b in d.get("beside") or []
+    ]
+    if not rows:
+        return "*No state with saved runs was set beside the county model.*"
+    head = ["State", "Shipped baseline, 2027-2031", "County model, 2027-2031", "Read"]
+    note = (
+        f"{COUNTY_MODEL_NOTE}, from each state's saved baseline run. Homes authorized by permit, "
+        "likely range (P10 to P90) and middle (P50).*"
+    )
+    return note + "\n\n" + table(head, rows)
+
+
+def county_model_groups(root: Path) -> str:
+    """How the shown model's ranges did out of time, by kind of place."""
+    d = _county_model(root)
+    if d is None:
+        return COUNTY_MODEL_PENDING
+    named = d.get("named_model") or "poisson"
+    kinds = {
+        "census_region": "Census region",
+        "size_class": "Size (residents)",
+        "trend_class": "Permit trend at the start",
+        "growth_type_today": "Growth type (today's)",
+    }
+    rows = [
+        [
+            kinds[g["kind"]],
+            g["label"],
+            f"{_cm_pct(g['coverage'])} ({int(g['covered']):,} of {int(g['windows']):,})",
+            _cm_pct(g["typical_miss"]),
+        ]
+        for g in _cm_rows(d.get("groups") or {})
+        if g["holdout"] == "out_of_time" and g["model"] == named and g["kind"] in kinds
+    ]
+    label = next((_cm_name(m["label"]) for m in d["models"] if m["id"] == named), named)
+    note = f"{COUNTY_MODEL_NOTE}. {label}, out of time.*"
+    return note + "\n\n" + table(["Group", "Place", "Caught (windows)", "Typical miss"], rows)
+
+
 # --------------------------------------------------------------------------- driver
 
 Builder = Callable[[Path], str]
@@ -1529,6 +1910,7 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "headline_table_pa": headline_table("PA", docs_link="restatement_2026-12.md"),
         "top_drivers_pa": top_drivers("PA"),
         "law_readings": law_readings,
+        "county_model_overview": county_model_overview,
     },
     "docs/methods/fees.md": {
         "local_fee_prototypes": local_fee_prototypes,
@@ -1550,6 +1932,22 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "baseline_calibration": baseline_calibration,
         "headline_table_ma": headline_table("MA"),
         "headline_table_wy": headline_table("WY"),
+        "county_model_scores": county_model_scores,
+        "county_model_beside": county_model_beside,
+        "county_model_groups": county_model_groups,
+    },
+    "docs/methods/county_model.md": {
+        "county_model_findings": county_model_findings,
+        "county_model_beside": county_model_beside,
+        "county_model_scores": county_model_scores,
+        "county_model_groups": county_model_groups,
+    },
+    "docs/modules/context_county_model.md": {
+        "county_model_findings": county_model_findings,
+        "county_model_scores": county_model_scores,
+    },
+    "docs/USER_GUIDE.md": {
+        "county_model_counts": county_model_counts,
     },
     "docs/restatement_2026-12.md": {
         "restatement_table": restatement_table,

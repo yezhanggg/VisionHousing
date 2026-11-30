@@ -9,6 +9,8 @@ Plain-language summary
     visionhousing context static --state ST   save web/public/data/ST/context.json (US: the
                                               every-state file)
     visionhousing context declare             fingerprint assumptions/context/preregistration.yaml
+    visionhousing context county-model STEP   the national county model (check, fixture, score,
+                                              fit, static; see context/county_model/commands.py)
 
 ``make context STATE=ST`` runs ``build`` for the state and for ``US``.
 """
@@ -40,6 +42,9 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     st.add_argument("--root", type=Path, default=None, help="context folder (default data/context)")
     d = steps.add_parser("declare", help="Fingerprint the declared Patterns pairs (once)")
     d.add_argument("--file", type=Path, default=None, help="preregistration file")
+    from visionhousing.context.county_model.commands import add_parser as add_county_model
+
+    add_county_model(steps)
 
 
 def command(args: argparse.Namespace) -> int:
@@ -48,6 +53,10 @@ def command(args: argparse.Namespace) -> int:
     from visionhousing.context.store import US
 
     step = args.context_command
+    if step == "county-model":
+        from visionhousing.context.county_model.commands import command as county_model
+
+        return county_model(args)
     if step == "declare":
         from visionhousing.context.patterns import declare
 

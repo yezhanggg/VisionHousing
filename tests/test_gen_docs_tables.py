@@ -41,6 +41,12 @@ INPUTS = [
     "web/public/data/VT/runs",
     "web/public/data/VT/pool.json",
     "web/public/data/VT/report-card.json",
+    "docs/methods/county_model.md",
+    "docs/modules/context_county_model.md",
+    "docs/USER_GUIDE.md",
+    "web/public/data/US/county_model.json",
+    "assumptions/context/county_model.yaml",
+    "assumptions/context/county_model_results.yaml",
 ]
 # Written once by the restatement run; before it, the block says the table is to come.
 WHEN_PRESENT = ["docs/restatement_2026-12.json"]
@@ -359,3 +365,34 @@ def test_variant_table_reads_the_saved_alternatives(tmp_path):
     for doc in ("docs/methods/adu.md", "docs/modules/zone_rules.md"):
         assert "zoning_district_variants_pa" in g.DOCUMENTS[doc], doc
         assert "benchmark 8,011" not in (ROOT / doc).read_text()
+
+
+def test_county_model_blocks_read_the_saved_reply(repo, tmp_path):
+    """Every county model number comes from the saved reply; the words follow the rules."""
+    import json
+
+    d = json.loads((repo / "web/public/data/US/county_model.json").read_text("utf-8"))
+    rows = d["scores"]["rows"]
+    i = next(
+        k
+        for k, (h, m) in enumerate(zip(rows["holdout"], rows["model"], strict=True))
+        if (h, m) == ("out_of_time", "poisson")
+    )
+    overview = g.county_model_overview(repo)
+    assert f"{rows['windows'][i]:,} past five-year windows" in overview
+    assert f"{len(d['counties']['fips']):,} counties" in overview
+    assert "never part of the estimate" in overview
+    text = overview + g.county_model_findings(repo) + g.county_model_scores(repo)
+    text += g.county_model_beside(repo) + g.county_model_groups(repo) + g.county_model_counts(repo)
+    for word in ("forecast", "validated", "works in", "reliable in", "predicts"):
+        assert word not in text.lower(), word
+    for b in d["beside"]:
+        assert " ".join(b["sentences"]) in g.county_model_beside(repo)
+    # The Overview's block keeps to five sentences at most (bold label aside).
+    body = overview.split(":** ", 1)[1]
+    assert body.count(". ") + 1 <= 5
+    # Without the saved reply every block says it is not built, and no number appears.
+    empty = tmp_path / "empty"
+    (empty / "web/public/data/US").mkdir(parents=True)
+    assert "Not built yet" in g.county_model_scores(empty)
+    assert "not in this build" in g.county_model_counts(empty)

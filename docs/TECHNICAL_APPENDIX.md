@@ -465,6 +465,7 @@ Each job writes a small reviewed file that the engine reads, or that is shown be
 | Validation cards | The study, start years, target, geography and release behind each coverage count; interval score, signed error, error by size, non-overlapping subset, fold timeline | Built (`docs/modules/validation_cards.md`) |
 | Cross-state records | Checked records of laws, court decisions and studies in other states | Built (`docs/modules/evidence_states.md`) |
 | Hide-the-data test | How much the answer moves when local data is withheld | Built (G.1; `docs/methods/comparisons.md`, section 4); Overview 3.4 also compares a thin state |
+| National county model | Whether a model fitted to every county's permit record beats the baseline's own rule on later years and in regions held out; rules and words fixed first | Built; a check beside the baseline, never in the estimate (F.5; `docs/methods/county_model.md`) |
 | Elasticity cross-check | Literature elasticities vs. a simple estimate from permits and prices | Not built |
 
 None of these files is a causal estimate of a Pennsylvania reform. They bound the assumptions and show where the model's ranges are plausible.
@@ -502,6 +503,69 @@ Results can also be read by state House and Senate district (`docs/modules/distr
 - **Ranking stability.** The top inputs per reform (by rank correlation) are pinned at their low and high ends; the tool reports whether the order of the reforms changes and which pairs have overlapping likely ranges. Method: [`docs/methods/comparisons.md`](methods/comparisons.md), sections 2, 3 and 5.
 - **Choices the user can change.** Cycle strength, transit distance, fee view, and each assumption's low, central or high value.
 
+
+### F.5 The national county model, tested
+
+A second opinion on the baseline for every county: four models (a Poisson regression with a ridge penalty, boosted shallow trees, the shipped rule and the national average) of homes authorized per 1,000 residents over a county's next five-year window, tested on earlier years only, with one Census division held out, and with three named regions held out whole (the team's lists; there is no official one). The rules, the fingerprint and the words for the result were fixed before the first fit on real data. It never changes an estimate. The "shipped rule" rows use this test's range method around the baseline's fallback middle; they do not test the ranges the baseline ships (those are in appendix B). Method: [`docs/methods/county_model.md`](methods/county_model.md); code: [`docs/modules/context_county_model.md`](modules/context_county_model.md).
+
+<!-- generated: county_model_scores -->
+*Generated from `web/public/data/US/county_model.json`, written by `visionhousing context county-model static` from `assumptions/context/county_model_results.yaml`, built 2026-11-30. Caught: share of past county windows inside the likely range. Typical miss: exp(median |log error|) - 1. Width: mean of (P90 - P10) / P50.*
+
+| Test | Model | Caught (windows) | Band 75%-85% | Caught, ranges as first registered | Typical miss | Width | Independent periods |
+|---|---|---|---|---|---|---|---|
+| Out of time: fitted on earlier years only | Poisson model | 74% (21,592 of 29,120) | under | 74% | 61% | 159% | 2 |
+| Out of time: fitted on earlier years only | Boosted tree model | 63% (18,349 of 29,120) | under | 64% | 64% | 164% | 2 |
+| Out of time: fitted on earlier years only | Shipped rule | 74% (21,460 of 29,120) | under | 74% | 47% | 187% | 2 |
+| Out of time: fitted on earlier years only | National average | 74% (21,406 of 29,120) | under | 74% | 111% | 139% | 2 |
+| Space and time: one Census division held out | Poisson model | 74% (21,497 of 29,120) | under | 74% | 62% | 159% | 2 |
+| Space and time: one Census division held out | Boosted tree model | 62% (18,133 of 29,120) | under | 63% | 65% | 165% | 2 |
+| Space and time: one Census division held out | Shipped rule | 74% (21,476 of 29,120) | under | 74% | 47% | 186% | 2 |
+| Space and time: one Census division held out | National average | 73% (21,151 of 29,120) | under | 73% | 111% | 142% | 2 |
+| Midwest held out | Poisson model | 83% (8,375 of 10,060) | inside | 84% | 54% | 170% | 2 |
+| Midwest held out | Boosted tree model | 71% (7,179 of 10,060) | under | 72% | 54% | 185% | 2 |
+| Midwest held out | Shipped rule | 82% (8,234 of 10,060) | inside | 82% | 42% | 205% | 2 |
+| Midwest held out | National average | 85% (8,507 of 10,060) | inside | 85% | 101% | 151% | 2 |
+| Sun Belt held out | Poisson model | 64% (6,696 of 10,480) | under | 65% | 79% | 146% | 2 |
+| Sun Belt held out | Boosted tree model | 53% (5,592 of 10,480) | under | 54% | 81% | 153% | 2 |
+| Sun Belt held out | Shipped rule | 62% (6,472 of 10,480) | under | 62% | 57% | 172% | 2 |
+| Sun Belt held out | National average | 63% (6,634 of 10,480) | under | 63% | 151% | 136% | 2 |
+| Rust Belt held out | Poisson model | 82% (4,471 of 5,460) | inside | 84% | 54% | 164% | 2 |
+| Rust Belt held out | Boosted tree model | 75% (4,068 of 5,460) | under | 73% | 46% | 163% | 2 |
+| Rust Belt held out | Shipped rule | 84% (4,574 of 5,460) | inside | 84% | 35% | 178% | 2 |
+| Rust Belt held out | National average | 81% (4,400 of 5,460) | inside | 81% | 98% | 150% | 2 |
+<!-- /generated: county_model_scores -->
+
+<!-- generated: county_model_beside -->
+*Generated from `web/public/data/US/county_model.json`, written by `visionhousing context county-model static` from `assumptions/context/county_model_results.yaml`, from each state's saved baseline run. Homes authorized by permit, likely range (P10 to P90) and middle (P50).*
+
+| State | Shipped baseline, 2027-2031 | County model, 2027-2031 | Read |
+|---|---|---|---|
+| Massachusetts | 29,900 to 115,000 (middle 66,700) | 34,900 to 134,000 (middle 78,200) | The two ranges overlap. The county model's middle is inside the shipped range. |
+| Pennsylvania | 55,900 to 154,000 (middle 126,000) | 73,500 to 280,000 (middle 164,000) | The two ranges overlap. The county model's middle is outside the shipped range. |
+| Vermont | 5,480 to 17,700 (middle 12,300) | 5,430 to 20,300 (middle 11,900) | The two ranges overlap. The county model's middle is inside the shipped range. |
+| Wyoming | 4,860 to 17,800 (middle 10,100) | 3,770 to 14,300 (middle 8,360) | The two ranges overlap. The county model's middle is inside the shipped range. |
+<!-- /generated: county_model_beside -->
+
+<!-- generated: county_model_groups -->
+*Generated from `web/public/data/US/county_model.json`, written by `visionhousing context county-model static` from `assumptions/context/county_model_results.yaml`. Poisson model, out of time.*
+
+| Group | Place | Caught (windows) | Typical miss |
+|---|---|---|---|
+| Census region | Northeast | 87% (1,808 of 2,090) | 38% |
+| Census region | Midwest | 81% (8,179 of 10,060) | 51% |
+| Census region | South | 69% (9,010 of 13,050) | 73% |
+| Census region | West | 66% (2,595 of 3,920) | 66% |
+| Size (residents) | smallest quarter | 77% (5,606 of 7,280) | 85% |
+| Size (residents) | second quarter | 71% (5,171 of 7,280) | 66% |
+| Size (residents) | third quarter | 73% (5,339 of 7,280) | 56% |
+| Size (residents) | largest quarter | 75% (5,476 of 7,280) | 46% |
+| Permit trend at the start | falling | 73% (12,579 of 17,147) | 61% |
+| Permit trend at the start | flat | 78% (3,598 of 4,608) | 57% |
+| Permit trend at the start | rising | 74% (5,415 of 7,365) | 63% |
+| Growth type (today's) | growing | 54% (2,815 of 5,220) | 82% |
+| Growth type (today's) | steady | 80% (12,494 of 15,680) | 44% |
+| Growth type (today's) | shrinking | 76% (6,283 of 8,220) | 95% |
+<!-- /generated: county_model_groups -->
 
 ## G. States beyond Pennsylvania
 

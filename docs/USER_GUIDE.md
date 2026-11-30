@@ -111,7 +111,25 @@ Clicking a county centres it in the middle of the screen and opens it in the rig
 Place it opens its profile). Esc closes it.
 
 The bare address (`#/`) shows a short introduction with an "Open the tool" button; a link to a
-mode (`#/state`, `#/reform/adu`, ...) opens the tool directly.
+mode (`#/state`, `#/reform/adu`, ...) opens the tool directly. On a large screen, scrolling
+grows the picture card to fill the window, then the page goes on: the state's three headline
+figures (hover a label for the engine's full wording), how it works in three steps, and
+Method & data as nine tiles (press one to open that part below; press it again to close it).
+Between them, **Every county** maps the counties of the 50 states and DC with the national
+county model: a check on the baseline, never part of an estimate. How it did on past years is
+below and on the [county model method](methods/county_model.md) page.
+Four buttons switch what the map shows: the likely permits per 1,000 residents a year over the
+tool's five-year window, the growth type, how far
+the model missed in past years, and a held-out place (a Census division or a named group) with
+how its likely ranges did when that place was hidden from the fit. Point at or tap a county for
+its likely range, its last five years, the shipped rule's figure, its type and a "thin record"
+tag; grey hatching means no result (for example Connecticut's planning regions). **County
+table** lists the same values for one state, sortable, and each name shows that county on the
+map. Until the model is fitted, the section says it is not in this build.
+
+<!-- generated: county_model_counts -->
+2,912 of the 3,144 counties of the 50 states and DC have a result; the other 232 are left out and listed with their reason (grey on the map). Tested on earlier years, both fitted models (a Poisson model and a boosted tree model) are less accurate than the shipped rule: their typical miss was 61% and 64%, against 47% for the shipped rule, over 29,120 past five-year windows of 2,912 counties.
+<!-- /generated: county_model_counts -->
 
 On a phone the panels become one sheet at the bottom; tap "Show all controls" or drag the
 handle up to pull it up, and drag it down (or tap "Show the map") to lower it. The question box and
@@ -577,6 +595,10 @@ it ran high). The left panel lists the sections; pressing one scrolls the right 
   equals the baseline's middle value). Each row opens to
   its formula, sources and assumption ids. The State screen shows the same card folded under the
   key figures.
+- **County model check** ("A second opinion on the baseline"): the shipped baseline and the
+  national county model's state total side by side, whether the two ranges overlap, how the
+  county model did on past years (all four models, for the test picked), what moves it, and its
+  limits. It never changes an estimate. Until the model is fitted it says it is not in this build.
 - **Glossary** and **Downloads** (the results table, the brief and the data files).
 
 ## Everywhere

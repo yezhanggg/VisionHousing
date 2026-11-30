@@ -1,0 +1,59 @@
+# Pre-registration of the national county model (state context layer; never in the estimate).
+#
+# What is fixed: the `scoring` block of assumptions/context/county_model.yaml. It holds
+# the target (homes authorized per 1,000 residents a year over the baseline's own window,
+# lead 2 and horizon 5, checked against the ledger), which counties are kept, the fifteen
+# features, the four models (Poisson with a ridge penalty, boosted shallow trees, the
+# shipped rule, the national average) and their search grids, the folds and hold-outs
+# (out of time; one Census division at a time; three named groups), the leak guards, the
+# range rule, what is reported and the 75% to 85% band, the groups, the growth types
+# (K-means, k = 3), the explaining steps, the words rule ("more accurate" needs a 5% lower
+# out-of-time middle error and coverage inside the band; the model never replaces the
+# baseline) and the run budget (60 minutes; fallback every second origin).
+#
+# Fingerprint: SHA-256 of json.dumps(block, sort_keys=True, separators=(",", ":"),
+# default=str), where block is the `scoring` mapping as read by yaml.safe_load. This is
+# the same method as assumptions/preregistration.yaml. Comments and layout do not count;
+# any changed value does.
+#
+# When: written and logged in the decision log on 2026-11-29 before any fit on the real
+# national permit panel. Until then the code ran on the synthetic example only.
+# What had been seen: no result of this model. The shipped rules' county errors (the
+# baseline studies) had been seen.
+#
+# Check: `visionhousing context county-model score` and `fit` recompute the fingerprint
+# and refuse to run on a mismatch. A deliberate change needs a new entry below with its
+# date and reason, and the old one moved to `history`; it is never edited quietly.
+# This file is separate from the two earlier pre-registration files, which are unchanged.
+# Amendment 1 (2026-11-29, before any fit on the real panel): the fitted models' range pool
+# takes each past year's typical error from the shipped rule (the folds hold out states, not
+# years); the Poisson model's inputs are held at the edge of their training values; and
+# Miami-Dade's old code 12025 is read as 12086. The first fingerprint is kept in `history`.
+# Read by: src/visionhousing/context/county_model/prereg.py.
+
+version: 2
+method: SHA-256 of json.dumps(block, sort_keys=True, separators=(',', ':'), default=str)
+blocks:
+  county_model_scoring:
+    file: assumptions/context/county_model.yaml
+    key: scoring
+    sha256: 82d02dda9284b9f49e645ff199921a8fa6608dd394d1d12be739ea125434b0c5
+    recorded_on: "2026-11-29"
+    recorded_at: "2026-11-29 19:45 EST"
+    amendment: 1
+    logged_before_first_fit: true
+    outcomes_seen: "none for this model; the shipped rules' county errors were seen"
+history:
+  - sha256: c09564caf4766858c21ed754a31716e0f39d2051623caff5785fa52f4602c352
+    recorded_at: "2026-11-29 18:35 EST"
+    replaced_at: "2026-11-29 19:45 EST"
+    fits_on_real_data_under_it: none
+    reason: >-
+      Review R-N1, before any fit on the real panel, on synthetic panels only. (1) The range
+      pool is out of fold by state, not by year, so a fitted model's errors understate each
+      year's national swing; each year's typical error is now replaced by the shipped rule's.
+      The first-registered ranges are still reported. (2) The Poisson model's inputs are held
+      at the edge of the values it was fitted on. (3) Decided by the coordinator at the same
+      time: Miami-Dade's permit code 12025 (used to 1998) is read as 12086, the same county
+      renumbered by the Census Bureau in 1997. Nothing else changed.
+    review: "leak and fold review of 2026-11-29, before any real fit (kept in the team's private notes)"

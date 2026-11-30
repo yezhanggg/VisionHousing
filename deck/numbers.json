@@ -1,6 +1,6 @@
 {
  "state": "PA",
- "built": "2026-11-29",
+ "built": "2026-11-30",
  "slides": [
   {
    "n": 1,
@@ -33,7 +33,7 @@
    "n": 5,
    "title": "Public data only, fetched by one script",
    "sources": [
-    "GET /api/v1/states (live, 2026-11-29)",
+    "GET /api/v1/states (live, 2026-11-30)",
     "web/public/data/PA/provenance.json (saved 2026-11-29)",
     "web/public/data/PA/report-card.json (saved 2026-11-29)"
    ],
@@ -167,7 +167,7 @@
    "sources": [
     "web/public/data/PA/maps/package.json (saved 2026-11-29)",
     "web/public/data/PA/outlines.json (saved 2026-11-29)",
-    "GET /api/v1/states/PA/districts (live, 2026-11-29)"
+    "GET /api/v1/states/PA/districts (live, 2026-11-30)"
    ],
    "pending_export": false
   },
@@ -176,7 +176,7 @@
    "title": "Which rules are in force, and since when",
    "sources": [
     "web/public/data/PA/implementation.json (saved 2026-11-29)",
-    "GET /api/v1/evidence/states (live, 2026-11-29)"
+    "GET /api/v1/evidence/states (live, 2026-11-30)"
    ],
    "pending_export": false
   },
@@ -220,22 +220,30 @@
   },
   {
    "n": 24,
-   "title": "Every number shows its working",
+   "title": "A second opinion on the baseline",
    "sources": [
-    "web/public/data/PA/runs/adu.json (saved 2026-11-29)",
-    "GET /api/v1/reproduce (live, 2026-11-29)",
-    "web/public/data/PA/ledger.json (saved 2026-11-29)"
+    "web/public/data/US/county_model.json (saved 2026-11-30)"
    ],
    "pending_export": false
   },
   {
    "n": 25,
+   "title": "Every number shows its working",
+   "sources": [
+    "web/public/data/PA/runs/adu.json (saved 2026-11-29)",
+    "GET /api/v1/reproduce (live, 2026-11-30)",
+    "web/public/data/PA/ledger.json (saved 2026-11-29)"
+   ],
+   "pending_export": false
+  },
+  {
+   "n": 26,
    "title": "Five screens, one map, plain words",
    "sources": [],
    "pending_export": false
   },
   {
-   "n": 26,
+   "n": 27,
    "title": "One command from a clean machine",
    "sources": [
     "Makefile",
@@ -244,7 +252,7 @@
    "pending_export": false
   },
   {
-   "n": 27,
+   "n": 28,
    "title": "What these estimates cannot tell you",
    "sources": [
     "web/public/data/PA/runs/baseline.json (saved 2026-11-29)"
@@ -252,13 +260,13 @@
    "pending_export": false
   },
   {
-   "n": 28,
+   "n": 29,
    "title": "Where the tool goes from here",
    "sources": [],
    "pending_export": false
   },
   {
-   "n": 29,
+   "n": 30,
    "title": "VisionHousing",
    "sources": [],
    "pending_export": false
@@ -1081,7 +1089,7 @@
    "slide": 19,
    "shown": "203",
    "what": "districts",
-   "source": "GET /api/v1/states/PA/districts (live, 2026-11-29)",
+   "source": "GET /api/v1/states/PA/districts (live, 2026-11-30)",
    "ref": ""
   },
   {
@@ -1123,21 +1131,21 @@
    "slide": 20,
    "shown": "182",
    "what": "policy records",
-   "source": "GET /api/v1/evidence/states (live, 2026-11-29)",
+   "source": "GET /api/v1/evidence/states (live, 2026-11-30)",
    "ref": ""
   },
   {
    "slide": 20,
    "shown": "168",
    "what": "verified records",
-   "source": "GET /api/v1/evidence/states (live, 2026-11-29)",
+   "source": "GET /api/v1/evidence/states (live, 2026-11-30)",
    "ref": ""
   },
   {
    "slide": 20,
    "shown": "37",
    "what": "states with records",
-   "source": "GET /api/v1/evidence/states (live, 2026-11-29)",
+   "source": "GET /api/v1/evidence/states (live, 2026-11-30)",
    "ref": ""
   },
   {
@@ -1394,55 +1402,202 @@
   },
   {
    "slide": 24,
+   "shown": "29,900 to 115,000",
+   "what": "MA shipped baseline",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "34,900 to 134,000",
+   "what": "MA county model",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "55,900 to 154,000",
+   "what": "PA shipped baseline",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "73,500 to 280,000",
+   "what": "PA county model",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "5,480 to 17,700",
+   "what": "VT shipped baseline",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "5,430 to 20,300",
+   "what": "VT county model",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "4,860 to 17,800",
+   "what": "WY shipped baseline",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "3,770 to 14,300",
+   "what": "WY county model",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "74%",
+   "what": "poisson coverage",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "61%",
+   "what": "poisson miss",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "63%",
+   "what": "trees coverage",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "64%",
+   "what": "trees miss",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "74%",
+   "what": "shipped_rule coverage",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "47%",
+   "what": "shipped_rule miss",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "74%",
+   "what": "national_mean coverage",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "111%",
+   "what": "national_mean miss",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "83%",
+   "what": "midwest coverage",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "64%",
+   "what": "sun_belt coverage",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "82%",
+   "what": "rust_belt coverage",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "2",
+   "what": "independent periods",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "Tested on earlier years, both fitted models (a Poisson model and a boosted tree model) are less accurate than the shipped rule: their typical miss was 61% and 64%, against 47% for the shipped rule, over 29,120 past five-year windows of 2,912 counties.",
+   "what": "county model verdict",
+   "source": "web/public/data/US/county_model.json (saved 2026-11-30)",
+   "ref": ""
+  },
+  {
+   "slide": 25,
    "shown": "9",
    "what": "ledger benchmark",
    "source": "web/public/data/PA/ledger.json (saved 2026-11-29)",
    "ref": ""
   },
   {
-   "slide": 24,
+   "slide": 25,
    "shown": "1",
    "what": "ledger calibrated",
    "source": "web/public/data/PA/ledger.json (saved 2026-11-29)",
    "ref": ""
   },
   {
-   "slide": 24,
+   "slide": 25,
    "shown": "289",
    "what": "ledger judgement",
    "source": "web/public/data/PA/ledger.json (saved 2026-11-29)",
    "ref": ""
   },
   {
-   "slide": 24,
+   "slide": 25,
    "shown": "14",
    "what": "ledger sourced",
    "source": "web/public/data/PA/ledger.json (saved 2026-11-29)",
    "ref": ""
   },
   {
-   "slide": 24,
+   "slide": 25,
    "shown": "P10, P50, P90 of 2,000 seeded draws of the sum over counties of added units per tract, summed to the county in each draw; per draw: the sum over tracts of added units authorized x the tract's share of ADUs of the work types the headline counts (new_standalone; detached share = lots with room of each kind x share built detached f...",
    "what": "ADU formula",
    "source": "web/public/data/PA/runs/adu.json (saved 2026-11-29)",
    "ref": ""
   },
   {
-   "slide": 24,
+   "slide": 25,
    "shown": "uv run visionhousing report --state PA --reforms adu --seed 0 --draws 2000 --format json",
    "what": "reproduce command",
-   "source": "GET /api/v1/reproduce (live, 2026-11-29)",
+   "source": "GET /api/v1/reproduce (live, 2026-11-30)",
    "ref": ""
   },
   {
-   "slide": 24,
+   "slide": 25,
    "shown": "313",
    "what": "ledger parameters",
    "source": "web/public/data/PA/ledger.json (saved 2026-11-29)",
    "ref": ""
   },
   {
-   "slide": 26,
+   "slide": 27,
    "shown": "124",
    "what": "SBOM components",
    "source": "sbom/visionhousing.cdx.json",

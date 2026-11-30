@@ -1,0 +1,455 @@
+# National county model: settings (state context layer; never used in the estimate).
+#
+# What it is: a check on the shipped baseline. For every county in the country with a
+# continuous permit record, it gives a likely range of homes authorized by building
+# permit per 1,000 residents a year over the baseline's own five-year window, and it
+# says how well models like it did in past years. It never replaces the baseline and
+# never feeds a reform estimate.
+#
+# Two kinds of setting live here:
+#   scoring   every rule of the study, fixed before any fit on the real national panel.
+#             Its fingerprint (SHA-256 of the block as canonical JSON) is recorded in
+#             assumptions/context/county_model_prereg.yaml. `visionhousing context
+#             county-model score` and `fit` refuse to run if the block has changed.
+#   the rest  file locations, the static file's size budget, labels and sentence
+#             templates, and the smaller settings the synthetic example runs with.
+#             None of them changes a fitted number.
+#
+# Notation used in the comments: u[c,y] homes authorized in county c in year y;
+# N[c] residents (2020 estimates base); r[c,y] = 1000 x u / N; lg(x) = log(x + 0.1);
+# o the origin (the last year a model may read); L the lead; H the horizon.
+# Read by: src/visionhousing/context/county_model/ (settings.py and the modules it names).
+# Method: docs/modules/context_county_model.md.
+
+version: 1
+written_on: "2026-11-29"
+
+scoring:
+  written_on: "2026-11-29"
+  outcomes_seen: "none for this model; the shipped rules' county errors were seen"
+  replaces_baseline: never
+
+  # ---- what is measured
+  target:
+    measure: homes authorized by building permit, all building sizes, imputed reports included
+    permits_source: bps_county_annual
+    residents_source: census_popest_county_components
+    residents_column: ESTIMATESBASE2020
+    first_year: 1990
+    last_year: 2025
+    count: "Y[c,o] = sum of u[c,y] for y = o+L .. o+L+H-1"
+    rate: "R[c,o] = 1000 x Y[c,o] / (H x N[c])"
+    lead_years: 2
+    horizon_years: 5
+    lead_must_equal: "ledger baseline.first_year minus target.last_year"
+    horizon_must_equal: "ledger baseline.horizon_years"
+    matured: "o' + L + H - 1 <= o"
+    log_offset: 0.1
+
+  # ---- which counties are kept (each county left out is listed with its reason)
+  counties:
+    keep: every_year_on_record   # the county is in every yearly file, first_year to last_year
+    reasons:
+      no_continuous_record: missing from at least one yearly file (boundary changes included)
+      no_residents_count: no 2020 estimates base above zero
+      no_permit_office: in the population file but in no yearly permit file
+      no_centre: no county centre in the county outline file
+    connecticut: left out unless the permit panel already bridges the planning regions
+    # Amendment 1 (coordinator, before any fit on the real panel): one renumbering is undone.
+    recode:
+      "12025":
+        to: "12086"
+        reason: "Miami-Dade County, Florida: the Census Bureau renumbered it from 12025 to 12086 in 1997 (same county); the permit files use 12025 to 1998, so every year is read under 12086"
+    recode_rule: "applied to the permit table for every year before the continuity test; a year that holds both codes is refused"
+
+  # ---- the fifteen features (model A); every one from years <= o only
+  features:
+    first_origin: 1999
+    empty_window_share: 0        # a share whose window has no homes at all counts as 0
+    list:
+      - {id: recent_rate, kind: lg_mean_rate, years: [-2, 0]}
+      - {id: five_year_rate, kind: lg_mean_rate, years: [-4, 0]}
+      - {id: earlier_rate, kind: lg_mean_rate, years: [-9, -5]}
+      - {id: trend, kind: difference, of: [five_year_rate, earlier_rate]}
+      - {id: swing, kind: sd_lg_rate, years: [-9, 0], ddof: 0}
+      - {id: gap_to_peak, kind: gap_to_own_peak, of: five_year_rate, peak_years: first_year_to_origin}
+      - {id: apartment_share, kind: type_share, types: [units_5plus], years: [-4, 0]}
+      - {id: small_multi_share, kind: type_share, types: [units_2, units_3_4], years: [-4, 0]}
+      - {id: empty_years, kind: zero_year_share, years: [-9, 0]}
+      - {id: size, kind: log_residents}
+      - {id: division_rate, kind: lg_group_rate_county_left_out, group: census_division, years: [-4, 0]}
+      - {id: state_rate, kind: lg_group_rate_county_left_out, group: state, years: [-4, 0], when_alone: division_rate}
+      - {id: national_cycle, kind: national_rate_ratio, top_years: [-2, 0], bottom_years: [-9, 0]}
+      - {id: distance, kind: log1p_km_to_large_county, min_residents: 250000, self_counts: true, earth_radius_km: 6371.0088}
+      - {id: imputed_share, kind: imputed_share, years: [-4, 0]}
+    scaling: mean_and_sd_of_the_fit_training_rows
+    zero_sd: scaled_value_0
+    population_components: never_a_feature   # 2020-2025 components overlap the only target they could explain
+
+  # ---- the models
+  models:
+    poisson:
+      label: ridge-penalised Poisson regression
+      outcome: Y
+      offset: "log(H x N / 1000)"
+      link: log
+      loss: "Poisson deviance divided by the sum of the training counts"
+      penalty: "lambda / 2 x sum of squared coefficients of the scaled features (intercept free)"
+      penalty_grid: [0.01, 0.1, 1, 10, 100]
+      solver: irls_with_step_halving
+      max_iterations: 100
+      tolerance: 1.0e-10
+      # Amendment 1: a straight line keeps going past the values it was fitted on (the
+      # national cycle has one value per year). Outside them an input is held at the edge.
+      inputs_outside_training_range: "each input is clipped to the smallest and largest value among the fit's training rows before scaling; the fit itself is unchanged"
+    trees:
+      label: gradient-boosted shallow trees
+      outcome: lg(R)
+      loss: squared_error
+      start: mean_of_training_outcome
+      grid:               # (rounds, depth, learning rate)
+        - [150, 1, 0.1]
+        - [300, 1, 0.05]
+        - [150, 2, 0.1]
+        - [300, 2, 0.05]
+      bins: 32
+      bin_edges: quantiles_of_the_fit_training_rows
+      min_leaf: 50
+      min_leaf_counted_on: the_round_subsample
+      leaf_value: mean residual times the learning rate
+      subsample: 0.7
+      subsample_rule: without_replacement_each_round
+      seed: 0
+    shipped_rule:
+      label: the shipped fallback rule as a county rate
+      estimate: "mean of r[c,y] for y = o-2..o, held flat"
+    national_mean:
+      label: national mean rate, last five years
+      estimate: "1000 x sum of u over kept counties, y = o-4..o / (5 x sum of N over kept counties)"
+    grid_choice:
+      folds: 5
+      group: state
+      assign: "states of the training rows sorted by code, shuffled with seed 0, dealt round-robin"
+      seed: 0
+      criterion: lowest median of |lg(estimate) - lg(actual)| over the out-of-fold training rows
+      ties: earlier_grid_entry
+      every_fit_chooses_again: true
+
+  # ---- hold-outs
+  holdouts:
+    out_of_time:
+      origins_from: 2010
+      origins_to: last_matured      # last_year - L - H + 1 (2019 when L = 2 and H = 5)
+      train: every_kept_county_matured_origins_only
+      held_out: every_kept_county_at_the_origin
+    space_and_time:
+      group: census_division
+      folds: 9
+      train: the_other_eight_divisions_matured_origins_only
+      held_out: the_division_at_the_origin
+    named:
+      note: "the team's list; there is no official one"
+      fit: one_extra_fit_per_origin_with_the_whole_group_held_out
+      groups:
+        midwest: {label: Midwest, census_region: 2}
+        sun_belt: {label: Sun Belt, states: [AL, AZ, AR, FL, GA, LA, MS, NC, NM, NV, OK, SC, TN, TX]}
+        rust_belt: {label: Rust Belt, states: [IL, IN, MI, OH, PA, WI, WV]}
+    leak_guards:
+      - the feature builder is handed only years <= o
+      - a test sets every later year to NaN and expects identical fitted numbers
+      - a test checks that no held-out county and no unmatured origin is in any training set
+      - scaling, bin edges, grid choice and the error pool see training rows only
+
+  # ---- the fit shown on the map (the newest origin)
+  production:
+    origin: last_year
+    train: every_kept_county_matured_origins_only
+    estimates: every_kept_county_at_the_origin
+    target_years: "o+L .. o+L+H-1 (2027-2031 when the last year is 2025)"
+    models: [poisson, trees, shipped_rule, national_mean]
+
+  # ---- likely ranges
+  ranges:
+    levels: [0.1, 0.9]
+    error: "lg(actual) - lg(estimate), out-of-fold training rows (the grid-choice folds)"
+    references_error: "lg(actual) - lg(estimate) on the training rows (nothing is fitted)"
+    pool_split: size_class
+    size_classes: 4                 # quartiles of N over the kept counties (N is fixed, so no leak)
+    min_class_errors: 200           # a class with fewer errors uses the whole pool
+    ends: "k_lo-th and k_hi-th smallest error, k_lo = max(1, floor(0.1 (n + 1))), k_hi = min(n, ceil(0.9 (n + 1)))"
+    p50: the_estimate
+    p10: "max(0, exp(lg(estimate) + low error) - 0.1)"
+    p90: "exp(lg(estimate) + high error) - 0.1"
+    contain_p50: true
+    state_middle: sum_of_county_middles
+    state_range: "state-total errors of the out-of-fold training rows (every state, every matured origin), same ends"
+    # Amendment 1 (review R-N1; logged before any fit on the real panel). The folds hold out
+    # states, not years, so a fitted model has already seen each past year's national swing
+    # and its out-of-fold errors understate it. The shipped rule fits nothing, so its errors
+    # carry each year's swing in full. Before the ends are taken, each past year's typical
+    # error of a fitted model is replaced by the shipped rule's typical error of that year.
+    time_shock:
+      applies_to: [poisson, trees]
+      shocks_from: shipped_rule
+      centre: "median over the fit's training rows at one origin o'"
+      county_errors: "e*[c,o'] = e[c,o'] - centre of e at o' + centre of the shipped rule's error at o'"
+      state_errors: "the same on state-total errors: the centres are medians over the states at o'"
+      ends_from: "e* in place of e; size classes, min_class_errors and the order statistics unchanged"
+      references: unchanged
+    first_registered_ranges:
+      also_reported: true           # coverage and width with the ends of e (no time_shock), every model and hold-out
+      label: ranges as first registered
+      used_by_words_rule: false     # the words rule reads the coverage of the amended ranges
+
+  # ---- what is reported for every model and hold-out
+  measures:
+    coverage: "share of held-out county windows with P10 <= actual <= P90"
+    band: [0.75, 0.85]
+    middle_error: "median of |lg(estimate) - lg(actual)|"
+    width: "mean of (P90 - P10) / P50 over windows with P50 above 0 (the rest are counted)"
+    resident_weighted: true
+    weighted_median: smallest value whose cumulative weight reaches half the total
+    state_totals: true
+    independent_windows: "start years at least H years apart, counted from the earliest"
+    print_every_row: true
+  groups:
+    - census_region
+    - census_division
+    - size_class
+    - growth_type_today
+    - trend_class
+    - named_holdouts
+  trend_class:
+    feature: trend
+    cuts: [-0.15, 0.15]
+    names: [falling, flat, rising]
+
+  # ---- growth types (K-means)
+  growth_types:
+    k: 3
+    question: growing, steady or shrinking
+    inputs:
+      - lg of the mean rate 2021-2025
+      - trend at origin 2025
+      - population change 2020-2025, percent of July 2020
+      - net domestic migration 2021-2025 per 1,000 residents of July 2020
+      - natural change 2021-2025 per 1,000 residents of July 2020
+    scaling: z_score_over_kept_counties
+    start: k_means_plus_plus
+    restarts: 20
+    max_iterations: 300
+    seed: 0
+    keep: lowest_within_cluster_sum_of_squares
+    names_by: population change at the centre, highest first
+    names: [growing, steady, shrinking]
+    also_report_k: [2, 3, 4, 5, 6]
+    statement: three is the question asked, not a finding
+    use: grouping_only
+
+  # ---- explaining the fits
+  explain:
+    coefficients: {model: poisson, of: scaled_features, fit: production}
+    permutation:
+      models: [poisson, trees]
+      rows: out_of_time_held_out_rows_every_origin
+      measure: rise in the median |lg error| when one feature is shuffled
+      shuffle: across the pooled rows of every origin; each row keeps its own origin's fit
+      repeats: 20
+      seed: 0
+      spread: standard_deviation_over_repeats
+    dependence:
+      model: the_named_model
+      features: six_most_important_by_its_permutation_rise
+      points: 20
+      from_percentile: 5
+      to_percentile: 95
+      rows: every_kept_county_at_the_production_origin
+      average: mean_estimated_rate
+    contributions: {model: poisson, top: 3, value: coefficient_times_scaled_value}
+
+  # ---- the words rule (fixed now)
+  words_rule:
+    replaces_baseline: never
+    relative_margin: 0.05
+    more_accurate: "out-of-time middle error at least 5% lower than the shipped rule's AND out-of-time coverage inside the band"
+    less_accurate: "out-of-time middle error at least 5% higher than the shipped rule's"
+    about_as_accurate: otherwise
+    applies_to: [poisson, trees]
+    trees_named_over_poisson: "space-and-time middle error at least 5% lower than the Poisson model's AND space-and-time coverage inside the band"
+    otherwise_named: poisson
+    map_model: the_named_model
+    beside_per_state: [the two ranges overlap or do not overlap, the county model's middle is inside or outside the shipped range]
+    beside_nothing_else: true
+    print_all_four_rows: true
+
+  # ---- run budget
+  run_budget:
+    minutes: 60
+    under_heavy_lock: true
+    fallback: every_second_out_of_time_origin
+    fallback_rule: "used only after a timed run passes the budget, and logged in the decision log before the run"
+
+  # ---- add-on B (optional; the first thing cut; never drives the map)
+  add_on_b:
+    status: optional
+    origin: 2019
+    target_years: [2021, 2025]
+    extra_features:
+      - IRS net migration per 1,000 residents and out-of-state share of inflow, 2019 to 2020 flows
+      - home-purchase loans per 1,000 residents and the share for homes the buyer will not live in, HMDA 2018 to 2020
+      - employees per resident, County Business Patterns 2018
+      - net job creation and new-establishment rates, Business Dynamics Statistics, three years to 2020
+    price_index: joins only if its refetch is clean (fhfa_hpi_county)
+    holdout: space_and_time_only
+    dated: "up to one year after the origin and before the target window; the page says so"
+
+# ---- everything below changes no fitted number ------------------------------------
+
+paths:
+  permits_panel: data/raw/bps_national/county_year_panel.csv.gz
+  permits_files: data/raw/bps
+  states_list: assumptions/validation_donor_pool.yaml
+  residents: data/context/_raw/migration/co-est2025-alldata.csv
+  centres: data/context/US/county_centres.csv
+  sidecar: data/context/US/county_model
+  results: assumptions/context/county_model_results.yaml
+  static: web/public/data/US/county_model.json
+  static_data: web/public/data
+
+explain_settings:
+  dependence_features: 6   # "six most important" in the fixed rules; a test checks they agree
+
+payload:
+  schema: county_model.v1
+  budget_raw_bytes: 260000
+  budget_gzip_bytes: 90000
+  gzip_level: 6
+  rate_decimals: 2
+  error_decimals: 3
+  drop_order: [dependence, county_error_columns]
+  thin_record_units_5y_below: 25
+
+words:
+  title: "Every county: where permits are likely to go"
+  first_line: "A check on our baseline, not part of any estimate."
+  badge: "Context — not used in the estimate"
+  card_title: "A second opinion on the baseline"
+  output_name: "the county model's likely range"
+  unit: "homes authorized per 1,000 residents a year (2020 count)"
+  unit_short: "per 1,000 residents a year"
+  target_label: "Homes authorized by permit, {first}-{last}, per 1,000 residents a year (2020 count)"
+  not_built: "County model not built: run `visionhousing context county-model fit` and `static`"
+  named_note: "The team's list; there is no official one."
+  holdout_note: "The held-out region's own past permits are still read, as they would be in use; only its outcomes are hidden from the fit."
+  other_codes: "Old or non-county codes in the permit files (retired codes, balance-of-state rows), not counties today; counted, not listed."
+  step_note: "Tested on every second start year (the pre-stated fallback for the run budget)."
+  first_registered_note: "The fitted models' ranges take each past year's typical miss from the shipped rule (an amendment made before any real fit). The ranges as first registered are shown beside them."
+  types_note: "Three types is the question asked (growing, steady, shrinking), not a finding."
+  today_type_note: "Growth types are today's (2020 to 2025), used to group past errors."
+  thin_note: "Thin record: fewer than {units} homes authorized in the last five years."
+  models:
+    poisson: "Poisson model (ridge penalty)"
+    trees: "Boosted tree model (shallow trees)"
+    shipped_rule: "Shipped rule (mean of the last three years)"
+    national_mean: "National average (last five years)"
+  models_in_sentence:
+    poisson: "the Poisson model"
+    trees: "the boosted tree model"
+    shipped_rule: "the shipped rule"
+    national_mean: "the national average"
+  holdouts:
+    out_of_time: "Out of time: fitted on earlier years only"
+    space_and_time: "Space and time: one Census division held out"
+    midwest: "Midwest held out"
+    sun_belt: "Sun Belt held out"
+    rust_belt: "Rust Belt held out"
+  verdicts:
+    more_accurate: "more accurate than the shipped rule"
+    about_as_accurate: "about as accurate as the shipped rule"
+    less_accurate: "less accurate than the shipped rule"
+  verdict_sentence: "Tested on earlier years, {model} is {verdict}: its typical miss was {err}, against {err_r0} for the shipped rule."
+  coverage_sentence: "The likely ranges of {model} caught {covered} of {cases} past county windows ({pct}), {band_word}; the target band is {lo} to {hi}. The windows overlap, so they hold about {independent} independent five-year {periods}."
+  band_text: "The target band is {lo} to {hi} of past windows caught."
+  shipped_rule_note: "The shipped rule row takes its middle from the baseline's fallback rule (the mean of the last three years) and its range from this test's own method. It tests that middle; it does not test the shipped baseline's own ranges."
+  period_words: [period, periods]
+  band_words:
+    inside: "inside the band"
+    under: "under the band (ranges too narrow)"
+    over: "over the band (ranges wider than needed)"
+  named_model_sentence: "The map shows {model}."
+  trees_named_reason: "The trees missed by at least 5% less than the Poisson model with one Census division held out, with coverage inside the band."
+  poisson_named_reason: "The trees did not miss by at least 5% less than the Poisson model with one Census division held out (with coverage inside the band), so the simpler model is shown."
+  beside:
+    overlap: "The two ranges overlap."
+    no_overlap: "The two ranges do not overlap."
+    inside: "The county model's middle is inside the shipped range."
+    outside: "The county model's middle is outside the shipped range."
+    partial: "Not compared: {left} of the state's {total} counties {verb} left out of the county model."
+    partial_verbs: [is, are]
+    mismatch: "Not compared: the two windows or the saved files do not match."
+  coefficient_doubling: "A county whose {label} is twice as high gets an estimate about {pct} {direction}, other things equal."
+  coefficient_sd: "A county {sd_words} higher on {label} gets an estimate about {pct} {direction}, other things equal."
+  dependence_sentence: "With each county's other inputs kept as they are, moving {label} from {lo} to {hi} moves the average estimate from {y0} to {y1} homes per 1,000 residents a year."
+  importance_sentence: "Shuffling {label} raises the typical miss by {rise} (spread {sd})."
+  direction_up: higher
+  direction_down: lower
+  limits:
+    - "It is a check on the baseline. It never changes an estimate."
+    - "Residents are one fixed count per county (the 2020 estimates base). In a county that grew fast before 2020, older rates read lower than they would on that year's own residents."
+    - "Permits count homes authorized, not homes built or finished."
+    - "Counties whose boundaries changed (Connecticut's planning regions, some Alaska boroughs) are left out and listed."
+    - "Past windows overlap, so many county windows hold only a few independent five-year periods."
+    - "Growth types are today's (2020 to 2025) and only group past errors; they are never an input."
+    - "The named regions are the team's lists; there is no official Sun Belt or Rust Belt."
+
+census_names:          # labels only (Census Bureau regions and divisions)
+  regions: {1: Northeast, 2: Midwest, 3: South, 4: West}
+  divisions:
+    1: New England
+    2: Middle Atlantic
+    3: East North Central
+    4: West North Central
+    5: South Atlantic
+    6: East South Central
+    7: West South Central
+    8: Mountain
+    9: Pacific
+  size_classes: [smallest quarter, second quarter, third quarter, largest quarter]
+
+features_words:   # label, coefficient sentence kind, and how a value is shown in words
+  recent_rate: {label: "recent rate (last three years)", sentence: doubling, doubling_of: lg_rate, display: rate}
+  five_year_rate: {label: "five-year rate", sentence: doubling, doubling_of: lg_rate, display: rate}
+  earlier_rate: {label: "earlier rate (six to ten years back)", sentence: doubling, doubling_of: lg_rate, display: rate}
+  trend: {label: "trend (five-year rate against the earlier rate)", sentence: sd, display: ratio}
+  swing: {label: "year-to-year swing", sentence: sd, display: plain}
+  gap_to_peak: {label: "gap to its own peak year", sentence: sd, display: peak_share}
+  apartment_share: {label: "share of homes in buildings of 5 or more", sentence: sd, display: share}
+  small_multi_share: {label: "share of homes in buildings of 2 to 4", sentence: sd, display: share}
+  empty_years: {label: "share of years with no permits", sentence: sd, display: share}
+  size: {label: "residents", sentence: doubling, doubling_of: log, display: residents}
+  division_rate: {label: "rate of the rest of its Census division", sentence: doubling, doubling_of: lg_rate, display: rate}
+  state_rate: {label: "rate of the rest of its state", sentence: doubling, doubling_of: lg_rate, display: rate}
+  national_cycle: {label: "national cycle (last three years against the last ten)", sentence: sd, display: plain}
+  distance: {label: "distance to a county of 250,000 residents or more", sentence: sd, display: km}
+  imputed_share: {label: "share of homes from imputed reports", sentence: sd, display: share}
+
+display_units:    # how an input's value is written in a sentence ({v} is the number)
+  rate: "{v} homes per 1,000 residents a year"
+  ratio: "{v} times the earlier rate"
+  peak_share: "{v} of its peak rate"
+  share: "{v}"
+  residents: "{v} residents"
+  km: "{v} km"
+  plain: "{v}"
+
+# The synthetic example (tests/fixtures/context/county_model/) runs with these smaller
+# settings so the tests stay quick; they replace parts of `scoring` for that run only.
+# A real run never reads this block.
+fixture:
+  folder: tests/fixtures/context/county_model
+  scoring_overrides:
+    holdouts.out_of_time.origins_from: 2018
+    models.poisson.penalty_grid: [0.1, 10]
+    models.trees.grid: [[40, 2, 0.1]]
+    explain.permutation.repeats: 3
+    growth_types.restarts: 5

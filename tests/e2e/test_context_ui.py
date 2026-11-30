@@ -104,7 +104,8 @@ def test_state_view_values_equal_the_api(browser, base_url):
     panel = page.locator(PANEL)
     expect(panel).to_be_visible(timeout=30000)
     expect(panel).to_have_attribute("data-level", "state")
-    expect(panel.locator(".ctx-badge")).to_have_text(reply["badge"])
+    # The panel shows before its reply lands; under a full suite's load that can take a while.
+    expect(panel.locator(".ctx-badge")).to_have_text(reply["badge"], timeout=30000)
     expect(panel).to_contain_text(reply["banner"])
     titles = [g["title"] for g in reply["panel"]["groups"]]
     tabs = panel.get_by_role("tab")

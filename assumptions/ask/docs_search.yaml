@@ -1,0 +1,58 @@
+# The Ask assistant's document search (visionhousing.ask.docs_search).
+#
+# The search_docs tool ranks passages of the project's own public documents by plain word
+# match (BM25). No model, no saved index: the passages are cut and counted in memory the
+# first time a question needs them, and again whenever a document's change time moves.
+# Like everything under assumptions/ask/, this file is left out of every run fingerprint and
+# cache key (visionhousing.engine.hashes, class "ask"). Words and search settings only: no
+# number about housing lives here.
+
+version: 1
+
+corpus:
+  # Files the search may read, as paths under the repository root ("**" = any sub-folder).
+  # Only public, committed documents. Whatever this list says, the reader never opens a file
+  # under a private or hidden folder, an environment file, or anything .gitignore leaves out.
+  include:
+    - README.md
+    - DISCLOSURES.md
+    - DATA_PROVENANCE.md
+    - docs/**/*.md
+
+passages:
+  # A passage is the text under one heading. A longer section is cut at blank lines (then at
+  # line ends) into pieces of at most this many characters.
+  max_chars: 1600
+  # The documents are looked at again (added, removed or changed files) at most this often,
+  # in seconds; a change rebuilds the passages in memory.
+  recheck_seconds: 1
+
+ranking:
+  # BM25 settings. k1: how fast repeats of a word stop adding weight. b: how much a long
+  # passage is marked down (0 = not at all, 1 = fully).
+  k1: 1.2
+  b: 0.75
+  # Passages returned when the question does not say (default) and at most (max).
+  default_k: 3
+  max_k: 5
+  # A passage counts only if it holds at least this share of the question's distinct words
+  # (after the common words below are dropped).
+  min_matched_share: 0.5
+
+# Common words dropped from questions and passages before counting.
+stopwords: >-
+  a an and are as at be been being but by can could did do does doing for from had has have
+  how i if in into is it its me my of on or our shall should so than that the their them then
+  there these they this those to too us was we were what when where which who whom why will
+  with would you your about also any all each more most other some such only own same very
+  just not no nor once here off out over under again further up down tell explain mean
+  means meaning please
+
+words:
+  say_exactly: Not found in the project documents.
+  no_query: Give a few words to search the project documents for.
+  how_to_answer:
+    - "Quote, do not extend: answer only with what these passages say, in their words where you can, and add nothing they do not say."
+    - Cite each passage you use by its source id (the document path and heading).
+    - These are the project documents, not run results. For a number from a run, call the result tools.
+  ranked_note: Passages ranked by word match (BM25); the order is not a measure of truth.

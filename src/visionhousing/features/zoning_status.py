@@ -37,6 +37,7 @@ __all__ = [
     "TRACT_PLACE_COLUMNS",
     "load_rules",
     "municipal_planning",
+    "places_2020",
     "read_plan_citations",
     "tract_municipalities",
     "tract_places",
@@ -61,6 +62,15 @@ MUNICIPAL_COLUMNS = (
 )
 TRACT_COLUMNS = ("tract", "county", "cousub", "housing_units_2020")
 TRACT_PLACE_COLUMNS = ("tract", "county", "place", "housing_units_2020")
+PLACE_COLUMNS = (
+    "place",
+    "name",
+    "place_type",
+    "funcstat",
+    "population_2020",
+    "housing_units_2020",
+    "counties",
+)
 
 
 def load_rules(path: Path = ASSUMPTIONS) -> dict[str, Any]:
@@ -143,6 +153,45 @@ def tract_places(blocks: pd.DataFrame, block_place: pd.DataFrame, no_place: str)
     )
     out["housing_units_2020"] = out["housing_units_2020"].astype(int)
     return out[list(TRACT_PLACE_COLUMNS)].sort_values(["tract", "place"]).reset_index(drop=True)
+
+
+def places_2020(
+    blocks: pd.DataFrame, block_place: pd.DataFrame, codes: pd.DataFrame, no_place: str
+) -> pd.DataFrame:
+    """Each Census place's 2020 count, kind and counties, from its blocks.
+
+    A place's population and housing units are the sums over its 2020 blocks (the
+    decennial count; a place is exactly its blocks). Its kind (incorporated or
+    census-designated) and name come from the Census place code list. A state
+    statute that applies to "cities of 50,000 or more" is then tested on these
+    counts by script, never on a typed list of places.
+
+    Args:
+        blocks: The state's 2020 block extract: ``geoid``, ``population``, ``housing_units``.
+        block_place: ``block`` and ``place`` from the block assignment file.
+        codes: :func:`visionhousing.data.sources.munstats.parse_place_codes`.
+        no_place: The "not in any place" code (left out).
+    """
+    b = blocks[["geoid", "population", "housing_units"]].merge(
+        block_place.rename(columns={"block": "geoid"}), on="geoid", how="inner"
+    )
+    b = b[b["place"].astype(str) != no_place].copy()
+    b["county"] = b["geoid"].astype(str).str[:5]
+    for c in ("population", "housing_units"):
+        b[c] = pd.to_numeric(b[c], errors="coerce").fillna(0)
+    sums = b.groupby("place", as_index=False)[["population", "housing_units"]].sum()
+    where = b.groupby("place")["county"].apply(lambda s: ";".join(sorted(set(s))))
+    out = sums.merge(codes, on="place", how="left")
+    if out["place_type"].isna().any():
+        missing = sorted(out.loc[out["place_type"].isna(), "place"])[:3]
+        raise ValueError(f"places missing from the place code list: {missing}")
+    out["counties"] = out["place"].map(where)
+    out = out.rename(
+        columns={"population": "population_2020", "housing_units": "housing_units_2020"}
+    )
+    for c in ("population_2020", "housing_units_2020"):
+        out[c] = out[c].astype(int)
+    return out[list(PLACE_COLUMNS)].sort_values("place").reset_index(drop=True)
 
 
 PLANS = ASSUMPTIONS.with_name("plans.yaml")

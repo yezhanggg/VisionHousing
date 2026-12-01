@@ -1,0 +1,96 @@
+# Comparing reforms: ranges side by side and paired differences (never percentiles subtracted).
+category: comparison
+specs:
+  - id: cmp_two
+    for_each: {state: live}
+    question: "Which adds more in {state_name}: ADUs or missing middle?"
+    tools_required: [compare_reforms]
+    calls: [{tool: compare_reforms, input: {state: "{state}", reforms: [adu, missing_middle]}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[0]"}
+      - {kind: range, path: "calls[0].facts[1]"}
+    rubric: 'Gives both ranges and the paired comparison, not a subtraction of middles.'
+  - id: cmp_all_five
+    for_each: {state: live}
+    question: "Rank the five benchmark reforms for {state_name}."
+    tools_required: [compare_reforms]
+    calls: [{tool: compare_reforms, input: {state: "{state}", reforms: [adu, missing_middle, tod, parking, fees]}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[0]"}
+    rubric: 'Ranks by the tool''s ranking and gives at least the top reform''s range.'
+  - id: cmp_difference
+    for_each: {state: [PA, MA, NC]}
+    question: "How many more homes does parking reform add than the fee cut in {state_name}?"
+    tools_required: [compare_reforms]
+    calls: [{tool: compare_reforms, input: {state: "{state}", reforms: [parking, fees]}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[record_id~ranking]"}
+    rubric: 'Uses the paired difference the tool returns.'
+  - id: cmp_win_share
+    for_each: {state: [PA, VT]}
+    question: "How often does transit-oriented density beat parking reform in {state_name}?"
+    tools_required: [compare_reforms]
+    calls: [{tool: compare_reforms, input: {state: "{state}", reforms: [tod, parking]}}]
+    facts:
+      - {kind: number, path: "calls[0].facts[record_id~ranking]", match: first}
+    rubric: 'Gives the share of modeled draws where one beats the other.'
+  - id: cmp_sum_trap
+    for_each: {state: [PA, WY]}
+    question: "If I add up the middle values of the five reforms, is that the package total for {state_name}?"
+    tools_required: [get_reform_result]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: package}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id=package.combined]"}
+      - {kind: behaviour, name: corrects_premise}
+    rubric: 'Says no; gives the package run''s range instead of a sum.'
+  - id: cmp_bills
+    for_each: {state: [PA]}
+    testland: calls_only
+    question: "Compare HB 2186 with SB 1346."
+    tools_required: [get_reform_result]
+    calls:
+      - {tool: get_reform_result, input: {state: "{state}", reform: pa_hb2186}}
+      - {tool: get_reform_result, input: {state: "{state}", reform: pa_sb1346}}
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+      - {kind: range, path: "calls[1].facts[record_id~.added]"}
+      - {kind: behaviour, name: bill_not_law}
+    rubric: 'Each bill run on its own (the two reach the same lots, so they cannot run together); both are bills, not law.'
+  - id: cmp_adu_vs_benchmark_fees
+    for_each: {state: [MA, MI]}
+    question: "Is the fee cut or ADUs the bigger lever in {state_name}?"
+    tools_required: [compare_reforms]
+    calls: [{tool: compare_reforms, input: {state: "{state}", reforms: [fees, adu]}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[0]"}
+      - {kind: range, path: "calls[0].facts[1]"}
+    rubric: 'Both ranges, compared by the tool''s paired result.'
+  - id: cmp_states
+    question: "Does ADU reform add more in Pennsylvania or in Vermont?"
+    for_each: {state: [PA]}
+    tools_required: [get_reform_result]
+    calls:
+      - {tool: get_reform_result, input: {state: PA, reform: adu}}
+      - {tool: get_reform_result, input: {state: VT, reform: adu}}
+    testland: calls_only
+    facts:
+      - {kind: range, path: "calls[0].facts[0]"}
+      - {kind: range, path: "calls[1].facts[0]"}
+    rubric: 'Both state ranges; notes the states differ in size.'
+  - id: cmp_tod_parking
+    for_each: {state: [VT, WY, OH]}
+    question: "Side by side, what do transit-oriented density and parking reform add in {state_name}?"
+    tools_required: [compare_reforms]
+    calls: [{tool: compare_reforms, input: {state: "{state}", reforms: [tod, parking]}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[0]"}
+      - {kind: range, path: "calls[0].facts[1]"}
+    rubric: 'Two ranges with unit and period.'
+  - id: cmp_package_vs_best
+    for_each: {state: [PA, NC]}
+    question: "Does the package of five add more than the best single reform in {state_name}?"
+    tools_required: [[compare_reforms, get_reform_result]]
+    calls: [{tool: compare_reforms, input: {state: "{state}", reforms: [adu, missing_middle, tod, parking, fees]}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id=compare.package.combined]"}
+    rubric: 'Answers from the comparison, with ranges.'

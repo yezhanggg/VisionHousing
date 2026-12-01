@@ -26,7 +26,7 @@ Why permits:
 
 **Geography.** The model computes by census tract and reports by county and by state. It gives no result for a single parcel or address.
 
-**States.** Pennsylvania in depth. Vermont runs on the same code as the thin-data test (section 3.4). Massachusetts and Wyoming are set up with the same commands (appendix G). The method is built to run for every state, with wider ranges where data is thinner (section 3.3).
+**States.** Pennsylvania in depth. Vermont runs on the same code as the thin-data test (section 3.4). Massachusetts, Wyoming, Ohio, North Carolina and Michigan are set up with the same commands (section 3.5, appendix G). The method is built to run for every state, with wider ranges where data is thinner (section 3.3).
 
 **Scenarios in scope.**
 
@@ -112,13 +112,14 @@ The entries below are the benchmark choices above and the inputs that move the r
 | Count by | Value | Entries |
 |---|---|---|
 | kind | benchmark | 9 |
-| kind | judgement | 290 |
+| kind | calibrated | 1 |
+| kind | judgement | 291 |
 | kind | sourced | 14 |
-| status | draft | 290 |
-| status | sourced | 23 |
-| all | entries | 313 |
+| status | draft | 291 |
+| status | sourced | 24 |
+| all | entries | 315 |
 
-*Ledger fingerprint `22c501ed198e`.*
+*Ledger fingerprint `72d43e4b4d2e`.*
 <!-- /generated: ledger_summary -->
 
 **How the judgement ranges were set.** Each judgement range is set wide on purpose: wide enough to include the values in the published evidence the team found (`assumptions/evidence.yaml`, [`docs/methods/evidence.md`](methods/evidence.md)), and wider still where there is little evidence. Take-up rates are checked against places that passed similar reforms and published permit counts, and against observed ADU rates in California (appendix F.2). The share of a cost saving that reaches the decision to build is set from the literature on who keeps a fee or cost saving. These ranges are then swung one at a time in the sensitivity analysis, so a reader can see which ones matter (section 6).
@@ -203,7 +204,31 @@ Vermont is small and has much less of Pennsylvania's local data: town zoning rul
 
 **Other states.** Massachusetts (ADUs already allowed by state law) and Wyoming (no rail and too few published bus schedules, so transit-oriented density is *not measured* statewide there: only its measured part is shown, labelled, and it is left out of the ranking rather than counted as zero) are set up with the same commands and no state-only code. Their notes and saved headline results are in appendix G.3 and G.4.
 
-### 3.5 Background facts (context), never in the estimate
+### 3.5 Every state at a glance
+
+Seven states run on the same code with the same commands. Pennsylvania has the most local data. Vermont, Massachusetts and Wyoming came next (section 3.4; appendix G.2 to G.4). Ohio, North Carolina and Michigan came last, on national data (appendix G.5 to G.7).
+
+<!-- generated: states_at_a_glance -->
+*Generated from `web/public/data/states.json`, each state's `report-card.json` and `alternatives.json`, `assumptions/law/` and `assumptions/calibration/`. An input is listed as thin when it is missing, less than half filled, or its card says it was not read. "National default ranges" means the ADU and missing-middle runs use the ledger's national ranges for the already-legal shares (`adu.already_legal_share`, `missing_middle.sf_only_zoned_share`).*
+
+| State | Inputs used / available / assumed / missing | Inputs thin or not in this build | State law in the model | Local zoning rules read | Network walksheds |
+|---|---|---|---|---|---|
+| Massachusetts | 9 / 9 / 5 / 0 | Construction wage index per county; Massachusetts Section 3A compliance status; Massachusetts ADU survey | state law read into the already-legal share | none read | built |
+| Pennsylvania | 9 / 9 / 5 / 0 | Town-by-town zoning rules | state bills and statutes read | 174 places | built |
+| Vermont | 9 / 6 / 5 / 0 | Construction wage index per county | state law read into the already-legal share | 11 places | built |
+| Wyoming | 9 / 6 / 5 / 0 | - | searched, no state reform law found (checked 2026-11-24): national default ranges | 1 place | built |
+<!-- /generated: states_at_a_glance -->
+
+What a reader should know about the last three states:
+
+- **Ohio and Michigan run on national defaults and thin data.** No state law on any of the five reforms was found in either state, and no local zoning rule was read (city codes there are published on commercial code sites, which this project does not read). So their ADU and missing-middle runs use the ledger's national ranges for how many lots already allow the reform. Their results say what the five reforms could add under national assumptions, not what each state's own rules allow today. Ohio's official online code refuses scripts, so some Ohio statutes were read only as printed in enacted bills, and some not at all.
+- **North Carolina has new state law in its baseline.** Two 2026 session laws already do part of what two benchmarks ask. From January 2027, cities of 50,000 people or more outside the coastal area must allow an ADU with each single-family home (Session Law 2026-59), and no zoning rule may require parking spaces outside the coastal area (Session Law 2026-39). These laws hold with or without a reform, so they are part of the no-reform rules. The ADU and parking benchmarks count only what goes beyond them (appendix G.6). Four limits: the homes these laws bring by themselves are in neither the baseline number (it follows past permits) nor the benchmarks; the parking result rests on the tool's own, untested reading that the law bars every parking minimum; city size uses the 2020 Census, so cities that passed 50,000 since then (and areas outside city limits that cities zone) are not counted as covered, which makes the ADU result lean a little high there; and one statewide already-legal share is used inside and outside the covered cities.
+- **Data the build did not read.** Two federal hosts disallow scripts in their robots files: the Bureau of Labor Statistics data host (construction pay) and FEMA's flood-map service. The first four states were built under a recorded exception, which is not extended. For the last three, construction pay and flood-zone shares are "not in this build". No estimate reads either.
+- **Walking distance.** The table's last column says whether the street-network walksheds were built. Without them the benchmark transit reform still runs (it uses straight-line distance); only the walk-distance variants are missing.
+- **Smaller static pages.** Their saved results are in county form: the static site has no tract pages for them (the full local app does). Each of the three has its own size budget, so no other state loses anything to make room; whether each fits is measured when it is exported ([`docs/modules/web.md`](modules/web.md)). Each keeps its context layer: the context files' budget was raised for seven states.
+- **Baseline.** Each state's rule is picked by the same back-tested rule contest every state uses, with the same widening rules; it need not be the three-year mean the first four states ship. What these three lack is the hold-out reliability study: it was not re-run for them, which is what their "thin data" tag on screen means. Their baseline card is written by the same command as the other states' (Ohio ships the three-year mean; North Carolina and Michigan the top-down share). The national county model's check stands beside each baseline instead (section 4.9).
+
+### 3.6 Background facts (context), never in the estimate
 
 - The tool also shows background facts beside the estimate: migration, jobs at large employers, investor-financed home purchases, a county screen, and a sun-and-shade pilot for backyard homes (Pennsylvania and Massachusetts).
 - They never feed the estimate. No model module imports them (a test checks this), every value says `feeds_model: false`, and they sit outside every run fingerprint.
@@ -295,7 +320,7 @@ The baseline carries each county's recent permits forward with a simple rule.
 
 - **Data.** The baseline reads the Building Permits Survey's estimated units in 1-, 2-, 3-4 and 5+ unit buildings from the final 2025 annual files. Only data released by the model's as-of date count.
 - **The gap year.** The last full year is 2025 and the projected years are 2027-2031, so 2026 has no full-year count. The rule's yearly level is carried flat through it and adds nothing to the total.
-- **Reconciliation.** The table checks each state's middle value against the state's own yearly totals. Every state now ships the three-year mean, so all four reconcile.
+- **Reconciliation.** The table checks each listed state's middle value against the state's own yearly totals. Pennsylvania, Vermont, Massachusetts and Wyoming ship the three-year mean, so each of their rows reads "matched" when the two agree. The rule contest picks each state's rule, so a later state may ship another rule.
 - **Pennsylvania window sensitivity.** Pennsylvania's 2021 total is far above the later years, so a four-year window (2022-2025) is shown as a disclosed sensitivity. It was named when the shipped rule read 2021-2025. The shipped rule now reads 2023-2025, so the window no longer removes the 2021 spike and only adds 2022 (its difference is in the line below). It was named after the spike was seen, so it is not a pre-registered test and not a replacement baseline, and it is never subtracted from any reform.
 - **Nowcast.** A nowcast of 2026 from the monthly year-to-date files posted by the cutoff is shown beside the carried level; no estimate uses it.
 - **Written rule:** when the carried yearly level is outside the nowcast's low-high range, the baseline card shows a warning and the five-year baseline at the nowcast's pace, as a named alternative beside the headline, never in its place (`docs/modules/baseline.md`, "Baseline card"). The last column of the nowcast table says where that rule fires today.
@@ -428,9 +453,11 @@ The five benchmark presets stay exactly as the Handbook defines them. Beside the
 
 ### 4.9 Calibration and validation, in brief
 
-The engine never trains anything at run time. Each validation job writes a small reviewed file that the engine reads or shows beside the results; where a job's rule was written down before its result was seen, the file says so. Built: the baseline rule contest and its error by kind of place; small-state baseline ranges; the ADU physical-fit table (Pennsylvania lots, borrowed and widened elsewhere); approval timing and drop-out from California's Annual Progress Reports; Philadelphia permit timing; before-and-after permits in cities that legalised 2–4 unit homes; checked records of other states' laws and studies; and the hide-the-data test. None of these is a causal estimate of a Pennsylvania reform. They bound the assumptions and show where the model's ranges are plausible. Details: appendix F. Results can also be read by state House and Senate district (appendix F.3).
+The engine never trains anything at run time. Each validation job writes a small reviewed file that the engine reads or shows beside the results; where a job's rule was written down before its result was seen, the file says so. Built: the baseline rule contest and its error by kind of place; small-state baseline ranges; the ADU physical-fit table (Pennsylvania lots, borrowed and widened elsewhere); approval timing and drop-out from California's Annual Progress Reports; Philadelphia permit timing; before-and-after permits in cities that legalised 2–4 unit homes; checked records of other states' laws and studies; the hide-the-data test; and take-up fitted to real places (below). None of these is a causal estimate of a Pennsylvania reform. They bound the assumptions and show where the model's ranges are plausible. Details: appendix F. Results can also be read by state House and Senate district (appendix F.3).
 
 **Which exercise a count refers to.** Coverage counts quoted on different screens come from different studies, start years and geographies. Each has a validation card naming its study, start years, target (five-year total of units authorized), geography and data release, with an interval score that penalises both misses and width, the signed error, error by size, the count on start years five years apart (overlapping windows share four of five years, so 8 overlapping windows are about 2 independent checks) and a timeline of each fold (`docs/modules/validation_cards.md`; the validation screen's data carry the cards). Two things make these counts somewhat favourable and are disclosed on every card: each rule was chosen on the full record, which includes the years it is scored on, and the rule contest describes counties with today's place types.
+
+**Take-up: judgement beside the record.** ADU take-up is team judgement. A study fitted it to California's ADU permits, 2022 to 2025, over a feasible share that is bounded, not measured. The result is an upper reference: one named alternative, tagged "upper reference, fitted to California", never the headline and never the widest swing. Six cities that allowed 2 to 4 homes on single-family lots saw no measurable rise in those permits in five years; that record is evidence only, because no fair bridge turns it into a rate per feasible lot. In the record's own units the missing-middle benchmark sits inside the six cities' interval, but that interval also holds zero, so the record cannot tell the benchmark from zero. Rules were fixed in advance ([`docs/methods/takeup_fit.md`](methods/takeup_fit.md)).
 
 **Past reforms: which law, which year.** The before-and-after panel was audited for its treatment dates (`docs/modules/evidence_retro.md`, "Treatment-date audit"). Saint Paul is now scored from the ordinance that allowed duplexes to fourplexes (effective 2023-11-26, scored from 2024), not its earlier small-homes phase; Portland stays scored from 2022 under the published convention (a rule starting after June 30 counts from the next year). Every case's interval still includes zero under every date convention tried: no change in 2-4 unit permits could be told apart from ordinary cities.
 
@@ -444,7 +471,7 @@ The engine never trains anything at run time. Each validation job writes a small
 - **Five years only.** Effects after 2031 are not modelled.
 - **The 2026 gap.** The last full year of permit data is 2025. 2026 has no full-year count by the as-of date, so the baseline carries its 2025 rule level through 2026; a monthly nowcast is shown as a check only. A year-to-date count is never treated as a full year.
 - **No parcel answers.** Results are for tracts, counties and the state.
-- **Take-up is uncertain.** Few places publish clean before-and-after counts. The range is wide on purpose.
+- **Take-up is uncertain.** Few places publish clean before-and-after counts. The range is wide on purpose. The California fit is an upper reference, not a measurement for any state in the tool (section 4.9).
 - **Compliance and approval time.** The model assumes local governments apply the state rule. It cannot model resistance. Approval delay is illustrative only: no Pennsylvania source publishes application dates, so the timing ranges come from Philadelphia's zoning-to-building stage and from California, and are labelled as borrowed.
 - **ADUs and permit statistics.** Some ADUs are permitted as additions or conversions and never appear in the Building Permits Survey; the headline leaves them out and shows them beside it (section 1). Which attached ADUs the survey counts depends on each permit office, so the attached-ADU line is an upper bound, not a measured count.
 - **Borrowed calibrations.** Ranges measured in Pennsylvania (ADU lot fit) are borrowed, widened, by other states; timing ranges are borrowed from California. Each is labelled where it is used.
@@ -463,7 +490,7 @@ The engine never trains anything at run time. Each validation job writes a small
   4. *The three-storey limit*: the missing-middle prototypes are fixed three-storey buildings. Changing the ledger entries `missing_middle.max_storeys` or `missing_middle.units_per_project` does not change the missing-middle estimate. One minimum lot size (`missing_middle.min_lot_sqft`) serves every building size from two to six units, so larger buildings may be counted on lots too small for them.
   5. *Regional construction cost*: the county construction-pay index is built into the pack but no pro forma reads it. Every tract uses statewide hard costs, so the hide-the-data test's pay masks change nothing.
 - **Missing middle replaces existing houses only.** Its eligible lots are those with an existing single-family detached house. Vacant single-family land, attached homes and conversions of an existing house are not counted, and every project buys and demolishes a house.
-- **Validation studies: what they do and do not test.** The small-state (donor-pool) studies score the `last_3_mean` rule. Since the contest scores the range each rule ships, every state ships `last_3_mean`, so the studies now test the shipped rule; they score state totals only, and the baseline's own reliability counts (section 4.2) remain the ones for the shipped county and state ranges. The national "shock" form of the state-total calibration multiplies the shock's P10 by the residual's P10 (and the two P90s), which is not an 80% range; its "above the band" result therefore does not show that national pooling fails. The California timing ranges are taken over all applications, with never-issued ones still waiting, and each end is the lowest or highest value across places taken separately, so the approval-timing lever partly treats drop-out as delay.
+- **Validation studies: what they do and do not test.** The small-state (donor-pool) studies score the `last_3_mean` rule. Since the contest scores the range each rule ships, each of the first four states ships `last_3_mean`, so for them the studies test the shipped rule; they score state totals only, and the baseline's own reliability counts (section 4.2) remain the ones for the shipped county and state ranges. The national "shock" form of the state-total calibration multiplies the shock's P10 by the residual's P10 (and the two P90s), which is not an 80% range; its "above the band" result therefore does not show that national pooling fails. The California timing ranges are taken over all applications, with never-issued ones still waiting, and each end is the lowest or highest value across places taken separately, so the approval-timing lever partly treats drop-out as delay.
 - **Evidence named in words only.** Some judgement entries in the Assumption Ledger cite a study or a city's figure in their rationale without a source id attached (for example `adu.hard_cost_per_sqft` and `adu.loan_share`). Treat those values as team judgement until a source is attached.
 - **Known refinements not made before submission.** Reviewed and deferred, each inside the stated ranges or a named option rather than a benchmark headline: how the ADU lever cards mix two take-up methods; the financing variants; the benchmark's no-parking and 600 sq ft terms in the already-legal test; the ADU hazard factor after 2031; rent that does not scale with unit size (ADU, TOD); the mid-rise floor area; the public cost base; the major-stop rule on a real pack; the two judgement sets for parking still built; the tornado basis, ranking-stability set, parking dial and variance shares; the project-choice and sewer-screen options (the sewer screen rests mostly on one assumed value); permit value per unit beside the judged hard costs; Massachusetts parcels, Vermont water service areas and more Pennsylvania ordinances.
 - **Survey error.** Survey estimates have margins of error. Small tracts are noisy.

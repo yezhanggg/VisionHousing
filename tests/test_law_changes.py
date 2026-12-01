@@ -554,6 +554,15 @@ def test_state_floor_reads_the_engines_knowledge_date(ctx, monkeypatch):
     assert old_rule["state_law"] is not None
 
 
+def test_nc_adu_right_is_not_read_as_a_statewide_share(ctx):
+    """North Carolina's ADU right reaches covered cities only; the engine applies it per tract.
+
+    The view never treats it as Massachusetts' statewide share, on any date in the window.
+    """
+    for as_of in (RUN_AS_OF, "2027-07-01"):
+        assert _floor_payload(ctx, "adu", "NC", as_of=as_of)["state_law"] is None
+
+
 def test_floor_classes_still_sum_to_one(ctx):
     for key, st in (("adu", "VT"), ("adu", "MA"), ("missing_middle", "VT")):
         p = _floor_payload(ctx, key, st)

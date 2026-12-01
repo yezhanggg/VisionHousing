@@ -225,3 +225,55 @@
     width: auto;
   }
 }
+
+/* Basis tag on each row: "upper reference, fitted to California" (a take-up range fitted to
+   what real places did) or "team judgement" (server words). Quiet on judgement rows, accent on
+   fitted ones. A long tag wraps inside its column (never widens the table on a phone). */
+.alt-basis {
+  display: inline-block;
+  margin: var(--space-1) var(--space-1) 0 0;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--text-quiet);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  line-height: 20px;
+  max-width: 100%;
+  white-space: normal;
+}
+
+.alt-basis.is-fitted {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.alt-basis-note {
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+/* Phones (390 and 360 px): the number ranges may wrap at their spaces (" to "), and the first
+   column gives up its minimum, so the three columns fit the sheet with no sideways scroll. */
+@media (max-width: 480px) {
+  .alt-table tbody th {
+    min-width: 0;
+  }
+
+  .alt-table .alt-num strong,
+  .alt-table .alt-num .alt-range:first-of-type {
+    white-space: normal;
+  }
+
+  .alt-table th,
+  .alt-table td {
+    padding: var(--space-2) var(--space-1);
+  }
+
+  .alt-table thead th {
+    hyphens: auto;
+  }
+}

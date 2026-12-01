@@ -61,12 +61,14 @@ import { SourceLink, sourceLink, Term } from "../ui/popover.js";
 import { AblationCard, ComparisonFold, TakeupCostMatrix } from "../ui/comparisons.js";
 import { BaselineCard } from "../ui/baseline-card.js";
 import { CountyModelCard } from "../ui/county-model-card.js";
+import { TakeupCard } from "../ui/takeup-card.js";
 
 /** The sections of the Method & data screen, in order (also the intro page's folded list). */
 export const SECTIONS = [
   { id: "validation", label: "Validation (back-test)" },
   { id: "baseline-card", label: "Baseline card" },
   { id: "county-model", label: "County model check" },
+  { id: "takeup", label: "Take-up beside the record" },
   { id: "stress-tests", label: "Sparse-data test" },
   { id: "contest", label: "Baseline rule contest" },
   { id: "place-errors", label: "Error by place" },
@@ -490,6 +492,7 @@ export function MethodMode({ validation }) {
         <${Validation} state=${state} />
         <${BaselineCard} state=${state} />
         <${CountyModelCard} state=${state} />
+        <${TakeupCard} state=${state} />
         <${ConfidencePanel} state=${state} reform=${scenario.value.reforms.length === 1 ? scenario.value.reforms[0] : ""} />
         <${ComparisonFold} id="stress-tests" title="Sparse-data test and ADU sensitivity"
             sub="The method with less data (tiers 2, 1, 0), and ADU take-up with construction cost. Computed when opened; the first time can take about a minute.">

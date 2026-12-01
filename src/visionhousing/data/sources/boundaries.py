@@ -83,6 +83,12 @@ TRACT_TOLERANCE = 0.0004
 """Douglas-Peucker tolerance for tract outlines, in degrees (about 40 m)."""
 COUNTY_BUDGET_BYTES = 300_000
 """Largest allowed size of ``counties.geojson``."""
+COUNTY_TOLERANCE_FALLBACK = (0.0015, 0.002)
+"""Coarser county tolerances (degrees) tried in turn when the county file is over budget.
+
+A state with many counties and a long, ragged coast (North Carolina's 100 counties) does not
+fit at the first tolerance; about 150 to 200 m is still finer than the map shows. States
+that fit at the first tolerance are written exactly as before."""
 VINTAGE = "2020"
 
 
@@ -339,7 +345,12 @@ def write_boundaries(
     out_dir = Path(out_dir)
     (out_dir / "tracts").mkdir(parents=True, exist_ok=True)
     written = []
+    counties = list(counties)
     county_text = feature_collection(counties, "county", county_tolerance)
+    for coarser in COUNTY_TOLERANCE_FALLBACK:
+        if len(county_text.encode("utf-8")) <= COUNTY_BUDGET_BYTES or coarser <= county_tolerance:
+            break
+        county_text = feature_collection(counties, "county", coarser)
     if len(county_text.encode("utf-8")) > COUNTY_BUDGET_BYTES:
         raise ValueError(
             f"counties.geojson is {len(county_text.encode('utf-8')):,} bytes, "

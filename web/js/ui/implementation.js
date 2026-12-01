@@ -7,7 +7,8 @@
  * as pending and says it does not change the baseline. Each row folds open to show every
  * status with its dates (took effect, verified on) and sources, and any earlier version the
  * rule replaced. Each row names the day its record was last checked (`checked_on`); a
- * provision no longer in force on the day shown (`ended`) folds under "Earlier rules".
+ * provision no longer in force on the day shown (`ended`) folds under "Earlier rules". A state
+ * whose whole code could not be searched (`search_scope`, Ohio) says what was searched instead.
  *
  * Data: GET /api/v1/implementation/ST?r=KEY&geoid=G (src/visionhousing/api/cards.py, from the
  * verified records of assumptions/law/timeline.yaml); the static site reads
@@ -108,5 +109,6 @@ export function ImplementationRows({ state, geoid = "", reform, h = 2 }) {
       </details>`}
       ${pending && html`<p class="ec-quiet ec-pending-note">${d.pending_note}</p>`}
       <p class="ec-quiet">Source: <code>${d.source}</code></p>`}
+    ${d?.search_scope && html`<p class="ec-quiet" data-testid="law-search-scope">${d.search_scope}</p>`}
   <//>`;
 }

@@ -1,7 +1,7 @@
 # Static site: which tract-profile sections the static export keeps (words and
 # choices only; no run reads this file).
 #
-# The static site has a size budget (12 MB compressed, 60 MB uncompressed; see
+# The static site has a size budget (20 MB compressed, 128 MB uncompressed; see
 # src/visionhousing/export_static.py). Tract profiles are the largest part of it.
 # So a census tract's page on the static site keeps the sections a reader needs
 # to judge a reform there (rules, law, plans, transit, water and sewer, hazards,
@@ -31,3 +31,13 @@ tract_profiles:
     - data_quality
   # Printed beside each section the static tract page leaves out.
   local_note: "In the local app. The county page has this section."
+
+# A state's own size budget: uncompressed MB of web/public/data/<ST>/ only (MB = 2**20
+# bytes). Over it, that state alone walks the export's drop order; still over after
+# every step, `visionhousing export-static` exits with status 3. The three states added
+# in county form have one; the first four states have none (only the folder limits).
+# Read by src/visionhousing/export_static.py (state_budget_for); --state-budget-mb
+# overrides it for one export.
+state_budget:
+  mb: 24
+  for: [OH, NC, MI]

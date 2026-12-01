@@ -27,8 +27,8 @@ INPUTS = [
     "assumptions/variants.yaml",
     "assumptions/alternatives.yaml",
     "assumptions/fee_schedules.yaml",
-    "assumptions/law/municipal_rules.yaml",
-    "assumptions/law/local_readings.yaml",
+    "assumptions/law",
+    "assumptions/static_site.yaml",
     "assumptions/calibration",
     "uv.lock",
     "web/package.json",
@@ -47,9 +47,17 @@ INPUTS = [
     "web/public/data/US/county_model.json",
     "assumptions/context/county_model.yaml",
     "assumptions/context/county_model_results.yaml",
+    "docs/methods/takeup_fit.md",
+    "docs/modules/web.md",
+    "web/public/data/states.json",
+    "docs/methods/ask_assistant.md",
+    "docs/modules/ask.md",
+    "assumptions/ask",
+    "src/visionhousing/ask/tools",
 ]
 # Written once by the restatement run; before it, the block says the table is to come.
-WHEN_PRESENT = ["docs/restatement_2026-12.json"]
+# The Ask assistant's live score is saved only after a live run; before it, "not run yet".
+WHEN_PRESENT = ["docs/restatement_2026-12.json", "docs/ask_eval"]
 
 
 @pytest.fixture
@@ -396,3 +404,174 @@ def test_county_model_blocks_read_the_saved_reply(repo, tmp_path):
     (empty / "web/public/data/US").mkdir(parents=True)
     assert "Not built yet" in g.county_model_scores(empty)
     assert "not in this build" in g.county_model_counts(empty)
+
+
+# --------------------------------------------------------------------------- wave of new states
+
+
+def _states(root: Path, codes: list[tuple[str, str]]) -> None:
+    import json
+
+    folder = root / "web" / "public" / "data"
+    folder.mkdir(parents=True, exist_ok=True)
+    rows = [{"code": c, "name": n, "synthetic": False} for c, n in codes]
+    (folder / "states.json").write_text(json.dumps({"states": rows}))
+
+
+def test_states_at_a_glance_reads_each_saved_state_and_its_law_files(repo):
+    """One row per saved state; law words come from the law files, never typed per state."""
+    _states(repo, [("PA", "Pennsylvania"), ("VT", "Vermont"), ("OH", "Ohio"), ("NC", "NC")])
+    text = g.states_at_a_glance(repo)
+    lines = {ln.split(" | ")[0].strip("| "): ln for ln in text.splitlines() if ln.startswith("| ")}
+    assert set(lines) >= {"Pennsylvania", "Vermont", "Ohio", "NC"}
+    assert "places" in lines["Pennsylvania"]  # municipal rules read
+    assert "already-legal share" in lines["Vermont"]  # already_legal_vt.yaml
+    assert "not in this build" in lines["Ohio"]  # no saved report card
+    if (repo / "assumptions/law/states/oh.yaml").is_file():
+        assert "national default ranges" in lines["Ohio"]
+    if "nc_application" in (repo / "assumptions/law/statutory_rights.yaml").read_text():
+        assert "no-reform baseline" in lines["NC"]
+
+
+def test_states_list_names_states_on_national_defaults_only_from_the_files(repo):
+    """The README line names a state as thin only when no law and no local rule is read."""
+    _states(repo, [("PA", "Pennsylvania"), ("VT", "Vermont")])
+    text = g.states_list(repo)
+    assert "holds 2 states: Pennsylvania and Vermont." in text
+    assert "national default ranges" not in text
+    if (repo / "assumptions/law/states/mi.yaml").is_file():
+        _states(repo, [("PA", "Pennsylvania"), ("MI", "Michigan")])
+        assert "Michigan runs on national data" in g.states_list(repo)
+
+
+def test_state_rights_notes_copy_only_the_engine_rights_notes(tmp_path):
+    """The North Carolina block copies the runs' own rights notes and nothing else."""
+    import json
+
+    runs = tmp_path / "web" / "public" / "data" / "NC" / "runs"
+    runs.mkdir(parents=True)
+    for key in ("adu", "parking"):
+        notes = ["Draft inputs: x.", f"State {key} right in force in the window (record r): y."]
+        (runs / f"{key}.json").write_text(json.dumps({"reform_results": {key: {"notes": notes}}}))
+    text = g.state_rights_notes("NC")(tmp_path)
+    assert "- State adu right in force" in text and "- State parking right in force" in text
+    assert "Draft inputs" not in text
+    assert "No saved runs for OH" in g.state_rights_notes("OH")(tmp_path)
+
+
+def test_takeup_blocks_read_the_study_file_and_the_ledger(repo, tmp_path):
+    """Every take-up number comes from the study file or the ledger; no file, no number."""
+    import yaml
+
+    study = repo / "assumptions/calibration/takeup_fit.yaml"
+    if not study.is_file():
+        pytest.skip("no take-up study file in this tree yet")
+    doc = yaml.safe_load(study.read_text("utf-8"))
+    adu = g.takeup_fit_adu(repo)
+    assert f"{doc['adu']['jurisdictions']['kept']} of" in adu
+    assert g.plain(doc["adu"]["feasible_share"]["middle"]) in adu
+    assert "adu.takeup_feasible_annual" in adu and doc["preregistration"][0]["sha256"][:12] in adu
+    mm = g.takeup_fit_mm(repo)
+    assert "evidence only" in mm and "not used" in mm
+    assert f"{doc['missing_middle']['primary']['point']:+.3f}" in mm
+    for word in ("forecast", "validated", "works in", "reliable in"):
+        assert word not in (adu + mm).lower(), word
+    assert "Not run yet" in g.takeup_fit_adu(tmp_path / "empty")  # repo is tmp_path itself
+
+
+def test_takeup_states_reads_the_fitted_row_of_each_saved_state(tmp_path):
+    """The fitted row's figures are the saved Alternatives row's own text."""
+    import json
+
+    _states(tmp_path, [("PA", "Pennsylvania"), ("VT", "Vermont")])
+    folder = tmp_path / "web" / "public" / "data" / "PA"
+    folder.mkdir(parents=True)
+    head = {"mid": "4,570", "range": "1,970 to 9,030"}
+    row = {"id": g.TAKEUP_VARIANT, "status": "built", "basis": "fitted",
+           "added": {"mid": "24,100", "range": "4,180 to 73,500"},
+           "diff": {"mid": "+19,200", "range": "+2,000 to +64,000"},
+           "above": {"text": "97%", "se_text": "0.4 points"}}  # fmt: skip
+    alt = {"seed": 0, "draws": 2000, "reforms": {"adu": {"headline": head, "rows": [row]}}}
+    (folder / "alternatives.json").write_text(json.dumps(alt))
+    text = g.takeup_fit_states(tmp_path)
+    assert "| Pennsylvania | 4,570 (1,970 to 9,030) | 24,100 (4,180 to 73,500) |" in text
+    assert "97% (MC SE 0.4 points)" in text and "seed 0, 2,000 draws" in text
+    assert "| Vermont | not in this build |" in text
+
+
+def test_static_budget_prints_the_exporter_limits(repo):
+    """The size words are the exporter's own constants and the folder as measured."""
+    from visionhousing import export_static as ex
+
+    _states(repo, [("PA", "Pennsylvania")])
+    text = g.static_budget(repo)
+    assert f"| {ex.SIZE_LIMIT_BYTES / 2**20:g} MB |" in text
+    assert f"| {ex.GZIP_LIMIT_BYTES / 2**20:g} MB |" in text
+    assert "| Pennsylvania folder, uncompressed | no budget of its own |" in text
+
+
+def test_ask_settings_copy_the_settings_file(repo):
+    """The Ask assistant's limits on the method page are the settings file's own values."""
+    import yaml
+
+    s = yaml.safe_load((repo / "assumptions/ask/settings.yaml").read_text("utf-8"))
+    text = g.ask_settings(repo)
+    assert f"`{s['model']['id']}`" in text
+    assert f"| {g.number(s['loop']['max_rounds'])} |" in text
+    assert f"| {g.number(s['limits']['daily_model_requests'])} |" in text
+    assert f"1 to {g.number(s['request']['max_question_chars'])} characters" in text
+    assert "not in this build" in g.ask_settings(repo / "empty")
+
+
+def test_ask_tools_list_every_tool_with_its_module(repo):
+    """Every tool the model may call is listed once, with the module that runs it."""
+    import yaml
+
+    tools = yaml.safe_load((repo / "assumptions/ask/tools.yaml").read_text("utf-8"))["tools"]
+    text = g.ask_tools(repo)
+    for name in tools:
+        assert text.count(f"| `{name}` |") == 1, name
+    assert "| `search_docs` | `search_docs.py` |" in text
+    assert "| `get_reform_result` | `results.py` |" in text
+
+
+def _ask_run(folder, run_id, mode, finished, asked, correct, made_up):
+    import json
+
+    d = folder / "docs" / "ask_eval" / run_id
+    d.mkdir(parents=True)
+    meta = {"run_id": run_id, "mode": mode, "model": "model-x", "states": ["TL"],
+            "finished": finished}  # fmt: skip
+    summary = {"asked": asked, "correct": correct, "share_correct": correct / asked,
+               "made_up_citations": made_up,
+               "by_category": {"law": {"asked": asked, "correct": correct}}}  # fmt: skip
+    (d / "run.json").write_text(json.dumps(meta))
+    (d / "score.json").write_text(json.dumps({"summary": summary, "scores": []}))
+
+
+def test_ask_score_says_not_run_yet_until_a_live_run_is_saved(repo):
+    """No live run saved (a dry run does not count): the block says so, with the targets."""
+    import yaml
+
+    targets = yaml.safe_load((repo / "assumptions/ask/eval.yaml").read_text("utf-8"))["targets"]
+    shutil.rmtree(repo / "docs" / "ask_eval", ignore_errors=True)
+    _ask_run(repo, "dry-1", "dry", "2026-12-01T10:00:00", 10, 10, 0)
+    text = g.ask_eval_score(repo)
+    assert "Not run yet" in text and "No live score exists" in text
+    assert f"at least {g.plain(100 * targets['share_correct'])}%" in text
+    assert "Latest live run" not in text
+    for word in ("forecast", "validated"):
+        assert word not in text.lower()
+
+
+def test_ask_score_reads_the_latest_saved_live_run(repo):
+    """The newest live run's own summary is printed; nothing is typed."""
+    shutil.rmtree(repo / "docs" / "ask_eval", ignore_errors=True)
+    _ask_run(repo, "live-old", "live", "2026-12-01T10:00:00", 20, 10, 3)
+    _ask_run(repo, "live-new", "live", "2026-12-02T10:00:00", 20, 19, 0)
+    text = g.ask_eval_score(repo)
+    assert "Not run yet" not in text
+    assert "`live-new`" in text and "`live-old`" not in text
+    assert "| 95% | yes |" in text and "| 0 | yes |" in text
+    assert "19 of 20 answers correct" in text
+    assert g.main(["--root", str(repo)]) == 0 and g.main(["--root", str(repo), "--check"]) == 0

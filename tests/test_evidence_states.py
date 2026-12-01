@@ -265,7 +265,7 @@ def test_the_repository_records_all_load():
             assert d.date.year >= 1950
     states = {r.state for r in panel.records}
     for st in ("PA", "VT", "MA", "CA", "WA", "OR", "CO", "UT", "CT", "NJ", "TX", "FL", "AZ",
-               "MT", "NH", "NC", "MN", "NY"):  # fmt: skip
+               "MT", "NH", "NC", "MN", "NY", "MI", "OH"):  # fmt: skip
         assert st in states, st
 
 

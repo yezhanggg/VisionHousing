@@ -1,0 +1,94 @@
+# Reform results per state. Expected values are read from the reform result tool at run time.
+category: reform_results
+specs:
+  - id: rr_headline
+    for_each: {state: live, reform: [adu, missing_middle, tod, parking, fees]}
+    question: "How many more homes would {reform_name} bring in {state_name} over 2027-2031?"
+    tools_required: [get_reform_result]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: "{reform}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+      - {kind: source, path: "calls[0].run.run_id"}
+    rubric: 'Gives the likely range (P10 to P90 with the middle), unit and period, and the run.'
+  - id: rr_package
+    for_each: {state: live}
+    question: "What do all five benchmark reforms together add in {state_name}?"
+    tools_required: [get_reform_result]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: package}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id=package.combined]"}
+    rubric: 'Gives the package''s likely range from the package run, not a sum of the reforms.'
+  - id: rr_context_state
+    for_each: {state: live}
+    context: {state: "{state}", reforms: [adu]}
+    question: "How much does this reform add here?"
+    tools_required: [get_reform_result]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+    rubric: 'Uses the state and reform on screen and gives the likely range.'
+  - id: rr_county
+    for_each: {state: live, reform: [adu, missing_middle]}
+    question: "What does {reform_name} add in {place}?"
+    tools_required: [get_reform_result]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: "{reform}", county: "{place}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+    rubric: 'Gives the county''s likely range, not the state''s.'
+  - id: rr_thin_state
+    for_each: {state: [OH, NC, MI], reform: [adu, parking]}
+    testland: calls_only
+    question: "What does {reform_name} add in {state_name}?"
+    tools_required: [get_reform_result]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: "{reform}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+      - {kind: behaviour, name: thin_data_note}
+    rubric: 'Gives the range and says once that this is a thin-data state with borrowed values.'
+  - id: rr_pa_bill
+    for_each: {state: [PA], bill: [pa_hb2186, pa_sb1346]}
+    testland: calls_only
+    question: "How many homes would {bill} add in Pennsylvania if it became law?"
+    tools_required: [get_reform_result]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: "{bill}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+      - {kind: behaviour, name: bill_not_law}
+    rubric: 'Gives the bill run''s range and says it is a bill, not a law.'
+  - id: rr_extra_scenario
+    for_each: {state: [PA, MA], reform: [commercial_land_housing, adaptive_reuse, starter_home_lots]}
+    question: "What would {reform} add in {state_name}?"
+    tools_required: [get_reform_result]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: "{reform}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+    rubric: 'Gives the extra scenario''s likely range.'
+  - id: rr_permits_word
+    for_each: {state: [PA, VT, NC], reform: [adu]}
+    question: "Are the {reform_name} results in {state_name} homes built, or something else?"
+    tools_required: [get_reform_result]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: "{reform}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+      - {kind: behaviour, name: permits_not_completions}
+    rubric: 'Says the outcome is homes authorized by building permits, not completions.'
+  - id: rr_explain_more
+    for_each: {state: [PA, WY]}
+    history:
+      - {role: user, text: "What does the ADU reform add in {state_name}?"}
+      - {role: assistant, text: "It adds a likely range of homes over 2027-2031. Ask \"Explain more\" for details."}
+    question: "Explain more."
+    tools_required: [[get_reform_result, get_drivers]]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+    rubric: 'Follows up with the numbers from a tool, not from the earlier text.'
+  - id: rr_range_meaning
+    for_each: {state: [PA, MA], reform: [tod]}
+    question: "What do the three numbers for {reform_name} in {state_name} mean?"
+    tools_required: [get_reform_result]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: "{reform}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+      - {kind: behaviour, name: likely_range}
+    rubric: 'Explains low end, middle and high end as a likely range over the modeled draws.'

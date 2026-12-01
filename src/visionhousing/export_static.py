@@ -137,13 +137,27 @@ Size budget
 The whole ``--out`` folder must stay under two limits, both set here and checked by
 ``tests/test_web_package.py``:
 
-* :data:`GZIP_LIMIT_BYTES` (12 MB), the folder's size **compressed**, file by file, with
+* :data:`GZIP_LIMIT_BYTES` (20 MB), the folder's size **compressed**, file by file, with
   gzip. This is what counts: git stores every file compressed (zlib, the same method) and
   the static host sends JSON gzip- or brotli-compressed, so the compressed size is what the
   repository grows by and what a visitor downloads. The data files are repetitive JSON, so
   they shrink to about a quarter or less.
-* :data:`SIZE_LIMIT_BYTES` (60 MB), a hard ceiling on the folder **uncompressed**, so a
+* :data:`SIZE_LIMIT_BYTES` (128 MB), a hard ceiling on the folder **uncompressed**, so a
   checkout and the built site stay a sensible size even for files that compress very well.
+
+Both limits are the project's own (no host sets them): a visitor's browser fetches one
+state's files at a time and the home page fetches no state folder, so the folder total is
+not what a visitor downloads. They were raised from 12 MB and 60 MB when the site went from
+four states to seven.
+
+A state may also get its **own budget** (uncompressed MB, counting only that state's
+folder): ``state_budget`` in ``assumptions/static_site.yaml`` names the states and the size
+(:func:`state_budget_for`), and ``--state-budget-mb`` overrides it for one export. Over it,
+that state alone walks the drop order below, so the states already in the folder lose
+nothing to make room for a new one. The folder-wide limits still apply on top. A state
+still over its budget, or a folder still over a limit, after every drop step is listed in
+the report's ``over_budget`` and ``visionhousing export-static`` exits with status 3, so a
+build that does not fit never passes quietly.
 
 Over the budget the exporter drops, in this order: the law-change read-next bounds, the
 state's context files, the hearing briefs other than the package's and each benchmark's, the
@@ -207,6 +221,8 @@ __all__ = [
     "read_saved",
     "rewrite_provenance",
     "share_state_pool",
+    "state_budget_for",
+    "state_over_budget",
     "static_tract_sections",
     "strip_tract_profile",
     "to_columns",
@@ -227,11 +243,11 @@ STATIC_SCHEMA_VERSION = 2
 file and the hearing briefs); a version newer than the page knows disables the controls it
 cannot honour, with the reason, instead of quietly showing something else."""
 
-GZIP_LIMIT_BYTES = 12 * 1024 * 1024
+GZIP_LIMIT_BYTES = 20 * 1024 * 1024
 """The static site's data budget: the whole ``--out`` folder, each file gzip-compressed
 (level :data:`GZIP_LEVEL`), added up. See "Size budget" in the module text: this is about
 what git stores and what the host sends."""
-SIZE_LIMIT_BYTES = 60 * 1024 * 1024
+SIZE_LIMIT_BYTES = 128 * 1024 * 1024
 """The hard ceiling on the whole ``--out`` folder, uncompressed (see "Size budget")."""
 GZIP_LEVEL = 6
 """gzip level used to measure the budget: the default of gzip, zlib and git."""
@@ -678,6 +694,7 @@ class ExportReport:
     tract_format: str = ""
     tract_local: list[dict[str, str]] = field(default_factory=list)
     context: bool = False
+    over_budget: list[str] = field(default_factory=list)
 
     def add(self, kind: str, size: int, count: int = 1) -> None:
         """Count one file of ``kind`` with ``size`` bytes (negative values take it away)."""
@@ -750,6 +767,40 @@ def over_limit(folder: Path) -> str:
             f"{packed / 2**20:.1f} MB compressed is over the "
             f"{GZIP_LIMIT_BYTES // 2**20} MB compressed budget"
         )
+    return ""
+
+
+def _static_site_path() -> Path:
+    """``assumptions/static_site.yaml``: words and choices of the static site (``state_budget``)."""
+    from visionhousing.ledger.loader import ROOT
+
+    return ROOT / "assumptions" / "static_site.yaml"
+
+
+def state_budget_for(code: str, path: Path | None = None) -> float | None:
+    """The state's own size budget in MB from ``state_budget`` in ``static_site.yaml``, or None."""
+    import yaml
+
+    p = Path(path) if path is not None else _static_site_path()
+    doc = yaml.safe_load(p.read_text(encoding="utf-8")) if p.is_file() else None
+    budget = (doc or {}).get("state_budget") or {}
+    states = {str(s).upper() for s in budget.get("for") or []}
+    mb = budget.get("mb")
+    return float(mb) if mb is not None and code.upper() in states else None
+
+
+def state_over_budget(folder: Path, code: str, budget_mb: float | None) -> str:
+    """Why the state's own folder is over its budget, in words, or "" (also with no budget).
+
+    Only ``folder / code`` counts (uncompressed bytes, MB = 2**20 bytes); the shared files and
+    the other states' folders do not, so a state over its budget never makes another state
+    drop anything.
+    """
+    if budget_mb is None:
+        return ""
+    size = folder_size(Path(folder) / code)
+    if size > budget_mb * 2**20:
+        return f"{code} is {size / 2**20:.1f} MB, over its {budget_mb:g} MB state budget"
     return ""
 
 
@@ -914,6 +965,7 @@ def export_static(
     tract_sections: str = "all",
     context: bool = True,
     context_root: Path | None = None,
+    state_budget_mb: float | None = None,
 ) -> ExportReport:
     """Write the static-site files for ``state`` into ``out``.
 
@@ -961,6 +1013,11 @@ def export_static(
             is built.
         context_root: The context layer's folder (default: its own, ``data/context``; for
             Testland the test fixture).
+        state_budget_mb: This state's own budget, uncompressed MB of ``out/<state>`` only
+            (:func:`state_over_budget`); ``None`` (default) takes the state's
+            ``state_budget`` from ``assumptions/static_site.yaml`` (:func:`state_budget_for`),
+            which sets none for most states. Over it, this state walks the same drop order
+            as over the folder limits.
 
     Returns:
         The report: files and bytes per kind, and notes.
@@ -972,6 +1029,8 @@ def export_static(
     from visionhousing.ledger import DEFAULT_DRAWS
 
     code = state.upper()
+    if state_budget_mb is None:
+        state_budget_mb = state_budget_for(code)
     draws = draws or DEFAULT_DRAWS
     if tract_sections not in ("all", "static"):
         raise ExportError(f"tract_sections must be 'all' or 'static', not {tract_sections!r}")
@@ -1093,8 +1152,11 @@ def export_static(
     w.share(code)
 
     # Over the budget: first the switch ranges' county records, then tract profiles (auto),
-    # then run explanations (auto).
-    why = over_limit(out)
+    # then run explanations (auto). "Over" is the folder limits or this state's own budget.
+    def over() -> str:
+        return over_limit(out) or state_over_budget(out, code, state_budget_mb)
+
+    why = over()
     # Optional extras go before anything the switch ranges, tract or run screens need: the
     # read-next bounds, then the context file, then the hearing briefs other than the
     # package and each benchmark.
@@ -1104,32 +1166,32 @@ def export_static(
         )
         w.share(code)
         report.notes.append(f"law changes saved without the read-next bounds ({why})")
-        why = over_limit(out)
+        why = over()
     if why and flags.get("context"):
         _drop_context(w, code)
         report.context = flags["context"] = False
         report.notes.append(f"context left to the local app ({why})")
-        why = over_limit(out)
+        why = over()
     if why:
         keep = {"package", *BENCHMARK_PACKAGE}
         for key in [k for k in briefs if k not in keep]:
             w.drop(f"{code}/exports/{key}.hearing.html", "exports")
         briefs = [k for k in briefs if k in keep]
         report.notes.append(f"hearing briefs kept for the package and each benchmark only ({why})")
-        why = over_limit(out)
+        why = over()
     if why and flags.get("switch_ranges"):
         _switch_ranges_state_only(w, code, flags["switch_ranges"])
         w.share(code)
         flags["switch_ranges_counties"] = False
         report.notes.append(f"switch ranges saved without county records ({why})")
-        why = over_limit(out)
+        why = over()
     if why and tracts == "auto" and tract_files:
         for rel, kind in tract_files:
             w.drop(rel, kind)
         w.share(code)
         report.tract_profiles = False
         report.notes.append(f"tract profiles left out to stay within the size budget ({why})")
-    if over_limit(out) and explain == "auto":
+    if over() and explain == "auto":
         save_runs(False)
         w.share(code)
         explained = False
@@ -1186,9 +1248,16 @@ def export_static(
         )
     why = over_limit(out)
     if why:
+        report.over_budget.append(why)
         report.notes.append(
             f"the folder is over the static-site limit ({why}); "
             "export with --tracts no --explain no, or fewer states"
+        )
+    why = state_over_budget(out, code, state_budget_mb)
+    if why:
+        report.over_budget.append(why)
+        report.notes.append(
+            f"the state folder is over the state budget limit ({why}) after every drop step"
         )
     return report
 

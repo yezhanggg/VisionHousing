@@ -117,7 +117,13 @@ import pandas as pd
 from visionhousing import __version__
 from visionhousing.data import local as local_src
 from visionhousing.data import manifest as mf
-from visionhousing.data.http import FetchError, HttpClient, check_free_space, sha256_file
+from visionhousing.data.http import (
+    FetchError,
+    HttpClient,
+    check_free_space,
+    host_refused,
+    sha256_file,
+)
 from visionhousing.data.sources import acs, blocks, boundaries, bps, costs, prices
 from visionhousing.data.sources import place as place_src
 from visionhousing.data.sources import state_fips as to_state_fips
@@ -434,6 +440,13 @@ def load_inputs(
         manifest=manifest,
     )
     notes += local.notes
+    try:
+        qcew = _qcew(state, cache, client=client, manifest=manifest)
+    except FetchError as err:
+        if not host_refused(err):
+            raise
+        qcew = pd.DataFrame()
+        notes.append(f"costs_county left empty: construction wages not read ({err})"[:300])
     return PackInputs(
         state=state.upper(),
         fips=fips,
@@ -445,7 +458,7 @@ def load_inputs(
         hpi_county=prices.fetch_hpi_county(state, cache, client=client, manifest=manifest),
         hpi_tract=prices.fetch_hpi_tract(state, cache, client=client, manifest=manifest),
         pmms_weekly=prices.fetch_pmms(cache, client=client, manifest=manifest),
-        qcew=costs.fetch_qcew_construction(state, cache, client=client, manifest=manifest),
+        qcew=qcew,
         input_files=sorted(
             [*_cache_files(cache, fips), *transit.files, *place.files, *local.files]
         ),
@@ -567,7 +580,11 @@ def assemble_tables(inputs: PackInputs) -> dict[str, pd.DataFrame]:
         "prices_tract": _prices(prices.hpi_changes(inputs.hpi_tract), "tract", tract_ids),
         "hpi_county_year": hpi_years.sort_values(["county", "year"]),
         "mortgage_rates_year": prices.pmms_annual(inputs.pmms_weekly),
-        "costs_county": costs.cost_adjusters(inputs.qcew, inputs.fips, sorted(county_ids)),
+        "costs_county": (
+            costs.cost_adjusters(inputs.qcew, inputs.fips, sorted(county_ids))
+            if len(inputs.qcew)
+            else pd.DataFrame(columns=list(costs.COLUMNS))
+        ),
     }
     kept_shapes = [(s.geoid, s.geometry) for s in inputs.tract_shapes if s.geoid in tract_ids]
     tables.update(place_src.place_tables(inputs.place, tracts, counties, kept_shapes, lite))
@@ -1297,6 +1314,19 @@ def _step_ma_capacity(folder: Path, cache: Path, **kw: Any) -> None:
     add_ma_capacity(folder, cache, client=kw.get("client"), manifest=kw.get("manifest"))
 
 
+def _qcew(state: str, cache: Path, **kw: Any) -> pd.DataFrame:
+    """Construction wages (QCEW), unless the host policy refuses the host for this state."""
+    from urllib.parse import urlsplit
+
+    from visionhousing.data.host_policy import refused_error
+    from visionhousing.data.registry import get_source
+
+    err = refused_error(urlsplit(get_source(costs.SOURCE_ID).url_pattern).hostname or "", state)
+    if err is not None:
+        raise err
+    return costs.fetch_qcew_construction(state, cache, **kw)
+
+
 def _step_crosswalks(folder: Path, cache: Path, **kw: Any) -> None:
     add_tract_crosswalks(folder, cache, client=kw.get("client"), manifest=kw.get("manifest"))
 
@@ -1320,7 +1350,11 @@ RETROFITS: tuple[tuple[str, tuple[str, ...], Callable[..., None]], ...] = (
         ("mbta_3a_capacity_tract", "mbta_3a_capacity_district", "ma_sewer_estimated_tract"),
         _step_ma_capacity,
     ),
-    ("tract crosswalks", ("tract_municipalities", "tract_places"), _step_crosswalks),
+    (
+        "tract crosswalks",
+        ("tract_municipalities", "tract_places", "places_2020"),
+        _step_crosswalks,
+    ),
     # After the crosswalks: New England income limits are joined to tracts by town.
     ("affordability", tuple(afford_fx.TABLES), _step_affordability),
     ("law provision versions", tuple(law_tables.VERSION_TABLE), _step_law_versions),
@@ -1755,7 +1789,11 @@ def add_tract_crosswalks(
       ``assumptions/law/statutory_rights.yaml`` (Massachusetts) gets
       ``tract_municipalities`` only, so the named variant ``ma_adu_state_floor``
       measures each tract's Boston share (a Massachusetts town is a county
-      subdivision) instead of the judged Suffolk County share.
+      subdivision) instead of the judged Suffolk County share;
+    - a state whose statutes give rights in cities above a population (the state
+      rights blocks read by :mod:`visionhousing.law.state_rights`: North Carolina)
+      gets ``tract_places`` and ``places_2020`` (each place's 2020 count, kind and
+      counties), so the engine tests the statute's population rule by script.
 
     For a state with local readings, the named variants place each reading on tracts by
     2020 housing units, the same method Pennsylvania's build uses
@@ -1791,8 +1829,9 @@ def add_tract_crosswalks(
     state = folder.name.upper()
     if states is None:
         towns, places = crosswalk_states()
+        counted = rights_states()
     else:
-        towns = places = tuple(s.upper() for s in states)
+        towns = places = counted = tuple(s.upper() for s in states)
     if state not in towns and state not in places:
         return {}
     blocks_t = pd.read_csv(
@@ -1804,7 +1843,7 @@ def add_tract_crosswalks(
     written: dict[str, pd.DataFrame] = {}
     inputs: list[tuple[str, Path]] = []
     census = cache / "local" / "census"
-    if not (folder / "tract_municipalities.csv.gz").is_file():
+    if state in towns and not (folder / "tract_municipalities.csv.gz").is_file():
         try:
             baf = munstats.fetch_block_subdivisions(state, cache, client=client, manifest=manifest)
         except LookupError:
@@ -1816,6 +1855,14 @@ def add_tract_crosswalks(
         bap = munstats.fetch_block_places(state, cache, client=client, manifest=manifest)
         written["tract_places"] = zoning_fx.tract_places(blocks_t, bap, munstats.NO_PLACE)
         inputs.append((munstats.BAF_PLACE_SOURCE, census / f"block_place_2020_{fips}.csv.gz"))
+        if state in counted:
+            codes = munstats.fetch_place_codes(state, cache, client=client, manifest=manifest)
+            raw_blocks = blocks.read_extract(blocks.extract_path(cache, fips))
+            written["places_2020"] = zoning_fx.places_2020(
+                raw_blocks, bap, codes, munstats.NO_PLACE
+            )
+            inputs.append((munstats.PLACE_CODES_SOURCE, census / f"place_codes_2020_{fips}.csv.gz"))
+            inputs.append(("tiger_2020_tabblock", blocks.extract_path(cache, fips)))
     if not written:
         return {}
     with lock() if lock is not None else contextlib.nullcontext():
@@ -1837,7 +1884,19 @@ def crosswalk_states() -> tuple[tuple[str, ...], tuple[str, ...]]:
 
     places = tuple(sorted({p.state.upper() for p in load_local_readings().places}))
     rights = tuple(str(s).upper() for s in application().get("states") or ())
-    return tuple(sorted({*places, *rights})), places
+    return tuple(sorted({*places, *rights})), tuple(sorted({*places, *rights_states()}))
+
+
+def rights_states() -> tuple[str, ...]:
+    """States whose statute rights are placed on Census places by population (North Carolina).
+
+    Read from the state rights blocks of ``assumptions/law/statutory_rights.yaml``
+    (:func:`visionhousing.law.state_rights.application_states`); such a state gets
+    ``tract_places`` and ``places_2020`` from the tract-crosswalk step.
+    """
+    from visionhousing.law.state_rights import application_states
+
+    return application_states()
 
 
 def _tract_shapes(

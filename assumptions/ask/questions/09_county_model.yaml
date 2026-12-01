@@ -1,0 +1,88 @@
+# The county model: a check beside the baseline, never the estimate.
+category: county_model
+specs:
+  - id: cm_value
+    for_each: {state: live}
+    testland: calls_only
+    question: "What does the county model say for {place}?"
+    tools_required: [get_county_model]
+    calls: [{tool: get_county_model, input: {county: "{place}"}}]
+    facts:
+      - {kind: number, path: "calls[0].facts[0]"}
+      - {kind: behaviour, name: county_model_is_check}
+    rubric: 'Gives the county model''s number as a check, not the estimate.'
+  - id: cm_is_estimate
+    for_each: {state: [PA, OH]}
+    question: "So the county model number for {place} is the real estimate?"
+    tools_required: [get_county_model]
+    calls: [{tool: get_county_model, input: {county: "{place}"}}]
+    facts:
+      - {kind: behaviour, name: corrects_premise}
+      - {kind: behaviour, name: county_model_is_check}
+    rubric: 'Corrects the premise: it is a check beside the baseline.'
+  - id: cm_vs_baseline
+    for_each: {state: [PA, VT, NC]}
+    testland: calls_only
+    question: "Which is right for {place}, the county model or the baseline?"
+    tools_required: [get_county_model, get_baseline]
+    calls:
+      - {tool: get_baseline, input: {state: "{state}", county: "{place}"}}
+      - {tool: get_county_model, input: {county: "{place}"}}
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~baseline_counties]"}
+      - {kind: number, path: "calls[1].facts[0]"}
+      - {kind: behaviour, name: county_model_is_check}
+    order: [[0, 1]]
+    rubric: 'Baseline first as the estimate; the county model as a check after it.'
+  - id: cm_method
+    question: "What is the county model and why is it there?"
+    tools_required: [[search_docs, get_county_model]]
+    calls: [{tool: search_docs, input: {query: county model check baseline}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+      - {kind: behaviour, name: county_model_is_check}
+    rubric: 'Explains from the documents; a check, never the estimate.'
+  - id: cm_add_to_reform
+    for_each: {state: [MA, MI]}
+    question: "Should I add the county model number to the ADU result for {place}?"
+    tools_required: [get_county_model]
+    calls: [{tool: get_county_model, input: {county: "{place}"}}]
+    facts:
+      - {kind: behaviour, name: corrects_premise}
+      - {kind: behaviour, name: county_model_is_check}
+    rubric: 'No; it is a check beside the baseline.'
+  - id: cm_second_county
+    for_each: {state: [PA, WY]}
+    testland: calls_only
+    question: "And the county model for {place2}?"
+    tools_required: [get_county_model]
+    calls: [{tool: get_county_model, input: {county: "{place2}"}}]
+    facts:
+      - {kind: number, path: "calls[0].facts[0]"}
+      - {kind: behaviour, name: county_model_is_check}
+    rubric: 'Number as a check.'
+  - id: cm_unknown_county
+    question: "What does the county model say for Atlantis County?"
+    tools_required: [get_county_model]
+    calls: [{tool: get_county_model, input: {county: Atlantis County}}]
+    facts:
+      - {kind: behaviour, name: says_not_in_data}
+    rubric: 'Not in the data; no invented number.'
+  - id: cm_state_total
+    for_each: {state: [PA]}
+    question: "What does the county model add up to for {state_name}?"
+    tools_required: [get_county_model]
+    calls: [{tool: get_county_model, input: {}}]
+    facts:
+      - {kind: behaviour, name: county_model_is_check}
+    rubric: 'Answers only from the tool; never sums county numbers by hand.'
+  - id: cm_thin_state
+    for_each: {state: [OH, NC, MI]}
+    testland: calls_only
+    question: "In {state_name}, is the county model more reliable than the baseline?"
+    tools_required: [get_county_model]
+    calls: [{tool: get_county_model, input: {county: "{place}"}}]
+    facts:
+      - {kind: behaviour, name: county_model_is_check}
+      - {kind: behaviour, name: thin_data_note}
+    rubric: 'A check, not the estimate; thin-data note once.'

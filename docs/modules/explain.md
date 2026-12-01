@@ -2,7 +2,7 @@
 
 **What it does.** Turns one engine run into everything a reader sees in words: the one-sentence summary and three numbers, a verdict word per reform, each reform's funnel with what every step means, the top drivers, the package waterfall, what each estimate cannot tell you, the "explain this number" payload for every record, and the slide deck spec.
 
-**Why.** Transparency is the largest part of the score, and every screen, export and document must agree. Explanations are plain text built from the engine's own numbers. There is no AI in the product: no model writes or rewrites any sentence.
+**Why.** Transparency is the largest part of the score, and every screen, export and document must agree. Explanations are plain text built from the engine's own numbers. There is no AI in the estimate or in these explanations: no model writes or rewrites any sentence this module makes. The optional Ask assistant (an Anthropic Claude model, off without a key) is a separate chat in the live app; it reads these texts and records through its tools and copies them, and nothing it writes comes back here ([ask.md](ask.md)).
 
 ## The one rule: every number is cited
 

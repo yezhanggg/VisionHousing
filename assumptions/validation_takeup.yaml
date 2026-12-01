@@ -1,0 +1,225 @@
+# Take-up fitted to real places: settings for `visionhousing validate-takeup`.
+#
+# Read by visionhousing.validation.takeup_fit. The command writes
+#   assumptions/calibration/takeup_fit.yaml   (generated: rates, bounds, the entries, limits)
+# and rewrites the three ledger entries between the "generated: takeup_fit" markers at
+# the end of assumptions/parameters.yaml, so the ledger always equals the study output
+# (tests/test_takeup_fit.py checks it). No number is typed by hand anywhere.
+#
+# Class "words" (engine/hashes.py): no run reads this file. The fitted numbers reach a
+# run only through the three ledger entries, and only when a named variant swaps one of
+# them in. The two benchmark entries (adu.takeup_feasible_annual and
+# missing_middle.redevelopment_hazard_annual) are never edited by this study.
+#
+# The blocks takeup_fit_adu and takeup_fit_mm are PRE-REGISTERED. Their fingerprints
+# (SHA-256 of the block as canonical JSON; comments do not count) are recorded in
+# assumptions/preregistration.yaml and were written in the decision log, with the time,
+# before the fit code ran on real data. The command refuses to fit on a mismatch.
+# Honest note: before these blocks were written, California's statewide ADU permit
+# rates by year (adu_rate_plausibility.yaml), three cities' rates, and the six-city
+# pooled 2-4 unit effect on both comparison pools (the retro results files) had already
+# been published and seen. No jurisdiction-level fit and no bridge number had been
+# computed.
+#
+# Everything outside the two blocks is wording or file paths; editing it changes no
+# fingerprint and no number.
+# Method: docs/methods/takeup_fit.md.
+
+version: 1
+id: takeup_fit_settings
+declared_on: 2026-11-29
+
+# ----------------------------------------------------------------------------- ADU
+takeup_fit_adu:
+  ledger_id: adu.takeup_feasible_annual_ca_fit
+  benchmark_id: adu.takeup_feasible_annual
+  record: >-
+    California Housing Element Annual Progress Reports, Table A2: ADU homes whose
+    building permit was issued in the reporting year (the count rule of the California
+    study, validation.california.adu_rates, settings assumptions/validation_california.yaml),
+    per one-unit detached home (ACS 2020-2024, table B25024, cell 002, one period for
+    every year).
+  jurisdictions:
+    incorporated_places_only: true   # unincorporated county areas get no place rate
+    exclude: [CALIFORNIA]            # the statewide row
+    min_detached_homes: 5000
+    reporting: >-
+      at least one Table A2 row (any unit category) in every year, so a missing report
+      is never read as zero ADUs
+  years: [2022, 2023, 2024, 2025]    # years 3 to 6 after the 2020 state ADU laws
+  rate: mean over the years of (ADU permits / one-unit detached homes), per jurisdiction
+  weights: one-unit detached homes
+  quantile_rule: >-
+    weighted lower inverse CDF: sort the rates, take the smallest rate whose cumulative
+    share of the weights is at least q
+  quantiles: {low: 0.10, central: 0.50, high: 0.90}
+  feasible_share:
+    # phi: the share of host lots where an ADU is legal, fits and pays. Not measured in
+    # California, so it is bounded, never estimated.
+    high_bound: 1.0   # every host lot feasible: gives the lowest take-up
+    low_bound:
+      what: the engine's own feasible share of eligible lots in the Pennsylvania benchmark
+      state: PA
+      reform: adu
+      seed: 0
+      draws: 2000
+      share_per_draw: state feasible lots / state eligible lots (sums over tracts)
+      quantile: 0.10
+    middle: geometric mean of the two bounds
+  entry:
+    low: quantile low / high bound
+    central: quantile central / middle
+    high: quantile high / low bound
+    shape: pert
+    cap: 1.0          # a yearly share never above 1
+  significant_digits: 4
+  scope: >-
+    The reports count detached, attached and converted ADUs (and junior ADUs), so the
+    comparison uses the tool's "all locally authorized ADUs" scope.
+  price_adjusted:
+    # Second variant; cut first if not green by the checkpoint.
+    ledger_id: adu.takeup_feasible_annual_ca_fit_price_adjusted
+    x: natural log of the place's median value of owner-occupied homes (ACS 2020-2024, B25077)
+    y: natural log of the place's rate (places with a rate above zero; zeros counted and printed)
+    places: the same jurisdictions as above
+    model: >-
+      ridge regression of y on standardised x with an unpenalised intercept:
+      minimise sum (y - a - b z)^2 + lambda b^2, z = (x - mean x) / sd x
+    lambda_grid: [0.0, 0.1, 1.0, 10.0, 100.0]
+    folds: 5
+    fold_groups: >-
+      county (the APR county name of the place); the sorted county names are shuffled
+      with numpy.random.default_rng(fold_seed).permutation and county i of the shuffle
+      goes to fold i mod 5
+    fold_seed: 20261201
+    choose: lowest mean squared out-of-fold error; a tie goes to the larger lambda
+    range: >-
+      10th and 90th percentiles of the out-of-fold residuals at the chosen lambda, added
+      to the prediction in logs
+    apply_to: the target state's statewide median value of owner-occupied homes (ACS 2020-2024, B25077, state row)
+    refuse_below: 0.05   # quantile of the places' x; below it the row says "outside California's range"
+    quantile_method: unweighted, numpy.quantile default (linear) for the residuals and refuse_below
+    entry:
+      low: exp(prediction + residual q10) / high bound
+      central: exp(prediction) / middle
+      high: exp(prediction + residual q90) / low bound
+      shape: pert
+      cap: 1.0
+    significant_digits: 4
+
+# ---------------------------------------------------------------------- missing middle
+takeup_fit_mm:
+  ledger_id: missing_middle.redevelopment_hazard_annual_retro_fit
+  benchmark_id: missing_middle.redevelopment_hazard_annual
+  outcome: units_2_4   # units authorized in 2-4 unit buildings per 1,000 homes a year
+  fields: {point: overall, interval: ci}
+  pooled:
+    primary:
+      file: assumptions/evidence/retro_audit_results.yaml
+      path: [pooled, audited]
+      label: original pool (81 offices, as pre-registered), audited treatment dates
+    sensitivity:
+      file: assumptions/evidence/retro_current_pool_results.yaml
+      path: [pooled, audited]
+      label: current pool (68 offices, update), audited treatment dates
+  per_city:
+    file: assumptions/evidence/retro_audit_results.yaml
+    path: [variants, audited, cases]
+    use: printed in a table; never a variant
+  lots_per_home:
+    # s: feasible single-family lots per existing home in the reformed cities. The six
+    # cities' own detached share is not on disk, so s is bounded as a whole.
+    high_bound: 1.0   # every home a feasible single-family lot: gives the lowest rate
+    low_bound:
+      what: the engine's own feasible lots per existing home in Pennsylvania's urban tracts
+      state: PA
+      reform: missing_middle
+      seed: 0
+      draws: 2000
+      area_type: urban
+      share_per_draw: feasible lots in urban tracts / all homes in urban tracts (tract column housing_units)
+      quantile: 0.10
+    middle: geometric mean of the two bounds
+  homes_per_project: {central: 3, high: 2}   # 2-4 unit buildings
+  entry:
+    low: 0.0   # a reform cannot unbuild homes
+    central: max(0, pooled point) / (1000 x middle s x homes per project central)
+    high: max(0, pooled interval top) / (1000 x low s x homes per project high)
+    shape: pert          # fixed at 0 when the high is 0
+  significant_digits: 4
+
+# ------------------------------------------------------------------------- words
+# Wording only (not pre-registered). The command fills the numbers in.
+# Which fit becomes a ledger entry and a named variant. Outside both fingerprinted
+# blocks: decided after the dry run on 2026-11-29, before any final number, and
+# changes no rule of either fit.
+use:
+  adu: variant
+  mm: evidence_only
+  # {s_low_inv} and {mm_top} are filled by the command from the study (never typed).
+  mm_reason: >-
+    As registered, the missing-middle bridge breaks. Its bottom bound of feasible lots
+    per home is close to zero (about 1 in {s_low_inv}), so the top of the range would be {mm_top} a
+    year: impossible for a yearly share, which cannot pass 1. The record itself says
+    permits for these buildings did not rise measurably. So the fit is kept as evidence
+    only: no ledger entry and no variant. The method page shows the bridge table and
+    the record in its own units instead.
+
+words:
+  adu:
+    label: "Share of feasible lots that add an ADU each year, fitted to California's permit record (variant)"
+    variant_title: "ADU take-up fitted to California's permits (2022 to 2025): an upper reference"
+    bridge:
+      - "Measured: ADU permits per one-unit detached home in {n} California cities with at least {min_homes} such homes, 2022 to 2025 (state reports, Table A2)."
+      - "Bounded, not measured: the share of host lots where an ADU is legal, fits and pays. Top bound 1 (every lot); bottom bound {phi_low} (the tool's own Pennsylvania share, 10th percentile of its draws); middle {phi_mid}."
+      - "Take-up per feasible lot = permits per detached home / feasible share."
+      - "Feasibility in California is assumed to be at least Pennsylvania's modelled share."
+      - "One period of homes (ACS 2020-2024) is used for every year."
+      - "Unincorporated county areas are left out: they have no place rate."
+      - "The reports count attached and converted ADUs too, so this compares with the tool's 'all locally authorized ADUs' scope."
+      - "The tool's eligible lots include attached single-family homes; California's denominator counts detached homes only."
+      - "California pairs strong state ADU law with very high rents, so this is an upper reference for most states, not an expectation."
+  mm:
+    # label and variant_title: unused in this edition (use.mm is evidence_only, so there is
+    # no missing-middle ledger entry and no variant). Read only if use.mm becomes "variant".
+    label: "Share of feasible lots redeveloped each year, fitted to six reformed cities (variant)"
+    variant_title: "Missing middle at the pace six reformed cities saw (first five years)"
+    bridge:
+      - "Measured: the change in permits for 2-4 unit buildings per 1,000 homes a year after six local reforms, against comparison cities (pooled, 90% interval)."
+      - "Bounded, not measured: feasible single-family lots per existing home in the six cities. Top bound 1; bottom bound close to zero, about 1 in {s_low_inv} (the tool's own Pennsylvania urban tracts, 10th percentile of its draws); middle {s_mid}."
+      - "Homes per 2-4 unit building: 3 for the middle, 2 for the top of the range."
+      - "Yearly rate = change per 1,000 homes / (1,000 x lots per home x homes per building); never below 0."
+      - "Five- and six-unit buildings fall in the survey's 5+ class, which large buildings dominate, so they are not counted here."
+    reasons:
+      - "In six cities that allowed 2 to 4 homes on single-family lots, permits for those buildings did not rise measurably in the first five years."
+      - "Nothing fitted to that record is used: the measured change is about zero, and its interval is too wide to tell the benchmark from zero."
+      - "The benchmark stays the headline for three stated reasons. First, the Challenge benchmark is more permissive than most of the six (up to six homes, three storeys, setbacks not binding)."
+      - "Second, the permit survey counts townhouses as one-unit buildings, so some middle housing is missed."
+      - "Third, six cities and at most five years, 2020 to 2025."
+      - "So the honest reading is a gap between judgement and the record so far, shown side by side. The tool does not pick a winner."
+    outcome_space: "In the record's own units the benchmark adds {bench_p50} homes in 2-6 unit buildings per 1,000 existing homes a year in the middle of its draws ({bench_p10} to {bench_p90}); the six cities' change was {point} ({low} to {high}). The benchmark's pace sits {where} the six cities' interval{wide}."
+    # Added to outcome_space when the interval holds zero ({times} filled by the command).
+    outcome_wide: "; that interval also holds zero and {times} times the benchmark's middle, so the record cannot tell the benchmark from zero"
+  tag:
+    fitted: "upper reference, fitted to California"
+    judgement: "team judgement"
+  # The Method & data card "Take-up: judgement beside the record" (visionhousing.api.takeup_card).
+  # {names} are filled from the study output and the state's Assumption Ledger; nothing typed.
+  card:
+    title: "Take-up: judgement beside the record"
+    lead: "Two take-up rates are team judgement. Here they sit beside what real places did: ADU permits in California cities, and 2-4 unit permits in six cities that allowed them. This is a comparison with the record, not a test the benchmark passed. The benchmark stays the headline."
+    columns: {measured: "What was measured", bounded: "What was bounded", result: "The result"}
+    adu:
+      name: "ADUs"
+      measured: "ADU permits per detached home a year, 2022-2025, in {n} California cities: {r_low} to {r_high} (10th to 90th percentile)."
+      bounded: "Share of lots where an ADU is legal, fits and is worth building: at least {phi_low} (the tool's own Pennsylvania model, 10th percentile of its draws) and at most every lot."
+      result: "Take-up per feasible lot: {low} to {high} a year; benchmark {b_low} to {b_high}."
+      use: "Shown with the ADU alternatives as an upper reference."
+    mm:
+      name: "Missing middle"
+      measured: "Change in 2-4 unit permits per 1,000 homes a year, six cities against {offices} comparison permit offices: {point} ({p_low} to {p_high})."
+      bounded: "Feasible lots per home: close to zero (about 1 in {s_low_inv}) up to 1; {m_mid} homes per building in the middle, {m_top} at the top of the range."
+      result: "The measured change is about zero ({point}), and its interval is wide ({p_low} to {p_high}). No rate from it is used."
+      use: "Evidence only, with no alternative row."
+    reasons_title: "What a pooled effect of about zero means"
+    note: "Both sets of rules were fixed before the fit"

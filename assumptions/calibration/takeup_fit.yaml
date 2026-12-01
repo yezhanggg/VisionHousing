@@ -1,0 +1,333 @@
+# Take-up fitted to real places (generated; do not edit).
+# Written by `visionhousing validate-takeup` from the pre-registered blocks in
+# assumptions/validation_takeup.yaml. Entries are used only by named variants; the
+# missing-middle fit is evidence only (no entry, no variant). The benchmark
+# entries adu.takeup_feasible_annual and missing_middle.redevelopment_hazard_annual
+# are not changed. Method: docs/methods/takeup_fit.md.
+
+version: 1
+id: takeup_fit_2026_12
+label: 'Take-up fitted to real places: California ADU permits and six reformed cities'
+status: fitted; the ADU entry is used only by a named variant; the missing-middle fit is evidence only;
+  the benchmark entries are unchanged
+parameters:
+- adu.takeup_feasible_annual_ca_fit
+provenance:
+  summary: ADU take-up per feasible lot from California permits per detached home (2022-2025) over a bounded
+    feasible share; missing-middle redevelopment rate from the six-city panel's pooled 2-4 unit effect
+    over bounded lots per home.
+  measured_on: '2026-11-30'
+  generated_by: visionhousing validate-takeup
+  method: docs/methods/takeup_fit.md
+  settings: assumptions/validation_takeup.yaml
+  sources:
+  - id: hcd_apr_table_a2
+    citation: California Department of Housing and Community Development (via the California Open Data
+      Portal), Housing Element Annual Progress Report (APR) data, Table A2 (entitled, permitted and completed
+      units)
+    url: https://data.ca.gov/dataset/81b0841f-2802-403e-b48e-2ef4b751f77c/resource/fe505d9b-8c36-42ba-ba30-08bc4f34e022/download/tablea2.csv
+    accessed: '2026-11-25'
+  - id: acs5_profile_tables
+    citation: U.S. Census Bureau, American Community Survey 5-year tables for the place-profile charts
+      (2020-2024)
+    url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25024.dat
+    accessed: '2026-11-25'
+  - id: bps_place_annual
+    citation: U.S. Census Bureau, Building Permits Survey, place (permit office) annual files by census
+      region
+    url: https://www2.census.gov/econ/bps/Place/
+    accessed: '2026-11-24'
+  - id: acs5_summary_file
+    citation: U.S. Census Bureau, American Community Survey 5-year table-based summary files (2020-2024)
+    url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25001.dat
+    accessed: '2026-11-22'
+preregistration:
+- block: takeup_fit_adu
+  file: assumptions/validation_takeup.yaml
+  sha256: 4f868c67c10cc82daecde35b61106e406a47c97f62b8d25f30bba158fc44e6ba
+  recorded_on: '2026-11-29'
+  verified: true
+- block: takeup_fit_mm
+  file: assumptions/validation_takeup.yaml
+  sha256: 7a8676380487beff553773db288eb1461370145c7d659e90fb0dfda2cb6e0d1a
+  recorded_on: '2026-11-29'
+  verified: true
+engine_bounds:
+  run:
+    state: PA
+    seed: 0
+    draws: 2000
+    reforms:
+    - adu
+    - missing_middle
+    hashes:
+      code: c84d0fb1017e872425cd0b1af83cab81efe64ceef5893b4b3765086976b41b5d
+      data: 0b4417142c7e4dd38f0a875a4a677a3c881e8b3caa7f32f47f2d4eda17b7430a
+      assumptions: 01e12b87b7e3c097e2913f5c11eeaad47083e219c1af721128acfedd1ae8a036
+  adu_feasible_share:
+    p10: 0.0334568
+    p50: 0.060762
+    p90: 0.0973843
+    used: 0.0334568
+    quantile: 0.1
+    formula: 'per draw: state feasible lots / state eligible lots; then the quantile'
+  mm_lots_per_home:
+    p10: 1.06376e-06
+    p50: 3.03146e-05
+    p90: 0.000511183
+    used: 1.06376e-06
+    quantile: 0.1
+    area_type: urban
+    formula: 'per draw: feasible lots in urban tracts / all homes in urban tracts; then the quantile'
+  outcome_space:
+    mm_units_2_6_per_1000_homes_per_year_state:
+      p10: 0.00511181
+      p50: 0.0238522
+      p90: 0.0820725
+    mm_units_2_6_per_1000_homes_per_year_urban:
+      p10: 5.4404e-06
+      p50: 0.000344808
+      p90: 0.0052861
+    adu_built_per_1000_eligible_lots_per_year:
+      p10: 0.237008
+      p50: 0.546145
+      p90: 1.04931
+    note: 'descriptive: the benchmark in the records'' units; not used by any fit'
+adu:
+  ledger_id: adu.takeup_feasible_annual_ca_fit
+  variant: adu_takeup_ca_fit
+  years:
+  - 2022
+  - 2023
+  - 2024
+  - 2025
+  jurisdictions:
+    places_with_lots: 482
+    with_min_detached_homes: 288
+    dropped_missing_report: 23
+    kept: 265
+    zero_rate: 0
+  statewide_per_1000_by_year:
+    2018: 1.067
+    2019: 1.521
+    2020: 1.529
+    2021: 2.468
+    2022: 3.05
+    2023: 3.401
+    2024: 3.663
+    2025: 3.883
+  largest_cities:
+  - juris: LOS ANGELES
+    detached_homes: 560632
+    rate: 0.0125639
+  - juris: SAN DIEGO
+    detached_homes: 245168
+    rate: 0.0071553
+  - juris: SAN JOSE
+    detached_homes: 176932
+    rate: 0.00279486
+  - juris: SACRAMENTO
+    detached_homes: 125664
+    rate: 0.00253852
+  - juris: FRESNO
+    detached_homes: 115742
+    rate: 0.000537834
+  - juris: BAKERSFIELD
+    detached_homes: 97479
+    rate: 0.000682198
+  - juris: OAKLAND
+    detached_homes: 79476
+    rate: 0.00286564
+  - juris: SAN FRANCISCO
+    detached_homes: 74473
+    rate: 0.00347106
+  - juris: LONG BEACH
+    detached_homes: 73466
+    rate: 0.00874895
+  - juris: STOCKTON
+    detached_homes: 70212
+    rate: 0.000804706
+  rate_quantiles:
+    low: 0.000570891
+    central: 0.00279486
+    high: 0.0125639
+  rate_quantiles_unweighted:
+    low: 0.000530202
+    central: 0.00251899
+    high: 0.00723551
+  feasible_share:
+    low: 0.0334568
+    middle: 0.182912
+    high: 1.0
+  unrounded:
+    low: 0.000570891
+    central: 0.0152798
+    high: 0.375527
+  entry:
+    central: 0.01528
+    low: 0.0005709
+    high: 0.3755
+    shape: pert
+  formula: low = weighted 10th percentile of r / 1; central = weighted median of r / geometric mean of
+    the bounds; high = weighted 90th percentile of r / low bound
+  bridge:
+  - 'Measured: ADU permits per one-unit detached home in 265 California cities with at least 5,000 such
+    homes, 2022 to 2025 (state reports, Table A2).'
+  - 'Bounded, not measured: the share of host lots where an ADU is legal, fits and pays. Top bound 1 (every
+    lot); bottom bound 0.0335 (the tool''s own Pennsylvania share, 10th percentile of its draws); middle
+    0.183.'
+  - Take-up per feasible lot = permits per detached home / feasible share.
+  - Feasibility in California is assumed to be at least Pennsylvania's modelled share.
+  - One period of homes (ACS 2020-2024) is used for every year.
+  - 'Unincorporated county areas are left out: they have no place rate.'
+  - The reports count attached and converted ADUs too, so this compares with the tool's 'all locally authorized
+    ADUs' scope.
+  - The tool's eligible lots include attached single-family homes; California's denominator counts detached
+    homes only.
+  - California pairs strong state ADU law with very high rents, so this is an upper reference for most
+    states, not an expectation.
+missing_middle:
+  ledger_id: null
+  variant: null
+  use: evidence only
+  use_reason: 'As registered, the missing-middle bridge breaks. Its bottom bound of feasible lots per
+    home is close to zero (about 1 in 940,000), so the top of the range would be 125 a year: impossible
+    for a yearly share, which cannot pass 1. The record itself says permits for these buildings did not
+    rise measurably. So the fit is kept as evidence only: no ledger entry and no variant. The method page
+    shows the bridge table and the record in its own units instead.'
+  outcome: units_2_4
+  outcome_space: In the record's own units the benchmark adds 0.0239 homes in 2-6 unit buildings per 1,000
+    existing homes a year in the middle of its draws (0.00511 to 0.0821); the six cities' change was +0.0044
+    (-0.248 to +0.267). The benchmark's pace sits inside the six cities' interval; that interval also
+    holds zero and 11 times the benchmark's middle, so the record cannot tell the benchmark from zero.
+  lots_per_home:
+    low: 1.06376e-06
+    middle: 0.00103139
+    high: 1.0
+  homes_per_project:
+    central: 3
+    high: 2
+  primary:
+    label: original pool (81 offices, as pre-registered), audited treatment dates
+    file: assumptions/evidence/retro_audit_results.yaml
+    point: 0.0044
+    interval:
+    - -0.2476
+    - 0.2665
+    comparisons: 81
+    treated: 6
+    includes_zero: true
+    unrounded:
+      low: 0.0
+      central: 0.00142203
+      high: 125.263
+    entry:
+      central: 0.001422
+      low: 0.0
+      high: 125.3
+      shape: pert
+  sensitivity:
+    label: current pool (68 offices, update), audited treatment dates
+    file: assumptions/evidence/retro_current_pool_results.yaml
+    point: -0.0253
+    interval:
+    - -0.3077
+    - 0.2185
+    comparisons: 68
+    treated: 6
+    includes_zero: true
+    unrounded:
+      low: 0.0
+      central: 0.0
+      high: 102.702
+    entry:
+      central: 0.0
+      low: 0.0
+      high: 102.7
+      shape: pert
+  per_city:
+  - name: Minneapolis
+    record: mn.minneapolis_2040_plan
+    point: -0.159
+    interval:
+    - -0.8024
+    - 0.2657
+    implied_central: 0.0
+    implied_high: 124.9
+  - name: Saint Paul
+    record: mn.saint_paul_1to4_units
+    point: 0.1566
+    interval:
+    - -1.0627
+    - 0.8138
+    implied_central: 0.05061
+    implied_high: 382.5
+  - name: Raleigh
+    record: nc.raleigh_missing_middle_2021
+    point: 0.0067
+    interval:
+    - -0.727
+    - 0.6882
+    implied_central: 0.002165
+    implied_high: 323.5
+  - name: Portland
+    record: or.portland_rip_2021
+    point: -0.3894
+    interval:
+    - -1.1231
+    - 0.292
+    implied_central: 0.0
+    implied_high: 137.2
+  - name: Arlington County
+    record: va.arlington_eho_2023
+    point: -0.1847
+    interval:
+    - -1.404
+    - 0.4725
+    implied_central: 0.0
+    implied_high: 222.1
+  - name: Spokane
+    record: wa.spokane_boca_2022
+    point: 0.5965
+    interval:
+    - -0.28
+    - 1.5141
+    implied_central: 0.1928
+    implied_high: 711.7
+  entry:
+    central: 0.001422
+    low: 0.0
+    high: 125.3
+    shape: pert
+  formula: rate = max(0, change per 1,000 homes) / (1000 x lots per home x homes per building); low 0;
+    central uses the middle lots per home and 3 homes; high uses the interval top, the low lots per home
+    and 2 homes
+  bridge:
+  - 'Measured: the change in permits for 2-4 unit buildings per 1,000 homes a year after six local reforms,
+    against comparison cities (pooled, 90% interval).'
+  - 'Bounded, not measured: feasible single-family lots per existing home in the six cities. Top bound
+    1; bottom bound close to zero, about 1 in 940,000 (the tool''s own Pennsylvania urban tracts, 10th
+    percentile of its draws); middle 0.00103.'
+  - 'Homes per 2-4 unit building: 3 for the middle, 2 for the top of the range.'
+  - Yearly rate = change per 1,000 homes / (1,000 x lots per home x homes per building); never below 0.
+  - Five- and six-unit buildings fall in the survey's 5+ class, which large buildings dominate, so they
+    are not counted here.
+  reasons:
+  - In six cities that allowed 2 to 4 homes on single-family lots, permits for those buildings did not
+    rise measurably in the first five years.
+  - 'Nothing fitted to that record is used: the measured change is about zero, and its interval is too
+    wide to tell the benchmark from zero.'
+  - The benchmark stays the headline for three stated reasons. First, the Challenge benchmark is more
+    permissive than most of the six (up to six homes, three storeys, setbacks not binding).
+  - Second, the permit survey counts townhouses as one-unit buildings, so some middle housing is missed.
+  - Third, six cities and at most five years, 2020 to 2025.
+  - So the honest reading is a gap between judgement and the record so far, shown side by side. The tool
+    does not pick a winner.
+price_adjusted:
+  status: not fitted
+entries:
+  adu.takeup_feasible_annual_ca_fit:
+    central: 0.01528
+    low: 0.0005709
+    high: 0.3755
+    shape: pert

@@ -75,7 +75,9 @@ function useMorph(ref, key) {
 function ResizeHandle() {
   const w = prefs.value.rightW;
   const drag = useRef(null);
-  useEffect(() => {
+  // Before the first paint (a layout effect), so the page never draws one frame at the CSS
+  // default width and then jumps the middle column, the camera and the key (no load shift).
+  useLayoutEffect(() => {
     const fit = () => paintWidth(clampW(prefs.peek().rightW));
     fit();
     window.addEventListener("resize", fit);

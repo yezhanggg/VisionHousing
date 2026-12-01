@@ -39,7 +39,7 @@ All parameters (land-use crosswalk, year-built groups, sales windows and price f
 - Allegheny values are 2012 base-year assessments and cannot be compared with Philadelphia's current market values.
 - Philadelphia keeps only each parcel's latest sale, so repeat sales in a window count once.
 - An entity is not an institutional investor; trusts include estate planning. The cited benchmarks (Philadelphia Fed 2025, Pew 2024) describe Philadelphia only and use other definitions.
-- The City of Philadelphia's licence is to be confirmed before release; only derived totals are shown.
+- The City of Philadelphia's licence for republishing its records has not been confirmed, so only derived totals are shown (the profile's words come from `assumptions/parcels.yaml` and `assumptions/owners.yaml`).
 - Chester County GIS and the National Zoning Atlas are not used (their terms forbid it). Zoning district maps are built only for the pilot sample (Philadelphia, Pittsburgh, Frankstown Township): see [zone_rules.md](zone_rules.md).
 
 ## Tests

@@ -390,11 +390,13 @@ def export_static_cmd(
     alternatives: bool = True,
     tract_sections: str = "static",
     context: bool = True,
+    state_budget_mb: float | None = None,
 ) -> int:
     """Save the state's default-scenario results as JSON files for the static site.
 
     See ``visionhousing.export_static``. Returns 1 if the back end refused a
-    request or the folder ends up over the static site's size limit.
+    request, and 3 if the state's folder ends up over its own budget or the whole folder
+    over a size limit after every drop step.
     """
     from visionhousing.export_static import ExportError, export_static, print_progress
 
@@ -416,12 +418,17 @@ def export_static_cmd(
             alternatives=alternatives,
             tract_sections=tract_sections,
             context=context,
+            state_budget_mb=state_budget_mb,
         )
     except ExportError as err:
         print(f"export-static: {err}", file=sys.stderr)
         return 1
     print(rep.text())
-    return 1 if any("over the" in n and "limit" in n for n in rep.notes) else 0
+    if rep.over_budget:
+        # Over a state budget or a folder limit after every drop step: never a quiet pass.
+        print("export-static: over budget: " + "; ".join(rep.over_budget), file=sys.stderr)
+        return 3
+    return 0
 
 
 def permit_timing(raw: Path, out: Path, *, refresh: bool = False) -> int:
@@ -450,6 +457,9 @@ def tract_crosswalks(state: str, raw: Path, packs: Path) -> int:
               file=sys.stderr)  # fmt: skip
         return 1
     for name, table in written.items():
+        if "tract" not in table.columns:  # places_2020: one row per place, no tract column
+            print(f"{name}: {len(table):,} rows")
+            continue
         print(f"{name}: {len(table):,} tract pieces, {table['tract'].nunique():,} tracts")
     return 0
 
@@ -794,6 +804,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="save the state context layer's static files when built (default yes)",
     )  # fmt: skip
     exp.add_argument(
+        "--state-budget-mb", type=float, default=None,
+        help="this state's own size budget in MB (its folder only, uncompressed); over it, "
+        "this state alone drops files in the usual order (default: state_budget in "
+        "assumptions/static_site.yaml, none for most states); still over after every drop "
+        "step: exit status 3",
+    )  # fmt: skip
+    exp.add_argument(
         "--tract-cache", default="data/cache/tract-profiles",
         help="folder that keeps fetched tract profiles so a stopped export resumes "
         "(default data/cache/tract-profiles; 'none' keeps nothing)",
@@ -822,6 +839,9 @@ def build_parser() -> argparse.ArgumentParser:
     from visionhousing.validation.commands import add_state_holdouts_parser
 
     add_state_holdouts_parser(sub)
+    from visionhousing.validation.takeup_fit import add_parser as add_validate_takeup
+
+    add_validate_takeup(sub)
     from visionhousing.baseline.calibrate import add_parser as add_baseline_calibration
 
     add_baseline_calibration(sub)
@@ -890,6 +910,7 @@ def main(argv: list[str] | None = None) -> int:
             alternatives=args.alternatives == "yes",
             tract_sections=args.tract_sections,
             context=args.context == "yes",
+            state_budget_mb=args.state_budget_mb,
         )
     if args.command == "profile":
         return profile(args.state, args.county, args.tract, args.fmt, args.out)
@@ -981,6 +1002,10 @@ def main(argv: list[str] | None = None) -> int:
         from visionhousing.validation.commands import run_state_holdouts
 
         return run_state_holdouts(args)
+    if args.command == "validate-takeup":
+        from visionhousing.validation.takeup_fit import command as validate_takeup
+
+        return validate_takeup(args)
     if args.command == "permit-timing":
         return permit_timing(args.raw, args.out, refresh=args.refresh)
     if args.command == "districts":

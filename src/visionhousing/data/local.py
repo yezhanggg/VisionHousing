@@ -29,7 +29,8 @@ table                  one row per                                    places
 ====================== ============================================== ==========
 municipal_planning     county subdivision (municipality) part         PA
 tract_municipalities   tract piece inside one municipality            PA, VT, WY, MA
-tract_places           tract piece inside one Census place            VT, WY
+tract_places           tract piece inside one Census place            VT, WY, NC
+places_2020            Census place: 2020 count, kind, counties       NC
 parcels_area           tract, and county                              42101, 42003
 owners_area            tract, and county                              42101, 42003
 owners_deeds_year      year                                           42101
@@ -115,6 +116,16 @@ TABLES: dict[str, dict[str, object]] = {
         ),
         "tier": "2",
     },
+    "places_2020": {
+        "key": ["place"],
+        "sources": ["census_baf_2020_place", "census_place_codes_2020", "tiger_2020_tabblock"],
+        "description": (
+            "Each Census place's 2020 population and housing units (sums of its blocks), its "
+            "kind (incorporated city, town or village, or census-designated place) and its "
+            "counties. For state laws that apply to cities above a population (North Carolina)."
+        ),
+        "tier": "2",
+    },
     "parcels_area": {
         "key": ["level", "geoid"],
         "sources": [
@@ -190,6 +201,13 @@ _COMMON: dict[str, tuple[str, str]] = {
     "ucc_code": ("flag", "1 when it has opted in to enforce the Uniform Construction Code"),
     "population": ("persons", f"Census population estimate, July 1, {munstats.POP_YEAR}"),
     "housing_units_2020": ("units", "2020 Census housing units (sum of blocks)"),
+    "population_2020": ("persons", "2020 Census population (sum of blocks)"),
+    "place_type": (
+        "category",
+        "incorporated (a city, town or village) or cdp (a census-designated place)",
+    ),
+    "funcstat": ("code", "Census functional status of the place (A = an active government)"),
+    "counties": ("codes", "County codes (5 digits) the place has 2020 blocks in, joined by ;"),
     "value_basis": ("text", "Which assessed value the medians use"),
     "parcels": ("parcels", "Parcels in the assessment file"),
     "sf_parcels": ("parcels", "Single-family parcels"),

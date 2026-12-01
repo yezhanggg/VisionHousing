@@ -97,21 +97,31 @@ function useInsets(hud) {
       raf = 0;
       const W = window.innerWidth;
       const H = window.innerHeight;
-      const rect = (sel) => {
-        const r = box.querySelector(sel)?.getBoundingClientRect();
-        return r && r.width && r.height ? r : null;
+      // A zone's laid-out box (offsets, which leave out transforms): the panels slide and
+      // scale in on load, and a box read mid-way would move the map's frame (and its
+      // placeholder drawing and notes) a second time when they settle.
+      const laid = (sel) => {
+        const el = box.querySelector(sel);
+        if (!el || !el.offsetWidth || !el.offsetHeight) return null;
+        let x = 0;
+        let y = 0;
+        for (let n = el; n; n = n.offsetParent) {
+          x += n.offsetLeft;
+          y += n.offsetTop;
+        }
+        return { left: x, top: y, right: x + el.offsetWidth, bottom: y + el.offsetHeight };
       };
       const phone = W < 768;
       if (phone) {
-        const top = rect('[data-zone="layers"]') || rect('[data-zone="switch"]');
-        const low = rect(".hud-sheet");
+        const top = laid('[data-zone="layers"]') || laid('[data-zone="switch"]');
+        const low = laid(".hud-sheet");
         mapInsets.value = { top: top ? Math.round(top.bottom) : 56, bottom: low ? Math.round(H - low.top) : Math.round(H * 0.4), left: 0, right: 0 };
         return;
       }
-      const left = [rect('[data-zone="left"]'), rect('[data-zone="brand"]'), rect('[data-zone="switch"]')].filter(Boolean);
-      const right = rect('[data-zone="right"]');
-      const layers = rect('[data-zone="layers"]');
-      const ctrl = rect('[data-zone="controls"]');
+      const left = [laid('[data-zone="left"]'), laid('[data-zone="brand"]'), laid('[data-zone="switch"]')].filter(Boolean);
+      const right = laid('[data-zone="right"]');
+      const layers = laid('[data-zone="layers"]');
+      const ctrl = laid('[data-zone="controls"]');
       const next = {
         left: left.length ? Math.round(Math.max(...left.map((r) => r.right))) : 0,
         right: right ? Math.round(W - right.left) : 0,
@@ -473,6 +483,10 @@ export function Shell({ modes, hidden = false }) {
   useEffect(() => setPicked(""), [sc.state, name]);
   useEffect(() => setTable(false), [name]);
   const any = (map.data?.reforms?.length || 0) > 0;
+  // A reform is on and its map reply is still on its way: "Map shows" holds its unit row and
+  // the key holds the shaded key's frame, each at the size it will have, so nothing on the
+  // page moves when the reply lands (no layout shift on load).
+  const mapPending = !any && map.loading && (mapSc.reforms?.length || 0) > 0;
   useEffect(() => {
     if (!any || name === "method") focusClass.value = "";
   }, [any, name]);
@@ -532,7 +546,7 @@ export function Shell({ modes, hidden = false }) {
   const shows = layerOf({ name, measure });
   const unitWord = shows === "homes" && any ? UNITS.find(([id]) => id === measure)?.[1] || "" : "";
   const level = view3d.value && any ? "county and tract columns" : shows === "districts" ? "by district" : "by county";
-  const legendLayer = !any && shows === "homes" ? "" : [LAYER_WORDS[shows], unitWord, level].filter(Boolean).join(" · ");
+  const legendLayer = !any && !mapPending && shows === "homes" ? "" : [LAYER_WORDS[shows], unitWord, level].filter(Boolean).join(" · ");
   const Mode = modes[name];
   const legend = bp
     ? html`<${MapLegend} title="Back-test: the baseline's typical error by county" classes=${bp.map_classes}
@@ -542,7 +556,7 @@ export function Shell({ modes, hidden = false }) {
         setPicked("");
         if (phone) setSheet(true);
       } : null} tableOpen=${table} measure=${measure} autoNote=${!measurePicked.value && opening.auto}
-        layer=${legendLayer}
+        layer=${legendLayer} pending=${mapPending}
         grey=${lawOn ? [] : null}
         body=${lawOn ? html`<${LawKey} state=${sc.state} reform=${r.param} />` : dialView.value ? html`<${DialKey} dv=${dialView.value} />` : districtView.value.on && !yearsOn ? html`<${DistrictKey} sc=${mapSc} />` : yearsOn ? html`<${YearKey} state=${sc.state} />` : funnelOn && !view3d.value ? html`<${FunnelKey} state=${sc.state} overrides=${mapSc.overrides} />` : null}
         title=${view3d.value ? (any ? `Homes added per ${mapZoom.value >= TRACT_LEGEND_ZOOM && tr3.data ? "tract" : "county"} (column height; colour: class)` : "Baseline homes per county (column height)") : ""}>
@@ -571,7 +585,7 @@ export function Shell({ modes, hidden = false }) {
       </div>
       <div class="hud-top">
         ${!bp && html`<${MapShows} name=${name} param=${r.param} map=${map.data} measure=${measure}
-          opening=${opening.measure} state=${sc.state} overrides=${mapSc.overrides} />`}
+          opening=${opening.measure} state=${sc.state} overrides=${mapSc.overrides} pending=${mapPending} />`}
         <${StaticNote} />
         ${name === "state" && !hidden && html`<${TourOffer} />`}
       </div>

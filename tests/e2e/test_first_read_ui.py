@@ -233,7 +233,7 @@ def test_intro_is_four_calm_sections_at_every_width(browser, base_url):
         )
         expect(intro.locator(".intro-how .intro-step")).to_have_count(3)
         expect(intro.locator(".intro-how details")).to_have_count(0)
-        expect(page.get_by_test_id("intro-trust")).to_contain_text("No AI inside")
+        expect(page.get_by_test_id("intro-trust")).to_contain_text("No AI in the estimate")
         expect(intro.locator("#method .intro-tile")).to_have_count(9)
         # The old questions and trust sections are gone.
         expect(intro.locator(".intro-q, .intro-trust-list")).to_have_count(0)

@@ -82,7 +82,7 @@ VisionHousing estimates how many **more homes a state would likely permit over f
 | Development fee reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 1,640 at 0.3 | 10,900 at 2 |
 <!-- /generated: top_drivers_pa -->
 
-For each reform, the share of new permissions that owners or builders actually use each year, and the share of a saving that reaches builders, are the largest uncertainties. **Why these ranges are reasonable:** each range is wide enough to hold the published evidence the team found, such as ADU permit counts in cities and states that legalised ADUs, studies of who keeps a cut in development fees, and published construction and parking costs. Every value, its source and what would change it are in the Assumption Ledger ([Overview, section 2](MODEL_AND_ASSUMPTIONS.md#2-core-assumptions-and-their-rationale)).
+For each reform, the share of new permissions that owners or builders actually use each year, and the share of a saving that reaches builders, are the largest uncertainties. **Why these ranges are reasonable:** each range is wide enough to hold the published evidence the team found, such as ADU permit counts in cities and states that legalised ADUs, studies of who keeps a cut in development fees, and published construction and parking costs. Every value, its source and what would change it are in the Assumption Ledger ([Overview, section 2](MODEL_AND_ASSUMPTIONS.md#2-core-assumptions-and-their-rationale)). ADU take-up fitted to California's permits sits beside the benchmark as an upper reference, never in its place.
 
 ## A state with thin data (Vermont)
 
@@ -112,4 +112,4 @@ The same method runs, unchanged, for Vermont, which has none of Pennsylvania's l
 - It gives no answer for a single parcel or address, and cannot say who will live in new homes or what they will pay.
 - It assumes local governments apply the state rule as written, and treats approval delays as illustrative only.
 - It does not model shortages of builders, materials or water and sewer capacity.
-- Where data is thin, the range is wider. Every number shows its data tier.
+- Where data is thin, the range is wider, and in Ohio and Michigan the results rest on national default ranges. Every number shows its data tier.

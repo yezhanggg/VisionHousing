@@ -119,6 +119,12 @@
   border-top: 1px solid var(--line);
 }
 
+/* Held while the map reply is on its way (ui/map-shows.js `pending`): the row keeps its size
+   but shows nothing, so nothing under the bar moves when the reply lands. */
+.map-shows-units.is-held {
+  visibility: hidden;
+}
+
 .map-shows .ms-unit {
   min-height: 26px;
   padding: 0 10px;

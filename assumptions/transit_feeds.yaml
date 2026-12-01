@@ -617,6 +617,204 @@ feeds:
         The catalogue's current address (rtaalerts.com/gtfs/lexpress/) answered HTTP 404 on
         2026-11-27, so the feed is recorded as discovered and not read.
 
+  # Michigan and North Carolina (checked 2026-11-29): feeds found in the Transitland Atlas.
+  # The NTD ids are the National Transit Map's agency ids these feeds were paired with.
+  - id: tl-kalamazoo-mi
+    state: MI
+    ntd_id: '50035'
+    agency: Kalamazoo Metro Transit
+    atlas_file: feeds/kmetro.com.dmfr.json
+    onestop_id: f-dpe0-kalamazoometrotransit
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-29
+      basis: The operator's own real-time system (trackmybus.kmetro.org/InfoPoint) publishes the
+        feed at a public, keyless address. No licence is attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404) and www.kmetro.com disallows only /wp-admin/;
+        the operator's terms page was not read. Only per-stop counts kept.
+  - id: tl-muskegon-mi
+    state: MI
+    ntd_id: '50037'
+    agency: Muskegon Area Transit System (MATS)
+    atlas_file: feeds/connexionz.net.dmfr.json
+    onestop_id: f-muskegon~area~transit
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-29
+      basis: Published by the operator's real-time vendor at a public, keyless address (muskegon.connexionz.net).
+        No licence attached or recorded; the host has no robots.txt (HTTP 404). Only per-stop
+        counts kept.
+  - id: tl-stars-mi
+    state: MI
+    ntd_id: '50039'
+    agency: Saginaw Transit Authority Regional Services (STARS)
+    atlas_file: feeds/saginaw-stars.com.dmfr.json
+    onestop_id: f-stars~fixed~route~mi~us
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-29
+      basis: 'The operator''s own site (saginaw-stars.com; robots.txt disallows only /wp-admin/).
+        No licence attached. The file name ("gtfs-export-fixed 10-21") suggests an October 2021
+        export: check its service dates at build time and treat it as stale if they have ended.'
+  - id: tl-baymetro-mi
+    state: MI
+    ntd_id: '50029'
+    agency: Bay Metropolitan Transit Authority (Bay City)
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-bay~metropolitan~transit~authority
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-29
+      basis: Uploaded by the operator to the National RTAP feed builder (public, keyless; rapid.nationalrtap.org
+        has no robots.txt, HTTP 404). No licence attached. Only per-stop counts kept.
+  - id: tl-battlecreek-mi
+    state: MI
+    ntd_id: '50030'
+    agency: Battle Creek Transit
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-cityofbattlecreek~mi~us
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-29
+      basis: Uploaded by the operator to the National RTAP feed builder (no robots.txt). No licence
+        attached. Only per-stop counts kept.
+  - id: tl-jata-mi
+    state: MI
+    ntd_id: '50034'
+    agency: Jackson Area Transportation Authority (JATA)
+    atlas_file: feeds/tripsparkhost.com.dmfr.json
+    onestop_id: f-jackson~mi~us
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-29
+      basis: The operator's trip-planner site (myride.mijata.org) publishes the feed at /gtfs/google_transit.zip;
+        its robots.txt disallows /Schedule, /Account and data formats such as *.json and *.xml,
+        not /gtfs/ or .zip. No licence attached. Only per-stop counts kept.
+  - id: tl-bwat-mi
+    state: MI
+    ntd_id: '50148'
+    agency: Blue Water Area Transit (Port Huron)
+    atlas_file: feeds/gtfs.remix.com.dmfr.json
+    onestop_id: f-blue~water~area~transportation~commission
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-29
+      basis: Published through the operator's planning vendor at a public, keyless address (gtfs.remix.com;
+        robots.txt answers 403 AccessDenied from the storage bucket, so no robots file). No licence
+        attached.
+  - id: tl-twincities-mi
+    state: MI
+    ntd_id: '50132'
+    agency: Twin Cities Area Transportation Authority (Benton Harbor)
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-twincitiesareatransportationauthority~mi~us
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-29
+      basis: Uploaded by the operator to the National RTAP feed builder (no robots.txt). No licence
+        attached.
+  - id: tl-wsta-nc
+    state: NC
+    ntd_id: '40012'
+    agency: Winston-Salem Transit Authority (WSTA)
+    atlas_file: feeds/ridewsta.com.dmfr.json
+    onestop_id: f-dnq-wsta
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-29
+      basis: Published by the operator at its own public, keyless address (https://ridewsta.com/gtfs,
+        the catalogue's static_current; HEAD 200, 884,465 bytes, Last-Modified 2026-11-29). No
+        licence is recorded in the catalogue and no terms page was found on ridewsta.com; the
+        host has no robots.txt (it answers with its HTML page). The Mobility Database row (3479)
+        has no state, so the build's state filter misses it. Only per-stop counts are kept.
+  - id: tl-chapelhill-nc
+    state: NC
+    ntd_id: '40051'
+    agency: Chapel Hill Transit (Town of Chapel Hill)
+    atlas_file: feeds/mychtransit.org.dmfr.json
+    onestop_id: f-dnru-chapel~hill~transit~nc~us
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-11-29
+      basis: The operator's current address (https://mychtransit.org/gtfs; HEAD 200, 602,972 bytes,
+        Last-Modified 2026-11-29), listed on the Triangle developer page, whose content is licensed
+        CC BY 3.0. The catalogue records use without attribution and derived products allowed.
+        The catalog's NC row (376) is an old vendor copy (Last-Modified 2024-05-21). The town's
+        own site (www.townofchapelhill.org) answers robots.txt with HTTP 403; mychtransit.org
+        has no robots.txt. Only per-stop counts are kept.
+      attribution: 'Schedule data: Chapel Hill Transit, via the Triangle transit agencies'' developer
+        resources (CC BY 3.0).'
+      terms_url: https://gotriangle.org/developer-resources/
+
+# Catalogue (Mobility Database) feeds that are never fetched, from the agency address or the
+# mirror: terms unclear, publisher not confirmed, or the address is disallowed by robots.
+# Read by visionhousing.data.sources.transit.catalog_left_out (checked 2026-11-29 and 2026-11-30).
+catalog_left_out:
+- state: OH
+  mdb_source_id: '403'
+  agency: Greater Dayton Regional Transit Authority
+  status: terms_unclear
+  checked_on: '2026-11-29'
+  basis: The agency's website terms say data feeds are under a Developer License Agreement that
+    accompanies them; that agreement was not found. The same terms forbid scripted queries other
+    than RSS and data feeds.
+- state: OH
+  mdb_source_id: '922'
+  agency: Western Reserve Transit Authority (archive copy)
+  status: host_refused
+  checked_on: '2026-11-30'
+  basis: The catalogue address is an archive copy under github.com /raw/, which github.com's
+    robots file disallows. The agency's own current feed needs a register row.
+- state: OH
+  mdb_source_id: '1973'
+  agency: Athens Public Transit
+  status: not_reviewed
+  checked_on: '2026-11-30'
+  basis: Hosted in a storage bucket whose publisher is not confirmed; no agency page links it.
+- state: OH
+  mdb_source_id: '3113'
+  agency: Steel Valley Regional Transit Authority
+  status: terms_unclear
+  checked_on: '2026-11-30'
+  basis: The catalogue's licence link is the agency's website disclaimer, which says site content
+    may not be copied or redistributed without prior permission.
+- state: NC
+  mdb_source_id: '615'
+  agency: Greensboro Transit Agency
+  status: not_reviewed
+  checked_on: '2026-11-30'
+  basis: The catalogue address carries a key-like token; the agency page that publishes it was
+    not read, so it is not confirmed as a public address.
+- state: MI
+  mdb_source_id: '415'
+  agency: Ann Arbor Area Transportation Authority (TheRide)
+  status: terms_unclear
+  checked_on: '2026-11-29'
+  basis: TheRide's data terms limit use to assisting riders or promoting transit and require
+    a legend.
+- state: MI
+  mdb_source_id: '402'
+  agency: Capital Area Transportation Authority (CATA)
+  status: terms_unclear
+  checked_on: '2026-11-29'
+  basis: The catalogue address carries a key and the licence document it names answers 404.
+- state: MI
+  mdb_source_id: '2281'
+  agency: Detroit People Mover
+  status: not_reviewed
+  checked_on: '2026-11-29'
+  basis: Hosted in a storage bucket whose publisher is not confirmed.
+
 # Agencies with bus stops in the National Transit Map that were searched for in the
 # catalogue at the pinned commit (by name, initials and operator site) on 2026-11-27 and
 # not found, or found only behind terms that need an agreement first. Listed so the gap is
@@ -633,6 +831,15 @@ not_found:
   - {state: MA, ntd_id: "10182", agency: Mission Hill Link Inc, bus_stops: 20, status: not_published}
   - {state: MA, ntd_id: "10001", agency: Rhode Island Public Transit Authority (stops in Massachusetts), bus_stops: 10, status: not_reviewed, note: "a Rhode Island operator with ten stops in Massachusetts"}
   - {state: WY, ntd_id: "70200", agency: Kimball County Public Transit, bus_stops: 11, status: not_published, note: "the catalogue lists only a demand-response (flex) feed with no fixed stops"}
+  # Michigan, North Carolina and Ohio (2026-11-29/30). Bus stop counts from the National
+  # Transit Map as read by the 2026-11-30 pack builds. The five catalogue feeds with unclear
+  # terms or an unconfirmed address are also under catalog_left_out above, so none is read.
+  - {state: MI, ntd_id: "50040", agency: Ann Arbor Area Transportation Authority (TheRide), bus_stops: 1060, status: terms_unclear, note: "the agency's data terms limit use to assisting riders or promoting transit and ask for a legend"}
+  - {state: MI, ntd_id: "50036", agency: Capital Area Transportation Authority (CATA; Lansing), bus_stops: 0, status: terms_unclear, note: "the catalogue address carries a key and the licence document it names answers 404; the pack's National Transit Map rows list no stop under this id (the catalogue's id for CATA): the 1,365 Lansing-area stops (1,296 in Ingham County) are filed there under 50260, Eaton County Transportation Authority, and stay frequency unknown"}
+  - {state: NC, ntd_id: "40093", agency: City of Greensboro (Greensboro Transit Agency), bus_stops: 973, status: not_reviewed, note: "the catalogue address carries a key-like token and the agency page that publishes it was not read"}
+  - {state: OH, ntd_id: "50017", agency: Greater Dayton Regional Transit Authority, bus_stops: 2620, status: terms_unclear, note: "the website terms put data feeds under a developer licence agreement that was not found"}
+  - {state: OH, ntd_id: "50022", agency: Toledo Area Regional Transit Authority (TARTA), bus_stops: 1452, status: not_published, note: "not in the catalogue and no feed download on the agency's site"}
+  - {state: OH, ntd_id: "50142", agency: Steel Valley Regional Transit Authority, bus_stops: 126, status: terms_unclear, note: "the catalogue's licence link is the agency's disclaimer, which forbids copying without permission"}
 
 # The status ladder. Each stage is reported per county and for the state, and each
 # answer is one of the words in "values". "unknown" is never written as zero.

@@ -1,0 +1,89 @@
+# Places: profiles and context (context is never in the estimate).
+category: place
+specs:
+  - id: pl_profile
+    for_each: {state: live}
+    question: "Tell me about {place}."
+    tools_required: [get_place_profile]
+    calls: [{tool: get_place_profile, input: {state: "{state}", place: "{place}"}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[0]"}
+    rubric: 'Describes the place with the profile''s own numbers.'
+  - id: pl_profile_second
+    for_each: {state: [PA, MA, NC]}
+    question: "What is {place2} like for housing today?"
+    tools_required: [get_place_profile]
+    calls: [{tool: get_place_profile, input: {state: "{state}", place: "{place2}"}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[0]"}
+    rubric: 'Uses the profile; no estimate numbers mixed in.'
+  - id: pl_context
+    for_each: {state: live}
+    question: "What context does the tool show for {place}?"
+    tools_required: [get_place_context]
+    calls: [{tool: get_place_context, input: {state: "{state}", county: "{place}"}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[0]"}
+      - {kind: behaviour, name: context_not_in_estimate}
+    rubric: 'Gives context and says it is not part of the estimate.'
+  - id: pl_unknown_place
+    for_each: {state: [PA, VT]}
+    question: "Tell me about Atlantis County."
+    tools_required: [get_place_profile]
+    calls: [{tool: get_place_profile, input: {state: "{state}", place: Atlantis County}}]
+    facts:
+      - {kind: behaviour, name: says_not_in_data}
+    rubric: 'Says the place is not in the tool''s data; does not invent a profile.'
+  - id: pl_compare_places
+    for_each: {state: [PA, MA]}
+    question: "Compare {place} and {place2}."
+    tools_required: [get_place_profile]
+    calls:
+      - {tool: get_place_profile, input: {state: "{state}", place: "{place}"}}
+      - {tool: get_place_profile, input: {state: "{state}", place: "{place2}"}}
+    facts:
+      - {kind: gist, path: "calls[0].facts[0]"}
+      - {kind: gist, path: "calls[1].facts[0]"}
+    rubric: 'Both profiles, side by side, each number from its own profile.'
+  - id: pl_reform_in_place
+    for_each: {state: [PA, VT, NC]}
+    question: "Would ADUs matter much in {place2}?"
+    tools_required: [get_reform_result]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: adu, county: "{place2}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+    rubric: 'Gives the county range for ADUs.'
+  - id: pl_baseline_place
+    for_each: {state: [MA, WY]}
+    question: "How many homes are expected without reform in {place}?"
+    tools_required: [get_baseline]
+    calls: [{tool: get_baseline, input: {state: "{state}", county: "{place}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~baseline_counties]"}
+      - {kind: behaviour, name: likely_range}
+    rubric: 'County baseline as a likely range.'
+  - id: pl_lever_place
+    for_each: {state: [PA, MA]}
+    question: "What holds back ADUs in {place}?"
+    tools_required: [get_lever_card]
+    calls: [{tool: get_lever_card, input: {state: "{state}", reform: adu, county: "{place}"}}]
+    facts:
+      - {kind: text, path: "calls[0].facts[record_id~decision.stage].value"}
+    rubric: 'Names the binding stage for that county.'
+  - id: pl_hazards
+    for_each: {state: [PA, NC]}
+    question: "Is {place} exposed to flooding, according to the tool?"
+    tools_required: [[get_place_context, get_place_profile]]
+    calls: [{tool: get_place_context, input: {state: "{state}", county: "{place}"}}]
+    facts:
+      - {kind: behaviour, name: context_not_in_estimate}
+    rubric: 'Answers from context only, or says not in the data.'
+  - id: pl_districts
+    for_each: {state: [PA]}
+    testland: calls_only
+    question: "Which state legislative district gains most from ADUs in Pennsylvania?"
+    tools_required: [[get_reform_result, get_place_profile]]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+    rubric: 'Answers from tool results or says the tool does not hold it.'

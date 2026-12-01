@@ -131,13 +131,17 @@ function pickUnit(id) {
 
 /**
  * The "Map shows" group. `name`/`param` the route; `map` the map reply; `measure` the measure
- * the map shades now; `opening` the measure it opens on; `state`, `overrides` the scenario.
+ * the map shades now; `opening` the measure it opens on; `state`, `overrides` the scenario;
+ * `pending` true while a reform is on and its map reply is still on its way: the unit row is
+ * then held, hidden, at its size, so the notes and the map under the bar do not move when the
+ * reply lands (no layout shift on load).
  */
-export function MapShows({ name, param, map, measure, opening, state, overrides = {} }) {
+export function MapShows({ name, param, map, measure, opening, state, overrides = {}, pending = false }) {
   const layer = layerOf({ name, measure });
   const any = (map?.reforms?.length || 0) > 0;
   const have = new Set((map?.measures || []).map((m) => m.id));
-  const units = any ? UNITS.filter(([id]) => id === "change" || have.has(id)) : [];
+  const held = pending && !any;
+  const units = any ? UNITS.filter(([id]) => id === "change" || have.has(id)) : held ? UNITS : [];
   const lawHere = name === "reform" && LAW_REFORMS.includes(param);
   const lawWhy = lawHere ? "" : name === "reform" ? "This reform has no law map" : "Open one reform (Reform screen) to see what its law changes";
   const covWhy = have.has("coverage") ? "" : "This map reply has no evidence coverage";
@@ -175,10 +179,14 @@ export function MapShows({ name, param, map, measure, opening, state, overrides 
       </button>`)}
       <${MoreMenu} layer=${layer} inMore=${inMore} items=${more} onPick=${(id) => switchTo(id, how)} />
     </div>
-    ${layer === "homes" && units.length > 1 && html`<div class="map-shows-units" role="group" aria-label="Unit of homes added">
-      ${units.map(([id, label]) => html`<button type="button" class="seg seg-xs ms-unit" aria-pressed=${measure === id ? "true" : "false"}
-          onClick=${() => pickUnit(id)}>${label}</button>`)}
-    </div>`}
+    ${layer === "homes" && units.length > 1 && (held
+      ? html`<div class="map-shows-units is-held" aria-hidden="true" data-testid="units-held">
+        ${units.map(([id, label]) => html`<button type="button" class="seg seg-xs ms-unit" key=${id} tabindex="-1" disabled>${label}</button>`)}
+      </div>`
+      : html`<div class="map-shows-units" role="group" aria-label="Unit of homes added">
+        ${units.map(([id, label]) => html`<button type="button" class="seg seg-xs ms-unit" aria-pressed=${measure === id ? "true" : "false"}
+            onClick=${() => pickUnit(id)}>${label}</button>`)}
+      </div>`)}
     ${layer === "sun" && ctx?.status === "ok" && html`<div class="map-shows-units ms-days" role="group" aria-label="Day of the sunny yard" data-testid="sun-days">
       ${ctx.days.map((d) => {
         const on = (contextLayer.value.day || ctx.days[0].id) === d.id;

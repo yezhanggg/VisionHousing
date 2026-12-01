@@ -33,6 +33,12 @@ What it fills (only the text between ``<!-- generated: NAME -->`` and
   Overview 4.9 and ``docs/USER_GUIDE.md``: the national county model's findings, tests and
   state comparison, from ``web/public/data/US/county_model.json``, its settings and its
   results file (``assumptions/context/``).
+- ``docs/methods/ask_assistant.md`` and ``docs/modules/ask.md``: the optional Ask
+  assistant's model and limits (``assumptions/ask/settings.yaml``), its tools
+  (``assumptions/ask/tools.yaml`` and the tool modules), the question set and its targets
+  (``assumptions/ask/questions/``, ``assumptions/ask/eval.yaml``) and the latest live score
+  saved in ``docs/ask_eval/<run id>/`` (``run.json``, ``score.json``); "not run yet" when
+  none is saved.
 - ``docs/restatement_2026-12.md``: the restatement's old -> new table and its cause
   lines, from ``docs/restatement_2026-12.json`` (written by ``scripts/restatement.py
   --step table``) and ``assumptions/restatement_causes.yaml``.
@@ -1444,7 +1450,15 @@ _READING_OPTIONS = {
 }
 """Variant engine options that read the local readings (``assumptions/variants.yaml``)."""
 
-_STATE_NAMES = {"PA": "Pennsylvania", "VT": "Vermont", "MA": "Massachusetts", "WY": "Wyoming"}
+_STATE_NAMES = {
+    "PA": "Pennsylvania",
+    "VT": "Vermont",
+    "MA": "Massachusetts",
+    "WY": "Wyoming",
+    "OH": "Ohio",
+    "NC": "North Carolina",
+    "MI": "Michigan",
+}
 
 
 def _readings_use(root: Path, states: tuple[str, ...]) -> str:
@@ -1880,12 +1894,588 @@ def county_model_groups(root: Path) -> str:
     return note + "\n\n" + table(["Group", "Place", "Caught (windows)", "Typical miss"], rows)
 
 
+# --------------------------------------------------------------------------- take-up fit
+
+TAKEUP_FILE = "assumptions/calibration/takeup_fit.yaml"
+TAKEUP_PENDING = "*Not run yet. `visionhousing validate-takeup` writes the study file.*"
+TAKEUP_VARIANT = "adu_takeup_ca_fit"
+"""The one named variant that swaps in the fitted ADU take-up (an upper reference)."""
+
+
+def _takeup(root: Path) -> dict[str, Any] | None:
+    """The take-up study file, or None when it has not been written."""
+    path = root / TAKEUP_FILE
+    return yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def _entry_text(e: Mapping[str, Any]) -> str:
+    """A ledger-style range in words: low to high, central value, shape."""
+    shape = e.get("shape", "")
+    return f"{plain(e['low'])} to {plain(e['high'])}, central value {plain(e['central'])} ({shape})"
+
+
+def _ledger_entry_text(root: Path, pid: str) -> str:
+    """The same words for an entry read from the Assumption Ledger itself."""
+    ledger = _ledger(root)
+    if pid not in ledger:
+        return "not in the ledger"
+    p = ledger[pid]
+    return f"{plain(p.low)} to {plain(p.high)}, central value {plain(p.central)} ({p.kind})"
+
+
+def _prereg_note(doc: Mapping[str, Any], block: str) -> str:
+    rows = {r.get("block"): r for r in doc.get("preregistration") or []}
+    sha = str((rows.get(block) or {}).get("sha256") or "")[:12]
+    return (
+        f"*Generated from `{TAKEUP_FILE}` (written by `visionhousing validate-takeup`; rules "
+        f"fixed in advance in block `{block}`, fingerprint `{sha}`).*"
+    )
+
+
+def takeup_fit_adu(root: Path) -> str:
+    """The ADU bridge: what was measured, what was bounded, the fitted and benchmark entries."""
+    doc = _takeup(root)
+    if doc is None:
+        return TAKEUP_PENDING
+    a = doc["adu"]
+    q, phi, j = a["rate_quantiles"], a["feasible_share"], a["jurisdictions"]
+    years = a.get("years") or []
+    span = f"{years[0]} to {years[-1]}" if years else "the study years"
+    rows = [
+        ["Cities kept", f"{number(j['kept'])} of {number(j['with_min_detached_homes'])} with "
+                        f"at least 5,000 detached homes ({number(j['dropped_missing_report'])} "
+                        "left out for a missing yearly report)"],
+        [f"ADU permits per detached home a year, {span} (10th / 50th / 90th percentile, "
+         "weighted by detached homes)", f"{plain(q['low'])} / {plain(q['central'])} / "
+                                        f"{plain(q['high'])}"],
+        ["Feasible share of host lots, bounded, not measured (bottom / middle / top)",
+         f"{plain(phi['low'])} / {plain(phi['middle'])} / {plain(phi['high'])}"],
+        ["Fitted take-up per feasible lot a year (`" + str(a["ledger_id"]) + "`)",
+         _ledger_entry_text(root, str(a["ledger_id"]))],
+        ["Benchmark take-up, unchanged (`adu.takeup_feasible_annual`)",
+         _ledger_entry_text(root, "adu.takeup_feasible_annual")],
+    ]  # fmt: skip
+    bridge = "\n".join(f"- {b}" for b in a.get("bridge") or [])
+    return (
+        _prereg_note(doc, "takeup_fit_adu")
+        + "\n\n"
+        + table(["", "Value"], rows)
+        + ("\n\n" + bridge if bridge else "")
+    )
+
+
+def takeup_fit_mm(root: Path) -> str:
+    """The six-city record, its bridge (evidence only) and the benchmark in the record's units."""
+    doc = _takeup(root)
+    if doc is None:
+        return TAKEUP_PENDING
+    m = doc["missing_middle"]
+    p, s, lots = m["primary"], m["sensitivity"], m["lots_per_home"]
+
+    def eff(e: Mapping[str, Any]) -> str:
+        lo, hi = e["interval"]
+        return f"{e['point']:+.3f} ({lo:+.2f} to {hi:+.2f})"
+
+    rows = [
+        [f"Change in 2-4 unit permits per 1,000 homes a year, {p['label']} (used)", eff(p)],
+        [f"Same, {s['label']} (printed, not used)", eff(s)],
+        ["Feasible single-family lots per home, bounded, not measured (bottom / middle / top)",
+         f"{plain(lots['low'])} / {plain(lots['middle'])} / {plain(lots['high'])}"],
+        ["What the pre-registered bridge gives per feasible lot a year (not used: evidence only)",
+         _entry_text(p["entry"])],
+        ["Benchmark rate, unchanged (`missing_middle.redevelopment_hazard_annual`)",
+         _ledger_entry_text(root, "missing_middle.redevelopment_hazard_annual")],
+    ]  # fmt: skip
+    space = ((doc.get("engine_bounds") or {}).get("outcome_space") or {}).get(
+        "mm_units_2_6_per_1000_homes_per_year_state"
+    )
+    if space:
+        rows.append(
+            ["The benchmark in the record's own units: new homes in 2-6 unit buildings per 1,000 "
+             "existing homes a year, Pennsylvania (middle of the draws, 10th to 90th percentile)",
+             f"{plain(space['p50'])} ({plain(space['p10'])} to {plain(space['p90'])})"]
+        )  # fmt: skip
+    cities = table(
+        ["Place", "Change per 1,000 homes a year", "90% interval"],
+        [[c["name"], f"{c['point']:+.3f}", f"{c['interval'][0]:+.2f} to {c['interval'][1]:+.2f}"]
+         for c in m.get("per_city") or []],
+    )  # fmt: skip
+    why = " ".join(str(m.get("use_reason") or "").split())
+    bridge = "\n".join(f"- {b}" for b in m.get("bridge") or [])
+    parts = [_prereg_note(doc, "takeup_fit_mm"), table(["", "Value"], rows)]
+    if why:
+        parts.append(f"*Use: {m.get('use', 'evidence only')}. {why}*")
+    if bridge:
+        parts.append(bridge)
+    parts.append("Each place on its own (for reading only; none is a variant):\n\n" + cities)
+    return "\n\n".join(parts)
+
+
+def _saved_states(root: Path) -> list[tuple[str, str]]:
+    """``(code, name)`` of every real state the static site holds, in its own order."""
+    index = _saved_json(root, "states.json") or {}
+    return [
+        (str(s["code"]), str(s.get("name") or s["code"]))
+        for s in index.get("states") or []
+        if not s.get("synthetic")
+    ]
+
+
+def takeup_fit_states(root: Path) -> str:
+    """The fitted ADU row beside the ADU benchmark, per state, from the saved Alternatives."""
+    rows, stamp = [], None
+    for code, name in _saved_states(root):
+        alt = _saved_json(root, f"{code}/alternatives.json")
+        stamp = stamp or (alt and (alt.get("seed"), alt.get("draws")))
+        view = ((alt or {}).get("reforms") or {}).get("adu")
+        if not view:
+            rows.append([name, "not in this build", "", "", ""])
+            continue
+        head = view.get("headline") or {}
+        r = {x.get("id"): x for x in view.get("rows") or []}.get(TAKEUP_VARIANT)
+        bench = f"{head.get('mid', '-')} ({head.get('range', '-')})"
+        if not r or r.get("status") != "built":
+            rows.append([name, bench, "not in the saved run", "", ""])
+            continue
+        a, d, above = r.get("added") or {}, r.get("diff") or {}, r.get("above") or {}
+        rows.append([
+            name,
+            bench,
+            f"{a.get('mid', '-')} ({a.get('range', '-')})",
+            f"{d.get('mid', '-')} ({d.get('range', '-')})",
+            f"{above.get('text', '-')} (MC SE {above.get('se_text', '-')})",
+        ])  # fmt: skip
+    if not rows:
+        return "*No saved states: run `make export-static STATE=PA` first.*"
+    header = [
+        "State",
+        "ADU benchmark, middle (likely range)",
+        "Fitted upper reference, middle of the draws (likely range)",
+        "Paired change against the benchmark (same draws)",
+        "Draws above the benchmark",
+    ]
+    seed, draws = stamp or (None, None)
+    note = (
+        f"*Generated from `web/public/data/<state>/alternatives.json` (row `{TAKEUP_VARIANT}`, "
+        f"seed {seed}, {number(draws or 0)} draws, on the benchmark's headline scope). The "
+        "change is worked out draw "
+        "by draw, never as a difference of two middles. The fitted row is a reference, never the "
+        "headline, and it is never named the widest swing.*"
+    )
+    return note + "\n\n" + table(header, rows)
+
+
+# --------------------------------------------------------------------------- states at a glance
+
+STATE_RIGHTS_FILE = "assumptions/law/statutory_rights.yaml"
+_THIN_WORDS = ("not read", "not in this build", "left out", "withheld", "refuse")
+
+
+def _short_label(label: str) -> str:
+    """The first clause of a report-card label (before a colon, bracket or comma)."""
+    return re.split(r"[:(,]", str(label), maxsplit=1)[0].strip()
+
+
+def _rights_states(root: Path) -> dict[str, list[str]]:
+    """Which states carry statute rights in the no-reform case, and for which reforms.
+
+    The blocks are the ones the engine reads (``law.state_rights.APPLICATION_KEYS``), so a
+    state is named here only when its runs apply the rights.
+    """
+    try:
+        from visionhousing.law.state_rights import APPLICATION_KEYS
+    except ImportError:  # a tree without the state-rights module
+        return {}
+    path = root / STATE_RIGHTS_FILE
+    data = (yaml.safe_load(path.read_text("utf-8")) if path.is_file() else {}) or {}
+    out: dict[str, list[str]] = {}
+    for key in APPLICATION_KEYS:
+        block = data.get(key)
+        if not isinstance(block, dict):
+            continue
+        parts = [k for k in ("adu", "parking") if block.get(k)]
+        for st in block.get("states") or []:
+            out.setdefault(str(st), []).extend(parts)
+    return out
+
+
+def _law_words(root: Path, code: str, card: Mapping[str, Any] | None) -> str:
+    """How far the state's own law is read into the model, in words, from the law files."""
+    words = []
+    if (root / "assumptions" / "calibration" / f"already_legal_{code.lower()}.yaml").is_file():
+        words.append("state law read into the already-legal share")
+    rights = _rights_states(root).get(code)
+    if rights:
+        names = {"adu": "ADU", "parking": "parking"}
+        words.append(
+            "enacted state laws ("
+            + " and ".join(names[r] for r in rights)
+            + ") count in the no-reform baseline from their start dates"
+        )
+    ids = {r.get("id") for r in (card or {}).get("inputs") or []}
+    if "state_bills" in ids:
+        words.append("state bills and statutes read")
+    law = root / "assumptions" / "law" / "states" / f"{code.lower()}.yaml"
+    if not words and law.is_file():
+        d = yaml.safe_load(law.read_text("utf-8")) or {}
+        dates = [str(p.get("checked_on")) for p in d.get("provisions") or [] if p.get("checked_on")]
+        when = f" (checked {max(dates)})" if dates else ""
+        if not d.get("records"):
+            words.append(f"searched, no state reform law found{when}: national default ranges")
+        else:
+            words.append(f"state law read{when}")
+    return "; ".join(words) or "not read: national default ranges"
+
+
+def _local_words(root: Path, code: str) -> str:
+    """How many places have local zoning rules read and verified, from the law files."""
+    from visionhousing.law.local_readings import load_local_readings
+
+    n = 0
+    if code == "PA":
+        data = yaml.safe_load((root / "assumptions/law/municipal_rules.yaml").read_text("utf-8"))
+        n = sum(r.get("status") == "verified" for r in data["rules"])
+    local = load_local_readings(root / "assumptions/law/local_readings.yaml")
+    n += sum(p.state == code and p.status == "verified" for p in local.places)
+    return (f"{number(n)} place" + ("" if n == 1 else "s")) if n else "none read"
+
+
+def _walk_words(alt: Mapping[str, Any] | None) -> str:
+    """Whether the network-walk TOD variant was built (it needs the walksheds)."""
+    rows = (((alt or {}).get("reforms") or {}).get("tod") or {}).get("rows") or []
+    row = {r.get("id"): r for r in rows}.get("tod_network_half_mile")
+    if row is None:
+        return "not in this build"
+    return "built" if row.get("status") == "built" else "not built"
+
+
+def states_at_a_glance(root: Path) -> str:
+    """One row per state on the static site: inputs, what is thin, law read, local rules, walks."""
+    rows = []
+    for code, name in _saved_states(root):
+        card = _saved_json(root, f"{code}/report-card.json")
+        alt = _saved_json(root, f"{code}/alternatives.json")
+        if card is None:
+            rows.append([name, "not in this build", "-", _law_words(root, code, None),
+                         _local_words(root, code), "-"])  # fmt: skip
+            continue
+        c = card.get("counts") or {}
+        counts = " / ".join(
+            number(c.get(k, 0)) for k in ("used", "available", "assumed", "missing")
+        )
+        thin = []
+        for r in card.get("inputs") or []:
+            limits = " ".join(r.get("limits") or []).lower()
+            cov = r.get("coverage")
+            if (r.get("status") == "missing" or (cov is not None and cov < 0.5)
+                    or any(w in limits for w in _THIN_WORDS)):  # fmt: skip
+                thin.append(_short_label(r.get("label", r.get("id"))))
+        rows.append([name, counts, "; ".join(thin) or "-", _law_words(root, code, card),
+                     _local_words(root, code), _walk_words(alt)])  # fmt: skip
+    if not rows:
+        return "*No saved states: run `make export-static STATE=PA` first.*"
+    header = [
+        "State",
+        "Inputs used / available / assumed / missing",
+        "Inputs thin or not in this build",
+        "State law in the model",
+        "Local zoning rules read",
+        "Network walksheds",
+    ]
+    note = (
+        "*Generated from `web/public/data/states.json`, each state's `report-card.json` and "
+        "`alternatives.json`, `assumptions/law/` and `assumptions/calibration/`. An input is "
+        "listed as thin when it is missing, less than half filled, or its card says it was not "
+        'read. "National default ranges" means the ADU and missing-middle runs use the ledger\'s '
+        "national ranges for the already-legal shares (`adu.already_legal_share`, "
+        "`missing_middle.sf_only_zoned_share`).*"
+    )
+    return note + "\n\n" + table(header, rows)
+
+
+def state_rights_notes(state: str) -> Builder:
+    """The engine's own notes on state rights in the no-reform case, from the saved runs."""
+
+    def build(root: Path) -> str:
+        found = []
+        for key in BENCHMARKS:
+            run = _saved_run(root, state, key)
+            if run is None:
+                continue
+            notes = ((run.get("reform_results") or {}).get(key) or {}).get("notes") or []
+            found += [f"- {n}" for n in notes if str(n).startswith("State ") and "in force" in n]
+        if not found:
+            return (
+                f"*No saved runs for {state} with state-rights notes: run "
+                f"`make export-static STATE={state}`.*"
+            )
+        note = (
+            "*Generated from the notes of the default runs saved in "
+            f"`web/public/data/{state}/runs/`.*"
+        )
+        return note + "\n\n" + "\n".join(found)
+
+    return build
+
+
+def states_list(root: Path) -> str:
+    """The states the static site holds, in words, with how far each state's law is read."""
+    states = _saved_states(root)
+    if not states:
+        return "*No saved states: run `make export-static STATE=PA` first.*"
+    thin = [name for code, name in states
+            if "national default ranges" in _law_words(root, code, None)
+            and _local_words(root, code) == "none read"]  # fmt: skip
+    names = [name for _, name in states]
+    text = (
+        f"The static site holds {number(len(states))} states: "
+        + ", ".join(names[:-1])
+        + (f" and {names[-1]}" if len(names) > 1 else names[0])
+        + "."
+    )
+    if thin:
+        text += (
+            " "
+            + _and(thin)
+            + (" run" if len(thin) > 1 else " runs")
+            + " on national data and the ledger's national default ranges: no state reform law "
+            "was found there and no local zoning rules were read, so their results rest on the "
+            "least state-specific information in the tool."
+        )
+    return f"*Generated from `web/public/data/states.json` and `assumptions/law/`.* {text}"
+
+
+def _and(items: list[str]) -> str:
+    """``a``, ``a and b``, ``a, b and c``."""
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+# --------------------------------------------------------------------------- static-site size
+
+STATIC_SITE_SETTINGS = "assumptions/static_site.yaml"
+
+
+def static_budget(root: Path) -> str:
+    """The static site's two size limits (from the exporter) and the folder as measured now."""
+    from visionhousing import export_static as ex
+
+    folder = root / "web" / "public" / "data"
+    mib = 2**20
+    raw, packed = ex.folder_size(folder), ex.folder_gzip_size(folder)
+    rows = [
+        ["Whole folder, uncompressed", f"{ex.SIZE_LIMIT_BYTES / mib:g} MB", f"{raw / mib:.2f} MB"],
+        [f"Whole folder, each file gzip-compressed (level {ex.GZIP_LEVEL})",
+         f"{ex.GZIP_LIMIT_BYTES / mib:g} MB", f"{packed / mib:.2f} MB"],
+    ]  # fmt: skip
+    settings = root / STATIC_SITE_SETTINGS
+    own = (yaml.safe_load(settings.read_text("utf-8")) or {}) if settings.is_file() else {}
+    budget = (own.get("state_budget") or {}) if isinstance(own, dict) else {}
+    for code, name in _saved_states(root):
+        mb = budget.get("mb") if code in (budget.get("for") or []) else None
+        cap = f"{mb:g} MB (its own budget)" if mb else "no budget of its own"
+        rows.append([f"{name} folder, uncompressed", cap,
+                     f"{ex.folder_size(folder / code) / mib:.2f} MB"])  # fmt: skip
+    note = (
+        "*Generated from the limits in `src/visionhousing/export_static.py` (`SIZE_LIMIT_BYTES`, "
+        "`GZIP_LIMIT_BYTES`) and the files in `web/public/data/` as they are now; MB = 2^20 "
+        "bytes. A state's own budget is read from `state_budget` in "
+        f"`{STATIC_SITE_SETTINGS}` when it is set there.*"
+    )
+    return note + "\n\n" + table(["Part", "Limit", "Now"], rows)
+
+
+# --------------------------------------------------------------------------- Ask assistant
+
+ASK_DIR = "assumptions/ask"
+ASK_EVAL_DIR = "docs/ask_eval"
+ASK_NOT_RUN = (
+    "**Not run yet.** No live score exists. The live question set needs the model key and "
+    "real-state runs. Until a live run is saved in `docs/ask_eval/`, the only run is the "
+    "scripted dry run inside the tests: a plumbing check of the loop, the tools and the "
+    "scorer, never a measure of the model's answers."
+)
+
+
+def _ask_yaml(root: Path, name: str) -> dict[str, Any]:
+    """One settings file of the Ask assistant, or an empty dict when it is not there."""
+    path = root / ASK_DIR / name
+    if not path.is_file():
+        return {}
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return data if isinstance(data, dict) else {}
+
+
+def _first_sentence(text: str) -> str:
+    """The first sentence of a description (up to the first full stop and a space)."""
+    words = " ".join(str(text).split())
+    cut = re.search(r"\.\s", words)
+    return words[: cut.start() + 1] if cut else words
+
+
+def ask_settings(root: Path) -> str:
+    """The Ask assistant's model and limits, copied from its settings file."""
+    s = _ask_yaml(root, "settings.yaml")
+    if not s:
+        return "*The Ask assistant is not in this build.*"
+    model, loop, req, lim = s["model"], s["loop"], s["request"], s["limits"]
+    retries = int(model.get("retries", 0))
+    rows = [
+        [
+            "Model, by default (the `VISIONHOUSING_ASK_MODEL` variable replaces it)",
+            f"`{model['id']}`",
+        ],
+        ["Model service address", str(model["url"])],
+        [
+            "Wait for one model reply",
+            f"{number(model['timeout_seconds'])} seconds, then "
+            f"{number(retries)} more {'try' if retries == 1 else 'tries'} on a busy or failed "
+            "service",
+        ],
+        ["Model requests in one ask (the last may not call a tool)", number(loop["max_rounds"])],
+        ["Most tokens the model may write in one reply", number(loop["max_output_tokens"])],
+        ["Most characters of one tool result sent to the model", number(loop["max_result_chars"])],
+        ["Length of a question", f"1 to {number(req['max_question_chars'])} characters"],
+        ["Earlier turns sent back with a new question", number(req["max_past_turns"])],
+        [
+            "Asks from one client address",
+            f"{number(lim['asks_per_window'])} in {plain(lim['window_seconds'] / 60)} minutes",
+        ],
+        [
+            "Model requests a day, whole server (each round and each retry counts)",
+            number(lim["daily_model_requests"]),
+        ],
+    ]
+    if "max_concurrent_asks" in lim:
+        wait = lim.get("busy_retry_seconds")
+        rows.append(
+            [
+                "Asks the server runs at once",
+                f"{number(lim['max_concurrent_asks'])}; one more is told to wait"
+                + (f" {number(wait)} seconds" if wait is not None else ""),
+            ]
+        )
+    if req.get("routes"):
+        rows.append(["Screens a question's context may name",
+                     ", ".join(f"`{r}`" for r in req["routes"])])  # fmt: skip
+    note = (
+        f"*Generated from `{ASK_DIR}/settings.yaml`. The counters live in the server's memory, "
+        "so a restart resets them.*"
+    )
+    return note + "\n\n" + table(["Setting", "Value"], rows)
+
+
+def ask_tools(root: Path) -> str:
+    """The tools the model may call: name, the module that runs it, its first sentence."""
+    tools = _ask_yaml(root, "tools.yaml").get("tools") or {}
+    if not tools:
+        return "*The Ask assistant is not in this build.*"
+    where: dict[str, str] = {}
+    folder = root / "src" / "visionhousing" / "ask" / "tools"
+    for path in sorted(folder.glob("*.py")) if folder.is_dir() else []:
+        text = path.read_text(encoding="utf-8")
+        found = re.search(r"^EXECUTORS\b[^=]*=\s*\{(.*?)\}", text, re.S | re.M)
+        for name in re.findall(r"[\"'](\w+)[\"']\s*:", found.group(1) if found else ""):
+            where[name] = path.name
+    order = sorted(tools, key=lambda n: (int(tools[n].get("order", 1000)), n))
+    rows = [
+        [f"`{n}`", f"`{where[n]}`" if n in where else "not in this build",
+         _first_sentence(tools[n].get("description", ""))]
+        for n in order
+    ]  # fmt: skip
+    note = (
+        f"*Generated from `{ASK_DIR}/tools.yaml` (the words the model sees) and the "
+        "`EXECUTORS` of each module in `src/visionhousing/ask/tools/`.*"
+    )
+    return note + "\n\n" + table(["Tool", "Module", "What it returns"], rows)
+
+
+def _ask_live_run(root: Path) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """The latest saved live run (its ``run.json`` and ``score.json``), or None."""
+    folder = root / ASK_EVAL_DIR
+    found = []
+    for meta_path in sorted(folder.glob("*/run.json")) if folder.is_dir() else []:
+        score_path = meta_path.with_name("score.json")
+        if not score_path.is_file():
+            continue
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if meta.get("mode") != "live":
+            continue
+        score = json.loads(score_path.read_text(encoding="utf-8"))
+        found.append((str(meta.get("finished") or ""), meta_path.parent.name, meta, score))
+    if not found:
+        return None
+    _, _, meta, score = max(found, key=lambda f: (f[0], f[1]))
+    return meta, score
+
+
+def _pct(share: Any) -> str:
+    """A share (0 to 1) as a percent, never in exponent form."""
+    return "-" if share is None else f"{plain(100 * float(share))}%"
+
+
+def ask_eval_score(root: Path) -> str:
+    """The question set, its targets, and the latest saved live score (or "not run yet")."""
+    targets = _ask_yaml(root, "eval.yaml").get("targets") or {}
+    sizes = []
+    for path in sorted((root / ASK_DIR / "questions").glob("*.yaml")):
+        doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        sizes.append((str(doc.get("category") or path.stem), len(doc.get("specs") or [])))
+    lines = [
+        f"*Generated from `{ASK_DIR}/questions/`, the `targets` in `{ASK_DIR}/eval.yaml` and "
+        f"the latest live run saved in `{ASK_EVAL_DIR}/` (its `run.json` and `score.json`). "
+        "No score is typed by hand.*",
+        "",
+        f"The question set: {number(sum(n for _, n in sizes))} questions in "
+        f"{number(len(sizes))} groups ({', '.join(f'{c} {n}' for c, n in sizes)}). A question "
+        "can expand to one copy per state.",
+        "",
+    ]
+    share_aim = targets.get("share_correct")
+    cite_aim = targets.get("made_up_citations")
+    runs_aim = targets.get("full_runs_after_change")
+    aims = [
+        ["Answers scored correct", "-" if share_aim is None else f"at least {_pct(share_aim)}"],
+        ["Made-up citations", "-" if cite_aim is None else f"at most {number(cite_aim)}"],
+        ["Full runs of the set after any change to the instructions or a tool",
+         "-" if runs_aim is None else number(runs_aim)],
+    ]  # fmt: skip
+    run = _ask_live_run(root)
+    if run is None:
+        return "\n".join(lines) + table(["Target", "Aim"], aims) + "\n\n" + ASK_NOT_RUN
+    meta, score = run
+    s = score.get("summary") or {}
+    share, made_up = s.get("share_correct"), s.get("made_up_citations")
+    got = [_pct(share), "-" if made_up is None else number(made_up), "-"]
+    met = [
+        "-" if share is None or share_aim is None else ("yes" if share >= share_aim else "no"),
+        "-" if made_up is None or cite_aim is None else ("yes" if made_up <= cite_aim else "no"),
+        "-",
+    ]
+    rows = [[a, b, g, m] for (a, b), g, m in zip(aims, got, met, strict=True)]
+    states = meta.get("states") or []
+    lines += [
+        table(["Target", "Aim", "Latest live run", "Met"], rows),
+        "",
+        f"Latest live run: `{meta.get('run_id', '-')}`, model `{meta.get('model') or '-'}`, "
+        f"finished {str(meta.get('finished') or '-')[:10]}, states "
+        f"{', '.join(states) if states else '-'}; {number(s.get('correct', 0))} of "
+        f"{number(s.get('asked', 0))} answers correct. One run is one run: the score moves by a "
+        "few questions between runs.",
+        "",
+        table(["Group", "Asked", "Correct"],
+              [[c, number(v.get("asked", 0)), number(v.get("correct", 0))]
+               for c, v in (s.get("by_category") or {}).items()]),
+    ]  # fmt: skip
+    return "\n".join(lines)
+
+
 # --------------------------------------------------------------------------- driver
 
 Builder = Callable[[Path], str]
 
 DOCUMENTS: dict[str, dict[str, Builder]] = {
     "README.md": {
+        "states_list": states_list,
         "results_pa": headline_table("PA", bills=False, docs_link=RESTATEMENT_DOC),
     },
     "DATA_PROVENANCE.md": {
@@ -1910,6 +2500,7 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "headline_table_pa": headline_table("PA", docs_link="restatement_2026-12.md"),
         "top_drivers_pa": top_drivers("PA"),
         "law_readings": law_readings,
+        "states_at_a_glance": states_at_a_glance,
         "county_model_overview": county_model_overview,
     },
     "docs/methods/fees.md": {
@@ -1935,6 +2526,11 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "county_model_scores": county_model_scores,
         "county_model_beside": county_model_beside,
         "county_model_groups": county_model_groups,
+        "takeup_fit_states": takeup_fit_states,
+        "state_rights_notes_nc": state_rights_notes("NC"),
+        "headline_table_oh": headline_table("OH"),
+        "headline_table_nc": headline_table("NC"),
+        "headline_table_mi": headline_table("MI"),
     },
     "docs/methods/county_model.md": {
         "county_model_findings": county_model_findings,
@@ -1948,6 +2544,21 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
     },
     "docs/USER_GUIDE.md": {
         "county_model_counts": county_model_counts,
+    },
+    "docs/methods/takeup_fit.md": {
+        "takeup_fit_adu": takeup_fit_adu,
+        "takeup_fit_mm": takeup_fit_mm,
+        "takeup_fit_states": takeup_fit_states,
+    },
+    "docs/modules/web.md": {
+        "static_budget": static_budget,
+    },
+    "docs/methods/ask_assistant.md": {
+        "ask_settings": ask_settings,
+        "ask_eval_score": ask_eval_score,
+    },
+    "docs/modules/ask.md": {
+        "ask_tools": ask_tools,
     },
     "docs/restatement_2026-12.md": {
         "restatement_table": restatement_table,

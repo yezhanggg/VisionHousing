@@ -5,8 +5,10 @@
  *                    1 Question       the reform, what is counted, the window, the as-of date
  *                    2 Answer         homes added (likely range), the "in eight of ten futures"
  *                                     sentence, and the years 2027–2031 when the engine split them
- *                    3 Where & why    the county that gains most, the binding constraint, the top
- *                                     driver, and evidence coverage across the counties
+ *                    3 Where & why    a state law already in force that limits the benchmark (the
+ *                                     server's one sentence, `state_law`, e.g. North Carolina's
+ *                                     2027 parking law), the county that gains most, the binding
+ *                                     constraint, the top driver, and evidence coverage
  *                    4 What to change one variation on the same draws (an input at its high value)
  *                                     and the next question to ask. On the static site there is no
  *                                     engine to re-run, so the step reads the saved switch ranges
@@ -181,7 +183,8 @@ export function DecisionView({ run, map, id, onTab = null, compact = false, use 
         <${PartialLabel} view=${statusView(data, id)} />
       <//>`}
       <${Step} n=${3} title="Where and why" testid="where"
-        line=${html`${d?.top_county && html`<span class="decision-fact">Most in <strong>${d.top_county.name}</strong>: ${d.top_county.added.shown.p50}.</span> `}
+        line=${html`${d?.state_law && html`<span class="decision-fact" data-testid="decision-state-law">${d.state_law}</span> `}
+          ${d?.top_county && html`<span class="decision-fact">Most in <strong>${d.top_county.name}</strong>: ${d.top_county.added.shown.p50}.</span> `}
           ${b && html`<span class="decision-fact">Binding constraint: <strong>${b.name}</strong> (${b.actor_word.toLowerCase()})${b.lost_text ? `, ${b.lost_text} lost` : ""}.</span> `}
           ${(top || nar?.items?.[0]) && html`<span class="decision-fact">Top driver: ${top ? top.label : nar.items[0].label}.</span>`}`}>
         ${d?.coverage &&

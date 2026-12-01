@@ -1,0 +1,452 @@
+# Cross-state comparison records: OH.
+#
+# One record per law, court decision, program or study. Format and checks:
+# src/visionhousing/evidence/schema.py; method: docs/modules/evidence_states.md.
+# verified: true only when the citation and every date were read on an official
+# page on the retrieved date; otherwise verification_note says what is missing.
+# Summaries are our own words. Context only: no number here enters a model run.
+#
+# A documented search (www.legislature.ohio.gov, 2026-11-29): the titles of all
+# 2,589 bills of the 135th (2023-2024) and 136th (2025-2026) General Assemblies,
+# the site's full-text search for 17 terms in each, and the text of every enacted
+# act and bill those searches flagged. It found no statewide ADU, missing-middle,
+# transit-oriented density, parking-minimum or development-fee reform; see
+# assumptions/law/states/oh.yaml. The Ohio Revised Code site (codes.ohio.gov)
+# refuses all automated agents in its robots.txt and was not read. The records
+# below are two enacted programs that touch parking and fees as grant or loan
+# conditions, the pending and lapsed bills on the five reforms, and the 2000
+# Supreme Court of Ohio decision on impact fees.
+
+version: 1
+records:
+- id: oh.hb96_2025_rural_loan_parking_exemption
+  kind: policy
+  state: OH
+  jurisdiction: statewide (opt-in loan program)
+  policy_types:
+  - parking
+  - infrastructure_finance
+  title: 'Ohio R.C. 122.98 (Am. Sub. H.B. 96, 2025): residential development loans that exempt funded
+    single-family projects from local parking, home-size and garage rules'
+  citation: R.C. 122.98 and 122.981, enacted by Am. Sub. H.B. 96 (136th General Assembly)
+  url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb96/07_EN/pdf/
+  session: 136th General Assembly (2025-2026)
+  bill: HB 96
+  enacted_date: 2025-06-30
+  effective_dates:
+  - date: 2025-09-30
+    applies_to: The act's sections subject to referendum, R.C. 122.98 among them (91st day after filing)
+  - date: 2026-01-01
+    applies_to: The department must begin accepting loan applications by this date
+  geographic_scope: Counties, and townships or municipal corporations in a county, of not more than
+    75,000 residents whose building permits last year were below the average Ohio county's.
+  exclusions:
+  - Only single-family projects zoned exclusively single-family at a net density of at least four homes
+    per acre
+  - No project with a low-income housing tax credit building
+  - The borrower chooses to take the loan; no local rule changes otherwise
+  implementation_status: legally_effective
+  litigation:
+    status: none_known
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - A loan condition, not a statewide parking reform. The borrower must exempt the funded project from
+    its own off-street parking, minimum home size and garage rules and from building and road standards
+    stricter than state law.
+  - The number of loans made and homes built has not been read.
+  - The Governor's veto message is a scanned PDF; read by OCR, no vetoed item names the enrolled pages
+    (209 to 211) of R.C. 122.98.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: 'Enrolled act text read on the legislature''s document host (R.C. 122.98(B), (D),
+    (H)); Section 820.30 (91st day after filing); bill status page: signed 6-30-2025, "Other provisions
+    generally effective September 30, 2025". The site says its online versions are not official.'
+  sources:
+  - label: Am. Sub. H.B. 96 (136th GA) as enrolled (Ohio Legislature)
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb96/07_EN/pdf/
+    official: true
+  - label: H.B. 96 bill and status pages (Ohio Legislature)
+    url: https://www.legislature.ohio.gov/legislation/136/hb96/status
+    official: true
+  discovered_via: search
+- id: oh.hb96_2025_megaproject_housing_grants  # secret-scan: allow (public record id)
+  kind: policy
+  state: OH
+  jurisdiction: statewide (grant program)
+  policy_types:
+  - infrastructure_finance
+  - fees
+  - parking
+  title: 'Ohio R.C. 122.636 (Am. Sub. H.B. 96, 2025): housing grants near megaprojects for places with
+    pro-housing development policies'
+  citation: R.C. 122.636, enacted by Am. Sub. H.B. 96 (136th General Assembly)
+  url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb96/07_EN/pdf/
+  session: 136th General Assembly (2025-2026)
+  bill: HB 96
+  enacted_date: 2025-06-30
+  effective_dates:
+  - date: 2025-09-30
+    applies_to: The act's sections subject to referendum, R.C. 122.636 among them (91st day after filing)
+  geographic_scope: Counties, townships and municipal corporations within 20 miles of a major economic
+    development project (700 new jobs or $700 million of private investment).
+  exclusions:
+  - Applicants must also approve a project of at least 100 homes
+  implementation_status: legally_effective
+  litigation:
+    status: none_known
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - A voluntary grant. The listed pro-housing policies include cutting impact, inspection and plan review
+    fees and having no or minimal parking requirements; none is required statewide.
+  - Grants awarded and policies adopted have not been read.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Enrolled act text read (R.C. 122.636(A)(3) and (4), (C)); Section 820.30; bill status
+    page for the signed and effective dates. The OCR'd veto message strikes only a fund-earnings sentence
+    on page 194.
+  sources:
+  - label: Am. Sub. H.B. 96 (136th GA) as enrolled (Ohio Legislature)
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb96/07_EN/pdf/
+    official: true
+  discovered_via: search
+- id: oh.sb145_2025_housing_toolkit_adu
+  kind: policy
+  state: OH
+  jurisdiction: statewide
+  policy_types:
+  - adu
+  title: 'Ohio S.B. 145 (2025): state housing toolkit with an ADU definition (pending)'
+  citation: S.B. 145, 136th General Assembly, as introduced (proposed R.C. 122.634)
+  url: https://www.legislature.ohio.gov/legislation/136/sb145
+  session: 136th General Assembly (2025-2026)
+  bill: SB 145
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Statewide guidance for local governments.
+  exclusions: []
+  implementation_status: pending
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - Would define an ADU and publish a model zoning framework and ADU guidance; would not require any town
+    to allow an ADU.
+  - Introduced 2025-03-12; last action 2025-03-19, referred to the Senate Housing committee. Not law.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Introduced text and bill status page read on www.legislature.ohio.gov; LSC bill analysis
+    read.
+  sources:
+  - label: S.B. 145 status (Ohio Legislature)
+    url: https://www.legislature.ohio.gov/legislation/136/sb145/status
+    official: true
+  - label: S.B. 145 as introduced
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/sb145/00_IN/pdf/
+    official: true
+  discovered_via: search
+- id: oh.hb313_2025_pro_housing_grants
+  kind: policy
+  state: OH
+  jurisdiction: statewide (grant program)
+  policy_types:
+  - parking
+  - missing_middle
+  - adu
+  title: 'Ohio H.B. 313 (2025): grants for townships and cities with pro-housing policies (pending)'
+  citation: H.B. 313, 136th General Assembly, as introduced (proposed R.C. 122.635)
+  url: https://www.legislature.ohio.gov/legislation/136/hb313
+  session: 136th General Assembly (2025-2026)
+  bill: HB 313
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Townships and municipal corporations that apply.
+  exclusions: []
+  implementation_status: pending
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - '$50 million a year (FY 2026 and FY 2027) for places adopting at least three listed policies, one
+    from each group: minimal parking, four or more homes on parcels in 75% of the territory, no minimum
+    lot size, ADUs allowed, faster permits and others. An incentive, not a rule.'
+  - Introduced 2025-05-28; last action 2025-06-04, referred to the House Development committee. Not law.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Introduced text, status page and LSC analysis (December 18, 2025) read on official
+    pages.
+  sources:
+  - label: H.B. 313 status (Ohio Legislature)
+    url: https://www.legislature.ohio.gov/legislation/136/hb313/status
+    official: true
+  - label: H.B. 313 as introduced
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb313/00_IN/pdf/
+    official: true
+  discovered_via: search
+- id: oh.hb361_2025_entitlement_deadlines
+  kind: policy
+  state: OH
+  jurisdiction: statewide
+  policy_types:
+  - permit_timing
+  title: 'Ohio H.B. 361 (2025): deadlines for zoning decisions and building plan review (pending)'
+  citation: H.B. 361, 136th General Assembly, as introduced (proposed R.C. 303.123, 519.123, 713.35, 3781.181)
+  url: https://www.legislature.ohio.gov/legislation/136/hb361
+  session: 136th General Assembly (2025-2026)
+  bill: HB 361
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Counties, townships and municipal corporations.
+  exclusions: []
+  implementation_status: pending
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - A hearing within 30 days and a decision within 90 days on discretionary land-use applications; plan
+    review and inspections within 30 days. Process only; changes no zoning.
+  - Introduced 2025-06-12; last action 2025-06-18, referred to the House Local Government committee. Not
+    law.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Introduced text, status page and LSC analysis read on official pages.
+  sources:
+  - label: H.B. 361 status (Ohio Legislature)
+    url: https://www.legislature.ohio.gov/legislation/136/hb361/status
+    official: true
+  discovered_via: search
+- id: oh.sb184_2025_megaproject_housing_grants_bill  # secret-scan: allow (public record id)
+  kind: policy
+  state: OH
+  jurisdiction: statewide (grant program)
+  policy_types:
+  - infrastructure_finance
+  - fees
+  title: 'Ohio S.B. 184 (2025): residential economic development districts and housing grants (pending;
+    a near-identical program was enacted in H.B. 96)'
+  citation: S.B. 184, 136th General Assembly, as introduced (proposed R.C. 122.634, 122.635)
+  url: https://www.legislature.ohio.gov/legislation/136/sb184
+  session: 136th General Assembly (2025-2026)
+  bill: SB 184
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Places within 20 miles of a major economic development project.
+  exclusions: []
+  implementation_status: pending
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - The same policy list (including lower impact fees and minimal parking) became law as R.C. 122.636
+    through H.B. 96; see oh.hb96_2025_megaproject_housing_grants.  # secret-scan: allow (public record id)
+  - Introduced 2025-04-29; last action 2025-04-30, referred to the Senate Housing committee.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Introduced text and status page read on www.legislature.ohio.gov.
+  sources:
+  - label: S.B. 184 status (Ohio Legislature)
+    url: https://www.legislature.ohio.gov/legislation/136/sb184/status
+    official: true
+  discovered_via: search
+- id: oh.sb428_2026_build_smart_act
+  kind: policy
+  state: OH
+  jurisdiction: statewide (building code)
+  policy_types:
+  - missing_middle
+  title: 'Ohio S.B. 428 (2026), Build Smart Act: four-family houses under the residential code; single-stair
+    buildings (pending)'
+  citation: S.B. 428, 136th General Assembly, as introduced
+  url: https://www.legislature.ohio.gov/legislation/136/sb428
+  session: 136th General Assembly (2025-2026)
+  bill: SB 428
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Statewide building code.
+  exclusions: []
+  implementation_status: pending
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - Today the residential building code covers one- to three-family houses (R.C. 3781.06(C)(9)); four or
+    more homes meet the nonresidential code. A building-code change, not zoning.
+  - Introduced 2026-04-27; last action 2026-05-13, referred to the Senate Housing committee. Not law.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Introduced text, status page and LSC analysis read on official pages.
+  sources:
+  - label: S.B. 428 status (Ohio Legislature)
+    url: https://www.legislature.ohio.gov/legislation/136/sb428/status
+    official: true
+  discovered_via: search
+- id: oh.hb499_2024_pro_housing_grants
+  kind: policy
+  state: OH
+  jurisdiction: statewide (grant program)
+  policy_types:
+  - adu
+  - missing_middle
+  - parking
+  title: 'Ohio H.B. 499 (2024): grants for housing near megaprojects and for pro-housing places (not enacted)'
+  citation: Sub. H.B. 499, 135th General Assembly (as re-referred by the House Rules and Reference committee)
+  url: https://www.legislature.ohio.gov/legislation/135/hb499
+  session: 135th General Assembly (2023-2024)
+  bill: HB 499
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Would have applied to townships and municipal corporations that applied.
+  exclusions: []
+  implementation_status: lapsed
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - Pro-housing policies listed included allowing ADUs, quadplexes in 75% of the territory and minimal parking.
+  - Last action 2024-12-17 (reported and re-referred to Finance); no further action before the 135th General
+    Assembly ended. Not law. That bills do not carry over was not read on an official page.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Substitute text and status page read on www.legislature.ohio.gov.
+  sources:
+  - label: H.B. 499 status (Ohio Legislature)
+    url: https://www.legislature.ohio.gov/legislation/135/hb499/status
+    official: true
+  discovered_via: search
+- id: oh.sb243_2024_local_zoning_intent
+  kind: policy
+  state: OH
+  jurisdiction: statewide
+  policy_types:
+  - missing_middle
+  title: 'Ohio S.B. 243 (2024): intent to address local zoning that impedes housing (not enacted)'
+  citation: S.B. 243, 135th General Assembly, as introduced
+  url: https://www.legislature.ohio.gov/legislation/135/sb243
+  session: 135th General Assembly (2023-2024)
+  bill: SB 243
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Statement of intent only.
+  exclusions: []
+  implementation_status: lapsed
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - One sentence declaring intent; no rule. Last action 2024-04-24 (referred to the Senate Select Committee
+    on Housing).
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Introduced text and status page read on www.legislature.ohio.gov.
+  sources:
+  - label: S.B. 243 status (Ohio Legislature)
+    url: https://www.legislature.ohio.gov/legislation/135/sb243/status
+    official: true
+  discovered_via: search
+- id: oh.beavercreek_2000_impact_fees
+  kind: policy
+  state: OH
+  jurisdiction: statewide (Supreme Court of Ohio)
+  policy_types:
+  - court_decision
+  - fees
+  title: 'Home Builders Assn. of Dayton & the Miami Valley v. Beavercreek (Ohio 2000): city impact fees
+    allowed under home rule, with a two-part reasonable-relationship test'
+  citation: Home Builders Assn. of Dayton & the Miami Valley v. Beavercreek, 89 Ohio St.3d 121, 2000-Ohio-115
+  url: https://www.supremecourt.ohio.gov/rod/docs/pdf/0/2000/2000-Ohio-115.pdf
+  session: null
+  bill: null
+  enacted_date: null
+  effective_dates:
+  - date: 2000-06-14
+    applies_to: Decision issued
+  geographic_scope: Municipal corporations (home rule, Ohio Const. art. XVIII § 3).
+  exclusions:
+  - Township and county authority to charge impact fees is not addressed by the decision
+  implementation_status: legally_effective
+  litigation:
+    status: upheld
+    note: The court upheld the city's roadway impact fee ordinance, adopting a two-step reasonable-relationship
+      (dual rational nexus) test.
+    citation: 2000-Ohio-115
+    url: https://www.supremecourt.ohio.gov/rod/docs/pdf/0/2000/2000-Ohio-115.pdf
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - Home rule lets a city impose an exaction unless a statute forbids it; no Ohio statute read here sets
+    or caps impact fees.
+  - Later cases were not read.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Opinion PDF on supremecourt.ohio.gov read (syllabus, decided June 14, 2000, paragraph
+    11).
+  sources:
+  - label: Supreme Court of Ohio opinion 2000-Ohio-115
+    url: https://www.supremecourt.ohio.gov/rod/docs/pdf/0/2000/2000-Ohio-115.pdf
+    official: true
+  discovered_via: search

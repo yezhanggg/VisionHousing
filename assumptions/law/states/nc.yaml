@@ -1,0 +1,348 @@
+# North Carolina state law snapshot: the provisions that bear on the benchmark
+# reforms, as rows the law layer can import. Layout of assumptions/law/states/
+# ma.yaml and wy.yaml:
+#   provisions  one row per provision (citation, reform, status, our own summary);
+#   records     dated statuses of a provision (assumptions/law/timeline.yaml layout,
+#               read by visionhousing.law.timeline.load_timeline as it is).
+#
+# Every text was read by script on www.ncleg.gov on 2026-11-29 (robots.txt
+# allows these paths; crawl delay 2 s kept, 2.5 s used): Session Laws 2026-39
+# (HB 162) and 2026-59 (SB 445), HTML and PDF, their bill pages, Chapter 160D
+# of the General Statutes as posted, Chapter 162A Article 8, G.S. 113A-103 and
+# Session Law 2017-138; and the full text of all 161 session laws of the
+# 2025-2026 biennium listed on ncleg.gov that day (regular session 2025-1 to
+# 2026-64 and Extra Session 1), searched for the benchmark terms. Raw copies
+# and SHA-256 fingerprints are kept with the reading notes. summary_own_words is our own summary,
+# not a quotation.
+#
+# Finding. Two enacted state laws switch on parts of the benchmark reforms
+# during the 2027-2031 window, so without these rows the parking and ADU
+# benchmarks would count homes state law already allows:
+#   - S.L. 2026-39, Part I: from 2027-01-01 no zoning or development
+#     regulation may require a minimum number of off-street parking spaces,
+#     for any use (G.S. 160D-702(c)(2a)). Local governments in the coastal
+#     area (G.S. 113A-103: 20 counties) keep their minimums, except on
+#     historic properties.
+#   - S.L. 2026-59, sec. 44: from 2027-01-15 every city of 50,000 or more
+#     outside the coastal area must allow at least one ADU with each
+#     single-family detached home where residential zoning allows such homes;
+#     no minimum parking; size cap set between 800 and 1,000 sq ft; fees no
+#     higher than for a similar single-family permit (G.S. 160D-917).
+#   - S.L. 2026-59, sec. 43: since 2026-08-11, in cities of 80,000 or more in
+#     counties of 1,000,000 or more (latest decennial census), homes are a use
+#     by right on redeveloped commercial, business and light industrial land,
+#     with no height cap below 60 ft (G.S. 160D-703.1). Not a benchmark reform;
+#     dated because it changes the baseline's rules in those cities.
+# No state statute allows two-to-six-unit homes on single-family lots or more
+# density near transit, and none cuts development fees. Water and sewer
+# system development fees are limited by G.S. 162A Article 8 (since
+# 2017-10-01); other impact fees need a local act (G.S. 160D-106 refund rule).
+#
+# Codification lag (seen 2026-11-29): ncleg.gov's posted Chapter 160D already
+# shows G.S. 160D-702(c) in two versions ("Effective until January 1, 2027" and
+# "Effective January 1, 2027", with (2a)), but G.S. 160D-917 is still
+# "Reserved for future codification purposes" and G.S. 160D-703.1 is absent.
+# The session law text is therefore the operative source for both 2026-59
+# sections. ncleg.gov's own disclaimer says its pages are "not intended to
+# replace any official source"; the PDF of each session law carries the
+# signature and approval lines.
+#
+# Coverage of the city-only rules: the dated records are state-level (NC) rows
+# with the coverage in scope/exclusions, like Massachusetts' Boston exclusion.
+# Which cities pass 50,000 (G.S. 160D-917(h) names no count) and which pass
+# 80,000 in a county of 1,000,000 (latest decennial census) must be worked out
+# by script from Census counts; no list of places is typed here.
+
+version: 1
+state: NC
+
+documents:
+  - doc_id: nc_sl2026_39
+    title: "Session Law 2026-39 (House Bill 162), Parking Lot Reform/Stormwater Control"
+    level: state
+    publisher: North Carolina General Assembly
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-39.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: nc_session_laws
+  - doc_id: nc_sl2026_59
+    title: "Session Law 2026-59 (Senate Bill 445), Regulatory Reform Act of 2026, sections 40, 43, 44, 49 and 53"
+    level: state
+    publisher: North Carolina General Assembly
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-59.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: nc_session_laws
+  - doc_id: nc_gs_160d
+    title: "N.C.G.S. Chapter 160D (Local Planning and Development Regulation), as posted 2026-11-29"
+    level: state
+    publisher: North Carolina General Assembly
+    url: https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/ByChapter/Chapter_160D.html
+    licence: Public legislative record
+    access: fetched
+    source_id: nc_general_statutes
+  - doc_id: nc_gs_162a_art8
+    title: "N.C.G.S. Chapter 162A, Article 8 (Public Water and Sewer System Development Fee Act)"
+    level: state
+    publisher: North Carolina General Assembly
+    url: https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/ByArticle/Chapter_162A/Article_8.html
+    licence: Public legislative record
+    access: fetched
+    source_id: nc_general_statutes
+  - doc_id: nc_gs_113a_103
+    title: "N.C.G.S. 113A-103 (definitions, including coastal area)"
+    level: state
+    publisher: North Carolina General Assembly
+    url: https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_113A/GS_113A-103.html
+    licence: Public legislative record
+    access: fetched
+    source_id: nc_general_statutes
+  - doc_id: nc_sl2017_138
+    title: "Session Law 2017-138 (House Bill 436), enacting G.S. 162A Article 8"
+    level: state
+    publisher: North Carolina General Assembly
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2017-2018/SL2017-138.html
+    licence: Public legislative record
+    access: fetched
+    source_id: nc_session_laws
+
+provisions:
+  - provision_id: nc_160d_917_adu
+    citation: "G.S. 160D-917 (S.L. 2026-59, s. 44(a)); effective by s. 44(d)"
+    section: "160D-917"
+    reform: adu
+    status: enacted
+    effective: 2027-01-15
+    checked_on: 2026-11-29
+    source_id: nc_session_laws
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-59.pdf
+    summary_own_words: >-
+      Each city of 50,000 or more people that is not in the coastal area must
+      allow at least one accessory dwelling unit for each single-family
+      detached home, in residential zones that allow such homes. The ADU may be
+      attached or detached, must meet the Residential Code, must be smaller
+      than the main home, and may be built with or after it. The city may not
+      bar long-term rental of both homes by separate households, require a
+      conditional district, set minimum parking or other parking rules, block
+      a connection to the main home's utilities where there is capacity,
+      charge more than for a similar single-family permit, or set a size cap
+      below 800 or above 1,000 sq ft. It may require a setback of up to 10 ft
+      (or the zone's general setback if smaller), a side or rear location, and
+      a smaller size than the main home. It does not reach historic
+      preservation districts, National Historic Landmarks, ADUs not connected
+      to water and sewer (or well and septic), or private covenants; the lot
+      may not later be split so the ADU sits on its own parcel. Applies to ADU
+      permit applications from January 15, 2027. Cities must adopt rules by
+      July 1, 2027; a city that has not done so must then allow ADUs "without
+      any limitations".
+    benchmark_gap: >-
+      In covered cities the state law already gives what the benchmark asks
+      from January 15, 2027: one ADU, detached or attached, of at least 600
+      sq ft (the local cap may not be below 800), no added parking. The
+      benchmark adds a right only in cities under 50,000, in county
+      jurisdiction, in the coastal area, in historic preservation districts and
+      on National Historic Landmarks, and where the main home is 600 sq ft or
+      smaller (the ADU must be smaller than the main home).
+  - provision_id: nc_160d_702_c2a_parking
+    citation: "G.S. 160D-702(c)(2a) (S.L. 2026-39, s. 1(a)); effective by s. 1(b)"
+    section: "160D-702(c)(2a)"
+    reform: parking
+    status: enacted
+    effective: 2027-01-01
+    checked_on: 2026-11-29
+    source_id: nc_session_laws
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-39.pdf
+    summary_own_words: >-
+      From January 1, 2027, no zoning or other development regulation may
+      require an off-street parking lot to have a minimum number of spaces per
+      development or structure, whatever the use. Local governments in the
+      coastal area (the counties named in G.S. 113A-103) are not bound by this,
+      except for properties in a National Register or local historic district,
+      properties individually listed or designated as landmarks, and Study List
+      properties, where the ban applies there too. Developers may still build
+      parking; the law removes only the required minimum.
+    benchmark_gap: >-
+      Outside the coastal area the parking benchmark (minimums removed) is
+      state law for the whole 2027-2031 window, so it adds nothing required
+      there. It adds a change only in the coastal-area counties, outside their
+      historic properties. Our reading: the subdivision bans required minimums
+      of any kind; the words "off-street parking lot" were not tested against
+      state guidance or a court reading.
+  - provision_id: nc_160d_703_1_commercial
+    citation: "G.S. 160D-703.1 (S.L. 2026-59, s. 43); effective when the act became law (s. 53(b))"
+    section: "160D-703.1"
+    reform: multifamily   # not a benchmark reform; TYPE_WORDS shows "multifamily homes"
+    status: enacted
+    effective: 2026-08-11
+    checked_on: 2026-11-29
+    source_id: nc_session_laws
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-59.pdf
+    summary_own_words: >-
+      In cities of 80,000 or more that are in counties of 1,000,000 or more
+      (latest federal decennial census), zoning must allow as a use by right,
+      on property undergoing redevelopment in areas zoned for nonagricultural
+      commercial, business or light industrial use: Residential Code buildings,
+      multifamily buildings of more than four homes, and the homes in
+      mixed-use buildings. A maximum height below 60 ft may not be set.
+      Excluded: land on or next to known contamination not yet remediated, and
+      vacant parcels never developed.
+    benchmark_gap: >-
+      Not one of the five benchmark reforms (none of them is about commercial
+      land). It widens where homes are legal in the baseline of the few cities
+      it reaches; the transit-oriented density benchmark may overlap it where a
+      major stop sits on commercial land in those cities.
+  - provision_id: nc_160d_702_enabling
+    citation: "G.S. 160D-702(a) (grant of zoning power)"
+    section: "160D-702"
+    reform: missing_middle
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: nc_general_statutes
+    url: https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/ByChapter/Chapter_160D.html
+    summary_own_words: >-
+      A city or county may adopt zoning that regulates height, stories,
+      building size, lot coverage, yards, population density and the use of
+      land and buildings. The statute permits local rules; it does not require
+      any district to allow more than one home. Limits that do exist protect
+      Residential Code homes from local design rules (G.S. 160D-702(b)) and
+      from a minimum floor area (G.S. 160D-702(c)(1)).
+    benchmark_gap: >-
+      No state rule allows two to six homes on single-family lots; the
+      missing-middle benchmark is new everywhere it applies. S.L. 2023-108,
+      s. 9 brings triplexes and fourplexes into the Residential Code (a
+      building code change), not into any zoning district.
+  - provision_id: nc_tod_silent
+    citation: "N.C.G.S. Chapter 160D (no transit-area density section)"
+    section: "160D-704"
+    reform: tod
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: nc_general_statutes
+    url: https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/ByChapter/Chapter_160D.html
+    summary_own_words: >-
+      No statute gives more height or floor area near transit stops. The only
+      state density bonus in Chapter 160D (G.S. 160D-704) is optional and for
+      energy-saving construction. The word "transit" appears once in the
+      chapter, in an appeals section.
+    benchmark_gap: >-
+      The transit-oriented density benchmark is new at state level. Parking
+      near stops is already covered by G.S. 160D-702(c)(2a) outside the coastal
+      area from 2027.
+  - provision_id: nc_fees_framework
+    citation: "G.S. 160D-106; G.S. 162A-200 to 162A-215 (S.L. 2017-138); G.S. 160D-402.1 (S.L. 2026-59, s. 49)"
+    section: "162A-203"
+    reform: fees
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: nc_general_statutes
+    url: https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/ByArticle/Chapter_162A/Article_8.html
+    summary_own_words: >-
+      North Carolina has no general impact fee statute: a fee for development
+      not specifically authorized by law must be refunded with 6% interest
+      (G.S. 160D-106), and conditional zoning and special use permits may not
+      impose impact fees not otherwise authorized. Water and sewer system
+      development fees are allowed only under Article 8 of Chapter 162A (in
+      force since October 1, 2017): a written analysis by a qualified
+      professional sets the maximum fee, the analysis must credit at least 25%
+      of capital improvement costs for future revenue, it is posted for 45 days
+      and updated at least every five years, and the powers are to be read
+      narrowly so fees "do not unduly burden new development". Since August
+      11, 2026 every local government must publish its fee schedules, give an
+      applicant a fee estimate before approval and a binding final statement
+      (G.S. 160D-402.1); that section does not limit any fee. ADU permit fees
+      in covered cities may not exceed those for a similar single-family home
+      (G.S. 160D-917(b)(5)).
+    benchmark_gap: >-
+      No state law cuts development fees, so the 50% fee-cut benchmark is new
+      everywhere. State law limits which fees may be charged and how water and
+      sewer fees are set; it does not cap their amount at any figure.
+  - provision_id: nc_160d_915_temporary_health_care
+    citation: "G.S. 160D-915 (temporary family health care structures)"
+    section: "160D-915"
+    reform: adu
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: nc_general_statutes
+    url: https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/ByChapter/Chapter_160D.html
+    summary_own_words: >-
+      Every local government must treat one temporary family health care
+      structure (a transportable unit of at most 300 gross sq ft, for one
+      impaired person cared for by a relative or guardian, removed within 60
+      days once no longer needed) as a permitted accessory use on single-family
+      detached lots; permit fee at most $100, renewal $50.
+    benchmark_gap: >-
+      Far narrower than the ADU benchmark (temporary, one occupant, 300 sq ft,
+      no permanent foundation); it makes no lot already legal for a 600 sq ft
+      ADU.
+
+# Dated records: kept in ONE place, assumptions/law/timeline.yaml (under
+# "North Carolina"), where the shared readers of dated law find them (the
+# law-tables step and the dated rights in assumptions/law/statutory_rights.yaml).
+# visionhousing.law.states.state_records joins them with this file. The five
+# records: nc_sl2026_39_parking_enacted, nc_sl2026_39_parking_effective,
+# nc_sl2026_59_adu_enacted, nc_sl2026_59_adu_effective and
+# nc_sl2026_59_commercial_effective (verified 2026-11-29).
+records: []
+
+# Enacted law that bears on permitting or fees but on none of the five
+# benchmark reforms. Context only: never a timeline record, never in an
+# estimate (the wy.yaml convention).
+non_benchmark_enacted:
+  - provision_id: nc_sl2026_39_part2_stormwater
+    citation: "S.L. 2026-39, s. 2 (G.S. 143-214.7(b3), stormwater controls on redevelopment); repealed by S.L. 2026-59, s. 40"
+    topic: stormwater_redevelopment
+    status: repealed
+    signed_on: 2026-07-06
+    effective_date: 2026-07-06
+    repealed_on: 2026-08-11
+    checked_on: 2026-11-29
+    source_id: nc_session_laws
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-39.pdf
+    summary_own_words: >-
+      Part II of S.L. 2026-39 limited new stormwater controls on redevelopment
+      of already built-on sites, effective when it became law. S.L. 2026-59,
+      section 40 ("Section 2 of S.L. 2026-39 is repealed.") removed it when that
+      act took effect on 2026-08-11.
+    evidence:
+      - {locator: "SL2026-39 HTML offset 2657 (s. 2(a)), PDF p. 2", quote: "SECTION 2.(a) G.S. 143-214.7 reads as rewritten:"}
+      - {locator: "SL2026-59 HTML offset 139342, PDF p. 41", quote: "SECTION 40. Section 2 of S.L. 2026-39 is repealed."}
+  - provision_id: nc_160d_402_1_fee_transparency
+    citation: "G.S. 160D-402.1 and 160D-102(16a)-(16c) (S.L. 2026-59, s. 49)"
+    topic: fee_disclosure
+    status: enacted
+    effective_date: 2026-08-11
+    checked_on: 2026-11-29
+    source_id: nc_session_laws
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-59.pdf
+    summary_own_words: >-
+      Local governments must post current fee schedules (including Article 8
+      system development fees and impact fees authorized by local act), report
+      them yearly to the Local Government Commission, give each applicant a fee
+      estimate within 10 business days of a complete application and a binding
+      final fee statement at approval. It does not limit any fee.
+    benchmark_bearing: >-
+      Not the fee benchmark: disclosure, not a cut. Its posted schedules may
+      later help read NC's real fee levels.
+    evidence:
+      - {locator: "SL2026-59 HTML offset 166983, PDF p. 49", quote: "Each local government shall provide to the applicant prior to a development approval the current fee schedule and a fee estimate."}
+      - {locator: "SL2026-59 HTML offset 168358, PDF p. 49", quote: "Nothing in this section shall be construed to limit or otherwise affect the power or authority of a local government to impose fees consistent with its statutory authority or constitutional requirements."}
+  - provision_id: nc_sl2026_41_s39_5_litigation
+    citation: "S.L. 2026-41 (SB 257, Current Operations Appropriations Act of 2026), s. 39.5 (G.S. 160D-1403.1, 160D-1405, 160D-403(b1), 160D-405(b), 143-755, 6-21.7)"
+    topic: land_use_litigation
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: nc_session_laws
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-41.html
+    summary_own_words: >-
+      Changes who may sue over development regulations, the limitation periods,
+      written interpretive determinations, permit choice and attorneys' fees
+      against cities and counties. Procedure only; found by the term search of
+      the 2025-2026 session laws and read. Section 39.5 (subsections (a) to
+      (h)) has no date of its own, so the act's general date applies: "Except
+      as otherwise provided, this act becomes effective July 1, 2026" (s. 45.8;
+      approved 2026-07-07).
+    benchmark_bearing: None of the five benchmark reforms.
+
+# Bills not enacted were not searched for North Carolina (only the enacted
+# session laws of 2025-2026 were). A pending bill would change nothing here.
+bills_not_enacted: []

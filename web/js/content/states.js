@@ -27,6 +27,17 @@ export const TESTLAND = ["TL", "Testland (synthetic)"];
  */
 export const DEMO_STATE = ["DM", "Demo state (synthetic)"];
 
+/**
+ * The picker's tag for a state the server marks `thin` (no entry in the baseline reliability
+ * study: no hold-out check of its range), and the tag's one-line
+ * explanation. Its baseline rule is still picked by the same back-tested rule contest as
+ * every other state's, and it has a baseline card; what is missing is the hold-out study.
+ */
+export const THIN = {
+  tag: "thin data",
+  note: "Thin data: this state's range was not checked in the hold-out study in this edition.",
+};
+
 export const STATE_CODES = [...STATES.map(([code]) => code), TESTLAND[0], DEMO_STATE[0]];
 
 /** The state's name for a postal code, or the code itself if unknown. */

@@ -78,9 +78,9 @@ network:
       taken out.
 
 osm:
-  # Overpass servers, tried in order. Both are public and keyless.
+  # Overpass servers, tried in order (public and keyless). overpass-api.de is not listed:
+  # its robots file disallows /api/ (assumptions/host_policy.yaml).
   endpoints:
-    - https://overpass-api.de/api/interpreter
     - https://overpass.private.coffee/api/interpreter
   tile_deg: 0.1
   timeout_s: 180

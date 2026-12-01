@@ -23,6 +23,9 @@ has a row here: the published value, the restated value, and the cause.
   size is that difference. The cause lines say how each was measured when it landed.
 - A step's effect is listed only when it reaches half a home at the low end, the
   middle or the high end; effects print at three significant figures, homes whole.
+- The Published and Restated cells keep the engine's own figures (two decimals for
+  small counts), not the three-figure rounding the screens use, so each cell can be
+  matched to its saved run record to the last printed place.
 - A named-variant row names the causes measured on its own benchmark (the variant is
   paired with it draw by draw) and any cause written for that row. Where nothing was
   measured on the row, the cell says so and lists the causes that can reach it.

@@ -1007,6 +1007,12 @@ def state_floor(
       lot is the reform's top unit count less the floor's (first window year),
       mixed per tract and draw by the engine's served share.
 
+    A state whose statute rights are applied per tract in the no-reform case
+    (:mod:`visionhousing.engine.state_rights`: North Carolina's ADU right in covered
+    cities) is not read here as a statewide ADU share: that would count every lot of
+    the state as reached. Its view keeps the statewide range until the view is built
+    for it (``None``).
+
     Returns ``None`` when no statute of the state answers ``rule`` on ``when``.
     ``law_state`` reads another state's statutes on this context (tests only).
     """
@@ -1028,6 +1034,11 @@ def state_floor(
     ]
     if not provs:
         return None
+    if str(cfg.get("kind")) == "adu_share":
+        from visionhousing.law.state_rights import application_states
+
+        if code in application_states(rights):
+            return None  # applied per tract by the engine (state_rights), not as a share
     records = state_records(code)
     pid, spec = provs[0]
     e = eligibility_status(

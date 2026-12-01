@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from visionhousing.features.owners import benchmarks
+from visionhousing.features.owners import benchmarks, load_rules
 from visionhousing.profile.context import Measure, ProfileContext
 from visionhousing.profile.format import fmt
 from visionhousing.profile.model import Fact, Section
@@ -189,7 +189,7 @@ def build(ctx: ProfileContext, geoid: str) -> Section | None:
             "and TRUST on the City's server; names are never kept. Deeds count arm's-length "
             "sales of homes that are single-family today. The published benchmarks use other "
             "definitions (for example owners of 26 or more homes) and are shown only for "
-            "context. The City's data licence is to be confirmed; only totals are shown."
+            "context. " + str(load_rules()["philadelphia_deeds"]["licence_note"]).strip()
             if county == "42101"
             else "Allegheny's owner type is the assessment office's code, not a name test, so "
             "trusts and many small landlords are not counted as corporations."

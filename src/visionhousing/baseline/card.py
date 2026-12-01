@@ -110,8 +110,17 @@ RULE_TABLE_PATH = _ROOT / "assumptions" / "calibration" / "baseline_rule_table.y
 RAW = _ROOT / "data" / "raw"
 OUTCOME_PATH = _ROOT / "assumptions" / "outcome.yaml"
 
-STATE_FIPS = {"PA": "42", "MA": "25", "WY": "56", "VT": "50"}
-"""States the card is written for (the four state packs)."""
+STATE_FIPS = {
+    "PA": "42",
+    "MA": "25",
+    "WY": "56",
+    "VT": "50",
+    "OH": "39",
+    "NC": "37",
+    "MI": "26",
+}
+"""States the card is written for (every state with a pack; a state cut at the green rule
+loses its entry)."""
 
 SOURCES = {
     "bps_state_annual": {
@@ -307,12 +316,23 @@ def information_cutoff(path: Path = OUTCOME_PATH) -> str:
     return str(doc["as_of"])
 
 
-def shipped_rules(path: Path | None = None) -> dict[str, str]:
-    """Each state's shipped rule, as recorded in ``baseline_reliability.yaml``."""
+def shipped_rules(path: Path | None = None, rule_table: Path | None = None) -> dict[str, str]:
+    """Each state's shipped rule.
+
+    As recorded in ``baseline_reliability.yaml``; a state the reliability study did not
+    cover takes the winner from the rule table (``baseline_rule_table.yaml``), which runs
+    the same rule contest the engine runs on that state's context.
+    """
     from visionhousing.baseline.reliability import RESULTS_PATH as REL
 
     doc = yaml.safe_load(Path(path or REL).read_text(encoding="utf-8")) or {}
-    return {s: str(e["rule"]) for s, e in (doc.get("states") or {}).items()}
+    out = {s: str(e["rule"]) for s, e in (doc.get("states") or {}).items()}
+    where = Path(rule_table) if rule_table is not None else RULE_TABLE_PATH
+    if where.is_file():
+        table = yaml.safe_load(where.read_text(encoding="utf-8")) or {}
+        for s, e in (table.get("states") or {}).items():
+            out.setdefault(str(s), str(e["winner"]))
+    return out
 
 
 def _rule(name: str, ledger: Any, rules: Mapping[str, Any]) -> Rule:

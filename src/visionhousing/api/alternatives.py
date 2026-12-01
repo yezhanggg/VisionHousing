@@ -302,6 +302,27 @@ def _row_absent(base: dict[str, Any], reason: str) -> dict[str, Any]:
     return {**base, "status": "not_built", "absent": _words(reason)}
 
 
+def _with_basis(
+    row: dict[str, Any], spec: Mapping[str, Any], kinds: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Tag a row ``fitted`` (a take-up range fitted to real places) or ``judgement``.
+
+    A row is fitted only when ``assumptions/alternatives.yaml`` marks it ``basis: fitted``;
+    every other row is team judgement. The words come from ``kinds.fitted``; a fitted row
+    also carries the kind's note (``basis_note``), which the sheet prints once under the table.
+    """
+    words = kinds.get("fitted") or {}
+    fitted = spec.get("basis") == "fitted"
+    out = {
+        **row,
+        "basis": "fitted" if fitted else "judgement",
+        "basis_text": _words(words.get("tag" if fitted else "other_tag") or ""),
+    }
+    if fitted:
+        out["basis_note"] = _words(words.get("note") or "")
+    return out
+
+
 Runner = Callable[..., Any]
 
 
@@ -381,6 +402,7 @@ def build_alternatives(
             if row is not None and row.pop("_floor_dropped", False):
                 row = _comparability(row, _floor_applied(o), kinds)
             if row is not None:
+                row = _with_basis(row, spec, kinds)
                 rows.append(row)
                 say(f"{state} {key}: {row['id']} {row['status']}")
         added_ids, added_sources = _ids(o.added)
@@ -605,9 +627,10 @@ def _reform_summary(
 ) -> dict[str, Any]:
     """The one-line summary the deck shows: headline, how many alternatives, widest swing."""
     built = [r for r in rows if r["status"] == "built"]
-    # A row marked not comparable is not a swing of the method; it never names the widest.
+    # A row marked not comparable is not a swing of the method, and a row fitted to real
+    # places is a reference, not a judgement range: neither ever names the widest.
     widest = max(
-        (r for r in built if r.get("comparable", True)),
+        (r for r in built if r.get("comparable", True) and r.get("basis") != "fitted"),
         key=lambda r: abs(r["diff"]["p50"]),
         default=None,
     )
@@ -617,8 +640,10 @@ def _reform_summary(
         else f"{head['mid']} ({head['range']})"
     )
     moves = widest is not None and widest["diff"]["mid"] not in ("0", "+0")
+    # Say which kind of row the swing names, so it never reads as the fitted row's.
     swing = (
-        f"{widest['title']}: {widest['diff']['mid']} at the middle"
+        f"Widest swing among the team-judgement rows: {widest['title']}, "
+        f"{widest['diff']['mid']} at the middle"
         if moves
         else "No alternative moves the middle"
     )

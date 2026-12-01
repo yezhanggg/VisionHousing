@@ -179,6 +179,7 @@ def fetch_tiles(
         client = client or HttpClient(timeout=float(rules.get("timeout_s", 180)) + 60)
         query = overpass_query(tile_bbox(tile, deg), rules)
         data = None
+        used = ""
         for url in rules["endpoints"]:
             try:
                 data = client.get_bytes(url, {"data": query})
@@ -187,6 +188,7 @@ def fetch_tiles(
                     raise ValueError("answer has no elements")
                 if answer.get("remark", "").lower().startswith("runtime error"):
                     raise ValueError(answer["remark"][:200])
+                used = url
                 break
             except (FetchError, OSError, ValueError) as err:
                 data = None
@@ -202,7 +204,7 @@ def fetch_tiles(
         if manifest is not None:
             mf.record(
                 mf.entry_for_file(
-                    SOURCE, f"{rules['endpoints'][0]}?bbox={tile_bbox(tile, deg)}", path,
+                    SOURCE, f"{used}?bbox={tile_bbox(tile, deg)}", path,
                     date.today().isoformat(), root=mf.ROOT,
                 ),
                 manifest,

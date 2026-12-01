@@ -33,6 +33,7 @@ from visionhousing.features import transit_status as ts
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = {"usable", "forbidden", "host_refused", "terms_unclear", "not_reviewed"}
 NOT_FOUND = {"not_published", "terms_unclear", "not_reviewed"}
+REGISTER_STATES = {"PA", "MA", "WY", "VT", "MI", "NC", "OH"}
 
 # Agencies with no counted bus stop in the packs built before the register covered them
 # (NTD id -> state). Each must now have a register feed.
@@ -52,7 +53,7 @@ def test_every_feed_has_one_legal_record_and_only_usable_feeds_are_read():
     ids = [f["id"] for f in feeds]
     assert len(ids) == len(set(ids))
     for f in feeds:
-        assert f["id"].startswith("tl-") and f["state"] in {"PA", "MA", "WY", "VT"}, f["id"]
+        assert f["id"].startswith("tl-") and f["state"] in REGISTER_STATES, f["id"]
         assert re.fullmatch(r"\d{5}", str(f["ntd_id"])), f["id"]
         assert f["atlas_file"].startswith("feeds/") and f["atlas_file"].endswith(".dmfr.json")
         assert f["onestop_id"].startswith("f-")

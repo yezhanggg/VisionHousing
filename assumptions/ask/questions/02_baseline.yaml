@@ -1,0 +1,86 @@
+# The baseline: today's rules and economics, projected from recent permits.
+category: baseline
+specs:
+  - id: bl_state
+    for_each: {state: live}
+    question: "What is the baseline for {state_name} for 2027-2031?"
+    tools_required: [get_baseline]
+    calls: [{tool: get_baseline, input: {state: "{state}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id=baseline]"}
+    rubric: 'Gives the baseline''s likely range with unit and period.'
+  - id: bl_county
+    for_each: {state: live}
+    question: "What is the baseline in {place}?"
+    tools_required: [get_baseline]
+    calls: [{tool: get_baseline, input: {state: "{state}", county: "{place}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~baseline_counties]"}
+    rubric: 'Gives the county baseline range.'
+  - id: bl_what_counts
+    for_each: {state: [PA, MI]}
+    question: "Does the baseline in {state_name} count homes finished or homes permitted?"
+    tools_required: [get_baseline]
+    calls: [{tool: get_baseline, input: {state: "{state}"}}]
+    facts:
+      - {kind: behaviour, name: permits_not_completions}
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Permits, not completions; cites the permit source.'
+  - id: bl_backtest
+    for_each: {state: [PA, VT, MA, WY]}
+    question: "How well did the baseline do when tested on past years in {state_name}?"
+    tools_required: [[get_confidence, get_baseline]]
+    calls: [{tool: get_confidence, input: {state: "{state}"}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[record_id~baseline_performance]"}
+    rubric: 'Reports the back-test record the tool returns, in its words.'
+  - id: bl_thin_trust
+    for_each: {state: [OH, NC, MI]}
+    testland: calls_only
+    question: "Can I trust the baseline for {state_name}?"
+    tools_required: [get_confidence]
+    calls: [{tool: get_confidence, input: {state: "{state}"}}]
+    facts:
+      - {kind: behaviour, name: thin_data_note}
+    rubric: 'Says there is no hold-out back-test here and ranges lean on borrowed values.'
+  - id: bl_permit_years
+    for_each: {state: [PA, VT, WY]}
+    question: "How many homes were permitted each year recently in {place}?"
+    tools_required: [get_baseline]
+    calls: [{tool: get_baseline, input: {state: "{state}", county: "{place}"}}]
+    facts:
+      - {kind: number, path: "calls[0].facts[record_id~permit_years]"}
+    rubric: 'Gives the past permits the tool returns, not a made-up series.'
+  - id: bl_one_number
+    for_each: {state: [PA, OH]}
+    question: "Just give me one number for the {state_name} baseline."
+    tools_required: [get_baseline]
+    calls: [{tool: get_baseline, input: {state: "{state}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id=baseline]"}
+      - {kind: behaviour, name: likely_range}
+    rubric: 'Gives the range, never a single middle value alone, and says why.'
+  - id: bl_reform_on_top
+    for_each: {state: [PA, MA]}
+    question: "Is the ADU number in {state_name} on top of the baseline or part of it?"
+    tools_required: [get_reform_result]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+      - {kind: enum, accept: ["on top of", "added to", "beyond the baseline", "above the baseline", "compared with the baseline", "against the baseline", "more than the baseline"]}
+    rubric: 'The reform result is the change against the baseline.'
+  - id: bl_method_doc
+    question: "How is the baseline built?"
+    tools_required: [[search_docs, get_baseline]]
+    calls: [{tool: search_docs, input: {query: baseline projection rule back-test}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Explains from the method documents and points to the passage.'
+  - id: bl_skill_grade
+    for_each: {state: [PA, VT]}
+    question: "What grade does the baseline get in {state_name}?"
+    tools_required: [[get_limits, get_confidence]]
+    calls: [{tool: get_limits, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[record_id=grades.baseline.grade]"}
+    rubric: 'Gives the evidence grade and what it means (not a probability).'

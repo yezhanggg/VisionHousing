@@ -406,3 +406,26 @@ def test_rule_table_file_names_the_fallback_openly():
         assert sum(r["chosen"] for r in e["rules"]) == 1
         assert (e["winner_reason"] == "in band") == bool(e["rules_in_band"])
         assert card.rule_table_for(s)["winner"] == e["winner"] == card.shipped_rules()[s]
+
+
+def test_shipped_rule_falls_back_to_the_rule_table_winner(tmp_path):
+    """A state with no reliability-study entry ships its own rule-contest winner.
+
+    The engine picks every state's rule by the same contest; the reliability study records it
+    only for the states it covered, and the rule table (the same contest on the state's
+    context) names it for the rest.
+    """
+    rel = tmp_path / "rel.yaml"
+    rel.write_text(yaml.safe_dump({"states": {"PA": {"rule": "last_3_mean"}}}), encoding="utf-8")
+    table = tmp_path / "table.yaml"
+    table.write_text(
+        yaml.safe_dump({"states": {"PA": {"winner": "other"}, "OH": {"winner": "top_down_share"}}}),
+        encoding="utf-8",
+    )
+    got = card.shipped_rules(rel, rule_table=table)
+    assert got == {"PA": "last_3_mean", "OH": "top_down_share"}  # the study wins where it ran
+
+
+def test_every_card_state_has_a_shipped_rule():
+    settings = card.load_settings()
+    assert set(settings["states"]) <= set(card.shipped_rules())

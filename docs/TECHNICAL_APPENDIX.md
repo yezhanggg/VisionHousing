@@ -107,7 +107,9 @@ Every entry in `assumptions/parameters.yaml`. Entries of kind *sourced* or *benc
 | `adu.site_utility_cost_full` | Full installed site and utility cost for one ADU (variant: full installed cost) | 28,000 | 15,000 | 60,000 | $/unit | The benchmark line (adu.site_utility_cost) covers trenching and service runs. The full installed case adds what an owner meets on many lots: a new electric service or panel upgrade, separate water and sewer laterals or meters, and on unsewered lots a septic upgrade. Used only by the variant 'adu_full_installed_cost'. | Price from published ADU cost guides and utility service-upgrade fee schedules. |
 | `adu.soft_cost_share` | Design, permit preparation and contingency as a share of construction (fees not included) | 0.2 | 0.12 | 0.3 | share | Design, permit work and contingency typically add a fifth to construction cost on small projects. | Source from public ADU cost guides or owner surveys. |
 | `adu.start_delay_years` | Years after January 1, 2027 before ADU permits start to respond | 0 | 0 | 0 | years | The benchmark reform is assumed to be in force on the first day of the window (baseline.first_year). The slow start of permits is carried by the ramp (adu.ramp_first_year_share), not by a delay. Set above 0 to model a later effective date or a local adoption deadline. | Set from a bill's effective date when a bill, not the benchmark, is modelled. |
+| `adu.state_right_reach_share` | Share of single-family detached lots in cities a state ADU law covers where that law already allows the benchmark ADU | 0.95 | 0.85 | 1 | share | Read only where a state law in force in the window gives one ADU per single-family detached home in covered cities (North Carolina, G.S. 160D-917 from 2027; assumptions/law/statutory_rights.yaml). In those cities the law already allows what the benchmark asks: one attached or detached ADU, a local size cap no lower than 800 sq ft, no minimum parking. It does not reach historic preservation districts, National Historic Landmarks, lots not served by water and sewer (or a well and septic), or a main home no larger than the ADU, and some city rules may lag the law until its deadline. None of these is mapped, so most covered lots count as already legal (95%) and the range runs from 85% to all of them. Team judgement. | Replace with mapped historic districts and service areas if a state with such a law gets them; re-read the cities' adopted rules after July 2027. |
 | `adu.takeup_feasible_annual` | Share of feasible lots that add an ADU each year | 0.01 | 0.003 | 0.025 | share per year | The main behavioural parameter. About 1% a year of lots where an ADU fits and pays is consistent with the order of magnitude seen after reform: Seattle's permits rose to about 3.5 times the pre-reform rate (about 910 a year in 2022-2024), Massachusetts approved 1,224 ADUs in its first by-right year and 2,084 in eighteen months, and permissive cities outside California issued 26 permits per 100,000 residents in 2025. None of these is measured per feasible lot, so the range is not narrowed until the planned ADU take-up fit sets it. | Becomes calibrated by the planned ADU take-up fit on jurisdictions with published ADU permits (the California Table A2 panel, Seattle, Massachusetts); check against the per-capita rates below. |
+| `adu.takeup_feasible_annual_ca_fit` | Share of feasible lots that add an ADU each year, fitted to California's permit record (variant) | 0.01528 | 0.0005709 | 0.3755 | share per year | Fitted by visionhousing validate-takeup (assumptions/calibration/takeup_fit.yaml). California cities with at least 5,000 one-unit detached homes and a report in every year (265 cities) issued ADU permits at 0.000571, 0.00279 and 0.0126 a year per detached home in 2022-2025 (10th, 50th and 90th percentiles, weighted by detached homes). Take-up per feasible lot = that rate / the feasible share, which is bounded, not measured: 1 for the low, 0.183 for the middle and 0.0335 (the tool's own Pennsylvania share, 10th percentile of its draws) for the high. California pairs strong state law with very high rents, so this is an upper reference. Used only by the variant 'adu_takeup_ca_fit'. | Re-run visionhousing validate-takeup when the reports add a year. |
 | `adu.timing_reliable_tail_pull_share` | Share of the slow tail of approval times pulled to the median, predictable approval (variant) | 0.5 | 0.25 | 0.75 | share | A predictable-approval rule (a review clock with deemed approval, or pre-approved ADU plans) mainly shortens the slow cases: every lag above the median moves this share of the way to the median, so P75-P90 fall and the median stays. Half is a middle judgement; a quarter is a weak clock, three quarters a strict one with pre-approved plans. Applicants and the chance of being issued stay the same (timing only). | Set from a jurisdiction's lag distribution before and after a review clock or pre-approved plans. |
 | `adu.timing_simulation_years_beyond` | Years after 2031 the ADU lag model keeps simulating | 10 | 10 | 10 | years | Projects whose permits come after 2031 stay in the simulation so that movement into the window is traceable. Ten more years let nearly every application filed in 2027-2031 reach its permit; those still waiting at the end are reported as pending (right-censored), never dropped. | Only a display and accounting setting. |
 | `adu.timing_tail_pull_share` | Share of the slow tail of approval times pulled to the median (lever setting) | 0 | 0 | 0 | share | Benchmark: approval times as today (no pull). The variants adu_timing_reliable and adu_both give it the range of adu.timing_reliable_tail_pull_share. | Keep at 0 for the benchmark. |
@@ -466,6 +468,7 @@ Each job writes a small reviewed file that the engine reads, or that is shown be
 | Cross-state records | Checked records of laws, court decisions and studies in other states | Built (`docs/modules/evidence_states.md`) |
 | Hide-the-data test | How much the answer moves when local data is withheld | Built (G.1; `docs/methods/comparisons.md`, section 4); Overview 3.4 also compares a thin state |
 | National county model | Whether a model fitted to every county's permit record beats the baseline's own rule on later years and in regions held out; rules and words fixed first | Built; a check beside the baseline, never in the estimate (F.5; `docs/methods/county_model.md`) |
+| Take-up fitted to real places | ADU take-up as California's permits show it, over a bounded feasible share (an upper reference); the six-city missing-middle record beside the benchmark; rules fixed first | Built; one named ADU alternative, never the headline; missing middle is evidence only (F.6; `docs/methods/takeup_fit.md`) |
 | Elasticity cross-check | Literature elasticities vs. a simple estimate from permits and prices | Not built |
 
 None of these files is a causal estimate of a Pennsylvania reform. They bound the assumptions and show where the model's ranges are plausible.
@@ -566,6 +569,23 @@ A second opinion on the baseline for every county: four models (a Poisson regres
 | Growth type (today's) | steady | 80% (12,494 of 15,680) | 44% |
 | Growth type (today's) | shrinking | 76% (6,283 of 8,220) | 95% |
 <!-- /generated: county_model_groups -->
+
+### F.6 Take-up beside the record
+
+ADU take-up (`adu.takeup_feasible_annual`) is team judgement. A study fixed in advance fitted it to California's ADU permits per detached home, 2022 to 2025, over a feasible share bounded between the tool's own Pennsylvania share and 1 (method: [`docs/methods/takeup_fit.md`](methods/takeup_fit.md)). The fitted entry is used only by the named alternative `adu_takeup_ca_fit`, an **upper reference**: California pairs strong state ADU law with very high rents. Read its likely range and the middle of its draws, not the entry's central value. It never replaces the headline and is never named the widest swing.
+
+<!-- generated: takeup_fit_states -->
+*Generated from `web/public/data/<state>/alternatives.json` (row `adu_takeup_ca_fit`, seed 0, 2,000 draws, on the benchmark's headline scope). The change is worked out draw by draw, never as a difference of two middles. The fitted row is a reference, never the headline, and it is never named the widest swing.*
+
+| State | ADU benchmark, middle (likely range) | Fitted upper reference, middle of the draws (likely range) | Paired change against the benchmark (same draws) | Draws above the benchmark |
+|---|---|---|---|---|
+| Massachusetts | 1,390 (523 to 3,010) | not in the saved run | - | - |
+| Pennsylvania | 4,570 (1,970 to 9,030) | not in the saved run | - | - |
+| Vermont | 103 (41 to 222) | not in the saved run | - | - |
+| Wyoming | 212 (91 to 415) | not in the saved run | - | - |
+<!-- /generated: takeup_fit_states -->
+
+The missing-middle record (six cities that allowed 2 to 4 homes saw no measurable rise in those permits in five years) is evidence only. Turned into a rate per feasible lot by the pre-registered bridge, its top would be far above the benchmark's, because the tool finds very few feasible lots; an alternative built that way would show more homes than the benchmark while the record shows none, so it is not built. In the record's own units the benchmark's pace sits inside the six cities' interval. Both tables are on the method page.
 
 ## G. States beyond Pennsylvania
 
@@ -678,3 +698,54 @@ Wyoming is a sparse-data state with a different gap from Vermont. It runs with t
 
 *Accessory dwelling units: the headline counts detached ADUs, which the permit survey counts. By permit scope: 212 (91-415) counted by the permit survey; up to 286 if attached ADUs are reported as new units; 362 counting every locally authorized ADU.*
 <!-- /generated: headline_table_wy -->
+
+### G.5 Ohio: national defaults, no state reform law
+
+Ohio runs on national (tier 0) data with the same commands (`make data STATE=OH`) and no Ohio-only code. **Its results rest on national defaults and thin data.**
+
+- **No state reform law.** County and township zoning (R.C. 303.02 and 519.02) lets local governments zone; it does not require any district to allow an ADU or more than one home. Cities and villages zone under home rule (Ohio Constitution, Article XVIII, Section 3). No Ohio statute on ADUs, 2 to 6 homes, transit-area density, parking minimums or impact fees was found. A city may charge an impact fee under home rule, subject to a reasonable-relationship test (Home Builders Assn. of Dayton & the Miami Valley v. Beavercreek, 2000). Two sections of the 2025 budget act tie parking exemptions and lower impact fees to opt-in state loans and grants (R.C. 122.98 and 122.636); they are conditions of state money, not statewide rules, so they are kept as context. Bills still in the legislature are listed as pending, never as law. The snapshot is in `assumptions/law/states/oh.yaml`.
+- **What could not be read.** The official online Revised Code refuses scripts (its robots file disallows every path). Statute text was read only where an enacted bill prints it in full. So the municipal zoning chapter (R.C. Chapter 713) and any county or township fee authority were not read. No local zoning code was read either.
+- **So the ADU and missing-middle runs use the ledger's national default ranges** (`adu.already_legal_share`, `missing_middle.sf_only_zoned_share`). Some Ohio cities may already allow ADUs, two-family homes or low parking in their own codes. Where they do, the benchmarks count homes those cities already allow, so Ohio's ADU, missing-middle and parking results lean high.
+- **Transit.** The schedules of Cleveland (rail and bus rapid transit), Columbus and Cincinnati are read. Dayton's feed is left out because its licence agreement was not found; Toledo publishes none; Akron's only schedule had ended when it was read. Stops without a current schedule count as frequency unknown, never as frequent. The transit row of Ohio's report card gives the share of bus stops counted.
+- **Not in this build:** construction pay and flood-zone shares (section 3.5), and every local data set (parcels, zoning rules, permits by city).
+
+<!-- generated: headline_table_oh -->
+*No saved runs for OH: run `make export-static STATE=OH`.*
+<!-- /generated: headline_table_oh -->
+
+### G.6 North Carolina: 2026 state law in the baseline
+
+North Carolina runs on national (tier 0) data with the same commands, plus two state laws read from the session laws themselves.
+
+- **ADUs and parking: state law already in the baseline.** Session Law 2026-59, section 44 (G.S. 160D-917) makes cities of 50,000 people or more outside the coastal area allow at least one ADU with each single-family detached home, attached or detached, with no parking minimum, for applications from January 15, 2027. Session Law 2026-39 (G.S. 160D-702(c)(2a)) bars parking minimums from January 1, 2027, except in the coastal area. Both laws hold whether or not a reform passes, so they are in the no-reform baseline, and the ADU and parking benchmarks count only what goes beyond them ([`docs/modules/law_state_rights.md`](modules/law_state_rights.md), [`docs/modules/engine_state_rights.md`](modules/engine_state_rights.md)). Which cities pass 50,000 is worked out by script from the 2020 Census; the coastal area is the 20 counties the statute names as of 2012. The runs say what they did:
+
+<!-- generated: state_rights_notes_nc -->
+*No saved runs for NC with state-rights notes: run `make export-static STATE=NC`.*
+<!-- /generated: state_rights_notes_nc -->
+
+- **The other three reforms.** No state law allows 2 to 6 homes on single-family lots or more density near transit, and none cuts fees. Local governments have no general impact-fee power (Quality Built Homes v. Town of Carthage, 2016); water and sewer system development fees are set under G.S. Chapter 162A, Article 8. So the missing-middle and TOD runs use the national default ranges, and the fee cut applies to the benchmark's $50,000 per home. The same 2026 law also allows homes by right on some redeveloped commercial land in the largest cities (G.S. 160D-703.1); that is not one of the five reforms and is kept as context.
+- **What is not known.** How fast cities write their ADU rules (the law lets ADUs in "without any limitations" if a city has none by July 2027), how many comply, and whether the Governor's coastal designation has changed since 2012. Historic districts, which the ADU law leaves out, are not mapped (`adu.state_right_reach_share` stands for them). The posted General Statutes did not yet show the new sections when read, so the session-law text is the source.
+- **Readings the tool takes.** The parking law says a local government may not require "an off-street parking lot" to meet a minimum number of spaces. The tool reads this as barring every parking minimum outside the coastal area. That reading is the tool's own; it was not tested against state guidance or a court, and the small parking result rests on it. The tool also reads the ADU law's section (b)(1) as barring a rule that the owner live on the lot; that reading is its own too.
+- **Homes counted nowhere.** The baseline follows past permits, so it does not include the homes these 2027 laws bring by themselves, and the benchmarks count only what goes beyond the laws. Homes built under the state laws alone are therefore in neither number. The words "state law in the baseline" mean the law is part of the no-reform rules, not that its homes are added to the baseline count.
+- **Which cities count.** The statute names no population count, so the 2020 Census is used. A city that passed 50,000 people after 2020 is treated as not covered, and the areas outside city limits that covered cities zone are not counted either. Both leave some lots the law reaches in the benchmark, so the ADU result leans a little high there.
+- **One statewide already-legal share.** The share of lots where local rules already allow an ADU is one statewide range, used inside and outside the covered cities. If local ADU rules are more common in the big cities, the benchmark's remaining count outside them is a little low.
+- **Transit.** Charlotte's light rail and buses, Raleigh, Cary, Winston-Salem, Chapel Hill and Wilmington schedules are read. GoTriangle and GoDurham publish schedules that the build cannot yet pair with the national stop list, so their stops count as frequency unknown. Greensboro's feed is left out (its address carries what looks like a private key, and the agency's own page was not read).
+- **County outlines.** North Carolina's 100 counties and long coast make the map outline file larger than its budget at the usual simplification, so the build draws it a little coarser (`data/sources/boundaries.py`). Other states' outlines are unchanged.
+
+<!-- generated: headline_table_nc -->
+*No saved runs for NC: run `make export-static STATE=NC`.*
+<!-- /generated: headline_table_nc -->
+
+### G.7 Michigan: national defaults, no state reform law
+
+Michigan runs on national (tier 0) data with the same commands and no Michigan-only code. **Like Ohio, its results rest on national defaults and thin data.**
+
+- **No state reform law.** The Zoning Enabling Act (MCL 125.3101 to 125.3702) lets local governments zone; it does not require any district to allow an ADU or more than one home. Zoning permit fees must be "reasonable" (MCL 125.3406) and building permit fees must be tied to the cost of enforcement (MCL 125.1522); no statute enables or caps impact fees. Bills in the 2025-2026 session would allow ADUs and two-family homes by right and cap parking; they were in committee when read and are listed as pending, never as law. A law signed after the as-of date does not count unless that date moves. The snapshot is in `assumptions/law/states/mi.yaml`.
+- **So the ADU and missing-middle runs use the ledger's national default ranges.** No local zoning code was read. Where Michigan cities already allow ADUs or two-family homes, the benchmarks count homes those cities already allow, so the results lean high.
+- **Transit.** SMART, Grand Rapids (The Rapid), Flint, Kalamazoo, the QLine and the University of Michigan buses are read. Detroit's own bus schedule (DDOT), at the city's address, had ended when it was read, so Detroit's bus stops count as frequency unknown and transit reach in Detroit is understated. Ann Arbor's and Lansing's feeds are left out because their terms are unclear, and the People Mover copy because its publisher is not confirmed.
+- **Jobs.** The 2024 workplace job count files (LODES) for Michigan were not at the Census Bureau's address when the build ran (2026-11-30), so the place profile's job tables are left out.
+- **Not in this build:** construction pay and flood-zone shares (section 3.5), and every local data set.
+
+<!-- generated: headline_table_mi -->
+*No saved runs for MI: run `make export-static STATE=MI`.*
+<!-- /generated: headline_table_mi -->

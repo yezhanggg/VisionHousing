@@ -59,6 +59,9 @@ home_state: PA
 
 # Philadelphia deed flow (Real Estate Transfer Tax records, rtt_summary).
 philadelphia_deeds:
+  # Shown under the owner facts of Philadelphia's profile while the City's licence for
+  # its assessment and deed records is not confirmed (words only).
+  licence_note: "The City's licence for republishing these records has not been confirmed, so only totals are shown."
   # Document types counted as a sale of the whole property.
   document_types: ["DEED"]
   # Deeds below this total consideration are not arm's-length sales.

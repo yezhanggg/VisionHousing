@@ -101,8 +101,15 @@ def _read_json(path: Path) -> Any:
 
 
 def available_states(packs_dir: Path) -> list[dict[str, Any]]:
-    """Return Testland plus every state with a built pack, in code order."""
-    out = [{"code": TESTLAND, "name": STATE_NAMES[TESTLAND], "synthetic": True, "pack_hash": None}]
+    """Return Testland plus every state with a built pack, in code order.
+
+    ``thin`` marks a real state with no hold-out reliability study yet
+    (:func:`_thin`).
+    """
+    out = [
+        {"code": TESTLAND, "name": STATE_NAMES[TESTLAND], "synthetic": True, "pack_hash": None,
+         "thin": False}
+    ]  # fmt: skip
     if packs_dir.is_dir():
         for folder in sorted(p for p in packs_dir.iterdir() if p.is_dir()):
             code = folder.name.upper()
@@ -114,15 +121,30 @@ def available_states(packs_dir: Path) -> list[dict[str, Any]]:
             # A built pack has a manifest; a synthetic pack (the demo state) says so in its
             # data dictionary (read only then: a real pack's dictionary is large).
             dictionary = {} if manifest else (_read_json(folder / "data_dictionary.json") or {})
+            synthetic = dictionary.get("synthetic") is True
             out.append(
                 {
                     "code": code,
                     "name": STATE_NAMES[code],
-                    "synthetic": dictionary.get("synthetic") is True,
+                    "synthetic": synthetic,
                     "pack_hash": manifest.get("pack_hash"),
+                    "thin": not synthetic and _thin(code),
                 }
             )
     return out
+
+
+def _thin(code: str) -> bool:
+    """Whether a real state is "thin data": no hold-out check of its range yet.
+
+    A state is thin when the baseline reliability study (``baseline.reliability``) has no
+    entry for it: its range was not checked in the hold-out study. Its baseline rule is still
+    picked by the same back-tested rule contest as every other state's, and it has a baseline
+    card. The state picker and the home page's switch tag it.
+    """
+    from visionhousing.baseline.reliability import reliability_for
+
+    return reliability_for(code) is None
 
 
 def _counties_table(folder: Path) -> pd.DataFrame | None:
@@ -571,8 +593,20 @@ def validation_table(ctx: StateContext, folder: Path | None = None) -> dict[str,
         "reliability": _reliability(ctx, baseline.rule),
         "baseline_card": _baseline_card(ctx, _r(baseline.state)),
         "cards": _validation_cards(ctx),
+        "takeup_fit": _takeup_card(ctx),
         "data_hash": ctx.data_hash,
     }
+
+
+def _takeup_card(ctx: StateContext) -> dict[str, Any] | None:
+    """The take-up card: the two judgement take-up rates beside what real places did.
+
+    Read from the study file and the state's own ledger (``api.takeup_card``); ``None``
+    when the study has not been run.
+    """
+    from visionhousing.api.takeup_card import card
+
+    return _clean(card(ctx.ledger))
 
 
 def _validation_cards(ctx: StateContext) -> list[dict[str, Any]]:

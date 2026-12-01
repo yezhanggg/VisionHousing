@@ -15,6 +15,7 @@
 #   visionhousing evidence-retro current-pool (retro_design, retro_treatment_audit, retro_current_pool)
 #   visionhousing validate-cards            (validation_card_scores)
 #   visionhousing validate-nested-selection (nested_selection)
+#   visionhousing validate-takeup           (takeup_fit_adu, takeup_fit_mm)
 #   visionhousing validate-baseline-reliability, validate-cards, validate-nested-selection
 #                                             (also range_scoring and contest)
 #
@@ -197,3 +198,27 @@ blocks:
       the decision log (2026-11-26 19:10Z) before any estimate on that pool was
       computed. The 81-office results and today's pool size had been seen.
       retro_design and retro_treatment_audit are unchanged.
+  takeup_fit_adu:
+    file: assumptions/validation_takeup.yaml
+    key: takeup_fit_adu
+    sha256: 4f868c67c10cc82daecde35b61106e406a47c97f62b8d25f30bba158fc44e6ba
+    recorded_on: 2026-11-29
+    logged_before_first_score: true
+    note: >-
+      ADU take-up fitted to California's annual progress reports (2022-2025) over a
+      bounded feasible share; also the rules of the optional price-adjusted fit.
+      Written, fingerprinted and logged in the decision log (2026-11-29 23:37Z) before
+      the fit code ran on any real data. California's statewide ADU rates by year and
+      three cities' rates had already been published and seen; no jurisdiction-level
+      rate or bound had been computed.
+  takeup_fit_mm:
+    file: assumptions/validation_takeup.yaml
+    key: takeup_fit_mm
+    sha256: 7a8676380487beff553773db288eb1461370145c7d659e90fb0dfda2cb6e0d1a
+    recorded_on: 2026-11-29
+    logged_before_first_score: true
+    note: >-
+      Missing-middle redevelopment rate fitted to the six-city panel's pooled 2-4 unit
+      effect over bounded lots per home. Written, fingerprinted and logged in the
+      decision log (2026-11-29 23:37Z) before the fit code ran on any real data. The
+      pooled effects on both comparison pools had already been published and seen.

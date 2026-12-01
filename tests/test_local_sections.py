@@ -261,7 +261,10 @@ def test_parcels(ctx):
     assert s.fact("parcels.share_single_family").comparison.value == pytest.approx(0.75)
     assert s.fact("parcels.sf_built_pre_1940").value == pytest.approx(0.3)
     assert s.fact("parcels.median_sale_36m").value == 240000
-    assert "licence is to be confirmed" in s.limits
+    from visionhousing.features.parcels import load_rules
+
+    assert load_rules()["philadelphia"]["licence_note"] in s.limits  # words from assumptions/
+    assert "to be confirmed" not in s.limits
     a = build_section("parcels", ctx, ALLE)
     assert (
         "2012 base-year" in a.limits and a.fact("parcels.sales_12m").source == "alle_property_sales"

@@ -318,6 +318,66 @@ def test_implementation_rows_name_the_check_date_and_mark_ended_provisions():
     assert rows["reread"]["checked_on"] == "2026-05-02"
 
 
+def test_enacted_row_names_the_day_its_later_effective_record_starts():
+    """An enacted law whose provision has a later legally effective record shows that day.
+
+    Before it takes effect the row stays "enacted" (not law yet); the words name the
+    start of the provision's next in-force record. With no such record the old words stay.
+    """
+    recs = [
+        _rec(record_id="act_enacted", provision_id="act", jurisdiction="PA", housing_type="adu",
+             status="enacted", start=date(2026, 3, 1), end=date(2027, 1, 15)),
+        _rec(record_id="act_effective", provision_id="act", jurisdiction="PA",
+             housing_type="adu", status="legally_effective", start=date(2027, 1, 15)),
+        _rec(record_id="undated", provision_id="undated", jurisdiction="PA", housing_type="adu",
+             status="enacted", start=date(2026, 3, 1)),
+    ]  # fmt: skip
+
+    def rows(on):
+        out = implementation_rows(recs, state="PA", reforms=["adu"], on=on, state_fips="42")
+        return {r["provision_id"]: r for r in out["rows"]}
+
+    before = rows(date(2026, 6, 1))
+    assert before["act"]["legal"]["state"] == "enacted"
+    assert before["act"]["line"] == "Enacted, legally effective from 2027-01-15"
+    assert before["act"]["legal"]["text"] == before["act"]["line"]
+    assert before["undated"]["line"] == "Enacted, effective date not recorded"
+    after = rows(date(2027, 2, 1))
+    assert after["act"]["legal"]["state"] == "legally_effective"
+    assert after["act"]["legal"]["text"] == "Legally effective"
+
+
+def test_nc_session_laws_show_their_effective_dates_on_the_card():
+    """The NC ADU and parking session laws read with the day the law file says they take effect."""
+    from visionhousing.law.states import state_records
+
+    out = implementation_rows(state_records("NC", "37"), state="NC", reforms=["adu", "parking"],
+                              on=date(2026, 11, 30), state_fips="37")  # fmt: skip
+    rows = {r["provision_id"]: r for r in out["rows"]}
+    assert rows["nc_160d_917_adu"]["legal"]["state"] == "enacted"
+    assert rows["nc_160d_917_adu"]["line"] == "Enacted, legally effective from 2027-01-15"
+    assert rows["nc_160d_702_c2a_parking"]["line"] == "Enacted, legally effective from 2027-01-01"
+    assert not any("not recorded" in r["line"] for r in out["rows"])
+
+
+def test_state_law_card_says_how_far_the_state_search_reached():
+    """Ohio's compiled code refuses scripts, so its card says what was searched instead.
+
+    Michigan's search read the whole chapter and North Carolina has rows: no such line.
+    """
+    from visionhousing.law.states import state_records
+
+    def scope(state, fips):
+        out = implementation_rows(state_records(state, fips), state=state, reforms=["adu"],
+                                  on=date(2026, 11, 30), state_fips=fips)  # fmt: skip
+        return out["search_scope"]
+
+    words = scope("OH", "39")
+    assert "codes.ohio.gov" in words and "not searched as a whole" in words
+    assert not any(ch.isdigit() for ch in words.replace("codes.ohio.gov", ""))
+    assert scope("MI", "26") is None and scope("NC", "37") is None and scope("PA", "42") is None
+
+
 def test_implementation_endpoint(client):
     reply = client.get(f"{API}/implementation/PA?r=adu&geoid=42003")
     assert reply.status == 200

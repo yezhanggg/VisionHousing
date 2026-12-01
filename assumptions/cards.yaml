@@ -90,6 +90,9 @@ implementation:
     locally_implemented: Legally effective
     practically_usable: Legally effective
     ended: No longer in force
+  # An enacted law whose provision has a later in-force record (timeline.yaml) names the
+  # day that record starts, in place of the plain "enacted" words above.
+  enacted_from: Enacted, legally effective from {date}
   local_words:
     done: local guidance issued
     missing: local guidance not recorded
@@ -99,6 +102,14 @@ implementation:
     missing: permit results not yet published
     not_yet: no permit results while not law
   pending_note: A pending bill does not change the baseline; the model counts it only in its own bill run.
+  # How far the state-law search reached, for a state whose search could not cover its whole
+  # code (the law file, assumptions/law/states/<st>.yaml, gives the detail). Words only.
+  search_scope:
+    OH: >-
+      Ohio's official online code (codes.ohio.gov) does not allow reading by script, so it was
+      not searched as a whole. The bills and acts of the last two General Assemblies were read,
+      with the code sections those acts print in full; an older section that no such act
+      printed would be missed.
   none_text: No verified rule record for this place and reform yet; the status is unknown, not "no rule".
 
 # ------------------------------------------------------------------ budget and target

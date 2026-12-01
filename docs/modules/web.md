@@ -135,14 +135,43 @@ only if the folder would be over the budget), `--tract-cache DIR` (see below), `
 
 **Size budget.** The folder is committed for the static host. It must stay within two limits,
 both set in one place (`GZIP_LIMIT_BYTES` and `SIZE_LIMIT_BYTES` in
-`src/visionhousing/export_static.py`); `tests/test_web_package.py` fails above either:
+`src/visionhousing/export_static.py`); `tests/test_web_package.py` fails above either. The
+limits and the folder as it is now:
 
-- **12 MB compressed** (each file gzip-compressed, level 6, added up). This is the real
-  budget: git stores every file compressed with the same method (zlib), and the host sends JSON
-  gzip- or brotli-compressed, so the compressed size is what the repository grows by and what a
-  visitor downloads. The files are repetitive JSON and shrink to about a fifth.
-- **60 MB uncompressed**, a hard ceiling, so a checkout and the built site stay a sensible
-  size even when files compress very well.
+<!-- generated: static_budget -->
+*Generated from the limits in `src/visionhousing/export_static.py` (`SIZE_LIMIT_BYTES`, `GZIP_LIMIT_BYTES`) and the files in `web/public/data/` as they are now; MB = 2^20 bytes. A state's own budget is read from `state_budget` in `assumptions/static_site.yaml` when it is set there.*
+
+| Part | Limit | Now |
+|---|---|---|
+| Whole folder, uncompressed | 128 MB | 58.45 MB |
+| Whole folder, each file gzip-compressed (level 6) | 20 MB | 10.37 MB |
+| Massachusetts folder, uncompressed | no budget of its own | 11.09 MB |
+| Pennsylvania folder, uncompressed | no budget of its own | 31.02 MB |
+| Vermont folder, uncompressed | no budget of its own | 6.77 MB |
+| Wyoming folder, uncompressed | no budget of its own | 8.33 MB |
+<!-- /generated: static_budget -->
+
+- **Compressed** (each file gzip-compressed, level 6, added up). Git stores every file
+  compressed with the same method (zlib), and the host sends JSON gzip- or brotli-compressed,
+  so the compressed size is what the repository grows by. The files are repetitive JSON and
+  shrink to about a fifth.
+- **Uncompressed**, a hard ceiling, so a checkout and the built site stay a sensible size even
+  when files compress very well.
+- **Why the limits are this size.** They are the project's own; no host sets them. A visitor's
+  browser fetches one state's files at a time, and the home page fetches no state folder, so
+  the folder total is not what a visitor downloads. The limits were raised when the site went
+  from four states to seven. The static host's own published limit on a command-line upload
+  is lower than the uncompressed limit (the host quotes 100 MB; the limits here are MB of
+  2^20 bytes), so the site is deployed by the host from the repository, not uploaded from a
+  laptop. The link between the repository and the host project is a setting on the host;
+  `vercel.json` holds only the build settings.
+- **A state's own budget** (`state_budget` in `assumptions/static_site.yaml`, uncompressed,
+  counting only that state's folder; `--state-budget-mb` overrides it for one export; most
+  states have none). Over it, that state alone walks the drop order below, so a state added
+  later never makes an earlier state lose anything. The states added last are also exported in
+  county form (`--tracts no`): their tract pages stay in the local app.
+- **Never a quiet pass.** A state still over its own budget, or a folder still over a limit,
+  after every drop step makes `visionhousing export-static` exit with status 3 and say why.
 
 Over the budget, the exporter first drops optional extras: the law-change files are saved again
 without their read-next bounds, then the state's context file (`ST/context.json`; the index then
@@ -181,7 +210,9 @@ county values only, `ST/context.json`) and `write_static_us` (`US/context_state.
 state), sets `"context": true` in the index when the state's file was saved, and counts both
 files in its size table and the folder-wide check (`--context no` leaves them out; a state whose
 context is not built gets `"context": false` and a note). The context files have their own
-budget, 300 KB compressed for all states together (`assumptions/context/settings.yaml`).
+budget, 720,000 bytes compressed for all states together (`static_budget_gzip_bytes` in
+`assumptions/context/settings.yaml`), raised from 300,000 bytes when the site went from four
+states to seven, so each new state keeps its context layer and sun view.
 
 **Compact tract profiles.** Whole, Pennsylvania's 3,445 tract profiles take about 474 MB
 (about 138 KB each); compact, about 12.0 MB (a 0.72 MB template and 67 county files, the largest,
@@ -258,14 +289,17 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `js/ui/decision.js` | The decision view (Question, Answer, Where and why, What to change, Use it; one line and one visual each), the paired readouts ("How sure": share of modeled draws with at least N and its standard error, share of the baseline, the cost row), "What would narrow the range" (variance shares and the research-agenda sentence) and the binding-constraint card. Reads the run reply and the map reply's `decision` block; each part shows only when its data is there |
 | `js/ui/county-table.js` | The county table (the map's twin, in State and Reform): baseline, homes added, per 1,000 homes, change, class and evidence coverage with its three checks; sortable |
 | `js/ui/rankings.js` | The Counties tab (State): the server's county rankings (`rankings` of the map reply) as growing bars, top or bottom ten |
-| `js/ui/ask.js` | "Ask about this run": the question box (closed by default). A small transcript (the question as a bubble; "Looked up N records ›", the list of the reader calls the resolver really made, `tracedReader`, with no step when nothing was read) over a rounded composer (a two-line text box growing to five, Enter asks, Shift+Enter a new line, IME-safe; a round send button that is a stop square while reading). Suggested questions per state, an answer card with its status, run id, period, exact-view link, download and "Show the record" (cited records and sources), and a polite live region. It answers in the page with `js/lib/answers.js` over a reader built on `js/lib/api.js`; the question is never sent or kept |
+| `js/ui/ask.js` | "Ask about this run": the question box (closed by default). A small transcript (the question as a bubble; "Looked up N records ›", the list of the reader calls the resolver really made, `tracedReader`, with no step when nothing was read) over a rounded composer (a two-line text box growing to five, Enter asks, Shift+Enter a new line, IME-safe; a round send button that is a stop square while reading). Suggested questions per state, an answer card with its status, run id, period, exact-view link, download and "Show the record" (cited records and sources), and a polite live region. It answers in the page with `js/lib/answers.js` over a reader built on `js/lib/api.js`; the question is never sent or kept. In the live app it asks the server once whether the optional Ask assistant is on (`useAssistantOn`); when it is, the box's body is the chat panel (`js/ui/ask-chat.js`) and the badge reads "AI" (the same width as "No AI", so nothing moves); otherwise, and always on the static site, the box is exactly the fixed-rule box with its "No AI" badge. While the assistant is on, the fixed-rule body offers "Use the AI assistant" |
+| `js/ui/ask-chat.js` | The Ask assistant's chat panel (`ChatBody`, `useAssistantOn`, the `assistant` signal). Sends the question, the earlier turns of this chat (within the server's limits on turns and answer length) and the screen context the fixed-rule box reads (`contextOf`) to `POST /api/v1/ask`. Shows the answer as plain text (never HTML), chips for the screens and sources the answer's tool steps cite, "Explain more" under the last answer, "How it was answered" (each step in plain words, the run id, the model id), a note when the answer was cut short, plain-word errors with "Try again" where it helps and the wait in words, Stop (the question comes back), Clear, and "Fixed-rule answers" (back to the fixed-rule box; the chat is kept). One line before the first question: "This tool keeps nothing. Your question, the screen you are on and the tool results go to an AI service (Anthropic). Not legal advice." The chat lives in a module signal: it survives a move between screens, is never stored, and a reload clears it. A 503 `ask_unavailable` turns the assistant off for the page |
+| `js/lib/ask-links.js` | Pure helpers of the chat panel (no browser globals, so a test runs them in Node): links built only from the reply's steps (tool name and checked input to a screen of this page: a reform, Compare, the State screen, a place, a Method & data section; a data-source id to Method & data, Sources), document paths and unknown ids as plain text, unknown states, reforms and place codes dropped, never guessed; paragraphs, the history sent back, cut words and error words |
+| `css/ask-chat.css` | The chat panel's extra styles (reuses `css/ask.css` for bubbles and the composer; colour tokens only) |
 | `js/lib/answers.js` | The question box's resolver, the browser twin of `src/visionhousing/api/answers.py` (match a fixed intent by words, read fixed records, fill a template). Imports nothing, so a test runs it in Node |
 | `js/content/answers.json` | The intent table and templates, written from `assumptions/answers.yaml` by `uv run python -m visionhousing.api.answers` (a test checks they match) |
 | `css/ask.css` | The question box's styles (colour tokens only) |
 | `js/ui/law-changes.js` | "What this law changes" on the Reform screen (see "What this law changes" below): the `LawToggle` button (no longer mounted: the layer is in "Map shows"), the map key with the four answers and the value switch, the county card, the table twin, the "Read next" list and the "This rule changed here" form; `lawView` signal (on, `units` or `capacity`); fetches `law-changes` (live) or `data/ST/law_changes/KEY.json` (static) |
 | `css/law-changes.css` | Its styles (colour tokens only; the swatches use the same tokens as the map classes) |
 | `js/ui/topbar.js` | The steering bar at the top of the left column: the back button to the home page (`#/`) and the four screen tabs (State, Reform, Compare, Place). Method & data is on the home page (`#method`, `METHOD_HREF`); its old route `#/method` still opens the screen, with no tab lit |
-| `js/lib/api.js` | The one data client: live back end or static files. A run that passes the back end's time limit (504) is asked for again a few times; a full run queue (503 `busy`) is asked again after the wait its `Retry-After` names (at most 5 s, four times) |
+| `js/lib/api.js` | The one data client: live back end or static files. `askStatus()` and `askChat(body, signal)` reach the Ask assistant's two addresses in the live build only; the static build sends no request and reports the assistant off. A run that passes the back end's time limit (504) is asked for again a few times; a full run queue (503 `busy`) is asked again after the wait its `Retry-After` names (at most 5 s, four times) |
 | `js/lib/data.js` | `useJson` / `useRun` / `useMap` hooks (with a small reply cache), `numberOf` (a run's "explain this number" payload) and the sources/assumptions lookups the Explain panel reads |
 | `js/lib/exports.js` | CSV and brief downloads of the current scenario (made by the engine) |
 | `js/lib/format.js` | Rounds raw API values that carry no text form (ledger, evidence, backtest) for display; never derives a number |
@@ -476,7 +510,7 @@ says so and the table still works.
 - `tests/test_web_package.py` (no Node needed): every pin is exact and matches the lockfile, every
   lockfile entry comes from registry.npmjs.org with a SHA-512 value, every npm package passes the
   licence audit, Node is pinned, `vercel.json` builds from `web/` and sends exactly the FastAPI
-  headers, `web/public/data` is within the size budget (12 MB compressed, 60 MB uncompressed), build output is git-ignored and the data is not, and
+  headers, `web/public/data` is within the size budget (the two limits above), build output is git-ignored and the data is not, and
   every import is a file in `web/` or a locked package.
 - `tests/test_answers.py`: the question box's gold questions (PA, VT, MA, WY over the committed
   static files, plus Testland live against its own static export) get the expected intent and
@@ -485,6 +519,13 @@ says so and the table still works.
   (`tests/js/answers_parity.mjs`), gives the same answers as the Python resolver.
   `tests/e2e/test_ask.py` checks the box in the browser (live and static, keyboard, live region,
   "Show the record", no request carries the question, phone width).
+  `tests/e2e/test_ask_chat.py` checks the Ask assistant's panel with a scripted model (no key,
+  no network): off on the live server keeps the fixed-rule box with its exact words; the static
+  build never asks for the assistant; an answer holding HTML or a link shows as plain text;
+  chips link only to this page's screens; Explain more, Stop, Clear, the Fixed-rule switch,
+  the rate-limit, daily-cap and failure messages; keyboard only; reduced motion; no sideways
+  scroll and no layout shift in the box from 1440 to 360 pixels wide. `tests/test_ask_chat_links.py`
+  runs `js/lib/ask-links.js` in Node (`tests/js/ask_links.mjs`).
 - `tests/test_export_static.py` (Testland): the saved files equal the live replies (byte for
   byte, or exactly once a packed file is unpacked), packing round-trips exactly,
   the index lists them, the tract budget and `--explain no` work, a rerun replaces the state, a

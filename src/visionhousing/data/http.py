@@ -24,6 +24,12 @@ Plain-language summary
   range rather than the whole file). Only the zip's index and the one member are
   transferred.
 - Downloads refuse to start when free disk space would fall below 15 GB.
+- On the real network, two requests to the same host are at least one second
+  apart (longer where the host's own crawl delay asks for it;
+  ``assumptions/host_policy.yaml``, :mod:`visionhousing.data.host_policy`).
+- A host whose robots file refuses scripts is not read for a new state: the
+  fetcher raises :class:`FetchError` with status :data:`HOST_REFUSED` (451), and
+  steps whose input is context only leave that input out with a note.
 
 Everything that touches the network or the clock (the opener, the sleep function
 and the free-space function) can be replaced, so tests run with no network and no
@@ -86,6 +92,20 @@ def redact(text: object, secrets: tuple[str, ...] = ()) -> str:
         if value and len(value) >= 4:
             out = out.replace(value, REDACTED)
     return out
+
+
+HOST_REFUSED = 451
+"""Status of a fetch refused before it was sent: the host's robots file or terms refuse
+scripts (:mod:`visionhousing.data.host_policy`). No request leaves the machine."""
+
+
+def host_refused(err: BaseException) -> bool:
+    """True when ``err`` is a fetch refused by the host policy (status :data:`HOST_REFUSED`)."""
+    return isinstance(err, FetchError) and err.status == HOST_REFUSED
+
+
+_LAST_REQUEST: dict[str, float] = {}
+"""When this process last sent a request to each host (``time.monotonic``), for the pause."""
 
 
 class FetchError(RuntimeError):
@@ -344,8 +364,25 @@ class HttpClient:
     waits: list[float] = field(default_factory=list, repr=False)
 
     def __post_init__(self) -> None:
+        # Only the real network opener pauses between requests to a host; tests pass fakes.
+        self._network = self.opener is None
         if self.opener is None:
             self.opener = default_opener()
+
+    def _pause(self, url: str) -> None:
+        """Keep at least the host's gap since this process's last request to it."""
+        if not getattr(self, "_network", False):
+            return
+        from visionhousing.data.host_policy import gap_seconds
+
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+        gap = gap_seconds(host)
+        last = _LAST_REQUEST.get(host)
+        if last is not None and gap > 0:
+            wait = gap - (time.monotonic() - last)
+            if wait > 0:
+                self.sleep(wait)
+        _LAST_REQUEST[host] = time.monotonic()
 
     # ----------------------------------------------------------------- core request
 
@@ -381,6 +418,7 @@ class HttpClient:
         )
         last = ""
         for attempt in range(self.retries + 1):
+            self._pause(full)
             try:
                 resp = self.opener.open(req, timeout=self.timeout)
             except urllib.error.HTTPError as err:

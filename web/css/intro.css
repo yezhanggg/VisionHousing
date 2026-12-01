@@ -425,6 +425,48 @@ body.is-intro {
   box-shadow: 0 1px 2px rgb(32 32 32 / 0.08);
 }
 
+/* "thin data" after a state's name (server flag `thin`): quieter and smaller than the name. */
+.intro-state-tag {
+  color: var(--in-muted);
+  font-size: 11px;
+}
+
+.intro-states-wrap {
+  display: grid;
+  gap: 8px;
+  max-width: 100%;
+}
+
+/* What "thin data" means, shown under the switch when the shown state carries the tag. */
+.intro-state-note {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--in-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Under 900 px the seven states wrap onto two or three lines: every button, and the pressed
+   one, is in view at load, with no hidden sideways scroll. */
+@media (max-width: 899px) {
+  .intro-states {
+    display: flex;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    border-radius: 20px;
+  }
+}
+
+/* Home "Validation (back-test)": the confidence card keeps room while its reply loads, so the
+   take-up card under it does not jump. */
+.intro-val .ec-confidence:has(.status-line.is-loading) {
+  min-height: 420px;
+}
+
+.intro-val-wait {
+  min-height: 120px;
+}
+
 .intro-board-head {
   display: flex;
   flex-wrap: wrap;

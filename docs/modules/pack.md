@@ -192,7 +192,7 @@ dropping it would not be worth the risk. Rounding block coordinates to 4 decimal
 11 m) would save about 450 KB, but it is not lossless: block internal points are used to place
 blocks in districts, walksheds and incentive areas, and a small city block can sit within
 11 m of a line, so it was not done. Packs are git-ignored and built locally by
-`make data`; the static site has its own limits (12 MB compressed, `export_static.GZIP_LIMIT_BYTES`, and 60 MB uncompressed, `export_static.SIZE_LIMIT_BYTES`). With all four states, tract profiles included (compact), and the shared pool per state (see [web.md](web.md), "The exporter"), the static folder held 52.4 MB uncompressed and 11.4 MB compressed on 2026-11-25 (Pennsylvania 29.5 / 6.5, Massachusetts 11.1 / 2.7, Wyoming 6.2 / 1.1, Vermont 5.0 / 1.0, shared files 0.7 / 0.2; MB = 2^20 bytes). Massachusetts was exported again on 2026-11-25 after its walk tables were refreshed; the folder's size did not change at this precision. The
+`make data`. The static site has its own limits (`export_static.GZIP_LIMIT_BYTES` and `export_static.SIZE_LIMIT_BYTES`), a budget per state, and the folder's size now, all generated in [web.md](web.md), "Size budget". The pack's
 12 MB cap leaves about 1.5 MB for the tables still being added and keeps a pack quick to
 load.
 

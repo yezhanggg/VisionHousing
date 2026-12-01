@@ -1,0 +1,253 @@
+/* The Ask assistant's chat panel (js/ui/ask-chat.js). It reuses the question box's look
+   (css/ask.css: transcript, bubbles, composer, send button) and adds the answer's chips, the
+   cut-short note, the error card, the busy dots and the footer bar. Colour tokens only
+   (css/tokens.css); light only, as the rest of the page. Motion: opacity and transform only,
+   none at all with reduced motion. */
+
+/* The toggle's "AI" badge keeps the width of the "No AI" badge it replaces (the hidden copy
+   holds the room), so the status reply moves nothing on the page. */
+.ask-badge-ai {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.ask-badge-ai > span {
+  grid-area: 1 / 1;
+}
+
+.ask-badge-room {
+  visibility: hidden;
+}
+
+.ask-chat-turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Screens and sources an answer cites: small chips that wrap, never a sideways scroll. */
+.ask-chat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.ask-chat-chips > li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ask-chat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.ask-chat-chip .icon {
+  flex: none;
+}
+
+a.ask-chat-chip {
+  color: var(--accent-strong);
+}
+
+a.ask-chat-chip:hover {
+  border-color: var(--accent);
+}
+
+a.ask-chat-chip:focus-visible,
+.ask-chat-link:focus-visible,
+.ask-chat-how > summary:focus-visible,
+.ask-thread:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.ask-chat-chip.is-doc {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* The note under an answer that stopped early. */
+.ask-chat-cut {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.ask-chat-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ask-chat-how {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.ask-chat-how[open] {
+  flex-basis: 100%;
+}
+
+.ask-chat-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.ask-chat-steps code,
+.ask-chat-how code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+/* A failed ask: plain words and what to do next. */
+.ask-chat-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+  animation: ask-up var(--dur-slow) var(--ease-out) backwards;
+}
+
+.ask-chat-error p {
+  margin: 0;
+}
+
+/* "Looking it up…" with three soft dots. */
+.ask-chat-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ask-chat-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.ask-chat-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: ask-pulse 0.9s var(--ease) infinite alternate;
+}
+
+.ask-chat-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.ask-chat-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* The footer: the one privacy and not-legal-advice line, and the two small switches. */
+.ask-chat-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--space-2);
+  row-gap: 2px;
+}
+
+.ask-chat-bar .ask-privacy {
+  flex: 1 1 14em;
+  min-width: 0;
+}
+
+.ask-chat-actions {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.ask-chat-link {
+  min-height: 24px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.ask-chat-link:hover {
+  color: var(--text);
+}
+
+.ask-use-ai {
+  align-self: flex-start;
+  margin: 0 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-chat-error,
+  .ask-chat-dots i {
+    animation: none;
+  }
+  .ask-chat-chip {
+    transition: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .ask-chat-chip,
+  .ask-chat-link,
+  .ask-chat-more {
+    min-height: 44px;
+  }
+
+  .ask-chat-how > summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* Phones hide the closed toggle's badge, as css/ask.css does for "No AI", so the status
+   reply moves nothing. Open, the box takes the whole row, and the "AI" badge shows again:
+   on a phone too, answers say they come from a model. */
+@media (max-width: 767px) {
+  .ask-badge.ask-badge-ai {
+    display: none;
+  }
+
+  .ask.is-open .ask-badge.ask-badge-ai {
+    display: inline-grid;
+  }
+}

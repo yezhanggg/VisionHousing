@@ -24,7 +24,10 @@ not recorded" rather than a guess. "not yet fetched" appears only in the
 machine-wide list, for a source with no download at all. A source the download log
 has no line for, but that a built pack or context layer used, is dated from that
 build (:func:`built_read_dates`): the pack's own read date, else "used in the context
-build of <day> (read date not recorded)".
+build of <day> (read date not recorded)". A source no build used but whose address the
+registry records as checked (``checked_on``: read by hand, or by a study that keeps no
+download line) reads "no download in the log; source checked on <day>" instead of "not
+yet fetched" (:func:`checked_dates`).
 
 :func:`stale_entries` and :func:`prune_missing` find (and remove, keeping a
 note under ``removed``) manifest entries whose file is no longer in the cache,
@@ -51,6 +54,8 @@ PACKS_ROOT = ROOT / "data" / "packs"
 CONTEXT_ROOT = ROOT / "data" / "context"
 SCHEMA_VERSION = 1
 NOT_FETCHED = "not yet fetched"
+CHECKED_ONLY = "no download in the log; source checked on {}"
+"""The all-sources list's words for a source with a registry check date but no download."""
 DATE_NOT_RECORDED = "date not recorded"
 """A source the pack used whose read date was never written down (never a guessed date)."""
 HAND_SAVED = "hand_saved"
@@ -296,6 +301,15 @@ def built_read_dates(
     return out
 
 
+def checked_dates(sources: Mapping[str, Source]) -> dict[str, str]:
+    """Source id to :data:`CHECKED_ONLY` words, for every source with a ``checked_on`` date."""
+    return {
+        sid: CHECKED_ONLY.format(s.checked_on.isoformat())
+        for sid, s in sources.items()
+        if s.checked_on is not None
+    }
+
+
 def provenance_rows(
     sources: Mapping[str, Source] | None = None,
     entries: Iterable[ManifestEntry] | None = None,
@@ -306,12 +320,13 @@ def provenance_rows(
 
     The access date is the latest ``accessed`` day in the manifest for that source.
     When the manifest has no line for it, the date comes from ``read_dates`` (by
-    default, when the machine's own manifest is read, :func:`built_read_dates`;
-    with an explicit ``entries`` list, none), else "not yet fetched".
+    default, when the machine's own manifest is read, :func:`built_read_dates`, then
+    the registry's check date, :func:`checked_dates`; with an explicit ``entries`` list,
+    none), else "not yet fetched".
     """
     sources = load_registry() if sources is None else sources
     if read_dates is None:
-        read_dates = built_read_dates() if entries is None else {}
+        read_dates = {**checked_dates(sources), **built_read_dates()} if entries is None else {}
     entries = load_manifest() if entries is None else list(entries)
     latest: dict[str, str] = {}
     for e in entries:

@@ -22,7 +22,8 @@ adds the parts that need arithmetic or a lookup the browser must not do:
   file, so the map can switch what it shades without the browser comparing numbers.
 - :func:`decision_view` puts these together for a run of one reform: the question's
   definition and dates, the yearly answer (when the engine split it into years), the
-  county that gains most, the binding constraint and the coverage counts.
+  county that gains most, the binding constraint and the coverage counts, and, when a
+  state law already in force limits the benchmark, that law's first sentence.
 
 Nothing here invents a number. Shares lost are divisions done draw by draw on the
 engine's own step draws, then summarised (never a ratio of two percentiles), with the
@@ -45,6 +46,7 @@ from visionhousing.engine import records as rec
 from visionhousing.engine.context import StateContext
 from visionhousing.engine.core import Result
 from visionhousing.engine.registry import get_reform
+from visionhousing.engine.state_rights import rights_sentence
 from visionhousing.explain import num, show
 from visionhousing.explain.numbers import TABLE_SIG
 from visionhousing.grades.trace import ratio_draws, ratio_summary, step_draws
@@ -444,8 +446,10 @@ def decision_view(
 
     Returns:
         ``{"reform", "title", "question", "annual", "net", "top_county",
-        "binding", "coverage"}``. ``annual`` is ``None`` when the engine did not
-        split the result into years; ``net`` is ``None`` when no home is removed.
+        "binding", "coverage"}``, plus ``"state_law"`` (one sentence) when a state law
+        in force in the window limits what the benchmark can add. ``annual`` is ``None``
+        when the engine did not split the result into years; ``net`` is ``None`` when no
+        home is removed.
     """
     if len(result.reform_ids) != 1:
         return None
@@ -495,6 +499,12 @@ def decision_view(
         net = {"net_stock": _rec(gn["net_stock"]), "removed": _rec(gn["removed"])}
     have = [c for c in counties if c.get("added")]
     top = max(have, key=lambda c: (c["added"]["p50"], c["name"])) if have else None
+    extra = {}
+    # A state law already in force in the window (North Carolina's ADU and parking laws)
+    # changes what the benchmark can add: its first sentence goes into "Where and why".
+    state_law = rights_sentence(getattr(o, "notes", ()) or ())
+    if state_law:
+        extra["state_law"] = state_law
     return {
         "reform": key,
         "title": spec.title,
@@ -514,4 +524,5 @@ def decision_view(
         ),
         "binding": binding_constraint(o, spec.family),
         "coverage": coverage_summary(coverage),
+        **extra,
     }

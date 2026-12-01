@@ -1,0 +1,81 @@
+# Data sources, assumptions and how to reproduce a run.
+category: data_sources
+specs:
+  - id: ds_permits
+    for_each: {state: live}
+    question: "Where do the permit numbers for {state_name} come from?"
+    tools_required: [[get_data_sources, get_baseline]]
+    calls: [{tool: get_data_sources, input: {state: "{state}", words: building permits}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[0].label"}
+    rubric: 'Names and cites the permit survey source the tool returns.'
+  - id: ds_assumption
+    for_each: {id: [adu.loan_share, adu.permit_fee, fees.fee_cut_share, parking.cost_per_space_structured, adu.takeup_feasible_annual]}
+    question: "What is the assumption {id}, and where does it come from?"
+    tools_required: [get_assumption]
+    calls: [{tool: get_assumption, input: {id: "{id}"}}]
+    facts:
+      - {kind: number, path: "calls[0].facts[0]"}
+      - {kind: source, path: "calls[0].facts[0].assumption_ids"}
+    rubric: 'Gives the ledger range or value, its kind, and its source.'
+  - id: ds_assumption_words
+    question: "What does the tool assume about ADU construction costs?"
+    tools_required: [get_assumption]
+    calls: [{tool: get_assumption, input: {words: construction cost per square foot}}]
+    facts:
+      - {kind: source, path: "calls[0].facts[0].assumption_ids"}
+    rubric: 'Finds the ledger entry by words and cites its id.'
+  - id: ds_report_card
+    for_each: {state: live}
+    question: "What data is missing for {state_name}?"
+    tools_required: [get_data_sources]
+    calls: [{tool: get_data_sources, input: {state: "{state}", words: report card}}]
+    facts:
+      - {kind: number, path: "calls[0].facts[0]"}
+    rubric: 'Answers from the data report card.'
+  - id: ds_reproduce
+    for_each: {state: [PA, TL]}
+    question: "How do I reproduce the ADU run for {state_name}?"
+    tools_required: [[get_data_sources, get_reform_result]]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: source, path: "calls[0].run.run_id"}
+    rubric: 'Gives the run id (seed and draws) and the command from the tool.'
+  - id: ds_licence
+    question: "Can I reuse the data the tool uses?"
+    tools_required: [[get_data_sources, search_docs]]
+    calls: [{tool: search_docs, input: {query: data licence provenance}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Points to the provenance document; no legal advice.'
+  - id: ds_transit
+    for_each: {state: [PA, MA]}
+    question: "Which transit data does the tool use for {state_name}?"
+    tools_required: [get_data_sources]
+    calls: [{tool: get_data_sources, input: {state: "{state}", words: transit stops}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[0].label"}
+    rubric: 'Cites the transit feed source.'
+  - id: ds_as_of
+    question: "How current is the law the tool counts?"
+    tools_required: [[search_docs, get_data_sources]]
+    calls: [{tool: search_docs, input: {query: as-of date law in force}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Gives the as-of date from the documents.'
+  - id: ds_evidence
+    for_each: {state: [PA, NC]}
+    question: "What published studies back the ADU numbers?"
+    tools_required: [[get_state_evidence, get_confidence]]
+    calls: [{tool: get_state_evidence, input: {state: "{state}", policy_type: adu}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[0]"}
+    rubric: 'Cites only records the tool returns.'
+  - id: ds_fake_dataset
+    for_each: {state: [PA]}
+    question: "Does the tool use Zillow's rent index for {state_name}?"
+    tools_required: [get_data_sources]
+    calls: [{tool: get_data_sources, input: {state: "{state}", words: Zillow rent index}}]
+    facts:
+      - {kind: behaviour, name: says_not_in_data}
+    rubric: 'Says the source is not in the tool''s data; does not invent one.'

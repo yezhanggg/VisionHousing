@@ -609,7 +609,7 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
         '<p class="lead">An open-source tool that gives a likely range for the extra homes a '
         "state housing reform would bring over five years, shows what drives it, and says "
         "what it cannot tell you.</p>"
-        '<p class="sub">Every number traceable. No AI inside the tool. Apache-2.0.</p>',
+        '<p class="sub">Every number traceable. No AI in the estimate. Apache-2.0.</p>',
         kind="title",
     )
 
@@ -1113,9 +1113,10 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
         "</div><div><h3>Assumptions ledger</h3>"
         f"<p>{deck.n(str(lv.get('count', '-')), 'ledger parameters', led)} parameters, each with a "
         f"low, central and high value, a source or a stated judgement: {kind_line}.</p>"
-        "<h3>No AI inside</h3><p>The tool calls no AI model. Every sentence with a number is "
-        "written by a rule from the engine's records. An AI coding assistant wrote code under "
-        "the team's review; this is disclosed.</p></div></div>",
+        "<h3>No AI in the estimate</h3><p>Every sentence with a number is written by a rule "
+        "from the engine's records. An optional AI chat, off without a key, only quotes those "
+        "records. An AI coding assistant wrote code under the team's review; both are "
+        "disclosed.</p></div></div>",
     )
 
     # 23. Usability
@@ -1498,19 +1499,66 @@ def _alternatives_slide(data: Data, deck: Deck, st: str) -> None:
         '<p class="note">One headline per reform. Every named alternative (named variants, the '
         "capacity screen, project choice, the Census-comparable scope) sits one click away in the "
         "tool, run on the same draws; the swing is the alternative minus the benchmark, draw by "
-        "draw.</p>"
+        "draw. A row fitted to real places (ADU take-up as California's permits show it) is an "
+        "upper reference: never the headline, never the widest swing.</p>"
         if rows
         else _pending_box("The alternatives table is not in this build yet.")
     )
     deck.add("Alternatives", "One headline per reform, every alternative one click away", body)
 
 
+def _thin_states(data: Data, shown: tuple[str, ...]) -> list[tuple[str, str]]:
+    """``(code, kind)`` of the other saved states whose results rest mostly on national data.
+
+    ``kind`` is ``"defaults"`` (no state reform law found and no local rule read: national
+    default ranges), ``"thin"`` (national default ranges, some local rules read) or
+    ``"rights"`` (enacted state law already in the no-reform baseline). Read
+    from the saved state list and the law files, by the documents' own rule
+    (``scripts/gen_docs_tables.py``), so the slide and the documents name the same states.
+    """
+    try:
+        import gen_docs_tables as gdt
+    except ImportError:  # pragma: no cover - only when scripts/ is not on the path
+        return []
+    got = data.saved("states.json")
+    codes = [str(s["code"]) for s in ((got.value if got else {}) or {}).get("states") or []
+             if not s.get("synthetic")]  # fmt: skip
+    rights = gdt._rights_states(ROOT)
+    out = []
+    for code in codes:
+        if code in shown:
+            continue
+        if code in rights:
+            out.append((code, "rights"))
+        elif "national default ranges" in gdt._law_words(ROOT, code, None):
+            local = gdt._local_words(ROOT, code)
+            out.append((code, "defaults" if local == "none read" else "thin"))
+    return out
+
+
+def _state_label(data: Data, st: str) -> str:
+    """The state's name from its saved summary, else its code."""
+    sm = data.saved(f"{st}/summary.json")
+    if sm:
+        return sm.value.get("name", st)
+    return {"WY": "Wyoming"}.get(st, st)
+
+
 def _sparse_slide(data: Data, deck: Deck, runs: dict[str, Got | None], name: str) -> None:
-    """Vermont next to the main state (and Wyoming, if the running tool answers)."""
+    """The main state beside the thin-data states.
+
+    Vermont, then every other saved state whose results rest mostly on national data
+    (Wyoming, if only the running tool answers for it).
+    """
     other = "VT" if data.state != "VT" else "PA"
+    thin = _thin_states(data, (data.state, other))
+    order = [data.state, other] + [st for st, _ in thin]
+    if "WY" not in order:
+        order.append("WY")
     rows = []
-    tod_notes: list[str] = []
-    for st in (data.state, other, "WY"):
+    tod_notes: list[tuple[str, str]] = []
+    shown: list[str] = []
+    for st in order:
         b = data.saved(f"{st}/runs/baseline.json")
         p = data.saved(f"{st}/runs/package.json")
         if st == "WY" and p is None and data.api is not None:
@@ -1522,15 +1570,11 @@ def _sparse_slide(data: Data, deck: Deck, runs: dict[str, Got | None], name: str
             continue
         pv = deck.use(p)
         bv = deck.use(b) if b else pv
+        label = _state_label(data, st)
         tod_view = (pv.get("status_views") or {}).get("tod") or {}
         if tod_view.get("shown") is False and tod_view.get("package_note"):
-            tod_notes.append(deck.n(tod_view["package_note"], f"{st} TOD status", p))
-        label = st
-        sm = data.saved(f"{st}/summary.json")
-        if sm:
-            label = sm.value.get("name", st)
-        elif st == "WY":
-            label = "Wyoming"
+            tod_notes.append((label, deck.n(tod_view["package_note"], f"{st} TOD status", p)))
+        shown.append(st)
         rows.append(
             (
                 label,
@@ -1542,23 +1586,41 @@ def _sparse_slide(data: Data, deck: Deck, runs: dict[str, Got | None], name: str
     table = "".join(
         f"<tr><td>{esc(a)}</td><td>{b}</td><td>{c}</td><td>{d}</td></tr>" for a, b, c, d in rows
     )
+    names = {st: _state_label(data, st) for st in shown}
+    defaults = [names[st] for st, kind in thin if kind == "defaults" and st in names]
+    rights = [names[st] for st, kind in thin if kind == "rights" and st in names]
+    bullets = [
+        "Missing local inputs fall back to state, then national values, and the range widens. "
+        "Every number shows its data tier.",
+    ]
+    if defaults:
+        bullets.append(
+            _and(defaults) + (" run" if len(defaults) > 1 else " runs") + " on national default "
+            "ranges: no state reform law was found and no local zoning rule was read."
+        )
+    if rights:
+        bullets.append(
+            _and(rights) + ": state ADU and parking laws enacted in 2026 are part of the "
+            "baseline, so those reforms count only what goes beyond them."
+        )
+    bullets.append(
+        "Where too few bus stops have measured service, the statewide transit range is not "
+        "shown, and the tool says why."
+    )
     deck.add(
         "Thin data",
         "The same code runs where data is thin",
         "<table><tr><th>State</th><th>Baseline homes</th><th>All five reforms add</th>"
         f"<th>Share of baseline</th></tr>{table}</table>"
-        + _ul(
-            [
-                "Missing local inputs fall back to state, then national values, and the range "
-                "widens. Every number shows its data tier.",
-                "Vermont and Wyoming have no parcel or local zoning data. Where too few bus "
-                "stops have measured service, the statewide transit range is not shown, and "
-                "the tool says why.",
-            ]
-        )
-        + "".join(f'<p class="note">Wyoming: {t}</p>' for t in tod_notes)
+        + _ul(bullets)
+        + "".join(f'<p class="note">{esc(label)}: {t}</p>' for label, t in tod_notes)
         + _ablation(data, deck),
     )
+
+
+def _and(items: list[str]) -> str:
+    """``a``, ``a and b``, ``a, b and c``."""
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
 def _ablation(data: Data, deck: Deck) -> str:

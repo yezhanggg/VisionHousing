@@ -168,8 +168,9 @@ def build(ctx: ProfileContext, geoid: str) -> Section | None:
         + (
             "Philadelphia values are the City's current market values; condominium units are "
             "filed as single family and are counted separately here. Only each parcel's latest "
-            "sale is on file, so homes sold twice in a window count once. The City's data "
-            "licence is to be confirmed; only totals are shown. "
+            "sale is on file, so homes sold twice in a window count once. "
+            + str(rules["philadelphia"]["licence_note"]).strip()
+            + " "
             if county == "42101"
             else "Allegheny values are 2012 base-year assessments, far below today's prices, so "
             "they rank places but do not price them. Sales are those the assessment office marks "

@@ -10,7 +10,12 @@
  *            with the share of draws below / above it, a one-line reason and the status
  *            (built / not built with why / needs the local app). A built row whose method the
  *            benchmark's state floor does not reach carries the server's "not comparable" label
- *            and its sentence (`comparable: false`, `not_comparable`). The formula line closes it.
+ *            and its sentence (`comparable: false`, `not_comparable`). Each row carries the
+ *            server's basis tag (`basis_text`): "upper reference, fitted to California" for a
+ *            take-up range fitted to what real places did (listed first; never the widest
+ *            swing), "team judgement" for the others; the fitted kind's note (`basis_note`) is
+ *            printed once, just above the table, where the fitted row is first. The formula
+ *            line closes it. On a phone the number ranges and tags wrap, so the table fits.
  *
  * Data: GET /api/v1/states/ST/alternatives?r=KEY (src/visionhousing/api/alternatives.py). The
  * first ask after a change can take a few minutes on a large state (the server answers 504 and
@@ -62,6 +67,8 @@ function Row({ r, statuses }) {
   return html`<tr class=${`alt-row ${absent ? "is-absent" : ""} ${r.comparable === false ? "is-not-comparable" : ""}`}
     data-status=${r.status} data-id=${r.id} data-comparable=${r.comparable === false ? "false" : "true"}>
     <th scope="row"><span class="alt-title">${r.title}</span>
+      ${r.basis_text && html`<span class=${`alt-basis is-${r.basis === "fitted" ? "fitted" : "judgement"}`} data-testid="alt-basis"
+        data-basis=${r.basis} title=${r.basis_note || undefined}>${r.basis_text}</span>`}
       <span class="alt-reason">${absent ? r.absent || r.reason : r.reason}</span>
       ${r.bounds && html`<span class="alt-reason">${r.bounds.text}</span>`}
       <span class=${`alt-status ${absent ? "is-absent" : ""}`}>${status}</span>
@@ -74,6 +81,14 @@ function Row({ r, statuses }) {
         <td class="alt-num"><strong>${r.diff.mid}</strong><span class="alt-range">${r.diff.range}</span>
           <span class="alt-range">below in ${r.below.text} · above in ${r.above.text} of draws</span></td>`}
   </tr>`;
+}
+
+/** The fitted kind's note, once just above the table, when a fitted row is listed (server words). */
+function fittedNote(rows) {
+  const r = (rows || []).find((x) => x.basis === "fitted" && x.basis_note);
+  if (!r) return null;
+  return html`<p class="alt-basis-note" data-testid="alt-basis-note">
+    <span class="alt-basis is-fitted" aria-hidden="true">${r.basis_text}</span> ${r.basis_note}</p>`;
 }
 
 function Sheet({ st, reform, title, onClose, dialog }) {
@@ -97,6 +112,7 @@ function Sheet({ st, reform, title, onClose, dialog }) {
             : html`<strong>${v.headline.mid}</strong> <span class="alt-range">likely ${v.headline.range}</span>`}
           <span class="alt-scope">${v.headline.what}${v.headline.scope_label || v.headline.scope ? `; counts ${v.headline.scope_label || v.headline.scope}` : ""}</span>
         </p>
+        ${fittedNote(v.rows)}
         <div class="alt-scroll" tabindex="0" role="region" aria-label="Alternatives table">
           <table class="alt-table" data-testid="alt-table">
             <caption class="alt-caption">${v.summary.count_text}. ${v.summary.widest_text}.</caption>

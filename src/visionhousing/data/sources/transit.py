@@ -112,6 +112,7 @@ __all__ = [
     "STOP_COLUMNS",
     "TransitInputs",
     "build_stop_table",
+    "catalog_left_out",
     "fetch_atlas_catalog",
     "fetch_feed_catalog",
     "fetch_gtfs_feed",
@@ -561,6 +562,22 @@ def register_feeds(state: str, register: Mapping[str, Any] | None = None) -> lis
     return [dict(f) for f in register.get("feeds", []) if str(f.get("state", "")).upper() == st]
 
 
+def catalog_left_out(state: str, register: Mapping[str, Any] | None = None) -> set[str]:
+    """Catalog feed ids (Mobility Database numbers) the register leaves out for ``state``.
+
+    ``catalog_left_out`` rows in ``assumptions/transit_feeds.yaml`` name catalog feeds whose
+    terms are unclear, whose publisher is not confirmed, or whose address a robots file
+    disallows. Such a feed is never fetched, from the agency's address or the mirror.
+    """
+    register = load_feed_register() if register is None else register
+    st = state.upper()
+    return {
+        str(row["mdb_source_id"])
+        for row in register.get("catalog_left_out", []) or []
+        if str(row.get("state", "")).upper() == st
+    }
+
+
 def fetch_atlas_catalog(
     state: str,
     cache: Path,
@@ -841,8 +858,9 @@ def read_gtfs(members: Mapping[str, bytes]) -> tuple[pd.DataFrame, dict[str, Any
             lambda g: ";".join(sorted({x for v in g for x in v.split(";") if x}))
         )
         is_parent = out["stop_id"].isin(add.index)
-        out.loc[is_parent, "weekday_departures"] += out.loc[is_parent, "stop_id"].map(add)
-        out.loc[is_parent, "route_groups"] = out.loc[is_parent, "stop_id"].map(grp)
+        if is_parent.any():  # children may name parents the feed does not list
+            out.loc[is_parent, "weekday_departures"] += out.loc[is_parent, "stop_id"].map(add)
+            out.loc[is_parent, "route_groups"] = out.loc[is_parent, "stop_id"].map(grp)
     out["weekday_departures"] = out["weekday_departures"].round().astype("int64")
     out = out.dropna(subset=["lat", "lon"]).sort_values("stop_id").reset_index(drop=True)
     agency = _table(members, "agency.txt")
@@ -1001,6 +1019,11 @@ def fetch_transit(
         state, sorted(set(ntm["ntd_id"])), cache, client=client, manifest=manifest
     )
     catalog = select_feeds(fetch_feed_catalog(state, cache, client=client, manifest=manifest))
+    left_out = catalog_left_out(state)
+    if left_out:
+        catalog = catalog[~catalog["mdb_source_id"].astype(str).isin(left_out)].reset_index(
+            drop=True
+        )
     atlas = fetch_atlas_catalog(state, cache, client=client, manifest=manifest)
     if len(atlas):
         catalog = pd.concat([catalog, atlas], ignore_index=True)

@@ -793,6 +793,52 @@ export function resetApiCache() {
   indexes = {};
 }
 
+/**
+ * Whether the optional Ask assistant is on (GET /ask/status): `{available, model, reason}`.
+ * The static site has no server, so it never asks and the answer is always "off". Any failure
+ * (an older server, no network) also means "off": the fixed-rule question box stays.
+ */
+export async function askStatus() {
+  if (IS_STATIC) return { available: false, model: "", reason: "static" };
+  try {
+    const reply = await fetch(`${API_BASE}/ask/status`, { headers: { accept: "application/json" } });
+    const body = reply.ok ? await reply.json() : null;
+    return { available: body?.available === true, model: String(body?.model || ""), reason: body?.reason ?? null };
+  } catch {
+    return { available: false, model: "", reason: "unreachable" };
+  }
+}
+
+/**
+ * One ask to the assistant (POST /ask, body `{messages, context}`). Resolves to
+ * `{ok: true, reply}` or `{ok: false, status, error, message, retryAfter}`; it throws only when
+ * `signal` aborts it. A network failure is `{ok: false, status: 0, error: "network"}`.
+ */
+export async function askChat(body, signal) {
+  let reply;
+  try {
+    reply = await fetch(`${API_BASE}/ask`, {
+      method: "POST",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    return { ok: false, status: 0, error: "network", message: "", retryAfter: 0 };
+  }
+  const json = await reply.json().catch(() => null);
+  if (reply.ok && json && typeof json.answer === "string") return { ok: true, reply: json };
+  const seconds = Number.parseFloat(reply.headers.get("retry-after") ?? "");
+  return {
+    ok: false,
+    status: reply.status,
+    error: String(json?.error || (reply.ok ? "bad_reply" : "failed")),
+    message: typeof json?.message === "string" ? json.message : "",
+    retryAfter: Number.isFinite(seconds) && seconds > 0 ? seconds : 0,
+  };
+}
+
 /** The note when this build holds no national county model (not fitted, or not exported). */
 export const COUNTY_MODEL_NOT_BUILT = "The county model is not in this build yet.";
 

@@ -7,15 +7,17 @@
 You need Python 3.12 with [uv](https://docs.astral.sh/uv/) and Node.js 22.12 or newer (with npm).
 
 **Quickest start.** `make setup && make site`, then open http://127.0.0.1:4173. This shows the
-saved results for Pennsylvania, Vermont, Massachusetts and Wyoming with no data download, in
-about a minute once the tools are installed.
+saved results for every state on the site (Pennsylvania, Vermont, Massachusetts, Wyoming, Ohio,
+North Carolina and Michigan) with no data download, in about a minute once the tools are
+installed. Ohio, North Carolina and Michigan are saved in county form: their tract pages are in
+the local app only, and the Place screen says so and opens the county page.
 
 | What you want | Command | Then open |
 |---|---|---|
 | Install everything once | `make setup` | |
 | See every state's saved results (no download) | `make site` | http://127.0.0.1:4173 |
 | Use the tool on Testland (no download) | `make app` | http://localhost:8000 |
-| Build a state's data | `make data STATE=PA` (or `VT`, `MA`, `WY`) | |
+| Build a state's data | `make data STATE=PA` (or `VT`, `MA`, `WY`, `OH`, `NC`, `MI`) | |
 | Work out the slower cards in advance | `make warm STATE=PA` (Pennsylvania 30–40 minutes) | |
 | Use the tool on that state | `make app` | http://localhost:8000 |
 | Change the interface with live reload | `make dev` (Ctrl-C stops both servers) | http://127.0.0.1:5173 |
@@ -143,11 +145,14 @@ step through the counties from the most homes added down, and Enter opens the on
 ## Ask about this run
 
 The question box in the bottom-left corner answers a plain question from the run on screen.
+It has two forms. The **fixed-rule box**, described first, works everywhere, including the
+no-server site, and uses no AI. The **Ask assistant**, described after it, is an optional chat
+that the live app shows only when its server holds a model key.
 Press "Ask" to open it, type a question and press Enter (Shift+Enter starts a new line), or
 press one of the suggested questions for the state. Your question shows on the right; under it,
 "Looked up N records" opens the list of the records this answer read (this run, the back-test,
 the ledger and so on), then the answer. While it reads, the round button turns into a stop
-square. No AI model is involved: the answer is a fixed template filled from those records.
+square. In this box no AI model is involved: the answer is a fixed template filled from those records.
 It can answer:
 
 - **How many homes?** The likely range a reform (or all five) adds, its middle estimate and the
@@ -183,6 +188,42 @@ default run's number.
 No AI model is involved: the box matches words to a fixed list of question types and fills a
 written template with the run's own text. Your question is answered inside the page. It is not
 sent to the server or anywhere else, and it is not kept.
+
+### The Ask assistant (live app, optional)
+
+When the live app's server was started with an Anthropic key (`ANTHROPIC_API_KEY`), the box
+becomes a chat with an AI assistant, and its badge reads "AI" instead of "No AI". Without the key,
+and always on the no-server site, you see the fixed-rule box above, unchanged.
+
+- **Ask in your own words.** Type a question and press Enter (Shift+Enter starts a new line), or
+  pick a suggested question. The answer is short, in plain words, and ends with the run id or
+  the source it used.
+- **Where the numbers come from.** An Anthropic Claude model writes the words, but it can only
+  read the tool's own results through fixed lookups (the same data the screens show). Every
+  number and source in an answer comes from one of those lookups in this chat. If a lookup has
+  no answer, it says "Not in this tool's data." and does not guess.
+- **Check it.** Chips under the answer open the screens and sources it used. "How it was
+  answered" lists each lookup in plain words, the run id and the model. "Explain more" asks for
+  the details.
+- **Stop, clear, switch.** Stop gives your question back. Clear empties the chat. "Fixed-rule
+  answers" switches to the fixed-rule box at any time ("Use the AI assistant" switches back; the
+  chat is kept).
+- **What it will not do.** It gives likely ranges, never a single number alone, and never says
+  "forecast". It says when a bill is not law, treats the county model as a check and the fitted
+  take-up row as an upper reference, gives no legal advice and no advice about one address or
+  lot, and stays on housing, places, data and this tool.
+- **Limits.** A cap on questions from one address within a few minutes, and a daily total
+  for the server. Over
+  a limit it says how long to wait; the fixed-rule box still works. The limits are listed on the
+  [method page](methods/ask_assistant.md#limits).
+- **Privacy.** Your question, the earlier turns of the chat, what is on screen (state, reforms,
+  setting, screen, county) and the lookup results go from the server to the model provider,
+  Anthropic. The tool keeps nothing: no account, no log of questions or answers, and the chat is
+  gone when you reload the page. Do not type personal details. The panel says this in one line
+  before your first question: "This tool keeps nothing. Your question, the screen you are on and the tool results go to an AI service (Anthropic). Not legal advice."
+
+How it was built and tested, and its score on the test questions:
+[the Ask assistant method page](methods/ask_assistant.md).
 
 ## Take the tour
 
@@ -240,7 +281,9 @@ number to see where it comes from.
 
 The home screen.
 
-- **Left panel (Scenario):** pick a state. Turn reforms on and off. "All five reforms" switches
+- **Left panel (Scenario):** pick a state. A state whose range was not checked in the hold-out
+  study carries a "thin data" tag in the list, and a line under
+  the picker says so; Method & data says what it lacks. Turn reforms on and off. "All five reforms" switches
   on the five benchmark reforms together; "Back to baseline" turns everything off. On the
   static website the panel says "On this site: one reform, or all five", and a switch whose
   press would make another mix is greyed with the reason (that mix needs the local app). In
@@ -368,7 +411,10 @@ slide preview), **Why and limits** (the drivers, what would narrow the range, th
   headline in each future, then its middle and range), how often it is below or above the
   headline, one line on why it exists, and whether it is built. An alternative that is not built
   says why. The first opening after a change can take a few minutes on a large state; the static
-  website shows it only when it was exported.
+  website shows it only when it was exported. Each row carries a tag: **upper reference, fitted to
+  California** (for now one ADU row, take-up as California's permits show it) or **team
+  judgement** (every other row). A fitted row is never the headline and is never named the
+  widest swing.
 - **The funnel:** eligible lots, then lots with room, then lots where building pays, then homes
   permitted in five years. Each step shows a likely range and its formula. Pointing at a step
   shades the map by that stage, county by county (the other steps dim); the later homes steps
@@ -599,6 +645,10 @@ it ran high). The left panel lists the sections; pressing one scrolls the right 
   national county model's state total side by side, whether the two ranges overlap, how the
   county model did on past years (all four models, for the test picked), what moves it, and its
   limits. It never changes an estimate. Until the model is fitted it says it is not in this build.
+- **Take-up: judgement beside the record.** The two take-up rates that are team judgement, beside
+  what real places did: what was measured, what was bounded, and the result, for ADUs
+  (California's permits) and missing middle (six cities that allowed 2 to 4 homes). The
+  benchmark stays the headline. Method: [take-up fitted to real places](methods/takeup_fit.md).
 - **Glossary** and **Downloads** (the results table, the brief and the data files).
 
 ## Everywhere

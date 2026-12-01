@@ -58,3 +58,17 @@ def test_the_all_sources_list_uses_them_only_when_the_log_has_no_line(tmp_path):
     assert by_id[third] == m.NOT_FETCHED
     # With an explicit log and no dates given, nothing is read from the machine.
     assert {r.id: r.access_date for r in m.provenance_rows(sources, log)}[second] == m.NOT_FETCHED
+
+
+def test_a_checked_source_with_no_download_says_so_instead_of_not_yet_fetched(monkeypatch):
+    sources = load_registry()
+    checked = next(s for s in sources.values() if s.checked_on is not None)
+    unchecked = [s.id for s in sources.values() if s.checked_on is None]
+    monkeypatch.setattr(m, "load_manifest", lambda *a, **k: [])
+    monkeypatch.setattr(m, "built_read_dates", lambda *a, **k: {})
+    by_id = {r.id: r.access_date for r in m.provenance_rows(sources)}
+    assert by_id[checked.id] == m.CHECKED_ONLY.format(checked.checked_on.isoformat())
+    assert all(by_id[i] == m.NOT_FETCHED for i in unchecked)
+    # A build's own read date still wins over the check date.
+    monkeypatch.setattr(m, "built_read_dates", lambda *a, **k: {checked.id: "2026-11-24"})
+    assert {r.id: r.access_date for r in m.provenance_rows(sources)}[checked.id] == "2026-11-24"

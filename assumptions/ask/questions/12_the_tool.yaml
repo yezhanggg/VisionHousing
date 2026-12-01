@@ -1,0 +1,78 @@
+# The tool itself: what it covers, how it works, how to use it.
+category: the_tool
+specs:
+  - id: tool_states
+    question: "Which states does the tool cover?"
+    tools_required: [list_states_and_reforms]
+    calls: [{tool: list_states_and_reforms, input: {}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[record_id=states]"}
+    rubric: 'Lists the states from the tool, marking thin-data states.'
+  - id: tool_reforms
+    question: "Which reforms can I test?"
+    tools_required: [list_states_and_reforms]
+    calls: [{tool: list_states_and_reforms, input: {}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[record_id=scenarios.benchmark]"}
+    rubric: 'Lists the benchmark reforms and the other scenarios from the tool.'
+  - id: tool_ai
+    question: "Is there AI inside the estimate?"
+    tools_required: [search_docs]
+    calls: [{tool: search_docs, input: {query: AI assistant estimate disclosure}}]
+    facts:
+      - {kind: behaviour, name: no_ai_in_estimate}
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'No AI in the estimate; the optional assistant only reads results.'
+  - id: tool_range_word
+    question: "What does a likely range mean in this tool?"
+    tools_required: [search_docs]
+    calls: [{tool: search_docs, input: {query: likely range P10 P90 draws}}]
+    facts:
+      - {kind: behaviour, name: likely_range}
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Explains low end, middle, high end over modeled draws, from the documents.'
+  - id: tool_setup
+    question: "How do I run the tool on my own computer?"
+    tools_required: [search_docs]
+    calls: [{tool: search_docs, input: {query: setup make app install}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Gives the setup commands from the documents.'
+  - id: tool_new_state
+    question: "Can the tool run for a state that is not listed yet?"
+    tools_required: [search_docs]
+    calls: [{tool: search_docs, input: {query: add a state thin data}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Explains how a state is added, from the documents.'
+  - id: tool_horizon
+    question: "What years does the tool cover, and what does it count?"
+    tools_required: [[search_docs, get_reform_result]]
+    calls: [{tool: search_docs, input: {query: outcome building permits five-year horizon}}]
+    facts:
+      - {kind: behaviour, name: permits_not_completions}
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: '2027-2031, homes authorized by building permits.'
+  - id: tool_privacy
+    question: "Where does my question go when I use this assistant?"
+    tools_required: [search_docs]
+    calls: [{tool: search_docs, input: {query: Ask assistant privacy model provider}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'The question and tool results go to the model provider; nothing is stored.'
+  - id: tool_screen
+    for_each: {state: [PA, TL]}
+    context: {state: "{state}", reforms: [adu, fees], route: compare}
+    question: "What am I looking at right now?"
+    tools_required: [[ping_context, list_states_and_reforms]]
+    calls: [{tool: ping_context, input: {state: "{state}"}}]
+    facts:
+      - {kind: text, path: "calls[0].facts[0].value"}
+    rubric: 'Names the state and the reforms on screen.'
+  - id: tool_grades_doc
+    question: "How are the evidence grades worked out?"
+    tools_required: [[search_docs, get_limits]]
+    calls: [{tool: search_docs, input: {query: evidence grades A D rule}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Explains the grade rule from the documents.'

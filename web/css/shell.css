@@ -143,6 +143,8 @@ body.is-resizing .hud {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  /* Only as tall as its own controls, so a taller key in the same rows does not move it. */
+  align-self: end;
 }
 
 .hud-legend {
@@ -440,6 +442,15 @@ body.is-resizing .hud {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* While the body glides to a new height (useHeightMorph: a height animation with overflow
+   hidden), its parts keep their own size and are clipped; otherwise the tab bar (a scroll box,
+   so it may shrink to nothing) is squeezed and springs back at the end, moving the whole panel
+   (a layout shift on load). */
+.dock .results-tabs > *,
+.dock .side-tabs > * {
+  flex-shrink: 0;
 }
 
 .dock .tab-panel {
@@ -1473,6 +1484,24 @@ button.hbar-btn:hover .hbar-fill {
   }
   .map-legend .key-foot {
     margin-top: 4px;
+  }
+  /* "No baseline" (only some states and reforms have it) sits in the foot row beside "County
+     table", where the phone has room (the grey rows are hidden here). A key with it is then as
+     tall as one without it, so the key and the camera above it do not move when the map reply
+     lands (no layout shift on load). The chip keeps its 44 px target. */
+  .hud .map-legend .key-step[data-class="no_base"] {
+    position: absolute;
+    right: 8px;
+    bottom: 6px;
+    width: 64px;
+  }
+  .hud .map-legend .key-step[data-class="no_base"] .key-chip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .hud .map-legend .key-step[data-class="no_base"] .key-swatch {
+    flex: none;
   }
   .chat-title {
     font-size: var(--text-sm);

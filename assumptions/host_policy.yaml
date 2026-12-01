@@ -1,0 +1,38 @@
+# Network manners for every download (visionhousing.data.host_policy, read by
+# visionhousing.data.http and the pack build). Words and choices only: no run reads it.
+#
+# - min_gap_seconds: at least this long between two requests to the same host, for
+#   every download the project makes (a host's own crawl delay is listed under hosts).
+# - refused: hosts whose robots file disallows the paths the build would read. Their
+#   data is left out ("not read: the host refuses scripts") and nothing is requested.
+#   The first four states' packs were built while those hosts were read under an
+#   exception recorded in DISCLOSURES.md; that exception is kept for those states only
+#   (exception_states) so their packs rebuild the same way, and is not extended.
+
+version: 1
+min_gap_seconds: 1.0
+
+hosts:
+  www.huduser.gov:
+    gap_seconds: 10
+    basis: "robots.txt Crawl-delay: 10"
+
+refused:
+  - host: data.bls.gov
+    robots: "Disallow: / for every agent (read 2026-11-27 and 2026-11-30)"
+    used_for: construction wages (QCEW) for the report card's cost row; no estimate reads them
+    when_refused: the costs_county table is written empty and the pack notes why
+    exception_states: [PA, VT, MA, WY]
+    checked_on: 2026-11-30
+  - host: hazards.fema.gov
+    robots: "Disallow: /arcgis and every address with a query string (read 2026-11-30)"
+    used_for: flood-zone shares in the hazard tables
+    when_refused: every flood share stays blank (the existing "no digital flood map" rule) and the county note says so
+    exception_states: [PA, VT, MA, WY]
+    checked_on: 2026-11-30
+  - host: overpass-api.de
+    robots: "Disallow: /api/ (read 2026-11-30)"
+    used_for: walkable street network tiles; the registered mirror is used instead
+    when_refused: not listed as an endpoint in assumptions/transit_walk.yaml
+    exception_states: []
+    checked_on: 2026-11-30

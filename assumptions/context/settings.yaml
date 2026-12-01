@@ -31,8 +31,11 @@ thin_data:
 
 # Size limits. Per state: every file under data/context/<ST>/. Static site: the
 # context files of every state plus US/context_state.json, gzip level 6, summed.
+# The static budget was raised from 300,000 to 720,000 bytes when the site went from
+# four states to seven, so each new state keeps its context layer and sun view (a
+# visitor fetches one state's context at a time).
 state_budget_bytes: 3000000
-static_budget_gzip_bytes: 300000
+static_budget_gzip_bytes: 720000
 # Only these levels reach the static site; tract values stay in the local app.
 static_levels: [state, county]
 

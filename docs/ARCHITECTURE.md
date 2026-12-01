@@ -76,15 +76,15 @@ Package paths are inside `src/visionhousing/`. Each row links to the module note
 
 | Package | Role | Notes |
 |---|---|---|
-| `data/` | Source registry, network layer, manifest, pack build, report card, local refinement data | [data_fetch](modules/data_fetch.md), [pack](modules/pack.md), [report_card](modules/report_card.md), [local_data](modules/local_data.md) |
+| `data/` | Source registry, network layer and its manners (pause per host, hosts never asked), manifest, pack build, report card, local refinement data | [data_fetch](modules/data_fetch.md), [host_policy](modules/host_policy.md), [pack](modules/pack.md), [report_card](modules/report_card.md), [local_data](modules/local_data.md) |
 | `data/sources/` | One reader per published source | [bps](modules/bps.md), [acs](modules/acs.md), [blocks](modules/blocks.md), [boundaries](modules/boundaries.md), [transit](modules/transit.md), [prices](modules/prices.md), [place](modules/place.md), [safety](modules/safety.md), [permit_timing](modules/permit_timing.md), [ma_intake](modules/ma_intake.md), [ma_capacity](modules/ma_capacity.md) |
 | `features/` | Pure functions from tidy tables to tract and county measures | [brackets](modules/brackets.md), [transit_walk](modules/transit_walk.md), [typology](modules/typology.md), [fee_schedules](modules/fee_schedules.md), [affordability](modules/affordability.md), [infrastructure](modules/infrastructure.md), [hazards](modules/hazards.md) |
-| `law/` | State law, county and municipal zoning rules, the in-force test, the zoning-district pilot | [law](modules/law.md), [zone_rules](modules/zone_rules.md) |
+| `law/` | State law, county and municipal zoning rules, the in-force test, state rights in the no-reform case, the zoning-district pilot | [law](modules/law.md), [law_state_rights](modules/law_state_rights.md), [zone_rules](modules/zone_rules.md) |
 | `ledger/` | Loads, checks and samples the Assumption Ledger and the scenarios | [ledger](modules/ledger.md) |
 | `proforma/` | Project budgets: ADU break-even rent, residual land value | [proforma](modules/proforma.md) |
 | `scenarios/` | One module per reform: which sites open up, how costs change | [ADU](modules/scenario_adu.md), [missing middle](modules/scenario_missing_middle.md), [TOD](modules/scenario_tod.md), [parking](modules/scenario_parking.md), [fees](modules/scenario_fees.md), [extra scenarios](modules/scenario_extra.md) |
 | `baseline/` | The no-reform projection, its rule contest and backtests | [baseline](modules/baseline.md) |
-| `engine/` | `run()`, the state context, reform registry and adapters, variants, packages, outcome contract, readouts, hashes, options | [engine](modules/engine.md), [records](modules/records.md), [correlated](modules/correlated.md), [market](modules/market.md), [capacity](modules/capacity.md) |
+| `engine/` | `run()`, the state context, reform registry and adapters, state rights in the baseline, variants, packages, outcome contract, readouts, hashes, options | [engine](modules/engine.md), [engine_state_rights](modules/engine_state_rights.md), [records](modules/records.md), [correlated](modules/correlated.md), [market](modules/market.md), [capacity](modules/capacity.md) |
 | `engine/comparisons/` | Interactions, policy dials, take-up x cost matrix, data ablation, ranking stability | [comparisons](modules/comparisons.md) |
 | `sensitivity/` | Tornado, rank correlation, variance shares, ranges with one input fixed | [sensitivity](modules/sensitivity.md) |
 | `explain/` | Sentences, verdicts, funnels, limits and slide spec, every number cited | [explain](modules/explain.md) |
@@ -92,16 +92,17 @@ Package paths are inside `src/visionhousing/`. Each row links to the module note
 | `report/` | The brief and the hearing brief as files | [report](modules/report.md) |
 | `profile/` | Place profiles for a county or tract | [profile](modules/profile.md) |
 | `districts/` | Results by state legislative district | [districts](modules/districts.md) |
-| `validation/` | Studies that test the method: donor pool, California stages, validation cards, nested selection, plausibility, pre-registration | [validation_donor_pool](modules/validation_donor_pool.md), [validation_california](modules/validation_california.md), [validation_cards](modules/validation_cards.md), [validation_nested_selection](modules/validation_nested_selection.md), [validation_plausibility](modules/validation_plausibility.md) |
+| `validation/` | Studies that test the method: donor pool, California stages, validation cards, nested selection, plausibility, take-up fitted to real places, pre-registration | [validation_takeup](modules/validation_takeup.md), [validation_donor_pool](modules/validation_donor_pool.md), [validation_california](modules/validation_california.md), [validation_cards](modules/validation_cards.md), [validation_nested_selection](modules/validation_nested_selection.md), [validation_plausibility](modules/validation_plausibility.md) |
 | `evidence/` | Retrospective reform panel and cross-state comparison records | [evidence_retro](modules/evidence_retro.md), [evidence_states](modules/evidence_states.md) |
 | `intake/` | Per-input intake manifest, value states, readiness check, "reproduce this number" | [intake](modules/intake.md) |
 | `api/` | FastAPI app, run queue and caches, card and view builders | [api](modules/api.md) |
 | `context/` | Background facts beside the estimate (migration with the top five moves, large employers, investor-financed purchases, county screen, Patterns, sun-and-shade pilot with its sun geometry table and the Place map's Sunny yard layer); never on the State, Reform or Compare screens, never read by the engine | [context](modules/context.md), [context_migration](modules/context_migration.md), [context_employers](modules/context_employers.md), [context_hmda](modules/context_hmda.md), [context_screen](modules/context_screen.md), [sun](modules/sun.md) |
+| `ask/` | The optional Ask assistant (live app only, off without a model key): a server-side loop in which an Anthropic Claude model answers questions only through fixed tools that read the app's own addresses and copy the engine's records; the document search; the question set and its strict scorer. Never read by the engine, outside every fingerprint | [ask](modules/ask.md), [method](methods/ask_assistant.md) |
 | `export_static.py`, `compact_profiles.py` | The no-server copy of the results | [web](modules/web.md) |
 | `cli.py`, `paths.py` | The `visionhousing` command line; safe paths from outside input | [api](modules/api.md), [engine](modules/engine.md) |
 | Synthetic states | Testland and the demo state | [testland](modules/testland.md), [demo_state](modules/demo_state.md) |
 
-Methods, one note per reform and topic: [docs/methods/](methods/) ([outcome contract](methods/outcome.md), [ADU](methods/adu.md), [missing middle](methods/missing_middle.md), [TOD](methods/tod.md), [parking](methods/parking.md), [fees](methods/fees.md), [comparisons](methods/comparisons.md), [evidence](methods/evidence.md), [ADU levers](methods/adu_levers.md), [capacity](methods/capacity.md), [context](methods/context.md), [county model](methods/county_model.md), [extra scenarios](methods/extra_scenarios.md), [market](methods/market.md)).
+Methods, one note per reform and topic: [docs/methods/](methods/) ([outcome contract](methods/outcome.md), [ADU](methods/adu.md), [missing middle](methods/missing_middle.md), [TOD](methods/tod.md), [parking](methods/parking.md), [fees](methods/fees.md), [comparisons](methods/comparisons.md), [evidence](methods/evidence.md), [ADU levers](methods/adu_levers.md), [capacity](methods/capacity.md), [context](methods/context.md), [county model](methods/county_model.md), [take-up fitted to real places](methods/takeup_fit.md), [extra scenarios](methods/extra_scenarios.md), [market](methods/market.md), [the Ask assistant](methods/ask_assistant.md)).
 
 ## Key invariants
 
@@ -117,7 +118,7 @@ These hold everywhere. Tests check most of them.
 8. **Fixed study rules are fingerprinted.** A study that fixes its rules in advance scores only if the SHA-256 of its rule block matches `assumptions/preregistration.yaml`.
 9. **Reform modules read no law tables.** `scenarios/` never imports `visionhousing.law`; the engine (`engine/context.py`, `engine/law_floor.py`, `engine/zone_scope.py`, `engine/place_scope.py`, `engine/adapters.py`) reads laws and zoning and passes plain values in (`tests/test_law_tables.py`).
 10. **Data by script only.** Every dataset is fetched from its publisher by the registry and reader code, except the three documented inputs in the Overview, section 3 (four Massachusetts files the state serves only to a browser, the law readings a person read and cited, and the ADU fit table); none is stored in git. Hosts that refuse scripted reading are not read (commercial municipal-code hosts are refused by the ordinance reader, `assumptions/law/parser.yaml`).
-11. **No model calls in the product.** Explanations and answers are deterministic.
+11. **No AI in the estimate.** Every number, explanation and fixed-rule answer is made by deterministic code. The only model call is the optional Ask assistant (`ask/`, off without `ANTHROPIC_API_KEY`, never on the static site), which reads the engine through tools that copy records and feeds nothing back. No engine, scenario, baseline, sensitivity or ledger module imports it (`tests/test_hashes.py`), and it is outside every fingerprint.
 12. **Outside input never builds a raw path.** State codes and file names from requests pass through `visionhousing.paths` (`tests/test_engine_paths.py`).
 13. **Context never feeds the model.** Background facts live in `visionhousing/context/` and `data/context/<ST>/`. No engine, scenario, baseline, sensitivity or ledger module imports them (import-wall test in `tests/test_context_contract.py`). Every indicator carries `feeds_model: false`, and they are outside every fingerprint.
 14. **Not measured is never zero.** A value that could not be measured has its own state and shows no number. It is left out of rankings and shares.
@@ -129,9 +130,9 @@ Every run carries three SHA-256 hashes (`engine/hashes.py`):
 
 | Hash | Covers | Changes when |
 |---|---|---|
-| code | Every `.py` file of the package except the state context layer (`visionhousing/context/`; background facts, not the engine's `StateContext`) | Any other Python edit in `src/visionhousing/` |
+| code | Every `.py` file of the package except the state context layer (`visionhousing/context/`; background facts, not the engine's `StateContext`) and the Ask assistant (`visionhousing/ask/`) | Any other Python edit in `src/visionhousing/` |
 | data | The pack files the run reads (Testland for `TL`) | A pack rebuild or add-on step |
-| assumptions | The ledger after overrides, plus every assumption file that can change a number (the `engine` class of the one list in `engine/hashes.py`) | An edit to one of those files; never a words-only file or a file under `assumptions/context/` |
+| assumptions | The ledger after overrides, plus every assumption file that can change a number (the `engine` class of the one list in `engine/hashes.py`) | An edit to one of those files; never a words-only file or a file under `assumptions/context/` or `assumptions/ask/` |
 
 Caches are keyed on them, so a stale result is never served:
 
@@ -146,9 +147,9 @@ A run id reads `ST/<run key>/<code>.<data>.<assumptions>/seed-<n>/draws-<n>`, wi
 1. Check the machine: `uv run visionhousing doctor`.
 2. Fetch and build: `make data STATE=XX`. National (tier 0) sources cover every state, so the method runs anywhere a pack can be built. The build prints a size report; the pack must stay under 12 MB.
 3. Check the inputs: `uv run visionhousing state-readiness --state XX`, `uv run visionhousing state-intake --state XX` and the data report card (`GET /api/v1/report-card?state=XX`). Missing inputs fall back to national defaults, and ranges measured in another state are widened (`assumptions/transfer.yaml`).
-4. Add what the state has, if anything: its law records (`assumptions/law/states/<st>.yaml`, `assumptions/law/timeline.yaml`), an already-legal table (`assumptions/calibration/already_legal_<st>.yaml`), cross-state evidence (`assumptions/evidence/states/<st>.yaml`), transit feeds outside the catalog (`assumptions/transit_feeds.yaml`).
+4. Add what the state has, if anything: its law records (`assumptions/law/states/<st>.yaml`, `assumptions/law/timeline.yaml`), an already-legal table (`assumptions/calibration/already_legal_<st>.yaml`), state rights that hold with or without a reform (a `<st>_application` block in `assumptions/law/statutory_rights.yaml`; [law_state_rights](modules/law_state_rights.md)), cross-state evidence (`assumptions/evidence/states/<st>.yaml`), transit feeds outside the catalog (`assumptions/transit_feeds.yaml`). A state where no reform law is found and no local rule is read runs on the national default ranges; say so in its notes. Before any fetch, read each new host's robots file; a host that disallows the build's paths goes in `assumptions/host_policy.yaml` and is never asked ([host_policy](modules/host_policy.md)).
 5. Run it: `uv run visionhousing run --state XX`. Optional checks: `validate-state-holdouts`, `baseline-card` (its states are listed in `baseline/card.py`).
-6. Publish it on the static site: warm the caches (below), `make export-static STATE=XX`, then `uv run python scripts/gen_docs_tables.py` and `make docs`. The size budget covers the whole `web/public/data/` folder, every state together.
+6. Publish it on the static site: warm the caches (below), `make export-static STATE=XX`, then `uv run python scripts/gen_docs_tables.py` and `make docs`. The size budget covers the whole `web/public/data/` folder, every state together; a new state can get its own budget (`--state-budget-mb`) and be saved in county form (`--tracts no`), so the states already there lose nothing ([web](modules/web.md), "Size budget").
 
 ## How to add a data source
 
@@ -196,6 +197,7 @@ Editing `parameters.yaml` or `variants.yaml` changes the assumptions hash, so ev
 | `uv run visionhousing switch-ranges --state PA`, `uv run visionhousing adu-budget-grid --state PA`, `uv run python -m visionhousing.api.alternatives --state PA` | Warm the other cached payloads the static export reads |
 | `make export-static STATE=PA` | Save the state's default results to `web/public/data/` |
 | `make web-static` / `make site` | Build / preview the no-server site |
+| `make ask-eval` | Ask the Ask assistant's question set with a scripted model (no key, no network) and score it; the live run and rescoring are in the [method page](methods/ask_assistant.md#the-question-set-and-its-score) |
 | `make docs` | Fail if a generated document table is stale |
 | `uv run python scripts/page_check.py` | Print the Overview and the Policy Scenario Comparison to PDF (headless Chromium, US Letter) and fail if either is over its page limit |
 | `uv run visionhousing --help` | Every other command (validation studies, add-on pack steps, profiles, reports) |

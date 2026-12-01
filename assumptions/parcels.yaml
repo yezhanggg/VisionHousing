@@ -30,6 +30,9 @@ land_use_classes:
 # category 1 (single family); a building description containing the word below
 # moves them to "condo".
 philadelphia:
+  # Shown under the parcel facts of Philadelphia's profile while the City's licence for
+  # its assessment records is not confirmed (words only).
+  licence_note: "The City's licence for republishing these records has not been confirmed, so only totals are shown."
   condo_word: "CONDO"
   categories:
     "1": single_family

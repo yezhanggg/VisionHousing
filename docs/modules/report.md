@@ -91,7 +91,7 @@ The brief (at most two printed pages):
    over the five projected years.
 2. **The answer**: the engine's sentence and the likely ranges of the baseline, homes added and
    change (the headline's `shown` text), with **what the headline counts** (outcome accounting:
-   the scope words, e.g. ADU "counted by the permit survey (detached ADUs)", and the other
+   the scope words, e.g. ADU "detached ADUs, which the permit survey counts", and the other
    scopes' ranges beside it).
 3. **What it costs, and who bears it**, for every reform. The fee cut: fee revenue with no cut
    and with the cut, the change before any backfill, the part waived on homes that would be built

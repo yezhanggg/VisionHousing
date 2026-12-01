@@ -74,12 +74,14 @@ __all__ = [
     "fetch_block_places",
     "fetch_block_subdivisions",
     "fetch_munstats",
+    "fetch_place_codes",
     "fetch_subdivision_population",
     "hidden_fields",
     "normalise_name",
     "parse_block_assignment",
     "parse_block_places",
     "parse_munstats",
+    "parse_place_codes",
     "parse_subdivision_population",
     "to_2020_codes",
     "zoning_regime",
@@ -89,6 +91,9 @@ SOURCE = "pa_dced_munstats"
 POP_SOURCE = "census_subcounty_pop"
 BAF_SOURCE = "census_baf_2020_mcd"
 BAF_PLACE_SOURCE = "census_baf_2020_place"
+PLACE_CODES_SOURCE = "census_place_codes_2020"
+"""The Census Bureau's 2020 place code list: each place's name and whether it is an
+incorporated place (a city, town or village) or a census-designated place."""
 NO_PLACE = "99999"
 """Place code written for a block outside every incorporated place and CDP
 (the block assignment file leaves it blank)."""
@@ -335,6 +340,57 @@ def parse_block_places(raw: bytes | str) -> pd.DataFrame:
     frame = pd.read_csv(io.StringIO(text), sep="|", dtype=str)
     place = frame["PLACEFP"].fillna("").str.strip()
     return pd.DataFrame({"block": frame["BLOCKID"], "place": place.where(place != "", NO_PLACE)})
+
+
+def parse_place_codes(raw: bytes | str) -> pd.DataFrame:
+    """The 2020 place code list of one state (pipe-separated, read by header name).
+
+    Returns:
+        ``place`` (5 digits), ``name`` (the Census name, for example "Raleigh city"),
+        ``place_type`` (``incorporated`` or ``cdp``) and ``funcstat`` (the functional
+        status letter; ``A`` = an active government).
+    """
+    text = raw.decode("utf-8-sig", errors="replace") if isinstance(raw, bytes) else raw
+    frame = pd.read_csv(io.StringIO(text), sep="|", dtype=str).fillna("")
+    kind = frame["TYPE"].str.strip().str.upper()
+    known = kind.isin(("INCORPORATED PLACE", "CENSUS DESIGNATED PLACE"))
+    if not known.all():
+        raise ValueError(f"unknown place TYPE {sorted(set(kind[~known]))[:3]}")
+    return pd.DataFrame(
+        {
+            "place": frame["PLACEFP"].str.strip().str.zfill(5),
+            "name": frame["PLACENAME"].str.strip(),
+            "place_type": kind.map(
+                {"INCORPORATED PLACE": "incorporated", "CENSUS DESIGNATED PLACE": "cdp"}
+            ),
+            "funcstat": frame["FUNCSTAT"].str.strip(),
+        }
+    )
+
+
+def fetch_place_codes(
+    state: str,
+    cache: Path,
+    *,
+    client: HttpClient | None = None,
+    manifest: Path | None = mf.MANIFEST_PATH,
+) -> pd.DataFrame:
+    """Download (or reuse) the 2020 place code list for one state (:func:`parse_place_codes`)."""
+    from visionhousing.data.sources import STATE_FIPS
+
+    fips = to_state_fips(state)
+    postal = next(k for k, v in STATE_FIPS.items() if v == fips)
+    dest = Path(cache) / "local" / "census" / f"place_codes_2020_{fips}.csv.gz"
+    if dest.exists():
+        return pd.read_csv(dest, dtype=str, keep_default_na=False)
+    source = get_source(PLACE_CODES_SOURCE)
+    url = source.url(fips=fips, postal_lower=postal.lower())
+    table = parse_place_codes((client or HttpClient()).get_bytes(url))
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(dest, index=False, compression={"method": "gzip", "mtime": 0})
+    if manifest is not None:
+        mf.record(mf.entry_for_file(PLACE_CODES_SOURCE, url, dest, "2020", root=mf.ROOT), manifest)
+    return table
 
 
 # --------------------------------------------------------------------------- crosswalk

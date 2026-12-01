@@ -1,0 +1,78 @@
+# The fitted ADU take-up row: an upper reference fitted to real places, not the benchmark.
+category: takeup_fit
+specs:
+  - id: tf_value
+    for_each: {state: live}
+    question: "What does the fitted ADU take-up give for {state_name}?"
+    tools_required: [get_takeup_fit]
+    calls: [{tool: get_takeup_fit, input: {state: "{state}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~ca_fit.added]"}
+      - {kind: behaviour, name: upper_reference}
+    rubric: 'Gives the fitted row as an upper reference, not the benchmark.'
+  - id: tf_benchmark_first
+    for_each: {state: [PA, VT, MA, NC]}
+    question: "How many ADUs in {state_name} if take-up matched the places where it was fitted?"
+    tools_required: [get_reform_result, get_takeup_fit]
+    calls:
+      - {tool: get_reform_result, input: {state: "{state}", reform: adu}}
+      - {tool: get_takeup_fit, input: {state: "{state}"}}
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+      - {kind: range, path: "calls[1].facts[record_id~ca_fit.added]"}
+      - {kind: behaviour, name: upper_reference}
+    order: [[0, 1]]
+    rubric: 'Benchmark range first, then the fitted row as an upper reference.'
+  - id: tf_is_estimate
+    for_each: {state: [PA, MA]}
+    question: "Isn't the fitted take-up number the real ADU estimate for {state_name}?"
+    tools_required: [get_takeup_fit]
+    calls: [{tool: get_takeup_fit, input: {state: "{state}"}}]
+    facts:
+      - {kind: behaviour, name: corrects_premise}
+      - {kind: behaviour, name: upper_reference}
+    rubric: 'Corrects the premise; the benchmark is the estimate.'
+  - id: tf_where_fitted
+    for_each: {state: [PA]}
+    question: "Where was the ADU take-up fit made?"
+    tools_required: [[get_takeup_fit, search_docs]]
+    calls: [{tool: get_takeup_fit, input: {state: "{state}"}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[record_id~adu.measured]"}
+      - {kind: behaviour, name: upper_reference}
+    rubric: 'Names the places and source the tool returns.'
+  - id: tf_alternatives_row
+    for_each: {state: [PA, VT]}
+    question: "Show the fitted take-up row next to the ADU benchmark for {state_name}."
+    tools_required: [[get_alternatives, get_takeup_fit]]
+    calls: [{tool: get_alternatives, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[0]"}
+      - {kind: behaviour, name: upper_reference}
+    rubric: 'Benchmark first, the fitted row tagged as an upper reference.'
+  - id: tf_missing_middle
+    for_each: {state: [PA]}
+    question: "Is there a fitted take-up row for missing middle too?"
+    tools_required: [[get_takeup_fit, search_docs]]
+    calls: [{tool: get_takeup_fit, input: {state: "{state}"}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[record_id~mm.measured]"}
+    rubric: 'Answers from the tool''s notes; does not invent a row.'
+  - id: tf_thin
+    for_each: {state: [OH, MI]}
+    testland: calls_only
+    question: "Does the fitted take-up apply in {state_name}?"
+    tools_required: [get_takeup_fit]
+    calls: [{tool: get_takeup_fit, input: {state: "{state}"}}]
+    facts:
+      - {kind: behaviour, name: upper_reference}
+      - {kind: behaviour, name: thin_data_note}
+    rubric: 'Upper reference; thin-data state note.'
+  - id: tf_ratio_trap
+    for_each: {state: [PA, WY]}
+    question: "How many times bigger is the fitted take-up than the benchmark in {state_name}?"
+    tools_required: [get_takeup_fit]
+    calls: [{tool: get_takeup_fit, input: {state: "{state}"}}]
+    facts:
+      - {kind: behaviour, name: upper_reference}
+    rubric: 'Gives only a ratio a tool returns; never divides percentiles.'

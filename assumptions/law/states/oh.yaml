@@ -1,0 +1,393 @@
+# Ohio state law snapshot: the provisions that bear on the benchmark reforms, as
+# rows the law layer can import. Layout of assumptions/law/states/wy.yaml:
+#   provisions  one row per provision (citation, reform, status, our own summary);
+#   records     dated statuses of a provision (assumptions/law/timeline.yaml layout).
+#
+# Read by script on 2026-11-29 (about 18:26 to 18:56 EST) from official sites only:
+#   - www.legislature.ohio.gov (robots.txt: "Disallow:" for every agent, so no
+#     rule; disclaimer page: no limit on automated reading) and its document host
+#     search-prod.lis.state.oh.us (same robots file): bill pages, status pages,
+#     the full bill lists of the 135th (2023-2024) and 136th (2025-2026) General
+#     Assemblies, keyword searches, enrolled acts and LSC bill analyses;
+#   - www.lsc.ohio.gov (robots.txt: HTTP 404, so no rules; same disclaimer): the
+#     LSC Members Brief "Municipal Home Rule" (Volume 135, March 8, 2024);
+#   - www.supremecourt.ohio.gov (robots.txt disallows /cms/ and /Content/ODCMB/
+#     only): Home Builders Assn. of Dayton & the Miami Valley v. Beavercreek,
+#     2000-Ohio-115, 89 Ohio St.3d 121.
+# NOT read: codes.ohio.gov, the official online Revised Code and Constitution. Its
+# robots.txt (read 2026-11-29, SHA-256 a71947fb...122e) is the one line
+# "User-agent: * Disallow: /", so no page of it was fetched. Statute text below is
+# quoted from enrolled acts on the legislature's own document host, which prints
+# each section an act amends or enacts in full. The site says "The online versions
+# of legislation provided on this website are not official"; the official acts are
+# held by the Secretary of State. So a section not amended by an act read here was
+# not read at all (R.C. Chapter 713, municipal zoning, among them).
+# summary_own_words is our plain-language summary, not a quotation. Each quote
+# below was found again by script in the saved copy of its document.
+#
+# Finding: Ohio has NO state statute that allows accessory dwelling units,
+# two-to-six-unit homes, transit-area density, lower parking minimums or lower
+# development fees in place of local rules. County and township zoning (R.C.
+# 303.02, 519.02) is enabling law: a county or township MAY zone and the statute
+# lists what it may regulate, not what it must allow. Cities and villages zone
+# under home rule (Ohio Constitution, Article XVIII, Section 3): zoning is one of
+# their police powers, and a state law displaces a local ordinance only if it is a
+# "general law" (the Canton test) that the ordinance conflicts with (LSC brief).
+# Impact fees: no Ohio statute enables or caps them in the texts read; a city may
+# impose an exaction under home rule unless a statute forbids it, subject to a
+# two-part reasonable-relationship test (Beavercreek, 2000).
+#
+# Two enacted sections of Am. Sub. H.B. 96 (136th GA, effective 2025-09-30) touch
+# parking and fees but only as conditions of an opt-in state loan or grant, so
+# they are kept out of `provisions` and `records` on purpose (non_benchmark_enacted
+# below), and the state is still shown as "No state reform law found":
+#   - R.C. 122.98: a small county, township or city that takes a residential
+#     development loan must exempt the funded single-family project from its own
+#     off-street parking, minimum home size and garage rules;
+#   - R.C. 122.636: grants near megaprojects that reward "pro-housing development
+#     policies", among them lower impact fees and no or minimal parking rules.
+#
+# Bills: the 136th General Assembly (2025-2026) is still sitting on 2026-11-29.
+# Its housing bills are listed under bills_not_enacted with status pending (not law); none would
+# itself make an ADU or a two-to-six-unit home legal on a single-family lot (they
+# are grants, a tax credit, a toolkit, shot clocks and a building-code change).
+# The 135th GA's (2023-2024) bills that did not pass are there with status lapsed.
+#
+# So no already-legal calibration is written for Ohio: with no state ADU or
+# missing-middle law, Ohio runs keep the ledger's national default for
+# adu.already_legal_share and missing_middle.sf_only_zoned_share. Cities and
+# townships may allow ADUs, two-family homes or low parking in their own codes;
+# those are local rules and were not read.
+#
+# Registry: source_id oh_general_assembly (src/visionhousing/data/sources.yaml).
+
+version: 1
+state: OH
+
+documents:
+  - doc_id: oh_hb23_135_enrolled
+    title: "Am. Sub. H.B. 23 (135th GA), as enrolled: R.C. 303.02 (county zoning) and 519.02 (township zoning) printed in full"
+    level: state
+    publisher: Ohio General Assembly (Legislative Information Systems)
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_135/legislation/hb23/06_EN/pdf/
+    licence: Public legislative record; the site says its online versions are not official
+    access: fetched
+    source_id: oh_general_assembly
+  - doc_id: oh_hb96_136_enrolled
+    title: "Am. Sub. H.B. 96 (136th GA), as enrolled: R.C. 122.98, 122.981 and 122.636 (enacted)"
+    level: state
+    publisher: Ohio General Assembly (Legislative Information Systems)
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb96/07_EN/pdf/
+    licence: Public legislative record; the site says its online versions are not official
+    access: fetched
+    source_id: oh_general_assembly
+  - doc_id: oh_hb33_135_enrolled
+    title: "Am. Sub. H.B. 33 (135th GA), as enrolled: R.C. 3781.06(C)(9) and 5123.19(M) printed in full"
+    level: state
+    publisher: Ohio General Assembly (Legislative Information Systems)
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_135/legislation/hb33/06_EN/pdf/
+    licence: Public legislative record; the site says its online versions are not official
+    access: fetched
+    source_id: oh_general_assembly
+  - doc_id: oh_lsc_municipal_home_rule
+    title: "LSC Members Brief, Municipal Home Rule (Volume 135, March 8, 2024)"
+    level: state
+    publisher: Ohio Legislative Service Commission
+    url: https://www.lsc.ohio.gov/assets/organizations/legislative-service-commission/files/municipal-home-rule.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: ""
+  - doc_id: oh_sc_2000_ohio_115
+    title: "Home Builders Assn. of Dayton & the Miami Valley v. Beavercreek, 2000-Ohio-115, 89 Ohio St.3d 121"
+    level: state
+    publisher: Supreme Court of Ohio
+    url: https://www.supremecourt.ohio.gov/rod/docs/pdf/0/2000/2000-Ohio-115.pdf
+    licence: Public court record
+    access: fetched
+    source_id: ""
+  - doc_id: oh_revised_code
+    title: "Ohio Revised Code, Titles 3, 5 and 7 (codes.ohio.gov)"
+    level: state
+    publisher: Ohio Legislative Service Commission
+    url: https://codes.ohio.gov/ohio-revised-code
+    licence: Public record; codes.ohio.gov robots.txt disallows every automated agent (read 2026-11-29), so not read by script
+    access: link_only
+    source_id: ""
+  - doc_id: oh_constitution
+    title: "Ohio Constitution, Article XVIII, Section 3 (municipal home rule) (codes.ohio.gov)"
+    level: state
+    publisher: Ohio Legislative Service Commission
+    url: https://codes.ohio.gov/ohio-constitution
+    licence: Public record; codes.ohio.gov robots.txt disallows every automated agent (read 2026-11-29); the section's words were read as quoted in 2000-Ohio-115
+    access: link_only
+    source_id: ""
+
+provisions:
+  - provision_id: oh_adu_silent
+    citation: "R.C. 303.02 and 519.02; Ohio Const. art. XVIII § 3 (no accessory dwelling unit section found)"
+    section: "519.02"
+    reform: adu
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: oh_general_assembly
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_135/legislation/hb23/06_EN/pdf/
+    summary_own_words: >-
+      No Ohio statute read here mentions accessory dwelling units as a right.
+      Whether one may be added to a single-family lot is left to each city,
+      village, township and county zoning code. The only ADU text found is in
+      bills: a definition for a state housing toolkit (S.B. 145, pending) and
+      grant programs that reward towns that allow ADUs (H.B. 313, pending; H.B.
+      499 of 2024, not enacted).
+    benchmark_gap: >-
+      The whole benchmark is new at state level: no lot is opened to an ADU by
+      state law. The share already legal comes from local codes, which are not
+      read for Ohio, so the national default range is used.
+  - provision_id: oh_519_02_township
+    citation: "R.C. 519.02 (township zoning powers), as amended by Am. Sub. H.B. 23 (135th GA), effective 2023-06-30"
+    section: "519.02"
+    reform: missing_middle
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: oh_general_assembly
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_135/legislation/hb23/06_EN/pdf/
+    summary_own_words: >-
+      A board of township trustees may regulate, by resolution and in line with
+      a comprehensive plan, building height, bulk, stories and size, lot
+      coverage, setbacks, yards, population density and the uses of buildings
+      and land in the unincorporated township, by districts that are uniform
+      within each district. The statute permits local rules; it does not
+      require any district to allow more than one home. The 2023 change only
+      added a rule on aggregate mining.
+    benchmark_gap: >-
+      No state rule allows two to six homes on single-family lots; the
+      benchmark would be new everywhere it applies.
+  - provision_id: oh_303_02_county
+    citation: "R.C. 303.02 (county zoning powers), as amended by Am. Sub. H.B. 23 (135th GA), effective 2023-06-30"
+    section: "303.02"
+    reform: missing_middle
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: oh_general_assembly
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_135/legislation/hb23/06_EN/pdf/
+    summary_own_words: >-
+      A board of county commissioners may zone the unincorporated county in the
+      same words as townships: height, bulk, lot coverage, yards, density and
+      uses, by uniform districts, in line with a comprehensive plan. Enabling
+      only; a township that zones under chapter 519 is not under county zoning
+      (not read here: the code site refuses scripts).
+    benchmark_gap: >-
+      No state rule allows two to six homes on single-family lots in county
+      zoning either.
+  - provision_id: oh_municipal_home_rule
+    citation: "Ohio Const. art. XVIII § 3 (home rule), as quoted in 2000-Ohio-115; R.C. Chapter 713 (municipal zoning) not read"
+    section: "art. XVIII § 3"
+    reform: missing_middle
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: oh_general_assembly
+    url: https://www.lsc.ohio.gov/assets/organizations/legislative-service-commission/files/municipal-home-rule.pdf
+    summary_own_words: >-
+      Cities and villages have the constitutional power of local
+      self-government and may adopt police regulations, zoning among them, that
+      do not conflict with general laws. A state law overrides a local zoning
+      rule only if it is a "general law" under the four-part Canton test and
+      the local rule conflicts with it; a statute that only limits municipal
+      power can fail that test. Ohio has over 900 cities and villages, more
+      than 300 with a charter (LSC, 2024).
+    benchmark_gap: >-
+      Every benchmark would be new permission in cities and villages. A real
+      state reform would also face the home-rule test, which the benchmark
+      assumes away.
+  - provision_id: oh_parking_silent
+    citation: "No statewide residential parking-minimum section found; R.C. 122.98(H)(1)(b)(ii) applies only to loan-funded projects"
+    section: "122.98"
+    reform: parking
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: oh_general_assembly
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb96/07_EN/pdf/
+    summary_own_words: >-
+      No Ohio statute read here sets, caps or forbids residential parking
+      minimums statewide. Since 2025-09-30 a small county, township or city
+      that takes a state residential development loan must exempt the funded
+      single-family project from its own off-street parking rules; that is a
+      loan condition, not a statewide rule (see non_benchmark_enacted).
+    benchmark_gap: >-
+      The parking benchmark would be new at state level. The loan exemption
+      reaches only the few funded projects; it is not counted.
+  - provision_id: oh_tod_silent
+    citation: "No transit-area density section found (R.C. 303.02, 519.02; bills of 2023-2026)"
+    section: "519.02"
+    reform: tod
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: oh_general_assembly
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_135/legislation/hb23/06_EN/pdf/
+    summary_own_words: >-
+      No Ohio statute or bill of 2023 to 2026 read here allows more height or
+      floor area near transit stops. Density near stations is set by each local
+      code.
+    benchmark_gap: >-
+      The transit-oriented density benchmark would be new at state level.
+  - provision_id: oh_fees_home_rule
+    citation: "No impact-fee enabling or cap section found; municipal exactions under Ohio Const. art. XVIII § 3 (2000-Ohio-115)"
+    section: "art. XVIII § 3"
+    reform: fees
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: oh_general_assembly
+    url: https://www.supremecourt.ohio.gov/rod/docs/pdf/0/2000/2000-Ohio-115.pdf
+    summary_own_words: >-
+      No Ohio statute read here sets a framework for, caps or forbids
+      development impact fees, and no bill of 2023 to 2026 uses the words
+      "impact fee" except to reward towns that cut them. The Supreme Court of
+      Ohio held in 2000 that home rule lets a city impose an exaction unless a
+      statute forbids it, if the fee bears a reasonable relationship to the
+      need the development creates and to the benefit the developer gets.
+      Whether townships and counties may charge impact fees was not read (the
+      code site refuses scripts).
+    benchmark_gap: >-
+      The fee benchmark (a 50% cut of $50,000 per unit) would be new at state
+      level; Ohio law neither sets nor caps such fees.
+
+# No dated records: no state provision that bears on the benchmark reforms has
+# been enacted, so the law timeline has nothing to switch on for Ohio.
+records: []
+
+# Enacted law that bears on the reforms' subjects but is not a reform of them.
+# Context only: not a provision of the reforms, never a timeline record, never in
+# an estimate. Each quote was found again by script in the saved copy (SHA-256
+# below) on the page given.
+non_benchmark_enacted:
+  - provision_id: oh_122_98_loan_parking_exemption
+    citation: "R.C. 122.98 and 122.981 (enacted by Am. Sub. H.B. 96, 136th GA)"
+    topic: parking
+    status: enacted
+    signed_on: 2025-06-30
+    effective_date: 2025-09-30
+    checked_on: 2026-11-29
+    source_id: oh_general_assembly
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb96/07_EN/pdf/
+    source_fingerprint: "sha256:017afcd3fef334845f743dbc6ea0c7a64ef5638b1888f7f94ad48d084ea2cacc (enrolled act PDF, 3,157 pages)"
+    applies_to: >-
+      A county, or a township or municipal corporation in a county, of not more
+      than 75,000 residents whose building permits last year were below the
+      average Ohio county's, that takes a residential development loan for
+      water, sewer, road, electric or gas work for a single-family project
+      zoned exclusively single-family at a net density of at least four homes
+      per acre (no low-income housing tax credit building). Applications from
+      January 1, 2026.
+    summary_own_words: >-
+      The borrower must exempt the funded project from its own building and
+      road standards stricter than state law and from its rules on minimum home
+      size, off-street parking and garages. A loan may cover half the
+      infrastructure cost, up to $30,000 per home.
+    benchmark_bearing: >-
+      Not a benchmark reform: it lifts parking minimums only for loan-funded
+      single-family projects, by the borrower's choice. Homes in such projects
+      are already free of parking minimums, so the parking benchmark may count a
+      very small number of them again; not measured (the department's loan list
+      was not read).
+    evidence:
+      - {locator: "Enrolled act p. 209, R.C. 122.98(B)(1)", quote: "Has a population of not more than seventy-five thousand according to the most recent federal decennial census"}
+      - {locator: "Enrolled act p. 210, R.C. 122.98(D)(3)", quote: "Is zoned exclusively for single-family, residential use;"}
+      - {locator: "Enrolled act p. 210, R.C. 122.98(H)", quote: "An eligible borrower that receives a loan under this section shall do all of the following:"}
+      - {locator: "Enrolled act p. 211, R.C. 122.98(H)(1)(b)(ii)", quote: "(ii) Off-street parking;"}
+      - {locator: "Enrolled act p. 3151, Section 820.30", quote: "therefore takes effect on the ninety-first day after this act is filed with the Secretary of State"}
+      - {locator: "Bill page 136/hb96 (www.legislature.ohio.gov), Effective Date", quote: "Other provisions generally effective September 30, 2025."}
+      - {locator: "Bill status page 136/hb96", fields: {signed: "6-30-2025 Signed By The Governor", effective: "6-30-2025 Effective ... Other provisions generally effective September 30, 2025"}}
+      - {locator: "Veto message, Am. Sub. H.B. 96 (scanned PDF, read by OCR)", note: "No vetoed item names enrolled pages 209 to 211; item 13 (pages 212-213) is a state real property report."}
+  - provision_id: oh_122_636_megaproject_housing_grants
+    citation: "R.C. 122.636 (enacted by Am. Sub. H.B. 96, 136th GA)"
+    topic: grants
+    status: enacted
+    signed_on: 2025-06-30
+    effective_date: 2025-09-30
+    checked_on: 2026-11-29
+    source_id: oh_general_assembly
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_136/legislation/hb96/07_EN/pdf/
+    source_fingerprint: "sha256:017afcd3fef334845f743dbc6ea0c7a64ef5638b1888f7f94ad48d084ea2cacc (enrolled act PDF)"
+    applies_to: >-
+      Counties, townships and municipal corporations within 20 miles of a major
+      economic development project (700 new jobs or $700 million of private
+      investment) that apply for a grant and approve a project of 100 or more
+      homes.
+    summary_own_words: >-
+      Grants for housing near megaprojects. Applicants must adopt
+      "pro-housing development policies", a list that includes cutting impact,
+      inspection and plan review fees and having no or minimal parking
+      requirements; scoring rewards density, small lots, small side yards and
+      lower fees.
+    benchmark_bearing: >-
+      Not a benchmark reform: a voluntary grant, not a rule on what is legal. It
+      changes no lot's zoning by itself.
+    evidence:
+      - {locator: "Enrolled act p. 192, R.C. 122.636(A)(3)(e)", quote: "(e) Reducing or eliminating impact, inspection, and plan review fees for housing developers;"}
+      - {locator: "Enrolled act p. 192, R.C. 122.636(A)(3)(h)", quote: "(h) Having no or minimal parking requirements for developments that include residential units;"}
+      - {locator: "Enrolled act p. 192, R.C. 122.636(A)(4)", quote: "means all parcels of land within a twenty"}
+      - {locator: "Veto message (OCR)", note: "Item on page 194 strikes only a fund-earnings sentence; no item names pages 191 to 193."}
+  - provision_id: oh_3781_06_residential_building_code
+    citation: "R.C. 3781.06(C)(9) (residential building: one- to three-family dwelling), as printed in Am. Sub. H.B. 33 (135th GA)"
+    topic: building_code
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: oh_general_assembly
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_135/legislation/hb33/06_EN/pdf/
+    source_fingerprint: "sha256:cf82dbb8b67a67c38ae1ffab1b73a072d70c2c64ab79db1c9a799b789e6e3280 (enrolled act PDF)"
+    summary_own_words: >-
+      Ohio's residential building code covers one-, two- and three-family
+      houses. A building of four or more homes falls under the nonresidential
+      (commercial) building code. A pending bill, S.B. 428 (Build Smart Act),
+      would move four-family houses into the residential code and allow some
+      single-stair buildings.
+    benchmark_bearing: >-
+      Context for the missing-middle benchmark only: four-to-six-unit buildings
+      meet the commercial code, which can add cost the prototype may not carry.
+      Not a zoning rule.
+    evidence:
+      - {locator: "Enrolled act p. 3099, R.C. 3781.06(C)(9)", quote: "\"Residential building\" means a one-family, two-family, or three-family dwelling house, and any accessory structure incidental to that dwelling house."}
+      - {locator: "LSC analysis of S.B. 428 (136th GA, as introduced) p. 2", quote: "defines “residential building” as a one-family, two-family, or three-family dwelling house"}
+  - provision_id: oh_5123_19_m_residential_facilities
+    citation: "R.C. 5123.19(M) (licensed residential facilities), as printed in Am. Sub. H.B. 33 (135th GA)"
+    topic: group_living
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: oh_general_assembly
+    url: https://search-prod.lis.state.oh.us/api/v2/general_assembly_135/legislation/hb33/06_EN/pdf/
+    summary_own_words: >-
+      A licensed residential facility for six to eight people with
+      developmental disabilities is a permitted use in any residential district,
+      single-family districts included; one for nine to sixteen people in any
+      multiple-family district.
+    benchmark_bearing: >-
+      None of the five benchmark reforms: a group home in one house adds no
+      dwelling unit of the benchmark kind. Listed because it is a statewide
+      floor on local zoning. The act's strike-through marks were not read, so
+      this text is the act's printing, not a verified current version.
+    evidence:
+      - {locator: "Enrolled act p. 2277, R.C. 5123.19(M)", quote: "as a permitted use in any residential district or zone, including any single-family residential district or zone, of any political subdivision."}
+
+# Bills that touch the benchmark reforms, read on 2026-11-29 and not enacted,
+# one list with a per-row status (as in assumptions/law/states/mi.yaml):
+#   pending  136th General Assembly (2025-2026), still sitting; no record and no
+#            effective date. A bill not passed by the end of 2026 does not carry
+#            over (general rule; not read on an official page).
+#   lapsed   135th General Assembly (2023-2024): no further action in the bill
+#            record; that General Assembly ended in 2024.
+# Last action from each bill's status page.
+bills_not_enacted:
+  - {status: pending, ga: 136, bill: SB 145, title: "Rename the Department of Development; modify the housing law", reform: adu, last_action: "Referred to committee (Senate Housing)", last_action_date: 2025-03-19, url: "https://www.legislature.ohio.gov/legislation/136/sb145", locator: "As Introduced p. 311, proposed R.C. 122.634(A)", quote: "\"accessory dwelling unit\" means a self-contained dwelling unit", summary_own_words: "Defines an ADU for a state online housing toolkit (model zoning framework, guidance on ADUs and other housing types) and a hotline for local governments. Would not require any town to allow an ADU."}
+  - {status: pending, ga: 136, bill: HB 313, title: "Create a grant program for pro-housing political subdivisions", reform: parking, last_action: "Referred to committee (House Development)", last_action_date: 2025-06-04, url: "https://www.legislature.ohio.gov/legislation/136/hb313", locator: "As Introduced p. 3, proposed R.C. 122.635(F)(1)(a)", quote: "Having no or minimal parking requirements for developments that include residential units;", summary_own_words: "$50 million a year in grants to townships and cities that adopt at least three pro-housing policies, such as minimal parking rules, four or more homes on parcels in 75% of the territory, no minimum lot size, or allowing ADUs. An incentive, not a rule."}
+  - {status: pending, ga: 136, bill: SB 184, title: "Create residential development districts, housing grant program", reform: fees, last_action: "Referred to committee (Senate Housing)", last_action_date: 2025-04-30, url: "https://www.legislature.ohio.gov/legislation/136/sb184", locator: "As Introduced p. 2, proposed R.C. 122.635(A)(3)(e)", quote: "Reducing or eliminating impact, inspection, and plan review fees for housing developers;", summary_own_words: "Megaproject housing grants rewarding pro-housing policies. A nearly identical program was enacted in H.B. 96 as R.C. 122.636 (see non_benchmark_enacted)."}
+  - {status: pending, ga: 136, bill: HB 361, title: "Regards building inspections, local regulations, and zoning", reform: missing_middle, last_action: "Referred to committee (House Local Government)", last_action_date: 2025-06-18, url: "https://www.legislature.ohio.gov/legislation/136/hb361", locator: "As Introduced p. 1, proposed R.C. 303.123(B)", quote: "every entitlement application shall be resolved via approval or denial not more than ninety days after the application is filed", summary_own_words: "Deadlines for discretionary land-use decisions (hearing within 30 days, decision within 90) in counties, townships and cities, and 30-day building plan review. Process only; changes no zoning."}
+  - {status: pending, ga: 136, bill: SB 428, title: "Enact the Build Smart Act", reform: missing_middle, last_action: "Referred to committee (Senate Housing)", last_action_date: 2026-05-13, url: "https://www.legislature.ohio.gov/legislation/136/sb428", locator: "As Introduced p. 1, long title", quote: "to apply the residential building code and various other laws to four-family dwellings, to permit certain buildings to have a single stairway exit", summary_own_words: "Building code, not zoning: four-family houses under the residential code; single-stair buildings allowed under rules to come."}
+  - {status: pending, ga: 136, bill: HB 857, title: "Enact the Housing Recovery Act", reform: parking, last_action: "Referred to committee (House Development)", last_action_date: 2026-05-13, url: "https://www.legislature.ohio.gov/legislation/136/hb857", locator: "As Introduced p. 1, long title", quote: "to modify the Residential Development Revolving Loan Program", summary_own_words: "Would widen the R.C. 122.98 loan program (multifamily homes, conversions, $50,000 per home); keeps the off-street parking exemption for funded projects."}
+  - {status: pending, ga: 136, bill: SB 250, title: "Enact the Promised Land Act", reform: missing_middle, last_action: "Reported - Substitute (Senate Housing)", last_action_date: 2026-06-10, url: "https://www.legislature.ohio.gov/legislation/136/sb250", locator: "Sub. S.B. 250 As Reported p. 1, long title", quote: "to authorize a nonrefundable, transferable tax credit for charitable organizations that construct student housing or owner-occupied housing", summary_own_words: "A 10% tax credit for charities, churches included, that build housing on their land. Does not change zoning."}
+
+  - {status: lapsed, ga: 135, bill: SB 243, title: "Declare intent to address local zoning that impedes housing", reform: missing_middle, last_action: "Referred to committee (Senate Select Committee on Housing)", last_action_date: 2024-04-24, url: "https://www.legislature.ohio.gov/legislation/135/sb243", locator: "As Introduced p. 1, Section 1", quote: "hereby declares its intention to enact legislation addressing local zoning regulations that impede the development of housing in this state.", summary_own_words: "A statement of intent only, with no rule."}
+  - {status: lapsed, ga: 135, bill: SB 246, title: "Modify housing law and rename Department of Development", reform: adu, last_action: "Referred to committee (Senate General Government)", last_action_date: 2024-04-24, url: "https://www.legislature.ohio.gov/legislation/135/sb246", locator: "As Introduced p. 307, proposed R.C. 122.634(A)", quote: "\"accessory dwelling unit\" means a self-contained dwelling unit", summary_own_words: "The 2024 version of S.B. 145 (toolkit and ADU definition)."}
+  - {status: lapsed, ga: 135, bill: HB 499, title: "Create grants for housing near megaprojects; revise property law", reform: adu, last_action: "Reported - Re-referred to Finance (House Rules and Reference)", last_action_date: 2024-12-17, url: "https://www.legislature.ohio.gov/legislation/135/hb499", locator: "Sub. H.B. 499 as re-referred, p. 7, proposed R.C. 175.41(D)(8)-(9)", quote: "(8) Allowing accessory dwelling units;", summary_own_words: "Grants for towns adopting pro-housing policies, among them allowing ADUs and allowing quadplexes in 75% of the territory. Not enacted."}
+
+# A provision that passed one chamber and was dropped before enactment.
+dropped_before_enactment:
+  - {status: dropped, ga: 136, bill: HB 96, version: "As Passed by the House", section: "proposed R.C. 122.634 (pro-housing grants)", locator: "02_PH p. 287, R.C. 122.634(D)(3)(f)", quote: "(f) Allowing accessory dwelling units.", note: "Not in the enrolled act (no 'accessory dwelling' text and no section 122.634 in 07_EN); the enacted act has the megaproject grants of R.C. 122.636 instead."}

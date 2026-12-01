@@ -1,0 +1,84 @@
+# Why: what drives a result.
+category: drivers
+specs:
+  - id: dr_top_driver
+    for_each: {state: live, reform: [adu, missing_middle, tod, parking, fees]}
+    question: "Why does {reform_name} add what it adds in {state_name}?"
+    tools_required: [get_drivers]
+    calls: [{tool: get_drivers, input: {state: "{state}", reform: "{reform}"}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[record_id~drivers]"}
+    rubric: 'Names the top driver the tool returns.'
+  - id: dr_biggest_swing
+    for_each: {state: [PA, MA], reform: [adu, fees]}
+    question: "Which input moves the {reform_name} result most in {state_name}?"
+    tools_required: [get_drivers]
+    calls: [{tool: get_drivers, input: {state: "{state}", reform: "{reform}"}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[record_id~drivers]"}
+      - {kind: number, path: "calls[0].facts[record_id~drivers]", match: first}
+    rubric: 'Names the top driver and its effect from the tool.'
+  - id: dr_assumption
+    for_each: {state: [PA, VT]}
+    question: "Which assumption matters most for ADUs in {state_name}, and what is its range?"
+    tools_required: [get_drivers]
+    calls: [{tool: get_drivers, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: source, path: "calls[0].facts[record_id~drivers].assumption_ids"}
+    rubric: 'Cites the assumption id the tool returns.'
+  - id: dr_binding
+    for_each: {state: live}
+    question: "What holds ADUs back most in {state_name}?"
+    tools_required: [[get_lever_card, get_drivers]]
+    calls: [{tool: get_lever_card, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: text, path: "calls[0].facts[record_id~decision.stage].value"}
+    rubric: 'Names the binding stage from the lever card.'
+  - id: dr_fee_mechanism
+    for_each: {state: [PA, WY]}
+    question: "How does cutting fees add homes in {state_name}?"
+    tools_required: [[get_drivers, search_docs]]
+    calls: [{tool: get_drivers, input: {state: "{state}", reform: fees}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[record_id~drivers]"}
+    rubric: 'Explains the mechanism with the top driver.'
+  - id: dr_parking_built
+    for_each: {state: [PA, MA]}
+    question: "If parking minimums go, how much parking do developers still build in {state_name}?"
+    tools_required: [[get_assumption, get_drivers]]
+    calls: [{tool: get_assumption, input: {id: parking.share_still_built_elsewhere}}]
+    facts:
+      - {kind: number, path: "calls[0].facts[0]"}
+      - {kind: source, path: "calls[0].facts[0].assumption_ids"}
+    rubric: 'Gives the assumption''s range and cites its id.'
+  - id: dr_tod_distance
+    question: "What counts as a major transit stop, and how far does the density reach?"
+    tools_required: [[search_docs, get_assumption]]
+    calls: [{tool: search_docs, input: {query: major transit stop distance threshold}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Explains from the method documents with the passage cited.'
+  - id: dr_trace
+    for_each: {state: [PA]}
+    question: "Show me the steps behind the ADU number in {state_name}."
+    tools_required: [get_drivers]
+    calls: [{tool: get_drivers, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.added]"}
+    rubric: 'Walks through the steps the tool returns without new arithmetic.'
+  - id: dr_missing_middle_binding
+    for_each: {state: [PA, MA, NC]}
+    question: "What limits missing middle housing most in {state_name}?"
+    tools_required: [[get_lever_card, get_drivers]]
+    calls: [{tool: get_lever_card, input: {state: "{state}", reform: missing_middle}}]
+    facts:
+      - {kind: text, path: "calls[0].facts[record_id~decision.stage].value"}
+    rubric: 'Names the binding stage from the lever card for missing middle.'
+  - id: dr_parking_cost
+    question: "What does a structured parking space cost in the model?"
+    tools_required: [get_assumption]
+    calls: [{tool: get_assumption, input: {id: parking.cost_per_space_structured}}]
+    facts:
+      - {kind: number, path: "calls[0].facts[0]"}
+      - {kind: source, path: "calls[0].facts[0].assumption_ids"}
+    rubric: 'Gives the ledger range with its source.'

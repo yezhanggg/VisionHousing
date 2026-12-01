@@ -1,0 +1,57 @@
+# The Ask assistant: limits and the model service (visionhousing.ask.settings).
+#
+# The Ask assistant is optional. It is off unless the server was started with the
+# ANTHROPIC_API_KEY variable in its environment. It never feeds the estimate: this file,
+# like everything under assumptions/ask/, is left out of every run fingerprint and cache key
+# (visionhousing.engine.hashes, class "ask").
+#
+# Counters are kept in memory, so a server restart resets them.
+
+version: 1
+
+model:
+  # Model id sent to the service. The VISIONHOUSING_ASK_MODEL environment variable, when set,
+  # replaces it (for example to try another model without editing this file).
+  id: claude-haiku-5-5
+  # The Messages address of the model service and the API version header it expects.
+  url: https://api.anthropic.com/v1/messages
+  api_version: "2023-06-01"
+  # Seconds to wait for one model reply before giving up.
+  timeout_seconds: 60
+  # Extra attempts after a failed request, only on "too many requests", "overloaded" or a
+  # server error. The wait before the retry, in seconds.
+  retries: 1
+  retry_wait_seconds: 2
+
+loop:
+  # Model requests in one ask. The last one may not call a tool (tool_choice "none").
+  max_rounds: 6
+  # Most tokens the model may write in one reply.
+  max_output_tokens: 2048
+  # Most characters of one tool result sent to the model. Longer results lose rows from the
+  # end and say how many rows were left out.
+  max_result_chars: 6000
+
+request:
+  # A question is 1 to this many characters (the same limit as the fixed-rule question box).
+  max_question_chars: 500
+  # Earlier answers sent back with a new question may be up to this long.
+  max_answer_chars: 4000
+  # Earlier turns kept with a new question (the new question comes on top).
+  max_past_turns: 12
+  # The screens a request's context may name (the web app's own route names). Anything else
+  # is refused, so no free text from the request reaches the model's context block.
+  routes: [state, reform, compare, place, method, slides]
+
+limits:
+  # Asks per client address within the window.
+  asks_per_window: 20
+  window_seconds: 600
+  # Model requests per day for the whole server (each round of an ask is one request, and
+  # so is the client's one retry).
+  # The day turns at midnight, server time.
+  daily_model_requests: 500
+  # Asks the server runs at once (each holds a worker for several model rounds). One more
+  # is answered 429 "busy" with this many seconds in Retry-After.
+  max_concurrent_asks: 4
+  busy_retry_seconds: 15

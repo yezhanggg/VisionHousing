@@ -25,6 +25,9 @@ states:
   VT: {name: Vermont, words: [vermont, vermonts]}
   MA: {name: Massachusetts, words: [massachusetts, massachusettss]}
   WY: {name: Wyoming, words: [wyoming, wyomings]}
+  OH: {name: Ohio, words: [ohio, ohios]}
+  NC: {name: North Carolina, words: [north carolina, north carolinas]}
+  MI: {name: Michigan, words: [michigan, michigans]}
   TL: {name: Testland, words: [testland, testlands]}
 
 # The five benchmark reforms, in the package order, with the words that pick them out.

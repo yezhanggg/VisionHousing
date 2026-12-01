@@ -1,0 +1,460 @@
+# The Ask assistant's tools: names, descriptions and input schemas
+# (visionhousing.ask.tools.registry), and the sentences the tools add to their results.
+#
+# Each entry under `tools:` pairs with one executor (a Python function listed in an EXECUTORS
+# dict in a module under src/visionhousing/ask/tools/). An entry without an executor is not
+# sent to the model. Tools are sent sorted by (order, name); the last one carries the
+# prompt-cache mark. `words:` holds every sentence and label the tools add (read by
+# visionhousing.ask.tools._common.word). Words only: no number about housing lives here.
+
+version: 2
+
+tools:
+  list_states_and_reforms:
+    order: 10
+    description: >-
+      List the states this build holds (with a tag for thin-data states and made-up test
+      states) and every scenario the tool can run: the five benchmark reforms, state bills
+      and extra scenarios, each with its id and kind. Use it to find a reform or scenario id,
+      or to answer which states and reforms the tool covers, and the years every result
+      covers (the period).
+    input_schema:
+      type: object
+      properties: {}
+      required: []
+
+  get_reform_result:
+    order: 20
+    description: >-
+      The likely range (P10 to P90, with the middle P50) of homes a reform adds over the
+      five-year period (each fact's "period"), authorized by building permits, on top of the no-change baseline; the change
+      from the baseline in percent; the headline sentence; the effect word. Reads the same run
+      the result screen reads, with the assumptions on screen. Use first for any "how many
+      homes" question. reform: a reform id from list_states_and_reforms, "package" (all five
+      benchmarks together) or "baseline". county: a 5-digit county code for one county.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        reform: {type: string, description: "Reform or scenario id, 'package' or 'baseline'."}
+        county: {type: string, description: "Optional county: a 5-digit code or its name, e.g. Harbor County."}
+      required: [reform]
+
+  get_baseline:
+    order: 30
+    description: >-
+      The no-change baseline: its likely range of homes permitted over the five-year period
+      (each fact's "period"; state, or one county), homes permitted in the last three years, which projection rule it uses and its
+      typical miss on past years. Use for questions about the baseline, past permits or how
+      well the baseline did before.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        county: {type: string, description: "Optional county: a 5-digit code or its name, e.g. Harbor County."}
+      required: []
+
+  compare_reforms:
+    order: 40
+    description: >-
+      Two to six reforms side by side: each one's likely range alone, the range of all of them
+      together, and, for benchmark reforms, the share of modeled draws in which one adds more
+      homes than another (worked out draw by draw). Use for "which does more" questions. Never
+      subtract one range from another; use the shares this tool returns.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        reforms:
+          type: array
+          items: {type: string}
+          minItems: 2
+          maxItems: 6
+          description: Reform ids to compare.
+      required: [reforms]
+
+  get_drivers:
+    order: 50
+    description: >-
+      Why a reform's result is what it is: the inputs that move it most, each moved alone from
+      its low to its high value (the engine's own sentences), and the result they move. With
+      record_id, also the step-by-step chain behind that one number. Use for "why" questions.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        reform: {type: string, description: Reform id.}
+        record_id: {type: string, description: "Optional record id, e.g. reform_results.adu.added."}
+      required: [reform]
+
+  get_alternatives:
+    order: 60
+    description: >-
+      "What if" for a benchmark reform: each named alternative (other financing, timing,
+      counting rules, capacity screen, market choice, a fitted take-up row), its own likely
+      range and its change against the benchmark worked out draw by draw, with the share of
+      draws below and above. Each row keeps its basis tag. row: an alternative id to read
+      one row in full.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        reform: {type: string, description: "Benchmark reform id: adu, missing_middle, tod, parking or fees."}
+        row: {type: string, description: Optional alternative id.}
+      required: [reform]
+
+  get_lever_card:
+    order: 70
+    description: >-
+      The lever card of a reform: the stage where most of the potential is lost, who acts
+      there, the question to ask locally, and the paired effect of each lever (financing,
+      timing, cost). Use for "what would make this reform work better" questions.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        reform: {type: string, description: Reform id.}
+        county: {type: string, description: "Optional county: a 5-digit code or its name, e.g. Harbor County."}
+      required: [reform]
+
+  get_adu_budget:
+    order: 80
+    description: >-
+      The illustrative ADU program grid: for a target number of added ADUs and a budget, the
+      tested options (law change, program, both) that meet it, the share of draws meeting the
+      target, the added homes and the net public cost. The grid only has tested values; it
+      never interpolates. Without a target it lists the tested values.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        target: {type: number, description: Added ADU authorizations over the five-year period to reach.}
+        budget: {type: number, description: Budget ceiling in dollars.}
+        award: {type: number, description: Optional award size in dollars.}
+        accept: {type: number, description: Optional share of draws that must meet the target (0 to 1).}
+      required: []
+
+  get_limits:
+    order: 90
+    description: >-
+      What the estimate for a reform cannot tell: the general limits, the baseline's limits,
+      the reform's own limits and notes, whether it is measured statewide, and the evidence
+      grade (A to D) of the headline numbers. Use for "can we trust it" and "what is left out".
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        reform: {type: string, description: Reform id.}
+      required: [reform]
+
+  get_confidence:
+    order: 100
+    description: >-
+      Two separate signals for a state: how the baseline's past ranges did against what was
+      really permitted, and how much outside evidence exists for each reform type. They are
+      never merged into one score.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        reform: {type: string, description: Optional reform type to keep only its evidence row.}
+      required: []
+
+  get_law_status:
+    order: 110
+    description: >-
+      Law and bill records for a reform or a named bill in a state (or one county or town):
+      whether each is law or a bill, its status, start and end dates, the date it was checked,
+      its citation and link. Use for any question on what is law. A bill is not law. With
+      counts true, also the share of single-family lots the reform changes, by class.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        reform: {type: string, description: "Benchmark id, bill scenario id, or bill words such as 'HB 2186'."}
+        geoid: {type: string, description: Optional 5-digit county or 10-digit town code.}
+        counts: {type: boolean, description: Also read what the reform changes statewide.}
+      required: []
+
+  get_state_evidence:
+    order: 120
+    description: >-
+      Cross-state records: verified laws and studies of one state, its row of the
+      state-by-policy-type matrix, and (with policy_type) the evidence library of places that
+      made a change and what was measured after. Context only; nothing here enters a run.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        policy_type: {type: string, description: "Optional type: adu, missing_middle, tod, parking, fees, ..."}
+      required: []
+
+  get_place_profile:
+    order: 130
+    description: >-
+      A county or tract profile: one line per section (people, homes, jobs, permits, cost,
+      zoning, transit, hazards, ...), or one section's facts with period and source. place: a
+      name or a 5- or 11-digit code. When two places share a name, the result lists both: ask
+      which. No owner, parcel or address data.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        place: {type: string, description: County or tract name or code.}
+        section: {type: string, description: "Optional section key, e.g. people, homes, permits."}
+      required: [place]
+
+  get_place_context:
+    order: 140
+    description: >-
+      Background measures of a state or one county (homes per resident, rents against home
+      values, migration, jobs at large firms, investor loans, sun on yards), each with period,
+      formula and source. Context only: never part of the estimate.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        county: {type: string, description: "Optional county: a 5-digit code or its name, e.g. Harbor County."}
+      required: []
+
+  get_county_model:
+    order: 150
+    description: >-
+      The national county model: a second, separate likely range of homes permitted over
+      the five-year period (each fact's "period") for the state (and the rate for one county), beside the shipped baseline. A
+      check on the baseline, never the estimate.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        county: {type: string, description: "Optional county: a 5-digit code or its name, e.g. Harbor County."}
+      required: []
+
+  get_takeup_fit:
+    order: 160
+    description: >-
+      The take-up fit: how the team-judgement take-up rates compare with what real places did
+      (ADU permits in California cities; 2-4 unit permits in six cities), and the fitted ADU
+      row of the alternatives. It is an upper reference; the benchmark comes first.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+      required: []
+
+  get_assumption:
+    order: 170
+    description: >-
+      One Assumption Ledger entry by its id (such as adu.loan_share), or the entries matching
+      some words: low, central and high value, unit, kind, source, rationale and status. Low,
+      central and high are the input's range, not a range of results.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        id: {type: string, description: Ledger id.}
+        words: {type: string, description: Words to search for when the id is not known.}
+      required: []
+
+  get_data_sources:
+    order: 180
+    description: >-
+      Where the data come from (publisher, version, read date, licence, limits), which inputs
+      the state has, assumes or misses, and, for one record id, the command that rebuilds it.
+      words: narrow to sources or inputs whose name holds these words.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        words: {type: string, description: Optional words, e.g. "building permits".}
+        record_id: {type: string, description: "Optional record id, e.g. reform_results.adu.added."}
+        run: {type: string, description: "Run of that record: a reform id, 'package' or 'baseline'."}
+      required: []
+
+  search_docs:
+    order: 190
+    description: >-
+      Search the project's own public documents (README, disclosures, data provenance, the
+      user guide, glossary, method and module pages) by plain word match. Use it for
+      questions about the tool itself, its method, its words (for example "what is a likely
+      range?", "what does thin data mean?") or its data sources. Returns up to five passages,
+      each with its document path and heading; cite a passage by its source id. Quote the
+      passages; do not extend them. It holds no run results: for a number from a run, use the
+      result tools. When nothing matches it says "Not found in the project documents."
+    input_schema:
+      type: object
+      properties:
+        query:
+          type: string
+          description: A few plain words to look for, such as "likely range" or "why is missing middle small".
+          minLength: 1
+          maxLength: 300
+        k:
+          type: integer
+          description: How many passages to return (1 to 5; 3 when left out).
+          minimum: 1
+          maximum: 5
+      required: [query]
+
+  ping_context:
+    order: 999
+    description: >-
+      Return the state, reforms and screen the person is looking at now, as the server
+      checked them. Use it only when the question is about what is on screen and no other
+      tool fits.
+    input_schema:
+      type: object
+      properties:
+        state:
+          type: string
+          description: Two-letter state code. Defaults to the state on screen.
+      required: []
+
+# Sizes of what one result holds (display only; no model number).
+limits:
+  budget_rows: 4        # grid options in one get_adu_budget result
+  title_chars: 120      # characters of a source title (the id and link stay whole)
+
+words:
+  # joining shown text
+  range: "{p10} to {p90} (middle {p50})"
+  range_mid: "{range} (middle {mid})"
+  # input problems and empty replies
+  no_reply: The address gave no reply this tool can read.
+  bad_state: The state must be a two-letter code.
+  unknown_state: "No state {state} in this build. States held: {codes}."
+  unknown_reform: "No such reform or scenario. Ids: {keys}; also 'package' and 'baseline'."
+  bad_county: The county must be a 5-digit code or a county name of this state.
+  no_county: "No county named {name} in {state}."
+  many_counties: "More than one county matches {name}: {names}. Ask which one."
+  bad_geoid: The place must be a 5-digit county or 10-digit town code.
+  bad_number: "{name} must be a number."
+  county_not_in_state: "County {county} is not in {state}."
+  compare_input: "Give two to six reform ids. Ids: {keys}."
+  benchmark_only: "Alternatives exist for the five benchmarks only: {keys}."
+  unknown_row: "No such alternative. Ids: {ids}."
+  unknown_section: "No such section. Sections: {keys}."
+  place_needed: Give a place name or code.
+  no_place: "No county or tract named {place} in {state}."
+  assumption_needed: Give a ledger id or some words.
+  no_assumption: "No ledger entry matches {words}."
+  no_source: "No source or input matches {words}."
+  no_evidence: No evidence record for this state or type.
+  no_state_records: "No cross-state records for {state}."
+  no_drivers: No drivers in the engine's reply for this reform.
+  no_takeup_card: The take-up card is not in this build.
+  no_context: "No context measure for {where}."
+  context_not_built: The context layer is not built for this state.
+  county_model_off: The county model is not built.
+  # labels
+  headline_label: Headline sentence
+  verdict_label: "Effect word, {title}"
+  alone_label: "{title}, run alone"
+  together_label: All of them together
+  pair_label: "{higher} against {lower}"
+  permits_year: "Homes permitted in {year}"
+  rule_label: Projection rule the baseline uses
+  miss_label: "{measure} of the baseline rule on past years"
+  step_label: "Step {n}: {name}"
+  reform_note_label: Note on this reform
+  grade_label: "Evidence grade, {what}"
+  baseline_performance_label: Baseline performance on past years
+  evidence_label: "Outside evidence, {type}"
+  evidence_counts: "{grade}: {records} records, {verified} verified, {observed} with an observed result, {in_state} in this state"
+  benchmark_label: "{title}, the benchmark"
+  alt_added: "{title}: homes added"
+  alt_diff: "{title}: change against the benchmark (paired, same draws)"
+  alt_row_shown: "{added}; change against the benchmark {range} (middle {mid}), below it in {below} of the draws, above in {above}"
+  more_options: "{n} more tested options meet the question; ask with an award size to narrow."
+  alt_diff_shown: "{diff}; below the benchmark in {below} of the draws, above in {above}"
+  binding_label: Stage that loses the most
+  lost_label: "Share lost at {stage}"
+  lost_shown: "{lost} (likely {range})"
+  lever_effect: "{title}: change in homes added (paired)"
+  meets_target: "{label}: share of draws reaching {target}"
+  tested_values: "Tested {name}: {values}."
+  takeup_part: "{name}, {part}"
+  law_row_label: "{cite} ({kind})"
+  kind_bill: bill, not law
+  kind_law: law or local rule
+  law_status_label: "Status of {cite}"
+  law_start_label: "Start date of {cite}"
+  law_end_label: "End date of {cite}"
+  law_verified_on_label: "Date {cite} was checked"
+  law_note: "{cite}: {note}"
+  provision_label: Provision the reform follows
+  class_share: "Share of single-family lots, {word}"
+  matrix_label: "{state}, {type}"
+  enacted_label: "Enacted, {title}"
+  library_label: "Evidence library: {place}"
+  candidate: Place with this name
+  ask_which: More than one place matches this name. Ask which one before answering.
+  profile_of: "Profile of {name} ({geoid})."
+  cm_state_label: "County model, {name}: homes permitted"
+  cm_rate_label: "County model, {name}: {what}"
+  cm_shipped_label: Shipped baseline, the estimate's own
+  cm_shipped_rate: "{name}: the shipped rule's rate"
+  cm_past_error: "{name}: typical past miss"
+  cm_run: "The shipped baseline comes from run {run_id}."
+  cm_no_state: "The county model has no state range for {state}."
+  cm_no_county: "County {county} is not in the county model."
+  states_label: States in this build (code, name, data)
+  period_label: The five years every result covers (the projection period)
+  state_value: "{code} {name} ({tags})"
+  scenarios_label: "Scenarios of kind {kind} (id: title)"
+  scenario_value: "{id}: {title}"
+  tag_thin: thin data
+  tag_synthetic: made-up test state
+  tag_full: fuller data
+  ledger_shown: "{low} to {high} (central {central})"
+  ledger_note: "{id}: kind {kind}, shape {shape}, status {status}. {rationale}"
+  more_matches: "{n} more entries match; ask with an id."
+  source_version: "{source}: version"
+  source_licence: "{source}: licence"
+  source_limits: "{source}: limits"
+  card_count: "{state} report card: inputs {kind}"
+  reproduce_command: Command that rebuilds the record
+  reproduce_missing: "No reproduce record for {record_id}."
+  more_sources: "{n} more sources not listed; ask with words."
+  more_sources_cut: "{n} more sources are named by id in the facts but not listed here; get_data_sources gives them."
+  # notes
+  changed_assumptions: "These numbers use the changed assumptions on screen: {ids}."
+  cycle_preset: "These numbers use the {preset} housing cycle chosen on screen."
+  county_named: "County: {name} ({county})."
+  ranking_missing: The paired shares of the benchmark ranking are not available.
+  ranking_central_only: The paired shares come from the benchmark ranking at central assumptions.
+  drivers_from_switch: The full drivers run is still working; these are the precomputed top three.
+  switch_driver: "{low_total} at its low value ({low_input}), {high_total} at its high value ({high_input})"
+  trace_missing: "No step-by-step record for {record_id}."
+  trace_matches: The steps lead to the reported middle value.
+  paired_formula: "How the changes are worked out: {formula}."
+  basis_tag: "{title}: {tag}. {note}"
+  ask_locally: "Question to ask locally: {question}"
+  verify: "How to check it: {text}"
+  law_changes_missing: What the reform changes statewide is not available now.
+  # how_to_answer lines
+  range_rule: Give the range as P10 to P90 with the middle, the unit and the period, in the shown words. Never a middle value alone.
+  baseline_only: This is the baseline under today's rules, not a reform.
+  not_measured: "{title} is not measured statewide: {text} Do not give it as a statewide number."
+  county_level: These are county numbers from the same run as the state result.
+  compare_rule: Say which reform adds more only with the share of draws the tool gives. Never subtract one range from another.
+  permits_not_completions: These are homes authorized by building permits, not homes finished.
+  thin_data: "{name} is a thin-data state: the baseline has no back-test there and ranges lean on borrowed values."
+  synthetic: This is a made-up test state; its numbers describe no real place.
+  drivers_rule: These totals move one input alone with the others at central; they are not likely ranges.
+  limits_rule: Say these limits plainly; do not soften them.
+  confidence_rule: These are two separate signals. Never merge them into one score.
+  alternatives_rule: The benchmark is the headline. Give an alternative as its own range and its paired change, never as the estimate.
+  fitted_rule: The fitted take-up row is an upper reference fitted to real places, not the benchmark. Give the benchmark first.
+  takeup_rule: "Call it an {tag}. The benchmark stays the headline."
+  lever_rule: A lever's effect is a paired change against the benchmark on the same draws.
+  budget_rule: The grid is illustrative and has only tested values; never interpolate between them.
+  law_rule: Use the status and dates in the result, never memory. A bill is not law. Never guess what a legislature, court or town will do.
+  not_legal_advice: This is not legal advice; say so once on a law question.
+  evidence_rule: These records are context; none of them enters an estimate.
+  profile_rule: These are facts about today's place, not part of the estimate. No advice on one address or lot.
+  context_rule: Background facts. Never part of the estimate.
+  county_model_rule: The county model is a check beside the baseline, never the estimate. Do not give its number as the estimate.
+  catalogue_rule: Use these ids when calling the other tools.
+  ledger_rule: Low, central and high are the input's own range, not a likely range of results.
+  sources_rule: Cite a source only by an id, title or link in this result.

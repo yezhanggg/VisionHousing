@@ -442,6 +442,18 @@ variants:
     options:
       mode: waiver
 
+  # Take-up fitted to real places (assumptions/calibration/takeup_fit.yaml, written by
+  # visionhousing validate-takeup). The benchmark entry is unchanged; this variant swaps
+  # the fitted range in, paired draw by draw. An upper reference, not an expectation.
+  # The missing-middle fit is evidence only (no variant): see the study file.
+  adu_takeup_ca_fit:
+    reform: adu
+    title: "ADU take-up fitted to California's permits (2022 to 2025): an upper reference"
+    question: "If take-up per feasible lot matched the ADU permits of California cities in 2022 to 2025, over a feasible share that is bounded rather than measured, how many ADUs? (An upper reference: California pairs strong state law with very high rents.)"
+    overrides:
+      adu.takeup_feasible_annual: adu.takeup_feasible_annual_ca_fit
+    options: {}
+
 # Settings of the TOD zero decomposition (the `decompose` option of the TOD reform):
 # which variant is the cheaper prototype and which wider coverage is tested, on the
 # same draws as the benchmark. Read by visionhousing.engine.variants (tod_decomposition).

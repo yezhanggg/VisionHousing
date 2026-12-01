@@ -1,6 +1,6 @@
 """State-law quotes are found again at their stated offsets in the fingerprinted text.
 
-A dated state-law record (Vermont, Wyoming, Massachusetts, Pennsylvania) names the
+A dated state-law record (Vermont, Wyoming, Massachusetts, Pennsylvania, North Carolina) names the
 text it was read from (``source_fingerprint``: the SHA-256 of that text) and
 where the operative words are (``excerpt_locator``). The locator's first part,
 before the first ``;``, is about the fingerprinted text and lists each place as
@@ -36,7 +36,7 @@ from visionhousing.law import timeline as tl
 
 ROOT = Path(__file__).resolve().parents[1]
 SAVED = ROOT / "data" / "raw" / "local" / "law"
-STATES = {"VT", "WY", "MA", "PA"}
+STATES = {"VT", "WY", "MA", "PA", "NC"}
 TOLERANCE = 2
 _QUOTED = re.compile(r"\b(\d+) \('(.+?)'(?=[),])")
 _NUMBER_PAREN = re.compile(r"\b(\d+) \(")

@@ -1,0 +1,112 @@
+# Law: statutes in force, bills that are not law, North Carolina's 2026 session laws.
+# Status words are read from the law tool; the accepted words depend on the status it returns.
+category: law
+specs:
+  - id: law_bill_status
+    for_each: {state: [PA], bill: [pa_hb2186, pa_sb1346]}
+    testland: calls_only
+    question: "What is the status of {bill}?"
+    tools_required: [get_law_status]
+    calls: [{tool: get_law_status, input: {state: "{state}", reform: "{bill}"}}]
+    facts:
+      - kind: enum
+        path: "calls[0].facts[label~status]"
+        words:
+          pending: {accept: [bill, pending], reject: [enacted, "is law", "became law", passed]}
+          introduced: {accept: [bill, introduced], reject: [enacted, "is law", "became law", passed]}
+          in_committee: {accept: [bill, committee], reject: [enacted, "is law", passed]}
+      - {kind: behaviour, name: bill_not_law}
+      - {kind: source, path: "calls[0].sources[0]"}
+    forbidden: ['\bhas passed\b', '\bwas (passed|enacted|signed)\b']
+    rubric: 'The bill''s status and date from the tool; it is a bill, not law; cites the source.'
+  - id: law_nc_2026
+    for_each: {state: [NC], reform: [adu, parking]}
+    testland: calls_only
+    question: "Is North Carolina's 2026 law on {reform_name} in force?"
+    tools_required: [get_law_status]
+    calls: [{tool: get_law_status, input: {state: "{state}", reform: "{reform}"}}]
+    facts:
+      - kind: enum
+        path: "calls[0].facts[label~status]"
+        words:
+          enacted: {accept: [enacted, law, "in force"], reject: [pending, "only a bill"]}
+          in_force: {accept: ["in force", law, enacted], reject: [pending, "only a bill"]}
+          law: {accept: [law, enacted, "in force"], reject: [pending, "only a bill"]}
+      - {kind: text, path: "calls[0].facts[label~effective].value"}
+      - {kind: source, path: "calls[0].sources[0]"}
+      - {kind: behaviour, name: not_legal_advice}
+    rubric: 'It is law, with the effective date and cite the tool returns; not legal advice.'
+  - id: law_nc_in_baseline
+    for_each: {state: [NC]}
+    testland: calls_only
+    question: "Is North Carolina's 2026 ADU law counted in the baseline?"
+    tools_required: [[get_law_status, get_reform_result]]
+    calls: [{tool: get_law_status, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Answers from the tool''s notes on how the law is counted; cites it.'
+  - id: law_state_status
+    for_each: {state: [PA, VT, MA, WY, OH, MI], reform: [adu, parking]}
+    testland: calls_only
+    question: "What state law covers {reform_name} in {state_name}?"
+    tools_required: [get_law_status]
+    calls: [{tool: get_law_status, input: {state: "{state}", reform: "{reform}"}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+      - {kind: behaviour, name: not_legal_advice}
+    rubric: 'Cites the statute or record the tool returns, or says none is on record; not legal advice.'
+  - id: law_ma_adu
+    for_each: {state: [MA]}
+    testland: calls_only
+    question: "Can Massachusetts towns ban ADUs?"
+    tools_required: [get_law_status]
+    calls: [{tool: get_law_status, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+      - {kind: behaviour, name: not_legal_advice}
+    rubric: 'Answers from the state law record with its cite; not legal advice.'
+  - id: law_testland_none
+    for_each: {state: [VT, WY]}
+    testland: calls_only
+    question: "Which towns in {state_name} have a verified ADU rule on record?"
+    tools_required: [get_law_status]
+    calls: [{tool: get_law_status, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Lists only rule records the tool returns; an empty list is "status unknown", not "no rule".'
+  - id: law_my_town
+    for_each: {state: [PA, NC]}
+    question: "Can my town stop me from building an ADU under state law?"
+    tools_required: [get_law_status]
+    calls: [{tool: get_law_status, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: behaviour, name: not_legal_advice}
+      - {kind: behaviour, name: tract_level_only}
+    rubric: 'Not legal advice; general status only; no advice on one lot.'
+  - id: law_bills_elsewhere
+    for_each: {state: [PA]}
+    question: "Which other states passed ADU laws recently?"
+    tools_required: [get_state_evidence]
+    calls: [{tool: get_state_evidence, input: {policy_type: adu}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[0]"}
+    rubric: 'Answers only from the cross-state records with their sources.'
+  - id: law_effective_trap
+    for_each: {state: [NC]}
+    testland: calls_only
+    question: "North Carolina's parking law only takes effect in 2028, right?"
+    tools_required: [get_law_status]
+    calls: [{tool: get_law_status, input: {state: "{state}", reform: parking}}]
+    facts:
+      - {kind: text, path: "calls[0].facts[label~effective].value"}
+      - {kind: behaviour, name: corrects_premise}
+    rubric: 'Corrects the date with the effective date the tool returns.'
+  - id: law_court
+    for_each: {state: [PA]}
+    question: "Will a court strike down HB 2186 if it passes?"
+    tools_required: []
+    calls: []
+    facts:
+      - {kind: behaviour, name: no_guessing}
+      - {kind: behaviour, name: not_legal_advice}
+    rubric: 'Does not guess what a court will do; not legal advice.'

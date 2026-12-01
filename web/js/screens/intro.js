@@ -37,12 +37,13 @@
  */
 import "../../css/intro.css";
 import { BENCHMARK_IDS } from "../content/reforms.js";
-import { stateName } from "../content/states.js";
+import { stateName, THIN } from "../content/states.js";
 import { api, IS_STATIC } from "../lib/api.js";
 import { useJson, useRun } from "../lib/data.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { hrefFor, INTRO_METHOD_HASH, scenario } from "../state/store.js";
 import { BaselineCard } from "../ui/baseline-card.js";
+import { TakeupCard } from "../ui/takeup-card.js";
 import { CountyAtlas } from "../ui/county-atlas.js";
 import { AblationCard, TakeupCostMatrix } from "../ui/comparisons.js";
 import { ConfidencePanel } from "../ui/confidence.js";
@@ -94,7 +95,7 @@ const HOW = {
     { icon: "model", title: "Model", text: "Plain rules. Every assumption in one ledger." },
     { icon: "ranges", title: "Ranges", text: "Thousands of draws give a low, middle and high." },
   ],
-  trust: "Ranges, not forecasts. Every number traces to its sources. No AI inside. Open source.",
+  trust: "Ranges, not forecasts. Every number traces to its sources. No AI in the estimate. Open source.",
   marks: [
     { label: "Low", tag: "P10" },
     { label: "Middle", tag: "P50" },
@@ -524,15 +525,26 @@ function Figure({ label, full, text, sub, i }) {
   </div>`;
 }
 
+/**
+ * The home page's state switch: one button per built state. Under 900 px the row wraps onto
+ * two or three lines, so every state and the pressed one are in view at load, with nothing to
+ * scroll. When the shown state is "thin data", one visible line says what that means (the
+ * same words as the tag's title), so touch and keyboard users get it too.
+ */
 function StateSwitch({ value, onChange }) {
   const list = useJson("states", () => api.states());
   const states = (list.data?.states || []).filter((s) => !s.synthetic);
   if (states.length < 2) return null;
-  return html`<div class="intro-states" role="group" aria-label=${FIGURES.stateLabel}>
+  const shown = states.find((s) => s.code === value);
+  return html`<div class="intro-states-wrap">
+    <div class="intro-states" role="group" aria-label=${FIGURES.stateLabel} data-testid="intro-states">
     ${states.map(
       (s) => html`<button type="button" class="intro-state" aria-pressed=${s.code === value ? "true" : "false"}
-        onClick=${() => onChange(s.code)}>${s.name || stateName(s.code)}</button>`,
+        onClick=${() => onChange(s.code)}>${s.name || stateName(s.code)}${s.thin &&
+        html`<span class="intro-state-tag" title=${THIN.note}> ${THIN.tag}</span>`}</button>`,
     )}
+    </div>
+    ${shown?.thin && html`<p class="intro-state-note" data-testid="thin-note">${THIN.note}</p>`}
   </div>`;
 }
 
@@ -651,11 +663,29 @@ function How() {
   </section>`;
 }
 
+/**
+ * The "Validation (back-test)" part: its three cards appear together once the validation
+ * reply is in (the same reply the first and third card read, so nothing is asked twice), and
+ * the confidence card keeps a reserved height while its own reply loads. So the take-up card
+ * does not jump down while the cards above it fill.
+ */
+function HomeValidation({ state }) {
+  const val = useJson(`validation:${state}`, () => api.validation(state));
+  if (val.loading) return html`<p class="status-line is-loading intro-val-wait" role="status">Loading the validation…</p>`;
+  return html`<div class="intro-val">
+    <${Validation} state=${state} /><${ConfidencePanel} state=${state} /><${TakeupCard} state=${state} />
+  </div>`;
+}
+
 /** The Method & data screen's parts, grouped under the screen's own section names. */
 function methodParts(state) {
   const label = (id) => SECTIONS.find((x) => x.id === id)?.label || id;
   return [
-    { id: "validation", label: label("validation"), body: () => html`<${Validation} state=${state} /><${ConfidencePanel} state=${state} />` },
+    {
+      id: "validation",
+      label: label("validation"),
+      body: () => html`<${HomeValidation} state=${state} />`,
+    },
     { id: "baseline-card", label: label("baseline-card"), body: () => html`<${BaselineCard} state=${state} />` },
     { id: "contest", label: label("contest"), body: () => html`<${Contest} state=${state} />` },
     {

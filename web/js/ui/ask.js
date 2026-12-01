@@ -21,6 +21,12 @@
  * into a stop square while the answer is being read. There is no model and no "thinking": an
  * answer with no lookup (a question this box cannot answer) shows no steps at all.
  *
+ * The optional Ask assistant: when the live server says it is on (GET /api/v1/ask/status), the
+ * box's body is the assistant's chat panel instead (ui/ask-chat.js), with a "Fixed-rule
+ * answers" switch back to this body (which then offers "Use the AI assistant"). When it is off
+ * (no model key, an older server, or the static site, which never asks), this box is exactly
+ * as described above. The fixed-rule answers never use a model.
+ *
  * Accessibility: the box opens with its toggle button (closed by default; whether it is open is
  * this browser's preference) and then puts focus in its text box; Escape inside the box closes
  * it and gives focus back to the toggle; the text box has a label; Enter asks, Shift+Enter
@@ -36,6 +42,7 @@ import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.
 import { prefs, route, scenario, setPref } from "../state/store.js";
 import { viewScenario } from "./actions.js";
 import { Icon } from "./icons.js";
+import { ChatBody, useAssistantOn } from "./ask-chat.js";
 import "../../css/ask.css";
 
 /** Anything the build cannot read becomes "not in this run" for the resolver. */
@@ -256,6 +263,12 @@ export function AskBox({ county = "" }) {
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
   const asked = useRef(0);
+  // The optional Ask assistant (ui/ask-chat.js): on only when the live server says so; the
+  // reader can switch back to the fixed-rule answers at any time.
+  const ai = useAssistantOn();
+  const [fixed, setFixed] = useState(false);
+  const chat = ai && !fixed;
+  const switching = useRef(false);
   const toggle = useRef(null);
   const input = useRef(null);
   const thread = useRef(null);
@@ -279,6 +292,15 @@ export function AskBox({ county = "" }) {
     if (open && opening.current) input.current?.focus();
     opening.current = false;
   }, [open]);
+  // Switching between the assistant and the fixed-rule answers keeps focus in the text box.
+  useEffect(() => {
+    if (switching.current) input.current?.focus();
+    switching.current = false;
+  }, [chat]);
+  const pickFixed = (on) => {
+    switching.current = true;
+    setFixed(on);
+  };
   // A new exchange starts at its question.
   useLayoutEffect(() => {
     const box = thread.current;
@@ -333,6 +355,9 @@ export function AskBox({ county = "" }) {
     ask(question);
   };
 
+  // The send and Stop buttons carry separate keys. A reused button would already be the
+  // submit button when a real click's default action runs, and the form would ask again
+  // right after Stop.
   return html`<section class=${`chat ask ${open ? "is-open" : ""}`} data-zone="chat" aria-label="Ask about this run" onKeyDown=${onKey}
       ref=${root}>
     <button type="button" class="chat-toggle" aria-expanded=${open ? "true" : "false"} aria-controls="chat-body" ref=${toggle}
@@ -341,10 +366,15 @@ export function AskBox({ county = "" }) {
           setPref({ chatOpen: !open });
         }}>
       <${Icon} name="chat" size=${16} /><span class="chat-title">Ask<span class="chat-more"> about this run</span></span>
-      <span class="ask-badge" title="Answers come from fixed rules and this run's records; no AI model">No AI</span>
+      ${chat
+        ? html`<span class="ask-badge ask-badge-ai" title="AI assistant: answers only from this run's records"><span>AI</span>
+            <span class="ask-badge-room" aria-hidden="true">No AI</span></span>`
+        : html`<span class="ask-badge" title="Answers come from fixed rules and this run's records; no AI model">No AI</span>`}
       <${Icon} name=${open ? "chevronDown" : "chevronUp"} size=${14} />
     </button>
-    <div class="chat-body ask-body" id="chat-body" hidden=${!open}>
+    ${chat
+      ? html`<${ChatBody} open=${open} inputRef=${input} context=${() => contextOf(county)} onFixed=${() => pickFixed(true)} />`
+      : html`<div class="chat-body ask-body" id="chat-body" hidden=${!open}>
       <div class="ask-thread" ref=${thread}>
         ${shown && html`<p class="ask-q" ref=${bubble} data-testid="ask-question"><span class="visually-hidden">You asked: </span>${shown}</p>`}
         ${shown && html`<${Steps} key=${asked.current} steps=${steps} busy=${busy} />`}
@@ -363,14 +393,15 @@ export function AskBox({ county = "" }) {
           placeholder="Ask about this run" value=${question} onInput=${(e) => setQuestion(e.currentTarget.value)}
           onKeyDown=${onEnter} aria-describedby="ask-privacy"></textarea>
         ${busy
-          ? html`<button type="button" class="ask-go ask-send is-stop" aria-label="Stop" title="Stop" onClick=${stop}>
+          ? html`<button type="button" key="stop" class="ask-go ask-send is-stop" aria-label="Stop" title="Stop" onClick=${stop}>
               <span class="ask-stop" aria-hidden="true"></span></button>`
-          : html`<button type="submit" class="ask-go ask-send" aria-label="Ask" title="Ask (Enter)" disabled=${!question.trim()}>
+          : html`<button type="submit" key="ask" class="ask-go ask-send" aria-label="Ask" title="Ask (Enter)" disabled=${!question.trim()}>
               <${Icon} name="arrowUp" size=${16} /></button>`}
       </form>
       <p class="ask-privacy" id="ask-privacy">Answered in this page from this run's records by fixed rules (no AI).
         Your question is not sent anywhere or kept. Enter asks; Shift+Enter starts a new line.</p>
+      ${ai && html`<button type="button" class="ask-chat-link ask-use-ai" data-testid="ask-use-ai" onClick=${() => pickFixed(false)}>Use the AI assistant</button>`}
       <p class="visually-hidden" role="status" aria-live="polite" data-testid="ask-live">${said}</p>
-    </div>
+    </div>`}
   </section>`;
 }

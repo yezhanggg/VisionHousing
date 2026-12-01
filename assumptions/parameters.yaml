@@ -590,6 +590,32 @@ parameters:
       one is built.
     status: draft
 
+  adu.state_right_reach_share:
+    label: "Share of single-family detached lots in cities a state ADU law covers where that law already allows the benchmark ADU"
+    unit: "share"
+    central: 0.95
+    low: 0.85
+    high: 1.0
+    shape: pert
+    kind: judgement
+    source: []
+    rationale: >-
+      Read only where a state law in force in the window gives one ADU per
+      single-family detached home in covered cities (North Carolina, G.S.
+      160D-917 from 2027; assumptions/law/statutory_rights.yaml). In those cities
+      the law already allows what the benchmark asks: one attached or detached ADU,
+      a local size cap no lower than 800 sq ft, no minimum parking. It does not
+      reach historic preservation districts, National Historic Landmarks, lots not
+      served by water and sewer (or a well and septic), or a main home no larger
+      than the ADU, and some city rules may lag the law until its deadline. None
+      of these is mapped, so most covered lots count as already legal (95%) and
+      the range runs from 85% to all of them. Team judgement.
+    used_by: [adu, pa_hb2186, pa_sb1346]
+    revisit: >-
+      Replace with mapped historic districts and service areas if a state with
+      such a law gets them; re-read the cities' adopted rules after July 2027.
+    status: draft
+
   adu.lot_proxy_adjustment:
     label: "Correction from the census building count to real lots"
     unit: "ratio"
@@ -5681,3 +5707,38 @@ parameters:
     used_by: [fee_deferral_with_affordability]
     revisit: "Only for packs without afford_income_limits."
     status: draft
+
+  # >>> generated: takeup_fit (visionhousing validate-takeup; do not edit by hand)
+
+  adu.takeup_feasible_annual_ca_fit:
+    label: "Share of feasible lots that add an ADU each year, fitted to California's permit record (variant)"
+    unit: "share per year"
+    central: 0.01528
+    low: 0.0005709
+    high: 0.3755
+    shape: pert
+    kind: calibrated
+    source:
+      - id: hcd_apr_table_a2
+        citation: "California Department of Housing and Community Development (via the California Open Data Portal), Housing Element Annual Progress Report (APR) data, Table A2 (entitled, permitted and completed units)"
+        url: https://data.ca.gov/dataset/81b0841f-2802-403e-b48e-2ef4b751f77c/resource/fe505d9b-8c36-42ba-ba30-08bc4f34e022/download/tablea2.csv
+        accessed: 2026-11-25
+      - id: acs5_profile_tables
+        citation: "U.S. Census Bureau, American Community Survey 5-year tables for the place-profile charts (2020-2024)"
+        url: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25024.dat
+        accessed: 2026-11-25
+    rationale: >-
+      Fitted by visionhousing validate-takeup (assumptions/calibration/takeup_fit.yaml).
+      California cities with at least 5,000 one-unit detached homes and a report in every
+      year (265 cities) issued ADU permits at 0.000571, 0.00279 and 0.0126 a year per
+      detached home in 2022-2025 (10th, 50th and 90th percentiles, weighted by detached
+      homes). Take-up per feasible lot = that rate / the feasible share, which is bounded,
+      not measured: 1 for the low, 0.183 for the middle and 0.0335 (the tool's own
+      Pennsylvania share, 10th percentile of its draws) for the high. California pairs
+      strong state law with very high rents, so this is an upper reference. Used only by the
+      variant 'adu_takeup_ca_fit'.
+    used_by: [adu]
+    revisit: "Re-run visionhousing validate-takeup when the reports add a year."
+    status: sourced
+
+  # <<< generated: takeup_fit

@@ -120,6 +120,35 @@ sources:
     cleaning: Filtered to the state, simplified, written as GeoJSON.
     checked_on: 2026-11-22
 
+  - id: cb_2025_county_5m
+    name: Cartographic boundary file, counties, 2025, 1:5,000,000
+    publisher: U.S. Census Bureau
+    url_pattern: https://www2.census.gov/geo/tiger/GENZ2025/shp/cb_2025_us_county_5m.zip  # secret-scan: allow (a public URL path, not a key)
+    vintage: "2025 (counties in force on 1 January 2025; Connecticut as nine planning regions)"
+    geography: [county, state]
+    licence: Public domain (U.S. government work)
+    terms_url: https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html
+    expected_size: 2983552
+    parser: gen_county_shapes.read_county_file
+    limits: >-
+      Generalized outlines for a national map, not for measuring land area or for
+      local maps. The 2025 counties match the Vintage 2025 population estimates and
+      the permit survey's county files from 2023 on; Connecticut's permit records
+      before 2023 use the eight old counties, which have no outline here.
+    tier: 0
+    access: file
+    cleaning: >-
+      The 50 states and DC kept (Puerto Rico and the island areas left out). Shared
+      borders found once, projected to an equal-area map with Alaska and Hawaii as
+      insets, simplified, rounded to a whole-number grid and written as delta-encoded
+      arcs to web/js/content/us-counties.json by scripts/gen_county_shapes.py; centres
+      of area to data/context/US/county_centres.csv.
+    checked_on: 2026-11-29
+    notes: >-
+      Robots checked 2026-11-29: www2.census.gov sets rules only for named crawlers;
+      www.census.gov allows all but its search page. The zip is kept in
+      data/raw/boundaries/ (git-ignored) so the check mode can rebuild from it.
+
   - id: tiger_2020_tabblock
     name: TIGER/Line 2020 tabulation blocks (attribute table only)
     publisher: U.S. Census Bureau
@@ -665,7 +694,22 @@ sources:
       of any information. EMTA provides this information "as is" without warranty of any
       kind, express or implied, including, but not limited to, warranties of
       merchantability or fitness for a particular purpose and assumes no responsibility
-      for anyone's use of the information."
+      for anyone's use of the information." Ohio: COTA, GCRTA and Cincinnati Metro
+      (SORTA) terms allow use and redistribution; GCRTA asks to "Clearly acknowledge
+      GCRTA as the provider of the Data" (schedule data: Greater Cleveland Regional
+      Transit Authority). North Carolina: GoRaleigh, GoCary, NC State Wolfline, Duke
+      University Transit, GoTriangle, Chapel Hill Transit and GoDurham publish through the
+      Triangle transit agencies' developer page, licensed under Creative Commons
+      Attribution 3.0 (schedule data: the Triangle transit agencies); PART's feed is CC BY
+      4.0 in the catalogue (schedule data: Piedmont Authority for Regional
+      Transportation). Charlotte Area Transit System (CATS): the city's terms page refuses
+      scripts and was not read. Michigan: DDOT's feed is a City of Detroit open-data item
+      under CC0. For the other feeds read in Ohio, North Carolina and Michigan (among them
+      Charlotte, Wave Transit, Asheville, Tar River Transit, Link Transit, Rider Transit and
+      Kalamazoo Metro) no terms page was read: no terms were found attached to the feed or
+      its catalogue entry, which is not the same as terms read and found to allow reuse.
+      Feeds whose terms are unclear or whose publisher is not confirmed are left out and
+      never fetched (catalog_left_out in assumptions/transit_feeds.yaml).
     terms_url: https://mobilitydatabase.org/
     parser: transit.read_gtfs
     limits: >-
@@ -721,11 +765,14 @@ sources:
       between their nodes; repeated segments are kept once.
     checked_on: 2026-11-24
     notes: >-
-      Keyless. overpass-api.de is tried first, then the overpass.private.coffee mirror.
-      Robots status: overpass-api.de's robots file disallows /api/ (read 2026-11-27). The
-      Overpass API is a query service its operators offer for programs, under its own
-      usage policy; queries are one per map tile and cached, so each tile is asked once.
-      The status is recorded here and in DISCLOSURES.md.
+      Keyless. overpass-api.de is no longer asked (assumptions/host_policy.yaml); every
+      tile comes from the overpass.private.coffee mirror. Robots status: overpass-api.de's
+      robots file disallows /api/ (read 2026-11-27 and 2026-11-30). The mirror has no
+      robots file; its operator's terms of use (read 2026-11-30) allow use in any project
+      without registration, ask users to limit simultaneous requests and to credit
+      OpenStreetMap, and ask for notice above ten requests a second. Queries here are one
+      per map tile, one at a time, at least one second apart, and cached, so each tile is
+      asked once. The status is recorded here and in DISCLOSURES.md.
 
   # ---- Place profile: jobs, incentive areas and safety (market research sections) ----
 
@@ -1072,6 +1119,33 @@ sources:
       Same zip as census_baf_2020_mcd; only the incorporated place and CDP member is read;
       block and place codes are kept, a blank place written as 99999.
     checked_on: 2026-11-26
+
+  - id: census_place_codes_2020
+    name: 2020 Census place codes and names (FIPS codes for places), one file per state
+    publisher: U.S. Census Bureau, Geography Division
+    url_pattern: https://www2.census.gov/geo/docs/reference/codes2020/place/st{fips}_{postal_lower}_place2020.txt  # secret-scan: allow (a public URL path, not a key)
+    vintage: "2020"
+    geography: [place]
+    licence: Public domain (U.S. government work)
+    terms_url: https://www.census.gov/library/reference/code-lists/ansi.html
+    parser: munstats.parse_place_codes
+    limits: >-
+      Names and kinds of places as of 2020: an incorporated place is a city, town or
+      village; a census-designated place is not a government. Later incorporations,
+      mergers and annexations are not reflected.
+    tier: 2
+    access: file
+    cleaning: >-
+      Pipe-separated file read by header name; only the place code, name, kind
+      (incorporated or census-designated) and functional status are kept, gzipped, in
+      the cache. Joined to the 2020 block assignment file and the 2020 block counts to
+      give each place's 2020 population (pack table places_2020).
+    checked_on: 2026-11-30
+    notes: >-
+      Robots checked 2026-11-30: www2.census.gov sets rules only for named crawlers
+      (RavenCrawler, MegaIndex and others; crawl delays for some search bots), so the
+      project's fetcher may read it. Used where a state statute applies to cities above a
+      population (North Carolina).
 
   - id: phl_opa_properties
     name: Philadelphia Properties and Assessment History (opa_properties_public)
@@ -2356,6 +2430,114 @@ sources:
       (effective dates). Kept as dated records with citations and our own summaries in
       assumptions/law/timeline.yaml.
     checked_on: 2026-11-25
+
+  # Wave 6 states (Michigan, North Carolina, Ohio): state statutes and session laws read
+  # by hand for the state law files (assumptions/law/states/{mi,nc,oh}.yaml). Each is a
+  # finding source for the state-law profile, never a download of `make data`.
+  - id: mi_statutes
+    name: Michigan Compiled Laws (Zoning Enabling Act, Planning Enabling Act, construction code fees, Land Division Act) and the public acts and bills of 2023 to 2026
+    publisher: Michigan Legislature (Legislative Council)
+    url_pattern: https://legislature.mi.gov/documents/mcl/pdf/mcl-Act-{act}-of-{year}.pdf
+    vintage: Text read 2026-11-29 (Michigan Compiled Laws complete through PA 114 of 2026)
+    geography: [state]
+    licence: Public legislative record
+    terms_url: https://legislature.mi.gov/Home/AutomatedDataCollectionPolicy
+    parser: legislation.statute_text
+    limits: >-
+      The statutes say what counties, townships, cities and villages may regulate, not what
+      each local code allows today. Michigan has no state ADU, missing-middle,
+      transit-density, parking or fee statute in force, so this source supports a finding of
+      silence, not a share of lots. Bills listed are pending or lapsed and change nothing.
+      The site allows automated reading at no more than one request per second.
+    tier: 0
+    access: page
+    cleaning: >-
+      Read by hand: MCL 125.3101 to 125.3702, 125.1522, 125.3833, 124.555 and 560.108, Const
+      1963 art 9 sec 31, the 2023 to 2026 public act lists and the bills that amend those
+      acts. Only citations and summaries in our own words are kept, in
+      assumptions/law/states/mi.yaml.
+    checked_on: 2026-11-29
+    notes: >-
+      Robots: legislature.mi.gov has no robots.txt (HTTP 404, read 2026-11-29 and
+      2026-11-30); its Automated Data Collection Policy allows scripts at no more than one
+      request per second, which was kept.
+
+  - id: nc_session_laws
+    name: North Carolina Session Laws 2026-39 (HB 162) and 2026-59 (SB 445), with the other session laws of 2025-2026 searched for the benchmark terms
+    publisher: North Carolina General Assembly
+    url_pattern: https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/{biennium}/SL{year}-{number}.pdf
+    vintage: Text read 2026-11-29 (all 161 session laws of the 2025-2026 biennium listed that day)
+    geography: [state]
+    licence: Public legislative record
+    terms_url: https://www.ncleg.gov/Disclaimer
+    parser: legislation.statute_text
+    limits: >-
+      The site says its pages are not intended to replace any official source. Session Law
+      2026-59's new sections (G.S. 160D-703.1 and 160D-917) were not yet in the posted
+      General Statutes on the reading date, so the session law is the text read. Which
+      cities pass the 50,000 and 80,000 thresholds is not stated in the law and is not
+      listed here.
+    tier: 0
+    access: page
+    cleaning: >-
+      Read by hand: the session law PDF and HTML pages and the bill pages. Only citations,
+      dates, short quotes with their locators and summaries in our own words are kept, in
+      assumptions/law/states/nc.yaml and assumptions/law/timeline.yaml.
+    checked_on: 2026-11-29
+    notes: >-
+      Robots: www.ncleg.gov's robots.txt (read 2026-11-29) disallows only /WHPTest/ and
+      /Ethics/ and asks for a 2-second crawl delay, which was kept (2.5 seconds).
+
+  - id: nc_general_statutes
+    name: North Carolina General Statutes Chapter 160D (local planning and development regulation), Chapter 162A Article 8 and G.S. 113A-103, as posted
+    publisher: North Carolina General Assembly
+    url_pattern: https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/ByChapter/Chapter_{chapter}.html
+    vintage: Text read 2026-11-29 (as posted that day)
+    geography: [state]
+    licence: Public legislative record
+    terms_url: https://www.ncleg.gov/Disclaimer
+    parser: legislation.statute_text
+    limits: >-
+      The statutes say what cities and counties may regulate. Apart from the parking and ADU
+      rules of the 2026 session laws, North Carolina has no state missing-middle,
+      transit-density or fee-cut statute, so for those this source supports a finding of
+      silence, not a share of lots.
+    tier: 0
+    access: page
+    cleaning: >-
+      Read by hand. Only citations and summaries in our own words are kept, in
+      assumptions/law/states/nc.yaml.
+    checked_on: 2026-11-29
+    notes: >-
+      Robots: www.ncleg.gov's robots.txt (read 2026-11-29) disallows only /WHPTest/ and
+      /Ethics/ and asks for a 2-second crawl delay, which was kept (2.5 seconds).
+
+  - id: oh_general_assembly
+    name: Ohio General Assembly acts and bills (enrolled acts printing R.C. 303.02, 519.02, 122.98, 122.636, 3781.06), bill status pages and LSC analyses
+    publisher: Ohio General Assembly (Legislative Information Systems; Legislative Service Commission)
+    url_pattern: https://search-prod.lis.state.oh.us/api/v2/general_assembly_{ga}/legislation/{bill}/{version}/pdf/
+    vintage: Text read 2026-11-29 (acts of the 135th and 136th General Assemblies; bills to 2026-11-29)
+    geography: [state]
+    licence: Public legislative record
+    terms_url: https://www.legislature.ohio.gov/legal/disclaimer
+    parser: legislation.statute_text
+    limits: >-
+      The legislature's online versions are not official (the Secretary of State holds the
+      official acts). The compiled Revised Code (codes.ohio.gov) refuses automated agents in
+      its robots.txt and was not read; a section no act amended in 2023-2026 was not read.
+      Cities and villages zone under home rule, so a statute's silence leaves the rule to
+      local codes. This source supports a finding of silence, not a share of lots.
+    tier: 0
+    access: page
+    cleaning: >-
+      Read by hand: the acts and bills listed in assumptions/law/states/oh.yaml. Only
+      citations and summaries in our own words are kept.
+    checked_on: 2026-11-29
+    notes: >-
+      Robots: www.legislature.ohio.gov's robots.txt (read 2026-11-29 and 2026-11-30) has an
+      empty Disallow line, so nothing is disallowed. The compiled Revised Code site
+      (codes.ohio.gov) disallows every automated agent in its robots.txt, so none of its
+      pages was read.
 
   # zoning-district pilot (P5): district maps of the Pennsylvania sample and the block
   # outlines they are split by (visionhousing.data.sources.zoning_layers, law/rule_weights.py)

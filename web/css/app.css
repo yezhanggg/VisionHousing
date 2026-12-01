@@ -621,6 +621,13 @@ a.menu-item {
   color: var(--text-muted);
 }
 
+/* Under the state picker: what the "thin data" tag means (server flag `thin`). */
+.field-thin {
+  font-size: var(--text-xs);
+  line-height: var(--leading);
+  color: var(--text-muted);
+}
+
 .select,
 .input {
   width: 100%;
@@ -3896,6 +3903,22 @@ button.pill {
 .map-key.is-prompt,
 .map-key.is-shaded {
   animation: drop-in 420ms var(--spring-panel) backwards;
+}
+
+/* The key while the map reply is on its way (ui/map.js `pending`): the shaded key's frame
+   with three blank classes and its title held but not shown, the size the key will have, so
+   nothing moves when the classes land. Each blank label holds the two lines a class label
+   takes. */
+.map-key.is-pending .key-wait-text {
+  visibility: hidden;
+}
+
+.map-key.is-pending .key-swatch {
+  background: var(--surface-3);
+}
+
+.map-key.is-pending .key-label {
+  white-space: pre-line;
 }
 
 .key-prompt {

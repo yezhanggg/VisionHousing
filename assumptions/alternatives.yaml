@@ -23,6 +23,10 @@
 #                       paired with the headline per draw; left out when it
 #                       is the headline's own scope. `id` names the row.
 #   kind: planned       an alternative that is not built; `absent` says why.
+#   basis: fitted       (with a variant row) the row swaps in a take-up range fitted
+#                       to real places and is tagged with kinds.fitted.tag; every
+#                       other row is tagged kinds.fitted.other_tag. A fitted row is
+#                       never named the "widest swing".
 # `states` limits a row to the states named (the row is left out elsewhere).
 # Every other variant of the reform family is appended after the listed rows,
 # so no named alternative is ever left out (`skip` names the ones another row
@@ -86,6 +90,15 @@ kinds:
       inside an existing house, which the Building Permits Survey leaves out.
       The baseline counts only survey-scope homes, so this is not a change in
       one unit.
+  fitted:
+    # Rows marked `basis: fitted` swap in a take-up range fitted to real places
+    # (assumptions/calibration/takeup_fit.yaml); every other row is team judgement.
+    tag: "upper reference, fitted to California"
+    other_tag: "team judgement"
+    note: >-
+      Take-up fitted to what real places did, through a bridge whose feasible share
+      is bounded, not measured. An upper reference shown beside the benchmark; the
+      benchmark stays the headline.
   scope_comparable_with_uncertain:
     title: "Counting attached ADUs too"
     reason: >-
@@ -106,6 +119,8 @@ common:
 reforms:
   adu:
     rows:
+      - variant: adu_takeup_ca_fit
+        basis: fitted
       - variant: adu_finance_budget
       - variant: adu_finance_budget_loan
       - variant: adu_timing_conserved

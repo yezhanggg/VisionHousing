@@ -94,8 +94,8 @@ def test_vercel_sends_the_same_security_headers_as_the_app():
 def test_static_site_data_stays_under_the_limit():
     """web/public/data is committed for the static site; it must stay small.
 
-    The budget is the compressed size (what git stores and the host sends, 12 MB); the
-    uncompressed size has a hard ceiling (60 MB). Both are set in ``export_static``.
+    The budget is the compressed size (what git stores and the host sends, 20 MB); the
+    uncompressed size has a hard ceiling (128 MB). Both are set in ``export_static``.
     """
     data = WEB / "public" / "data"
     packed = folder_gzip_size(data)
@@ -103,7 +103,9 @@ def test_static_site_data_stays_under_the_limit():
         f"web/public/data is {packed:,} bytes compressed (budget {GZIP_LIMIT_BYTES:,})"
     )
     size = folder_size(data)
-    assert size <= SIZE_LIMIT_BYTES, f"web/public/data is {size:,} bytes (ceiling 60 MB)"
+    assert size <= SIZE_LIMIT_BYTES, (
+        f"web/public/data is {size:,} bytes (ceiling {SIZE_LIMIT_BYTES:,})"
+    )
 
 
 def test_committed_context_files_stay_within_their_own_budget():

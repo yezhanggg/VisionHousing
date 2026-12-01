@@ -133,6 +133,10 @@ clean-clone:  ## Copy published files to a temp folder and run setup + verify th
 docs:  ## Fail if a generated document table is stale
 	$(RUN) python scripts/gen_docs_tables.py --check
 
+.PHONY: ask-eval
+ask-eval:  ## Ask the assistant's test questions with the scripted model on Testland (no key, no network)
+	$(RUN) python -m visionhousing.ask.eval --dry-run
+
 .PHONY: test-unit test-browser sbom sbom-check
 test-unit:  ## Run the offline tests without the browser checks (CI job "tests")
 	$(RUN) pytest -m "not realdata" --ignore=tests/e2e

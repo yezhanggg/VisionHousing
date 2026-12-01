@@ -44,6 +44,12 @@ PRIVATE_ID = re.compile(
     r"|\bP\d-\d{2}\b"  # task numbers
     r"|\b(?:[Dd]ecision|[Rr]ule|[Jj]ob|[Tt]ask)\s+H\d+\b"  # short codes such as "decision H8"
     r"|\b(?:backlog|job|task)\s+[A-Z]\d+(?:-\d{2})?\b"  # "job T3", "task P4-08"
+    r"|\b[Rr]eview\s+R-[A-Z]\d+\b"  # review codes such as "review R-N1"
+)
+KNOWN: tuple[tuple[str, str], ...] = (
+    # The county model's pre-registration file names its amendment's review as written
+    # when it was logged; the file's bytes are recorded, so it is not reworded.
+    ("assumptions/context/county_model_prereg.yaml", "Review R-N1"),
 )
 URL = re.compile(r"https?://\S+")
 ALLOWED = (
@@ -90,7 +96,7 @@ def _scan(pending: bool) -> list[str]:
             text = p.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
-        found += [f"{rel}:{n}: {hit}" for n, hit in find_ids(text)]
+        found += [f"{rel}:{n}: {hit}" for n, hit in find_ids(text) if (rel, hit) not in KNOWN]
     return found
 
 
@@ -100,6 +106,10 @@ def test_patterns_catch_ids_and_allow_look_alikes():
         "P4-05",
         "job T3",
         "decision H8",
+    ]
+    assert [h for _, h in find_ids("see review R-N1 and Review R-B2")] == [
+        "review R-N1",
+        "Review R-B2",
     ]
     clean = (
         "https://legislature.idaho.gov/sessioninfo/2026/legislation/H0707/ "

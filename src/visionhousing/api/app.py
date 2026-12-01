@@ -58,6 +58,8 @@ Plain-language summary
                                            side, never merged (``api.cards``)
 ``GET  /lever/{st}?r=&county=``            the counterfactual lever card for one reform
 ``GET  /implementation/{st}?r=&geoid=``    implementation-status rows with sources and dates
+``POST /ask`` · ``GET /ask/status``        the optional Ask assistant (off without a model
+                                           key; ``visionhousing.ask.routes``)
 =========================================  ==============================================
 
 If ``web/dist/`` has not been built, every page address answers with a short
@@ -781,6 +783,10 @@ def create_app(
     from visionhousing.api import context as context_api
 
     context_api.register(app, api=API, error=ApiError)
+
+    from visionhousing.api import ask as ask_api
+
+    ask_api.register(app, api=API, error=ApiError)
 
     @app.api_route(f"{API}/{{rest:path}}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
     def api_not_found(rest: str) -> Response:

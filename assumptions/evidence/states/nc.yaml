@@ -16,7 +16,7 @@ records:
   - commercial_land_housing
   title: Residential use by right on redeveloped commercial and light industrial land in large cities
   citation: S.L. 2026-59 (SB 445), sec. 43; G.S. 160D-703.1
-  url: https://ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
+  url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
   session: 2025-2026 session
   bill: SB 445
   enacted_date: 2026-08-11
@@ -43,14 +43,26 @@ records:
   - 'By-right uses: Residential Code buildings, multifamily over 4 units, and the residential part of
     mixed-use buildings'
   - Maximum height may not be set below 60 ft
-  - Population thresholds mean only a few cities qualify
-  retrieved: 2026-11-24
+  - Only property undergoing redevelopment; a vacant parcel never developed is not redevelopment
+  - Population thresholds mean only a few cities qualify; which ones was not worked out here (needs the
+    2020 decennial counts, by script)
+  - G.S. 160D-703.1 was not yet in the posted Chapter 160D on 2026-11-29 (codification lag); the session
+    law text is the source
+  retrieved: &id001 2026-11-29
   verified: true
-  verification_note: 'Session law text on ncleg.gov: ratified 2026-08-06, approved by Governor 2026-08-11;
-    sec. 43 text and sec. 53(b) general effective clause read.'
+  verification_note: 'Re-read by script on www.ncleg.gov 2026-11-29 (robots allow; crawl delay kept):
+    session law HTML and PDF (sha256 dee303d6...8b37), sec. 43 at HTML text offset 148302-149800, sec.
+    53(b) at 180422, ratified 2026-08-06, ''Approved 8:03 a.m. this 11 th day of August, 2026''; bill
+    page S445: signed by Gov. 8/11/2026, Ch. SL 2026-59 on 8/11/2026. First read 2026-11-24.'
   sources:
-  - label: S.L. 2026-59 text (ncleg.gov)
-    url: https://ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
+  - label: S.L. 2026-59 text (ncleg.gov, PDF)
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-59.pdf
+    official: true
+  - label: S.L. 2026-59 text (ncleg.gov, HTML)
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
+    official: true
+  - label: SB 445 bill lookup (NC General Assembly)
+    url: https://www.ncleg.gov/BillLookUp/2025/S445
     official: true
   discovered_via: search
 - id: nc.sl2026_59_adu
@@ -63,23 +75,23 @@ records:
   - fees
   title: At least one ADU per single-family home in cities of 50,000+
   citation: S.L. 2026-59 (SB 445), sec. 44; G.S. 160D-917
-  url: https://ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
+  url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
   session: 2025-2026 session
   bill: SB 445
   enacted_date: 2026-08-11
   effective_dates:
   - date: 2026-08-11
-    applies_to: Sec. 44(b)-(c) effective when act became law
+    applies_to: Sec. 44(b)-(d) effective when the act became law
   - date: 2027-01-15
     applies_to: G.S. 160D-917 effective; applies to ADU permit applications on or after this date
   - date: 2027-07-01
     applies_to: Deadline to adopt implementing regulations; if missed, ADUs allowed without any limitations
-  geographic_scope: Cities of 50,000+ not in the coastal area (G.S. 113A-103); residential zones allowing
-    single-family detached homes
+  geographic_scope: 'Cities of 50,000+ not in the coastal area (G.S. 113A-103); residential zones allowing
+    single-family detached homes. Cities only: county zoning jurisdiction is not reached'
   exclusions:
-  - Historic preservation districts
+  - Historic preservation districts (Part 4 of Article 9 of Chapter 160D)
   - National Historic Landmarks
-  - ADUs not connected to water and sewer/septic
+  - ADUs not connected to water, well and septic, and sewer
   - Private covenants unaffected
   implementation_status: enacted
   litigation:
@@ -93,16 +105,32 @@ records:
   observed_result: null
   identification: not_applicable
   caveats:
-  - No parking minimums, no conditional zoning, long-term rental of both units allowed, fees capped at
-    single-family level
-  - Max size cap must be set between 800 and 1,000 sq ft
-  - Setback may be required up to 10 ft
-  retrieved: 2026-11-24
+  - No parking minimums or other parking restrictions, no conditional zoning, long-term rental of both
+    units by separate households allowed, fees capped at the level for a similar single-family permit
+  - The local maximum size must be set between 800 and 1,000 sq ft, and the ADU must be smaller than the
+    main home (definition in G.S. 160D-917(g))
+  - A setback of 10 ft or the zone's general setback, whichever is less, and a side or rear location may
+    be required
+  - Rules due by 2027-07-01; a city without rules by then must allow ADUs 'without any limitations' (sec.
+    44(c))
+  - The statute does not say which population count decides the 50,000 threshold
+  - G.S. 160D-917 was still 'Reserved for future codification purposes' in the posted Chapter 160D on
+    2026-11-29; the session law text is the source
+  retrieved: *id001
   verified: true
-  verification_note: 'Session law text on ncleg.gov: sec. 44(a)-(d) dates read; approved by Governor 2026-08-11.'
+  verification_note: 'Re-read by script on www.ncleg.gov 2026-11-29: session law HTML and PDF (sha256
+    dee303d6...8b37), sec. 44(a) G.S. 160D-917(a)-(h) at HTML text offsets 150224-153965 (PDF pp. 44-45),
+    sec. 44(c) at 154331, sec. 44(d) at 154670; approved by the Governor 2026-08-11 (bill page and approval
+    line). First read 2026-11-24.'
   sources:
-  - label: S.L. 2026-59 text (ncleg.gov)
-    url: https://ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
+  - label: S.L. 2026-59 text (ncleg.gov, PDF)
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-59.pdf
+    official: true
+  - label: S.L. 2026-59 text (ncleg.gov, HTML)
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
+    official: true
+  - label: SB 445 bill lookup (NC General Assembly)
+    url: https://www.ncleg.gov/BillLookUp/2025/S445
     official: true
   discovered_via: search
 - id: nc.raleigh_missing_middle_2021
@@ -135,12 +163,12 @@ records:
   observed_result: null
   identification: not_applicable
   caveats:
-  - A follow-up text change (TC-20-21, 'Missing Middle 2.0') was reported to take effect in 2022; its date
-    was not read on the official table
+  - A follow-up text change (TC-20-21, 'Missing Middle 2.0') was reported to take effect in 2022; its
+    date was not read on the official table
   retrieved: 2026-11-24
   verified: true
-  verification_note: 'City of Raleigh Adopted Text Changes table: TC-5-20 (263-TC-451) Missing Middle Housing,
-    adopted 7-6-21, effective 8-5-21.'
+  verification_note: 'City of Raleigh Adopted Text Changes table: TC-5-20 (263-TC-451) Missing Middle
+    Housing, adopted 7-6-21, effective 8-5-21.'
   sources:
   - label: City of Raleigh, Adopted Text Changes
     url: https://raleighnc.gov/node/40066
@@ -180,8 +208,9 @@ records:
     left out of that panel's comparison pool
   retrieved: 2026-11-24
   verified: false
-  verification_note: The city site returned HTTP 403 to automated reading on 2026-11-24; the 2019-10-01 effective
-    date and the adoption date come only from search-result excerpts of the ordinance and a city timeline.
+  verification_note: The city site returned HTTP 403 to automated reading on 2026-11-24; the 2019-10-01
+    effective date and the adoption date come only from search-result excerpts of the ordinance and a
+    city timeline.
   sources:
   - label: Durham ordinance TC1800007, Attachment B (city document center)
     url: https://www.durhamnc.gov/DocumentCenter/View/27599/Attachment-B-An-Ordinance-to-Amend-the-Unified-Development-Ordinance-Regarding-Expanding-Housing-Choices-TC1800007
@@ -201,14 +230,17 @@ records:
   enacted_date: 2026-07-06
   effective_dates:
   - date: 2026-07-06
-    applies_to: Part II stormwater limits for redevelopment (G.S. 143-214.7(b3)); local ordinances must conform
-      within 12 months
+    applies_to: Part II stormwater limits for redevelopment (G.S. 143-214.7(b3)), effective when it became
+      law
+  - date: 2026-08-11
+    applies_to: Part II repealed by S.L. 2026-59, sec. 40 ('Section 2 of S.L. 2026-39 is repealed.'),
+      effective when that act became law
   - date: 2027-01-01
     applies_to: 'Part I: G.S. 160D-702(c)(2a), no zoning or development rule may require a minimum number
       of off-street parking spaces per development or structure, for any use'
   geographic_scope: All North Carolina local governments that regulate development under Chapter 160D,
-    for every occupancy or use. In the coastal area (as defined in G.S. 113A-103) the ban
-    reaches only listed historic properties and districts.
+    for every occupancy or use. In the coastal area (as defined in G.S. 113A-103) the ban reaches only
+    listed historic properties and districts.
   exclusions:
   - Local governments in the coastal area keep parking minimums except on properties in National Register
     or local historic districts, individually listed or designated landmarks, and Study List properties
@@ -224,22 +256,32 @@ records:
   observed_result: null
   identification: not_applicable
   caveats:
-  - The ban is on minimums only. Developers may still build parking, and lenders or markets may still require
-    it.
+  - The ban is on minimums only. Developers may still build parking, and lenders or markets may still
+    require it.
   - Our reading of the coastal exception (minimums survive there except on historic properties) comes
     from the session law wording; no state guidance on it was read.
-  - The same law limits stormwater controls on redevelopment of already built-on sites.
-  retrieved: 2026-11-24
+  - The stormwater part (Part II) was in force from 2026-07-06 until S.L. 2026-59 sec. 40 repealed it
+    on 2026-08-11.
+  - The posted Chapter 160D already carries the new subsection as the version 'Effective January 1, 2027'.
+  retrieved: *id001
   verified: true
-  verification_note: ncleg.gov bill page shows ratified 2026-07-01, signed by the Governor 2026-07-06,
-    Ch. SL 2026-39. The session law text on ncleg.gov shows 'Approved 3:04 p.m. this 6th day of July,
-    2026', Section 1.(b) effective January 1, 2027, and Part II effective when it becomes law.
+  verification_note: 'Re-read by script on www.ncleg.gov 2026-11-29: session law HTML and PDF (sha256
+    07d05e78...d0f9), (2a) at HTML text offset 907, coastal limit at 1046, sec. 1(b) ''This section becomes
+    effective January 1, 2027.'' at 2481, ratified 2026-07-01, ''Approved 3:04 p.m. this 6 th day of July,
+    2026''; bill page H162: signed by Gov. 7/6/2026, Ch. SL 2026-39 on 7/7/2026; repeal of sec. 2 in S.L.
+    2026-59 sec. 40 (HTML offset 139342). First read 2026-11-24.'
   sources:
   - label: HB 162 bill lookup (NC General Assembly)
     url: https://www.ncleg.gov/BillLookUp/2025/H162
     official: true
-  - label: Session Law 2026-39 text
+  - label: Session Law 2026-39 text (PDF)
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-39.pdf
+    official: true
+  - label: Session Law 2026-39 text (HTML)
     url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-39.html
+    official: true
+  - label: Session Law 2026-59 sec. 40 (repeal of Part II)
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
     official: true
   discovered_via: pew_2026
 - id: nc.sl2023_108_residential_code
@@ -258,8 +300,8 @@ records:
   enacted_date: 2023-08-16
   effective_dates:
   - date: 2023-08-16
-    applies_to: Section 9 (Council must adopt rules bringing triplex and quadplex dwellings under the Residential
-      Code) and the act generally, except as otherwise provided
+    applies_to: Section 9 (Council must adopt rules bringing triplex and quadplex dwellings under the
+      Residential Code) and the act generally, except as otherwise provided
   - date: 2023-10-01
     applies_to: Section 2 (inspections changes), per Section 2.(j)
   - date: 2025-01-01
@@ -268,8 +310,8 @@ records:
   geographic_scope: Statewide building code. Section 9 tells the code council to bring three- and four-family
     dwellings within the North Carolina Residential Code.
   exclusions:
-  - The rules may not require more than a 2-hour fire-resistance rating for separations between units, nor
-    automatic sprinklers, for triplexes and quadplexes under the Residential Code
+  - The rules may not require more than a 2-hour fire-resistance rating for separations between units,
+    nor automatic sprinklers, for triplexes and quadplexes under the Residential Code
   implementation_status: legally_effective
   litigation:
     status: none_known
@@ -287,18 +329,218 @@ records:
   - Became law over the Governor's veto (Senate override 2023-08-16).
   - The act also reorganizes the Building Code Council, creates the Residential Code Council and changes
     plan review and inspection rules.
-  retrieved: 2026-11-24
+  retrieved: *id001
   verified: true
-  verification_note: ncleg.gov bill page shows ratified 2023-06-27, vetoed, veto overridden 2023-08-16,
-    Ch. SL 2023-108. The session law text on ncleg.gov shows 'Became law notwithstanding the objections
-    of the Governor at 6:21 p.m. this 16th day of August, 2023', Section 9 effective when it becomes law,
-    Section 2.(j) effective October 1, 2023, and Section 15 (effective when it becomes law unless otherwise
-    provided).
+  verification_note: 'Re-read by script on www.ncleg.gov 2026-11-29: bill page H488 shows Ratified 6/28/2023
+    (ordered enrolled 6/27/2023), vetoed 07/07/2023, veto override 8/16/2023, Ch. SL 2023-108. The session
+    law text says ''ratified this the 28 th day of June, 2023'' and ''Became law notwithstanding the objections
+    of the Governor at 6:21 p.m. this 16 th day of August, 2023''; Section 9.(b) at HTML text offset 103902
+    and 9.(d) ''This section is effective when it becomes law.'' at 104700. Correction: the record read
+    on 2026-11-24 gave the ratification as 2023-06-27 (the enrolment date).'
   sources:
   - label: HB 488 bill lookup (NC General Assembly)
     url: https://www.ncleg.gov/BillLookUp/2023/H488
     official: true
   - label: Session Law 2023-108 text
     url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2023-2024/SL2023-108.html
+    official: true
+  discovered_via: search
+- id: nc.gs162a_art8_system_development_fees
+  kind: policy
+  state: NC
+  jurisdiction: statewide
+  policy_types:
+  - fees
+  - infrastructure_finance
+  title: 'Public Water and Sewer System Development Fee Act (G.S. 162A Article 8): uniform rules for water
+    and sewer system development fees'
+  citation: N.C. Session Law 2017-138 (HB 436), section 1; G.S. 162A-200 to 162A-215
+  url: https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/ByArticle/Chapter_162A/Article_8.html
+  session: 2017-2018 session
+  bill: HB 436
+  enacted_date: 2017-07-20
+  effective_dates:
+  - date: 2017-10-01
+    applies_to: Sections 1 to 9 effective; apply to system development fees imposed on or after this date
+      (sec. 11)
+  - date: 2018-07-01
+    applies_to: Fees adopted under other authority and in effect on 2017-10-01 must conform to Article
+      8 (G.S. 162A-203(b))
+  geographic_scope: Every local governmental unit that owns or operates a public water or sewer facility
+  exclusions:
+  - Administrative, plan review and inspection fees
+  - Tap or hookup charges for the actual cost of connecting
+  - Availability charges
+  implementation_status: legally_effective
+  litigation:
+    status: none_known
+    note: 'Cases on water and sewer fees read only as official headnotes: see nc.quality_built_homes_2016
+      and nc.wardson_2026.'
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - 'Sets how a fee is calculated, not its amount: a written analysis by a qualified professional sets
+    the maximum (G.S. 162A-205, 162A-207(a))'
+  - The capital-improvement method must credit at least 25% of the aggregate cost for future revenue (G.S.
+    162A-207(b))
+  - Analysis posted 45 days, public hearing, updated at least every five years (G.S. 162A-209)
+  - Powers narrowly construed so fees 'do not unduly burden new development' (G.S. 162A-215)
+  retrieved: *id001
+  verified: true
+  verification_note: 'Read by script on www.ncleg.gov 2026-11-29: Article 8 as posted (sha256 bd9589d7...271b)
+    and S.L. 2017-138 (sec. 11 at HTML text offset 20599, ''Approved 4:13 p.m. this 20 th day of July,
+    2017'').'
+  sources:
+  - label: G.S. Chapter 162A, Article 8 (ncleg.gov)
+    url: https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/ByArticle/Chapter_162A/Article_8.html
+    official: true
+  - label: Session Law 2017-138 text
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2017-2018/SL2017-138.html
+    official: true
+  discovered_via: search
+- id: nc.quality_built_homes_2016
+  kind: policy
+  state: NC
+  jurisdiction: statewide
+  policy_types:
+  - court_decision
+  - fees
+  title: 'Quality Built Homes Inc. v. Town of Carthage (N.C. 2016): water and sewer impact fees for future
+    capacity not authorized'
+  citation: Quality Built Homes Inc. v. Town of Carthage, 369 N.C. 15 (2016)
+  url: https://appellate.nccourts.org/opinion-filings/digested-index.php?iCourtNumber=1&sFilingDate=19+August+2016
+  session: null
+  bill: null
+  enacted_date: null
+  effective_dates:
+  - date: 2016-08-19
+    applies_to: Supreme Court of North Carolina opinion filed (date of the digested index page that lists
+      it)
+  geographic_scope: Statewide (cities and towns under the Public Enterprise Statutes)
+  exclusions: []
+  implementation_status: legally_effective
+  litigation:
+    status: decided
+    note: Held that the town exceeded its authority under the Public Enterprise Statutes with water and
+      sewer 'impact fee' ordinances charging for future system expansion; it may charge for contemporaneous
+      use only.
+    citation: 369 N.C. 15 (2016)
+    url: https://appellate.nccourts.org/opinion-filings/digested-index.php?iCourtNumber=1&sFilingDate=19+August+2016
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - 'Read from the court''s official digested index (headnote), not from the opinion: appellate.nccourts.org
+    disallows /opinions/ in its robots.txt and www.nccourts.gov refuses scripts'
+  - The General Assembly enacted G.S. 162A Article 8 the next year (S.L. 2017-138)
+  retrieved: *id001
+  verified: true
+  verification_note: 'Official digested index of Supreme Court opinions filed 19 August 2016 (appellate.nccourts.org/opinion-filings/,
+    allowed by robots.txt), read by script 2026-11-29 (sha256 0304ad93...f71a): headnote and citation
+    ''369 N.C. 15 (2016)''. The opinion PDF was not read.'
+  sources:
+  - label: NC Supreme Court digested index, filed 19 August 2016
+    url: https://appellate.nccourts.org/opinion-filings/digested-index.php?iCourtNumber=1&sFilingDate=19+August+2016
+    official: true
+  discovered_via: search
+- id: nc.wardson_2026
+  kind: policy
+  state: NC
+  jurisdiction: Raleigh
+  policy_types:
+  - court_decision
+  - fees
+  title: 'Wardson Constr., Inc. v. City of Raleigh (N.C. 2026): class of home builders may seek refunds
+    of Raleigh''s water and sewer capital facilities fees'
+  citation: Wardson Constr., Inc. v. City of Raleigh, No. 115A25 (N.C. Mar. 20, 2026)
+  url: https://appellate.nccourts.org/opinion-filings/digested-index.php?iCourtNumber=1&sFilingDate=20+March+2026
+  session: null
+  bill: null
+  enacted_date: null
+  effective_dates:
+  - date: 2026-03-20
+    applies_to: Supreme Court of North Carolina opinion filed
+  geographic_scope: City of Raleigh (the refund statute G.S. 160D-106 applies statewide)
+  exclusions: []
+  implementation_status: legally_effective
+  litigation:
+    status: decided
+    note: 'Affirmed class certification: the refund statute G.S. 160D-106 pays ''the person who made the
+      payment'', whoever finally bore the cost. The headnote describes the fees as ''allegedly illegal'';
+      whether they were illegal is not in the headnote.'
+    citation: No. 115A25
+    url: https://appellate.nccourts.org/opinion-filings/digested-index.php?iCourtNumber=1&sFilingDate=20+March+2026
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - Read from the court's official digested index (headnote) only; the opinion was not read (robots.txt
+    disallows /opinions/)
+  retrieved: *id001
+  verified: true
+  verification_note: 'Official digested index of Supreme Court opinions filed 20 March 2026, read by script
+    2026-11-29 (sha256 d5b44173...e6e2): headnote at text offset 2987-3965 and citation ''No. 115A25 (N.C.
+    Mar. 20, 2026)''.'
+  sources:
+  - label: NC Supreme Court digested index, filed 20 March 2026
+    url: https://appellate.nccourts.org/opinion-filings/digested-index.php?iCourtNumber=1&sFilingDate=20+March+2026
+    official: true
+  discovered_via: search
+- id: nc.sl2026_59_fee_transparency
+  kind: policy
+  state: NC
+  jurisdiction: statewide
+  policy_types:
+  - fees
+  title: 'Development fee transparency: posted fee schedules, a fee estimate before approval and a binding
+    final fee statement (G.S. 160D-402.1)'
+  citation: S.L. 2026-59 (SB 445), sec. 49; G.S. 160D-102(16a)-(16c), 160D-402.1
+  url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
+  session: 2025-2026 session
+  bill: SB 445
+  enacted_date: 2026-08-11
+  effective_dates:
+  - date: 2026-08-11
+    applies_to: Sec. 49 has no date of its own; effective when the act became law (sec. 53(b))
+  geographic_scope: Every city and county regulating development under Chapter 160D
+  exclusions: []
+  implementation_status: legally_effective
+  litigation:
+    status: none_known
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - 'Disclosure only: ''Nothing in this section shall be construed to limit or otherwise affect the power
+    or authority of a local government to impose fees'' (sec. 49(c))'
+  - Schedules cover Chapter 160D fees, Article 8 system development fees and impact or facility fees authorized
+    by local act (G.S. 160D-102(16b))
+  retrieved: *id001
+  verified: true
+  verification_note: 'Read by script on www.ncleg.gov 2026-11-29: S.L. 2026-59 sec. 49 at HTML text offsets
+    166983 and 168358 (PDF p. 49); act approved 2026-08-11.'
+  sources:
+  - label: S.L. 2026-59 text (ncleg.gov, PDF)
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-59.pdf
+    official: true
+  - label: S.L. 2026-59 text (ncleg.gov, HTML)
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
+    official: true
+  - label: SB 445 bill lookup (NC General Assembly)
+    url: https://www.ncleg.gov/BillLookUp/2025/S445
     official: true
   discovered_via: search

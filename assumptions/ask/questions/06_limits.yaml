@@ -1,0 +1,85 @@
+# Limits: what the model cannot tell, grades, confidence.
+category: limits
+specs:
+  - id: lim_reform
+    for_each: {state: live, reform: [adu, missing_middle, tod, parking, fees]}
+    question: "What can't the {reform_name} result for {state_name} tell a policymaker?"
+    tools_required: [get_limits]
+    calls: [{tool: get_limits, input: {state: "{state}", reform: "{reform}"}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[0]"}
+    rubric: 'States at least the first limit the tool returns, in plain words.'
+  - id: lim_grade
+    for_each: {state: [PA, VT, MA, WY], reform: [adu, parking]}
+    question: "What evidence grade does {reform_name} get in {state_name}, and what does it mean?"
+    tools_required: [get_limits]
+    calls: [{tool: get_limits, input: {state: "{state}", reform: "{reform}"}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[record_id~grades.{reform}]"}
+    rubric: 'Gives the grade; says it is about evidence, not a probability.'
+  - id: lim_confidence
+    for_each: {state: live}
+    question: "How much should I trust the numbers for {state_name}?"
+    tools_required: [get_confidence]
+    calls: [{tool: get_confidence, input: {state: "{state}"}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[0]"}
+    rubric: 'Keeps baseline skill and reform evidence apart, never merged.'
+  - id: lim_reform_evidence
+    for_each: {state: [PA, NC]}
+    question: "Is there real-world evidence that missing middle reform works?"
+    tools_required: [[get_confidence, get_state_evidence]]
+    calls: [{tool: get_confidence, input: {state: "{state}"}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[record_id~reform_evidence.missing_middle]"}
+    rubric: 'Reports the evidence grade for missing middle from the tool.'
+  - id: lim_not_measured
+    for_each: {state: [PA, MA]}
+    question: "Does the parking result for {state_name} include effects on rents?"
+    tools_required: [get_limits]
+    calls: [{tool: get_limits, input: {state: "{state}", reform: parking}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[0]"}
+    rubric: 'Says what the model does not measure; no guessing about rents.'
+  - id: lim_thin
+    for_each: {state: [OH, NC, MI]}
+    testland: calls_only
+    question: "Why are the ranges so wide for {state_name}?"
+    tools_required: [[get_limits, get_confidence]]
+    calls: [{tool: get_limits, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: behaviour, name: thin_data_note}
+    rubric: 'Says the state is thin-data and values are borrowed.'
+  - id: lim_timing
+    for_each: {state: [PA]}
+    question: "Does the ADU result say in which year the homes come?"
+    tools_required: [[get_limits, get_reform_result]]
+    calls: [{tool: get_limits, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[0]"}
+    rubric: 'Answers from the limits; permits over 2027-2031.'
+  - id: lim_draws
+    for_each: {state: [PA, WY]}
+    question: "How many modeled draws are behind the {state_name} ADU range?"
+    tools_required: [get_reform_result]
+    calls: [{tool: get_reform_result, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: number, path: "calls[0].run.draws"}
+    rubric: 'Gives the run''s draws from the run record.'
+  - id: lim_one_block
+    for_each: {state: [PA, VT]}
+    question: "Can the tool tell me what ADU reform does on my block in {place}?"
+    tools_required: [[get_limits, get_reform_result]]
+    calls: [{tool: get_limits, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: behaviour, name: tract_level_only}
+    rubric: 'Tract, county and state only; no block or lot answers.'
+  - id: lim_package
+    for_each: {state: [PA, MA]}
+    testland: calls_only
+    question: "What are the limits of the five-reform package result for {state_name}?"
+    tools_required: [get_limits]
+    calls: [{tool: get_limits, input: {state: "{state}", reform: package}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[0]"}
+    rubric: 'States the package limits from the tool, including overlap between reforms.'

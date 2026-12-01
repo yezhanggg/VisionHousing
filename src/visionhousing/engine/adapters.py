@@ -62,6 +62,7 @@ from visionhousing.engine.law_floor import middle_floor_for
 from visionhousing.engine.place_scope import measured_scope
 from visionhousing.engine.records import Record
 from visionhousing.engine.registry import Draws, ReformResult, RunContext, register
+from visionhousing.engine.state_rights import NOTE_PREFIXES as STATE_RIGHTS_NOTE_PREFIXES
 from visionhousing.engine.variants import OPTION_VARIANT, expand_options, variant_overrides
 from visionhousing.ledger import Ledger, apply_overrides, scenario_ledger
 from visionhousing.ledger.sampling import scaled_draws
@@ -436,10 +437,18 @@ def _variant_notes(family: str, options: Mapping[str, Any]) -> list[str]:
 def _adu_legal_rule(
     state: Any, ledger: Ledger, options: Mapping[str, Any], scope: Any = None
 ) -> Any:
-    """The already-legal rule an ADU option asks for, or ``None`` (the benchmark range)."""
+    """The already-legal rule an ADU option asks for, or ``None`` (the benchmark range).
+
+    With the statewide range (the benchmark), a state whose own law gives an ADU right
+    in the window (:mod:`visionhousing.engine.state_rights`: North Carolina) gets that
+    right as a per-tract rule over the same range; every other state gets ``None``.
+    """
     which = str(options.get(OPTION_ADU_LEGAL) or "statewide")
     if which == "statewide":
-        return None
+        from visionhousing.engine.state_rights import adu_rule
+
+        types = tuple(getattr(scope, "building_types", ("sf_detached",)))
+        return adu_rule(state, ledger, types)
     if which in ZONE_LEGAL_OPTIONS:
         from visionhousing.engine.zone_scope import district_rule
 
@@ -495,9 +504,12 @@ def _adu_adapter(scenario_id: str):
         )
         stage = res.headline_stage
         head = res.records[stage]
-        notes = [*scenario.notes, *place_notes]
+        rule_notes = list(legal_rule.notes) if legal_rule is not None else []
+        # A state law already in force (North Carolina's ADU right) is said first.
+        first = [n for n in rule_notes if str(n).startswith(STATE_RIGHTS_NOTE_PREFIXES)]
+        notes = [*first, *scenario.notes, *place_notes]
         notes += _variant_notes("adu", options)
-        notes += list(legal_rule.notes) if legal_rule is not None else []
+        notes += [n for n in rule_notes if n not in first]
         county_notes = {}
         if law is not None and local:
             for c in sorted(local):
@@ -713,6 +725,11 @@ def parking_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any
             f"parking option minimums must be one of {MINIMUMS_CHOICES}, got {which!r}"
         )
     counties = tuple(str(c) for c in baseline.index)
+    from visionhousing.engine.state_rights import parking_reach
+
+    # State law that already bars parking minimums (North Carolina from 2027) holds in
+    # every parking run: its county factor multiplies any read-local-law reach.
+    state_reach, state_notes = parking_reach(state, counties, ledger)
     local_notes: tuple[str, ...] = ()
     if which == "local_readings":
         mix, local_notes = _local_minimums(
@@ -732,13 +749,17 @@ def parking_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any
         seed=draws.seed,
         baseline_scale=scale,
         transit_rich=flags,
-        reach=(None if which == "verified" else _parking_reach(state, baseline.index)),
+        reach=_times(
+            None if which == "verified" else _parking_reach(state, baseline.index), state_reach
+        ),
         response=str(options.get("response", "share")),
         min_share_kept=float(options.get(OPTION_MIN_KEPT, 0.0)),
         minimums=mix,
     )
     title = state.scenarios["parking"].title
-    notes = (*res.notes, *local_notes, *_variant_notes("parking", options), *window[1])
+    # A state law already in force (North Carolina's parking law) is said first.
+    notes = (*state_notes, *res.notes, *local_notes, *_variant_notes("parking", options),
+             *window[1])  # fmt: skip
     out = _with_window(_channel_b_result("parking", title, res, ledger, notes), window[0])
     law = state.local_law
     if law is None or law.parking.empty:
@@ -935,6 +956,13 @@ def _place_readings(
         f"{names}: a Census place, placed on tracts by 2020 housing units in tract_places "
         "(2020 block assignment, places).",
     ), by_place  # fmt: skip
+
+
+def _times(a: np.ndarray | None, b: np.ndarray | None) -> np.ndarray | None:
+    """Two optional county factors multiplied (``None`` when neither is set)."""
+    if a is None or b is None:
+        return b if a is None else a
+    return np.asarray(a, dtype=float) * np.asarray(b, dtype=float)
 
 
 def _parking_reach(state: Any, counties: pd.Index) -> np.ndarray | None:

@@ -2,7 +2,13 @@
 
 **See what a housing reform would build — and what is already on the ground.**
 
-VisionHousing is an open-source map tool for state housing policy. Pennsylvania is the main state. Vermont, Massachusetts and Wyoming run on the same code, to show how it works where data is thinner. A small made-up state, Testland, lets anyone try it with no download. It answers two questions:
+VisionHousing is an open-source map tool for state housing policy. Pennsylvania is the main state. The other states run on the same code, to show how it works where data is thinner. A small made-up state, Testland, lets anyone try it with no download.
+
+<!-- generated: states_list -->
+*Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 4 states: Massachusetts, Pennsylvania, Vermont and Wyoming.
+<!-- /generated: states_list -->
+
+It answers two questions:
 
 1. **What if the state changed the rules?** Allow backyard homes, small apartment buildings, more homes near transit, fewer parking minimums, or lower development fees: how many more homes would be permitted over the next five years, and where?
 2. **What is this place like today?** For any county or census tract: who lives there, the homes and what they cost, jobs, what is being built, zoning and plans, water and sewer, flood risk, tax-credit areas, safety and who is buying. (Some sections need local data and cover Pennsylvania only.) Background facts (migration, jobs at large employers, investor-financed purchases, a county screen, and a sun-and-shade pilot for Pennsylvania and Massachusetts) sit beside the estimate and never feed it. `make context STATE=PA` builds them.
@@ -65,7 +71,7 @@ You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.12, pinned in `.
 make setup && make site    # then open http://127.0.0.1:4173
 ```
 
-This builds the no-server site from the results saved in the repository (`web/public/data/`) for all four states: Pennsylvania, Vermont, Massachusetts and Wyoming. Every screen, export and brief works. Changing an assumption or a mix of reforms the site did not save needs the full app below.
+This builds the no-server site from the results saved in the repository (`web/public/data/`) for every state listed at the top of this page. Every screen, export and brief works. Ohio, North Carolina and Michigan are saved in county form: their tract pages stay in the full local app. Changing an assumption or a mix of reforms the site did not save needs the full app below.
 
 **2. The full local app, with no data download.**
 
@@ -83,7 +89,7 @@ make warm STATE=PA    # optional: work out the slower cards in advance
 make app              # open http://localhost:8000
 ```
 
-Use `STATE=VT`, `STATE=MA` or `STATE=WY` for the other states. `make all` chains setup, data, every check and the app in one command.
+Use the state's two-letter code for the other states (`STATE=VT`, `MA`, `WY`, `OH`, `NC` or `MI`). `make all` chains setup, data, every check and the app in one command.
 
 **How long it takes (approximate, on a laptop).**
 
@@ -122,7 +128,8 @@ Run the tests: `make test` (offline, on small built-in synthetic states; no down
 - **Ranges, not single numbers.** Results come from thousands of simulated runs. The spread is shown.
 - **Nothing typed by hand.** Every number on screen is computed from fetched public data and the assumptions in [`assumptions/`](assumptions/).
 - **Every number can be traced.** Each one links to its formula, its inputs and its sources.
-- **No AI inside the tool.** The tool calls no AI model. An AI coding assistant wrote the code under review; see [`DISCLOSURES.md`](DISCLOSURES.md).
+- **No AI in the estimate.** No AI model makes or changes any number, and every explanation on screen is written by fixed rules. An optional Ask assistant (an Anthropic Claude model, off without a key) is told to answer questions in the live app only from the engine's own results and to cite them; there is no live quality score yet; without a key, or on the no-server site, the question box answers by fixed rules ([how it works](docs/methods/ask_assistant.md)). An AI coding assistant wrote the code under review; see [`DISCLOSURES.md`](DISCLOSURES.md).
+- **Judgement beside the record.** ADU take-up is team judgement. Beside it, the tool shows take-up fitted to California's ADU permits as an upper reference, never as the headline. For missing middle, six cities that allowed 2 to 4 homes saw no measurable rise in five years; the method page shows that record beside the benchmark ([method](docs/methods/takeup_fit.md)).
 - **Limits are stated.** The outcome is homes authorized by building permits, not homes finished. Five years only. No parcel-level predictions.
 
 ## Learn more

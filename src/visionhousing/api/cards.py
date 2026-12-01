@@ -97,6 +97,8 @@ LEGAL_ORDER = (
     "locally_implemented",
     "practically_usable",
 )
+IN_FORCE_STATUSES = ("legally_effective", "locally_implemented", "practically_usable")
+"""Timeline statuses under which a rule is law (the row's local and permit steps then count)."""
 
 
 @lru_cache(maxsize=4)
@@ -604,6 +606,20 @@ def _checked(group: Sequence[Any]) -> str | None:
     return _when(max(days)) if days else None
 
 
+def _in_force_later(group: Sequence[Any], on: date) -> str | None:
+    """The first day after ``on`` that a record of the provision puts it in force, if any.
+
+    An enacted law that takes effect later carries its in-force record in the timeline
+    (for example a session law and the code section it adds); the row names that day.
+    """
+    days = [
+        d
+        for r in group
+        if r.status in IN_FORCE_STATUSES and (d := _begin(r)) is not None and d > on
+    ]
+    return _when(min(days)) if days else None
+
+
 def implementation_rows(
     records: Iterable[Any],
     *,
@@ -629,7 +645,9 @@ def implementation_rows(
         cfg: The cards file.
 
     Returns:
-        ``{"state", "geoid", "on", "rows", "none_text", "pending_note"}``. Each
+        ``{"state", "geoid", "on", "rows", "none_text", "pending_note", "search_scope"}``
+        (``search_scope``: how far the state-law search reached, for a state whose whole
+        code could not be searched, else ``None``). Each
         row: ``provision_id``, ``reform``, ``housing_type``, ``jurisdiction``,
         ``level``, ``citation``, ``legal`` / ``local`` / ``permits`` (each
         ``{"state": done|missing|not_yet|..., "text", "record"}``), ``line``
@@ -676,7 +694,7 @@ def implementation_rows(
             status = "ended" if ended else current.status
             if current.court_status == "stayed" and not ended:
                 status = "stayed"
-            is_law = status in ("legally_effective", "locally_implemented", "practically_usable")
+            is_law = status in IN_FORCE_STATUSES
             local = next(
                 (r for r in reversed(group)
                  if r.status in ("locally_implemented", "practically_usable")),
@@ -689,7 +707,10 @@ def implementation_rows(
             else:
                 lstate = "done" if local_has else "missing"
                 pstate = "done" if permit is not None else "missing"
-            legal = {"state": status, "text": words_legal[status], "record": _step(current)}
+            legal_text = words_legal[status]
+            if status == "enacted" and (starts := _in_force_later(group, on)):
+                legal_text = cfg["enacted_from"].format(date=starts)
+            legal = {"state": status, "text": legal_text, "record": _step(current)}
             local_step = {"state": lstate, "text": words_local[lstate],
                           "record": _step(local) if local is not None else None}  # fmt: skip
             permit_step = {"state": pstate, "text": words_permit[pstate],
@@ -735,6 +756,7 @@ def implementation_rows(
         "rows": rows,
         "none_text": cfg["none_text"],
         "pending_note": cfg["pending_note"],
+        "search_scope": (cfg.get("search_scope") or {}).get(state),
         "source": _records_source(state),
     }
 

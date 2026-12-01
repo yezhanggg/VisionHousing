@@ -8,7 +8,7 @@ fingerprint changes):
 
 - **code**: the engine's source code, every ``.py`` file of the
   ``visionhousing`` package, in a fixed order, except the state context layer
-  (``visionhousing/context/``, see below).
+  (``visionhousing/context/``) and the Ask assistant (``visionhousing/ask/``), see below.
 - **data**: the state's data files (the state pack, or Testland).
 - **assumptions**: the Assumption Ledger after this run's overrides, plus the
   bytes of every assumption file that can change a number (the ``engine``
@@ -18,7 +18,7 @@ They are printed on every export. Two runs with the same three hashes, the
 same reforms, the same seed and the same number of draws give the same numbers.
 
 **One list of assumption files.** Every file under ``assumptions/`` is in one
-of three classes, listed once here (:data:`ASSUMPTION_FILES` and
+of four classes, listed once here (:data:`ASSUMPTION_FILES` and
 :data:`ASSUMPTION_GLOBS`):
 
 - ``engine``: read when a run, or a cached comparison built from runs, is
@@ -37,6 +37,13 @@ of three classes, listed once here (:data:`ASSUMPTION_FILES` and
   walks the imports of the model's packages and fails on any import of it), so its
   files and its code are left out of all three fingerprints and of the cache
   stamp. They get their own fingerprint, :func:`context_hash`.
+- ``ask``: the optional Ask assistant's settings, prompt words and questions
+  (``assumptions/ask/``). The assistant only reads finished results through the
+  app's own addresses and never feeds the estimate (the same import-wall test
+  covers ``visionhousing.ask``), so, like the context layer, its files and its
+  code (``visionhousing/ask/``) are left out of all three fingerprints and of
+  every cache stamp. Its own fingerprint is :func:`ask_hash`, printed by the
+  assistant's question-set reports.
 
 A file in no class counts as ``engine`` (the safe side) until it is listed,
 and ``tests/test_hashes.py`` fails while any file is unlisted, so a new file
@@ -56,6 +63,8 @@ from visionhousing.ledger import Ledger
 from visionhousing.ledger.loader import ROOT
 
 __all__ = [
+    "ASK",
+    "ASK_PACKAGE",
     "ASSUMPTIONS_DIR",
     "ASSUMPTION_FILES",
     "ASSUMPTION_GLOBS",
@@ -65,6 +74,7 @@ __all__ = [
     "ENGINE",
     "WORDS",
     "Hashes",
+    "ask_hash",
     "assumption_class",
     "assumption_files",
     "assumption_hash",
@@ -85,11 +95,18 @@ ASSUMPTIONS_DIR = ROOT / "assumptions"
 CONTEXT_PACKAGE = "context"
 """The state context layer's sub-package, left out of the code fingerprint."""
 
+ASK_PACKAGE = "ask"
+"""The Ask assistant's sub-package, left out of the code fingerprint."""
+
+LEFT_OUT_PACKAGES = (CONTEXT_PACKAGE, ASK_PACKAGE)
+"""Sub-packages that never feed a number, so they are not in the code fingerprint."""
+
 ENGINE = "engine"
 WORDS = "words"
 CONTEXT = "context"
-CLASSES = (ENGINE, WORDS, CONTEXT)
-"""The three classes of assumption file."""
+ASK = "ask"
+CLASSES = (ENGINE, WORDS, CONTEXT, ASK)
+"""The four classes of assumption file."""
 
 ASSUMPTION_FILES: dict[str, tuple[str, str]] = {
     # ---- engine: read when a run (or a cached comparison of runs) is worked out
@@ -144,6 +161,7 @@ ASSUMPTION_FILES: dict[str, tuple[str, str]] = {
     "plans.yaml": (WORDS, "pack build and place profiles"),
     "zoning.yaml": (WORDS, "pack build and place profiles"),
     "permit_timing.yaml": (WORDS, "pack build: permit timing records"),
+    "host_policy.yaml": (WORDS, "downloads: hosts not read and the pause between requests"),
     "law/municipal_rules.yaml": (WORDS, "pack build: the law-tables step"),
     "law/zone_rules.yaml": (WORDS, "pack build: the zone-rules step"),
     "law/parser.yaml": (WORDS, "ordinance reader"),
@@ -154,6 +172,7 @@ ASSUMPTION_FILES: dict[str, tuple[str, str]] = {
     "validation_donor_pool.yaml": (WORDS, "study settings; results land in calibration/"),
     "validation_nested_selection.yaml": (WORDS, "study settings; results land in calibration/"),
     "validation_state_holdouts.yaml": (WORDS, "study settings; results land in calibration/"),
+    "validation_takeup.yaml": (WORDS, "study settings; results land in calibration/"),
 }
 """Assumption files by path under ``assumptions/``: (class, why)."""
 
@@ -162,6 +181,7 @@ ASSUMPTION_GLOBS: tuple[tuple[str, str, str], ...] = (
     ("law/states/*", ENGINE, "state law records"),
     ("evidence/*", WORDS, "retro studies and cross-state records, read by grades and views"),
     ("context/*", CONTEXT, "state context layer settings"),
+    ("ask/*", ASK, "Ask assistant settings, prompt words and questions"),
 )
 """Folders whose files share one class (``*`` also matches sub-folders)."""
 
@@ -196,12 +216,16 @@ class Hashes:
 # ------------------------------------------------------------------ code
 
 
-def _code_files(root: Path, *, context: bool = False) -> list[Path]:
-    """Package ``.py`` files: all but the context layer, or only the context layer."""
+def _code_files(root: Path, *, only: str | None = None) -> list[Path]:
+    """Package ``.py`` files: all but the left-out sub-packages, or only the one named ``only``.
+
+    A module merely named like a left-out package (``profile/context.py``) stays in.
+    """
     out = []
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root).parts
-        if (rel[0] == CONTEXT_PACKAGE and len(rel) > 1) == context:
+        package = rel[0] if len(rel) > 1 and rel[0] in LEFT_OUT_PACKAGES else None
+        if package == only:
             out.append(path)
     return out
 
@@ -219,7 +243,7 @@ def _code_hash(folder: str) -> str:
 
 
 def code_hash(folder: Path | None = None) -> str:
-    """Return the fingerprint of the package's source code (the context layer left out).
+    """Return the fingerprint of the package's source code (context layer and Ask left out).
 
     Computed once per process (source files do not change while it runs).
 
@@ -319,7 +343,22 @@ def context_hash(folder: Path | str | None = None, package: Path | str | None = 
     root = Path(package) if package is not None else PACKAGE_DIR
     digest = hashlib.sha256(b"visionhousing-context-v1\0")
     digest.update(files_stamp((CONTEXT,), folder, prefix="context-files").encode() + b"\0")
-    for path in _code_files(root, context=True):
+    for path in _code_files(root, only=CONTEXT_PACKAGE):
+        digest.update(path.relative_to(root).as_posix().encode() + b"\0")
+        digest.update(path.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+def ask_hash(folder: Path | str | None = None, package: Path | str | None = None) -> str:
+    """The Ask assistant's own fingerprint: its settings, prompt and question files, and its code.
+
+    Never part of a run's fingerprints or of a cache stamp; the assistant's question-set
+    reports carry it, so a score can be tied to the exact prompt and tools it was made with.
+    """
+    root = Path(package) if package is not None else PACKAGE_DIR
+    digest = hashlib.sha256(b"visionhousing-ask-v1\0")
+    digest.update(files_stamp((ASK,), folder, prefix="ask-files").encode() + b"\0")
+    for path in _code_files(root, only=ASK_PACKAGE):
         digest.update(path.relative_to(root).as_posix().encode() + b"\0")
         digest.update(path.read_bytes() + b"\0")
     return digest.hexdigest()

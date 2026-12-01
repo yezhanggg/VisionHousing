@@ -47,6 +47,7 @@ def test_states_lists_testland_and_built_packs(client):
         "name": "Pennsylvania",
         "synthetic": False,
         "pack_hash": "abc123",
+        "thin": False,
     }
 
 

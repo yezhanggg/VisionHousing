@@ -520,6 +520,200 @@ records:
       Sec. 14). Under the current-law convention it applies in both forecast
       arms from that date; a pending bill would not.
 
+  # ------------------------------------------------------------------ North Carolina
+  # Session Laws 2026-39 (HB 162) and 2026-59 (SB 445), read by script on
+  # www.ncleg.gov on 2026-11-29 (robots.txt allows these paths; its 2-second
+  # crawl delay was kept). Both are enacted and not yet in force on the as-of
+  # date: the parking rule (G.S. 160D-702(c)(2a)) takes effect on 2027-01-01
+  # and the ADU rule (G.S. 160D-917) applies to ADU permit applications from
+  # 2027-01-15, so under the current-law convention both apply from those
+  # dates in the baseline and the reform alike. G.S. 160D-703.1 (homes on
+  # redeveloped commercial land in a few large cities) is in force since the
+  # act became law on 2026-08-11; it is not one of the five benchmark reforms.
+  # Offsets count characters in the session law's HTML page as plain text
+  # (tags dropped, entities unescaped, white space collapsed); that text's
+  # SHA-256 is the source_fingerprint. The posted Chapter 160D did not yet
+  # show 160D-917 or 160D-703.1 on 2026-11-29, so the session law is the text
+  # read. The provisions themselves are in assumptions/law/states/nc.yaml and
+  # their operative terms in assumptions/law/statutory_rights.yaml.
+  - record_id: nc_sl2026_39_parking_enacted
+    provision_id: nc_160d_702_c2a_parking
+    citation: S.L. 2026-39 (HB 162), s. 1(a), adding G.S. 160D-702(c)(2a)
+    section: 160D-702(c)(2a)
+    jurisdiction: NC
+    housing_type: parking
+    status: enacted
+    version_state: final
+    start: 2026-07-06
+    end: 2027-01-01
+    adopted_on: 2026-07-01
+    verified_on: 2026-11-29
+    end_verified_on: 2026-11-29
+    retrieved_on: 2026-11-29
+    text_version: Session Law 2026-39 (ratified 2026-07-01; approved by the Governor 2026-07-06, 3:04 p.m.)
+    scope: Every local government regulating development under Chapter 160D, every occupancy or use
+    exclusions: Local governments in the coastal area (G.S. 113A-103), except for National Register or local
+      historic districts, individually listed or designated landmarks and Study List properties
+    agency: North Carolina General Assembly
+    source_id: nc_session_laws
+    source_fingerprint: 'sha256:bed95ceced2f209fcf98747ca9c956993487272751c8b9e3113d1d6985058401 (session
+      law HTML page as plain text: tags dropped, white space collapsed; read 2026-11-29)'
+    excerpt_locator: Session law plain text offset 907 ('Require an off‑street parking lot to meet'), 1046
+      ('The limitations of this subdivision shall not'), 2481 ('SECTION 1.(b) This section becomes effective
+      January'), 7382 ('Approved 3:04 p.m. this 6 th day'); session law PDF pp. 1-3; bill page H162 (Signed
+      by Gov. 7/6/2026; Ch. SL 2026-39 on 7/7/2026); session law PDF sha256 07d05e78341697ccd9a7a4f6390c4dc3f3fe176153f96aaa0965ee91f7fec0d9
+    sources:
+    - https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-39.pdf
+    - https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-39.html
+    - https://www.ncleg.gov/BillLookUp/2025/H162
+    note: 'Approved 2026-07-06 (bill page: signed by the Governor 7/6/2026, chaptered 7/7/2026). Section
+      1(b): "This section becomes effective January 1, 2027." Enacted but not in force until then; the scheduled
+      version below applies from that date in both forecast arms.'
+  - record_id: nc_sl2026_39_parking_effective
+    provision_id: nc_160d_702_c2a_parking
+    citation: G.S. 160D-702(c)(2a), as added by S.L. 2026-39, s. 1(a)
+    section: 160D-702(c)(2a)
+    jurisdiction: NC
+    housing_type: parking
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2027-01-01
+    adopted_on: 2026-07-01
+    verified_on: 2026-11-29
+    retrieved_on: 2026-11-29
+    text_version: Session Law 2026-39 s. 1; codified text 'G.S. 160D-702 (c) (Effective January 1, 2027)'
+      on ncleg.gov, read 2026-11-29
+    scope: No minimum number of off-street parking spaces may be required per development or structure,
+      regardless of occupancy or use, by any zoning or other development regulation
+    exclusions: Local governments in the coastal area (the counties named in G.S. 113A-103) keep their minimums,
+      except on historic properties (National Register or local historic districts, listed or designated
+      landmarks, Study List properties)
+    higher_law_floor: State limit on local zoning and development regulations (G.S. 160D-702(c))
+    agency: Cities and counties (development regulations under Chapter 160D)
+    court_status: none_known
+    source_id: nc_session_laws
+    source_fingerprint: 'sha256:bed95ceced2f209fcf98747ca9c956993487272751c8b9e3113d1d6985058401 (session
+      law HTML page as plain text: tags dropped, white space collapsed; read 2026-11-29)'
+    excerpt_locator: Session law plain text offset 907 ('Require an off‑street parking lot to meet'), 1046
+      ('The limitations of this subdivision shall not'), 1286 ('Within the boundaries of a National Register'),
+      1382 ('That are either (i) individually listed in'), 1531 ('Individual properties on the Study List
+      for'), 2481 ('SECTION 1.(b) This section becomes effective January'); session law PDF pp. 1-2; Chapter
+      160D page as posted 2026-11-29, G.S. 160D-702(c) version '(Effective January 1, 2027)'; session law
+      PDF sha256 07d05e78341697ccd9a7a4f6390c4dc3f3fe176153f96aaa0965ee91f7fec0d9
+    sources:
+    - https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-39.pdf
+    - https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/ByChapter/Chapter_160D.html
+    note: '"Require an off-street parking lot to meet a minimum number of parking spaces per development
+      or structure, regardless of occupancy or use." Part II of the act (stormwater, G.S. 143-214.7) was
+      repealed by S.L. 2026-59, s. 40, from 2026-08-11; Part I is unchanged.'
+  - record_id: nc_sl2026_59_adu_enacted
+    provision_id: nc_160d_917_adu
+    citation: S.L. 2026-59 (SB 445), s. 44(a), enacting G.S. 160D-917
+    section: 160D-917
+    jurisdiction: NC
+    housing_type: adu
+    status: enacted
+    version_state: final
+    start: 2026-08-11
+    end: 2027-01-15
+    adopted_on: 2026-08-06
+    verified_on: 2026-11-29
+    end_verified_on: 2026-11-29
+    retrieved_on: 2026-11-29
+    text_version: Session Law 2026-59 (ratified 2026-08-06; approved by the Governor 2026-08-11, 8:03 a.m.)
+    scope: Cities of 50,000 or more not in the coastal area (G.S. 160D-917(h))
+    agency: North Carolina General Assembly
+    source_id: nc_session_laws
+    source_fingerprint: 'sha256:d13687e19694c93a5cb838b9ed1def660b70a019c8f9c782eb57e135397169fd (session
+      law HTML page as plain text: tags dropped, white space collapsed; read 2026-11-29)'
+    excerpt_locator: Session law plain text offset 154670 ('Subsection (a) of this section becomes effective'),
+      154331 ('Local governments shall adopt development regulations to'), 180730 ('Approved 8:03 a.m. this
+      11 th day'); session law PDF p. 45; bill page S445 (Signed by Gov. 8/11/2026); session law PDF sha256
+      dee303d66e58ecb1510ea70a73c81ca6cab23c9f47cee2849bbf06143c968b37
+    sources:
+    - https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-59.pdf
+    - https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
+    - https://www.ncleg.gov/BillLookUp/2025/S445
+    note: 'Approved 2026-08-11 (bill page: signed by the Governor 8/11/2026). Section 44(d): subsection
+      (a) "becomes effective January 15, 2027, and applies to applications for accessory dwelling unit permits
+      on or after that date"; the rest of section 44 took effect on 2026-08-11.'
+  - record_id: nc_sl2026_59_adu_effective
+    provision_id: nc_160d_917_adu
+    citation: G.S. 160D-917, as enacted by S.L. 2026-59, s. 44(a)
+    section: 160D-917(a)-(h)
+    jurisdiction: NC
+    housing_type: adu
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2027-01-15
+    adopted_on: 2026-08-06
+    verified_on: 2026-11-29
+    retrieved_on: 2026-11-29
+    text_version: Session Law 2026-59 s. 44 (the posted Chapter 160D still shows 160D-917 as 'Reserved for
+      future codification purposes' on 2026-11-29)
+    scope: At least one ADU (attached or detached, smaller than the main home, size cap set by the city
+      between 800 and 1,000 sq ft) per single-family detached home in residential zones that allow such
+      homes; no minimum parking; no conditional district; long-term rental of both homes allowed; fees no
+      higher than for a similar single-family permit; cities of 50,000 or more not in the coastal area
+    exclusions: Cities under 50,000, county jurisdiction, cities in the coastal area; historic preservation
+      districts; National Historic Landmarks; ADUs not connected to water and sewer or well and septic;
+      private covenants unaffected. A setback of up to 10 ft and a side or rear location may be required
+    higher_law_floor: State floor on city development regulations (G.S. 160D-917)
+    agency: Cities of 50,000 or more (development regulations under Chapter 160D)
+    court_status: none_known
+    source_id: nc_session_laws
+    source_fingerprint: 'sha256:d13687e19694c93a5cb838b9ed1def660b70a019c8f9c782eb57e135397169fd (session
+      law HTML page as plain text: tags dropped, white space collapsed; read 2026-11-29)'
+    excerpt_locator: Session law plain text offset 150224 ('A local government shall allow the development'),
+      151184 ('Establish minimum parking requirements or other parking'), 151651 ('Charge any fees in excess
+      of those'), 151773 ('Set a maximum accessory dwelling unit size'), 153643 ('means an attached or detached
+      residential structure'), 153965 ('This section applies only to cities with'), 154331 ('Local governments
+      shall adopt development regulations to'), 154670 ('Subsection (a) of this section becomes effective');
+      session law PDF pp. 44-45; session law PDF sha256 dee303d66e58ecb1510ea70a73c81ca6cab23c9f47cee2849bbf06143c968b37
+    sources:
+    - https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-59.pdf
+    - https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
+    note: 'Section 44(c): rules due by July 1, 2027; a city that has not adopted them must then allow ADUs
+      "without any limitations". Section 44(b): a city whose ordinance already meets the section need not
+      adopt a new one. G.S. 160D-917(h) does not say which population count decides the 50,000.'
+  - record_id: nc_sl2026_59_commercial_effective
+    provision_id: nc_160d_703_1_commercial
+    citation: G.S. 160D-703.1, as enacted by S.L. 2026-59, s. 43
+    section: 160D-703.1(a)-(d)
+    jurisdiction: NC
+    housing_type: multifamily
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2026-08-11
+    adopted_on: 2026-08-06
+    verified_on: 2026-11-29
+    retrieved_on: 2026-11-29
+    text_version: Session Law 2026-59 s. 43 (not yet in the posted Chapter 160D on 2026-11-29)
+    scope: Residential Code buildings, multifamily buildings of more than four homes and the homes in mixed-use
+      buildings, by right on property undergoing redevelopment in nonagricultural commercial, business and
+      light industrial zones; no height cap below 60 ft; cities of 80,000 or more in counties of 1,000,000
+      or more (latest federal decennial census)
+    exclusions: Property on or next to known contamination not remediated; vacant parcels never developed;
+      every other city
+    higher_law_floor: State floor on city zoning regulations (G.S. 160D-703.1)
+    agency: Qualifying cities (zoning regulations under Chapter 160D)
+    court_status: none_known
+    source_id: nc_session_laws
+    source_fingerprint: 'sha256:d13687e19694c93a5cb838b9ed1def660b70a019c8f9c782eb57e135397169fd (session
+      law HTML page as plain text: tags dropped, white space collapsed; read 2026-11-29)'
+    excerpt_locator: Session law plain text offset 148302 ('A local government zoning regulation shall allow'),
+      149165 ('A zoning regulation under subsection (a) of'), 149654 ('Redevelopment does not include the
+      construction of'), 149800 ('This section applies only to cities with'), 180422 ('SECTION 53.(b) Except
+      as otherwise provided, this'); session law PDF pp. 44 and 53; session law PDF sha256 dee303d66e58ecb1510ea70a73c81ca6cab23c9f47cee2849bbf06143c968b37
+    sources:
+    - https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-59.pdf
+    - https://www.ncleg.gov/EnactedLegislation/SessionLaws/HTML/2025-2026/SL2026-59.html
+    note: Section 43 has no date of its own; s. 53(b) makes the act effective when it became law (approved
+      2026-08-11). Enacted and in force on the same day, so no separate enacted record.
+
   # --- G2b readings (allegheny), 2026-11-24
   - record_id: mt_lebanon_zo_effective
     provision_id: mt_lebanon_allegheny_ch20_zoning

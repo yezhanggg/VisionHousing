@@ -38,7 +38,7 @@ import numpy as np
 import pandas as pd
 
 from visionhousing.data import pack as pk
-from visionhousing.data.http import HttpClient
+from visionhousing.data.http import FetchError, HttpClient, host_refused
 from visionhousing.data.sources import hazards as src
 from visionhousing.data.sources import state_fips as to_state_fips
 from visionhousing.features import hazards as hz
@@ -95,9 +95,19 @@ def county_counts(
     dem = src.dem_grid(client, grid, reads)
     slope = hz.slope_percent(dem.values, grid.cell, dem.nodata)
     del dem
-    flood = src.flood_zones(client, grid, rules, reads)
+    flood_read = "read"
+    try:
+        _flood_allowed(county)
+        flood = src.flood_zones(client, grid, rules, reads)
+        available = src.nfhl_availability(client, grid, reads)
+    except FetchError as err:
+        if not host_refused(err):
+            raise
+        # The flood map host refuses scripts: no polygons, so the availability share is 0
+        # and every flood share stays blank (the "no digital flood map" rule).
+        flood, available = [], []
+        flood_read = "not read: the host refuses scripts"
     sfha = hz.burn_rings(grid, flood)
-    available = src.nfhl_availability(client, grid, reads)
     nfhl = hz.burn_rings(grid, available)
     b = blocks.copy()
     b["x"], b["y"] = hz.to_albers(pd.to_numeric(b["lon"]), pd.to_numeric(b["lat"]))
@@ -125,12 +135,26 @@ def county_counts(
         "nlcd_year": year,
         "sfha_polygons": len(flood),
         "nfhl_availability_polygons": len(available),
+        "flood_read": flood_read,
         "read_on": time.strftime("%Y-%m-%d", time.gmtime()),
         "seconds": round(time.time() - started, 1),
         "rules": rules_hash(rules),
         "reads": reads.rows,
     }
     return counts, note
+
+
+def _flood_allowed(county: str) -> None:
+    """Raise the host policy's refusal (status 451) when the flood map host is not read here."""
+    from urllib.parse import urlsplit
+
+    from visionhousing.data.host_policy import refused_error
+    from visionhousing.data.sources import STATE_FIPS
+
+    state = next((k for k, v in STATE_FIPS.items() if v == str(county)[:2]), "")
+    err = refused_error(urlsplit(src.NFHL_URL).hostname or "", state)
+    if err is not None:
+        raise err
 
 
 def _paths(cache: Path, fips: str, county: str) -> tuple[Path, Path]:

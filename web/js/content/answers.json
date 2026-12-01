@@ -29,6 +29,27 @@
     "wyomings"
    ]
   },
+  "OH": {
+   "name": "Ohio",
+   "words": [
+    "ohio",
+    "ohios"
+   ]
+  },
+  "NC": {
+   "name": "North Carolina",
+   "words": [
+    "north carolina",
+    "north carolinas"
+   ]
+  },
+  "MI": {
+   "name": "Michigan",
+   "words": [
+    "michigan",
+    "michigans"
+   ]
+  },
   "TL": {
    "name": "Testland",
    "words": [

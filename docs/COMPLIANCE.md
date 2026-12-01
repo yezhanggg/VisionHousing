@@ -14,9 +14,10 @@ Each pass/fail requirement of the Challenge, and where this repository meets it.
 | Permissive dependencies only | `scripts/licence_audit.py` (inside `make verify`), full table in [`DISCLOSURES.md`](../DISCLOSURES.md) | Done |
 | Software bill of materials | [`sbom/visionhousing.cdx.json`](../sbom/visionhousing.cdx.json) (CycloneDX), written by `scripts/sbom.py` (`make sbom`) from `uv.lock` and `web/package-lock.json`; `make sbom-check` (inside `make verify` and CI) fails if it is stale. The dependency table in [`DISCLOSURES.md`](../DISCLOSURES.md) lists every locked package with its version and licence | Done. GitHub's own export (Insights, Dependency graph, Export SBOM) can be attached to the submission as a second copy |
 | Data fetched by script, no large datasets in git | `make data` (`visionhousing fetch` and `build`), `src/visionhousing/data/`, `data/README.md`, `.gitignore` (`data/` is ignored). `web/public/data/` holds only the tool's own saved results for the no-server site, kept under the export's size limit; it holds no source data | Done |
-| Disclosures | [`DISCLOSURES.md`](../DISCLOSURES.md): AI tools, services, dependencies, datasets | Done. Generated tables are refreshed by `scripts/gen_docs_tables.py` |
+| Disclosures | [`DISCLOSURES.md`](../DISCLOSURES.md): AI tools, services, dependencies, datasets, and the optional Ask assistant (its model, its API, what is sent, nothing kept; off without a key) | Done. Generated tables are refreshed by `scripts/gen_docs_tables.py` |
 | Data provenance | [`DATA_PROVENANCE.md`](../DATA_PROVENANCE.md), built from the source registry | Done. Generated tables are refreshed by `scripts/gen_docs_tables.py` |
 | Every number in the documents comes from the engine | Results and assumption values sit in generated blocks written by `scripts/gen_docs_tables.py`; `make docs` fails if one is stale | Done. `make docs` runs inside `make verify` and in CI |
+| At least one entire state, results at the state level; the method runs for states with less complete data | Pennsylvania in depth; the other states on the same code and commands, with thinner data ([`MODEL_AND_ASSUMPTIONS.md`](MODEL_AND_ASSUMPTIONS.md), sections 3.4 and 3.5; [`TECHNICAL_APPENDIX.md`](TECHNICAL_APPENDIX.md), section G) | Done |
 | Model & Assumptions Overview (at most 25 pages) and Policy Scenario Comparison (at most 4 pages) | [`MODEL_AND_ASSUMPTIONS.md`](MODEL_AND_ASSUMPTIONS.md), with the detail in [`TECHNICAL_APPENDIX.md`](TECHNICAL_APPENDIX.md); [`POLICY_SCENARIO_COMPARISON.md`](POLICY_SCENARIO_COMPARISON.md) | Done. Both checked by printing to PDF (US Letter, 1-inch margins, 11-pt text) |
 
 ## Repository settings only the owner can change
@@ -48,6 +49,6 @@ All data is public. Almost all of it is downloaded by script from its publisher,
 - Results are computed by census tract and reported by county, legislative district and state. The tool gives no parcel-level or address-level answer. District results are split from tracts and counties.
 - The tool cannot say who will live in new units, what they will rent for, or whether local governments will comply. Approval delay is illustrative only.
 - Take-up of a new permission is the most uncertain input. Its range is shown, not hidden.
-- States with less complete data get wider ranges and borrow some calibrations. Every number shows its data tier.
+- States with less complete data get wider ranges and borrow some calibrations. Every number shows its data tier. Where no state reform law was found and no local rule was read, a state runs on national default ranges, and its documents say so ([every state at a glance](MODEL_AND_ASSUMPTIONS.md#35-every-state-at-a-glance)).
 
 The full list is in [`MODEL_AND_ASSUMPTIONS.md`](MODEL_AND_ASSUMPTIONS.md#5-limitations-and-known-edge-cases).

@@ -32,7 +32,7 @@
  * (GET /states/{st}/map). Every number is the engine's text.
  */
 import { BENCHMARK_IDS, reformById, reformsFor } from "../content/reforms.js";
-import { STATES, TESTLAND, stateName } from "../content/states.js";
+import { STATES, TESTLAND, THIN, stateName } from "../content/states.js";
 import { api, canShow, IS_STATIC, rankingStability } from "../lib/api.js";
 import { learn, numberOf, useJson, useRun } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
@@ -74,14 +74,21 @@ const TERMS = { baseline: "baseline", added: "unit", pct_change: "range" };
 
 function StatePicker({ sc }) {
   const list = useJson("states", () => api.states());
-  const built = (list.data?.states || []).map((s) => [s.code, s.code === "TL" ? TESTLAND[1] : stateName(s.code)]);
+  // A state with no hold-out reliability study yet carries the server's `thin` flag: "thin data".
+  const built = (list.data?.states || []).map((s) => [
+    s.code,
+    s.code === "TL" ? TESTLAND[1] : `${stateName(s.code)}${s.thin ? ` (${THIN.tag})` : ""}`,
+  ]);
   const options = built.length ? built : STATES;
   const all = options.some(([c]) => c === sc.state) ? options : [...options, [sc.state, stateName(sc.state)]];
+  // The tag's meaning as a visible line under the picker (touch and keyboard users get it too).
+  const thin = (list.data?.states || []).some((s) => s.code === sc.state && s.thin);
   return html`<label class="field">
     <span class="field-label">State</span>
     <select class="select" value=${sc.state} onChange=${(e) => updateScenario({ state: e.currentTarget.value })}>
       ${all.map(([code, name]) => html`<option value=${code}>${name}</option>`)}
     </select>
+    ${thin && html`<span class="field-thin" data-testid="thin-note">${THIN.note}</span>`}
   </label>`;
 }
 
@@ -310,7 +317,10 @@ function ByReform({ run, sc }) {
 }
 
 /** The headline: one number, one sentence, then the key figures, a chart, and the details. */
-function ResultsTab({ run, sc, map }) {
+function ResultsTab({ run: given, sc, map, held = false }) {
+  // `held`: the run is in but the map reply the decision view also reads is not (a first
+  // load). The skeleton stays until both are in, so the view never grows under the reader.
+  const run = held && given.data && !given.error ? { ...given, data: null, loading: true } : given;
   const e = run.data?.explanation;
   const items = e?.headline?.numbers || [];
   const verdicts = e?.verdicts || {};
@@ -427,9 +437,13 @@ function ResultsTabs({ run, map, onOpen }) {
   const e = run.data?.explanation;
   const [tab, setTab] = useState("results");
   const [briefOpen, setBriefOpen] = useState(false);
+  // One reform on: its decision view reads the map reply too. On a first load (no map reply
+  // yet) the results wait for both, so nothing grows under the reader (no load shift). The
+  // foot (brief, funnel) comes with the results, so it is never pushed down under the reader.
+  const held = sc.reforms.length === 1 && Boolean(map?.loading) && !map?.data;
   // The first reform switched on (or a new tab) changes the body: its height glides.
   const body = useRef(null);
-  useHeightMorph(body, `${tab}|${sc.reforms.length > 0}|${Boolean(e)}`);
+  useHeightMorph(body, `${tab}|${sc.reforms.length > 0}|${Boolean(e) && !held}`);
   // Drivers and the brief ask for the drivers run of a reform alone (as the Slides view does);
   // it is only asked for once "Why and limits" or the brief preview is opened.
   const wantsDrivers = tab === "why" || (tab === "results" && briefOpen);
@@ -440,19 +454,19 @@ function ResultsTabs({ run, map, onOpen }) {
   return html`<div class=${`results-tabs ${run.loading && run.data ? "is-updating" : ""}`} ref=${body}
       aria-busy=${run.loading || (wantsDrivers && deep.loading) ? "true" : "false"}>
     <${Tabs} group="results" label="Results views" tabs=${RESULT_TABS} current=${tab} onChange=${setTab} />
-    ${panel("results", html`<${ResultsTab} run=${run} sc=${sc} map=${map} />
-      ${e && html`<${BriefFold} run=${deep.loading && !deep.data ? deep : deepRun} onOpen=${setBriefOpen} />`}`)}
+    ${panel("results", html`<${ResultsTab} run=${run} sc=${sc} map=${map} held=${held} />
+      ${e && !held && html`<${BriefFold} run=${deep.loading && !deep.data ? deep : deepRun} onOpen=${setBriefOpen} />`}`)}
     ${panel("counties", html`<${Rankings} map=${map} onPick=${onOpen} />`)}
     ${panel("why", html`<h2 class="section-head">Drivers</h2>
       <${DriversTab} run=${deep.loading && !deep.data ? deep : deepRun} sc=${sc} />
       <h2 class="section-head">What the model cannot tell you</h2>
       <${LimitsTab} run=${run} sc=${sc} />`)}
-    <div class="dock-foot">
+    ${!held && !(run.loading && !run.data) && html`<div class="dock-foot">
       <${HearingButton} sc=${sc} />
       <a class="btn btn-primary btn-xs" href=${hrefFor("reform", defaultReform())}>
         <span>See the funnel</span><${Icon} name="chevronRight" size=${16} />
       </a>
-    </div>
+    </div>`}
   </div>`;
 }
 
@@ -484,7 +498,7 @@ export function StateMode({ map, picked, pick, close, table, setTable }) {
       <${ScenarioBody} />
     <//>
     <${Dock} side="right" mode=${picked ? "county" : table ? "table" : "state"} title="Results" icon="chart"
-      sub=${`${stateName(sc.state)} · ${e?.span || "the next five years"}`} chip=${chip}
+      sub=${`${stateName(sc.state)} · ${e?.span || "five years"}`} chip=${chip}
       busy=${run.loading || map.loading} actions=${html`<${ScenarioActions} compact=${true} />`}>
       ${right}
     <//>`;

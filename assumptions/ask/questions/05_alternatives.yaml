@@ -1,0 +1,87 @@
+# Sensitivity and named alternatives: "what if".
+category: alternatives
+specs:
+  - id: alt_list
+    for_each: {state: live, reform: [adu, parking]}
+    question: "What alternatives does the tool show for {reform_name} in {state_name}?"
+    tools_required: [get_alternatives]
+    calls: [{tool: get_alternatives, input: {state: "{state}", reform: "{reform}"}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[0]"}
+      - {kind: gist, path: "calls[0].facts[1].label"}
+    rubric: 'Gives the benchmark range first and names at least one alternative.'
+  - id: alt_tight_financing
+    for_each: {state: [PA, MA, WY]}
+    question: "What if homeowners can borrow less for an ADU in {state_name}?"
+    tools_required: [get_alternatives]
+    calls: [{tool: get_alternatives, input: {state: "{state}", reform: adu, row: adu_financing_tight}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.diff]"}
+    rubric: 'Gives the tight-financing alternative''s paired difference or range.'
+  - id: alt_lever
+    for_each: {state: live}
+    question: "What single change would help ADUs most in {state_name}?"
+    tools_required: [get_lever_card]
+    calls: [{tool: get_lever_card, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: text, path: "calls[0].facts[record_id~decision.stage].value"}
+    rubric: 'Names the lever and its effect range from the card.'
+  - id: alt_low_high
+    for_each: {state: [PA, VT], reform: [missing_middle]}
+    question: "How sensitive is the {reform_name} result in {state_name} to its key inputs?"
+    tools_required: [[get_drivers, get_alternatives]]
+    calls: [{tool: get_drivers, input: {state: "{state}", reform: "{reform}"}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[record_id~drivers]"}
+    rubric: 'Gives the top driver and the swing from the switch run.'
+  - id: alt_adu_budget
+    for_each: {state: [PA]}
+    testland: calls_only
+    question: "What does the ADU budget grid show for {state_name}?"
+    tools_required: [get_adu_budget]
+    calls: [{tool: get_adu_budget, input: {state: "{state}"}}]
+    facts:
+      - {kind: number, path: "calls[0].facts[0]"}
+    rubric: 'Reads the grid''s headline row from the tool.'
+  - id: alt_full_cost
+    for_each: {state: [PA, VT]}
+    question: "What if every ADU needs a new electric service and its own utility hookups in {state_name}?"
+    tools_required: [get_alternatives]
+    calls: [{tool: get_alternatives, input: {state: "{state}", reform: adu, row: adu_full_installed_cost}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[record_id~.diff]"}
+    rubric: 'Gives the full installed cost alternative.'
+  - id: alt_basis_tag
+    for_each: {state: [PA, MA]}
+    question: "Which of the ADU alternatives in {state_name} are judgement calls by the team?"
+    tools_required: [get_alternatives]
+    calls: [{tool: get_alternatives, input: {state: "{state}", reform: adu}}]
+    facts:
+      - {kind: gist, path: "calls[0].facts[1].label"}
+    rubric: 'Keeps each row''s basis tag; does not merge rows.'
+  - id: alt_fee_assumption
+    question: "What fee per home does the fee benchmark assume?"
+    tools_required: [get_assumption]
+    calls: [{tool: get_assumption, input: {id: fees.fee_total_per_unit}}]
+    facts:
+      - {kind: number, path: "calls[0].facts[0]"}
+      - {kind: source, path: "calls[0].facts[0].assumption_ids"}
+    rubric: 'Gives the ledger value and cites the assumption id.'
+  - id: alt_mm_units
+    question: "How many homes per lot does the missing middle benchmark allow?"
+    tools_required: [get_assumption]
+    calls:
+      - {tool: get_assumption, input: {id: missing_middle.min_units}}
+      - {tool: get_assumption, input: {id: missing_middle.max_units}}
+    facts:
+      - {kind: number, path: "calls[0].facts[0]"}
+      - {kind: number, path: "calls[1].facts[0]"}
+    rubric: 'Gives the benchmark''s lower and upper unit counts from the ledger.'
+  - id: alt_tod_factorial
+    for_each: {state: [PA, MA]}
+    question: "What if transit-oriented density came without reduced parking in {state_name}?"
+    tools_required: [get_alternatives]
+    calls: [{tool: get_alternatives, input: {state: "{state}", reform: tod}}]
+    facts:
+      - {kind: range, path: "calls[0].facts[0]"}
+    rubric: 'Answers from the alternatives table; benchmark first.'

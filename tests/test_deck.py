@@ -365,3 +365,26 @@ def test_validation_slide_uses_the_screens_back_test_record(site, built):
     held = (conf.get("baseline_performance") or {}).get("sentence")
     if held:
         assert held not in slide
+
+
+def test_thin_data_slide_names_states_by_the_documents_rule(tmp_path):
+    """A saved state on national default ranges is named on the thin-data slide; others are not.
+
+    The rule is the documents' own (``gen_docs_tables``), read from the law files, so the
+    slide and the documents always name the same states.
+    """
+    import json
+
+    import gen_docs_tables as gdt
+
+    rows = [{"code": c, "name": c, "synthetic": False} for c in ("PA", "VT", "MA", "OH", "MI")]
+    (tmp_path / "states.json").write_text(json.dumps({"states": rows}))
+    data = bd.Data(tmp_path, "PA")
+    thin = dict(bd._thin_states(data, ("PA", "VT")))
+    assert "PA" not in thin and "VT" not in thin
+    assert "MA" not in thin  # its state law is read into the already-legal share
+    for code in ("OH", "MI"):
+        words = gdt._law_words(bd.ROOT, code, None)
+        assert (thin.get(code) == "defaults") == (
+            "national default ranges" in words and gdt._local_words(bd.ROOT, code) == "none read"
+        ), code

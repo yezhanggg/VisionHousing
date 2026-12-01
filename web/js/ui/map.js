@@ -1057,6 +1057,9 @@ export function BasemapToggle() {
   </button>`;
 }
 
+/** The key's title for the default measure (the share of each county's baseline). */
+const KEY_TITLE = "Added homes as a share of each county's baseline (middle estimate)";
+
 /**
  * The map's legend, in the bottom-right corner of the map.
  *
@@ -1069,7 +1072,7 @@ export function BasemapToggle() {
  * baseline · by county"); what to show is picked in "Map shows" (ui/map-shows.js). With
  * `onMeasure` (no caller passes it now) the key would draw its own measure buttons again.
  */
-export function MapLegend({ map, onTable = null, tableOpen = false, title = "", classes = null, palette = CLASS_COLOURS, grey = null, measure = "change", onMeasure = null, top = null, body = null, autoNote = false, layer = "", children = null }) {
+export function MapLegend({ map, onTable = null, tableOpen = false, title = "", classes = null, palette = CLASS_COLOURS, grey = null, measure = "change", onMeasure = null, top = null, body = null, autoNote = false, layer = "", pending = false, children = null }) {
   const options = !classes ? measuresOf(map) : [];
   const m = options.some(([id]) => id === measure) ? measure : "change";
   const spec = m !== "change" ? (map?.measures || []).find((x) => x.id === m) : null;
@@ -1079,7 +1082,12 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
     title = spec.title;
   }
   const custom = Boolean(classes);
-  const any = custom || map?.reforms?.length > 0;
+  // `pending`: a reform is on but its map reply is still on its way. The key then has the
+  // shaded key's frame with three blank classes, the size the key will have, so nothing on the
+  // page moves when the classes land (no layout shift on load). It shows no number or word
+  // of the reply.
+  const wait = pending && !custom && !body && !(map?.reforms?.length > 0);
+  const any = custom || wait || map?.reforms?.length > 0;
   const focus = focusClass.value;
   const ref = useRef(null);
   // (Only the Place screen can switch it on; leaving Place switches it off.)
@@ -1092,7 +1100,7 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
   // A prompt key with nothing but its title, hint and grey rows: a phone hides those three, so
   // such a key would be an empty box there; `is-bare` lets the phone layout leave it out.
   const bare = !any && !body && !children && !top && !onTable;
-  return html`<section class=${`map-key map-legend card ${any ? "is-shaded" : "is-prompt"}${bare ? " is-bare" : ""}`} aria-labelledby="map-key-title"
+  return html`<section class=${`map-key map-legend card ${any ? "is-shaded" : "is-prompt"}${bare ? " is-bare" : ""}${wait ? " is-pending" : ""}`} aria-labelledby="map-key-title"
       ref=${ref} data-zone="legend">
     ${top}
     ${layer && html`<p class="key-layer" data-testid="key-layer">${layer}</p>`}
@@ -1118,9 +1126,17 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
     </div>`}
     ${body
       ? html`<div class="key-body" key="own">${body}</div>`
+      : wait
+      ? html`<div class="key-body" key="pending">
+        <h2 class="key-title" id="map-key-title"><span class="visually-hidden">Map key: loading</span><span class="key-wait-text" aria-hidden="true">${title || KEY_TITLE}</span></h2>
+        <ol class="key-ramp key-ramp-3" style="--cols: 3" aria-hidden="true">
+          ${[0, 1, 2].map((i) => html`<li class="key-step" style=${`--i: ${i}`}><span class="key-chip is-static">
+            <span class="key-swatch"></span><span class="key-label">${"\u00a0\n\u00a0"}</span></span></li>`)}
+        </ol>
+      </div>`
       : html`<div class="key-body" key=${any ? `${title || "shaded"}|${m}` : "prompt"}>
     ${any
-      ? html`<h2 class="key-title" id="map-key-title">${title || "Added homes as a share of each county's baseline (middle estimate)"}</h2>
+      ? html`<h2 class="key-title" id="map-key-title">${title || KEY_TITLE}</h2>
         <ol class=${`key-ramp key-ramp-${list.length}`} style=${`--cols: ${list.filter((c) => c.id !== "no_base").length || 1}`}
           aria-label=${!pick ? "Map key" : "Classes: press one to show only those counties"}>
           ${list.map(

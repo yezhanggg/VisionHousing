@@ -5,6 +5,16 @@
 # verified: true only when the citation and every date were read on an official
 # page on the retrieved date; otherwise verification_note says what is missing.
 # Summaries are our own words. Context only: no number here enters a model run.
+#
+# A documented search of the Michigan Zoning Enabling Act, the rest of MCL
+# chapter 125, every public act of 2023 to 2026 and every bill of the
+# 2023-2024 and 2025-2026 sessions that amends the zoning, planning,
+# construction code or land division acts (legislature.mi.gov, 2026-11-29)
+# found no statewide ADU, missing-middle, transit-oriented density,
+# parking-minimum or development-fee reform in force; see
+# assumptions/law/states/mi.yaml. The records below are the enacted
+# single-stair acts and the benchmark-bearing bills: four pending in the
+# 2025-2026 session and two that died with the 2023-2024 session.
 
 version: 1
 records:
@@ -50,7 +60,8 @@ records:
   verified: true
   verification_note: 'legislature.mi.gov bill pages show both bills approved by the Governor 07/21/2026,
     filed with the Secretary of State 07/21/2026, assigned PA 28''26 and PA 29''26 with immediate effect.
-    The public act texts on legislature.mi.gov show ''EFFECTIVE DATE: July 21, 2026'' and the conditions.'
+    The public act texts on legislature.mi.gov show ''EFFECTIVE DATE: July 21, 2026'' and the conditions.
+    Re-read by script on 2026-11-29: unchanged.'
   sources:
   - label: HB 5570 bill page (Michigan Legislature)
     url: https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5570
@@ -62,3 +73,271 @@ records:
     url: https://legislature.mi.gov/documents/2025-2026/publicact/htm/2026-PA-0029.htm
     official: true
   discovered_via: pew_2026
+- id: mi.hb5585_2026_adu_by_right
+  kind: policy
+  state: MI
+  jurisdiction: statewide
+  policy_types:
+  - adu
+  - parking
+  title: 'Michigan HB 5585 of 2026: one accessory dwelling unit as a permitted use (pending)'
+  citation: HB 5585 of 2026 (introduced), proposed MCL 125.3516 and 125.3207a
+  url: https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5585
+  session: 103rd Legislature, 2026 regular session
+  bill: HB 5585 (with HB 5581 to 5584, same package)
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Would apply to every county, township, city and village that zones under the Michigan
+    Zoning Enabling Act, in any district where residential use is permitted.
+  exclusions:
+  - ADUs larger than the lesser of 800 sq ft or 75% of the house, or closer than 5 ft to a side or rear line
+  implementation_status: pending
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - One ADU inside, attached to or detached from a single-family home would be approved by staff without
+    a hearing; no parking or owner-occupancy rule; no stricter design rules than the house. It would take
+    effect 180 days after enactment.
+  - In the House Committee on Government Operations since 2026-02-24; not law. The Legislature sits again
+    from 2026-12-01.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Introduced text and the bill page (history, committee) read on legislature.mi.gov;
+    the House Fiscal Agency analysis of HBs 5581 to 5585 is 'Complete to 5-13-26'.
+  sources:
+  - label: HB 5585 bill page (Michigan Legislature)
+    url: https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5585
+    official: true
+  - label: HB 5585 introduced text
+    url: https://legislature.mi.gov/documents/2025-2026/billintroduced/House/htm/2026-HIB-5585.htm
+    official: true
+  - label: House Fiscal Agency analysis, HBs 5581 to 5585
+    url: https://legislature.mi.gov/documents/2025-2026/billanalysis/House/pdf/2026-HLA-5581-TGS1VLCQ.pdf
+    official: true
+  discovered_via: search
+- id: mi.hb5584_2026_duplex
+  kind: policy
+  state: MI
+  jurisdiction: statewide
+  policy_types:
+  - missing_middle
+  - parking
+  title: 'Michigan HB 5584 of 2026: duplexes wherever single-family homes are allowed (pending)'
+  citation: HB 5584 of 2026 (introduced), proposed MCL 125.3517
+  url: https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5584
+  session: 103rd Legislature, 2026 regular session
+  bill: HB 5584
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Would apply in every zoning district where a single-family residence is a permitted
+    use, statewide.
+  exclusions:
+  - Buildings of three or more homes (not covered)
+  implementation_status: pending
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - A two-home building would get the same permit process as a single-family home; bulk rules could not
+    block 1,000 sq ft per home; at most 1 parking space per home. Effective 180 days after enactment.
+  - In committee since 2026-02-24; not law.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Introduced text and the bill page read on legislature.mi.gov.
+  sources:
+  - label: HB 5584 bill page (Michigan Legislature)
+    url: https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5584
+    official: true
+  - label: HB 5584 introduced text
+    url: https://legislature.mi.gov/documents/2025-2026/billintroduced/House/htm/2026-HIB-5584.htm
+    official: true
+  discovered_via: search
+- id: mi.hb5582_2026_parking_cap
+  kind: policy
+  state: MI
+  jurisdiction: statewide
+  policy_types:
+  - parking
+  title: 'Michigan HB 5582 of 2026: at most one parking space per multifamily home (pending)'
+  citation: HB 5582 of 2026 (introduced), proposed MCL 125.3205b
+  url: https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5582
+  session: 103rd Legislature, 2026 regular session
+  bill: HB 5582
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Would apply to every zoning ordinance under the Michigan Zoning Enabling Act, for multifamily
+    residential use.
+  exclusions:
+  - Accessible parking required by the Americans with Disabilities Act
+  implementation_status: pending
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - Would also bar zoning that excludes mobile homes from residential zones.
+  - In committee since 2026-02-24; not law.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Introduced text and the bill page read on legislature.mi.gov.
+  sources:
+  - label: HB 5582 bill page (Michigan Legislature)
+    url: https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5582
+    official: true
+  - label: HB 5582 introduced text
+    url: https://legislature.mi.gov/documents/2025-2026/billintroduced/House/htm/2026-HIB-5582.htm
+    official: true
+  discovered_via: search
+- id: mi.hb5530_2026_min_lot_size
+  kind: policy
+  state: MI
+  jurisdiction: statewide
+  policy_types:
+  - starter_lots
+  title: 'Michigan HB 5530 of 2026: minimum lot size capped at 1,500 sq ft on public water and sewer (pending)'
+  citation: HB 5530 of 2026 (introduced), proposed MCL 125.3205f
+  url: https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5530
+  session: 103rd Legislature, 2026 regular session
+  bill: HB 5530 (with HB 5529, Land Division Act; HB 5531 and 5532)
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Would apply to land zoned for detached single-family homes that will be served by public
+    water and public sewer, statewide.
+  exclusions:
+  - Lots without public water and sewer
+  implementation_status: pending
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - Discharged from Regulatory Reform and referred to Government Operations on 2026-03-03; not law.
+  - Companion bills in the February 2026 package would cap minimum home size at 500 sq ft (HB 5581) and setbacks
+    at 15 ft front and 5 ft side and rear near metropolitan areas (HB 5583).
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Introduced text, the bill page and the House Fiscal Agency analysis of HBs 5529 to
+    5532 ('Complete to 2-18-26') read on legislature.mi.gov.
+  sources:
+  - label: HB 5530 bill page (Michigan Legislature)
+    url: https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5530
+    official: true
+  - label: HB 5530 introduced text
+    url: https://legislature.mi.gov/documents/2025-2026/billintroduced/House/htm/2026-HIB-5530.htm
+    official: true
+  - label: House Fiscal Agency analysis, HBs 5529 to 5532
+    url: https://legislature.mi.gov/documents/2025-2026/billanalysis/House/pdf/2026-HLA-5529-GQDL4X1W.pdf
+    official: true
+  discovered_via: search
+- id: mi.hb6095_2024_parking_cap
+  kind: policy
+  state: MI
+  jurisdiction: statewide
+  policy_types:
+  - parking
+  title: 'Michigan HB 6095 of 2024: residential parking minimums capped at 1.5 spaces per home (not enacted)'
+  citation: HB 6095 of 2024 (introduced), proposed MCL 125.3205d(1)(b)
+  url: https://legislature.mi.gov/Bills/Bill?ObjectName=2024-HB-6095
+  session: 102nd Legislature, 2024 regular session
+  bill: HB 6095 (with HB 6096 to 6098)
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Would have applied to every zoning ordinance under the Michigan Zoning Enabling Act,
+    for residential use.
+  exclusions: []
+  implementation_status: lapsed
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - Reported from committee, read a third time in the House and postponed on 2024-12-13; the 2023-2024 session
+    adjourned sine die on 2025-01-01 (Legislature's sine die table). Not law.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Introduced text, the bill page history and the House Fiscal Agency analysis as reported
+    from committee ('Complete to 12-7-24') read on legislature.mi.gov.
+  sources:
+  - label: HB 6095 of 2024 bill page (Michigan Legislature)
+    url: https://legislature.mi.gov/Bills/Bill?ObjectName=2024-HB-6095
+    official: true
+  - label: HB 6095 of 2024 introduced text
+    url: https://legislature.mi.gov/documents/2023-2024/billintroduced/House/htm/2024-HIB-6095.htm
+    official: true
+  discovered_via: search
+- id: mi.hb6097_2024_duplex
+  kind: policy
+  state: MI
+  jurisdiction: in or next to a metropolitan statistical area
+  policy_types:
+  - missing_middle
+  title: 'Michigan HB 6097 of 2024: duplexes in single-family zones near metropolitan areas (not enacted)'
+  citation: HB 6097 of 2024 (introduced), proposed MCL 125.3517
+  url: https://legislature.mi.gov/Bills/Bill?ObjectName=2024-HB-6097
+  session: 102nd Legislature, 2024 regular session
+  bill: HB 6097 (with HB 6095, 6096 and 6098)
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Would have applied to local units in whole or part within, or next to, a metropolitan
+    statistical area.
+  exclusions:
+  - Local units outside and not next to a metropolitan statistical area
+  implementation_status: lapsed
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - Substitute H-1 adopted and placed on third reading on 2024-12-13; never passed the House; the session
+    adjourned sine die on 2025-01-01. Not law. Its 2026 successor is HB 5584.
+  retrieved: 2026-11-29
+  verified: true
+  verification_note: Introduced text, the bill page history and the House Fiscal Agency analyses read on
+    legislature.mi.gov.
+  sources:
+  - label: HB 6097 of 2024 bill page (Michigan Legislature)
+    url: https://legislature.mi.gov/Bills/Bill?ObjectName=2024-HB-6097
+    official: true
+  - label: HB 6097 of 2024 introduced text
+    url: https://legislature.mi.gov/documents/2023-2024/billintroduced/House/htm/2024-HIB-6097.htm
+    official: true
+  discovered_via: search

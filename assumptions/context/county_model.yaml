@@ -183,7 +183,7 @@ scoring:
     contain_p50: true
     state_middle: sum_of_county_middles
     state_range: "state-total errors of the out-of-fold training rows (every state, every matured origin), same ends"
-    # Amendment 1 (review R-N1; logged before any fit on the real panel). The folds hold out
+    # Amendment 1 (leak and fold review; logged before any fit on the real panel). The folds hold out
     # states, not years, so a fitted model has already seen each past year's national swing
     # and its out-of-fold errors understate it. The shipped rule fits nothing, so its errors
     # carry each year's swing in full. Before the ends are taken, each past year's typical

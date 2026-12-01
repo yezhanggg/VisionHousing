@@ -167,7 +167,7 @@ def test_budget_counts_compressed_bytes_and_has_a_ceiling(tmp_path, monkeypatch)
     """The budget is the gzip size; the uncompressed size has its own, higher ceiling."""
     import visionhousing.export_static as es
 
-    assert es.GZIP_LIMIT_BYTES == 12 * 2**20 and es.SIZE_LIMIT_BYTES == 60 * 2**20
+    assert es.GZIP_LIMIT_BYTES == 20 * 2**20 and es.SIZE_LIMIT_BYTES == 128 * 2**20
     (tmp_path / "a.json").write_text("[" + "1," * 50_000 + "1]", encoding="utf-8")
     raw, packed = folder_size(tmp_path), folder_gzip_size(tmp_path)
     assert packed < raw / 50

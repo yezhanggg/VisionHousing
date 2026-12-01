@@ -1,0 +1,335 @@
+# Michigan state law snapshot: the provisions that bear on the benchmark
+# reforms, as rows the law layer can import. Layout of
+# assumptions/law/states/wy.yaml (the thin-data path):
+#   provisions  one row per provision (citation, reform, status, our own summary);
+#   records     dated statuses of a provision (assumptions/law/timeline.yaml layout).
+#
+# Every text was read on legislature.mi.gov on 2026-11-29 (registry source
+# mi_statutes): the Michigan
+# Zoning Enabling Act (2006 PA 110, MCL 125.3101 to 125.3702) as compiled
+# "Complete Through PA 114 of 2026" (rendered 2026-11-19); the fee section of
+# the Stille-DeRossett-Hale Single State Construction Code Act (1972 PA 230,
+# MCL 125.1522); the Michigan Planning Enabling Act (2008 PA 33); the Regional
+# Transit Authority Act (2012 PA 387, MCL 124.555); the Land Division Act
+# (1967 PA 288, MCL 560.108); Const 1963 art 9 sec 31; the full-text search
+# of all of MCL chapter 125 (Planning, Housing, and Zoning; 1,431 sections);
+# every public act of 2023, 2024, 2025 and 2026 (321 + 275 + 74 + 113 acts;
+# the last 2026 act is PA 114 of 2026); and every bill of the 2023-2024 and
+# 2025-2026 sessions that amends 2006 PA 110, 2008 PA 33, 1972 PA 230 or
+# 1967 PA 288, or sits in the housing and land-use bill categories.
+# summary_own_words is our plain-language summary, not a quotation.
+#
+# Finding: Michigan has NO state statute in force that allows accessory
+# dwelling units, two-to-six-unit homes, transit-area density, lower parking
+# minimums or lower development fees in place of local rules. The Zoning
+# Enabling Act lets counties, townships, cities and villages zone; it says
+# what they may regulate, not what they must allow. The limits it does set on
+# local zoning (small state-licensed residential facilities and family child
+# care homes as residential uses, no total exclusion of a needed use, the home
+# craft-instruction occupation, the open-space cluster option) do not open a
+# single-family lot to a second home. Fees: zoning permit fees must be
+# "reasonable" (MCL 125.3406) and building permit fees must bear a reasonable
+# relation to the cost of the service (MCL 125.1522); no statute authorizes,
+# caps or forbids development impact fees.
+#
+# Pending, not law (bills_not_enacted, status pending): the House zoning
+# package of 24 February 2026 (HB 5581 to 5585: ADU by right up to the lesser
+# of 800 sq ft or 75% of the house, no parking or owner-occupancy rule; duplex
+# where a single-family home is allowed; at most 1 parking space per home for
+# multifamily and duplexes; caps on minimum home size and setbacks), HB 5530
+# to 5532 (minimum lot size, site plan studies, protest petitions), HB 6082 to
+# 6085 (ADU details), HB 5057 of 2025 (building code for 3 to 6 units),
+# HB 5660 (grants for towns that relax zoning) and SB 985 (a two-year halt on
+# local residential zoning). All sit in committee; none has passed a chamber.
+# Each would take effect only after enactment (HB 5581 to 5585: 180 days
+# after). The 2023-2024 bills on parking (HB 6095, at most 1.5 spaces) and
+# duplexes (HB 6097) died when that session ended on 2025-01-01.
+#
+# The Legislature sits again from 2026-12-01. An act signed after the as-of
+# date (2026-11-30) is not counted until the as-of date moves; HB 5585 would
+# take effect about 180 days after enactment, inside the 2027-2031 window.
+# Re-read the 2026 public act list before any rebuild.
+#
+# So no already-legal calibration is written for Michigan: with no state ADU
+# or missing-middle law, Michigan runs keep the ledger's national default for
+# adu.already_legal_share and missing_middle.sf_only_zoned_share. Some cities
+# have their own ADU or duplex rules; those are local rules and are not read
+# here.
+
+version: 1
+state: MI
+
+documents:
+  - doc_id: mi_mcl_act_110_2006
+    title: "Michigan Zoning Enabling Act, 2006 PA 110, MCL 125.3101 to 125.3702 (compiled through PA 114 of 2026)"
+    level: state
+    publisher: Michigan Legislature (Legislative Council)
+    url: https://legislature.mi.gov/documents/mcl/pdf/mcl-Act-110-of-2006.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: mi_statutes
+  - doc_id: mi_mcl_act_230_1972
+    title: "Stille-DeRossett-Hale Single State Construction Code Act, 1972 PA 230 (MCL 125.1522 fees; MCL 125.1504j-k single stair)"
+    level: state
+    publisher: Michigan Legislature (Legislative Council)
+    url: https://legislature.mi.gov/documents/mcl/pdf/mcl-Act-230-of-1972.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: mi_statutes
+  - doc_id: mi_mcl_act_33_2008
+    title: "Michigan Planning Enabling Act, 2008 PA 33 (MCL 125.3833 master plan contents, as amended by 2024 PA 153)"
+    level: state
+    publisher: Michigan Legislature (Legislative Council)
+    url: https://legislature.mi.gov/documents/mcl/pdf/mcl-Act-33-of-2008.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: mi_statutes
+  - doc_id: mi_public_acts_2023_2026
+    title: "Public and Local Acts of 2023, 2024, 2025 and 2026 (lists and act texts) and the bills of the 2023-2024 and 2025-2026 sessions"
+    level: state
+    publisher: Michigan Legislature
+    url: https://legislature.mi.gov/Laws/PublicActs
+    licence: Public legislative record
+    access: fetched
+    source_id: mi_statutes
+
+provisions:
+  - provision_id: mi_adu_silent
+    citation: "MCL 125.3101 to 125.3702 (no accessory dwelling unit section)"
+    section: "125.3201"
+    reform: adu
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: mi_statutes
+    url: https://legislature.mi.gov/documents/mcl/pdf/mcl-Act-110-of-2006.pdf
+    summary_own_words: >-
+      Michigan's Zoning Enabling Act does not mention accessory dwelling units.
+      Whether one may be added to a single-family lot is left to each county,
+      township, city and village zoning code. A bill to make one ADU a
+      permitted use (HB 5585 of 2026) is pending in committee.
+    benchmark_gap: >-
+      The whole benchmark is new at state level: no lot is opened to an ADU by
+      state law. The share already legal comes from local codes, which are not
+      read for Michigan, so the national default range is used.
+  - provision_id: mi_125_3201_enabling
+    citation: "MCL 125.3201 (regulation of land development and districts)"
+    section: "125.3201"
+    reform: missing_middle
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: mi_statutes
+    url: https://legislature.mi.gov/documents/mcl/pdf/mcl-Act-110-of-2006.pdf
+    summary_own_words: >-
+      A local unit of government may zone by districts and may limit the
+      location, height, bulk, number of stories, uses and size of dwellings
+      and other buildings; rules must be uniform for each class of land or
+      buildings within a district. The statute permits local rules; it does
+      not require any district to allow more than one home.
+    benchmark_gap: >-
+      No state rule allows two to six homes on single-family lots; the
+      benchmark would be new everywhere it applies. A duplex bill (HB 5584 of
+      2026) is pending in committee.
+  - provision_id: mi_125_3207_total_exclusion
+    citation: "MCL 125.3207 (zoning may not totally prohibit a needed land use)"
+    section: "125.3207"
+    reform: missing_middle
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: mi_statutes
+    url: https://legislature.mi.gov/documents/mcl/pdf/mcl-Act-110-of-2006.pdf
+    summary_own_words: >-
+      A zoning ordinance or decision may not have the effect of totally
+      prohibiting a land use in a local unit when there is a demonstrated need
+      for it in that unit or the surrounding area, unless no appropriate
+      location exists in the unit or the use is unlawful.
+    benchmark_gap: >-
+      A defence against a town-wide ban, decided case by case; it gives no
+      by-right permission on any lot, so it does not count homes as already
+      legal.
+  - provision_id: mi_125_3206_licensed_residential
+    citation: "MCL 125.3206 (state-licensed residential facilities and family child care homes as residential uses)"
+    section: "125.3206"
+    reform: missing_middle
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: mi_statutes
+    url: https://legislature.mi.gov/documents/mcl/pdf/mcl-Act-110-of-2006.pdf
+    summary_own_words: >-
+      A state-licensed residential facility (care for 6 or fewer people), and
+      in counties and townships a family child care home, is a residential use
+      and a permitted use in all residential zones, with no special-use
+      procedure beyond what other dwellings of similar density need.
+    benchmark_gap: >-
+      Narrow: it protects a licensed care use inside one dwelling, not more
+      homes on a lot.
+  - provision_id: mi_125_3403_protest
+    citation: "MCL 125.3403 (zoning protest petition, cities and villages)"
+    section: "125.3403"
+    reform: missing_middle
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: mi_statutes
+    url: https://legislature.mi.gov/documents/mcl/pdf/mcl-Act-110-of-2006.pdf
+    summary_own_words: >-
+      In a city or village, if owners of 20% of the land in a proposed zoning
+      change, or of the land within 100 feet of it, protest, the change needs
+      a two-thirds vote of the council (up to three-quarters if the ordinance
+      or charter says so). A bill to revise this (HB 5532 of 2026) is pending.
+    benchmark_gap: >-
+      A higher bar for town-by-town upzoning; it does not apply to a state
+      reform. Shown as context for how slowly local rules change without one.
+  - provision_id: mi_tod_silent
+    citation: "MCL 125.3203(1), 125.3205(1)(b) and 124.555 (no transit-area density section)"
+    section: "125.3203"
+    reform: tod
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: mi_statutes
+    url: https://legislature.mi.gov/documents/mcl/pdf/mcl-Act-110-of-2006.pdf
+    summary_own_words: >-
+      The zoning plan must consider public transportation, and local zoning
+      does not apply to transit systems built by a regional transit authority,
+      but no statute gives extra height or density to homes near transit.
+    benchmark_gap: >-
+      The transit-oriented density benchmark is new at state level.
+  - provision_id: mi_parking_silent
+    citation: "MCL 125.3101 to 125.3702 (no residential parking-minimum section)"
+    section: "125.3206"
+    reform: parking
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: mi_statutes
+    url: https://legislature.mi.gov/documents/mcl/pdf/mcl-Act-110-of-2006.pdf
+    summary_own_words: >-
+      No Michigan statute sets, caps or forbids residential parking minimums;
+      the only parking clause in the Zoning Enabling Act lets a county or
+      township ask a group child care home to provide staff parking. Bills to
+      cap minimums (HB 5582, 5584, 5585 of 2026) are pending in committee.
+    benchmark_gap: >-
+      The parking benchmark would be new at state level.
+  - provision_id: mi_fees_reasonable
+    citation: "MCL 125.3406(1) and 125.1522(1) (zoning and building permit fees)"
+    section: "125.3406"
+    reform: fees
+    status: enacted
+    checked_on: 2026-11-29
+    source_id: mi_statutes
+    url: https://legislature.mi.gov/documents/mcl/pdf/mcl-Act-110-of-2006.pdf
+    summary_own_words: >-
+      Local governments may charge reasonable fees for zoning permits.
+      Building permit, plan review and inspection fees must be meant to bear a
+      reasonable relation to the cost of the service and may fund only the
+      enforcing agency. No statute authorizes, caps or forbids development
+      impact fees; a new local tax needs a local vote (Const 1963 art 9 sec 31).
+    benchmark_gap: >-
+      No state cap or cut on development fees; the fee benchmark (50% of an
+      assumed $50,000 per home) would be new at state level. How Michigan
+      courts tell a fee from a tax was not read.
+
+# No dated records: no state provision that bears on the benchmark reforms has
+# been enacted, so the law timeline has nothing to switch on for Michigan.
+# Pending bills are listed under bills_not_enacted, not as dated records, so
+# the State law card still says that no state reform law was found.
+records: []
+
+# Enacted law that bears on housing or permitting but on none of the five
+# benchmark reforms. Context only: not a provision of the reforms, never a
+# timeline record, never in an estimate.
+non_benchmark_enacted:
+  - provision_id: mi_pa28_29_2026_single_stair
+    citation: "MCL 125.1504j and 125.1504k (2026 PA 28 and 29, HB 5570 and 5571)"
+    topic: building_code
+    status: enacted
+    signed_on: 2026-07-21
+    effective_date: 2026-07-21
+    checked_on: 2026-11-29
+    source_id: mi_statutes
+    url: https://legislature.mi.gov/documents/2025-2026/publicact/htm/2026-PA-0028.htm
+    source_fingerprint: "sha256:cdeaf92ea722fb7ab0b05ef124c90bf97e20ac2241f092166abae7da28e5f364 (PA 28 text, htm)"
+    applies_to: >-
+      Multiple-family dwellings of not more than 4 levels above grade plane,
+      at most 4 homes and 4,000 sq ft per level, under the state construction
+      code.
+    summary_own_words: >-
+      Such a building may have one interior exit stair if travel distance,
+      fire alarm, smoke detection, sprinkler and 48-inch stair conditions are
+      met. It ends if the state adopts the International Code Council's own
+      single-stair provision (PA 29). A building-code change, not zoning.
+    benchmark_bearing: >-
+      None of the five benchmark reforms; it can make small apartment
+      buildings cheaper where zoning already allows them. Already an evidence
+      record (mi.pa2026_28_29_single_stair).
+    evidence:
+      - {locator: "PA 28 of 2026, htm, offset 147", quote: "EFFECTIVE DATE: July 21, 2026"}
+      - {locator: "PA 28 of 2026, htm, offset 1472, sec. 4j", quote: "a multiple-family dwelling that has not more than 4 levels above grade plane may have a single interior exit stairway if all of the following conditions are met"}
+      - {locator: "PA 29 of 2026, htm, offset 147", quote: "EFFECTIVE DATE: July 21, 2026"}
+  - provision_id: mi_pa153_2024_master_plan_housing
+    citation: "MCL 125.3807, 125.3815 and 125.3833 (2024 PA 153, HB 5557)"
+    topic: planning
+    status: enacted
+    signed_on: 2024-11-13
+    effective_date: 2025-04-02
+    checked_on: 2026-11-29
+    source_id: mi_statutes
+    url: https://legislature.mi.gov/documents/2023-2024/publicact/htm/2024-PA-0153.htm
+    source_fingerprint: "sha256:684bfa57be9a8b809fc4711331ced6d38a189babb79a12c7d7deb4541a4d3893 (PA 153 text, htm)"
+    applies_to: Master plans adopted or revised by counties, townships, cities and villages.
+    summary_own_words: >-
+      A master plan must include an assessment of the community's existing and
+      forecast housing demand, with strategies and policies to meet it. It
+      changes what a plan contains, not what zoning allows.
+    benchmark_bearing: >-
+      None of the five benchmark reforms: a planning duty, no by-right
+      permission and no deadline to rezone.
+    evidence:
+      - {locator: "Compiled MCL 125.3833(2)(e), Act 33 of 2008 PDF p. 10, offset 30895", quote: "An assessment of the community's existing and forecasted housing demands, with strategies and policies for addressing those demands."}
+      - {locator: "Compiled history, Act 33 of 2008 PDF p. 3, offset 7399", quote: "2024, Act 153, Eff. Apr. 2, 2025"}
+      - {locator: "PA 153 of 2024, htm, offset 127", quote: "EFFECTIVE DATE: Sine Die (91st day after final adjournment of the 2024 Regular Session)"}
+      - {locator: "Sine Die Effective Dates table p. 6, offset 20156", quote: "2024 ........................................... January 1, 2025 ................................ April 2, 2025"}
+  - provision_id: mi_pa58_2025_land_division
+    citation: "MCL 560.108(6) (2025 PA 58, SB 23)"
+    topic: land_division
+    status: enacted
+    signed_on: 2025-12-23
+    effective_date: 2026-03-24
+    checked_on: 2026-11-29
+    source_id: mi_statutes
+    url: https://legislature.mi.gov/documents/2025-2026/publicact/htm/2025-PA-0058.htm
+    source_fingerprint: "sha256:5096edd649b642665069042ce219b10504c215222b57a9a4a78c508431d8c4f1 (PA 58 text, htm)"
+    applies_to: Divisions of a parent parcel or tract under the Land Division Act.
+    summary_own_words: >-
+      A parcel may be split into more parcels than the Land Division Act's
+      own count allows, if a municipal or county ordinance authorizes it and
+      sets the standards. Local opt-in only.
+    benchmark_bearing: >-
+      None of the five benchmark reforms: it lets towns allow more lot splits
+      without platting; it allows no extra home on an existing lot by itself.
+    evidence:
+      - {locator: "Compiled MCL 560.108(6), Act 288 of 1967 PDF p. 7, offset 20332", quote: "a parcel or tract may be partitioned or split at any time into a greater number of parcels or tracts than otherwise authorized by this section if the partitioning or splitting is authorized by and complies with standards set forth in an ordinance of the municipality or county"}
+      - {locator: "Compiled history, Act 288 of 1967 PDF p. 7, offset 21063", quote: "Am. 2025, Act 58, Eff. Mar. 24, 2026"}
+      - {locator: "Sine Die Effective Dates table p. 6, offset 20268", quote: "2025 ........................................... December 23, 2025 .......................... March 24, 2026"}
+
+# Bills that touch the benchmark reforms or local zoning, read and not
+# enacted. status: pending (2025-2026 session, still in committee on
+# 2026-11-29) or lapsed (2023-2024 session, which adjourned sine die on
+# 2025-01-01). Dates are the last action on the bill page; no effective date.
+bills_not_enacted:
+  - {year: 2026, bill: HB 5585, status: pending, title: "Zoning restrictions related to accessory dwelling units and mobile homes; modify.", reform: adu, last_action: "a cosponsor removed (in Committee on Government Operations since 2026-02-24)", last_action_date: 2026-05-14, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5585", locator: "Introduced text, htm, offset 6190, proposed sec. 516(1)", quote: "an accessory dwelling unit is a permitted use of property under a zoning ordinance and is not subject to approval or disapproval under a zoning ordinance, except on a nondiscretionary basis by administrative staff and without a public hearing", summary_own_words: "Would make one ADU (inside, attached to or detached from a single-family home, at most the lesser of 800 sq ft or 75% of the house, 5 ft side and rear setbacks) a permitted use wherever homes are allowed, with no parking or owner-occupancy rule and no stricter design rules than the house; effective 180 days after enactment."}
+  - {year: 2026, bill: HB 5584, status: pending, title: "Duplexes; permit in single-family residential zones.", reform: missing_middle, last_action: "a cosponsor removed (in Committee on Government Operations since 2026-02-24)", last_action_date: 2026-05-14, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5584", locator: "Introduced text, htm, offset 5668, proposed sec. 517(1)", quote: "A duplex is a permitted use in any district in which a single-family residence is a permitted use, and the duplex is subject to the same permitting procedures as a single-family residence.", summary_own_words: "Would allow a two-home building wherever a single-family home is allowed, with bulk rules that cannot block 1,000 sq ft per home and at most 1 parking space per home; effective 180 days after enactment. Two homes only, not the benchmark's 2 to 6."}
+  - {year: 2026, bill: HB 5582, status: pending, title: "Minimum residential parking space requirements and limitations on mobile homes; limit.", reform: parking, last_action: "a cosponsor removed (in Committee on Government Operations since 2026-02-24)", last_action_date: 2026-05-14, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5582", locator: "Introduced text, htm, offset 405, proposed sec. 205b(a)", quote: "require the provision of more than 1 parking space, including guest parking, per dwelling unit for a multifamily residential use of property.", summary_own_words: "Would cap parking minimums for multifamily homes at 1 space per home and bar zoning that excludes mobile homes from residential zones."}
+  - {year: 2026, bill: HB 5581, status: pending, title: "Minimum home size requirements; limit.", reform: missing_middle, last_action: "a cosponsor removed (in Committee on Government Operations since 2026-02-24)", last_action_date: 2026-05-14, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5581", locator: "Introduced text, htm, offset 2225, proposed sec. 205e", quote: "A zoning ordinance must not impose a minimum area requirement of greater than 500 square feet for a dwelling.", summary_own_words: "Would cap minimum home size rules at 500 sq ft."}
+  - {year: 2026, bill: HB 5583, status: pending, title: "Setback requirement greater than 25 feet; prohibit.", reform: missing_middle, last_action: "a cosponsor removed (in Committee on Government Operations since 2026-02-24)", last_action_date: 2026-05-14, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5583", locator: "Introduced text, htm, offset 199, proposed sec. 205c(1)", quote: "A zoning ordinance must not impose a minimum setback requirement for a dwelling or outbuilding of more than 15 feet from the front property line or 5 feet from the rear or a side property line", summary_own_words: "In or next to a metropolitan statistical area, would cap setbacks at 15 ft front and 5 ft side and rear (25 ft from wetlands, lakes, streams and the Great Lakes shore)."}
+  - {year: 2026, bill: HB 5530, status: pending, title: "Minimum residential lot size requirements; limit.", reform: missing_middle, last_action: "referred to Committee on Government Operations", last_action_date: 2026-03-03, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5530", locator: "Introduced text, htm, offset 2242, proposed sec. 205f", quote: "A zoning ordinance must not impose a minimum parcel size of more than 1,500 square feet on land zoned for a detached single-family residence if the parcel is accessible to and will be served by public water and public sewer.", summary_own_words: "Would cap minimum lot size at 1,500 sq ft for detached homes on public water and sewer (tie-barred land-division change in HB 5529)."}
+  - {year: 2026, bill: HB 5531, status: pending, title: "Required studies and documents for site plan approval; limit.", reform: missing_middle, last_action: "referred to Committee on Government Operations", last_action_date: 2026-03-03, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5531"}
+  - {year: 2026, bill: HB 5532, status: pending, title: "City or village zoning ordinance amendment; revise protest petition requirements.", reform: missing_middle, last_action: "referred to Committee on Government Operations", last_action_date: 2026-03-03, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5532"}
+  - {year: 2026, bill: HB 6083, status: pending, title: "Non-fire rated windows on accessory dwelling units; prohibit local governments from restricting.", reform: adu, last_action: "bill electronically reproduced 06/16/2026", last_action_date: 2026-06-17, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-6083"}
+  - {year: 2026, bill: HB 6085, status: pending, title: "Accessory dwelling units; allow to connect to the sewer connection servicing the primary dwelling unit.", reform: adu, last_action: "bill electronically reproduced 06/16/2026", last_action_date: 2026-06-17, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-6085"}
+  - {year: 2026, bill: HB 6082, status: pending, title: "Frost protection requirements for accessory dwelling units; provide (construction code).", reform: adu, last_action: "bill electronically reproduced 06/16/2026", last_action_date: 2026-06-17, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-6082"}
+  - {year: 2026, bill: HB 6084, status: pending, title: "Income tax credit for the installation of an accessory dwelling unit.", reform: adu, last_action: "bill electronically reproduced 06/16/2026", last_action_date: 2026-06-17, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-6084"}
+  - {year: 2026, bill: HB 5660, status: pending, title: "Michigan home program act; create.", reform: missing_middle, last_action: "bill electronically reproduced 03/03/2026", last_action_date: 2026-03-04, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-HB-5660", locator: "Introduced text, htm, offset 6787", quote: "Allow property near transit and employment centers to have a higher maximum residential density than property elsewhere.", summary_own_words: "State grants and loans; a local unit could qualify by zoning changes such as at most 1.5 parking spaces per home, duplexes and ADUs without a special permit, and more density near transit. An incentive, not a rule."}
+  - {year: 2025, bill: HB 5057, status: pending, title: "Triplexes, quadplexes, 5-plexes, or 6-plexes in certain residential structures; allow (construction code).", reform: missing_middle, last_action: "bill electronically reproduced 09/26/2025", last_action_date: 2025-09-29, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2025-HB-5057", locator: "Introduced text, htm, offset 394, proposed sec. 4g(1)", quote: "recommending modifications and limitations to the code that would allow for a triplex, quadplex, 5-plex, or 6-plex in residential structures.", summary_own_words: "Would have the construction code commission recommend code changes for 3 to 6 homes in residential buildings. Building code, not zoning."}
+  - {year: 2026, bill: SB 985, status: pending, title: "Regulating land development for residential use; temporarily restrict.", reform: missing_middle, last_action: "REFERRED TO COMMITTEE ON LOCAL GOVERNMENT", last_action_date: 2026-05-20, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2026-SB-0985", locator: "Introduced text, htm, offset 2315, proposed sec. 201(5)", quote: "a local unit of government shall not adopt or enforce a zoning ordinance under this act that regulates land development for residential use.", summary_own_words: "Would bar local zoning of residential development for two years from its effective date."}
+  - {year: 2024, bill: HB 6095, status: lapsed, title: "Minimum residential parking space requirements; limit.", reform: parking, last_action: "postponed temporarily", last_action_date: 2024-12-13, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2024-HB-6095", locator: "Introduced text, htm, offset 689, proposed sec. 205d(1)(b)", quote: "Require the provision of more than 1.5 parking spaces per dwelling unit for a residential use of property.", summary_own_words: "Would have capped residential parking minimums at 1.5 spaces per home. Read a third time in the House and postponed; the session ended on 2025-01-01."}
+  - {year: 2024, bill: HB 6097, status: lapsed, title: "Duplexes; permit in single family residential zones.", reform: missing_middle, last_action: "placed on third reading (substitute H-1 adopted)", last_action_date: 2024-12-13, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2024-HB-6097", locator: "Introduced text, htm, offset 224, proposed sec. 517(1)", quote: "a residential duplex is a permitted use in any district in which a single-family residence is a permitted use", summary_own_words: "Would have allowed duplexes wherever single-family homes are allowed, in local units in or next to a metropolitan statistical area. Died with the session."}
+  - {year: 2024, bill: HB 6096, status: lapsed, title: "Site plan; prohibit requirements for repeat studies.", reform: missing_middle, last_action: "placed on third reading (substitute H-2 adopted)", last_action_date: 2024-12-13, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2024-HB-6096"}
+  - {year: 2024, bill: HB 6098, status: lapsed, title: "City or village zoning ordinance amendment; revise protest petition requirements.", reform: missing_middle, last_action: "placed on third reading (substitute H-2 adopted)", last_action_date: 2024-12-13, url: "https://legislature.mi.gov/Bills/Bill?ObjectName=2024-HB-6098"}

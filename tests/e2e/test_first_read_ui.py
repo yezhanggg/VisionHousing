@@ -13,16 +13,16 @@
 - live: the decision view calls the long brief "Full brief" (it prints on several pages);
 - the introduction says "Live from the engine" only on the live build; the static build says
   its figures are saved runs;
-- the introduction is plain: a hero of words only (the title, one line, the two buttons; no
+- the introduction is plain: a hero of words only (the title and the two buttons; no
   card, no drawing, no name mark), the engine's figures, how it works as three open steps and
-  the trust line, Method & data as nine tiles, and the closing button; no separate questions or
-  trust sections; no sideways scroll from 360 to 1440 pixels; headings in order; "#method"
-  opens it at Method & data, whose tiles open the Method screen's own cards in one panel, while
-  "#/method" still opens the Method & data screen;
+  the trust line, the county map with its fold, and the closing button; no Method & data tiles
+  (that content is on the Methods & GitHub screen), no separate questions or trust sections; no
+  sideways scroll from 360 to 1440 pixels; headings in order; the old "#method" address opens
+  the Methods & GitHub screen;
 - with motion allowed on a wide window, the first screen shows only the hero's words, every
   wheel step moves the page by its full amount (nothing holds the scroll), and a section fades
   in as it reaches the screen;
-- live, following "#method" on the introduction logs no console error and gets no 4xx answer;
+- live, following the old "#method" address logs no console error and gets no 4xx answer;
 - live, the county card of "What this law changes" writes its denominator once
   ("... single-family lots", never "lots single-family lots");
 - static, "This rule changed here": the button says why the form needs the local app (the
@@ -226,7 +226,9 @@ def test_intro_is_plain_sections_at_every_width(browser, base_url):
         drawing = intro.locator(".intro-hero svg:not(.intro-arrow), .intro-hero-card")
         expect(drawing).to_have_count(0)
         expect(intro.locator(".intro-mark")).to_have_count(0)
-        expect(page.get_by_test_id("intro-promise")).to_be_visible()
+        # Only the title and the buttons: no other line on the first screen.
+        expect(page.get_by_test_id("intro-promise")).to_have_count(0)
+        expect(intro.locator(".intro-hero p")).to_have_count(0)
         expect(page.get_by_role("link", name="Open the tool")).to_have_count(2)
         expect(page.get_by_role("button", name="Take the tour")).to_be_visible()
         expect(intro.locator(".intro-board .intro-figs")).to_be_visible(timeout=30000)
@@ -237,7 +239,9 @@ def test_intro_is_plain_sections_at_every_width(browser, base_url):
         expect(intro.locator(".intro-how .intro-step")).to_have_count(3)
         expect(intro.locator(".intro-how details")).to_have_count(0)
         expect(page.get_by_test_id("intro-trust")).to_contain_text("No AI in the estimate")
-        expect(intro.locator("#method .intro-tile")).to_have_count(9)
+        # Method & data is not on the home page (it is the Methods & GitHub screen).
+        expect(intro.locator(".intro-tile, #method")).to_have_count(0)
+        expect(intro.get_by_test_id("ca-more")).to_be_attached()
         # The old questions and trust sections are gone.
         expect(intro.locator(".intro-q, .intro-trust-list")).to_have_count(0)
         levels = intro.locator("h1, h2").evaluate_all("els => els.map(e => e.tagName)")
@@ -250,8 +254,8 @@ def test_intro_first_screen_is_words_and_the_scroll_reveals(browser, base_url):
     context = browser.new_context(viewport={"width": 1440, "height": 900})
     page = context.new_page()
     page.goto(base_url)
-    expect(page.get_by_test_id("intro-promise")).to_be_visible()
-    page.wait_for_timeout(1200)  # the words' fade-in has ended
+    expect(page.locator("#intro-title")).to_be_visible()
+    page.wait_for_timeout(2800)  # the title's opening has ended
     # The first screen holds the hero alone: the next section starts below the window.
     hero = page.locator(".intro-hero").bounding_box()
     assert hero["height"] >= 900, hero
@@ -275,42 +279,24 @@ def test_intro_first_screen_is_words_and_the_scroll_reveals(browser, base_url):
     context.close()
 
 
-def test_intro_method_anchor_and_the_method_screen(browser, base_url):
-    context = browser.new_context(viewport=DESKTOP, reduced_motion="reduce")
-    page = context.new_page()
-    page.goto(f"{base_url}#method")
-    expect(page.locator("main.intro")).to_be_visible()
-    method = page.locator("#method")
-    expect(method).to_be_in_viewport()
-    panel = method.locator("#intro-method-panel")
-    expect(panel.locator(".card")).to_have_count(0)  # drawn only once opened
-    tile = method.locator('.intro-tile[data-part="provenance"]')
-    tile.click()
-    expect(tile).to_have_attribute("aria-expanded", "true")
-    expect(panel.locator(".card table")).to_be_visible(timeout=30000)
-    tile.click()  # pressed again, it closes
-    expect(panel.locator(".card")).to_have_count(0)
-    # The Method & data screen keeps its own address.
-    page.goto(f"{base_url}#/method?v=1&s=TL")
-    expect(page.locator("main.intro")).to_have_count(0)
-    expect(page.locator("#provenance")).to_be_attached(timeout=30000)
-    context.close()
-
-
-def test_intro_method_anchor_logs_no_console_error(browser, base_url):
-    """Following #method on the home page asks for nothing that is not there (no 404)."""
+def test_old_method_anchor_opens_the_methods_screen(browser, base_url):
+    """The home page's old "#method" address opens the Methods & GitHub screen."""
     context = browser.new_context(viewport=DESKTOP, reduced_motion="reduce")
     page = context.new_page()
     watch = shell.Watch(page, base_url)
     missing: list[str] = []
     page.on("response", lambda r: r.status >= 400 and missing.append(f"{r.status} {r.url}"))
     page.goto(f"{base_url}#method")
-    expect(page.locator("main.intro")).to_be_visible()
-    expect(page.locator("#method")).to_be_in_viewport()
-    expect(page.get_by_test_id("figures-lede")).to_be_visible(timeout=30000)
-    page.wait_for_timeout(1500)  # the second scroll to the section, after the figures
-    assert missing == []
-    assert watch.problems == []
+    expect(page).to_have_url(re.compile(r"#/method\?"))
+    expect(page.locator("main.intro")).to_have_count(0)
+    expect(page.get_by_test_id("code-card")).to_be_visible(timeout=30000)
+    page.get_by_role("button", name="Sources", exact=True).click()
+    expect(page.locator("#provenance")).to_be_attached(timeout=30000)
+    page.wait_for_timeout(1000)
+    # The old address has no scenario, so the screen opens on the default state (Pennsylvania),
+    # which this Testland server has no pack for: those answers are the only misses.
+    assert [m for m in missing if "PA" not in m] == [], missing
+    assert [p for p in watch.problems if "404" not in p] == [], watch.problems
     context.close()
 
 

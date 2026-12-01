@@ -124,8 +124,8 @@ def test_fee_and_parking_maps_have_a_key(browser, base_url):
         expect(key.locator(".key-range")).to_have_text(
             [c["label"] for c in reply["classes"]], timeout=30000
         )
-        expect(page.locator(".map-shows-units .seg").first).to_be_visible()
-        expect(key.get_by_role("button", name="County table")).to_be_visible()
+        expect(page.get_by_test_id("map-units").get_by_role("radio").first).to_be_visible()
+        expect(page.get_by_test_id("county-table-button")).to_be_visible()
         shot(page, f"reform-{reform}-key")
         assert watch.problems == []
         context.close()
@@ -172,10 +172,13 @@ def test_one_colour_map_opens_on_another_measure(browser, base_url):
     else:
         spec = next(m for m in reply["measures"] if m["id"] == want)
         expect(key.locator(".key-title")).to_have_text(spec["title"], timeout=30000)
+        # The key is compact: its long words and the note sit behind its small "i".
+        expect(key.get_by_test_id("key-auto-note")).to_be_hidden()
+        key.get_by_test_id("key-info").click()
         expect(key.get_by_test_id("key-auto-note")).to_be_visible()
         shot(page, "state-one-colour-opens-per-1000")
         # The reader's own pick wins and the note goes.
-        page.locator(".map-shows-units").get_by_role("button", name="% of baseline").click()
+        page.get_by_test_id("map-units").get_by_role("radio", name="% of baseline").check()
         expect(key.get_by_test_id("key-auto-note")).to_have_count(0)
     assert watch.problems == []
     context.close()

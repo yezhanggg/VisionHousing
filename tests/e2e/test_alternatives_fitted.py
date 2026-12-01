@@ -184,17 +184,15 @@ def test_method_card_prints_the_servers_rows(browser, base_url):
         context.close()
 
 
-def test_method_card_on_the_home_page_and_still_with_reduced_motion(browser, base_url):
+def test_method_card_on_the_methods_screen_and_still_with_reduced_motion(browser, base_url):
     card = api(base_url, "validation?state=TL")["takeup_fit"]
     for vp in (DESKTOP, NARROW):
         context = browser.new_context(viewport=vp, reduced_motion="reduce")
         page = context.new_page()
         watch = shell.Watch(page, base_url)
-        page.goto(f"{base_url}#method")
-        expect(page.locator("main.intro")).to_be_visible()
-        tile = page.locator('.intro-tile[data-part="validation"]')
-        tile.scroll_into_view_if_needed()
-        tile.click()
+        # The card left the home page with Method & data: it is on the Methods & GitHub screen.
+        page.goto(f"{base_url}#/method?v=1&s=TL")
+        page.get_by_role("button", name="Take-up beside the record").click()
         check_card(page, card)
         settle(page, 1500)
         assert still(page, "#takeup") == 0

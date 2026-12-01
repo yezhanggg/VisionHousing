@@ -84,12 +84,12 @@ def test_tour_opens_from_the_button_and_steps_by_keyboard(browser, base_url):
     expect(page.locator(".tour")).to_have_count(0)
     box = offer.bounding_box()
     o = {"l": box["x"], "t": box["y"], "r": box["x"] + box["width"], "b": box["y"] + box["height"]}
-    # It sits under "Map shows" and covers no zone (the tabs moved to the left column).
+    # It sits at the top of the map's free area and covers no zone.
     for z in page.evaluate(ZONES_JS):
         assert apart(o, z), (z, o)
     shoot(page, "desktop-tour-offer")
 
-    button = page.locator('[data-zone="left"] .dock-actions').get_by_role(
+    button = page.locator('[data-zone="left"] .tool-nav').get_by_role(
         "button", name="Take the tour"
     )
     button.focus()
@@ -140,9 +140,9 @@ def test_first_visit_offer_shows_once(browser, base_url):
     expect(offer).to_be_visible()
     expect(offer).to_have_count(1)
     # Other modes do not offer it.
-    page.locator("nav.switcher").get_by_role("link", name="Compare", exact=True).click()
+    page.locator(".tool-nav").get_by_role("link", name="Compare", exact=True).click()
     expect(offer).to_have_count(0)
-    page.locator("nav.switcher").get_by_role("link", name="State", exact=True).click()
+    page.locator(".tool-nav").get_by_role("link", name="State", exact=True).click()
     expect(offer).to_be_visible()
     offer.get_by_role("button", name="Not now").click()
     expect(offer).to_have_count(0)

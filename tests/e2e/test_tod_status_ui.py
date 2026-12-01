@@ -114,7 +114,7 @@ def open_not_measured(browser, base: str, route: str, query: str):
     page = context.new_page()
     watch = shell.Watch(page, base)
     page.goto(f"{base}{shell.ROUTES.get(route, route)}?{query}")
-    expect(page.locator("nav.switcher")).to_be_visible()
+    expect(page.locator(".tool-nav")).to_be_visible()
     expect(page.locator("main#main")).to_be_visible()
     if route == "state":
         expect(page.locator(".map-canvas canvas")).to_have_count(1, timeout=15000)
@@ -216,6 +216,7 @@ def test_not_measured_reform_screen_shows_no_statewide_range(browser, base_url):
     # on the status block and in the funnel's first "Explain".
     assert v["walk_note"] and "straight line" in v["walk_note"]
     expect(table.get_by_test_id("tod-walk-note")).to_have_text(v["walk_note"])
+    page.locator("[data-zone=right]").get_by_role("tab", name="Funnel").click()
     first = page.locator("#funnel .funnel-step").first
     first.locator(".explain-btn").click()
     expect(page.get_by_test_id("explain-walk-note")).to_contain_text(v["walk_note"])

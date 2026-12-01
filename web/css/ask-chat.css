@@ -239,7 +239,7 @@ a.ask-chat-chip:focus-visible,
   }
 }
 
-/* Phones hide the closed toggle's badge, as css/ask.css does for "No AI", so the status
+/* Phones hide the closed toggle's badge, as css/ask.css does for "Fixed answers", so the status
    reply moves nothing. Open, the box takes the whole row, and the "AI" badge shows again:
    on a phone too, answers say they come from a model. */
 @media (max-width: 767px) {

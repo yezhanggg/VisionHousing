@@ -88,12 +88,12 @@ def test_explain_popover_stays_in_the_window_from_both_panels(browser, base_url)
             shot(page, "popover-right")
         assert watch.problems == []
         context.close()
-    # Left panel: the Reform screen's headline number.
+    # The Reform screen's headline number (now in the right panel, its Decision tab).
     context, page, watch = open_route(
         browser, base_url, "reform", {"width": 1920, "height": 1080}, query="v=1&s=TL&r=adu"
     )
     wait_results(page)
-    num = page.locator("[data-zone=left] .num-btn").first
+    num = page.locator("[data-zone=right] #headline .num-btn").first
     num.click()
     dialog = page.get_by_role("dialog")
     expect(dialog).to_be_visible()
@@ -191,7 +191,7 @@ def test_try_high_value_keeps_its_input_and_flags_the_headline(browser, base_url
     expect(change).to_contain_text(lever["parameter"])
     flags = page.get_by_test_id("assumption-flag")
     expect(flags.first).to_contain_text(f"Assumption changed: {lever['label']} at its high value")
-    expect(page.locator("[data-zone=left] [data-testid=assumption-flag]")).to_have_count(1)
+    expect(page.locator("#headline [data-testid=assumption-flag]")).to_have_count(1)
     shot(page, "try-high")
     btn.click()
     expect(page).not_to_have_url(re.compile(r"~h"))
@@ -206,10 +206,12 @@ def test_funnel_card_stacks_in_the_narrow_panel(browser, base_url):
         browser, base_url, "reform", {"width": 1280, "height": 800}, query="v=1&s=TL&r=adu"
     )
     wait_results(page)
-    steps = page.locator("[data-zone=left] #funnel .funnel-step")
+    # The funnel is a result: the right panel's Funnel tab, in one of its columns.
+    page.locator("[data-zone=right]").get_by_role("tab", name="Funnel").click()
+    steps = page.locator("[data-zone=right] #funnel .funnel-step")
     expect(steps.first).to_be_visible(timeout=60000)
     steps.first.scroll_into_view_if_needed()
-    card = page.locator("[data-zone=left] #funnel").bounding_box()
+    card = page.locator("[data-zone=right] #funnel").bounding_box()
     for step in steps.all():
         text = step.locator(".funnel-text").bounding_box()
         value = step.locator(".funnel-value").bounding_box()
@@ -271,10 +273,11 @@ def test_report_card_rows_are_compact(browser, base_url):
 
 
 def test_method_left_panel_uses_the_contest_names_and_measure(browser, base_url):
+    """The Methods page's brief ("How the numbers are made") uses the contest's names."""
     context, page, watch = open_route(browser, base_url, "method", DESKTOP)
     val = api(base_url, "validation?state=TL")
     view = val["contest_view"]
-    left = page.locator("[data-zone=left]")
+    left = page.locator("#method-brief")
     expect(left.get_by_test_id("method-lead").locator(".lead-number")).to_have_text(
         view["used_text"], timeout=30000
     )

@@ -1,0 +1,56 @@
+/*
+ * The home page's opening word (js/ui/word-reveal.js): "VisionHousing" in the serif, shown
+ * through a glass tile that fades away. The box is fixed from the first paint (the drawing's
+ * aspect ratio), so nothing on the page moves while it plays; the word's rise to its place is
+ * a transform only (`--wr-dy`, how far below its place it starts; `--wr-lift`, 0 to 1, set
+ * each frame by the script).
+ */
+.intro-mark {
+  --wr-dy: 0px;
+  --wr-lift: 1;
+  position: relative;
+  width: min(100%, 520px);
+  aspect-ratio: 760 / 180;
+  margin: 0 auto 20px;
+  transform: translateY(calc((1 - var(--wr-lift)) * var(--wr-dy))) scale(calc(1 + (1 - var(--wr-lift)) * 0.16));
+  transform-origin: 50% 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.intro-mark.is-still {
+  cursor: default;
+}
+
+.wr-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.wr-word {
+  fill: var(--text);
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: var(--track-serif);
+}
+
+@media (max-width: 767px) {
+  .intro-mark {
+    width: min(100%, 330px);
+    margin-bottom: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-mark {
+    transform: none;
+  }
+}
+
+@media print {
+  .intro-mark {
+    transform: none;
+  }
+}

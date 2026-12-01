@@ -250,6 +250,19 @@ The interface uses four browser libraries: preact, htm, @preact/signals (with it
 | preact | 11.2.0 | MIT | registry.npmjs.org | SHA512 |
 <!-- /generated: browser_libraries -->
 
+**Web fonts.** The interface ships two fonts of its own, so the page loads nothing from a font
+service (the Content Security Policy allows fonts from this site only):
+
+| Font | Version | Licence | Taken from | File kept |
+|---|---|---|---|---|
+| Newsreader (headlines) | 1.003 | SIL Open Font License 1.1 (`web/fonts/OFL-newsreader.txt`) | Google Fonts' own repository, `ofl/newsreader` | `web/fonts/newsreader-latin.woff2` |
+| DM Sans (all other text) | 4.004 | SIL Open Font License 1.1 (`web/fonts/OFL-dmsans.txt`) | Google Fonts' own repository, `ofl/dmsans` | `web/fonts/dm-sans-latin.woff2` |
+
+`scripts/fetch_fonts.py` downloads each variable font file and its licence with the project's
+fetcher and keeps only the Latin characters and the weights 400 to 700 (the fonts' own names are
+kept; neither declares a Reserved Font Name). `web/fonts/fonts.json` records each file's version,
+licence and checksums; the licence audit checks it and the SBOM lists both fonts.
+
 ### 4.3 Exceptions (generated)
 
 <!-- generated: licence_exceptions -->

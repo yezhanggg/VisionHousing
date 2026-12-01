@@ -26,7 +26,11 @@ What it does:
    GCC runtime library exception (``GPL-3.0-or-later WITH GCC-exception-3.1``)
    stays allowed, as above.
 5. Does the same for ``web/package-lock.json`` when that file exists.
-6. Prints a report and exits 1 if anything is denied, unknown or not installed.
+6. Checks the web fonts the interface ships (``web/fonts/fonts.json``, written by
+   ``scripts/fetch_fonts.py``): each font's licence must be in ``FONT_ALLOWED`` (the SIL
+   Open Font License 1.1, OSI-approved, free for commercial use), its licence text must be
+   in the repository, and its file must match the recorded checksum.
+7. Prints a report and exits 1 if anything is denied, unknown or not installed.
 
 Usage: ``uv run python scripts/licence_audit.py [--lock uv.lock] [--npm-lock PATH]``.
 """
@@ -67,6 +71,9 @@ ALLOWED = {
     "Unlicense",
     "Zlib",
 }
+
+# Licences accepted for the bundled web fonts (font assets, not code packages).
+FONT_ALLOWED = {"OFL-1.1"}
 
 # Licence families that fail even if someone adds them to ALLOWED by mistake.
 DENIED_PREFIXES = (
@@ -425,6 +432,42 @@ def audit_npm(lock_path: Path) -> list[Finding]:
     return findings
 
 
+def audit_fonts(manifest: Path) -> list[Finding]:
+    """Check each bundled web font: an allowed licence, its text present, its checksum."""
+    import hashlib
+
+    findings = []
+    for font in json.loads(manifest.read_text(encoding="utf-8")):
+        lic = str(font.get("licence", ""))
+        notes = []
+        ok = lic in FONT_ALLOWED
+        if not ok:
+            notes.append(f"font licence {lic or 'missing'} is not in the allow-list")
+        text = ROOT / str(font.get("licence_file", ""))
+        if not font.get("licence_file") or not text.is_file():
+            ok = False
+            notes.append("licence text missing from the repository")
+        file = ROOT / str(font.get("file", ""))
+        if not file.is_file():
+            ok = False
+            notes.append("font file missing")
+        elif hashlib.sha256(file.read_bytes()).hexdigest() != font.get("sha256"):
+            ok = False
+            notes.append("font file does not match its recorded checksum")
+        findings.append(
+            Finding(
+                "font",
+                str(font.get("name", "")),
+                str(font.get("version", "")),
+                lic,
+                "web/fonts/fonts.json",
+                ok,
+                notes,
+            )
+        )
+    return findings
+
+
 def normalise(name: str) -> str:
     """Normalise a package name the way Python packaging does (PEP 503)."""
     return re.sub(r"[-_.]+", "-", name).lower()
@@ -472,6 +515,9 @@ def main(argv: list[str] | None = None) -> int:
     findings = audit_python(locked_python_packages(args.lock), args.search_path)
     if args.npm_lock.exists():
         findings += audit_npm(args.npm_lock)
+    fonts = ROOT / "web" / "fonts" / "fonts.json"
+    if fonts.exists():
+        findings += audit_fonts(fonts)
     print(render(findings))
     return 0 if all(f.ok for f in findings) else 1
 

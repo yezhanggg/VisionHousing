@@ -1,31 +1,30 @@
 /**
- * Mode 5, Method & data. The map shades each county by the baseline's back-test error.
- *   left panel   how the numbers are made, in brief, and the sections (each button scrolls
- *                the right panel to its section)
- *   right panel  the back-test first (validation, the confidence signals, a folded
- *                "Sparse-data test and ADU sensitivity" section with the data ablation card
- *                and the ADU take-up x cost grid from ui/comparisons.js, drawn and asked for
- *                only when opened, the baseline rule contest with its stress
- *                ranges and surge note, error by kind of place), then the sources,
- *                the data report card, the Assumption Ledger, the glossary and downloads
+ * The Methods & GitHub page (#/method; `MethodPage`): a plain scrolling document with no map
+ * and no panels, in the home page's look: a title, a short contents list, "Code on GitHub"
+ * (the project's repository, new tab), how the numbers are made in brief (the baseline rule's
+ * back-test error and each rule's error as bars), then the back-test (validation, the
+ * confidence signals, a folded "Sparse-data test and ADU sensitivity" section with the data
+ * ablation card and the ADU take-up x cost grid from ui/comparisons.js, drawn and asked for
+ * only when opened, the baseline rule contest with its stress ranges and surge note, error by
+ * kind of place), then the sources, the data report card, the Assumption Ledger, the glossary
+ * and downloads.
  * In more words: the data report card, the provenance table, the full Assumption
  * Ledger (searchable), validation (the baseline backtest), the glossary and downloads.
  * The in-page contents list uses buttons that scroll, not "#" links, because the address
  * hash holds the route and the scenario.
  *
- * Data: GET /report-card, /provenance, /ledger and /validation for the state, the county
- * outlines (for the back-test error map), and the export links of the current scenario;
+ * Data: GET /report-card, /provenance, /ledger and /validation for the state, and the export
+ * links of the current scenario;
  * GET /states/ST/comparisons?part=ablation and ?part=matrix once the folded section opens.
  * The validation reply's `by_place` part carries the back-test broken down by kind of place,
  * each county's median signed error with its map class, and the sentences written from them;
  * every figure on that part is the engine's own text (`error_text`, `caught_text` ...). Values the API sends without a text form (ledger
  * entries, backtest errors) are only rounded for display (lib/format.js).
  *
- * The intro page's "Method & data" section (screens/intro.js, address "#method") reuses this
- * screen's parts rather than repeating them: `SECTIONS`, `METHOD_LEAD`, and the cards
- * `Validation`, `Contest`, `Provenance`, `ReportCard`, `Ledger`, `Glossary` and `Downloads`
- * are exported for it.
+ * The cards (`Validation`, `Contest`, `Provenance`, `ReportCard`, `Ledger`, `Glossary`,
+ * `Downloads`, `CodeCard`) and `SECTIONS`, `METHOD_LEAD` are exported for other screens.
  */
+import "../../css/method-page.css";
 import { Gap } from "../ui/gap.js";
 import { glossaryList } from "../content/glossary.js";
 import { stateName } from "../content/states.js";
@@ -50,10 +49,9 @@ export function shareText(v) {
 import { html, useEffect, useState } from "../lib/html.js";
 import { scenario } from "../state/store.js";
 import { ConfidencePanel } from "../ui/confidence.js";
-import { ScenarioActions } from "../ui/actions.js";
 import { Card, Empty, Status } from "../ui/bits.js";
 import { About, HBars, RangeMini } from "../ui/charts.js";
-import { Dock } from "../ui/dock.js";
+import { GITHUB_HREF } from "../ui/topbar.js";
 import { Icon } from "../ui/icons.js";
 import { reducedMotion } from "../ui/motion.js";
 import { ERROR_COLOURS } from "../ui/map.js";
@@ -152,8 +150,14 @@ export function Provenance({ state }) {
   <//>`;
 }
 
-export function Ledger({ state }) {
-  const [query, setQuery] = useState("");
+/**
+ * The Assumption Ledger card. `query` / `onQuery` (optional) let the search box live elsewhere
+ * (the Method screen puts it in the left panel, with the other controls); without them the
+ * card has its own box (the home page).
+ */
+export function Ledger({ state, query: given = null }) {
+  const [own, setQuery] = useState("");
+  const query = given ?? own;
   const [q, setQ] = useState("");
   useEffect(() => {
     const t = setTimeout(() => setQ(query.trim()), 250);
@@ -163,12 +167,7 @@ export function Ledger({ state }) {
   const rows = led.data?.parameters || [];
   return html`<${Card} id="ledger" title="Assumption Ledger"
       sub="Every assumption, with its low, central and high value, source and reason.">
-    <label class="field field-search">
-      <span class="visually-hidden">Search the ledger</span>
-      <${Icon} name="search" />
-      <input class="input" type="search" placeholder="Search the ledger" value=${query}
-        onInput=${(e) => setQuery(e.currentTarget.value.slice(0, 100))} />
-    </label>
+    ${given === null && html`<${SearchBox} label="Search the ledger" value=${query} max=${100} onInput=${setQuery} />`}
     ${led.data && html`<p class="card-sub" role="status">${led.data.count} of ${led.data.total} assumptions · ledger ${shortHash(led.data.hash)}</p>`}
     <${Status} state=${led} what="the ledger" />
     ${led.data && rows.length === 0 && html`<${Empty} kind="not_applicable">No assumption matches "${q}".<//>`}
@@ -346,8 +345,8 @@ function ErrorMap({ bp }) {
   const [showTable, setShowTable] = useState(false);
   return html`<div class="error-map">
     <h3 class="card-h3">County error map</h3>
-    <p class="card-sub">The map behind this panel shows each county's median error over its back-test cases
-      (rule <strong>${bp.rule}</strong>). Red: the baseline projected more than was permitted. Blue: less.</p>
+    <p class="card-sub">Each county's median error over its back-test cases (rule <strong>${bp.rule}</strong>), in
+      the table below. Red: the baseline projected more than was permitted. Blue: less.</p>
     <ol class="key-ramp key-ramp-5" aria-label="Map key">
       ${bp.map_classes.map(
         (c) => html`<li class="key-step"><span class="key-swatch" style=${`background: var(${ERROR_COLOURS[c.id]})`}></span>
@@ -439,19 +438,40 @@ export function Downloads({ state }) {
 export const METHOD_LEAD =
   "Every number in this tool comes from one engine run, with its formula, sources and assumptions. This is decision support, not a forecast.";
 
+/**
+ * "Code on GitHub": the project's public repository (code, tests, documents and the commands
+ * that rebuild every number), opened in a new tab. The top bar's "Methods & GitHub" link opens
+ * this screen, so the method and the code sit on one page.
+ */
+export function CodeCard() {
+  return html`<section class="code-card" id="code-card" aria-labelledby="code-card-title" data-testid="code-card">
+    <h2 class="code-card-title" id="code-card-title"><${Icon} name="code" size=${16} />Code on GitHub</h2>
+    <p class="code-card-text">Every line of the tool, its tests, its documents and the commands that rebuild every number are public.</p>
+    <a class="btn btn-quiet btn-xs code-card-link" href=${GITHUB_HREF} target="_blank" rel="noopener noreferrer">
+      <span>Open the repository</span><span class="visually-hidden"> (opens in a new tab)</span><${Icon} name="chevronRight" size=${14} />
+    </a>
+  </section>`;
+}
+
+/** A search box with its visually hidden label (the ledger's and the glossary's). */
+function SearchBox({ label, value, max, onInput }) {
+  return html`<label class="field field-search">
+    <span class="visually-hidden">${label}</span>
+    <${Icon} name="search" />
+    <input class="input" type="search" placeholder=${label} value=${value}
+      onInput=${(e) => onInput(e.currentTarget.value.slice(0, max))} />
+  </label>`;
+}
+
 /** The glossary card: plain words for every technical term, with a filter. */
-export function Glossary() {
-  const [query, setQuery] = useState("");
+export function Glossary({ query: given = null } = {}) {
+  const [own, setQuery] = useState("");
+  const query = given ?? own;
   const terms = glossaryList().filter(
     (t) => !query || `${t.term} ${t.text}`.toLowerCase().includes(query.toLowerCase()),
   );
   return html`<${Card} id="glossary" title="Glossary" sub="Plain words for every technical term.">
-    <label class="field field-search">
-      <span class="visually-hidden">Filter the glossary</span>
-      <${Icon} name="search" />
-      <input class="input" type="search" placeholder="Filter the glossary" value=${query}
-        onInput=${(e) => setQuery(e.currentTarget.value.slice(0, 60))} />
-    </label>
+    ${given === null && html`<${SearchBox} label="Filter the glossary" value=${query} max=${60} onInput=${setQuery} />`}
     ${terms.length === 0
       ? html`<${Empty} kind="not_applicable">No term matches "${query}".<//>`
       : html`<dl class="glossary">
@@ -460,9 +480,19 @@ export function Glossary() {
   <//>`;
 }
 
-export function MethodMode({ validation }) {
+/**
+ * The Methods & GitHub page (#/method): a plain scrolling document, no map and no panels. The
+ * top menu bar sits on top; the page is one readable column (about 720 px) on the site's warm
+ * canvas: a title, a short contents list, "Code on GitHub", how the numbers are made in brief,
+ * then every part as its own section: the back-test, the baseline card, the county model
+ * check, take-up beside the record, the confidence signals, the folded sparse-data test, the
+ * baseline rule contest, error by kind of place, the sources, the data report card, the
+ * Assumption Ledger (searchable), the glossary (filterable) and the downloads.
+ */
+export function MethodPage() {
   const state = scenario.value.state;
-  const v = validation?.data;
+  const val = useJson(`validation:${state}`, () => api.validation(state));
+  const v = val.data;
   const view = contestView(v);
   const bars = (view?.rules || []).map((r) => ({
     key: r.rule,
@@ -471,9 +501,29 @@ export function MethodMode({ validation }) {
     text: r.text || percent(r.value),
   }));
   const usedRow = view?.rules.find((r) => r.used);
-  return html`<${Dock} side="left" mode="method" title="How the numbers are made" icon="book"
-      sub=${`Method & data · ${stateName(state)}`} chip=${view ? `Rule: ${view.usedName}` : v ? `Rule: ${v.chosen_rule}` : ""}>
-      <p class="sentence">${METHOD_LEAD}</p>
+  useEffect(() => {
+    document.body.classList.add("is-method-page");
+    window.scrollTo(0, 0);
+    return () => document.body.classList.remove("is-method-page");
+  }, []);
+  return html`<main id="main" class="screen method-page" tabindex="-1" data-testid="method-page">
+    <header class="mp-head">
+      <p class="mp-kicker">${stateName(state)}</p>
+      <h1 class="mp-title">Methods & GitHub</h1>
+      <p class="mp-lede">${METHOD_LEAD}</p>
+    </header>
+    <nav class="mp-toc" aria-label="On this page">
+      <p class="mp-toc-title">On this page</p>
+      <ul>
+        <li><button type="button" class="toc-link" onClick=${() => jump("code-card")}>Code on GitHub</button></li>
+        <li><button type="button" class="toc-link" onClick=${() => jump("method-brief")}>How the numbers are made</button></li>
+        ${SECTIONS.map((sec) => html`<li key=${sec.id}><button type="button" class="toc-link" onClick=${() => jump(sec.id)}>${sec.label}</button></li>`)}
+      </ul>
+    </nav>
+    <${CodeCard} />
+    <section class="mp-brief" id="method-brief" aria-labelledby="method-brief-title">
+      <h2 class="mp-h2" id="method-brief-title">How the numbers are made</h2>
+      <${Status} state=${val} what="the back-test" />
       ${usedRow &&
       html`<div class="lead" data-testid="method-lead"><p class="lead-label">Baseline rule (${view.usedName}): ${view.measure.toLowerCase()} in the back-test</p>
         <p class="lead-number">${usedRow.text || percent(usedRow.value)}</p></div>`}
@@ -481,31 +531,25 @@ export function MethodMode({ validation }) {
       html`<${HBars} title=${`Each projection rule's ${view.measure.toLowerCase()} in the back-test (lower is better)`} items=${bars}
         note=${`${view.measure}: ${view.measureHelp}. The same measure as "Miss" in the rule contest.`} />`}
       ${view?.note && html`<p class="decision-hint" data-testid="method-rule-note">${view.note}</p>`}
-      <nav class="toc" aria-label="On this page">
-        ${SECTIONS.map((sec, i) => html`<button type="button" class="toc-link stagger" style=${`--i: ${i}`} onClick=${() => jump(sec.id)}>${sec.label}</button>`)}
-      </nav>
-    <//>
-    <${Dock} side="right" mode="method" title="Back-test and sources" icon="chart" sub="Validation, sources, ledger, glossary, downloads"
-      chip=${v ? `${v.rows.length} rules tested` : ""}
-      actions=${html`<${ScenarioActions} compact=${true} />`}>
-      <div class="stack">
-        <${Validation} state=${state} />
-        <${BaselineCard} state=${state} />
-        <${CountyModelCard} state=${state} />
-        <${TakeupCard} state=${state} />
-        <${ConfidencePanel} state=${state} reform=${scenario.value.reforms.length === 1 ? scenario.value.reforms[0] : ""} />
-        <${ComparisonFold} id="stress-tests" title="Sparse-data test and ADU sensitivity"
-            sub="The method with less data (tiers 2, 1, 0), and ADU take-up with construction cost. Computed when opened; the first time can take about a minute.">
-          <${AblationCard} state=${state} h=${3} />
-          <${TakeupCostMatrix} state=${state} h=${3} />
-        <//>
-        <${Contest} state=${state} />
-        <${PlaceErrors} state=${state} />
-        <${Provenance} state=${state} />
-        <${ReportCard} state=${state} />
-        <${Ledger} state=${state} />
-        <${Glossary} />
-        <${Downloads} state=${state} />
-      </div>
-    <//>`;
+    </section>
+    <div class="mp-sections">
+      <${Validation} state=${state} />
+      <${BaselineCard} state=${state} />
+      <${CountyModelCard} state=${state} />
+      <${TakeupCard} state=${state} />
+      <${ConfidencePanel} state=${state} reform=${scenario.value.reforms.length === 1 ? scenario.value.reforms[0] : ""} />
+      <${ComparisonFold} id="stress-tests" title="Sparse-data test and ADU sensitivity"
+          sub="The method with less data (tiers 2, 1, 0), and ADU take-up with construction cost. Computed when opened; the first time can take about a minute.">
+        <${AblationCard} state=${state} h=${3} />
+        <${TakeupCostMatrix} state=${state} h=${3} />
+      <//>
+      <${Contest} state=${state} />
+      <${PlaceErrors} state=${state} />
+      <${Provenance} state=${state} />
+      <${ReportCard} state=${state} />
+      <${Ledger} state=${state} />
+      <${Glossary} />
+      <${Downloads} state=${state} />
+    </div>
+  </main>`;
 }

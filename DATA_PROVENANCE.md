@@ -227,6 +227,15 @@ The tables below are **generated**. Do not edit them by hand. Run `uv run python
 | **County parcel layers, six Pennsylvania counties (ADU lot-fit table input; read outside the product) (City of Philadelphia, Allegheny County and four further Pennsylvania counties)** (`county_parcel_layers`) | Layers as published at the 2026-11-18 measurement | not yet confirmed | Varies by county; several state no licence. Only aggregate shares are used and no parcel is kept ([terms](https://opendataphilly.org/)) | None in the product; only the shares of assumptions/calibration/adu_fit.yaml are kept. | Read outside the product; not fetched by `make data`. About 1 lot in 10 has low-confidence lot lines. Licences differ by county and several are not stated, so no parcel data is redistributed; Philadelphia, Allegheny, Lehigh, Montgomery, Chester and Centre counties only. |
 <!-- /generated: provenance_table -->
 
+### Web fonts (not data)
+
+The two interface fonts, Newsreader and DM Sans, are taken by script (`scripts/fetch_fonts.py`)
+from Google Fonts' own repository at raw.githubusercontent.com/google/fonts (`ofl/newsreader`,
+`ofl/dmsans`); that host has no robots.txt (404) and the files are published under the SIL Open
+Font License 1.1, whose text is kept beside them in `web/fonts/`. Only a Latin, 400-700 weight
+cut of each is kept (`web/fonts/*.woff2`, about 40 KB and 22 KB), with the source address and
+both checksums in `web/fonts/fonts.json`. They carry no data and no number.
+
 ### Local refinement sources: what is kept
 
 - **No owner name, mailing address or sponsor contact is downloaded or stored.** Philadelphia owner and grantee names are tested against the word list in `assumptions/owners.yaml` inside the query on the City's server; only 0/1 flags or yearly counts come back. Allegheny figures are added up on WPRDC's server.

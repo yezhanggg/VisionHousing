@@ -87,12 +87,11 @@ function Scores({ m }) {
   const idx = (rows.holdout || []).map((x, i) => (x === h ? i : -1)).filter((i) => i >= 0);
   const note = holdouts.find((x) => x.id === h)?.note;
   return html`<div class="cm-scores">
-    <label class="cm-select">
+    <div class="cm-select seg-row" role="group" aria-label=${WORDS.holdout}>
       <span>${WORDS.holdout}</span>
-      <select value=${h} onChange=${(e) => setH(e.currentTarget.value)}>
-        ${holdouts.map((x) => html`<option value=${x.id}>${x.label}</option>`)}
-      </select>
-    </label>
+      ${holdouts.map((x) => html`<button type="button" class="seg seg-xs" aria-pressed=${h === x.id ? "true" : "false"}
+          onClick=${() => setH(x.id)}>${x.label}</button>`)}
+    </div>
     <div class="table-wrap">
       <table class="table cm-table" data-testid="cm-scores">
         <caption class="visually-hidden">${`Past windows by model, ${holdouts.find((x) => x.id === h)?.label || h}`}</caption>

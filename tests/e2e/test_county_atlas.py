@@ -198,10 +198,14 @@ def open_home(
     return context, page, watch, asked
 
 
-def to_atlas(page: Page):
+def to_atlas(page: Page, more: bool = True):
+    """The atlas, loaded; with ``more`` its fold (other views, table, how it was tested) open."""
     atlas = page.get_by_test_id("county-atlas")
     atlas.scroll_into_view_if_needed()
     expect(atlas).not_to_have_attribute("data-status", "loading", timeout=30000)
+    fold = page.get_by_test_id("ca-more")
+    if more and fold.count() and not fold.evaluate("el => el.open"):
+        fold.locator("summary").click()
     return atlas
 
 
@@ -241,6 +245,9 @@ def test_map_draws_and_a_county_shows_the_reply_values(browser, base_url, reply,
     context, page, watch, _ = open_home(browser, base_url, reply=reply)
     atlas = to_atlas(page)
     expect(atlas).to_have_attribute("data-status", "ok")
+    # The map in the middle of the window, clear of the fixed top bar.
+    page.get_by_test_id("ca-map").evaluate("el => el.scrollIntoView({block: 'center'})")
+    page.wait_for_timeout(300)
     expect(page.get_by_test_id("ca-synthetic")).to_have_text("Synthetic test numbers")
     assert canvas_inked(page) > 500
     labels = reply["classes"]["p50"]["labels"]
@@ -542,10 +549,12 @@ def test_held_out_panel_prints_the_band_and_the_shipped_rule_beside(
     )
     atlas = to_atlas(page)
     button = atlas.locator(".ca-table-btn")
-    after_atlas = page.locator("#method")
+    after_atlas = page.locator(".intro-closing")
 
     def spot():
-        return (button.bounding_box()["y"], after_atlas.bounding_box()["y"])
+        # Page positions (the view buttons sit in the fold under the map, so a press may scroll).
+        y = page.evaluate("scrollY")
+        return (button.bounding_box()["y"] + y, after_atlas.bounding_box()["y"] + y)
 
     before = spot()
     atlas.locator('.ca-view[data-view="holdout"]').click()
@@ -614,43 +623,21 @@ def in_view(page: Page, selector: str) -> bool:
 
 
 def test_tab_reaches_the_atlas_on_a_phone_the_first_time(browser, base_url, reply):
+    """The atlas's fold is in the Tab order from the start (the first focus starts the load)."""
     context, page, watch, _ = open_home(
         browser, base_url, reply=reply, viewport={"width": 390, "height": 844}, reduced=False
     )
     page.wait_for_timeout(500)
-    seen = []
+    reached = False
     for _ in range(40):
         page.keyboard.press("Tab")
         page.wait_for_timeout(60)
-        what = page.evaluate(
-            """() => { const a = document.activeElement;
-                 return a.classList.contains('ca-view') ? 'view'
-                   : a.classList.contains('intro-tile') ? 'tile' : ''; }"""
-        )
-        if what:
-            seen.append(what)
-        if what == "tile":
+        if page.evaluate("document.activeElement.classList.contains('ca-more-sum')"):
+            reached = True
             break
-    assert seen and seen[0] == "view", seen
-    assert watch.problems == []
-    context.close()
-
-
-def test_a_focused_method_tile_is_shown(browser, base_url, reply):
-    context, page, watch, _ = open_home(
-        browser, base_url, reply=reply, viewport={"width": 390, "height": 844}, reduced=False
-    )
-    tiles = page.locator(".intro-tile")
-    for k in range(tiles.count()):
-        # A tile focused at the very bottom edge of the window (inside the reveal's margin).
-        tiles.nth(k).evaluate(
-            """el => { const li = el.parentElement;
-                 if (li.classList.contains('is-in')) return;
-                 scrollBy(0, li.getBoundingClientRect().top - innerHeight + 30);
-                 el.focus({ preventScroll: true }); }"""
-        )
-        li = tiles.nth(k).locator("xpath=..")
-        expect(li).to_have_class(re.compile(r"\bis-in\b"), timeout=1500)
+    assert reached
+    page.keyboard.press("Enter")
+    expect(page.locator(".ca-view").first).to_be_visible()
     assert watch.problems == []
     context.close()
 

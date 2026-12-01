@@ -3430,7 +3430,7 @@ button.pill {
   60% {
     box-shadow:
       0 0 0 3px var(--accent),
-      0 18px 44px -16px rgb(13 107 115 / 0.45);
+      0 18px 44px -16px rgb(124 58 237 / 0.45);
   }
 }
 
@@ -3609,7 +3609,7 @@ button.pill {
   padding: var(--space-4);
   border-radius: var(--radius);
   background: linear-gradient(135deg, var(--accent-soft), var(--surface-2));
-  border: 1px solid rgb(13 107 115 / 0.18);
+  border: 1px solid rgb(124 58 237 / 0.18);
 }
 
 .start-text {
@@ -4064,7 +4064,7 @@ button.pill {
   margin: -17px 0 0 -17px;
   border: 2px solid var(--accent);
   border-radius: 50%;
-  background: rgb(13 107 115 / 0.14);
+  background: rgb(124 58 237 / 0.14);
   pointer-events: none;
   animation: ripple 800ms var(--ease) forwards;
 }

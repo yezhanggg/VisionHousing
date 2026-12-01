@@ -1,15 +1,16 @@
 /**
  * Mode 3, Compare. The map shades the counties by all five reforms together.
- *   left panel   every reform against the baseline as likely-range bars on one scale
- *   right panel  the package waterfall and the table behind both, with a CSV download
- *                (a picked county opens there instead)
- * In more words: every reform against the baseline as likely-range bars on one scale,
- * the package waterfall (each reform alone added up, minus lots counted twice, plus savings
- * that feed another reform, equals all five together) and the table behind both, with a
- * CSV download.
- *
- * Order in the left panel: a one-line caption, the bars, the paired-draw line, then the
- * headline sentence and the scale note (the comparison is seen first at 1280 x 720).
+ *   left panel   the controls: the scenario's state picker and reform switches (the same
+ *                `ScenarioBody` as on State). The reforms switched on are marked in the bars.
+ *   right panel  the results: "Which reform does the most?". Header: Expand / Collapse,
+ *                Present (the story), Share and export. Preview (the default, narrow): all
+ *                five together (likely range), every reform alone as likely-range bars on one
+ *                scale, one line of why and one of limits. Expanded (wide, in columns): the
+ *                same lead and bars, the paired-draw line, the headline sentence and the scale
+ *                note, then the package waterfall (each reform alone added up, minus lots
+ *                counted twice, plus savings that feed another reform, equals all five
+ *                together) and the table behind both, with a CSV download. A picked county
+ *                opens there instead.
  *
  * Under the bars, the paired-draw line (`PairLine`): how often the leading reform adds more
  * than the runner-up in the same modeled draws, the server's own sentence from the ranking
@@ -41,11 +42,14 @@ import { learn, numberOf, useRun } from "../lib/data.js";
 import { downloadCsv } from "../lib/exports.js";
 import "../../css/compare.css";
 import { html, useEffect, useState } from "../lib/html.js";
-import { scenario } from "../state/store.js";
+import { panelWide, scenario } from "../state/store.js";
 import { ScenarioActions } from "../ui/actions.js";
 import { Card, RangeBar, scaleOf, Status } from "../ui/bits.js";
 import { CountyPanel } from "../ui/county-panel.js";
 import { Dock } from "../ui/dock.js";
+import { ExpandHint, OneLine } from "../ui/preview.js";
+import { PresentButton } from "../ui/story.js";
+import { ScenarioBody } from "./state.js";
 import { Ticker } from "../ui/motion.js";
 import { Icon } from "../ui/icons.js";
 import { Num, Term } from "../ui/popover.js";
@@ -279,30 +283,42 @@ export function CompareMode({ map, mapScenario, picked, close }) {
   // "Most" is read among measured reforms only: not measured is never a zero, nor a winner.
   const best = [...bench].filter((r) => !r.nm).sort((a, b) => (b.added.p50 ?? 0) - (a.added.p50 ?? 0))[0];
   const row = map.data?.counties.find((c) => c.fips === picked);
-  return html`<${Dock} side="left" mode="compare" title="Which reform does the most?" icon="compare"
-      sub=${`${stateName(sc.state)} · each reform run alone`}
-      chip=${best ? `Most: ${reformById(best.key)?.short || best.key}` : ""} busy=${run.loading}>
-      <${Status} state=${run} what="the comparison">Running all five reforms… A large state can take a few minutes.<//>
-      ${run.data &&
-      html`<p class="bars-caption" data-testid="bars-caption">Homes added over five years, each reform alone:
-          <${Term} id="range">likely range<//>, one scale.</p>
-        <${Bars} rows=${bench} current=${sc.reforms} />
-        <${PairLine} state=${sc.state} run=${run.data} canOpen=${!picked} />
-        <p class="sentence compare-sentence" data-testid="compare-sentence">${run.data.explanation?.headline?.sentence?.text}</p>
-        <p class="card-sub">Each bar is against the <${Term} id="baseline">baseline<//>: the bar runs from P10 to P90 and
-          the mark is the middle (P50). Every bar uses the same scale.</p>`}
+  const which = run.data &&
+    html`<p class="bars-caption" data-testid="bars-caption">Homes added over five years, each reform alone:
+        <${Term} id="range">likely range<//>, one scale.</p>
+      <${Bars} rows=${bench} current=${sc.reforms} />`;
+  const lead = total &&
+    html`<div class="lead"><p class="lead-label">All five together, likely range</p>
+      <p class="lead-number"><${Ticker} text=${`${total.shown.p10} to ${total.shown.p90}`} /></p></div>`;
+  return html`<${Dock} side="left" mode="compare" title="Scenario" icon="sliders"
+      sub="The bars on the right mark the reforms switched on here."
+      chip=${sc.reforms.length ? `${sc.reforms.length} reforms on` : "Baseline"}>
+      <${ScenarioBody} />
     <//>
-    <${Dock} side="right" mode=${picked ? "county" : "compare"} title=${picked ? "County" : "All five together"} icon="chart"
-      sub=${picked ? "All five reforms together" : "How the package adds up, and the table"}
-      chip=${total ? `${total.shown.p10} to ${total.shown.p90}` : ""} busy=${run.loading}
-      actions=${html`<${ScenarioActions} compact=${true} />`}>
+    <${Dock} side="right" mode=${picked ? "county" : panelWide.value ? "compare" : "compare-preview"}
+      title=${picked ? "County" : "Which reform does the most?"} icon="compare"
+      sub=${picked ? "All five reforms together" : `${stateName(sc.state)} · each reform alone, then all five together`}
+      chip=${best ? `Most: ${reformById(best.key)?.short || best.key}` : total ? `${total.shown.p10} to ${total.shown.p90}` : ""} busy=${run.loading}
+      actions=${html`<${PresentButton} /><${ScenarioActions} compact=${true} />`}>
+      ${!picked && html`<${Status} state=${run} what="the comparison">Running all five reforms… A large state can take a few minutes.<//>`}
+      ${!picked && !panelWide.value && run.data &&
+      html`<div class="pv">
+        ${lead}
+        ${which}
+        <${OneLine} label="Why" text=${run.data.explanation?.headline?.sentence?.text} testid="compare-sentence" />
+        <${OneLine} label="Limits" text=${run.data.explanation?.limits?.general?.items?.[0]?.text} testid="pv-limits" />
+        <${ExpandHint} />
+      </div>`}
       ${picked
         ? html`<${CountyPanel} key=${picked} sc=${mapScenario} fips=${picked} row=${row} ids=${map.data?.ids}
             run=${run.data} onClose=${close} />`
-        : run.data &&
-          html`${total &&
-            html`<div class="lead"><p class="lead-label">All five together, likely range</p>
-              <p class="lead-number"><${Ticker} text=${`${total.shown.p10} to ${total.shown.p90}`} /></p></div>`}
+        : run.data && panelWide.value &&
+          html`${lead}
+          ${which}
+          <${PairLine} state=${sc.state} run=${run.data} canOpen=${!picked} />
+          <p class="sentence compare-sentence" data-testid="compare-sentence">${run.data.explanation?.headline?.sentence?.text}</p>
+          <p class="card-sub">Each bar is against the <${Term} id="baseline">baseline<//>: the bar runs from P10 to P90 and
+            the mark is the middle (P50). Every bar uses the same scale.</p>
           <${PackageNotes} run=${run.data} />
           <${Card} id="package" title="How the package adds up"
               sub=${html`Reforms that open the same lots <${Term} id="overlap">overlap<//>; one reform's savings can help another.`}>

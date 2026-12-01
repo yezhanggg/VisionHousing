@@ -6,8 +6,8 @@
  * Back, Next (Done on the last step) and Skip.
  *
  * - Each step names its element by CSS selector (`selector`, a string or a list of fallbacks
- *   tried in order) and, when several elements match, the visible text it must contain
- *   (`text`). A step whose element is not on the screen shows its card in the middle, with
+ *   tried in order; `phoneSelector` for a phone where it differs) and, when several elements
+ *   match, the visible text it must contain (`text`). A step whose element is not on the screen shows its card in the middle, with
  *   no spotlight, so the count of steps never changes under the reader.
  * - The card never covers the element it explains: it goes below, above, right or left of it,
  *   whichever side has room first, and is kept inside the window.
@@ -39,7 +39,7 @@ export const TOUR_STEPS = [
     id: "pick",
     selector: ['[data-zone="left"] .switch', '[data-zone="right"] .five-row', '[data-zone="left"]'],
     title: "Pick a reform",
-    body: "Switch a reform on here, or press one of the five rows in Results. The map and the results change to show what it adds over five years, compared with today's rules. The tabs above this panel open the other screens.",
+    body: "Switch a reform on here, or press one of the five rows in Results. The map and the results change to show what it adds over five years, compared with today's rules. The buttons at the top of this panel open the other screens.",
   },
   {
     id: "range",
@@ -56,9 +56,10 @@ export const TOUR_STEPS = [
   },
   {
     id: "where",
-    selector: ['[data-zone="layers"]', ".hud-legend", '[data-zone="controls"]'],
+    selector: ['[data-zone="layers"] .ms-summary', '[data-zone="layers"]', ".hud-legend"],
+    phoneSelector: ['[data-zone="layers"] .map-section-title', '[data-zone="layers"]', ".hud-legend"],
     title: "See where",
-    body: "Map shows, the bar at the top of the map, picks what it shades: the homes added, what the law changes, or how much evidence each county has. The map key in the corner explains the colours. Click a county to open it.",
+    body: "The Map section, under the scenario in the left panel, picks what the map shades: the homes added, what the law changes, or how much evidence each county has (press its title to open it). The map key at the bottom right of the map explains the colours, with the zoom and 2D / 3D buttons under it. Find a county with the search at the top of the left panel, or click one on the map.",
   },
   {
     id: "trust",
@@ -71,7 +72,7 @@ export const TOUR_STEPS = [
     selector: '[data-zone="right"] [role="tab"]',
     text: "Why and limits",
     title: "Know the limits",
-    body: "Under the drivers, the same tab says plainly what these estimates cannot tell you. Read it before you quote a range. The home page's Method & data section explains the whole method.",
+    body: "Under the drivers, the same tab says plainly what these estimates cannot tell you. Read it before you quote a range. The Methods & GitHub page explains the whole method.",
   },
   {
     id: "share",
@@ -118,7 +119,11 @@ function visible(el) {
 
 /** The first visible element a step names, or null. */
 export function findTarget(step) {
-  const sels = Array.isArray(step.selector) ? step.selector : [step.selector];
+  // A step may name a smaller element for a phone (`phoneSelector`), where a tall section in
+  // the sheet would leave no room for the card beside its spotlight.
+  const phone = typeof window !== "undefined" && window.innerWidth < 768;
+  const pick = phone && step.phoneSelector ? step.phoneSelector : step.selector;
+  const sels = Array.isArray(pick) ? pick : [pick];
   for (const sel of sels) {
     if (!sel) continue;
     let list;
@@ -228,12 +233,20 @@ export function Tour({ steps = TOUR_STEPS, onClose, start = 0 }) {
       if (!frame) frame = requestAnimationFrame(measure);
     };
     measure();
-    // Once more after a smooth scroll or a late layout settles.
+    // Once more after a smooth scroll or a late layout settles, and whenever the element or the
+    // phone sheet that holds it changes size (the sheet grows as it is pulled up).
     const late = setTimeout(measure, still ? 0 : 360);
+    const later = setTimeout(measure, still ? 0 : 900);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(soon);
+    if (target) ro?.observe(target);
+    const sheet = target?.closest?.(".hud-sheet");
+    if (sheet) ro?.observe(sheet);
     window.addEventListener("resize", soon);
     window.addEventListener("scroll", soon, true);
     return () => {
       clearTimeout(late);
+      clearTimeout(later);
+      ro?.disconnect();
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("resize", soon);
       window.removeEventListener("scroll", soon, true);

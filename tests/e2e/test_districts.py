@@ -255,7 +255,7 @@ def test_3d_view_stands_one_column_per_district(browser, base_url):
     assert state["layers"]["col-county-core"] in ("none", "absent")
     assert state["layers"]["col-tract-core"] in ("none", "absent")
     shot(page, "layer-3d")
-    shell.map_layer(page, "Districts")
+    shell.map_layer(page, "Homes added")
     page.wait_for_function(
         "() => document.querySelector('.map-canvas').dataset.districts === 'off'", timeout=30000
     )

@@ -6,36 +6,64 @@
  *   - "Minimise" folds a dock into a small box: its icon, its title and one key number (the
  *     engine's text). The dock's outline glides from the panel's size to the box's size (and
  *     back when the box is pressed); the content fades. The choice is kept in this browser.
- *   - The right dock can be made wider or narrower by dragging its inner edge, or by focusing
- *     that edge and pressing Left / Right (Home and End go to the narrowest and widest; a
- *     double click goes back to the default). The width is kept in this browser. Its content
- *     reflows; the charts are SVG with a view box, so they scale.
- *   - On a phone the docks are parts of one bottom sheet (ui/shell.js), so they never fold.
+ *   - The left dock holds the controls; the right dock holds the results. The right dock has
+ *     two forms (`panelWide` in state/store.js): Preview, a narrow column of summary cards
+ *     (the default), and Expanded, a wide panel with the full detail in columns. The
+ *     "Expand" / "Collapse" button in its header switches; the choice lasts for this browser
+ *     tab. Each screen decides what each form holds (screens/*.js). The width itself is CSS
+ *     (`--rw` in css/shell.css); the map's free area follows through `mapInsets`.
+ *   - The left dock starts with the tool's screen switch and the tour (ui/topbar.js
+ *     `ToolNav`; on a phone the shell shows it once, at the top of the sheet) and the county
+ *     search (`FindSlot`), then the screen's own controls (the state and the reforms first),
+ *     then the shell's "Map" section (what the map colours the counties by, ui/map-shows.js
+ *     `MapSection`, folded by default), on every screen: the shell hands both down.
+ *   - "Present" (ui/story.js) plays the story inside the right dock: while `storyOpen` is set
+ *     the story takes the place of the dock's results; Esc or x brings them back.
+ *   - On a phone the docks are parts of one bottom sheet (ui/shell.js), so they never fold;
+ *     Expand there pulls the sheet up to full height.
  *
  * With reduced motion every change is instant.
  */
-import { html, useEffect, useLayoutEffect, useRef } from "../lib/html.js";
-import { prefs, RIGHT_W, setPref } from "../state/store.js";
+import { createContext, html, useContext, useEffect, useLayoutEffect, useRef } from "../lib/html.js";
+import { panelWide, prefs, setPanelWide, setPref, storyOpen } from "../state/store.js";
 import { useMedia } from "./bits.js";
 import { Icon } from "./icons.js";
+import { ToolNav } from "./topbar.js";
+import { Story } from "./story.js";
 import { reducedMotion, SPRING, Ticker } from "./motion.js";
 
-/** The widest the right dock may be now: it leaves the middle of the map at least this wide. */
-const CENTRE_MIN = 460;
+/** The shell's "Map" section, handed to every left dock (ui/shell.js provides it). */
+export const MapSectionSlot = createContext(null);
 
-export function rightMax() {
-  const hud = document.querySelector(".hud");
-  const left = hud?.querySelector('[data-zone="left"]')?.getBoundingClientRect().width || 360;
-  return Math.max(RIGHT_W.min, Math.min(RIGHT_W.max, window.innerWidth - left - CENTRE_MIN - 56));
+/**
+ * The shell's county search ("Find a county", or "Find my district" while the district layer
+ * is on), handed to every left dock: it is a control, so it sits in the left panel, under the
+ * screen switch. The Place screen has its own search there, so the shell hands none to it.
+ */
+export const FindSlot = createContext(null);
+
+/** The right dock's Expand / Collapse button (Preview <-> Expanded). */
+export function WideToggle() {
+  const wide = panelWide.value;
+  return html`<button type="button" class="btn btn-quiet btn-xs dock-wide" aria-pressed=${wide ? "true" : "false"}
+      data-testid="panel-expand" title=${wide ? "Back to the narrow preview" : "Open the full detail in a wide panel"}
+      onClick=${() => setPanelWide(!wide)}>
+    <${Icon} name=${wide ? "collapse" : "expand"} size=${15} /><span>${wide ? "Collapse" : "Expand"}</span>
+  </button>`;
 }
 
-function clampW(w) {
-  return Math.round(Math.max(RIGHT_W.min, Math.min(rightMax(), w)));
-}
-
-/** Write the right dock's width to the layout (a CSS variable on the HUD) without a render. */
-function paintWidth(w) {
-  document.querySelector(".hud")?.style.setProperty("--rw-px", `${w}px`);
+/**
+ * The county table's button (State and Reform): it acts on the results, so it sits in the
+ * right panel's header. `open` says whether the table is shown; `onToggle` is the shell's
+ * `toggleTable`.
+ */
+export function TableButton({ open = false, onToggle, ready = true }) {
+  if (!onToggle) return null;
+  // Drawn from the start (disabled until the map reply is in), so the header never grows.
+  return html`<button type="button" class="btn btn-quiet btn-xs" aria-pressed=${open ? "true" : "false"}
+      data-testid="county-table-button" disabled=${!ready} onClick=${onToggle}>
+    <${Icon} name="rank" size=${15} /><span>${open ? "Hide table" : "County table"}</span>
+  </button>`;
 }
 
 /**
@@ -71,59 +99,6 @@ function useMorph(ref, key) {
   }, []);
 }
 
-/** The drag handle on the right dock's inner edge (a vertical separator). */
-function ResizeHandle() {
-  const w = prefs.value.rightW;
-  const drag = useRef(null);
-  // Before the first paint (a layout effect), so the page never draws one frame at the CSS
-  // default width and then jumps the middle column, the camera and the key (no load shift).
-  useLayoutEffect(() => {
-    const fit = () => paintWidth(clampW(prefs.peek().rightW));
-    fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, []);
-  const commit = (next) => {
-    const v = clampW(next);
-    paintWidth(v);
-    setPref({ rightW: v });
-  };
-  const down = (e) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    drag.current = { x: e.clientX, w: prefs.peek().rightW, now: prefs.peek().rightW };
-    document.body.classList.add("is-resizing");
-  };
-  const move = (e) => {
-    const d = drag.current;
-    if (!d) return;
-    d.now = clampW(d.w + (d.x - e.clientX));
-    paintWidth(d.now);
-  };
-  const up = () => {
-    const d = drag.current;
-    if (!d) return;
-    drag.current = null;
-    document.body.classList.remove("is-resizing");
-    commit(d.now);
-  };
-  const key = (e) => {
-    const step = e.shiftKey ? 80 : 24;
-    const to = { ArrowLeft: w + step, ArrowRight: w - step, Home: RIGHT_W.min, End: rightMax() }[e.key];
-    if (to === undefined) return;
-    e.preventDefault();
-    commit(to);
-  };
-  return html`<div class="dock-resize" role="separator" aria-orientation="vertical" tabindex="0"
-      aria-label="Resize the right panel" aria-valuemin=${RIGHT_W.min} aria-valuemax=${RIGHT_W.max} aria-valuenow=${w}
-      aria-valuetext=${`${w} pixels wide`} title="Drag to resize (double-click to reset)"
-      onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
-      onDblClick=${() => commit(420)} onKeyDown=${key}>
-    <span class="dock-grip" aria-hidden="true"></span>
-  </div>`;
-}
-
 /**
  * One side panel. `side` is "left" or "right"; `title`, `sub` and `icon` name it; `chip` is
  * the key number shown in its folded box (the engine's text); `actions` sit in its header.
@@ -138,6 +113,9 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
   const id = `dock-${side}`;
   const restore = useRef(null);
   const fold = useRef(null);
+  const mapSection = useContext(MapSectionSlot);
+  const find = useContext(FindSlot);
+  const wide = side === "right" && panelWide.value;
   // Keep the keyboard where the reader is: the box after folding, the panel after opening.
   const toggle = (to) => {
     setPref({ [key]: to });
@@ -157,16 +135,15 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       </button>
     </section>`;
   }
-  return html`<section class=${`dock dock-${side} ${busy ? "is-busy" : ""}`} data-zone=${side} ref=${ref}
-      aria-labelledby=${`${id}-title`}>
-    ${side === "right" && !phone && html`<${ResizeHandle} />`}
+  return html`<section class=${`dock dock-${side} ${busy ? "is-busy" : ""} ${wide ? "is-wide" : ""}`} data-zone=${side} ref=${ref}
+      aria-labelledby=${`${id}-title`} data-form=${side === "right" ? (wide ? "expanded" : "preview") : undefined}>
     <header class="dock-head">
       <span class="dock-icon" aria-hidden="true"><${Icon} name=${icon} size=${16} /></span>
       <div class="dock-titles">
         <h2 class="dock-title" id=${`${id}-title`}>${title}</h2>
         ${sub && html`<p class="dock-sub">${sub}</p>`}
       </div>
-      ${actions && html`<div class="dock-actions">${actions}</div>`}
+      ${(actions || side === "right") && html`<div class="dock-actions">${side === "right" && html`<${WideToggle} />`}${actions}</div>`}
       ${!phone &&
       html`<button type="button" class="btn btn-ghost btn-xs dock-fold" ref=${fold} aria-expanded="true"
           aria-controls=${`${id}-body`} onClick=${() => toggle(true)} title="Fold into a small box">
@@ -174,6 +151,10 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       </button>`}
       <span class=${`load-bar ${busy ? "is-on" : ""}`} aria-hidden="true"><span></span></span>
     </header>
-    <div class="dock-body" id=${`${id}-body`} key=${mode}>${children}</div>
+    <div class=${`dock-body ${side === "right" && storyOpen.value ? "has-story" : ""}`} id=${`${id}-body`} key=${mode}>
+      ${side === "left" && !phone && html`<${ToolNav} />`}${side === "left" && find}
+      ${side === "right" && storyOpen.value ? html`<${Story} />` : children}
+      ${side === "left" && mapSection}
+    </div>
   </section>`;
 }

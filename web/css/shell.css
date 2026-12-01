@@ -1,16 +1,22 @@
 /*
  * The shell (ui/shell.js): one map that fills the screen, and everything else floating over it
- * in fixed zones of one grid, so nothing covers anything else.
+ * in fixed zones of one grid, so nothing covers anything else. The site's top menu bar
+ * (css/topbar.css) floats above it; the grid starts under it (`--site-bar-space`).
  *
- *   columns: left (--lw)  ·  middle (the rest)  ·  right (--rw, dragged by its edge)
- *   rows:    top (back button and screen tabs, left; "Map shows", middle)  ·  middle (panels)  ·  key (the map key's upper part)
- *            ·  bottom (chat, and the lower part of the map controls and the map key)
+ *   columns: left (--lw, the controls)  ·  middle (the map's free area)  ·  right (--rw, the results)
+ *   rows:    middle (panels)  ·  tools (the map key's upper part)  ·  bottom (chat, and the lower
+ *            part of the map key and the search)
  *
- * The left panel runs down to the question box: the map key and the map controls span the
- * last two rows, and only the question box sits in the last one, so a tall key no longer
- * leaves an empty cell under the left panel. The key itself is capped (`--key-max`) and
- * scrolls inside, so the right panel keeps most of the height. The right panel spans the top
- * and middle rows. A panel folded into its box makes its
+ *   "left  centre right"
+ *   "left  tools  right"
+ *   "chat  tools  right"
+ *
+ * The left panel runs down to the question box; the map key, with the camera row directly
+ * under it, sits at the bottom right of the middle column (next to the right panel) and the
+ * county search at the bottom middle (`.hud-tools`). The key is capped (`--key-max`) and scrolls inside. The right panel
+ * spans every row. Its width is one of two: Preview (`--rw-narrow`, a column of summary cards)
+ * or Expanded (`--rw-wide`, about min(960 px, 62% of the window), but never so wide that the
+ * map's free area gets narrower than `--map-min`). A panel folded into its box makes its
  * column shrink to the box. Colours, sizes and timings are the tokens of tokens.css.
  */
 
@@ -23,11 +29,23 @@
   --glass: rgb(255 255 255 / 0.94);
   /* The tallest the map key may be on a desktop screen; it scrolls inside beyond that. */
   --key-max: min(38vh, 340px);
+  /* The right panel: Preview (narrow) and Expanded (wide). */
+  --rw-narrow: 360px;
+  --map-min: 360px;
+  --rw-wide: min(960px, 62vw, calc(100vw - var(--lw) - var(--map-min) - 2 * var(--hud-pad) - 2 * var(--hud-gap)));
 }
 
 @media (max-width: 1366px) {
   :root {
     --lw: 320px;
+  }
+}
+
+@media (max-width: 1099px) {
+  :root {
+    --lw: 264px;
+    --rw-narrow: 264px;
+    --map-min: 200px;
   }
 }
 
@@ -47,20 +65,21 @@
 
 /* ---------- The grid of zones ---------- */
 .hud {
-  --rw: var(--rw-px, 420px);
+  --rw: var(--rw-narrow);
   position: absolute;
   inset: 0;
   z-index: 5;
   display: grid;
   grid-template-columns: var(--lw) minmax(0, 1fr) var(--rw);
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   grid-template-areas:
-    "brand switch right"
     "left  centre right"
-    "left  ctrl   legend"
-    "chat  ctrl   legend";
+    "left  tools  right"
+    "chat  tools  right";
   gap: var(--hud-gap);
   padding: var(--hud-pad);
+  /* Under the site's top menu bar. */
+  padding-top: calc(var(--site-bar-space) + var(--hud-gap));
   padding-left: max(var(--hud-pad), env(safe-area-inset-left));
   padding-right: max(var(--hud-pad), env(safe-area-inset-right));
   pointer-events: none;
@@ -74,22 +93,17 @@
   --lw: max-content;
 }
 
+.hud:has(.dock-right.is-wide) {
+  --rw: var(--rw-wide);
+}
+
 .hud:has(.dock-right.is-min) {
   --rw: max-content;
 }
 
-body.is-resizing,
-body.is-resizing * {
-  cursor: col-resize !important;
-  user-select: none;
-}
-
-body.is-resizing .hud {
-  transition: none;
-}
-
-.hud-left-col,
 .hud-top,
+.hud-tools,
+.hud-keycol,
 .hud-chat,
 .hud-controls,
 .hud-legend {
@@ -97,7 +111,6 @@ body.is-resizing .hud {
   min-width: 0;
 }
 
-.hud-left-col > *,
 .hud-top > *,
 .hud-chat > *,
 .hud-controls > *,
@@ -106,18 +119,10 @@ body.is-resizing .hud {
   pointer-events: auto;
 }
 
-.hud-left-col {
-  grid-area: brand;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-/* "Map shows" and the notes under it sit at the top of the middle column. They span the top
-   two rows, so a taller bar (its unit row) never pushes the left panel down. */
+/* The notes (a shared link's notes, the first-visit tour offer) sit at the top of the map's
+   free area. */
 .hud-top {
-  grid-area: switch;
-  grid-row: 1 / 3;
+  grid-area: centre;
   align-self: start;
   display: flex;
   flex-direction: column;
@@ -138,115 +143,42 @@ body.is-resizing .hud {
   align-items: flex-end;
 }
 
-.hud-controls {
-  grid-area: ctrl;
+/* The bottom of the map's free area: the map key with the camera row directly under it (bottom
+   right, next to the right panel), and the county search (bottom middle of what is left). When
+   the middle is too narrow for both side by side, the search wraps above the key
+   (wrap-reverse), never over it. */
+.hud-tools {
+  grid-area: tools;
   display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap-reverse;
   align-items: flex-end;
-  justify-content: center;
-  /* Only as tall as its own controls, so a taller key in the same rows does not move it. */
+  align-content: flex-start;
+  gap: var(--hud-gap);
   align-self: end;
 }
 
+.hud-keycol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex: 0 1 360px;
+  max-width: 100%;
+}
+
 .hud-legend {
-  grid-area: legend;
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-}
-
-/* ---------- The steering bar: back button and screen tabs (top of the left column) ---------- */
-.steer {
-  display: flex;
-  align-items: center;
-  gap: 2px;
   width: 100%;
-  min-width: 0;
-  height: 44px;
-  padding: 4px;
-  border: 1px solid rgb(255 255 255 / 0.7);
-  border-radius: var(--radius-pill);
-  background: var(--glass);
-  box-shadow: var(--shadow-2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
-  animation: drop-in var(--dur-panel) var(--spring-panel) backwards;
 }
 
-.back-home {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-pill);
-  color: var(--text-muted);
-  text-decoration: none;
-  transition:
-    background-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
-}
-
-.back-home:hover {
-  background: var(--surface-3);
-  color: var(--text);
-}
-
-.back-home:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.switcher {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  height: 34px;
-  align-items: center;
-  gap: 0;
-  margin-left: 2px;
-  padding: 0 0 0 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  border-left: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-}
-
-.switcher::-webkit-scrollbar {
-  display: none;
-}
-
-.switcher .tab {
-  position: relative;
-  z-index: 1;
-  flex: 1 1 auto;
+.hud-controls {
+  display: flex;
+  align-items: flex-end;
   justify-content: center;
-  min-height: 34px;
-  padding: 0 10px;
-  border-radius: var(--radius-pill);
-  font-size: var(--text-sm);
-}
-
-.switcher .tab:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.switcher .tabs-glide {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 0;
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px rgb(13 107 115 / 0.18);
-}
-
-.switcher .tabs-hover {
-  top: 0;
-  bottom: 0;
-  border-radius: var(--radius-pill);
+  flex: 1 1 180px;
 }
 
 .hud .static-note {
@@ -278,6 +210,7 @@ body.is-resizing .hud {
 
 .dock-right {
   grid-area: right;
+  grid-row: 1 / -1;
   animation: slide-from-right var(--dur-panel) var(--spring-panel) 40ms backwards;
 }
 
@@ -544,48 +477,6 @@ body.is-resizing .hud {
   text-overflow: ellipsis;
 }
 
-/* The right dock's drag handle, on its inner edge. */
-.dock-resize {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -2px;
-  z-index: 6;
-  width: 12px;
-  cursor: col-resize;
-  touch-action: none;
-}
-
-.dock-grip {
-  position: absolute;
-  top: 50%;
-  left: 3px;
-  width: 4px;
-  height: 44px;
-  margin-top: -22px;
-  border-radius: 4px;
-  background: var(--line-strong);
-  opacity: 0;
-  transition: opacity var(--dur) var(--ease-out), height var(--dur) var(--spring-tab);
-}
-
-.dock-resize:hover .dock-grip,
-.dock-resize:focus-visible .dock-grip,
-body.is-resizing .dock-grip {
-  opacity: 0.8;
-  height: 64px;
-  margin-top: -32px;
-}
-
-.dock-resize:focus-visible {
-  outline: none;
-}
-
-.dock-resize:focus-visible .dock-grip {
-  background: var(--accent);
-  box-shadow: 0 0 0 2px var(--surface);
-}
-
 /* ---------- The lead of a panel: one number, then one sentence ---------- */
 .lead {
   display: flex;
@@ -640,13 +531,13 @@ body.is-resizing .dock-grip {
   font-weight: var(--weight-bold);
 }
 
-/* ---------- Legend (bottom right) ---------- */
+/* ---------- Legend (bottom right of the map, next to the right panel) ---------- */
 .hud .map-legend {
   position: relative;
   inset: auto;
   width: 100%;
-  max-width: 440px;
-  min-width: 260px;
+  max-width: 320px;
+  min-width: 0;
   margin: 0;
   padding: 10px 12px;
   border: 1px solid rgb(255 255 255 / 0.7);
@@ -663,10 +554,6 @@ body.is-resizing .dock-grip {
     overscroll-behavior: contain;
     scrollbar-width: thin;
   }
-}
-
-.hud:has(.dock-right.is-min) .map-legend {
-  width: 340px;
 }
 
 .map-legend .key-title {
@@ -1319,32 +1206,23 @@ button.hbar-btn:hover .hbar-fill {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
-      "switch"
       "centre"
       "minis"
       "sheet";
+    grid-template-rows: minmax(0, 1fr) auto auto;
     gap: 8px;
     padding: 8px;
+    padding-top: var(--site-bar-space);
     padding-bottom: 0;
-  }
-  /* The back button and the screen tabs stay at the top; "Map shows" sits under them. */
-  .hud-left-col {
-    grid-area: switch;
   }
   .hud-top {
     grid-area: centre;
     align-items: stretch;
   }
-  .steer {
-    height: auto;
-    min-height: 52px;
-  }
-  .hud .switcher.tabs {
-    display: flex;
-    height: auto;
-  }
-  .switcher .tab {
-    padding: 0 8px;
+  /* The map key with the camera row (left) and the chat box (right) sit in one row above the
+     sheet; the search is in the sheet's place list on a phone, so it is hidden here. */
+  .hud-tools {
+    display: contents;
   }
   .hud-sheet {
     grid-area: sheet;
@@ -1436,21 +1314,21 @@ button.hbar-btn:hover .hbar-fill {
   }
   .hud-chat,
   .hud-controls,
-  .hud-legend {
+  .hud-keycol {
     grid-area: minis;
     align-self: end;
   }
+  .hud-keycol {
+    justify-self: end;
+    max-width: 64%;
+    gap: 6px;
+  }
   .hud-chat {
     justify-self: start;
-    max-width: 46%;
+    max-width: 34%;
   }
   .hud-controls {
-    justify-self: center;
     display: none;
-  }
-  .hud-legend {
-    justify-self: end;
-    max-width: 54%;
   }
   .hud .map-legend {
     display: block;
@@ -1482,8 +1360,21 @@ button.hbar-btn:hover .hbar-fill {
        three-class key on one row, full width. */
     grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
   }
+  /* One height whether the classes are still on their way or in: the layer line keeps to one
+     line and every class label to two (no load shift on a phone). */
+  .hud .map-legend .key-layer {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .hud .map-legend .key-label {
+    min-height: 2.5em;
+  }
   .map-legend .key-foot {
     margin-top: 4px;
+    /* Room for "No baseline" (placed at its right, below) whether or not the reply has it,
+       so the key keeps one height when the reply lands. */
+    min-height: 44px;
   }
   /* "No baseline" (only some states and reforms have it) sits in the foot row beside "County
      table", where the phone has room (the grey rows are hidden here). A key with it is then as
@@ -1507,7 +1398,8 @@ button.hbar-btn:hover .hbar-fill {
     font-size: var(--text-sm);
   }
   .hud.sheet-up .hud-chat,
-  .hud.sheet-up .hud-legend {
+  .hud.sheet-up .hud-legend,
+  .hud.sheet-up .hud-camera {
     visibility: hidden;
   }
   .place-charts {
@@ -1523,12 +1415,9 @@ button.hbar-btn:hover .hbar-fill {
   }
   .shell > .map-area,
   .map-hover,
-  .hud-left-col,
   .hud-top,
   .hud-chat,
-  .hud-controls,
-  .hud-legend,
-  .dock-resize,
+  .hud-tools,
   .dock-fold,
   .dock-actions {
     display: none !important;
@@ -2613,7 +2502,6 @@ button.hbar-btn:hover .hbar-fill {
 /* Phones: every control is at least 44 x 44 px, the size a fingertip needs. Inline text
    buttons (a glossary word, a number inside a sentence) keep their line height. */
 @media (max-width: 767px) {
-  .hud .switcher .tab,
   .hud .sheet-handle,
   .hud .btn,
   .hud .seg,
@@ -2655,19 +2543,6 @@ button.hbar-btn:hover .hbar-fill {
   /* A key whose classes have no short word (the back-test error map) keeps its labels. */
   .map-legend .key-label > .key-range:only-child {
     display: inline;
-  }
-  /* The four screen names fit whole beside the back button. */
-  .hud .switcher {
-    height: auto;
-  }
-  .hud .switcher .tab {
-    flex: 1 0 auto;
-    justify-content: center;
-    padding: 0 6px;
-  }
-  .hud .back-home {
-    width: 44px;
-    height: 44px;
   }
 }
 
@@ -2729,4 +2604,231 @@ button.hbar-btn:hover .hbar-fill {
   outline: none;
   border-radius: 2px;
   box-shadow: var(--focus-ring);
+}
+
+/* ---------- The right panel: Preview and Expanded ---------- */
+.dock-wide {
+  white-space: nowrap;
+}
+
+/* Preview: a column of summary cards (ui/preview.js). */
+.pv {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pv-card,
+.pv-line {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--radius-card, 18px);
+  background: var(--surface-2);
+}
+
+.pv-label {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-quiet);
+}
+
+.pv-value {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.15;
+  color: var(--accent-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.pv-sub,
+.pv-text {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.pv-text {
+  color: var(--text);
+}
+
+.pv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pv-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pv-row:hover {
+  background: var(--surface);
+}
+
+.pv-row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.pv-row-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.pv-more {
+  align-self: flex-start;
+}
+
+/* Expanded: the full detail, laid out in columns. Each part keeps whole; tables, the tab bar
+   and the funnel run across every column. */
+@media (min-width: 768px) {
+  .dock-right.is-wide .tab-panel:not([hidden]),
+  .dock-right.is-wide .stack,
+  .dock-right.is-wide .dock-body > .pv {
+    display: block;
+    columns: 2 300px;
+    column-gap: 24px;
+  }
+  .dock-right.is-wide .tab-panel > *,
+  .dock-right.is-wide .stack > *,
+  .dock-right.is-wide .dock-body > .pv > * {
+    break-inside: avoid;
+    margin-bottom: 14px;
+  }
+  .dock-right.is-wide .tab-panel > .card:has(table),
+  .dock-right.is-wide .stack > .card:has(table),
+  .dock-right.is-wide .tab-panel > .decision {
+    column-span: all;
+  }
+}
+
+/* Phone: one column; Expand pulls the sheet up (ui/shell.js). */
+@media (max-width: 767px) {
+  .dock-actions .dock-wide {
+    min-height: 44px;
+  }
+}
+
+/* The Method screen's searches (left panel). */
+.method-searches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* The Methods & GitHub screen's "Code on GitHub" card (screens/method.js `CodeCard`). */
+.code-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-card, 18px);
+  background: var(--surface-2);
+}
+
+.code-card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  letter-spacing: var(--track-serif);
+}
+
+.code-card-text {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* The top menu bar in the panels' row (ui/shell.js `placeBar`): the panels start at the bar's
+   own top edge and the bar sits centred between them; the notes at the top of the map keep
+   clear of the bar. */
+@media (min-width: 768px) {
+  body.bar-in-row .hud {
+    padding-top: var(--site-bar-top);
+  }
+  body.bar-in-row .hud-top {
+    padding-top: calc(var(--site-bar-h) + 8px);
+  }
+}
+
+/* Small tablets (768-1099 px): the map's free area is narrow, so the map key takes the phone's
+   compact form (class words only, one line for the layer, two for each label) and keeps one
+   height whether its classes are still on their way or in (no load shift). */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .hud .map-legend {
+    padding: 6px 8px;
+  }
+  .hud .map-legend.is-bare {
+    display: none;
+  }
+  .hud .map-legend .key-title,
+  .hud .map-legend .key-hint,
+  .hud .map-legend .key-range,
+  .hud .map-legend .key-grey {
+    display: none;
+  }
+  .hud .map-legend .key-label > .key-range:only-child {
+    display: inline;
+  }
+  .hud .map-legend .key-layer {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .hud .map-legend .key-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 40px;
+  }
+  .hud .map-legend .key-label {
+    min-height: 2.5em;
+    font-size: 10px;
+  }
+  .hud .map-legend .key-ramp {
+    margin-top: 0;
+    grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+  }
+  .hud .map-legend .key-foot {
+    position: relative;
+    min-height: 40px;
+    margin-top: 4px;
+  }
+  .hud .map-legend .key-step[data-class="no_base"] {
+    position: absolute;
+    right: 8px;
+    bottom: 6px;
+    width: 60px;
+  }
+  .camera-stack .cam-btn {
+    width: 30px;
+  }
 }

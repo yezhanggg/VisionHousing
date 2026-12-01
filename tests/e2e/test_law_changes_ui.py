@@ -44,9 +44,9 @@ def changes(base: str) -> dict:
 
 def turn_on(page) -> None:
     toggle = page.get_by_test_id("law-mode")
-    expect(toggle).to_have_attribute("aria-pressed", "false")
-    toggle.click()
-    expect(toggle).to_have_attribute("aria-pressed", "true")
+    expect(toggle).not_to_be_checked()
+    toggle.check()
+    expect(toggle).to_be_checked()
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=60000)
 
 
@@ -71,8 +71,8 @@ def test_mode_switch_key_and_values(browser, base_url):
     shot(page, "key-capacity")
     key.get_by_role("button", name="Units authorized").click()
     expect(total).to_contain_text(units["p10"])
-    # Off again: the usual key comes back.
-    page.get_by_test_id("law-mode").click()
+    # Off again (back to Homes added): the usual key comes back.
+    page.get_by_test_id("layer-homes").check()
     expect(page.get_by_test_id("law-key")).to_have_count(0)
     assert watch.problems == []
     context.close()

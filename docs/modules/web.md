@@ -276,16 +276,23 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `package.json`, `package-lock.json`, `.npmrc` | Exact package pins, the lockfile and npm settings |
 | `vite.config.js` | Dev server (port 5173, `/api` passed to :8000), build into `dist/`, the `static` mode |
 | `public/data/` | The static-site export (committed; see above). Copied into `dist/data/` by the build |
-| `css/tokens.css` | Design tokens: colours, type scale, spacing, radius, shadow, focus ring, motion |
+| `css/tokens.css` | Design tokens: colours (warm off-white page, near-black text, one violet accent, warm-grey plain panels, the page wash), type (DM Sans and Newsreader), scale, spacing, radius (panels 32 px, pills), soft violet-grey shadows, violet focus ring, motion. The map's data colours are unchanged |
+| `css/fonts.css`, `fonts/` | The two self-hosted web fonts (Newsreader for headlines, DM Sans for the rest; SIL Open Font License 1.1, `fonts/OFL-*.txt`), Latin only, weights 400 to 700, built by `scripts/fetch_fonts.py` from Google Fonts' own repository; `font-display: optional` and measured fallbacks, so loading them moves nothing |
+| `css/theme.css` | The site's look in one place: text and headline fonts with their letter spacing (one headline weight on every page), full-pill buttons, the big rounded panels |
+| `css/layout.css` | Loaded last: the left panel's order and its bottom fade, the county search field in the left panel, the folded "Map" section, the panel headers kept clear of the top menu bar (`--bar-clear`), the compact map key with its "i", rounded inputs, the Place key-figure tiles, and the phone sheet (screen switch on top, no inner card border) |
+| `js/ui/word-reveal.js`, `css/word-reveal.css` | The home page's opening word: "VisionHousing" in the serif behind a clear rounded glass tile (an SVG filter bends it and splits a warm and a cool fringe at its letters' edges), then the glass fades and the crisp word eases up into its place above the title (about 3.2 s, once; a click plays the glass again). The word's box is fixed from the first paint (no layout shift); the rise is a transform. The loop waits while the word is off screen or the tab is hidden. Reduced motion, or a browser without the SVG filter: the plain word at once. Decorative only; no number |
+| `css/topbar.css` | The top menu bar and the tool's screen switch (see "Top menu bar" below) |
+| `css/story.css`, `js/ui/story.js` | The story: "Present" in the right panel's header opens the engine's slide deck as tall pages, one at a time (see "The right panel: Preview, Expanded and the story" below) |
+| `js/ui/preview.js` | The right panel's Preview cards: `PreviewCard`, `TopCounties`, `OneLine`, `ExpandHint` |
 | `css/app.css` | Cards, popovers, the screens' parts, tables, phone rules |
-| `css/shell.css` | The shell's zones (one grid), the floating panels and their boxes, the resize handle, the steering bar (back button and screen tabs), legend, the county search, chat box, charts, rankings, the phone sheet |
-| `js/ui/map-shows.js`, `css/map-shows.css` | "Map shows", the one layer control: a slim bar at the top centre with its label inline (Homes added with its unit row, What the law changes, Evidence coverage, More: permits by year, funnel stage, districts, sunny yard (Place, with its day row) and the basemap; one layer at a time, `layerOf` reads the existing signals), and the camera stack on the map's right edge (zoom, fit, 2D / 3D, Show range, North up). See "Map shows" below |
+| `css/shell.css` | The shell's zones (one grid), the floating panels and their boxes, the right panel's Preview and Expanded widths and columns, the legend with the camera row under it, chat box, charts, rankings, the phone sheet |
+| `js/ui/map-shows.js`, `css/map-shows.css` | The left panel's "Map" section, the one layer control: one radio list with every layer in view (Homes added, What the law changes, Evidence coverage, Permits by year, Funnel stage, Districts, Sunny yard), the basemap check box, the "Show as" row (% of baseline, Per 1,000 homes, Number of homes) and the sunny-yard day row, and one sentence on what the map shows now; one layer at a time, `layerOf` reads the existing signals. Also the camera row directly under the map key (zoom, fit, 2D / 3D, Show range, North up). See "The Map section" below |
 | `js/ui/gap.js`, `css/gap.css` | The one "no number here" component: `Gap({kind, children, block, wait})` and `GapMark`; six kinds with one word and one mark each (Nothing picked, Unknown, Measured: none, Not applicable, Not in this build, Working). `Empty` and `Status` (`ui/bits.js`), the context panel's `ContextGap`, the map key's grey rows, the county table, the question box status and the transit "not shown" word all draw it; the map hatches counties with no data (`gap-hatch` layer in `ui/map.js`). See "No number here" below |
 | `css/slides.css` | Slides view and its print rules (one slide per page) |
 | `js/main.js` | Imports the stylesheets, mounts the intro page (bare address), the shell (every mode) or the slides view |
 | `js/ui/context-layer.js` | The "Sunny yard" context layer on the Place map: reads the state context reply into `contextView`, its map key (`ContextKey`, drawn by `MapLegend`) and hover card (`ContextHover`, drawn by `MapView`). See "Sunny yard" below |
-| `js/ui/shell.js` | The shell: the map that stays mounted, the zones, the free area it tells the map (`mapInsets`), the hover card, the county search alone at the bottom ("Find a county", `/` to jump there), "Map shows" and the camera (`ui/map-shows.js`), the legend (it only explains), picking a county (centred; Esc closes), Left / Right stepping through the counties by rank while the map has focus, the phone sheet, the guided tour (mounted while `tourOpen` is true; on a phone it pulls the sheet up first), and the first-visit tour offer (`TourOffer`: a small note under "Map shows" on State, shown until `tourSeen()`; "Not now" sets the same flag; it never starts the tour by itself). Desktop grid: the left panel runs down to the question box (the map key and the map controls span the last two rows, the question box sits in the last one) and the map key is capped at `--key-max` (`min(38vh, 340px)`) and scrolls inside. "Find a county" opens, on Enter, the county whose name is the text, else the first that starts with it, else the first that contains it, and says "No county matches" in a polite status otherwise |
-| `js/ui/dock.js` | A side panel ("dock"): header, scrolling body, fold into a box (icon, title, key number) with a size morph, and the right panel's resize handle (pointer and arrow keys; width kept in this browser) |
+| `js/ui/shell.js` | The shell: the map that stays mounted, the zones, the free area it tells the map (`mapInsets`), the hover card, the county search handed to every left panel under the screen switch (`FindSlot`: "Find a county", `/` to jump there; Place has its own search there), the "Map" section handed to every left panel, folded, under the screen's own controls (`MapSectionSlot`) and the camera row under the map key (`ui/map-shows.js`), the legend at the bottom right (it only explains), the panels started at the top menu bar's own top edge on a wide screen, in Preview and Expanded, with a panel header that reaches under the bar keeping its words clear of it (`placeBar`, `--bar-clear`), picking a county (centred; Esc closes), Left / Right stepping through the counties by rank while the map has focus, the phone sheet, the guided tour (mounted while `tourOpen` is true; on a phone it pulls the sheet up first), and the first-visit tour offer (`TourOffer`: a small note at the top of the map on State, shown until `tourSeen()`; "Not now" sets the same flag; it never starts the tour by itself). Desktop grid: the left panel runs down to the question box; the map key, with the camera row under it, sits at the bottom of the middle column (`.hud-tools`), and the key is capped at `--key-max` (`min(38vh, 340px)`) and scrolls inside. The map's free area ends above the camera row; a picked county is fitted into the free area too, so it stays in view when the right panel expands; the key floats over the map's lower right corner, so the map never refits (mid-tilt) when the key changes height. From 768 to 1099 px the key takes the phone's compact form. "Find a county" opens, on Enter, the county whose name is the text, else the first that starts with it, else the first that contains it, and says "No county matches" in a polite status otherwise |
+| `js/ui/dock.js` | A side panel ("dock"): header, scrolling body, fold into a box (icon, title, key number) with a size morph. The left dock starts with the screen switch (`ToolNav`) and the "Map" section; the right dock has the Expand / Collapse button (`WideToggle`, `panelWide` in `store.js`, kept for the browser tab) and `TableButton` ("County table") |
 | `js/ui/charts.js` | Hand-written SVG charts: donut, bars, 100% stack, small range bar, sparkline, rank words, a step chart ("share of modeled draws with at least N", with each share's Monte Carlo standard error) and year columns with a likely-range whisker; each a figure with a spoken summary and a table twin. A chart's source line and method words sit behind "(i) About this chart" (`About`, a native disclosure). `ProfileChart` draws a place profile's `charts` entries |
 | `js/ui/budget-target.js` | The budget-and-target panel (Compare screen, folded) and its demo path; see "Budget and target" below |
 | `js/ui/alternatives.js` | `AlternativesButton({state, reform, title})` on the Reform headline (benchmarks only): one "Alternatives" button that opens a modal side sheet (native `<dialog>`, styles in `css/alternatives.css`) with the compact alternatives table; see "Alternatives at a glance" below |
@@ -301,9 +308,9 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `js/lib/answers.js` | The question box's resolver, the browser twin of `src/visionhousing/api/answers.py` (match a fixed intent by words, read fixed records, fill a template). Imports nothing, so a test runs it in Node |
 | `js/content/answers.json` | The intent table and templates, written from `assumptions/answers.yaml` by `uv run python -m visionhousing.api.answers` (a test checks they match) |
 | `css/ask.css` | The question box's styles (colour tokens only) |
-| `js/ui/law-changes.js` | "What this law changes" on the Reform screen (see "What this law changes" below): the `LawToggle` button (no longer mounted: the layer is in "Map shows"), the map key with the four answers and the value switch, the county card, the table twin, the "Read next" list and the "This rule changed here" form; `lawView` signal (on, `units` or `capacity`); fetches `law-changes` (live) or `data/ST/law_changes/KEY.json` (static) |
+| `js/ui/law-changes.js` | "What this law changes" on the Reform screen (see "What this law changes" below): the `LawToggle` button (no longer mounted: the layer is in the "Map" section), the map key with the four answers and the value switch, the county card, the table twin, the "Read next" list and the "This rule changed here" form; `lawView` signal (on, `units` or `capacity`); fetches `law-changes` (live) or `data/ST/law_changes/KEY.json` (static) |
 | `css/law-changes.css` | Its styles (colour tokens only; the swatches use the same tokens as the map classes) |
-| `js/ui/topbar.js` | The steering bar at the top of the left column: the back button to the home page (`#/`) and the four screen tabs (State, Reform, Compare, Place). Method & data is on the home page (`#method`, `METHOD_HREF`); its old route `#/method` still opens the screen, with no tab lit |
+| `js/ui/topbar.js` | The top menu bar on every page (`SiteBar`: Home, Tool, Methods & GitHub) and the tool's screen switch with the tour at the top of the left panel (`ToolNav`: State, Reform, Compare, Place). See "Top menu bar" below |
 | `js/lib/api.js` | The one data client: live back end or static files. `askStatus()` and `askChat(body, signal)` reach the Ask assistant's two addresses in the live build only; the static build sends no request and reports the assistant off. A run that passes the back end's time limit (504) is asked for again a few times; a full run queue (503 `busy`) is asked again after the wait its `Retry-After` names (at most 5 s, four times) |
 | `js/lib/data.js` | `useJson` / `useRun` / `useMap` hooks (with a small reply cache), `numberOf` (a run's "explain this number" payload) and the sources/assumptions lookups the Explain panel reads |
 | `js/lib/exports.js` | CSV and brief downloads of the current scenario (made by the engine) |
@@ -311,8 +318,8 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `js/ui/map-state.js` | Signals the map's extra layers share: `mainMap` (the loaded main map), `view3d`, `showRange`, `bearing`, `mapZoom`, `hoveredTract`, `columnPoint`, `mapFunnel` (reform, stage, previewed stage), `yearView`, `districtView` (on, chamber, picked district), `dialView` (a policy dial level shown on the map, or null) |
 | `js/ui/columns.js` | The 3D view (see "The 3D view" below): footprints, column layers, the one-number animations, the camera, the column hover card and the legend's column patch; and a policy dial level on the map in 2D and 3D, with its chip and key (see "Dial levels on the map") |
 | `js/ui/map-funnel.js` | The funnel on the map: the stage selector (`MapFunnelSteps`, in the county panel and the Reform screen), the map key while it is on (`FunnelKey`) and the map layers and tract card (`MapFunnelLayer`) |
-| `js/ui/years.js` | The year slider (`YearKey`; `YearToggle` is kept but the layer is picked in "Map shows"): past permits by county and year and the baseline's projected years, with bars and the year table |
-| `js/ui/districts-layer.js` | The district layer (see "The district view" below): `useDistrictsAvailable` (whether "Map shows" offers Districts), the stand-alone "Districts" button (not mounted), the House / Senate switch and key, the 2D fill and caveat hatch, the 3D district columns, the hover card and "Find my district" |
+| `js/ui/years.js` | The year slider (`YearKey`; `YearToggle` is kept but the layer is picked in the "Map" section): past permits by county and year and the baseline's projected years, with bars and the year table |
+| `js/ui/districts-layer.js` | The district layer (see "The district view" below): `useDistrictsAvailable` (whether the "Map" section offers Districts), the stand-alone "Districts" button (not mounted), the House / Senate switch and key, the 2D fill and caveat hatch, the 3D district columns, the hover card and "Find my district" |
 | `js/ui/district-panel.js` | The district panel and its one-page printed brief (`css/district-brief.css`, `css/district-print-page.css`) |
 | `js/ui/county-panel.js` | The county panel: its numbers, "Past accuracy" and "Local rules read" (`notes` of the county reply), each reform alone, the SVG tract map and tract table |
 | `js/ui/panel.js` | Tabs for the side panels (arrow keys move between tabs; a pill glides to the tab that is on), `hoveredCounty` (the county pointed at on the map or in a list), `hoverPoint` (where the hover card sits; `useHoverFollow` moves the card there and returns its placement classes, which the card renders in its `class` so a re-render never drops them), `focusClass` (the class picked in the map key) and `mapMeasure` (what the map shades) |
@@ -329,15 +336,15 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `js/state/store.js` | Signals for the route and scenario; navigation; the toast; `tourOpen` and `startTour()` (switches ADU on when nothing is on, then opens the tour); layout `prefs` (localStorage) and `callAttention` (draws the eye to a card) |
 | `js/content/*.js` | Words only: reform names and groups by engine key (benchmarks `adu`, `missing_middle`, `tod`, `parking`, `fees`; bills `pa_hb2186`, `pa_sb1346`; extras `transit_zoning_funded_infrastructure`, `commercial_land_housing`, `adaptive_reuse`, `starter_home_lots`, `fee_deferral_with_affordability`, so a shared link keeps them), state names (plus Testland, `s=TL`), glossary, and the reader of the engine's slide spec |
 | `js/ui/*.js` | Scenario actions, popovers (glossary and Explain), map, small parts, icons |
-| `js/screens/*.js` | Each mode's two panels (State, Reform, Compare, Place, Method & data), the intro page and the Slides view. "Take the tour" sits in the State Scenario panel's header (`state.js`) and beside "Open the tool" on the intro page (`intro.js`, through `onTour` from `main.js`). The intro page is plain and has few words. The first screen is words only, one window tall: the title, one line and the two buttons (no card, no drawing, no name mark). Below it: the engine's three headline figures for a picked state (short labels; the engine's full label is each label's tooltip), "How it works" (three numbered steps, a word and one line each, and one trust line), the county atlas, "Method & data", a grid of nine tiles (a tile opens that part of the Method & data screen, its own cards exported from `method.js`, in one panel under the grid, drawn only when opened), and the closing button. The address `#method` opens the intro at that section, while `#/method?...` still opens the Method & data screen. The hero's words fade in once; each section fades and rises once as it reaches the screen; nothing holds the scroll. Reduced motion shows every final state at once. Its styles (`css/intro.css`) sit under `.intro` and do not touch the tool's tokens. On the static site the State panel says "On this site: one reform, or all five" and greys a reform switch whose press would make a mix the export did not save, with the reason (`useUnsaved` in `state.js`, from `canShow`) |
+| `js/screens/*.js` | Each mode's two panels (State, Reform, Compare, Place), the Methods & GitHub page (`method.js`, a plain document), the intro page and the Slides view. The tour button sits in the screen switch at the top of every left panel (`ToolNav` in `ui/topbar.js`) and "Take the tour" beside "Open the tool" on the intro page (`intro.js`, through `onTour` from `main.js`). The intro page is plain and has few words. The first screen is words only, one window tall: the name "VisionHousing" (its opening, `ui/word-reveal.js`), the serif title and the two buttons, nothing else (no other line, no card). Below it, four plain parts with lots of white space: the engine's three headline figures for a picked state (one heading, one line saying live engine or saved runs, the state picker; short labels, the engine's full label is each label's tooltip), "How it works" (three numbered one-line steps and the trust line "No AI in the estimate"), the county map (`CountyAtlas` with `simple`: the map, its key, a one-line caption and the county table button; the other views, the verdict and "How this was tested" in one closed fold under it), and the closing "Open the tool" button. Method & data is not on the home page: it is the Methods & GitHub screen (`#/method?...`), and the old address `#method` opens that screen. The name plays first (glass, then the crisp word easing up from the middle of the screen, about 3.2 s, once); when it starts to rise, the hero's title comes in under it one line at a time (blurred and a little low, then sharp, 0.2 s apart), then the buttons, which can be pressed (and show when focused) from the start; a small mouse at the bottom means "scroll" until the first scroll; each section glides in once (blur, fade and a small move) as it reaches the screen; nothing holds the scroll. Reduced motion shows every final state at once. Its styles (`css/intro.css`) sit under `.intro` and do not touch the tool's tokens. On the static site the State panel says "On this site: one reform, or all five" and greys a reform switch whose press would make a mix the export did not save, with the reason (`useUnsaved` in `state.js`, from `canShow`) |
 
 The intro page's *Every county* section (`js/ui/county-atlas.js`, `css/county-atlas.css`) and the Method & data screen's *County model check* card (`js/ui/county-model-card.js`) read the national county model through `countyModel()` in `lib/api.js`: live `GET /context/county-model`, static `US/county_model.json`. The static reader asks for that file only when the build held it (Vite lists it at build time with `import.meta.glob`, keys only) and `states.json` lists a real state, so a site without it never gets a "not found" answer. A reply with `status: "not_built"` gives "The county model is not in this build yet." and no number. The atlas loads the county outlines (`js/content/us-counties.json`, a lazily loaded chunk) and the reply only when the section nears the screen. It decodes the outlines once into one path per county and draws them on two canvases that cross-fade by opacity, plus a top canvas for the pointed or picked county. A box grid with `isPointInPath` finds the county under the pointer. Colours are CSS custom properties read when a view is drawn. Four views: likely permits, growth type, past miss and held out. Classes come from the server's breaks, and values are printed as the server rounded them. The county table (one state, sortable, a button per row) is the keyboard and screen-reader path. The card prints the `beside` block, the verdict and coverage sentences, the four model rows of the picked hold-out (with the ranges as first registered), the coefficient and importance sentences, and the limits. Checked by `tests/e2e/test_county_atlas.py`.
 
-The Method & data screen's left panel lists the rules from `contestView` (the validation reply's `contest_view`): plain names, the contest's typical miss with the server's text, the rule in use, and the server's sentence when that rule is not the lowest. The data report card shows one compact block per input (name, then status, tier, edition and coverage on one line, then its limits).
+The Methods & GitHub page (`#/method`, `MethodPage` in `screens/method.js`, `css/method-page.css`; the top bar's third link) is a plain scrolling document, not a map screen: no map, no panels (the shell does not mount for it; when it was mounted before, it stays hidden, so going back to the tool needs no new map). One readable column (about 720 px) on the site's warm canvas with the wash at the top: a serif title, a contents list (buttons that scroll, since the address hash holds the route), "Code on GitHub" (the project's repository, new tab), "How the numbers are made" and then every part as its own section (the back-test, the baseline card, the county model check, take-up, the confidence signals, the folded sparse-data test, the rule contest, error by kind of place, the sources, the data report card, the ledger with its search, the glossary with its filter, the downloads). "How the numbers are made" leads with the rules from `contestView` (the validation reply's `contest_view`): plain names, the contest's typical miss with the server's text, the rule in use, and the server's sentence when that rule is not the lowest. The data report card shows one compact block per input (name, then status, tier, edition and coverage on one line, then its limits).
 
 The Method & data screen's *Baseline rule contest* card reads `baselineContest`, `baselineStress` and `baselineSurges`: every rule's typical miss, typical error, coverage and range width (the winner marked, the pre-stated choosing rule behind "About"), the slump and boom stress ranges with their sentences, and the surge-year note. These scores carry no text form, so they are only rounded for display (`lib/format.js`).
 
-The Method & data screen's *Error by kind of place* card reads `by_place` from the validation reply: the rule-written findings, a table by grouping (small groups tagged "few cases"), and the county error map: in this mode the shell shades the main map by each county's back-test error class (`palette`: the diverging `--div-1`..`--div-5` tokens, blue where the baseline ran low, red where it ran high) and the legend shows those classes. A button opens the county error table with the same values.
+The Method & data screen's *Error by kind of place* card reads `by_place` from the validation reply: the rule-written findings, a table by grouping (small groups tagged "few cases"), and the county error key (`palette`: the diverging `--div-1`..`--div-5` tokens, blue where the baseline ran low, red where it ran high). A button opens the county error table with each county's class. (The page has no map; the shell's back-test shading is no longer used.)
 | `css/place-print.css` | US Letter portrait page for printing a place profile; added only while the Place screen is open |
 
 ## Routes and the scenario in the address
@@ -369,11 +376,15 @@ so Back works as people expect. **Share link** copies the address, which is the 
 
 ## Interface rules it follows
 
-- No top bar. One map fills the screen and stays mounted across modes; the back button and the
-  screen tabs (top of the left column), "Map shows" (the slim bar at the top centre), the two
-  panels, the question box, the county search and the legend sit in fixed zones of one grid, with
-  the camera floating inside the map's free area (the grid's centre cell) (`.hud` in `css/shell.css`), so they never overlap (the browser tests check this at
-  1440 x 900, 1280 x 720 and on a phone). A folded or narrower panel makes its column narrower;
+- One top menu bar on every page (Home, Tool, Methods & GitHub). Under it one map
+  fills the screen and stays mounted across modes. **Every control is in the left panel** (the
+  screen switch and the tour, the county search, then the screen's own controls (the state and
+  the reforms first), then the folded "Map" section) and **every result is in the right
+  panel**; the question box sits under the left panel, and the map key at the bottom right of
+  the map with the camera row directly under it. They sit in fixed zones of one grid (`.hud` in `css/shell.css`), so they never
+  overlap (the browser tests check this at 1440 x 900, 1366 x 768, 1280 x 720 and on phones,
+  and that no text box, list box or slider sits in a right panel and no result card in a left
+  one). A folded panel, or the right panel in Preview, makes its column narrower;
   the shell measures the free area and the map fits the state inside it, while a picked county
   is framed with equal padding on both sides, so it sits at the true middle of the screen. Under
   768 px the panels become one bottom sheet.
@@ -382,9 +393,9 @@ so Back works as people expect. **Share link** copies the address, which is the 
   right panel's header in every mode, and in the Slides toolbar (without Open slides).
 - Controls follow one model. The scenario (state, reforms, assumption changes) lives in the
   address and is written with `replaceState`, so toggles never flood Back. Layout choices (which
-  panels are folded into boxes, the right panel's width, whether the question box is open) are this
-  browser's own: `prefs` in `store.js`, kept in
-  localStorage, never in the address. Picking and pointing (the open county, the county under
+  panels are folded into boxes, whether the question box is open) are this browser's own:
+  `prefs` in `store.js`, kept in localStorage, never in the address; the right panel's Preview
+  or Expanded form (`panelWide`) lasts for the browser tab (sessionStorage). Picking and pointing (the open county, the county under
   the pointer, the class picked in the map key) are per visit and drive the map and the panels
   through signals (`hoveredCounty`, `hoverPoint`, `focusClass`). Esc closes what was opened last
   (a popover or menu first, then the county panel).
@@ -414,9 +425,9 @@ so Back works as people expect. **Share link** copies the address, which is the 
 - Glossary words and **Explain** open popovers by click, Enter or Space (not hover-only); Esc
   closes them and returns focus.
 - Keyboard: every control is reachable with Tab and has a visible focus ring. Tab follows the
-  screen, not the page source: the mode switcher, "Map shows", the left panel, the map (its ring
-  is drawn inside the canvas), the search, the camera, the right panel, the legend, then the
-  question box;
+  screen, not the page source: the top menu bar, the left panel (the screen switch, the search,
+  the controls, the "Map" section), the map (its ring is drawn inside the canvas), the map key,
+  the camera row, the right panel, then the question box;
   Shift+Tab goes back the same way (`useZoneTab` in `shell.js`; phones keep the page order).
   On the map, Left / Right step through the counties by rank and a hidden status line names the
   county and its likely range (the engine's text); Enter opens it. The Share and export menu moves
@@ -426,14 +437,16 @@ so Back works as people expect. **Share link** copies the address, which is the 
 - Screen readers: one polite live region per screen (the lead number), not one per number;
   the year slider says its year (and "baseline, projected") through `aria-valuetext`.
 - Phones: every control in the panels, the sheet and the legend is at least 44 x 44 px (inline
-  words and numbers in a sentence keep their line). The back button and the four screen
-  names show whole at the top; "Map shows" sits under them with short words. The sheet's handle can be
+  words and numbers in a sentence keep their line). The top menu bar shows short labels (Home,
+  Tool, Methods); the screen switch sits once at the top of the sheet, always in view, and the
+  "Map" section is in the sheet with the other controls; the panels are parts of the sheet (no
+  card inside it), and the map key is one row of classes with its "i". The sheet's handle can be
   tapped or dragged (it follows the finger; let go above or below and it settles open or
   closed).
-- Colour: one accent (deep teal), cool greys, and one six-step sequential map ramp whose
+- Colour: one accent (violet), warm greys, and one six-step sequential map ramp whose
   lightness rises steadily, so it reads in grey and for colour-blind readers. "No data" and
-  "Not modelled" are grey. Text pairs meet WCAG AA (body text 16:1, quiet text 5.7:1, accent 6.2:1;
-  on the panels' glass over the darkest map colour: 14.7:1, 5.2:1 and 5.6:1). A dimmed state
+  "Not modelled" are grey. Text pairs meet WCAG AA (body text 18.4:1, muted text 10.0:1, quiet
+  text 7.1:1, accent 5.7:1 on white; on the plain panel grey 17.0:1, 9.0:1, 6.4:1 and 5.1:1). A dimmed state
   (the classes not picked in the map key, a panel waiting for a newer run) fades the swatch or
   keeps muted text at 4.5:1 or more.
 - Motion is short and is switched off when the reader asks for reduced motion. When the
@@ -497,8 +510,8 @@ optional basemap: OpenFreeMap's light "positron" style (its "dark" style if the 
 a free public tile service built from OpenStreetMap data, with no key, no account and no cookies.
 It is the one third-party request the interface makes. Place labels sit above the county fills;
 road shields and points of interest are left out. The credit "OpenFreeMap © OpenMapTiles Data from
-OpenStreetMap" shows in the map key (on phones, on the map) whenever the basemap is on. The
-**Basemap** item under "Map shows", More, turns it off; the choice is kept in this browser. If the style or
+OpenStreetMap" sits behind the map key's small "i" (with the key's long words) whenever the basemap is on. The
+**Basemap** check box in the left panel's "Map" section turns it off; the choice is kept in this browser. If the style or
 its tiles fail, the map goes back to the plain look with no error. Builds made with
 `VITE_BASEMAP=off` (the browser tests) start with it off. Each county is filled by its class from `GET /states/ST/map`: the homes the switched-on
 reforms add there as a share of its own baseline (P10 / P50 / P90 of the engine's draws), put in
@@ -611,30 +624,90 @@ rule that changes no number): then it opens on homes added per 1,000 homes, or h
 that is one colour too, and the key says why (`key-auto-note`). The reader's own pick
 (`measurePicked` in `js/ui/panel.js`) is kept for the visit. An older export
 has none of these fields: the buttons and the decision view's parts that need them do not show.
-The measure is picked in "Map shows" (the unit row under Homes added; Evidence coverage is a
-layer of its own); the key no longer has buttons for it.
+The measure is picked in the "Map" section (the "Show as" row under Homes added; Evidence
+coverage is a layer of its own); the key no longer has buttons for it.
 
-## Map shows (`js/ui/map-shows.js`)
+## The Map section (`js/ui/map-shows.js`)
 
-One control picks what the map shades, over the top of the map: **Homes added** (with its unit
-row: % of baseline, Per 1,000 homes, Number of homes), **What the law changes** (Reform screen,
-the benchmarks and the two Pennsylvania ADU bills), **Evidence coverage** and **More**
-(menu: Permits by year, Funnel stage on a Reform screen whose reform works tract by tract,
-Districts where the state has outlines, and the Basemap as a check item). The layers are
+One control picks what the map shades, in every screen's left panel ("Map"), under the screen's
+own controls. It is folded by default: its title line says what the map shows now, and pressing
+it opens the list (`mapOpen`, kept for the browser tab). Open, every option is in view (nothing
+behind a menu): **Colour the counties by** is one radio list:
+**Homes added**, **What the law changes** (Reform screen, the benchmarks and the two
+Pennsylvania ADU bills), **Evidence coverage**, **Permits by year**, **Funnel stage** (a Reform
+screen whose reform works tract by tract), **Districts** (where the state has outlines) and
+**Sunny yard** (Place); under it the **Basemap** check box. **Show as** (% of baseline, Per
+1,000 homes, Number of homes) shows only while Homes added is on; **Day of the sunny yard** only
+while Sunny yard is. One sentence under them says what the map shows now. The layers are
 exclusive: `switchTo` turns the others off through the signals they already had (`lawView`,
-`yearView`, `districtView`, `mapFunnel`, `mapMeasure`); pressing the layer that is on goes back
-to Homes added. A layer that does not apply is greyed with its reason (`aria-disabled`, still
-focusable). The Funnel stage layer and the left panel's stage tabs drive the same `mapFunnel`.
-The map key only explains: its first line (`key-layer`) names the layer, the unit and the level
-("Homes added · % of baseline · by county"). The camera (zoom in, zoom out, fit, 2D / 3D, Show
-range, North up) is one stack on the map's right edge (a row at its bottom on a phone); the
-county search sits alone at the bottom middle. On a phone the layer buttons use short words
-(Homes, Law, Coverage, More) and every target is 44 px. Other context indicators would join
-More when a build draws them on the map (`MORE_LATER`); none is offered now.
+`yearView`, `districtView`, `mapFunnel`, `mapMeasure`, `contextLayer`). A layer that does not
+apply here is greyed (disabled) with its reason written under it. The Funnel stage layer and the
+left panel's stage tabs drive the same `mapFunnel`. The map key only explains, and is compact:
+its first line (`key-layer`) names the layer, the unit and the level ("Homes added · % of
+baseline · by county"), then one row of classes ("No baseline" in the same row) and the grey
+"Unknown" row; its long sentence, the note on the opening measure, how coverage is counted and
+the basemap credit sit behind its small "i". The camera (zoom in, zoom out, fit, 2D / 3D, Show
+range, North up) is one row directly under the map key at the bottom right of the map; the county
+search is in the left panel.
+On a phone every option is a 44 px target. Other context indicators would join the list when a
+build draws them on the map (`MORE_LATER`); none is offered now.
+
+## Top menu bar (`js/ui/topbar.js`, `css/topbar.css`)
+
+One glass pill, 54 px tall, 16 px from the top, on every page, with three links:
+**Home**, **Tool** (the tool's screen last in view, with the scenario) and **Methods & GitHub**
+(`#/method`: one page with the method, the data and the link to the project's code on GitHub).
+The 16:9 Slides screen is not in the bar: it opens from the right panel's Share and export menu
+("Open slides") and from the story's last page. The page in view is a dark chip and not a link
+(`aria-current="page"`). The bar is the same pixel box on Home, Tool and Methods & GitHub: fixed,
+centred, 16 px from the top, the labels always shown; it never moves, folds or animates when the
+page changes, and pointing at a link only changes its colour (`tests/e2e/test_topbar.py`
+measures it on all three). On a phone the bar is compact, with short labels always shown
+(Home, Tool, Methods; 44 px targets; the full names stay for screen readers), the same on every
+page. The tool's own
+screens (**State**, **Reform**, **Compare**, **Place**) and the **tour** button are controls of
+the tool: they sit at the top of its left panel (`ToolNav`). `--site-bar-space` is the room the
+bar takes; the pages keep clear of it (on Methods & GitHub a soft frosted strip sits behind the
+bar, and links into the page stop below it). In the tool, on a wide screen, the panels start
+at the bar's own top edge, in one row with it, in Preview and Expanded alike (`placeBar` in
+`shell.js`, `body.bar-in-row`); where a panel reaches under the bar (the wide Expanded panel),
+its header keeps its words clear of the bar (`--bar-clear`). Only when the bar would cover most
+of a panel do the panels start under it. The bar itself never moves. Both web fonts are
+preloaded by `index.html`, so every page draws in them from the first paint.
+
+## The right panel: Preview, Expanded and the story
+
+The right panel holds every result and has two forms (`panelWide` in `store.js`; the
+**Expand** / **Collapse** button in its header; the choice lasts for the browser tab):
+
+- **Preview** (the default): a narrow column (360 px; 300 px under 1100 px) of summary cards
+  (`js/ui/preview.js`): the headline range, the change from the baseline, the top five counties
+  (a press opens one), one line of why and one of limits, and "Show the full detail". Compare
+  shows all five together and every reform alone as bars; Place the place in brief; Method the
+  baseline rule's back-test error. The cards wait for the map reply too, so nothing moves.
+- **Expanded**: a wide panel, `min(960 px, 62% of the window)` but never so wide that the map's
+  free area gets narrower than 360 px, with the full detail (tabs, cards, tables) in two
+  columns. The map's free area follows through `mapInsets`. On a phone Expand pulls the sheet
+  up to full height.
+
+The header also holds the buttons that act on the results: **Present**, **Share and export**
+and, on State and Reform, **County table**. **Present** plays the story (`js/ui/story.js`) inside the right panel, in place of the results,
+so the map stays in view beside it: thin bars at the top for progress, and the engine's own
+slide deck for the scenario on screen (`deckOf`, drawn by `SlideFace` in its tall "story"
+layout, set as readable text sized to the panel's width: a narrow tall page in Preview, the wide
+panel in Expanded), so no number is new. The page scrolls on its own between the pinned top
+(progress bars, one page counter, close) and the pinned foot (one footer line, Back and Next),
+so no row runs into the next part. A click or tap on the right half, Right or Space goes on; the
+left half or Left goes back; a swipe does either on a touch screen; it never moves on by itself. Esc or x
+brings the results back and gives focus back to Present. The last page offers **Open the full
+slides** and **Download the brief**. With reduced motion pages change with no transition. On a
+phone the story is a full-height sheet under the top menu bar, set as plain 16 px text, with
+Back and Next pinned at its bottom. The 16:9 Slides screen stays for printing and
+the PDF.
 
 ### Sunny yard (`js/ui/context-layer.js`)
 
-**Sunny yard** (More, Place screen only) shades each county by its fifth within the state for one
+**Sunny yard** (the "Map" section, Place screen only) shades each county by its fifth within the state for one
 of four days (December 21, March 20, June 21, September 22): the share of single-family lots
 where at least half the yard gets the day's hours of direct sun. It is a context layer:
 background facts that the estimate never reads, and the key says so with the reply's own banner
@@ -729,7 +802,7 @@ and the map key keeps the run's classes, as on the State screen.
 
 ## The year slider (`js/ui/years.js`)
 
-**Permits by year** ("Map shows", More) loads `GET /states/ST/permit-years`: each county's homes
+**Permits by year** (the "Map" section) loads `GET /states/ST/permit-years`: each county's homes
 authorized by building permits in every year from 2000 (the first year is in
 `assumptions/decision.yaml`) to the latest, the same per 1,000 existing homes and a class by
 fixed breaks, all worked out by the server (`api/views.py`, `county_permit_years`), and the
@@ -743,7 +816,7 @@ it is on.
 
 For a legislator's question, "what does this mean where my voters live?".
 
-- **Districts** ("Map shows", More) turns the layer on (in the live app only when the state has
+- **Districts** (the "Map" section) turns the layer on (in the live app only when the state has
   district outlines; on the static site always, see below). The map key then holds a **House /
   Senate** switch (lower / upper chamber), the district classes and the caveat swatch.
 - **2D:** each district is filled by its `class` from `GET /states/ST/districts`: homes added per
@@ -875,10 +948,10 @@ comparison file.
 
 ## What this law changes (`js/ui/law-changes.js`)
 
-On the Reform screen, for the five benchmarks and the two Pennsylvania ADU bills, **What the law changes** in "Map shows" turns on a map mode (`lawView.on`). The shell then shades each county by the share of its denominator that has an answer, a verified local reading or a state statute in force (`lawClasses` reads the server's bin `resolved.class`: nothing answered `law_unresolved` `--no-data`; under 25%, 25-50%, 50-75%, 75% or more the ramp `q1`..`q4` in `MEASURE_COLOURS`; outside the bill `law_outside`; a reply without bins falls back to its answer, `law_<answer>`), and the map key's body becomes `LawKey`: the bins with how many counties fall in each, the state statute when one answers (citation, date, the share it answers, the official text), the evidence card's "local rules read" share named beside the answers' own, the four answers (their swatches, `--seq-2`/`--seq-4`/`--seq-6`/`--no-data`, mark the answers in the key, table and card) with the statewide share of each (the server's `shown` text, with its P10 to P90 range where the share rests on a drawn ledger entry; formula and ids in the title), the share of added homes in unresolved places, and a two-way switch, **Units authorized** / **Legal capacity**, that changes the values in the key, the table and the card. The switch, the table and the card show only server values; nothing is added up in the browser.
+On the Reform screen, for the five benchmarks and the two Pennsylvania ADU bills, **What the law changes** in the "Map" section turns on a map mode (`lawView.on`). The shell then shades each county by the share of its denominator that has an answer, a verified local reading or a state statute in force (`lawClasses` reads the server's bin `resolved.class`: nothing answered `law_unresolved` `--no-data`; under 25%, 25-50%, 50-75%, 75% or more the ramp `q1`..`q4` in `MEASURE_COLOURS`; outside the bill `law_outside`; a reply without bins falls back to its answer, `law_<answer>`), and the map key's body becomes `LawKey`: the bins with how many counties fall in each, the state statute when one answers (citation, date, the share it answers, the official text), the evidence card's "local rules read" share named beside the answers' own, the four answers (their swatches, `--seq-2`/`--seq-4`/`--seq-6`/`--no-data`, mark the answers in the key, table and card) with the statewide share of each (the server's `shown` text, with its P10 to P90 range where the share rests on a drawn ledger entry; formula and ids in the title), the share of added homes in unresolved places, and a two-way switch, **Units authorized** / **Legal capacity**, that changes the values in the key, the table and the card. The switch, the table and the card show only server values; nothing is added up in the browser.
 
 - **Card.** With the mode on, a picked county (map click, "Find a county", the table) opens `LawCard` in the right panel instead of the county panel: its answer and what it means, the proposal's citation and sections, the effective date (a benchmark has none and says so), the state law today, the denominator, the chosen value, the share answered (and the part state law answers), observed, state law or fallback, whether the engine uses the county's readings (the 50% bar; under it, what the county's already-legal share would be if they were used), a table of the four answers' shares and the model stage each changes, and the municipal rows read (rule, why, section, document, dates, weight). Esc closes it.
-- **Table twin.** "County table" in the key opens `LawTable`: every county with its answer, the four shares, the denominator and the chosen value; sortable by name or by most unresolved; a county name opens its card. Keyboard and screen reader users get every value the map shows.
+- **Table twin.** "County table" in the right panel's header opens `LawTable`: every county with its answer, the four shares, the denominator and the chosen value; sortable by name or by most unresolved; a county name opens its card. Keyboard and screen reader users get every value the map shows.
 - **Read next.** Under the toggle, `ReadNext` asks for the bounding runs only when pressed (they take about 20 seconds the first time on Pennsylvania): for each top unread ordinance the unread lots, the review effort, the change in statewide added homes if read as permissive and as restrictive, and whether the preferred option would switch.
 - **This rule changed here.** The county card has a button **This rule changed here**, and each municipal row one for its municipality. It opens `RuleChanged`, a small form (municipality, provision cited, effective date, what the rule says now, a quote; the choices come from `GET /states/ST/law-changes/correction`). Submitting posts it; the reply shows the what-if (a named sensitivity; the benchmark is unchanged), the county's coverage before and after, the server's notes, and a link to save the draft row as YAML for review (the server's text, saved unchanged). The browser works nothing out. On the static site the button says "Proposing a correction needs the local app (make app)".
 - **Static site.** It reads `data/ST/law_changes/KEY.json`; when the export holds no such file the key and card say "What this law changes needs the local app (make app)."

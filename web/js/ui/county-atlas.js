@@ -38,14 +38,17 @@
  * first focus anywhere on the page starts the load); "Show … on the map" brings the map and the
  * panel into view, moves focus to the panel and offers "Back to the table".
  *
- * `CountyAtlas({ st, known })`: `st` is the state the home page shows (its outline is marked
- * and the table opens on it); nothing is asked for until `known` is true.
+ * `CountyAtlas({ st, known, simple })`: `st` is the state the home page shows (its outline is
+ * marked and the table opens on it); nothing is asked for until `known` is true. `simple`
+ * (the home page) shows the map, its key, a one-line caption and the county table button
+ * (the keyboard and screen-reader path), and puts the other views, the verdict and "How this
+ * was tested" in one closed fold under the map.
  */
 import "../../css/county-atlas.css";
 import { countyModel } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
-import { hrefFor, scenario } from "../state/store.js";
+import { hrefFor, scenario, setPanelWide } from "../state/store.js";
 import { reducedMotion } from "./motion.js";
 
 /* ------------------------------------------------------------------ copy */
@@ -69,6 +72,7 @@ export const ATLAS = {
   sayRange: " middle; likely range ",
   sayFirst: "; ",
   tested: "How this was tested",
+  more: "Other views and how this was tested",
   back: "Back to the table",
   last: "Last five years",
   shipped: "Shipped rule",
@@ -733,7 +737,7 @@ function focusCardOnArrival() {
   setTimeout(tick, 0);
 }
 
-export function CountyAtlas({ st = "", known = true } = {}) {
+export function CountyAtlas({ st = "", known = true, simple = false } = {}) {
   const root = useRef(null);
   const box = useRef(null);
   const fills = [useRef(null), useRef(null)];
@@ -823,8 +827,16 @@ export function CountyAtlas({ st = "", known = true } = {}) {
   const testedHref = hrefFor("method", "", st ? { ...scenario.value, state: st } : scenario.value);
   const openTested = (e) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    // The county model card is part of the Methods screen's full detail: open it wide.
+    setPanelWide(true);
     focusCardOnArrival();
   };
+  const about = html`<div class="ca-verdict" data-testid="ca-verdict">${verdict.map((t) => html`<p>${t}</p>`)}</div>
+    <a class="ca-tested" href=${testedHref} onClick=${openTested}>${ATLAS.tested}</a>`;
+  const views = html`<${Views} value=${shownView} onChange=${setView} hasPast=${r ? r.hasPast : true} off=${off} />`;
+  const tableBtn = !off &&
+    html`<button type="button" class="intro-pill ca-table-btn" aria-expanded=${table ? "true" : "false"}
+        aria-controls="ca-table" onClick=${toggleTable}>${table ? ATLAS.tableHide : ATLAS.table}</button>`;
 
   return html`<section class="intro-section ca" aria-labelledby="ca-title" ref=${root} data-testid="county-atlas"
       data-status=${ready ? status || "error" : "loading"} data-view=${shownView}>
@@ -832,10 +844,9 @@ export function CountyAtlas({ st = "", known = true } = {}) {
       <div class="ca-copy">
         <h2 class="intro-h2" id="ca-title">${ATLAS.title}</h2>
         <p class="intro-p">${ATLAS.lede}</p>
-        <div class="ca-verdict" data-testid="ca-verdict">${verdict.map((t) => html`<p>${t}</p>`)}</div>
-        <a class="ca-tested" href=${testedHref} onClick=${openTested}>${ATLAS.tested}</a>
+        ${!simple && about}
       </div>
-      <${Views} value=${shownView} onChange=${setView} hasPast=${r ? r.hasPast : true} off=${off} />
+      ${!simple && views}
     </div>
     <div class="ca-body intro-reveal" ref=${body}>
       <div class="ca-map-card">
@@ -849,9 +860,7 @@ export function CountyAtlas({ st = "", known = true } = {}) {
           <${Legend} rows=${legendOf(r, shownView, choice)} plain=${!r} />
         </div>
         <div class="ca-actions">
-          ${!off &&
-          html`<button type="button" class="intro-pill ca-table-btn" aria-expanded=${table ? "true" : "false"}
-              aria-controls="ca-table" onClick=${toggleTable}>${table ? ATLAS.tableHide : ATLAS.table}</button>`}
+          ${tableBtn}
           ${r?.m.badge && html`<p class="ca-badge">${r.m.badge}</p>`}
           ${r?.m.edition?.synthetic && html`<p class="ca-tag is-warn" data-testid="ca-synthetic">${ATLAS.synthetic}</p>`}
         </div>
@@ -869,6 +878,10 @@ export function CountyAtlas({ st = "", known = true } = {}) {
         </div>
       </div>
     </div>
+    ${simple && html`<details class="ca-more intro-reveal" data-testid="ca-more">
+      <summary class="ca-more-sum">${ATLAS.more}</summary>
+      <div class="ca-more-in">${views}${about}</div>
+    </details>`}
     <div id="ca-table" ref=${tableBox} hidden=${!table}>
       ${table &&
       (r && shapes

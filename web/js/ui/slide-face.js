@@ -1,6 +1,7 @@
 /**
- * One slide's face, drawn on the 960 x 540 logical frame (css/slides.css). The Slides view
- * and the live "Brief" preview in the side panels draw the same face, so they always agree.
+ * One slide's face, drawn on the 960 x 540 logical frame (css/slides.css). The Slides view,
+ * the live "Brief" preview in the side panels and the story (ui/story.js, a tall 9:16 card,
+ * css/story.css) draw the same face, so they always agree.
  *
  * Every number on it is the engine's text from `explanation.slides`. The elements marked
  * `data-count` (the big range and the chart values) fade in (already the final text) when the
@@ -57,12 +58,16 @@ function Chart({ chart }) {
   </ol>`;
 }
 
-/** The `.slide` block of one slide: kicker, title, big range, sentences, chart, sources, footer. */
-export function SlideFace({ slide, index, total, stamp }) {
+/**
+ * The `.slide` block of one slide: kicker, title, big range, sentences, chart, sources, footer.
+ * `layout="story"` draws the same parts stacked in a tall card (ui/story.js), without the
+ * footer: the story keeps one page counter and its own one-line footer, pinned under the page.
+ */
+export function SlideFace({ slide, index, total, stamp, layout = "" }) {
   const srcs = slide.sources || [];
   // The disclaimer goes in the footer of every slide, so the body keeps the findings.
   const body = slide.body.filter((b) => b !== stamp.disclaimer);
-  return html`<div class=${`slide slide--${slide.kind}`}>
+  return html`<div class=${`slide slide--${slide.kind}${layout ? ` slide--${layout}` : ""}`}>
     <p class="slide-kicker" style="--i: 0">${slide.kicker}</p>
     <h2 class="slide-title" style="--i: 1">${slide.title}</h2>
     <div class="slide-main slide-split">
@@ -81,9 +86,10 @@ export function SlideFace({ slide, index, total, stamp }) {
     </div>
     ${srcs.length > 0 &&
     html`<p class="slide-sources">Sources: ${srcs.slice(0, 3).map((s) => s.citation).join("; ")}${srcs.length > 3 ? `; and ${srcs.length - 3} more` : ""}.</p>`}
-    <footer class="slide-foot">
+    ${layout !== "story" &&
+    html`<footer class="slide-foot">
       <span>VisionHousing · ${stamp.disclaimer ? `${stamp.disclaimer} · ` : ""}${stampText(stamp)}</span>
       <span>${index + 1} / ${total}</span>
-    </footer>
+    </footer>`}
   </div>`;
 }

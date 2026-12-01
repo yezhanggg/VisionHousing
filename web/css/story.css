@@ -1,0 +1,313 @@
+/*
+ * The story (js/ui/story.js), played inside the right panel (ui/dock.js): it takes the place
+ * of the panel's results, and the map stays in view beside it. In Preview it is a narrow,
+ * tall page; in Expanded it fills the wide panel. The slide face (js/ui/slide-face.js) is
+ * drawn in its "story" layout as readable text, sized to the panel's width (one logical unit
+ * is the width over 420, kept between 0.95 and 1.25 px), and the page scrolls on its own
+ * between the pinned top (bars, counter, close) and the pinned foot (one footer line, Back and
+ * Next), so no row runs into the next. On a phone the text is plain body size (16 px).
+ * Tokens only.
+ */
+
+/* The panel's body holds the story alone: no padding, no scroll of its own. */
+.dock-body.has-story {
+  padding: 0;
+  overflow: hidden;
+}
+
+.story {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.story:focus {
+  outline: none;
+}
+
+.story-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  animation: story-rise var(--dur-panel) var(--spring-panel);
+}
+
+.story-bars {
+  display: flex;
+  gap: 4px;
+  padding: 12px 14px 0;
+}
+
+.story-bar {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+  transition: background-color var(--dur) var(--ease);
+}
+
+.story-bar.is-done,
+.story-bar.is-now {
+  background: var(--accent);
+}
+
+.story-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 0 16px;
+}
+
+.story-count {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+
+.story-close {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.story-close:hover {
+  background: var(--surface-3);
+}
+
+.story-close:focus-visible,
+.story-step:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.story-page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  cursor: pointer;
+  touch-action: pan-y;
+  container-type: inline-size;
+  scrollbar-width: thin;
+}
+
+.story-wait {
+  padding: 16px;
+}
+
+.story-face {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  animation: story-page-in var(--dur-panel) var(--ease-out);
+}
+
+.story-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 16px;
+  cursor: default;
+}
+
+/* One line under the page: the disclaimer (the code, data and assumption stamps in its
+   tooltip; the full stamp is on the slides and in the brief). */
+.story-foot {
+  flex: none;
+  margin: 0;
+  padding: 6px 16px 0;
+  border-top: 1px solid var(--line);
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--text-quiet);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.story-nav {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px 12px;
+}
+
+.story-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.story-step:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The slide face, stacked. */
+.slide--story {
+  /* One logical unit: the page is 420 units wide; the text never drops below a readable size. */
+  --u: clamp(0.95px, calc(100cqw / 420), 1.25px);
+  flex: none;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-top: 0;
+  padding: calc(18 * var(--u)) calc(22 * var(--u)) calc(16 * var(--u));
+  font-size: calc(17 * var(--u));
+  overflow: visible;
+}
+
+.slide--story .slide-kicker {
+  font-size: calc(13 * var(--u));
+}
+
+.slide--story .slide-title {
+  max-width: none;
+  font-size: calc(30 * var(--u));
+}
+
+.slide--story .slide-split {
+  flex: none;
+  min-height: 0;
+  overflow: visible;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: calc(18 * var(--u));
+  margin-top: calc(18 * var(--u));
+}
+
+.slide--story .slide-left,
+.slide--story .slide-right {
+  flex: none;
+}
+
+.slide--story .slide-big-value {
+  font-size: calc(44 * var(--u));
+}
+
+.slide--story .slide-stat-label {
+  font-size: calc(14 * var(--u));
+}
+
+.slide--story .slide-text,
+.slide--story .slide-bullets {
+  font-size: calc(15 * var(--u));
+  max-width: none;
+}
+
+.slide--story .slide-chart-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) auto;
+  align-items: center;
+  font-size: calc(13 * var(--u));
+}
+
+.slide--story .slide-chart {
+  gap: calc(10 * var(--u));
+}
+
+.slide--story .slide-sources {
+  margin-top: calc(18 * var(--u));
+  font-size: calc(11.5 * var(--u));
+}
+
+@keyframes story-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes story-page-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+/* Phone: the story is a full-height sheet under the top menu bar, set as plain readable text
+   (16 px), with Back and Next pinned at its bottom. */
+@media (max-width: 767px) {
+  .story {
+    position: fixed;
+    inset: calc(var(--site-bar-space) + 8px) 0 0;
+    z-index: 25;
+    height: auto;
+    border-radius: 18px 18px 0 0;
+    background: var(--surface);
+    box-shadow: var(--shadow-3);
+  }
+  .story-nav {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .slide--story {
+    --u: 1px;
+    font-size: 16px;
+  }
+  .slide--story .slide-title {
+    font-size: 26px;
+  }
+  .slide--story .slide-text,
+  .slide--story .slide-bullets {
+    font-size: 16px;
+  }
+  .slide--story .slide-stat-label,
+  .slide--story .slide-chart-row {
+    font-size: 15px;
+  }
+  .slide--story .slide-chart-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .slide--story .slide-chart-row > :nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .story-close,
+  .story-step {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-card,
+  .story-face {
+    animation: none;
+  }
+  .story-bar {
+    transition: none;
+  }
+}
+
+@media print {
+  .story {
+    display: none !important;
+  }
+}

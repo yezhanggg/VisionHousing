@@ -7,6 +7,10 @@
   <meta name="color-scheme" content="light">
   <title>VisionHousing</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d6b73'/%3E%3Cpath d='M8 24V15l8-6 8 6v9' fill='none' stroke='white' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <!-- The two web fonts start loading with the page, so they are ready before the first
+       paint on every page (css/fonts.css uses them only if they are ready at once). -->
+  <link rel="preload" href="./fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Vite bundles js/main.js, its stylesheets and the libraries into dist/. No CDN at run time. -->
   <script type="module" src="/js/main.js"></script>
 </head>

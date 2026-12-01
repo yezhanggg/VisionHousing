@@ -19,12 +19,12 @@
  */
 
 body.is-intro {
-  background: #fafafa;
+  background: var(--page);
 }
 
 .intro {
   /* Colours. Contrast on the canvas: ink 15.6:1, muted 5.4:1. */
-  --in-canvas: #fafafa;
+  --in-canvas: var(--page);
   --in-card: #ffffff;
   --in-ink: #202020;
   --in-muted: #666666;
@@ -72,9 +72,11 @@ body.is-intro {
 }
 
 .intro-h2 {
-  font-size: 28px;
-  line-height: 34px;
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 32px;
+  line-height: 36px;
+  letter-spacing: var(--track-serif);
   text-wrap: balance;
 }
 
@@ -116,23 +118,8 @@ body.is-intro {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(
-      60% 45% at 72% 8%,
-      rgb(124 108 196 / 0.07) 0%,
-      rgb(124 108 196 / 0.04) 40%,
-      rgb(124 108 196 / 0) 100%
-    ),
-    radial-gradient(
-      120% 85% at 50% 0%,
-      #e9edf3 0%,
-      #ebeff4 18%,
-      #eef1f5 34%,
-      #f2f4f6 52%,
-      #f6f7f8 70%,
-      #f9f9fa 86%,
-      #fafafa 100%
-    );
+  /* The site's wash (tokens.css): blue glow top left, pink top right, peach at the bottom. */
+  background: var(--wash);
 }
 
 @media (forced-colors: active) {
@@ -151,14 +138,18 @@ body.is-intro {
   max-width: var(--in-max);
   margin: 0 auto;
   padding: 48px var(--in-gutter);
+  /* Clear of the site's top menu bar (css/topbar.css). */
+  padding-top: max(48px, calc(var(--site-bar-space) + 16px));
   text-align: center;
 }
 
 .intro-title {
-  max-width: 18ch;
-  font-size: clamp(34px, 5vw, 64px);
-  line-height: 1.08;
-  letter-spacing: -0.04em;
+  max-width: none;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(34px, 5.4vw, 72px);
+  line-height: 1.04;
+  letter-spacing: var(--track-serif);
   text-wrap: balance;
 }
 
@@ -421,7 +412,7 @@ body.is-intro {
 .intro-method {
   display: grid;
   gap: 32px;
-  scroll-margin-top: 24px;
+  scroll-margin-top: calc(var(--site-bar-space) + 16px);
 }
 
 .intro-method:focus {
@@ -518,6 +509,7 @@ body.is-intro {
 
 .intro-method-panel {
   scroll-margin: 24px;
+  scroll-margin-top: calc(var(--site-bar-space) + 16px);
 }
 
 .intro-method-panel[hidden] {
@@ -585,28 +577,97 @@ body.is-intro {
   max-width: 24ch;
 }
 
-/* ---------- Entrance and scroll reveal (subtle) ---------- */
-/* `backwards`: the first frame waits hidden. */
+/* ---------- Entrance and scroll reveal ---------- */
+/* The title, one line at a time: blurred 14 px and 10 px low, then sharp and in place, 0.2 s
+   apart. Then the line and the buttons. About 2.6 s in all, once. `backwards`: the first
+   frame waits hidden. */
+.intro-line {
+  display: block;
+  animation: intro-line-in 1100ms var(--in-ease) calc(200ms + var(--l, 0) * 200ms) backwards;
+}
+
+@keyframes intro-line-in {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translateY(10px);
+  }
+}
+
 .intro-in {
-  animation: intro-enter 900ms var(--in-ease) calc(80ms + var(--i, 0) * 100ms) backwards;
+  animation: intro-enter 1000ms var(--in-ease) calc(700ms + var(--i, 0) * 250ms) backwards;
 }
 
 @keyframes intro-enter {
   from {
     opacity: 0;
+    filter: blur(8px);
     transform: translateY(10px);
   }
 }
 
+/* "Scroll": a small mouse outline with a dot rolling down every 1.6 s. */
+.intro-scroll {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  width: 22px;
+  height: 34px;
+  margin-left: -11px;
+  border: 1.5px solid var(--in-muted);
+  border-radius: 12px;
+  opacity: 0.7;
+  transition: opacity 400ms var(--in-ease);
+  animation: intro-enter 800ms var(--in-ease) 2200ms backwards;
+}
+
+.intro-scroll.is-gone {
+  opacity: 0;
+}
+
+.intro-scroll-dot {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 4px;
+  height: 6px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--in-muted);
+  animation: intro-scroll-roll 1.6s var(--in-ease) infinite;
+}
+
+@keyframes intro-scroll-roll {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  25% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Sections glide in as they scroll into view: blur, fade and a small move; quick at first and
+   slow at the end, so the motion trails a little behind the scroll. */
 .intro-reveal {
   transition:
-    opacity 700ms var(--in-ease) calc(var(--i, 0) * 80ms),
-    transform 700ms var(--in-ease) calc(var(--i, 0) * 80ms);
+    opacity 1100ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 90ms),
+    filter 1100ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 90ms),
+    transform 1100ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 90ms);
 }
 
 .intro-reveal:not(.is-in) {
   opacity: 0;
-  transform: translateY(18px);
+  filter: blur(8px);
+  transform: translateY(24px);
 }
 
 /* ---------- Leaving for the tool (opacity only) ---------- */
@@ -631,8 +692,15 @@ body.is-intro {
   }
 }
 
-/* ---------- Phones ---------- */
+/* ---------- Phones: one stacked column, the wash at the top with the bar inside it ---------- */
 @media (max-width: 767px) {
+  .intro-title {
+    font-size: 27px;
+    line-height: 1.15;
+  }
+  .intro-scroll {
+    display: none;
+  }
   .intro {
     --in-gutter: 20px;
     --in-radius: 28px;
@@ -681,6 +749,9 @@ body.is-intro {
 /* ---------- Reduced motion: every final state at once ---------- */
 @media (prefers-reduced-motion: reduce) {
   .intro-in,
+  .intro-line,
+  .intro-scroll,
+  .intro-scroll-dot,
   .intro-method-panel-in {
     animation: none;
   }
@@ -702,6 +773,7 @@ body.is-intro {
   .intro-reveal:not(.is-in),
   .intro.is-leaving > * {
     opacity: 1;
+    filter: none;
     transform: none;
     transition: none;
   }
@@ -715,4 +787,36 @@ body.is-intro {
     opacity: 1 !important;
     transform: none !important;
   }
+}
+
+/* Sections scrolled to by a link stop clear of the site's top menu bar. */
+.intro-section {
+  scroll-margin-top: calc(var(--site-bar-space) + 16px);
+}
+
+/* While the opening word plays (js/ui/word-reveal.js, about 3.2 s), the title and the buttons
+   wait; when the word starts to ease up (`is-risen`), they come in under it. The buttons can be
+   pressed the whole time, and a button that takes the keyboard focus shows at once. */
+.intro-hero.has-reveal:not(.is-risen) .intro-line,
+.intro-hero.has-reveal:not(.is-risen) .intro-in,
+.intro-hero.has-reveal:not(.is-risen) .intro-scroll {
+  animation: none;
+  opacity: 0;
+}
+
+.intro-hero.has-reveal.is-risen .intro-line {
+  animation-delay: calc(150ms + var(--l, 0) * 200ms);
+}
+
+.intro-hero.has-reveal.is-risen .intro-in {
+  animation-delay: calc(550ms + var(--i, 0) * 250ms);
+}
+
+.intro-hero.has-reveal.is-risen .intro-scroll {
+  animation-delay: 1400ms;
+}
+
+.intro-hero .intro-actions:focus-within {
+  animation: none;
+  opacity: 1;
 }

@@ -15,7 +15,9 @@ What it does:
    (``scripts/licence_audit.py``), from the installed package metadata, so the SBOM
    and the audit always agree. npm licences come from the lockfile.
 4. Records which package depends on which (the ``dependencies`` section).
-5. Writes ``sbom/visionhousing.cdx.json``. The output has no timestamp and its
+5. Adds the two self-hosted web fonts as file components (name, version, licence,
+   checksum, source) from ``web/fonts/fonts.json``.
+6. Writes ``sbom/visionhousing.cdx.json``. The output has no timestamp and its
    serial number is derived from its content, so the same lockfiles always give the
    same file. ``--check`` writes nothing and exits 1 when the committed file is stale.
 
@@ -268,7 +270,10 @@ def npm_components(
 
 
 def build_sbom(
-    lock: dict[str, Any], npm_lock: dict[str, Any] | None, licences: dict[str, str]
+    lock: dict[str, Any],
+    npm_lock: dict[str, Any] | None,
+    licences: dict[str, str],
+    fonts: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Assemble the CycloneDX 1.5 document from parsed lockfiles and Python licences."""
     root, py_components, py_deps = python_components(lock, licences)
@@ -298,6 +303,20 @@ def build_sbom(
         for entry in dependencies:
             if entry["ref"] == root["bom-ref"]:
                 entry["dependsOn"] = sorted({*entry["dependsOn"], web_ref})
+    for font in fonts or []:
+        components.append(
+            {
+                "type": "file",
+                "bom-ref": f"font:{font['name']}",
+                "name": font["name"],
+                "version": font.get("version", ""),
+                "description": f"Web font, self-hosted ({font.get('subset', '')})",
+                "licenses": licence_entry(font.get("licence", "")),
+                "hashes": [{"alg": "SHA-256", "content": font["sha256"]}],
+                "externalReferences": [{"type": "distribution", "url": font["source"]}],
+                "properties": [{"name": "visionhousing:ecosystem", "value": "font"}],
+            }
+        )
     doc: dict[str, Any] = {
         "bomFormat": "CycloneDX",
         "specVersion": SPEC_VERSION,
@@ -338,7 +357,10 @@ def generate(
         npm_lock = json.loads(npm_lock_path.read_text(encoding="utf-8"))
     names = [p["name"] for p in lock.get("package", [])]
     licences, missing = python_licences(names, search_path)
-    return render(build_sbom(lock, npm_lock, licences)), missing
+    # The self-hosted web fonts (scripts/fetch_fonts.py writes their manifest).
+    fonts_path = ROOT / "web" / "fonts" / "fonts.json"
+    fonts = json.loads(fonts_path.read_text(encoding="utf-8")) if fonts_path.exists() else None
+    return render(build_sbom(lock, npm_lock, licences, fonts)), missing
 
 
 def main(argv: list[str] | None = None) -> int:

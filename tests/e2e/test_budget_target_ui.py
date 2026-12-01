@@ -229,8 +229,8 @@ def test_cycle_preset_round_trips_in_the_link(browser, base_url):
         lambda r: r.url.endswith("/api/v1/run") and bodies.append(json.loads(r.post_data or "{}")),
     )
     expect(page).to_have_url(re.compile(r"preset=high"))
-    page.get_by_role("tab", name="Assumptions").click()
-    choice = page.get_by_test_id("cycle-choice")
+    # The housing cycle sits with the assumptions, in the left panel (controls).
+    choice = page.locator('[data-zone="left"]').get_by_test_id("cycle-choice")
     expect(choice.locator("[data-preset=high]")).to_have_attribute("aria-pressed", "true")
     choice.locator("[data-preset=low]").press("Enter")
     expect(page).to_have_url(re.compile(r"preset=low$"))
@@ -258,8 +258,7 @@ def test_static_needs_the_local_app_and_custom_cycle(browser, static_url):
     context, page, _watch = open_route(browser, static_url, "reform", DESKTOP, query=query)
     custom = page.get_by_test_id("link-custom")
     expect(custom).to_contain_text("housing cycle to high")
-    page.get_by_role("tab", name="Assumptions").click()
-    note = page.get_by_test_id("assumptions-static-custom")
+    note = page.locator('[data-zone="left"]').get_by_test_id("assumptions-static-custom")
     expect(note).to_be_visible()
     expect(note).not_to_contain_text("shows the default assumptions")
     custom.get_by_role("button", name="Use the default assumptions instead").click()

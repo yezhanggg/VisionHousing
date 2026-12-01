@@ -1,153 +1,172 @@
-/* "Map shows" (the slim bar at the top centre of the map) and the camera stack (the map's
-   right edge): ui/map-shows.js. The bar sits in the shell's top-centre zone (.hud-top,
-   css/shell.css) with the same height and glass as the steering bar in the left column; the
-   camera sits in the map's free area (the grid's "centre" cell). Colour tokens only. */
+/* The "Map" section (top of every left panel) and the camera row (directly under the map key,
+   bottom right of the map): ui/map-shows.js. Colour tokens only. */
 
-/* The camera spans the map's free area and the key row under it, so a tall open question box
-   (which makes the free area short) never pushes it up into the "Map shows" bar. */
-.hud-camera {
-  grid-area: centre;
-  grid-row: 2 / 4;
-  min-width: 0;
-  pointer-events: none;
-  align-self: end;
-  justify-self: end;
-}
-
-.hud-camera > * {
-  pointer-events: auto;
-}
-
-/* One surface: the bar, and (only while its layer is on) the unit or day row attached under
-   it, inside the same glass, split by a hairline. */
-.map-shows {
+/* ---------- The Map section ---------- */
+.map-section {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  max-width: 100%;
-  min-width: 0;
-  padding: 4px;
-  border: 1px solid rgb(255 255 255 / 0.7);
-  border-radius: 22px;
-  background: var(--glass);
-  box-shadow: var(--shadow-2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
-  animation: drop-in var(--dur-panel) var(--spring-panel) 60ms backwards;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
 }
 
-/* The bar: label inline, then the layers (34 px inside the 44 px surface). */
-.map-shows-row {
+.map-section-title {
   display: flex;
   align-items: center;
-  gap: 2px;
-  max-width: 100%;
-  height: 34px;
-}
-
-.map-shows-title {
-  flex: none;
-  align-self: stretch;
-  display: inline-flex;
-  align-items: center;
-  margin-right: 2px;
-  padding: 0 10px 0 8px;
-  border-right: 1px solid var(--line);
-  font-size: 11px;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-xs);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-muted);
-  white-space: nowrap;
+  color: var(--text-quiet);
 }
 
-.map-shows .ms-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 34px;
-  padding: 0 10px;
-  border-color: transparent;
-  border-radius: var(--radius-pill);
-  background: transparent;
+.ms-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ms-legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
   color: var(--text-muted);
+}
+
+.ms-options {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* One option: a radio (or the basemap check box) and its words; a greyed option shows its
+   reason under its name. */
+.ms-option {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-  transition:
-    background-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
 }
 
-.map-shows .ms-btn:hover {
+.ms-option:hover {
   background: var(--surface-3);
-  color: var(--text);
 }
 
-.map-shows .ms-btn[aria-pressed="true"] {
-  border-color: transparent;
+.ms-option:has(input:checked:not([type="checkbox"])) {
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px rgb(13 107 115 / 0.18);
   color: var(--accent-strong);
-  font-weight: var(--weight-medium);
 }
 
-.map-shows .ms-btn:focus-visible,
-.map-shows .ms-unit:focus-visible {
-  outline: none;
+.ms-option input {
+  width: 15px;
+  height: 15px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.ms-option:has(input:focus-visible) {
   box-shadow: var(--focus-ring);
 }
 
-.map-shows .ms-btn[aria-disabled="true"] {
+.ms-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ms-option-name {
+  font-weight: var(--weight-medium);
+}
+
+.ms-option.is-off {
   color: var(--text-quiet);
-  background: transparent;
   cursor: not-allowed;
 }
 
-.ms-short {
-  display: none;
-}
-
-/* The unit (or day) of the layer that is on: a small, quieter row under the bar. */
-.map-shows-units {
-  display: flex;
-  justify-content: center;
-  gap: 2px;
-  align-self: stretch;
-  margin-top: 4px;
-  padding-top: 4px;
-  border-top: 1px solid var(--line);
-}
-
-/* Held while the map reply is on its way (ui/map-shows.js `pending`): the row keeps its size
-   but shows nothing, so nothing under the bar moves when the reply lands. */
-.map-shows-units.is-held {
-  visibility: hidden;
-}
-
-.map-shows .ms-unit {
-  min-height: 26px;
-  padding: 0 10px;
-  border-color: transparent;
-  border-radius: var(--radius-pill);
+.ms-option.is-off:hover {
   background: transparent;
 }
 
-.map-shows .ms-unit[aria-pressed="true"] {
+.ms-why {
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--text-quiet);
+}
+
+.ms-check {
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--line);
+  border-radius: 0;
+}
+
+/* "Show as" and the sunny-yard day: small chips in one row. */
+.ms-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ms-chip {
+  position: relative;
+  display: inline-flex;
+}
+
+.ms-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ms-chip span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.ms-chip input:checked + span {
   border-color: transparent;
   background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px rgb(13 107 115 / 0.18);
+  box-shadow: inset 0 0 0 1px rgb(124 58 237 / 0.18);
+  color: var(--accent-strong);
 }
 
-.ms-more {
-  position: relative;
+.ms-chip input:focus-visible + span {
+  box-shadow: var(--focus-ring);
 }
 
-/* The context layer's day row ("Sunny yard"): it wraps rather than widen the group. */
-.ms-days {
-  flex-wrap: wrap;
-  justify-content: center;
-  max-width: 100%;
+/* Held while the map reply is on its way (ui/map-shows.js `pending`): the row keeps its size
+   but shows nothing, so nothing under it moves when the reply lands. */
+.ms-units.is-held {
+  visibility: hidden;
+}
+
+.ms-now {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-muted);
 }
 
 /* While the context layer is on, its own hover card (ui/context-layer.js) replaces the homes one. */
@@ -163,36 +182,33 @@
   color: var(--text-muted);
 }
 
-
-.ms-menu {
-  left: auto;
-  right: 0;
-  min-width: 240px;
+/* ---------- The camera row (under the map key) ---------- */
+.hud-camera {
+  min-width: 0;
+  pointer-events: none;
 }
 
-.ms-menu-sep {
-  margin: 4px 10px 0;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.map-shows .menu-item[aria-disabled="true"] .menu-hint {
-  color: var(--text-quiet);
+.hud-camera > * {
+  pointer-events: auto;
 }
 
 .camera-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  display: inline-flex;
+  flex-direction: row;
+  /* One row always: a wrap would change the map's free area when "Show range" comes and goes,
+     and refit the map in the middle of its tilt. */
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 4px;
+  max-width: 100%;
   padding: 4px;
-  border-radius: var(--radius-lg);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: var(--radius-pill);
   background: var(--glass);
   box-shadow: var(--shadow-2);
   -webkit-backdrop-filter: blur(14px) saturate(1.5);
   backdrop-filter: blur(14px) saturate(1.5);
+  animation: drop-in var(--dur-panel) var(--spring-panel) 120ms backwards;
 }
 
 .camera-stack .cam-btn {
@@ -200,104 +216,57 @@
   min-height: 32px;
   padding: 0;
   justify-content: center;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   font-size: var(--text-xs);
 }
 
 .camera-stack .cam-wide {
   width: auto;
-  padding: 0 6px;
+  padding: 0 10px;
 }
 
 .cam-view {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 2px;
-}
-
-/* The bar takes the short words when the middle of the screen is narrow (a container query
-   on .hud-top), and drops its label when narrower still; the label stays for screen readers. */
-@container (max-width: 600px) {
-  .ms-long {
-    display: none;
-  }
-  .ms-short {
-    display: inline;
-  }
-}
-
-@container (max-width: 380px) {
-  .map-shows-row,
-  .map-shows-units {
-    flex-wrap: wrap;
-    justify-content: center;
-    height: auto;
-  }
-  .map-shows-title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    padding: 0;
-    border: 0;
-  }
+  padding-left: 4px;
+  border-left: 1px solid var(--line);
 }
 
 @media (max-width: 767px) {
-  .map-shows {
-    align-items: stretch;
-  }
-  .map-shows-title {
-    display: none;
-  }
-  .map-shows-row,
-  .map-shows-units {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    height: auto;
-    border-radius: 18px;
-  }
-  .map-shows-units {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .map-shows-units.ms-days {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .map-shows .ms-btn,
-  .map-shows .ms-unit {
+  /* Fingertip targets: every option and chip is at least 44 px tall. */
+  .ms-option {
     min-height: 44px;
-    justify-content: center;
-    padding: 0 4px;
-    font-size: var(--text-xs);
-    white-space: normal;
-    text-align: center;
+    align-items: center;
   }
-  .ms-long {
-    display: none;
+  .ms-option input {
+    margin-top: 0;
   }
-  .ms-short {
-    display: inline;
+  .ms-chip span {
+    min-height: 44px;
+    padding: 0 12px;
   }
-  .ms-more .ms-btn {
-    width: 100%;
-  }
-  .hud-camera {
-    grid-area: centre;
-  }
-  /* The map area is short on a phone: the camera lies in one row at its bottom right. */
-  .camera-stack,
-  .cam-view {
-    flex-direction: row;
+  .camera-stack {
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 2px;
   }
   .camera-stack .cam-btn {
     width: 44px;
     min-height: 44px;
   }
+  .cam-view {
+    padding-left: 2px;
+  }
   .hud.sheet-up .hud-top,
   .hud.sheet-up .hud-camera {
     visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .camera-stack {
+    animation: none;
   }
 }
 

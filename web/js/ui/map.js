@@ -535,10 +535,10 @@ export function stateFrame(outlines) {
 export const camera = { zoomIn() {}, zoomOut() {}, home() {}, north() {} };
 
 /**
- * The padding a view is fitted with. The whole state fits the free area between the panels.
- * A picked county (`centred`) sits at the true middle of the screen: the padding is the same
- * on both sides, so the county stays in the middle when a panel folds, opens or is resized.
- * At least 120 px stay free each way.
+ * The padding a view is fitted with. The whole state, and a picked county (`centred`), fit the
+ * free area between the panels, so a county never slides under a panel when the right panel
+ * expands; when a panel folds, opens or changes width, the map fits again (the `mapInsets`
+ * effect below). At least 120 px stay free each way.
  */
 function fitPadding(container, compact, centred = false) {
   if (compact) return 12;
@@ -547,12 +547,7 @@ function fitPadding(container, compact, centred = false) {
   const ins = mapInsets.peek() || (window.innerWidth >= 768
     ? { top: 72, bottom: 72, left: 380, right: 440 }
     : { top: 64, bottom: Math.round(h * 0.45), left: 0, right: 0 });
-  let p = { top: ins.top + 16, bottom: ins.bottom + 16, left: ins.left + 16, right: ins.right + 16 };
-  if (centred && window.innerWidth >= 768) {
-    const x = Math.max(p.left, p.right);
-    const y = Math.max(p.top, p.bottom);
-    p = { left: x, right: x, top: y, bottom: y };
-  }
+  const p = { top: ins.top + 16, bottom: ins.bottom + 16, left: ins.left + 16, right: ins.right + 16 };
   const squeeze = (a, b, size) => {
     const over = p[a] + p[b] - (size - 120);
     if (over <= 0) return;
@@ -1090,6 +1085,7 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
   const any = custom || wait || map?.reforms?.length > 0;
   const focus = focusClass.value;
   const ref = useRef(null);
+  const [info, setInfo] = useState(false);
   // (Only the Place screen can switch it on; leaving Place switches it off.)
   const ctxOn = contextLayer.value.on && contextView.value?.status === "ok";
   useHeightMorph(ref, `${any}|${title}|${m}|${body ? "own" : ""}|${ctxOn ? contextLayer.value.day || "ctx" : ""}`);
@@ -1100,10 +1096,30 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
   // A prompt key with nothing but its title, hint and grey rows: a phone hides those three, so
   // such a key would be an empty box there; `is-bare` lets the phone layout leave it out.
   const bare = !any && !body && !children && !top && !onTable;
-  return html`<section class=${`map-key map-legend card ${any ? "is-shaded" : "is-prompt"}${bare ? " is-bare" : ""}${wait ? " is-pending" : ""}`} aria-labelledby="map-key-title"
+  // The key is compact: its layer line, one row of classes and the grey "Unknown" row. The long
+  // sentence (the key's title), the note on why the map opened on this measure, how coverage is
+  // counted and the basemap credit sit behind the small "i" button (shown under the layer line
+  // when pressed; a waiting key draws the button greyed, so it keeps its size).
+  const shaded = any && !body && !wait;
+  const credit = basemapState.value === "on";
+  const infoBits = [
+    shaded && html`<h2 class="key-title" id="map-key-title" key="t">${title || KEY_TITLE}</h2>`,
+    shaded && autoNote && spec && html`<p class="key-hint" data-testid="key-auto-note" key="n">Opened on this measure: on the share of each county's baseline nearly every county falls in one class, so that map would be one colour.</p>`,
+    m === "coverage" && spec?.rule && html`<p class="key-hint key-rule" key="r"><strong>How coverage is counted: </strong>${spec.rule}</p>`,
+    credit && html`<${BasemapCredit} inline=${true} key="c" />`,
+  ].filter(Boolean);
+  return html`<section class=${`map-key map-legend card ${any ? "is-shaded" : "is-prompt"}${bare ? " is-bare" : ""}${wait ? " is-pending" : ""}${shaded ? " is-compact" : ""}`} aria-labelledby="map-key-title"
       ref=${ref} data-zone="legend">
     ${top}
-    ${layer && html`<p class="key-layer" data-testid="key-layer">${layer}</p>`}
+    ${(layer || infoBits.length > 0 || wait) && html`<div class="key-head">
+      ${layer ? html`<p class="key-layer" data-testid="key-layer">${layer}</p>` : html`<span class="key-layer-gap"></span>`}
+      ${wait
+        ? html`<span class="key-info-btn is-held" aria-hidden="true">i</span>`
+        : infoBits.length > 0 && html`<button type="button" class="key-info-btn" aria-expanded=${info ? "true" : "false"}
+            aria-controls="map-key-info" data-testid="key-info" title="About this key, and the map credits"
+            onClick=${() => setInfo(!info)}><span aria-hidden="true">i</span><span class="visually-hidden">About this key, and the map credits</span></button>`}
+    </div>`}
+    ${infoBits.length > 0 && html`<div class="key-info-body" id="map-key-info" hidden=${!info}>${infoBits}</div>`}
     ${options.length > 1 && !body && onMeasure &&
     html`<label class="key-measure-select">
       <span class="visually-hidden">What the map shades</span>
@@ -1136,31 +1152,26 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
       </div>`
       : html`<div class="key-body" key=${any ? `${title || "shaded"}|${m}` : "prompt"}>
     ${any
-      ? html`<h2 class="key-title" id="map-key-title">${title || KEY_TITLE}</h2>
-        <ol class=${`key-ramp key-ramp-${list.length}`} style=${`--cols: ${list.filter((c) => c.id !== "no_base").length || 1}`}
+      ? html`<ol class=${`key-ramp key-ramp-${list.length}`} style=${`--cols: ${list.filter((c) => c.id !== "no_base").length || 1}`}
           aria-label=${!pick ? "Map key" : "Classes: press one to show only those counties"}>
           ${list.map(
             (c, i) => html`<li class="key-step" data-class=${c.id} style=${`--i: ${i}`}>
               ${!pick
-                ? html`<span class="key-chip is-static"><span class="key-swatch" style=${`background: var(${palette[c.id]})`}></span>
+                ? html`<span class="key-chip is-static" title=${c.word ? `${c.word} ${c.label}` : c.label}><span class="key-swatch" style=${`background: var(${palette[c.id]})`}></span>
                     <span class="key-label">${c.word ? html`<strong>${c.word}</strong> ` : null}<span class="key-range">${c.label}</span></span></span>`
                 : html`<button type="button" class="key-chip" aria-pressed=${focus === c.id ? "true" : "false"}
+                    title=${c.word ? `${c.word} ${c.label}` : c.label}
                     onClick=${() => (focusClass.value = focus === c.id ? "" : c.id)}>
                     <span class="key-swatch" style=${`background: var(${palette[c.id]})`}></span>
                     <span class="key-label">${c.word ? html`<strong>${c.word}</strong> ` : null}<span class="key-range">${c.label}</span></span>
                   </button>`}
             </li>`,
           )}
-        </ol>
-        ${autoNote && spec && html`<p class="key-hint" data-testid="key-auto-note">Opened on this measure: on the share of each county's baseline nearly every county falls in one class, so that map would be one colour.</p>`}`
+        </ol>`
       : html`<h2 class="key-title" id="map-key-title">Map key</h2>
         <p class="key-hint">Switch a reform on to shade the counties by the homes it adds.</p>`}
     </div>`}
     ${children}
-    ${m === "coverage" && spec?.rule && html`<details class="about key-about">
-      <summary class="about-sum"><span class="about-i" aria-hidden="true">i</span>How coverage is counted</summary>
-      <div class="about-body">${spec.rule}</div>
-    </details>`}
     <div class="key-foot">
       <ul class="key-grey">
         ${(grey || [["is-nodata", "no data"]]).map(([cls, word]) => html`<li><${Gap} kind=${GREY_KIND[cls] || "unknown"} testid="key-gap">${word}<//></li>`)}
@@ -1171,6 +1182,5 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
       html`<button type="button" class="btn btn-quiet btn-xs" aria-pressed=${tableOpen ? "true" : "false"}
           onClick=${onTable}>${tableOpen ? "Hide table" : "County table"}</button>`}
     </div>
-    ${basemapState.value === "on" && html`<${BasemapCredit} inline=${true} />`}
   </section>`;
 }

@@ -11,10 +11,10 @@ phone viewport, and checks that:
   opens; the scenario's one "Share and export" menu (Share link, Open
   slides and the four exports) sits in the right panel's header on every mode, and is
   reachable by keyboard;
-- the floating zones (back button, screen tabs, "Map shows", both panels, chat box, map
-  controls, legend) never overlap, at 1440 x 900, at 1280 x 720 and on a phone; a panel folds
-  into a small box and back, the right panel is resized by its edge (pointer and keys) and
-  keeps its width, and a picked county sits at the middle of the screen;
+- the floating zones (both panels, chat box, legend, camera row) never overlap, at 1440 x 900,
+  at 1280 x 720 and on a phone; the county search is in the left panel, not over the map; a
+  panel folds into a small box and back, the right panel expands and collapses, and a picked
+  county sits at the middle of the map's free area;
 - the bare address shows the intro page, and its button opens the tool; the back button goes
   back to it, and "Why and limits" links to its Method & data section;
 - the slides move with the arrow keys and print one slide per page;
@@ -298,8 +298,9 @@ def open_route(
     page = context.new_page()
     watch = Watch(page, base)
     page.goto(f"{base}{ROUTES.get(route, route)}?{query}")
-    if route != "slides":
-        expect(page.locator("nav.switcher")).to_be_visible()
+    expect(page.locator(".site-bar")).to_be_visible()
+    if route not in ("slides", "method"):
+        expect(page.locator(".tool-nav")).to_be_attached()
     expect(page.locator("main#main")).to_be_visible()
     if route == "state":
         expect(page.locator(".map-canvas canvas")).to_have_count(1, timeout=15000)
@@ -308,18 +309,12 @@ def open_route(
 
 
 def map_layer(page: Page, name: str) -> None:
-    """Pick what the map shows in "Map shows": a top button, or an item under "More"."""
-    shows = page.locator(".map-shows")
-    top = shows.locator(".map-shows-row > button", has_text=name)
-    if top.count():
-        top.first.click()
-        return
-    shows.get_by_test_id("layer-more").click()
-    page.locator("#map-shows-more").get_by_role("menuitemradio", name=name).click()
+    """Pick what the map shows in the left panel's "Map" section (one radio per layer)."""
+    page.locator(".map-section").get_by_role("radio", name=name, exact=True).check()
 
 
 def camera(page: Page):
-    """The camera stack on the map's right edge (zoom, fit, 2D / 3D, north)."""
+    """The camera row under the map key (zoom, fit, 2D / 3D, north)."""
     return page.locator(".camera-stack")
 
 
@@ -336,6 +331,8 @@ def no_sideways_scroll(page: Page, width: int) -> None:
 
 ZONES_JS = """() => [...document.querySelectorAll('.hud [data-zone]')]
   .filter((el) => el.offsetParent && getComputedStyle(el).visibility !== 'hidden')
+  // A zone inside another zone (the "Map" section inside the left panel) is part of it.
+  .filter((el) => !el.parentElement.closest('[data-zone]'))
   .map((el) => { const r = el.getBoundingClientRect();
     return { zone: el.dataset.zone, l: r.left, t: r.top, r: r.right, b: r.bottom }; })"""
 
@@ -385,34 +382,51 @@ def no_overlaps(page: Page, skip: tuple[str, ...] = ()) -> list[str]:
 @pytest.mark.parametrize("route", list(ROUTES))
 def test_route_loads_cleanly_on_desktop(browser, base_url, route):
     context, page, watch = open_route(browser, base_url, route, DESKTOP)
-    # No top bar: the mode tabs float over the map (the slides view covers everything).
-    expect(page.locator("header.topbar")).to_have_count(0)
-    if route != "slides":
+    # The site's top menu bar is on every page; the screen switch is at the top of the left
+    # panel (the slides view covers the tool).
+    expect(page.locator(".site-bar")).to_be_visible()
+    if route not in ("slides", "method"):
         tabs = page.get_by_role("navigation", name="Screens").get_by_role("link")
         expect(tabs).to_have_text(TABS)
-    where = ".dock-right .scenario-actions" if route != "slides" else ".scenario-actions"
-    actions = page.locator(where).first
-    for label in BUTTONS:
-        expect(actions.get_by_text(label, exact=True)).to_be_visible()
+    if route != "method":
+        where = ".dock-right .scenario-actions" if route != "slides" else ".scenario-actions"
+        actions = page.locator(where).first
+        for label in BUTTONS:
+            expect(actions.get_by_text(label, exact=True)).to_be_visible()
     current = dict(zip(["state", "reform", "compare", "place"], TABS, strict=True))
     if route in current:
-        expect(page.locator('.tab[aria-current="page"]')).to_have_text(current[route])
+        expect(page.locator('.tool-tab[aria-current="page"]')).to_have_text(current[route])
     if route == "method":
-        # Method & data has no tab now (it is on the home page); its old link still opens.
-        expect(page.locator('.tab[aria-current="page"]')).to_have_count(0)
+        # Methods & GitHub is a plain page: no map, no panels; the bar marks it.
+        expect(page.get_by_test_id("method-page")).to_be_visible()
+        expect(page.locator(".hud, .map-canvas")).to_have_count(0)
+        expect(page.locator('.site-link[aria-current="page"]')).to_have_attribute(
+            "data-page", "method"
+        )
     wait_screen(page, route)
-    if route != "slides":
+    if route not in ("slides", "method"):
         # Testland has county outlines, so the map draws them and shows no message.
         expect(page.locator(".map-area")).to_have_attribute("data-map-status", "ready")
         zones = no_overlaps(page)
-        assert {"brand", "switch", "left", "right", "chat", "controls", "legend"} <= set(zones)
-        if route != "method":
-            assert "layers" in zones
-            # "Map shows" is the bar at the top centre; the tabs sit over the left panel.
-            box = {z: page.locator(f'[data-zone="{z}"]').first.bounding_box() for z in zones}
-            assert box["switch"]["y"] + box["switch"]["height"] <= box["left"]["y"] + 1
-            steer = page.locator(".steer").bounding_box()
-            assert abs(box["layers"]["y"] - steer["y"]) <= 2, (box["layers"], steer)
+        assert {"left", "right", "chat", "legend", "camera"} <= set(zones)
+        # The county search is a control: it is in the left panel (Place has its own there),
+        # and nothing floats over the map but the key, the camera row and the notes.
+        expect(page.locator(".hud-tools input, .hud-controls")).to_have_count(0)
+        # The "Map" section is inside the left panel; the panels start under the bar.
+        left = page.locator('[data-zone="left"]').bounding_box()
+        layers = page.locator('[data-zone="layers"]').bounding_box()
+        assert (
+            left["x"] <= layers["x"]
+            and layers["x"] + layers["width"] <= left["x"] + left["width"] + 1
+        )
+        # The bar is either above the panels or in their row, between them.
+        bar = page.locator(".site-pill").bounding_box()
+        right = page.locator('[data-zone="right"]').bounding_box()
+        above = bar["y"] + bar["height"] <= left["y"] + 1
+        between = (
+            left["x"] + left["width"] <= bar["x"] + 1 and bar["x"] + bar["width"] <= right["x"] + 1
+        )
+        assert above or between, (bar, left, right)
     shoot(page, f"desktop-{route}")
     assert watch.problems == []
     context.close()
@@ -423,26 +437,26 @@ def test_route_loads_cleanly_on_phone(browser, base_url, route):
     context, page, watch = open_route(
         browser, base_url, route, PHONE, is_mobile=True, has_touch=True, device_scale_factor=2
     )
-    if route != "slides":
-        expect(page.locator("nav.switcher")).to_be_visible()
-        expect(page.get_by_role("button", name="Show all controls")).to_be_visible()
+    expect(page.locator(".site-bar")).to_be_visible()
+    if route not in ("slides", "method"):
+        expect(page.get_by_role("button", name="Open the controls and results")).to_be_visible()
     wait_screen(page, route)
     page.wait_for_timeout(300)
     no_sideways_scroll(page, PHONE["width"])
-    if route != "slides":
+    if route not in ("slides", "method"):
         # The panels scroll inside the bottom sheet; the zones over the map stay clear.
-        assert {"switch", "chat", "legend"} <= set(no_overlaps(page, skip=("left", "right")))
+        assert {"chat", "legend", "camera"} <= set(no_overlaps(page, skip=("left", "right")))
     shoot(page, f"phone-{route.strip('#/').replace('/', '-')}")
     if route == "state":
-        # The legend's table button pulls the sheet up with the table in it.
+        # The right panel's table button pulls the sheet up with the table in it.
         page.get_by_role("button", name="County table").click()
-        expect(page.get_by_role("button", name="Show the map")).to_be_visible()
+        expect(page.get_by_role("button", name="Back to the map")).to_be_visible()
         expect(page.locator(".county-table tbody tr")).to_have_count(4)
         # While the sheet is up, the chat box and the legend step aside.
         expect(page.locator(".chat")).to_be_hidden()
         no_sideways_scroll(page, PHONE["width"])
         shoot(page, "phone-state-sheet-open")
-        page.get_by_role("button", name="Show the map").click()
+        page.get_by_role("button", name="Back to the map").click()
         # The Share and export menu sits in the Results panel at the top of the sheet.
         actions = page.locator(".dock-right .scenario-actions")
         for label in BUTTONS:
@@ -463,22 +477,23 @@ def test_top_bar_is_keyboard_reachable_in_order(browser, base_url):
         "(document.activeElement.getAttribute('aria-label')"
         " || document.activeElement.innerText).trim()"
     )
-    # Skip link, the back button, then the four screens (the map comes after the left panel).
-    for _ in range(9):
+    # Skip link, the top menu bar's links (the page in view is not a link), then the left
+    # panel's four screens (the map comes after the left panel).
+    for _ in range(12):
         page.keyboard.press("Tab")
         seen.append(page.evaluate(name))
-    back = "Back to the home page"
-    order = [s for s in seen if s in [back, *TABS]]
-    assert order[: 1 + len(TABS)] == [back, *TABS], seen
+    bar = ["Home", "Methods & GitHub"]
+    order = [s for s in seen if s in [*bar, *TABS]]
+    assert order[: len(bar) + len(TABS)] == [*bar, *TABS], seen
     # Then the left panel, then the right panel with its Share and export button.
     for _ in range(80):
         page.keyboard.press("Tab")
         seen.append(page.evaluate(name))
     later = [s for s in seen[len(order) :] if s in BUTTONS]
     assert later[: len(BUTTONS)] == BUTTONS, seen
-    # A focused tab shows a visible focus ring.
-    page.get_by_role("link", name="Reform", exact=True).focus()
-    ring = page.evaluate("getComputedStyle(document.activeElement).boxShadow")
+    # A focused screen link shows a visible focus ring (a 2 px violet outline).
+    page.locator(".tool-nav").get_by_role("link", name="Reform", exact=True).focus()
+    ring = page.evaluate("getComputedStyle(document.activeElement).outlineStyle")
     assert ring and ring != "none"
     page.keyboard.press("Enter")
     expect(page).to_have_url(re.compile(r"#/reform/adu\?v=1&s=TL&r=adu,fees$"))
@@ -515,7 +530,7 @@ def test_keyboard_only_path(browser, base_url):
     for _ in range(80):
         page.keyboard.press("Shift+Tab")
         here = "document.activeElement"
-        if page.evaluate(f"{here}.matches('.tab') && {here}.innerText === 'Compare'"):
+        if page.evaluate(f"{here}.matches('.tool-tab') && {here}.innerText === 'Compare'"):
             break
     page.keyboard.press("Enter")
     expect(page).to_have_url(re.compile(r"#/compare\?"))
@@ -625,7 +640,8 @@ def test_reform_screen_equals_the_api(browser, base_url):
     ]
     page.get_by_role("tab", name="Evidence").click()
     expect(page.locator(".ev-card")).to_have_count(len(cards))
-    # The explain panel of a funnel step shows the engine's formula.
+    # The explain panel of a funnel step shows the engine's formula (the Funnel tab).
+    page.get_by_role("tab", name="Funnel").click()
     page.locator(".funnel-step .explain-btn").first.click()
     num = e["numbers"][steps[0]["ref"]]
     expect(page.get_by_role("dialog")).to_contain_text(num["formula"][:60])
@@ -639,8 +655,9 @@ def test_custom_assumption_is_marked_and_changes_the_run(browser, base_url):
     context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL")
     wait_results(page)
     pid = "adu.takeup_feasible_annual"
-    page.get_by_role("tab", name="Assumptions").click()
-    row = page.locator("#assumptions tbody tr").filter(has=page.locator(f"code:text-is('{pid}')"))
+    # The assumptions are controls: they sit in the left panel.
+    rows = page.locator('[data-zone="left"] #assumptions tbody tr')
+    row = rows.filter(has=page.locator(f"code:text-is('{pid}')"))
     row.get_by_role("button", name="High", exact=True).click()
     expect(page).to_have_url(re.compile(rf"a={re.escape(pid)}~h"))
     expect(row.locator(".tag-yours")).to_have_text("Yours")
@@ -1240,14 +1257,14 @@ def test_basemap_falls_back_to_the_plain_map(browser, base_url):
     expect(area).to_have_attribute("data-map-status", "ready", timeout=15000)
     expect(area).to_have_attribute("data-basemap", "failed", timeout=15000)
     expect(page.locator(".basemap-credit")).to_have_count(0)
-    # The basemap is a check item under "Map shows", More.
-    page.get_by_test_id("layer-more").click()
-    button = page.get_by_role("menuitemcheckbox", name="Basemap unavailable")
-    expect(button).to_be_visible()
-    button.click()
+    # The basemap is a check box in the left panel's "Map" section.
+    box = page.get_by_role("checkbox", name="Basemap (unavailable)")
+    expect(box).to_be_visible()
+    box.click()
     expect(area).to_have_attribute("data-basemap", "off")
-    page.get_by_test_id("layer-more").click()
-    expect(page.get_by_role("menuitemcheckbox", name="Basemap off")).to_be_visible()
+    expect(
+        page.get_by_role("checkbox", name="Basemap: streets and place names")
+    ).not_to_be_checked()
     assert errors == []
     context.close()
 
@@ -1257,38 +1274,45 @@ def test_bare_address_shows_the_intro_and_opens_the_tool(browser, base_url):
     page = context.new_page()
     page.goto(base_url)
     expect(page.locator("main.intro")).to_be_visible()
-    expect(page.locator("nav.switcher")).to_have_count(0)
+    expect(page.locator(".tool-nav")).to_have_count(0)
     page.get_by_role("link", name="Open the tool").first.click()
     expect(page).to_have_url(re.compile(r"#/state\?"))
-    expect(page.locator("nav.switcher")).to_be_visible()
+    expect(page.locator(".tool-nav")).to_be_visible()
     # A deep link skips the intro.
     page.goto(f"{base_url}#/compare?v=1&s=TL")
     expect(page.locator("main.intro")).to_have_count(0)
-    # The back button (top left, no logo) goes back to the home page.
+    # The top menu bar's Home link goes back to the home page.
     expect(page.locator(".brand")).to_have_count(0)
-    page.get_by_role("link", name="Back to the home page").click()
+    page.locator(".site-bar").get_by_role("link", name="Home").click()
     expect(page.locator("main.intro")).to_be_visible()
-    expect(page.locator("nav.switcher")).to_have_count(0)
+    expect(page.locator(".tool-nav")).to_have_count(0)
     context.close()
 
 
 def test_method_lives_on_the_home_page(browser, base_url):
-    """No Method tab; Why and limits links to the home page's Method & data section."""
+    """No Method tab; the bar and Why and limits link to the Methods & GitHub screen."""
     context, page, watch = open_route(browser, base_url, "state", DESKTOP)
     wait_results(page)
     nav = page.get_by_role("navigation", name="Screens")
     expect(nav.get_by_role("link", name="Method & data")).to_have_count(0)
+    # The top menu bar links Method & data to its own screen.
+    expect(page.locator('.site-link[data-page="method"]')).to_have_attribute(
+        "href", re.compile(r"^#/method")
+    )
     page.locator('[data-zone="right"]').get_by_role("tab", name="Why and limits").click()
     link = page.locator('[data-zone="right"] .method-link a')
-    expect(link).to_have_attribute("href", "#method")
+    expect(link).to_have_attribute("href", re.compile(r"^#/method\?"))
     assert watch.problems == []
     link.click()
-    expect(page.locator("main.intro")).to_be_visible()
-    expect(page.locator("#method")).to_be_visible()
-    # The old route still opens the Method & data screen (bookmarks and links keep working).
-    page.goto(f"{base_url}#/method?v=1&s=TL")
-    expect(page.locator("nav.switcher")).to_be_visible()
-    expect(page.locator('.tab[aria-current="page"]')).to_have_count(0)
+    expect(page.get_by_test_id("code-card")).to_be_visible(timeout=30000)
+    # The old home-page address "#method" opens the same screen (old links keep working).
+    page.goto(f"{base_url}#method")
+    expect(page).to_have_url(re.compile(r"#/method\?"))
+    expect(page.get_by_test_id("method-page")).to_be_visible()
+    # The map stays mounted, hidden, so the bar's Tool link brings it back with no new map.
+    page.locator(".map-canvas canvas").evaluate("el => { el.dataset.kept = 'yes'; }")
+    page.locator('.site-link[data-page="tool"]').click()
+    expect(page.locator(".map-canvas canvas")).to_have_attribute("data-kept", "yes")
     context.close()
 
 
@@ -1350,7 +1374,7 @@ def test_one_key_press_puts_the_hover_card_on_its_county(browser, base_url):
 
 
 def test_panels_fold_resize_and_the_map_stays(browser, base_url):
-    """Fold both panels into boxes and back, resize the right one, and switch modes."""
+    """Fold both panels into boxes and back, collapse and expand the right one, switch modes."""
     context, page, watch = open_route(browser, base_url, "state", DESKTOP)
     wait_results(page)
     # Fold the left panel: it becomes a box with its title; the box opens it again.
@@ -1370,30 +1394,20 @@ def test_panels_fold_resize_and_the_map_stays(browser, base_url):
     expect(page.locator(".dock-left .switch").first).to_be_visible()
     page.wait_for_timeout(700)  # the boxes grow back into panels
     settle(page)  # under load the 420 ms morph can outlast the fixed wait; measure after it
-    # Resize the right panel by keyboard and by pointer; the width is kept.
-    handle = page.get_by_role("separator", name="Resize the right panel")
+    # Collapse the right panel to its narrow Preview and Expand it again (no dragging now).
     right = page.locator(".dock-right")
-    before = right.bounding_box()["width"]
-    handle.focus()
-    page.keyboard.press("ArrowLeft")
-    page.keyboard.press("ArrowLeft")
-    page.wait_for_timeout(500)
-    assert right.bounding_box()["width"] > before + 30
-    hb = handle.bounding_box()
-    page.mouse.move(hb["x"] + 4, hb["y"] + hb["height"] / 2)
-    page.mouse.down()
-    page.mouse.move(hb["x"] + 4 + 120, hb["y"] + hb["height"] / 2, steps=6)
-    page.mouse.up()
+    wide = right.bounding_box()["width"]
+    page.get_by_test_id("panel-expand").click()
     page.wait_for_timeout(500)
     narrow = right.bounding_box()["width"]
-    assert narrow < before
+    assert narrow < wide - 100, (narrow, wide)
     assert no_overlaps(page)
-    shoot(page, "desktop-right-resized")
-    page.reload()
-    wait_results(page)
+    shoot(page, "desktop-right-preview")
+    page.get_by_test_id("panel-expand").click()
     page.wait_for_timeout(500)
-    assert abs(page.locator(".dock-right").bounding_box()["width"] - narrow) < 4
-    # A picked county sits at the middle of the screen.
+    assert abs(right.bounding_box()["width"] - wide) < 4
+    wait_results(page)
+    # A picked county sits at the middle of the map's free area (between the two panels).
     page.get_by_role("tab", name="Counties").click()
     first = page.locator(".rankings .hbar").first
     fips = first.get_attribute("data-fips")
@@ -1416,10 +1430,10 @@ def test_panels_fold_resize_and_the_map_stays(browser, base_url):
 
 
 def test_layout_has_no_overlaps_on_a_small_laptop(browser, base_url):
-    for route in ["state", "reform", "compare", "method"]:
+    for route in ["state", "reform", "compare"]:
         context, page, watch = open_route(browser, base_url, route, {"width": 1280, "height": 720})
         wait_screen(page, route)
-        assert {"switch", "left", "right", "chat", "legend"} <= set(no_overlaps(page))
+        assert {"left", "right", "chat", "legend", "camera"} <= set(no_overlaps(page))
         no_sideways_scroll(page, 1280)
         shoot(page, f"laptop-{route}")
         assert watch.problems == []
@@ -1556,13 +1570,13 @@ def test_map_key_switches_to_evidence_coverage(browser, base_url):
     expect(key.get_by_test_id("key-layer")).to_have_text("Evidence coverage · by county")
     expect(key.locator(".key-range")).to_have_text([c["label"] for c in cov["classes"]])
     # The table twin: coverage comes first, with the API's words.
-    key.get_by_role("button", name="County table").click()
+    page.get_by_test_id("county-table-button").click()
     for c in reply["counties"]:
         cell = page.locator(f'.county-table tr[data-fips="{c["fips"]}"] .cov-cell .class-chip')
         expect(cell).to_have_text(c["coverage"]["word"])
     per = next(m for m in reply["measures"] if m["id"] == "per_1000")
     map_layer(page, "Homes added")
-    page.locator(".map-shows-units").get_by_role("button", name="Per 1,000 homes").click()
+    page.locator(".map-section").get_by_role("radio", name="Per 1,000 homes").check()
     expect(key.locator(".key-title")).to_have_text(per["title"])
     expect(key.get_by_test_id("key-layer")).to_have_text(
         "Homes added · Per 1,000 homes · by county"
@@ -1603,7 +1617,7 @@ def test_3d_switch_tilts_the_map_and_back(browser, base_url):
     three.click()
     expect(three).to_have_attribute("aria-pressed", "true")
     expect(flat).to_have_attribute("aria-pressed", "false")
-    page.wait_for_function(PITCH_AT_LEAST, arg=40, timeout=15000)
+    page.wait_for_function(PITCH_AT_LEAST, arg=30, timeout=15000)
     expect(camera(page).get_by_role("button", name="Show range")).to_have_attribute(
         "aria-pressed", "true"
     )
@@ -1718,7 +1732,7 @@ def test_year_slider_shades_the_counties_by_year(browser, base_url):
         f"State: {reply['state_past'][-1]['shown']} permitted"
     )
     expect(camera(page).get_by_role("button", name="3D", exact=True)).to_be_disabled()
-    expect(page.get_by_test_id("layer-more")).to_have_text("Permits by year")
+    expect(page.get_by_test_id("layer-years")).to_be_checked()
     slider.focus()
     page.keyboard.press("ArrowLeft")
     year = reply["years"][-2]
@@ -1737,7 +1751,7 @@ def test_year_slider_shades_the_counties_by_year(browser, base_url):
     rec = reply["projected"]["state"][-1]["shown"]
     expect(key.locator(".year-state")).to_contain_text(f"likely {rec['p10']} to {rec['p90']}")
     shoot(page, "desktop-year-slider")
-    map_layer(page, "Permits by year")
+    map_layer(page, "Homes added")
     expect(slider).to_have_count(0)
     assert watch.problems == []
     context.close()
@@ -1893,17 +1907,15 @@ def test_card_headings_are_unique_and_levelled(browser, base_url):
 
 ZONE_OF_JS = """() => {
   const el = document.activeElement;
-  const zones = [['skip', '.skip-link'], ['brand', '[data-zone=brand]'],
-    ['switch', '[data-zone=switch]'], ['layers', '.hud-top'], ['left', '[data-zone=left]'],
-    ['map', '.map-canvas'],
-    ['controls', '.hud-controls'], ['camera', '.hud-camera'], ['right', '[data-zone=right]'],
-    ['legend', '.hud-legend'], ['chat', '.hud-chat']];
+  const zones = [['skip', '.skip-link'], ['nav', '.site-bar'], ['notes', '.hud-top'],
+    ['left', '[data-zone=left]'], ['map', '.map-canvas'],
+    ['legend', '.hud-legend'], ['camera', '.hud-camera'], ['right', '[data-zone=right]'],
+    ['chat', '.hud-chat']];
   const hit = zones.find(([, sel]) => el && el.closest(sel));
   return hit ? hit[0] : '';
 }"""
 ZONE_ORDER = [
-    "skip", "brand", "switch", "layers", "left", "map", "controls", "camera", "right", "legend",
-    "chat",
+    "skip", "nav", "notes", "left", "map", "legend", "camera", "right", "chat",
 ]  # fmt: skip
 
 
@@ -1917,7 +1929,7 @@ def tab_until(page: Page, test: str, key: str = "Tab", limit: int = 120) -> None
 
 
 def test_keyboard_path_through_the_zones_and_the_map_tools(browser, base_url):
-    """Tab follows the screen: modes, left panel, map, its controls, right panel, key, chat.
+    """Tab follows the screen: bar, left panel (and search), map, key, camera, right panel, chat.
 
     Then the new map tools work by keys alone: the map steps through counties (and says which),
     3D and back, the year slider and its Play / Pause (Space pauses, it does not restart), and
@@ -1961,16 +1973,20 @@ def test_keyboard_path_through_the_zones_and_the_map_tools(browser, base_url):
     tab_until(page, "el.matches('.seg') && el.innerText.trim() === '3D'")
     page.keyboard.press("Enter")
     expect(three).to_have_attribute("aria-pressed", "true")
-    page.wait_for_function(PITCH_AT_LEAST, arg=40, timeout=15000)
+    page.wait_for_function(PITCH_AT_LEAST, arg=30, timeout=15000)
     tab_until(page, "el.matches('.seg') && el.innerText.trim() === '2D'", key="Shift+Tab")
     page.keyboard.press("Space")
     page.wait_for_function(PITCH_UNDER, arg=1, timeout=15000)
-    # The year slider ("Map shows", More): arrow keys move it, Space plays and Space pauses.
-    more = "el.matches('[data-testid=layer-more]')"
-    tab_until(page, more, key="Shift+Tab", limit=400)
-    page.keyboard.press("Enter")
-    expect(page.locator("#map-shows-more [data-layer=years]")).to_be_focused()
-    page.keyboard.press("Enter")
+    # The year slider (the left panel's "Map" section, one radio group): arrow keys move
+    # through the layers to "Permits by year"; arrows move the slider, Space plays and pauses.
+    radios = "el.matches('.map-section input[name=map-layer]')"
+    tab_until(page, radios, key="Shift+Tab", limit=400)
+    for _ in range(8):
+        if page.evaluate("document.activeElement.matches('[data-testid=layer-years]')"):
+            break
+        page.keyboard.press("ArrowDown")
+    expect(page.get_by_test_id("layer-years")).to_be_focused()
+    expect(page.get_by_test_id("layer-years")).to_be_checked()
     slider = key.locator(".year-key input[type=range]")
     expect(slider).to_be_visible(timeout=30000)
     years = api(base_url, "states/TL/permit-years")
@@ -1989,9 +2005,12 @@ def test_keyboard_path_through_the_zones_and_the_map_tools(browser, base_url):
     expect(play).to_have_attribute("aria-pressed", "true")
     page.keyboard.press("Escape")  # any other key stops it
     expect(play).to_have_attribute("aria-pressed", "false")
-    tab_until(page, more, key="Shift+Tab", limit=400)
-    page.keyboard.press("Enter")
-    page.keyboard.press("Enter")
+    tab_until(page, radios, key="Shift+Tab", limit=400)
+    for _ in range(8):
+        if page.evaluate("document.activeElement.matches('[data-testid=layer-homes]')"):
+            break
+        page.keyboard.press("ArrowUp")
+    expect(page.get_by_test_id("layer-homes")).to_be_checked()
     expect(slider).to_have_count(0)
     # The funnel on the map: open the county from the map by keyboard, then its stages.
     tab_until(page, "el.matches('.map-canvas canvas')", key="Shift+Tab")
@@ -2024,6 +2043,10 @@ SMALL_TARGETS_JS = """() => [...document.querySelectorAll(
     // Inline text buttons (a glossary word, a number in a sentence) keep their line height.
     if (el.matches('.term, .num-btn, .link-btn, .about-sum')) return false;
     if (el.closest('p, li > span')) return false;
+    // A radio or check box inside its label: the whole label is the target.
+    const lab = el.matches('input') && el.closest('label');
+    const box = lab && lab.getBoundingClientRect();
+    if (box && box.width >= 43.5 && box.height >= 43.5) return false;
     return r.width < 43.5 || r.height < 43.5;
   })
   .map((el) => { const r = el.getBoundingClientRect();
@@ -2031,8 +2054,8 @@ SMALL_TARGETS_JS = """() => [...document.querySelectorAll(
     return `${el.className} "${words}" ${r.width | 0}x${r.height | 0}`; })"""
 
 SWITCHER_FITS_JS = """() => {
-  const nav = document.querySelector('nav.switcher').getBoundingClientRect();
-  return [...document.querySelectorAll('nav.switcher .tab')].filter((t) => {
+  const nav = document.querySelector('.tool-tabs').getBoundingClientRect();
+  return [...document.querySelectorAll('.tool-tabs .tool-tab')].filter((t) => {
     const r = t.getBoundingClientRect(); return r.left < nav.left - 1 || r.right > nav.right + 1; })
   .map((t) => t.innerText); }"""
 
@@ -2053,23 +2076,23 @@ def test_no_overlaps_at_phone_and_laptop_sizes(browser, base_url, size):
     vp = SIZES[size]
     phone = vp["width"] < 768
     extra = {"is_mobile": True, "has_touch": True} if phone else {}
-    for route in ["state", "reform", "compare", "method"]:
+    for route in ["state", "reform", "compare"]:
         context, page, watch = open_route(browser, base_url, route, vp, **extra)
         wait_screen(page, route)
         no_sideways_scroll(page, vp["width"])
         if phone:
             zones = no_overlaps(page, skip=("left", "right"))
-            assert {"switch", "chat", "legend"} <= set(zones)
+            assert {"chat", "legend", "camera"} <= set(zones)
             # The sheet is clear of the widgets above it.
             sheet = page.evaluate(SHEET_ZONE_JS)
             for z in page.evaluate(ZONES_JS):
-                if z["zone"] in ("chat", "legend", "switch"):
+                if z["zone"] in ("chat", "legend", "camera"):
                     assert z["b"] <= sheet["t"] + 1, (z, sheet)
             assert page.evaluate(SMALL_TARGETS_JS) == [], route
-            # Every mode's name shows whole: no tab is cut off at the switcher's edge.
+            # Every screen's name shows whole: no tab is cut off at the switch's edge.
             assert page.evaluate(SWITCHER_FITS_JS) == [], route
         else:
-            want = {"switch", "left", "right", "chat", "legend", "controls"}
+            want = {"left", "right", "chat", "legend", "camera"}
             assert want <= set(no_overlaps(page))
         shoot(page, f"{size}-{route}")
         assert watch.problems == []

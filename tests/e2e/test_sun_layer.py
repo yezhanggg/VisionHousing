@@ -89,10 +89,8 @@ def open_place(chromium, base: str, reply: dict | None, pattern: str, viewport=D
 
 
 def sun_item(page: Page):
-    page.get_by_test_id("layer-more").click()
-    return page.locator("#map-shows-more").get_by_role(
-        "menuitemradio", name=re.compile("Sunny yard")
-    )
+    """The "Sunny yard" radio in the left panel's "Map" section."""
+    return page.get_by_test_id("layer-sun")
 
 
 def expected_classes(reply: dict, ident: str) -> dict[str, str]:
@@ -127,9 +125,7 @@ def check_day(page: Page, reply: dict, ident: str, label: str) -> None:
     key = page.get_by_test_id("ctx-key")
     expect(key).to_have_attribute("data-day", ident)
     expect(key.locator(".key-title")).to_have_text(ind["title"])
-    expect(page.get_by_test_id("sun-days").get_by_role("button", name=label)).to_have_attribute(
-        "aria-pressed", "true"
-    )
+    expect(page.get_by_test_id("sun-days").get_by_role("radio", name=label)).to_be_checked()
     area = page.locator(".map-area:not(.is-compact)")
     expect(area).to_have_attribute("data-ctx-day", ident)
     want = expected_classes(reply, ident)
@@ -164,13 +160,13 @@ def test_layer_on_day_switched_key_colours_and_hover(browser, base_url):
     reply = with_fifths(four_days(api(base_url, "states/TL/context")))
     context, page, watch = open_place(browser, base_url, reply, r"/api/v1/states/TL/context$")
     item = sun_item(page)
-    expect(item).not_to_have_attribute("aria-disabled", "true", timeout=30000)
-    item.click()
-    shows = page.locator(".map-shows")
+    expect(item).to_be_enabled(timeout=30000)
+    item.check()
+    shows = page.locator(".map-section")
     expect(shows).to_have_attribute("data-layer", "sun")
-    expect(page.get_by_test_id("layer-more")).to_have_text("Sunny yard")
+    expect(page.get_by_test_id("layer-sun")).to_be_checked()
     ids = sun_ids(reply)
-    labels = page.get_by_test_id("sun-days").get_by_role("button")
+    labels = page.get_by_test_id("sun-days").locator(".ms-chip")
     expect(labels).to_have_count(len(ids))
     sun = sun_block(reply)
     if sun.get("days"):
@@ -215,11 +211,9 @@ def test_layer_on_day_switched_key_colours_and_hover(browser, base_url):
     expect(page.get_by_test_id("ctx-hover")).to_have_attribute("data-fips", fips)
     hover_equals(page, reply, ids[1])
     shoot(page, "sun-layer-day-2")
-    # Pressing the active layer goes back to Homes added.
-    sun_item(page).click()
-    expect(shows.get_by_role("button", name="Homes added")).to_have_attribute(
-        "aria-pressed", "true"
-    )
+    # Picking "Homes added" switches the layer off.
+    page.get_by_test_id("layer-homes").check()
+    expect(page.get_by_test_id("layer-homes")).to_be_checked()
     expect(page.get_by_test_id("ctx-key")).to_have_count(0)
     expect(page.get_by_test_id("sun-days")).to_have_count(0)
     expect(page.locator(".map-area:not(.is-compact)")).not_to_have_attribute(
@@ -233,9 +227,8 @@ def test_greyed_off_place_and_without_records(browser, base_url):
     context, page, watch = open_place(browser, base_url, None, "")
     page.goto(f"{base_url}#/state?v=1&s=TL")
     item = sun_item(page)
-    expect(item).to_have_attribute("aria-disabled", "true")
-    expect(item).to_contain_text("Open Place to see sunny yards by county")
-    page.keyboard.press("Escape")
+    expect(item).to_be_disabled()
+    expect(page.locator("#ms-why-sun")).to_contain_text("Open Place to see sunny yards by county")
     context.close()
     # A state whose reply has no sun records: greyed with its reason.
     reply = copy.deepcopy(api(base_url, "states/TL/context"))
@@ -243,8 +236,8 @@ def test_greyed_off_place_and_without_records(browser, base_url):
         reply["values"]["county"].pop(ident, None)
     context, page, watch = open_place(browser, base_url, reply, r"/api/v1/states/TL/context$")
     item = sun_item(page)
-    expect(item).to_have_attribute("aria-disabled", "true", timeout=30000)
-    expect(item).to_contain_text("No sunny-yard records for this state")
+    expect(item).to_be_disabled(timeout=30000)
+    expect(page.locator("#ms-why-sun")).to_contain_text("No sunny-yard records for this state")
     item.click(force=True)
     expect(page.get_by_test_id("ctx-key")).to_have_count(0)
     assert watch.problems == []
@@ -254,27 +247,22 @@ def test_greyed_off_place_and_without_records(browser, base_url):
 def test_keyboard_and_phone(browser, base_url):
     reply = four_days(api(base_url, "states/TL/context"))
     context, page, watch = open_place(browser, base_url, None, "")
-    expect(page.locator(".map-shows")).to_be_visible()
-    more = page.get_by_test_id("layer-more")
-    more.focus()
-    page.keyboard.press("Enter")
-    menu = page.locator("#map-shows-more")
-    expect(menu).to_be_visible()
-    item = menu.get_by_role("menuitemradio", name=re.compile("Sunny yard"))
-    expect(item).not_to_have_attribute("aria-disabled", "true", timeout=30000)
-    page.keyboard.press("End")
+    expect(page.locator(".map-section")).to_be_visible()
+    item = sun_item(page)
+    expect(item).to_be_enabled(timeout=30000)
+    # The layers are one radio group: Up from "Homes added" wraps to the last, "Sunny yard".
+    page.get_by_test_id("layer-homes").focus()
     page.keyboard.press("ArrowUp")
     expect(item).to_be_focused()
-    page.keyboard.press("Enter")
+    expect(item).to_be_checked()
     expect(page.get_by_test_id("ctx-key")).to_be_visible()
-    expect(more).to_be_focused()
-    # Tab reaches the day row; Enter picks a day.
-    days = page.get_by_test_id("sun-days").get_by_role("button")
+    # Tab reaches the day row (one stop, the day on); an arrow picks the next day.
+    days = page.get_by_test_id("sun-days").locator(".ms-chip")
     page.keyboard.press("Tab")
-    expect(days.nth(0)).to_be_focused()
     page.keyboard.press("Tab")
-    page.keyboard.press("Enter")
-    expect(days.nth(1)).to_have_attribute("aria-pressed", "true")
+    expect(days.nth(0).locator("input")).to_be_focused()
+    page.keyboard.press("ArrowRight")
+    expect(days.nth(1).locator("input")).to_be_checked()
     check_day(page, reply, sun_ids(reply)[1], days.nth(1).inner_text())
     assert watch.problems == []
     context.close()
@@ -283,15 +271,15 @@ def test_keyboard_and_phone(browser, base_url):
         browser, base_url, None, "", viewport=PHONE, is_mobile=True, has_touch=True
     )
     item = sun_item(page)
-    expect(item).not_to_have_attribute("aria-disabled", "true", timeout=30000)
-    item.click()
+    expect(item).to_be_enabled(timeout=30000)
+    item.check()
     expect(page.get_by_test_id("ctx-key")).to_be_attached()
-    days = page.get_by_test_id("sun-days").get_by_role("button")
+    days = page.get_by_test_id("sun-days").locator(".ms-chip")
     expect(days).to_have_count(len(sun_ids(reply)))
     heights = days.evaluate_all("(els) => els.map((e) => e.getBoundingClientRect().height)")
     assert min(heights) >= 44, heights
     days.nth(2).click()
-    expect(days.nth(2)).to_have_attribute("aria-pressed", "true")
+    expect(days.nth(2).locator("input")).to_be_checked()
     no_sideways_scroll(page, PHONE["width"])
     shoot(page, "sun-layer-phone")
     assert watch.problems == []
@@ -304,10 +292,10 @@ def test_static_site_hover_equals_context_json(browser, static_url):
     saved = four_days(static_file(static_url, "TL/context.json"))
     context, page, watch = open_place(browser, static_url, None, "")
     item = sun_item(page)
-    expect(item).not_to_have_attribute("aria-disabled", "true", timeout=30000)
-    item.click()
+    expect(item).to_be_enabled(timeout=30000)
+    item.check()
     ids = sun_ids(saved)
-    days = page.get_by_test_id("sun-days").get_by_role("button")
+    days = page.get_by_test_id("sun-days").locator(".ms-chip")
     check_day(page, saved, ids[0], days.nth(0).inner_text())
     page.locator(".map-canvas canvas").focus()
     page.keyboard.press("ArrowRight")
@@ -371,8 +359,8 @@ def test_assumed_tag_gap_reason_borrowed_words_and_few_counties(browser, base_ur
     shoot(page, "sun-tab-assumed-thin")
     # The map key: one county with a value is too few for fifths; it says so, once.
     item = sun_item(page)
-    expect(item).not_to_have_attribute("aria-disabled", "true", timeout=30000)
-    item.click()
+    expect(item).to_be_enabled(timeout=30000)
+    item.check()
     key = page.get_by_test_id("ctx-key")
     expect(key).to_have_attribute("data-day", ids[0])
     expect(key.locator(".key-step")).to_have_count(0)
@@ -385,7 +373,7 @@ def test_assumed_tag_gap_reason_borrowed_words_and_few_counties(browser, base_ur
     assert got[cols["geoid"][keep]] == "ctx_value"
     assert sum(c == "nodata" for c in got.values()) == n - 1
     # Another day keeps Testland's three counties: still too few for fifths (the server's rule).
-    page.get_by_test_id("sun-days").get_by_role("button").nth(1).click()
+    page.get_by_test_id("sun-days").locator(".ms-chip").nth(1).click()
     expect(key).to_have_attribute("data-day", ids[1])
     expect(key.locator(".key-step")).to_have_count(0)
     expect(key.get_by_test_id("ctx-key-few")).to_contain_text("3 of 4")

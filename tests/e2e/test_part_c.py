@@ -2,13 +2,14 @@
 
 One layer control, fewer tabs, one gap component:
 
-- "Map shows" is the only control that picks what the map shades: one group over the map
-  (Homes added, What the law changes, Evidence coverage, More), its layers exclusive; the map
-  key only explains (no buttons but its classes and "County table"); the camera (zoom, fit,
-  2D / 3D) is one stack on the map's right edge and the search is alone at the bottom.
-- The Reform screen has four tabs (Decision, Why and limits, Assumptions, Evidence) and the
-  State screen three (Results, Counties, Why and limits); everything the old tabs held is
-  still there (drivers, limits, the brief preview under "Use it" or at the end of Results).
+- The left panel's "Map" section is the only control that picks what the map shades: one
+  radio group with every layer in view (Homes added, What the law changes, Evidence coverage,
+  Permits by year, Funnel stage, Districts, Sunny yard), its layers exclusive; the map key
+  only explains (no buttons but its classes); the camera (zoom, fit, 2D / 3D) is one row
+  under the key and the search is alone at the bottom.
+- The Reform screen's full detail has four tabs (Decision, Funnel, Why and limits, Evidence;
+  the assumptions are controls, in the left panel) and the State screen three (Results,
+  Counties, Why and limits); everything the old tabs held is still there.
 - With nothing switched on, State lists the five benchmarks as rows, each one press away.
 - "No number here" is one component everywhere: six kinds, each with one word and one mark,
   on the map key, in the county table, on a card and in the static law view; counties with no
@@ -85,9 +86,9 @@ GAPS_JS = """() => [...document.querySelectorAll('.gap[data-gap]')].map((g) => (
 def test_one_map_layer_control(browser, base_url):
     context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL")
     wait_results(page)
-    shows = page.get_by_role("group", name="Map shows")
+    shows = page.locator('[data-zone="left"] .map-section')
     expect(shows).to_have_count(1)
-    expect(shows.locator(".map-shows-row .ms-btn")).to_have_count(4)
+    expect(shows.locator("input[name=map-layer]")).to_have_count(7)
     # The old switches are gone from everywhere else.
     for old in (
         ".year-toggle",
@@ -97,38 +98,36 @@ def test_one_map_layer_control(browser, base_url):
         ".key-view",
     ):
         expect(page.locator(old)).to_have_count(0)
-    expect(page.locator('[data-zone="left"]').get_by_test_id("law-mode")).to_have_count(0)
+    expect(page.locator('[data-zone="right"]').get_by_test_id("law-mode")).to_have_count(0)
     key = page.locator(".map-legend")
-    # The key only explains: its buttons are its classes and the county table.
-    expect(key.locator("button:not(.key-chip)")).to_have_text(["County table"])
+    # The key only explains: its buttons are its classes and the small "i" that shows its long
+    # words (the county table's button is in the right panel's header).
+    expect(key.locator("button:not(.key-chip):not(.key-info-btn)")).to_have_count(0)
+    expect(
+        page.locator('[data-zone="right"] .dock-head').get_by_test_id("county-table-button")
+    ).to_be_visible()
     expect(key.get_by_test_id("key-layer")).to_have_text("Homes added · % of baseline · by county")
-    # The camera is one stack; the search is alone at the bottom.
+    # The camera is one row; the search is in the left panel (not over the map).
     cam = page.get_by_role("group", name="Map camera")
     for name in ("Zoom in", "Zoom out", "Fit view", "2D", "3D"):
         expect(cam.get_by_role("button", name=name, exact=True)).to_have_count(1)
-    expect(page.locator(".hud-controls button")).to_have_count(0)
-    expect(page.locator(".hud-controls input[type=search]")).to_have_count(1)
+    expect(page.locator(".hud-controls")).to_have_count(0)
+    expect(page.locator('[data-zone="left"] .panel-find input[type=search]')).to_have_count(1)
     # Layers are exclusive: the law map, then coverage switches the law map off.
     law = page.get_by_test_id("law-mode")
-    law.click()
-    expect(law).to_have_attribute("aria-pressed", "true")
+    law.check()
+    expect(law).to_be_checked()
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=60000)
     shell.map_layer(page, "Evidence coverage")
-    expect(law).to_have_attribute("aria-pressed", "false")
+    expect(law).not_to_be_checked()
     expect(page.get_by_test_id("law-key")).to_have_count(0)
     expect(key.get_by_test_id("key-layer")).to_have_text("Evidence coverage · by county")
-    # More: permits by year; More then names it, and pressing it again goes back home.
+    # Permits by year, then back to Homes added.
     shell.map_layer(page, "Permits by year")
-    more = page.get_by_test_id("layer-more")
-    expect(more).to_have_text("Permits by year")
-    expect(more).to_have_attribute("aria-pressed", "true")
-    expect(shows.get_by_role("button", name="Evidence coverage")).to_have_attribute(
-        "aria-pressed", "false"
-    )
-    shell.map_layer(page, "Permits by year")
-    expect(shows.get_by_role("button", name="Homes added")).to_have_attribute(
-        "aria-pressed", "true"
-    )
+    expect(page.get_by_test_id("layer-years")).to_be_checked()
+    expect(shows.get_by_role("radio", name="Evidence coverage")).not_to_be_checked()
+    shell.map_layer(page, "Homes added")
+    expect(shows.get_by_role("radio", name="Homes added")).to_be_checked()
     # The funnel stage is a layer too; the left panel's stage tabs follow it.
     shell.map_layer(page, "Funnel stage")
     expect(page.locator(".map-funnel").get_by_role("tab").nth(1)).to_have_attribute(
@@ -139,9 +138,9 @@ def test_one_map_layer_control(browser, base_url):
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
     wait_results(page)
     law = page.get_by_test_id("law-mode")
-    expect(law).to_have_attribute("aria-disabled", "true")
-    expect(law).to_have_attribute(
-        "title", "Open one reform (Reform screen) to see what its law changes"
+    expect(law).to_be_disabled()
+    expect(page.locator("#ms-why-law")).to_have_text(
+        "Open one reform (Reform screen) to see what its law changes"
     )
     assert no_overlaps(page)
     assert watch.problems == []
@@ -156,8 +155,9 @@ def test_reform_has_four_tabs_and_state_three(browser, base_url):
     wait_results(page)
     right = page.locator('[data-zone="right"]')
     expect(right.get_by_role("tab")).to_have_text(
-        ["Decision", "Why and limits", "Assumptions", "Evidence"]
+        ["Decision", "Funnel", "Why and limits", "Evidence"]
     )
+    expect(page.locator('[data-zone="left"] #assumptions')).to_be_visible()
     # Nothing was dropped: drivers, what would narrow the range and the limits in one tab ...
     run = shell.run_of(base_url, ["adu"])
     right.get_by_role("tab", name="Why and limits").click()
@@ -224,7 +224,7 @@ def test_one_gap_component_everywhere(browser, base_url, static_url):
     )
     assert check_gaps(page) >= 2
     # The county table's twin cells use the same component.
-    key.get_by_role("button", name="County table").click()
+    page.get_by_test_id("county-table-button").click()
     table_gaps = page.locator(".county-table [data-testid=table-gap]")
     expect(table_gaps.first).to_be_visible()
     expect(table_gaps.first.locator(".gap-word")).to_have_text("Nothing picked")
@@ -244,7 +244,7 @@ def test_one_gap_component_everywhere(browser, base_url, static_url):
     context, page, watch = open_route(
         browser, static_url, "reform", DESKTOP, query="v=1&s=TL&r=adu"
     )
-    page.get_by_test_id("law-mode").click()
+    page.get_by_test_id("law-mode").check()
     gap = page.get_by_test_id("law-key").locator(".gap[data-gap=not_built]")
     expect(gap.locator(".gap-word")).to_have_text("Not in this build", timeout=30000)
     expect(gap).to_contain_text("needs the local app")
@@ -281,7 +281,7 @@ def test_five_minute_path_in_twelve_clicks(browser, switch_url):
     expect(page.locator("main.intro")).to_be_visible()
     # 1. Open the tool.
     click(page.get_by_role("link", name="Open the tool").first)
-    expect(page.locator("nav.switcher")).to_be_visible()
+    expect(page.locator(".tool-nav")).to_be_visible()
     expect(page).to_have_url(re.compile(r"s=TL"))  # the only state this export holds
     # 2. The five proposals: press the first.
     chooser = page.get_by_test_id("five-chooser")
@@ -296,7 +296,7 @@ def test_five_minute_path_in_twelve_clicks(browser, switch_url):
     expect(base).to_contain_text(head["baseline"]["p50"])
     expect(page.get_by_test_id("decision-view")).to_be_visible()
     # 3. The Reform screen (the decision of this reform alone) and 4. its law map.
-    click(page.locator("nav.switcher").get_by_role("link", name="Reform"))
+    click(page.locator(".tool-nav").get_by_role("link", name="Reform"))
     expect(page.get_by_test_id("decision-view")).to_be_visible(timeout=30000)
     click(page.get_by_test_id("law-mode"))
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=30000)
@@ -346,7 +346,8 @@ def test_five_minute_path_in_twelve_clicks(browser, switch_url):
 def test_phone_layer_control_and_camera_keep_44px(browser, base_url):
     context, page, watch = open_route(browser, base_url, "state", PHONE, query="v=1&s=TL&r=adu")
     wait_results(page)
-    for sel in (".map-shows .ms-btn", ".map-shows .ms-unit", ".camera-stack .cam-btn"):
+    page.get_by_role("button", name="Open the controls and results").click()
+    for sel in (".map-section .ms-option", ".map-section .ms-chip span", ".camera-stack .cam-btn"):
         boxes = page.locator(sel).evaluate_all(
             "(els) => els.filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect())"
             ".map((r) => [r.width, r.height])"
@@ -355,10 +356,9 @@ def test_phone_layer_control_and_camera_keep_44px(browser, base_url):
         for w, h in boxes:
             assert w >= 43.5 and h >= 43.5, (sel, w, h)
     no_sideways_scroll(page, PHONE["width"])
+    page.get_by_role("button", name="Back to the map").click()
     # The panels scroll inside the bottom sheet; the zones over the map stay clear.
-    assert {"layers", "camera", "switch", "legend"} <= set(
-        no_overlaps(page, skip=("left", "right"))
-    )
+    assert {"camera", "legend"} <= set(no_overlaps(page, skip=("left", "right")))
     shoot(page, "part-c-phone")
     assert watch.problems == []
     context.close()

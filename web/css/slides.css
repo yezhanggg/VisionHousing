@@ -8,12 +8,14 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  /* Room for the site's top menu bar (css/topbar.css). */
+  padding-top: var(--site-bar-space);
   background: var(--surface-3);
 }
 
 .slides-bar {
   position: sticky;
-  top: var(--bar-h);
+  top: var(--site-bar-space);
   z-index: 5;
   display: flex;
   flex-wrap: wrap;
@@ -49,7 +51,7 @@
 
 .slide-frame {
   /* Fit the window both ways: as wide as possible without getting taller than the space. */
-  width: min(100%, calc((100dvh - var(--bar-h) - 150px) * 16 / 9));
+  width: min(100%, calc((100dvh - var(--site-bar-space) - 150px) * 16 / 9));
   aspect-ratio: 16 / 9;
   container-type: inline-size;
   background: var(--surface);

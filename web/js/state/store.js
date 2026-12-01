@@ -93,15 +93,15 @@ export function backToBaseline() {
 /**
  * The intro page. When the build holds one (screens/intro.js), an address with no route
  * ("#/" or nothing) shows it; any route ("#/state", a shared link) opens the tool directly.
- * "#method" (no slash) also shows the intro, scrolled to its Method & data section; the
- * Method & data screen itself stays at "#/method?...".
+ * "#method" (no slash; the home page's old Method & data section) now opens the Methods &
+ * GitHub screen ("#/method?..."), which holds that content.
  */
 export const INTRO_METHOD_HASH = "#method";
 let introOn = false;
 export function enableIntro() {
   introOn = true;
 }
-const bare = (h) => /^#?\/?$/.test(h || "") || h === INTRO_METHOD_HASH;
+const bare = (h) => /^#?\/?$/.test(h || "");
 export const atIntro = computed(() => introOn && bare(hash.value));
 
 /** Start listening to the address and write it in its canonical form. */
@@ -115,6 +115,10 @@ export function startRouter() {
 
 function canonical() {
   if (introOn && bare(location.hash)) return;
+  if (location.hash === INTRO_METHOD_HASH) {
+    replaceHash(hrefFor("method"));
+    hash.value = location.hash;
+  }
   linkDropped.value = [...dropped.value];
   const r = route.value;
   let param = r.name === "reform" && !r.param ? defaultReform() : r.param;
@@ -149,11 +153,10 @@ export function showToast(text, ms = 1800) {
  */
 const PREFS_KEY = "visionhousing.layout.v1";
 /**
- * leftMin / rightMin: the side panel is folded into its small box. rightW: the right panel's
- * width in pixels (dragged by its edge). chatOpen: the chat box is open.
+ * leftMin / rightMin: the side panel is folded into its small box. chatOpen: the chat box is
+ * open. (The right panel's width is no longer dragged: see `panelWide` below.)
  */
-const PREF_DEFAULTS = { scenarioOpen: true, resultsOpen: true, leftMin: false, rightMin: false, rightW: 420, chatOpen: false };
-export const RIGHT_W = { min: 320, max: 760 };
+const PREF_DEFAULTS = { scenarioOpen: true, resultsOpen: true, leftMin: false, rightMin: false, chatOpen: false };
 
 function readPrefs() {
   try {
@@ -164,7 +167,6 @@ function readPrefs() {
         out[k] = saved[k];
       }
     }
-    out.rightW = Math.round(Math.min(RIGHT_W.max, Math.max(RIGHT_W.min, out.rightW)));
     return out;
   } catch {
     return { ...PREF_DEFAULTS };
@@ -182,6 +184,63 @@ export function setPref(patch) {
     // Storage blocked: the layout lasts for this page only.
   }
 }
+
+/**
+ * The right panel's two forms: Preview (false, the default: a narrow column of summary cards)
+ * and Expanded (true: a wide panel with the full detail in columns). The choice lasts for this
+ * browser tab (sessionStorage), so a new visit opens on Preview again.
+ */
+const WIDE_KEY = "visionhousing.panel.wide";
+
+function readWide() {
+  try {
+    return window.sessionStorage.getItem(WIDE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export const panelWide = signal(typeof window === "undefined" ? false : readWide());
+
+export function setPanelWide(on) {
+  panelWide.value = Boolean(on);
+  try {
+    window.sessionStorage.setItem(WIDE_KEY, on ? "1" : "0");
+  } catch {
+    // Storage blocked: the choice lasts for this page only.
+  }
+}
+
+/**
+ * The left panel's "Map" section (ui/map-shows.js) is folded by default, under the scenario's
+ * own controls; opened, it stays open for this browser tab (sessionStorage).
+ */
+const MAP_OPEN_KEY = "visionhousing.map.open";
+
+function readMapOpen() {
+  try {
+    return window.sessionStorage.getItem(MAP_OPEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export const mapOpen = signal(typeof window === "undefined" ? false : readMapOpen());
+
+export function setMapOpen(on) {
+  mapOpen.value = Boolean(on);
+  try {
+    window.sessionStorage.setItem(MAP_OPEN_KEY, on ? "1" : "0");
+  } catch {
+    // Storage blocked: the choice lasts for this page only.
+  }
+}
+
+/**
+ * The story (ui/story.js): null when closed, else the element that opened it (focus goes back
+ * there when it closes).
+ */
+export const storyOpen = signal(null);
 
 /**
  * A short-lived request to draw the reader's eye to a card (for example "Choose in

@@ -9,8 +9,12 @@
  *                not save (`useUnsaved`) shows no warning while the saved mix is on: only when it
  *                is focused or pressed does it grey and give the reason, as its hint, and the
  *                press does nothing.
- *   right panel  "Results", with the Share and export menu in its header and a loading bar
- *                while the engine runs. Tabs (Left / Right arrows move between them):
+ *   right panel  "Results". Its header holds Expand / Collapse, Present (the story), the Share
+ *                and export menu and "County table", with a loading bar while the engine runs.
+ *                Preview (the default, narrow): the headline range, the change from the
+ *                baseline, the top counties, one line of why and one of limits
+ *                (`StatePreview`). Expanded (wide, in columns): the tabs below (Left / Right
+ *                arrows move between them):
  *                  Results   one headline number (homes added, a likely range) and the
  *                            engine's sentence; with one reform on, the decision view
  *                            (ui/decision.js: question, answer by year, where and why, what
@@ -24,8 +28,8 @@
  *                  Why and limits  a reform alone: its top drivers (the sensitivity tornado);
  *                            several: how the package adds up, with links to each reform's
  *                            drivers; then what the model cannot tell you, grouped and folding
- *                A picked county replaces the tabs with the county panel (Esc closes it); the
- *                legend's "County table" shows every county as a table (the map's twin).
+ *                A picked county replaces either form with the county panel (Esc closes it);
+ *                "County table" shows every county as a table (the map's twin).
  * Numbers move from their old to their new text when the scenario changes (ui/motion.js).
  *
  * Data: POST /run (the scenario, with its explanation) and the map reply the shell loaded
@@ -42,11 +46,11 @@ import {
   callAttention,
   defaultReform,
   hrefFor,
+  panelWide,
   prefs,
   scenario,
   setPref,
   setReforms,
-  startTour,
   toggleReform,
   updateScenario,
 } from "../state/store.js";
@@ -61,9 +65,10 @@ import { DecisionView } from "../ui/decision.js";
 import { COMPARISONS_WAIT, useComparison } from "../ui/comparisons.js";
 import { Gap } from "../ui/gap.js";
 import { HiddenRange, hiddenView, PackageNotes, PartialLabel, statusView } from "../ui/tod-status.js";
-import { Dock } from "../ui/dock.js";
+import { Dock, TableButton } from "../ui/dock.js";
+import { ExpandHint, OneLine, PreviewCard, TopCounties } from "../ui/preview.js";
+import { PresentButton } from "../ui/story.js";
 import { Icon } from "../ui/icons.js";
-import { METHOD_HREF } from "../ui/topbar.js";
 import { Ticker, useHeightMorph } from "../ui/motion.js";
 import { panelProps, Tabs } from "../ui/panel.js";
 import { Explain, Num, Term } from "../ui/popover.js";
@@ -130,7 +135,7 @@ function useUnsaved(sc, ids) {
 }
 
 /** The left panel's content: the state, the reform switches and the two quick buttons. */
-function ScenarioBody() {
+export function ScenarioBody() {
   const sc = scenario.value;
   const offered = reformsFor(sc.state);
   const catalog = useCatalog(sc.state);
@@ -428,7 +433,7 @@ function LimitsTab({ run, sc }) {
       <ul class="limits-list">${g.items.map((t) => html`<li>${t.text}</li>`)}</ul>
     </details>`,
   )}
-  <p class="method-link"><a href=${METHOD_HREF}>How the method works: Method & data, on the home page</a></p>`;
+  <p class="method-link"><a href=${hrefFor("method")}>How the method works: Methods & GitHub</a></p>`;
 }
 
 /** The right panel's tabs. */
@@ -470,13 +475,62 @@ function ResultsTabs({ run, map, onOpen }) {
   </div>`;
 }
 
+/**
+ * The right panel's Preview on State: the headline range, the change from the baseline, the
+ * top counties, and one line each of why and limits. With no reform on: the baseline and the
+ * five reforms to pick from. "Expand" opens the full detail (`ResultsTabs`).
+ */
+function StatePreview({ run, map, sc, onPick }) {
+  const e = run.data?.explanation;
+  // A reform on and its map reply still on its way (a first load): the cards wait for both,
+  // so the top counties never push the others down under the reader (no load shift).
+  const held = sc.reforms.length > 0 && Boolean(map?.loading) && !map?.data;
+  if (!run.data || run.error || held) {
+    return html`<${Status} state=${held && run.data && !run.error ? { ...run, data: null, loading: true } : run} what="the results" lines=${3}>Running the engine… A large state can take a minute.<//>`;
+  }
+  if (!e) return html`<p class="status-line is-error">The engine sent numbers but no explanation (${run.data.explanation_status}).</p>`;
+  const items = e.headline?.numbers || [];
+  const pick = (k) => items.find((x) => x.key === k)?.shown;
+  const hidden = sc.reforms.length === 1 ? hiddenView(run.data, sc.reforms[0]) : null;
+  const l = e.limits || {};
+  const limit = (sc.reforms.length === 1 ? l.reforms?.[sc.reforms[0]] : null)?.items?.[0]?.text || l.general?.items?.[0]?.text || "";
+  if (!sc.reforms.length) {
+    const base = pick("baseline");
+    return html`<div class="pv">
+      ${base && html`<${PreviewCard} label="Baseline homes, middle estimate" text=${base.p50} sub=${`likely ${base.p10} to ${base.p90}`} testid="pv-lead" />`}
+      <${FiveChooser} state=${sc.state} />
+      <${ExpandHint} />
+    </div>`;
+  }
+  const added = pick("added");
+  const pct = pick("pct_change");
+  return html`<div class="pv">
+    ${hidden
+      ? html`<${HiddenRange} view=${hidden} />`
+      : added && html`<${PreviewCard} label="Homes added, likely range" text=${`${added.p10} to ${added.p90}`} sub=${`middle ${added.p50}`} live=${true} testid="pv-lead" />`}
+    ${!hidden && pct && html`<${PreviewCard} label="Change from the baseline" text=${`${pct.p10} to ${pct.p90}`} sub=${`middle ${pct.p50}`} testid="pv-change" />`}
+    <${TopCounties} map=${map.data} onPick=${onPick} />
+    <${OneLine} label="Why" text=${hidden ? hidden.text : e.headline?.sentence?.text} testid="pv-why" />
+    <${OneLine} label="Limits" text=${limit} testid="pv-limits" />
+    <${ExpandHint} />
+  </div>`;
+}
+
 /** The State mode: the scenario on the left, the results (or the open county) on the right. */
-export function StateMode({ map, picked, pick, close, table, setTable }) {
+export function StateMode({ map, picked, pick, close, table, setTable, toggleTable }) {
   const sc = scenario.value;
   const run = useRun(sc);
   useEffect(() => learn(run.data), [run.data]);
   const e = run.data?.explanation;
-  const offered = reformsFor(sc.state).length + useCatalog(sc.state).extras.length;
+  // The header line counts the five benchmark reforms apart from the state bills and the
+  // extra scenarios (the catalogue is read so the extras' count is ready when one is on).
+  void useCatalog(sc.state);
+  const benchOn = sc.reforms.filter((id) => BENCHMARK_IDS.includes(id)).length;
+  const otherOn = sc.reforms.length - benchOn;
+  const onWords = [
+    `${benchOn} of the ${BENCHMARK_IDS.length} benchmark reforms on`,
+    otherOn ? `${otherOn} other scenario${otherOn > 1 ? "s" : ""} on` : "",
+  ].filter(Boolean).join(" · ");
   const added = e?.headline?.numbers?.find((x) => x.key === "added");
   const row = map.data?.counties.find((c) => c.fips === picked);
   const chip = added ? `${added.shown.p10} to ${added.shown.p90}` : e ? "No reform on" : "";
@@ -488,18 +542,20 @@ export function StateMode({ map, picked, pick, close, table, setTable }) {
     right = html`<${CountyTable} map=${map.data} onOpen=${pick} selected=${picked} />
       <div class="dock-foot"><button type="button" class="btn btn-quiet btn-xs" onClick=${() => setTable(false)}>
         <${Icon} name="chevronLeft" size=${15} /><span>Back to the results</span></button></div>`;
-  } else {
+  } else if (panelWide.value) {
     right = html`<${ResultsTabs} run=${run} map=${map} onOpen=${pick} />`;
+  } else {
+    right = html`<${StatePreview} run=${run} map=${map} sc=${sc} onPick=${pick} />`;
   }
   return html`<${Dock} side="left" mode="state" title="Scenario" icon="sliders"
-      sub=${sc.reforms.length ? `${sc.reforms.length} of ${offered} reforms on` : "Pick a state and switch reforms on."}
-      chip=${sc.reforms.length ? `${sc.reforms.length} reforms on` : "Baseline"}
-      actions=${html`<button type="button" class="btn btn-quiet btn-xs tour-btn" onClick=${startTour}>Take the tour</button>`}>
+      sub=${sc.reforms.length ? onWords : "Pick a state and switch reforms on."}
+      chip=${sc.reforms.length ? `${sc.reforms.length} reforms on` : "Baseline"}>
       <${ScenarioBody} />
     <//>
     <${Dock} side="right" mode=${picked ? "county" : table ? "table" : "state"} title="Results" icon="chart"
       sub=${`${stateName(sc.state)} · ${e?.span || "five years"}`} chip=${chip}
-      busy=${run.loading || map.loading} actions=${html`<${ScenarioActions} compact=${true} />`}>
+      busy=${run.loading || map.loading} actions=${html`<${PresentButton} /><${ScenarioActions} compact=${true} />
+        <${TableButton} open=${table} onToggle=${toggleTable} ready=${Boolean(map.data)} />`}>
       ${right}
     <//>`;
 }

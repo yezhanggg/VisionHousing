@@ -1,21 +1,26 @@
 """End-to-end: the tool page does not move while it loads (layout shift).
 
 The no-glitch rule for loading: layout shift without recent input, from navigation to network
-idle plus two seconds, sums to at most 0.01, at 1440, 1024, 768, 390 and 360 wide, on the live
+idle plus two seconds, sums to at most 0.0047, at 1440, 1024, 768, 390 and 360 wide, on the live
 and the static Testland builds, with the guided-tour offer showing (a first visit) and the Ask
 assistant off. Each part that waits for a reply keeps the size it will have:
 
-- the right panel's width is set before the first paint (``ui/dock.js``), so the middle
-  column, the camera and the key never jump from the style sheet's default width;
-- "Map shows" holds its unit row, hidden, while the map reply is on its way, so the tour offer
-  and the map's frame under it do not move (``ui/map-shows.js``);
-- the map key holds the shaded key's frame with three blank classes (``ui/map.js``), and the
-  map controls are only as tall as their own contents, so the key, the camera and the controls
-  do not move; on a phone the "No baseline" class sits beside "County table";
+- the right panel's width is CSS only (Preview, the default; ``css/shell.css``), so the middle
+  column, the key and the camera row never jump;
+- the left panel's "Map" section holds its "Show as" row, hidden, while the map reply is on its
+  way, so the panel under it does not move (``ui/map-shows.js``);
+- the map key holds the compact key's frame (its layer line, a greyed "i" and three blank
+  classes, ``ui/map.js``), so the key and the camera row under it do not move; "No baseline"
+  joins the one row of classes;
 - the map's frame is measured from the panels' laid-out boxes, not their entrance animation;
-- the results wait for both the run and the map reply before they show, the Results tab bar is
-  never squeezed while the panel glides to its height, and the loading line under "Results"
-  ("<state> · five years") is no longer than the period that replaces it.
+- the right panel's Preview cards wait for both the run and the map reply before they show,
+  and the loading line under "Results" ("<state> · five years") is no longer than the period
+  that replaces it.
+
+This module measures the default form of the right panel (Preview), so it opts out of the
+shared "open Expanded" set-up in tests/e2e/conftest.py. It keeps the shared "Map section open"
+set-up, so the held "Show as" row is in view and measured. The home page's opening word is
+checked the same way in tests/e2e/test_word_reveal.py.
 
 The second test holds the map reply back and checks the held sizes against the final ones.
 Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
@@ -29,7 +34,9 @@ from pathlib import Path
 import pytest
 import test_shell as shell
 from playwright.sync_api import expect
-from test_shell import SHOTS, Watch, wait_results
+from test_shell import SHOTS, Watch
+
+PREVIEW_PANEL = True
 
 browser = shell.browser
 base_url = shell.base_url
@@ -38,7 +45,7 @@ static_url = shell.static_url
 OUT = Path(os.environ.get("VH_SHOTS") or SHOTS)
 QUERY = "v=1&s=TL&r=adu"
 SIZES = {1440: 900, 1024: 768, 768: 1024, 390: 844, 360: 740}
-LIMIT = 0.01
+LIMIT = 0.0047
 # Every layout shift without recent input, with the boxes that moved (for the failure message).
 SHIFT_JS = """
 window.__shifts = [];
@@ -67,6 +74,12 @@ def open_fresh(browser, base: str, width: int):
     context.add_init_script(SHIFT_JS)
     page = context.new_page()
     return context, page, Watch(page, base)
+
+
+def wait_results(page) -> None:
+    """Wait until the Preview shows the engine's numbers (no loading line left)."""
+    expect(page.locator('[data-zone="right"] [data-testid=pv-lead]')).to_be_visible(timeout=30000)
+    expect(page.locator(".status-line[role=status]")).to_have_count(0, timeout=30000)
 
 
 def settle_and_sum(page) -> tuple[float, list]:
@@ -113,11 +126,11 @@ def test_held_parts_keep_the_size_they_get(browser, base_url, width):
     expect(page.locator("#map-key-title")).to_contain_text("Map key: loading")
     # No number of the reply is drawn before the reply: the classes are blank.
     assert page.locator(".map-key .key-range").count() == 0
-    # The results wait for the map reply too (the decision view reads both).
-    expect(page.locator("[data-testid=decision-view]")).to_have_count(0)
+    # The Preview waits for the map reply too (its top counties read it).
+    expect(page.locator("[data-testid=pv-lead]")).to_have_count(0)
     page.wait_for_timeout(1500)
-    expect(page.locator("[data-testid=decision-view]")).to_have_count(0)
-    units_before = page.evaluate(BOX_JS, ".map-shows-units")
+    expect(page.locator("[data-testid=pv-lead]")).to_have_count(0)
+    units_before = page.evaluate(BOX_JS, ".map-section .ms-units")
     key_before = page.evaluate(BOX_JS, "section.map-key")
     shot(page, f"held-{width}")
     for route in held:
@@ -125,9 +138,9 @@ def test_held_parts_keep_the_size_they_get(browser, base_url, width):
     context.unroute("**/states/*/map?**")
     total, shifts = settle_and_sum(page)
     expect(page.locator("[data-testid=units-held]")).to_have_count(0)
-    expect(page.locator(".map-shows-units button[aria-pressed=true]")).to_have_count(1)
-    expect(page.locator("[data-testid=decision-view]")).to_have_count(1)
-    assert page.evaluate(BOX_JS, ".map-shows-units") == units_before
+    expect(page.locator(".map-section .ms-units input:checked")).to_have_count(1)
+    expect(page.locator("[data-testid=pv-lead]")).to_have_count(1)
+    assert page.evaluate(BOX_JS, ".map-section .ms-units") == units_before
     assert page.evaluate(BOX_JS, "section.map-key") == key_before
     assert total <= LIMIT, f"layout shift {total:.4f} at {width} (held map reply): {shifts}"
     assert watch.problems == []

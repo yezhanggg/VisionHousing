@@ -1,11 +1,21 @@
 /*
  * Design tokens: every colour, size and timing the interface uses.
- * Contrast (WCAG 2.1): text on surface 16:1, muted text 7.9:1, quiet text 5.7:1,
- * accent on white 6.2:1, white on accent 6.2:1. UI borders that carry meaning 3:1.
+ * The look: a warm off-white page, near-black text, one violet accent, light warm-grey
+ * plain panels, big rounded panels, full-pill buttons and soft violet-grey shadows.
+ * Type: Newsreader (serif) for headlines, DM Sans for the rest (css/fonts.css).
+ * Contrast (WCAG 2.1, checked): text on white 18.4:1 (on the page 17.7:1), muted text
+ * 10.0:1 (9.0:1 on the plain panel grey), quiet text 7.1:1 (6.4:1 on the plain panel grey,
+ * 5.9:1 on the darker grey), accent on white 5.7:1 (5.1:1 on the plain panel grey, 4.9:1
+ * on its soft tint), white on accent 5.7:1, strong accent on its soft tint 7.7:1.
+ * UI borders that carry meaning 3:1. The map's data colours (--seq-*, --div-*) are
+ * contrast-tested data palettes and stay as they were.
  */
 :root {
-  /* Type: system fonts only. */
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Type: two self-hosted web fonts (css/fonts.css), each with a measured fallback. */
+  --font-sans: "DM Sans", "DM Sans Fallback", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-serif: "Newsreader", "Newsreader Fallback", Georgia, "Times New Roman", serif;
+  --track-sans: -0.01em;
+  --track-serif: -0.035em;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --text-xs: 12px;
   --text-sm: 13px;
@@ -20,24 +30,32 @@
   --weight-medium: 550;
   --weight-bold: 680;
 
-  /* Neutrals: cool greys. */
-  --page: #f3f5f6;
+  /* Neutrals: warm. */
+  --page: #fbfaf8;
   --surface: #ffffff;
-  --surface-2: #f7f8f9;
-  --surface-3: #eef1f3;
-  --line: #e1e5e8;
-  --line-strong: #8a959e;
-  --text: #17212b;
-  --text-muted: #46535f;
-  --text-quiet: #5b6873;
+  --surface-2: #f4f3f1;
+  --surface-3: #eceae6;
+  --line: #e4e1dc;
+  --line-strong: #8c8781;
+  --text: #141414;
+  --text-muted: #46423e;
+  --text-quiet: #5c5752;
 
-  /* The one accent: deep teal. */
-  --accent: #0d6b73;
-  --accent-hover: #0a5a61;
-  --accent-strong: #0a4f55;
-  --accent-soft: #e3f1f1;
-  --accent-ring: #0d6b73;
+  /* The one accent: violet. */
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-strong: #5b21b6;
+  --accent-soft: #f1ebfd;
+  --accent-ring: #7c3aed;
   --on-accent: #ffffff;
+
+  /* The page wash: a soft blue glow top left, a soft pink glow top right and a soft peach glow
+     at the bottom, on a pale-blue-to-warm-white fade. */
+  --wash:
+    radial-gradient(55% 45% at 8% 0%, rgb(186 208 255 / 0.55) 0%, rgb(186 208 255 / 0) 70%),
+    radial-gradient(50% 42% at 96% 4%, rgb(255 196 226 / 0.5) 0%, rgb(255 196 226 / 0) 70%),
+    radial-gradient(70% 45% at 50% 108%, rgb(255 214 184 / 0.5) 0%, rgb(255 214 184 / 0) 70%),
+    linear-gradient(180deg, #eef3fb 0%, #fbfaf8 55%);
 
   /* Status surfaces. */
   --notice-bg: #fdf3df;
@@ -75,15 +93,18 @@
   --space-12: 48px;
 
   /* Shape and depth. */
-  --radius-sm: 6px;
-  --radius: 10px;
-  --radius-lg: 14px;
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --radius-card: 18px;
+  --radius-panel: 32px;
   --radius-pill: 999px;
-  --shadow-1: 0 1px 2px rgb(23 33 43 / 0.06), 0 1px 1px rgb(23 33 43 / 0.04);
-  --shadow-2: 0 8px 24px -8px rgb(23 33 43 / 0.18), 0 2px 6px rgb(23 33 43 / 0.06);
-  --shadow-3: 0 18px 48px -12px rgb(23 33 43 / 0.28), 0 4px 12px rgb(23 33 43 / 0.08);
+  /* Shadows: soft, tinted violet-grey, never pure black. */
+  --shadow-1: 0 1px 2px rgb(52 40 88 / 0.06), 0 1px 1px rgb(52 40 88 / 0.04);
+  --shadow-2: 0 10px 28px -10px rgb(52 40 88 / 0.2), 0 2px 6px rgb(52 40 88 / 0.06);
+  --shadow-3: 0 22px 56px -14px rgb(52 40 88 / 0.28), 0 4px 14px rgb(52 40 88 / 0.08);
 
-  /* Focus: always visible, 2 px ring with a 2 px gap. */
+  /* Focus: always visible, 2 px violet ring with a 2 px gap. */
   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-ring);
 
   /* Layout. */

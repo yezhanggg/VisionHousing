@@ -190,7 +190,7 @@ export function CountyPanel({ sc, fips, row, ids, run, onClose, funnel = true })
             html`<div class="pills" role="group" aria-label="Reform shown on the tract map">
               ${withTracts.map(
                 (k) => html`<button type="button" class="pill" aria-pressed=${k === shown ? "true" : "false"}
-                  onClick=${() => setPick(k)}>${reformById(k)?.short || k}</button>`,
+                  title=${reformById(k)?.name || k} onClick=${() => setPick(k)}>${reformById(k)?.short || k}</button>`,
               )}
             </div>`}
             ${funnel && html`<${MapFunnelSteps} state=${sc.state} reform=${shown} overrides=${sc.overrides} fips=${fips} countyName=${name} />`}

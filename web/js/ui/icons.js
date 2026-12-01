@@ -6,6 +6,7 @@ import { html } from "../lib/html.js";
 
 const PATHS = {
   chevronDown: "M6 9l6 6 6-6",
+  home: "M4 11l8-6.5 8 6.5M6.5 9.5V20h11V9.5M10 20v-5h4v5",
   chevronUp: "M6 15l6-6 6 6",
   layers: "M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5",
   chevronLeft: "M15 6l-6 6 6 6",
@@ -40,6 +41,10 @@ const PATHS = {
   calendar: "M4 6h16v14H4zM4 10h16M9 3v5M15 3v5",
   check: "M5 12.5l4.5 4.5L19 7.5",
   arrowUp: "M12 19V5M6 11l6-6 6 6",
+  expand: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
+  collapse: "M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7",
+  code: "M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14",
+  present: "M4 4h16v12H4zM12 16v4M8 20h8M10 8l4 2-4 2z",
 };
 
 /** Render one icon by name. */

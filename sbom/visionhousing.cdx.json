@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:73c15a6a-2780-5baf-ac0d-e2dbb7c36890",
+  "serialNumber": "urn:uuid:90ec1ffc-9b78-57ae-91fb-6c9e1b57673e",
   "version": 1,
   "metadata": {
     "tools": {
@@ -4225,6 +4225,70 @@
         {
           "name": "visionhousing:npm-dev",
           "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "font:Newsreader",
+      "name": "Newsreader",
+      "version": "1.003",
+      "description": "Web font, self-hosted (Latin; weights 400-700; optical size fixed)",
+      "licenses": [
+        {
+          "license": {
+            "name": "OFL-1.1"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1625e3e9fc23c7559021f18b7b53445190aeeba59e58795e50820886d3d85e87"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/newsreader/Newsreader%5Bopsz,wght%5D.ttf"
+        }
+      ],
+      "properties": [
+        {
+          "name": "visionhousing:ecosystem",
+          "value": "font"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "font:DM Sans",
+      "name": "DM Sans",
+      "version": "4.004",
+      "description": "Web font, self-hosted (Latin; weights 400-700; optical size fixed)",
+      "licenses": [
+        {
+          "license": {
+            "name": "OFL-1.1"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "606f2c1e6fa96932abbc300c7ca32596c4aef0cbdbb605d3f0f0497fa0dfae5f"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/DMSans%5Bopsz,wght%5D.ttf"
+        }
+      ],
+      "properties": [
+        {
+          "name": "visionhousing:ecosystem",
+          "value": "font"
         }
       ]
     }

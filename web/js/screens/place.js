@@ -1,8 +1,10 @@
 /**
  * Mode "Place": a plain profile of one county (or one census tract) for market research.
- *   left panel   search a county, pick a tract, and the place in brief: a compact grid of
- *                key figures, one tile per section (its first fact, the profile's own text)
- *   right panel  the profile: how the county ranks among the state's counties, then each
+ *   left panel   the controls: search a county, pick a tract, open the state context
+ *   right panel  the results. Preview (the default, narrow): the place in brief, a compact
+ *                grid of key figures, one tile per section (its first fact, the profile's own
+ *                text). Expanded (wide, in columns): the same brief, then the state context,
+ *                the profile: how the county ranks among the state's counties, then each
  *                section led by its headline and up to three summary points, its charts
  *                (ui/charts.js, from the API's `charts` list), and its facts folded below
  * Clicking a county on the map opens its profile; the place is centred on the map.
@@ -27,7 +29,7 @@ import printCss from "../../css/place-print.css?url";
 import { stateName } from "../content/states.js";
 import { api, IS_STATIC } from "../lib/api.js";
 import { html, useEffect, useState } from "../lib/html.js";
-import { navigate, route, scenario } from "../state/store.js";
+import { navigate, panelWide, route, scenario, setPanelWide } from "../state/store.js";
 import { BENCHMARK_IDS } from "../content/reforms.js";
 import { ConfidencePanel } from "../ui/confidence.js";
 import { ContextPanel } from "../ui/context-card.js";
@@ -38,6 +40,8 @@ import { Dock } from "../ui/dock.js";
 import { Icon } from "../ui/icons.js";
 import { reducedMotion } from "../ui/motion.js";
 import { ScenarioActions } from "../ui/actions.js";
+import { ExpandHint } from "../ui/preview.js";
+import { PresentButton } from "../ui/story.js";
 import "../../css/baseline-card.css";
 
 const MAX_MATCHES = 8;
@@ -315,8 +319,8 @@ function Profile({ profile, state }) {
 
 /**
  * The place in brief, for the left panel: a compact grid of key figures, one tile per ready
- * section (its first fact: the API's text and label). Pressing a tile scrolls the profile to
- * that section.
+ * section (its first fact: the API's text and label). A long value (words, not a number) is
+ * set at body size (`is-words`). Pressing a tile scrolls the profile to that section.
  */
 function Brief({ profile }) {
   const ready = profile.sections.filter((s) => !isEmpty(s) && s.facts?.length);
@@ -331,7 +335,7 @@ function Brief({ profile }) {
           el?.querySelector("h3")?.focus({ preventScroll: true });
         }}>
           <span class="key-tile-kicker">${s.title}</span>
-          <strong class="key-tile-value">${f.text}</strong>
+          <strong class=${`key-tile-value ${String(f.text || "").length > 16 ? "is-words" : ""}`}>${f.text}</strong>
           <span class="key-tile-label">${f.label}</span>
         </button>
       </li>`;
@@ -364,7 +368,10 @@ export function PlaceMode() {
   // is picked; behind one button on a place's profile.
   const [ctxOpen, setCtxOpen] = useState(false);
   const names = Object.fromEntries((list.data?.places || []).map((p) => [p.geoid, p.name]));
+  const wide = panelWide.value;
   const openContext = () => {
+    // The state context is part of the full detail: open the wide panel first.
+    setPanelWide(true);
     setCtxOpen(true);
     requestAnimationFrame(() => {
       const el = document.getElementById("sec-context");
@@ -373,9 +380,13 @@ export function PlaceMode() {
     });
   };
   const actions = html`${profile &&
-    html`<button type="button" class="btn btn-quiet btn-xs" onClick=${() => window.print()}>
+    html`<button type="button" class="btn btn-quiet btn-xs" onClick=${() => {
+      // The printed page is the full profile: open the wide panel, let it draw, then print.
+      setPanelWide(true);
+      setTimeout(() => window.print(), 300);
+    }}>
       <${Icon} name="print" size=${15} /><span>Print / save PDF</span></button>`}
-    <${ScenarioActions} compact=${true} />`;
+    <${PresentButton} /><${ScenarioActions} compact=${true} />`;
   return html`<${Dock} side="left" mode="place" title=${profile ? profile.name : "What is this place like?"} icon="pin"
       sub=${profile
         ? `${profile.level === "tract" ? "Census tract" : "County"} ${profile.geoid} · ${stateName(state)}`
@@ -390,22 +401,23 @@ export function PlaceMode() {
         ${geoid && !list.error && html`<${TractPicker} state=${state} county=${county} current=${geoid} />`}
       </div>
       ${!geoid && !list.error && html`<${Empty} kind="none_picked" title="Pick a county">Type its name above, or click a county on the map.<//>`}
-      ${profile && html`<p class="card-sub">A county is compared with the state, a tract with its county. Tap a [number] to see where a fact comes from.</p>
-        <${Brief} profile=${profile} />
-        <button type="button" class="btn btn-quiet btn-xs place-context-open" data-testid="open-context" onClick=${openContext}>
+      ${profile && html`<button type="button" class="btn btn-quiet btn-xs place-context-open" data-testid="open-context" onClick=${openContext}>
           <${Icon} name="info" size=${15} /><span>Background facts: state context</span></button>`}
     <//>
     <${Dock} side="right" mode=${`place-${geoid}`} title="Profile" icon="chart"
       sub=${profile ? "Ranks, charts and facts, each with its source" : "Pick a place to see its profile"}
       chip=${profile ? profile.name : ""} busy=${prof.loading} actions=${actions}>
       ${!geoid && html`<${Empty} kind="none_picked" title="No place picked yet">Search on the left or click a county on the map.<//>
-        <${ContextPanel} state=${state} level="state" names=${names} />`}
+        ${wide ? html`<${ContextPanel} state=${state} level="state" names=${names} />` : html`<${ExpandHint} />`}`}
       ${prof.loading && html`<p class="place-hint" role="status">Loading the profile…</p>`}
       ${prof.error && html`<${Empty} kind="unknown" title="No profile for this place">${prof.error}<//>`}
-      ${profile && html`<${ContextPanel} state=${state} level=${profile.level === "tract" ? "tract" : "county"}
+      ${profile && html`<p class="card-sub">A county is compared with the state, a tract with its county. Tap a [number] to see where a fact comes from.</p>
+        <${Brief} profile=${profile} />`}
+      ${profile && !wide && html`<${ExpandHint} />`}
+      ${profile && wide && html`<${ContextPanel} state=${state} level=${profile.level === "tract" ? "tract" : "county"}
         geoid=${profile.geoid} names=${names} collapsible=${true} open=${ctxOpen} onToggle=${setCtxOpen} />`}
-      ${profile && html`<${Profile} profile=${profile} state=${state} />`}
-      ${profile && (() => {
+      ${profile && wide && html`<${Profile} profile=${profile} state=${state} />`}
+      ${profile && wide && (() => {
         const on = scenario.value.reforms.filter((k) => BENCHMARK_IDS.includes(k));
         return html`${(on.length ? on : BENCHMARK_IDS).map((k) => html`<${ImplementationRows} key=${k} state=${state} geoid=${geoid.slice(0, 5)} reform=${k} h=${3} />`)}
           <${ConfidencePanel} state=${state} h=${3} />`;

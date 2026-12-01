@@ -1,28 +1,34 @@
 /**
- * The intro page: what the tool is, the engine's three headline figures, how it works, the
- * county atlas, the method and data, and a button that opens the tool. Plain and short.
+ * The intro page (the home page): plain, with lots of white space. What the tool is, the
+ * engine's three headline figures, how it works, the county map, and a button that opens the
+ * tool. The method and the data live on the Methods & GitHub screen (#/method; the old
+ * address "#method" opens it).
  *
  * Sections, top to bottom (each is its own small component below, the atlas in its own file):
- *   Hero       words only, one window tall: the title, one plain line and two buttons ("Open
- *              the tool", "Take the tour"). No card, no drawing; the words fade in once.
- *   Figures    the engine's three headline figures for the state (the baseline range, the homes
- *              all five reforms add, the change from the baseline) under short fixed labels;
- *              the engine's full label (with its caveats) is the label's tooltip. Every figure
- *              is the engine's own text (POST /run's explanation and GET /states/{st}/summary,
- *              through lib/api.js), shown when the row comes into view and rolled to the new
- *              value when the state changes (ui/motion.js). A small picker switches the state.
- *   How        three numbered steps (data, model, ranges), a word and one short line each, and
- *              one short trust line.
- *   Atlas      every county (ui/county-atlas.js).
- *   Method     "Method & data" (id "method"; the address "#method" opens the intro scrolled
- *              here): a grid of short tiles, one per part of the Method & data screen
- *              (screens/method.js). Pressing a tile opens that part's own cards in one panel
- *              under the grid; the cards are drawn, and ask for their data, only then.
+ *   Hero       words only, one window tall: the name "VisionHousing" (shown through a pane of
+ *              glass that fades away, ui/word-reveal.js), the title and two buttons ("Open the
+ *              tool", "Take the tour"). No card, no other line; the words come in once.
+ *   Figures    one heading, one line (live engine or saved runs), the state picker and the
+ *              engine's three headline figures for the
+ *              state (the baseline range, the homes all five reforms add, the change from the
+ *              baseline) under short fixed labels; the engine's full label (with its caveats) is
+ *              the label's tooltip. Every figure is the engine's own text (POST /run's
+ *              explanation, through lib/api.js), shown when the row comes into view and rolled
+ *              to the new value when the state changes (ui/motion.js). No other notes.
+ *   How        three numbered one-line steps (data, model, ranges) and the trust line.
+ *   Atlas      every county (ui/county-atlas.js, `simple`): the map, its key, a one-line
+ *              caption and the county table button; the other views and how it was tested sit
+ *              in one closed fold under it.
  *   Closing    one line and the button again.
  *
  * Copy lives in the constants at the top, so wording can change without touching layout.
- * Motion: the hero's words fade in, sections fade and rise as they scroll into view (once,
- * staggered), and the page fades before the tool opens. All of it is off when the reader asks
+ * Motion: the name plays first (about 3.2 s: the glass tile, the word behind it, the glass fading,
+ * then the word easing up from the middle of the screen into its place; a click on it plays the
+ * glass again), and the title comes in under it one line at a time (each starts blurred and a
+ * little low, turns sharp and moves up, 0.2 s apart), then the buttons (they can be pressed,
+ * and show when focused, from the start); a small mouse at the bottom means "scroll" until the first scroll. The
+ * sections glide in as they scroll into view (blur, fade and a small move; quick at first,
+ * slow at the end; once, staggered), and the page fades before the tool opens. All of it is off when the reader asks
  * for reduced motion. Styles: css/intro.css (imported here; every rule sits under `.intro`).
  *
  * `IntroScreen({ onOpen, onTour })`: `onOpen()` opens the tool. Without it the button follows
@@ -35,24 +41,11 @@ import { stateName, THIN } from "../content/states.js";
 import { api, IS_STATIC } from "../lib/api.js";
 import { useJson, useRun } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
-import { hrefFor, INTRO_METHOD_HASH, scenario } from "../state/store.js";
-import { BaselineCard } from "../ui/baseline-card.js";
-import { TakeupCard } from "../ui/takeup-card.js";
+import { hrefFor, scenario } from "../state/store.js";
 import { CountyAtlas } from "../ui/county-atlas.js";
-import { AblationCard, TakeupCostMatrix } from "../ui/comparisons.js";
-import { ConfidencePanel } from "../ui/confidence.js";
 import { fallbackState } from "../ui/static-note.js";
 import { countUp, reducedMotion, Ticker } from "../ui/motion.js";
-import {
-  Contest,
-  Downloads,
-  Glossary,
-  Ledger,
-  Provenance,
-  ReportCard,
-  SECTIONS,
-  Validation,
-} from "./method.js";
+import { canPlay, WordReveal } from "../ui/word-reveal.js";
 
 /* ------------------------------------------------------------------ copy */
 
@@ -61,7 +54,8 @@ const START_STATE = "PA";
 
 const HERO = {
   title: "See what a housing reform would build",
-  promise: "Switch on a reform. See the likely range of homes it adds, county by county.",
+  /* The title as it comes in, one line at a time (the words of `title`, in order). */
+  lines: ["See what a housing", "reform would build"],
   open: "Open the tool",
   tour: "Take the tour",
 };
@@ -90,13 +84,6 @@ const HOW = {
     { title: "Ranges", text: "Many draws give a low, a middle and a high." },
   ],
   trust: "Ranges, not forecasts. Every number traces to its sources. No AI in the estimate.",
-};
-
-const METHOD = {
-  title: "Method & data",
-  lede: "Open any part to check it.",
-  shownFor: "Shown for",
-  close: "Close",
 };
 
 const CLOSING = {
@@ -200,12 +187,31 @@ function OpenLink({ onOpen, onLeave }) {
 
 /* ------------------------------------------------------------------ sections */
 
+/** The small mouse at the bottom of the hero: it means "scroll", and goes away on the first scroll. */
+function ScrollHint() {
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (gone) return undefined;
+    const off = () => setGone(true);
+    window.addEventListener("scroll", off, { passive: true, once: true });
+    return () => window.removeEventListener("scroll", off);
+  }, [gone]);
+  return html`<span class=${`intro-scroll ${gone ? "is-gone" : ""}`} aria-hidden="true" data-testid="intro-scroll">
+    <span class="intro-scroll-dot"></span>
+  </span>`;
+}
+
 function Hero({ onOpen, onLeave, onTour }) {
-  return html`<section class="intro-hero" aria-labelledby="intro-title">
+  // The opening word plays (ui/word-reveal.js): the title and buttons wait for it (css/intro.css).
+  const [reveal] = useState(canPlay);
+  const [risen, setRisen] = useState(!reveal);
+  return html`<section class=${`intro-hero ${reveal ? "has-reveal" : ""} ${risen ? "is-risen" : ""}`} aria-labelledby="intro-title">
     <div class="intro-hero-inner">
-      <h1 class="intro-title intro-in" id="intro-title" style="--i:0">${HERO.title}</h1>
-      <p class="intro-lede intro-in" style="--i:1" data-testid="intro-promise">${HERO.promise}</p>
-      <div class="intro-actions intro-in" style="--i:2">
+      <${WordReveal} onRise=${() => setRisen(true)} />
+      <h1 class="intro-title" id="intro-title" aria-label=${HERO.title}>
+        ${HERO.lines.map((line, i) => html`<span class="intro-line" style=${`--l:${i}`} aria-hidden="true">${line}</span>`)}
+      </h1>
+      <div class="intro-actions intro-in" style="--i:1">
         <${OpenLink} onOpen=${onOpen} onLeave=${onLeave} />
         ${onTour &&
         html`<button type="button" class="intro-pill intro-tour" onClick=${() => onLeave(onTour)}>
@@ -213,6 +219,7 @@ function Hero({ onOpen, onLeave, onTour }) {
         </button>`}
       </div>
     </div>
+    <${ScrollHint} />
   </section>`;
 }
 
@@ -265,7 +272,6 @@ function useShownState(picked) {
 
 function Figures({ st, known = true, setSt }) {
   const run = useRun({ state: st, reforms: BENCHMARK_IDS, overrides: {} }, { skip: !known });
-  const summary = useJson(known ? `summary:${st}` : "", () => api.summary(st));
   const box = useRef(null);
   const counted = useRef(false);
   const ex = run.data?.explanation;
@@ -279,12 +285,6 @@ function Figures({ st, known = true, setSt }) {
     text: n.shown?.p10 !== undefined ? rangeText(n.shown) : String(n.shown?.value ?? ""),
     sub: n.shown?.p50 !== undefined ? `middle ${n.shown.p50}` : "",
   }));
-  const s = summary.data;
-  const size =
-    s && Number.isFinite(s.county_count)
-      ? `${s.county_count.toLocaleString("en-US")} counties` +
-        (Number.isFinite(s.tracts) ? ` · ${s.tracts.toLocaleString("en-US")} tracts` : "")
-      : "";
 
   // Show the figures the first time they are on screen with data.
   useEffect(() => {
@@ -319,12 +319,11 @@ function Figures({ st, known = true, setSt }) {
     </div>
     <div class="intro-board" ref=${box} aria-busy=${run.loading ? "true" : "false"}>
       <p class="intro-board-head intro-reveal">
-        <strong>${where}</strong>${ex?.span && html`<span>${ex.span}</span>`}${size && html`<span>${size}</span>`}
+        <strong>${where}</strong>${ex?.span && html`<span>${ex.span}</span>`}
       </p>
       ${ready
         ? html`<dl class="intro-figs">${figs.map((f, i) => html`<${Figure} key=${f.key} ...${f} i=${i} />`)}</dl>`
         : html`<p class="intro-board-note" role="status">${run.error ? FIGURES.failed : FIGURES.loading}</p>`}
-      ${ex?.stamp?.disclaimer && html`<p class="intro-stamp">${ex.stamp.disclaimer}</p>`}
     </div>
   </section>`;
 }
@@ -345,94 +344,6 @@ function How() {
   </section>`;
 }
 
-/**
- * The "Validation (back-test)" part: its three cards appear together once the validation
- * reply is in (the same reply the first and third card read, so nothing is asked twice), and
- * the confidence card keeps a reserved height while its own reply loads. So the take-up card
- * does not jump down while the cards above it fill.
- */
-function HomeValidation({ state }) {
-  const val = useJson(`validation:${state}`, () => api.validation(state));
-  if (val.loading) return html`<p class="status-line is-loading intro-val-wait" role="status">Loading the validation…</p>`;
-  return html`<div class="intro-val">
-    <${Validation} state=${state} /><${ConfidencePanel} state=${state} /><${TakeupCard} state=${state} />
-  </div>`;
-}
-
-/** The Method & data screen's parts, grouped under the screen's own section names. */
-function methodParts(state) {
-  const label = (id) => SECTIONS.find((x) => x.id === id)?.label || id;
-  return [
-    {
-      id: "validation",
-      label: label("validation"),
-      body: () => html`<${HomeValidation} state=${state} />`,
-    },
-    { id: "baseline-card", label: label("baseline-card"), body: () => html`<${BaselineCard} state=${state} />` },
-    { id: "contest", label: label("contest"), body: () => html`<${Contest} state=${state} />` },
-    {
-      id: "stress-tests",
-      label: label("stress-tests"),
-      body: () => html`<${AblationCard} state=${state} h=${3} /><${TakeupCostMatrix} state=${state} h=${3} />`,
-    },
-    { id: "provenance", label: label("provenance"), body: () => html`<${Provenance} state=${state} />` },
-    { id: "report-card", label: label("report-card"), body: () => html`<${ReportCard} state=${state} />` },
-    { id: "ledger", label: label("ledger"), body: () => html`<${Ledger} state=${state} />` },
-    { id: "glossary", label: label("glossary"), body: () => html`<${Glossary} />` },
-    { id: "downloads", label: label("downloads"), body: () => html`<${Downloads} state=${state} />` },
-  ];
-}
-
-/** The plus that turns into a minus when its tile is open (css/intro.css). */
-function PlusMinus() {
-  return html`<span class="intro-pm" aria-hidden="true"></span>`;
-}
-
-/**
- * "Method & data": a grid of tiles, one per part. Pressing a tile opens that part's cards in
- * one panel under the grid (pressing it again, or Close, shuts it). The cards are drawn, and
- * ask for their data, only when their part is opened.
- */
-function Method({ st }) {
-  const [open, setOpen] = useState("");
-  const panel = useRef(null);
-  const parts = methodParts(st);
-  const part = parts.find((p) => p.id === open);
-  const toggle = (id) => setOpen((o) => (o === id ? "" : id));
-  useEffect(() => {
-    if (!open || !panel.current) return;
-    panel.current.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest" });
-  }, [open]);
-  return html`<section class="intro-section intro-method" id="method" tabindex="-1" aria-labelledby="intro-method-title">
-    <div class="intro-method-text intro-reveal">
-      <h2 class="intro-h2" id="intro-method-title">${METHOD.title}</h2>
-      <p class="intro-p">${METHOD.lede} ${METHOD.shownFor} ${stateName(st)}.</p>
-    </div>
-    <ul class="intro-tiles">
-      ${parts.map(
-        (p, i) => html`<li class="intro-reveal" style=${`--i:${Math.min(i, 8)}`} key=${p.id}>
-          <button type="button" class="intro-tile" data-part=${p.id} aria-expanded=${open === p.id ? "true" : "false"}
-            aria-controls="intro-method-panel" onClick=${() => toggle(p.id)}>
-            <span class="intro-tile-n" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
-            <span class="intro-tile-label">${p.label}</span>
-            <${PlusMinus} />
-          </button>
-        </li>`,
-      )}
-    </ul>
-    <div class="intro-method-panel" id="intro-method-panel" ref=${panel} data-part=${open || undefined} hidden=${!part}>
-      ${part &&
-      html`<div class="intro-method-panel-in" key=${`${st}:${part.id}`}>
-        <div class="intro-method-panel-head">
-          <h3 class="intro-h3">${part.label}</h3>
-          <button type="button" class="intro-pill intro-close" onClick=${() => setOpen("")}>${METHOD.close}</button>
-        </div>
-        <div class="intro-method-body">${part.body()}</div>
-      </div>`}
-    </div>
-  </section>`;
-}
-
 function Closing({ onOpen, onLeave }) {
   return html`<section class="intro-section intro-closing intro-reveal" aria-labelledby="intro-closing-title">
     <h2 class="intro-h2" id="intro-closing-title">${CLOSING.title}</h2>
@@ -450,27 +361,6 @@ export function IntroScreen({ onOpen, onTour } = {}) {
   const [picked, setSt] = useState(START_STATE);
   const { st, known } = useShownState(picked);
   useScrollReveal(root);
-
-  // "#method" opens the intro at its Method & data section (and so does a link to it later).
-  useEffect(() => {
-    const go = () => {
-      if (location.hash !== INTRO_METHOD_HASH) return;
-      const el = document.getElementById("method");
-      if (!el) return;
-      el.querySelectorAll(".intro-reveal").forEach((n) => n.classList.add("is-in"));
-      el.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
-      el.focus({ preventScroll: true });
-    };
-    // Once at once, and once more after the figures above have loaded and pushed it down.
-    const t = setTimeout(go, 0);
-    const t2 = setTimeout(go, 900);
-    window.addEventListener("hashchange", go);
-    return () => {
-      clearTimeout(t);
-      clearTimeout(t2);
-      window.removeEventListener("hashchange", go);
-    };
-  }, []);
 
   useEffect(() => {
     document.body.classList.add("is-intro");
@@ -498,8 +388,7 @@ export function IntroScreen({ onOpen, onTour } = {}) {
     <div class="intro-page">
       <${Figures} st=${st} known=${known} setSt=${setSt} />
       <${How} />
-      <${CountyAtlas} st=${st} known=${known} />
-      <${Method} st=${st} />
+      <${CountyAtlas} st=${st} known=${known} simple=${true} />
       <${Closing} onOpen=${onOpen} onLeave=${leave} />
     </div>
   </main>`;

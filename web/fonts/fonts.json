@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Newsreader",
+    "version": "1.003",
+    "licence": "OFL-1.1",
+    "licence_file": "web/fonts/OFL-newsreader.txt",
+    "file": "web/fonts/newsreader-latin.woff2",
+    "sha256": "1625e3e9fc23c7559021f18b7b53445190aeeba59e58795e50820886d3d85e87",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/newsreader/Newsreader%5Bopsz,wght%5D.ttf",
+    "source_sha256": "8a08d13f8a6c0d51be379a60af84f945f65369a67e509ee3c3bdcc421254d7c1",
+    "subset": "Latin; weights 400-700; optical size fixed"
+  },
+  {
+    "name": "DM Sans",
+    "version": "4.004",
+    "licence": "OFL-1.1",
+    "licence_file": "web/fonts/OFL-dmsans.txt",
+    "file": "web/fonts/dm-sans-latin.woff2",
+    "sha256": "606f2c1e6fa96932abbc300c7ca32596c4aef0cbdbb605d3f0f0497fa0dfae5f",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/DMSans%5Bopsz,wght%5D.ttf",
+    "source_sha256": "8cd08d97e89c24d0aa92edd2f0f4c8ee6195eee9b7c9f154865a58b02f0c1c0d",
+    "subset": "Latin; weights 400-700; optical size fixed"
+  }
+]

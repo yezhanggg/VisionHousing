@@ -191,3 +191,12 @@
     animation: none;
   }
 }
+
+/* Phone: the sheet slides up under the tour, so the spotlight and the card follow it frame by
+   frame, both from the same measure (a transition on each would let them drift apart). */
+@media (max-width: 767px) {
+  .tour-hole,
+  .tour-card {
+    transition: none;
+  }
+}

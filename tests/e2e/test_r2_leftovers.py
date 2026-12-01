@@ -7,8 +7,8 @@
 - Compare, the other scope buttons: the server's short words on one line, the long label as
   title and description;
 - Place on a phone, the Homes layer with no reform on: the map key is never an empty box
-  (shown with words, or not shown at all), while a key with something in it (State's
-  "County table") still shows;
+  (shown with words, or not shown at all); on State "County table" is in the right panel's
+  header;
 - Patterns: the decision rule's note is printed beside the declared date, word for word from
   the server's reply.
 
@@ -136,13 +136,15 @@ def test_phone_place_homes_key_is_never_an_empty_box(browser, base_url):
     shot(page, "place-phone-key")
     assert key.evaluate(EMPTY_JS), "the map key is an empty box"
     context.close()
-    # State on a phone, no reform on: the key holds the "County table" button, so it shows.
+    # State on a phone, no reform on: the key holds only its prompt, so it steps aside (no
+    # empty box); the "County table" button is in the right panel's header.
     context, page, _watch = open_route(
         browser, base_url, "state", PHONE, query="v=1&s=TL", is_mobile=True, has_touch=True
     )
     key = page.locator(".hud .map-legend")
     expect(key).to_have_count(1, timeout=30000)
-    expect(key.get_by_role("button", name="County table")).to_be_visible(timeout=30000)
+    expect(key).to_be_hidden()
+    expect(page.get_by_test_id("county-table-button")).to_be_attached(timeout=30000)
     context.close()
 
 

@@ -368,8 +368,8 @@ export function AskBox({ county = "" }) {
       <${Icon} name="chat" size=${16} /><span class="chat-title">Ask<span class="chat-more"> about this run</span></span>
       ${chat
         ? html`<span class="ask-badge ask-badge-ai" title="AI assistant: answers only from this run's records"><span>AI</span>
-            <span class="ask-badge-room" aria-hidden="true">No AI</span></span>`
-        : html`<span class="ask-badge" title="Answers come from fixed rules and this run's records; no AI model">No AI</span>`}
+            <span class="ask-badge-room" aria-hidden="true">Fixed answers</span></span>`
+        : html`<span class="ask-badge" title="Answers come from fixed rules and this run's records; no AI model writes them">Fixed answers</span>`}
       <${Icon} name=${open ? "chevronDown" : "chevronUp"} size=${14} />
     </button>
     ${chat

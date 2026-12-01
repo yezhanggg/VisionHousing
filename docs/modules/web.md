@@ -143,12 +143,15 @@ limits and the folder as it is now:
 
 | Part | Limit | Now |
 |---|---|---|
-| Whole folder, uncompressed | 128 MB | 58.45 MB |
-| Whole folder, each file gzip-compressed (level 6) | 20 MB | 10.37 MB |
-| Massachusetts folder, uncompressed | no budget of its own | 11.09 MB |
-| Pennsylvania folder, uncompressed | no budget of its own | 31.02 MB |
-| Vermont folder, uncompressed | no budget of its own | 6.77 MB |
-| Wyoming folder, uncompressed | no budget of its own | 8.33 MB |
+| Whole folder, uncompressed | 128 MB | 120.30 MB |
+| Whole folder, each file gzip-compressed (level 6) | 20 MB | 18.77 MB |
+| Massachusetts folder, uncompressed | no budget of its own | 11.10 MB |
+| Michigan folder, uncompressed | 24 MB (its own budget) | 19.02 MB |
+| North Carolina folder, uncompressed | 24 MB (its own budget) | 22.81 MB |
+| Ohio folder, uncompressed | 24 MB (its own budget) | 19.96 MB |
+| Pennsylvania folder, uncompressed | no budget of its own | 31.03 MB |
+| Vermont folder, uncompressed | no budget of its own | 6.78 MB |
+| Wyoming folder, uncompressed | no budget of its own | 8.34 MB |
 <!-- /generated: static_budget -->
 
 - **Compressed** (each file gzip-compressed, level 6, added up). Git stores every file

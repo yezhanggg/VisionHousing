@@ -634,11 +634,9 @@
      "new_diff": "\u22120.442 (\u22123 to \u22120.0862)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark",
-      "package means, uncertainty sentence, comparability marks"
+      "display rounding, no record changed"
      ],
-     "cause_basis": "can reach"
+     "cause_basis": "text"
     },
     {
      "family": "missing_middle",
@@ -682,11 +680,9 @@
      "new_diff": "+0.0756 (\u22128 to +16)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark",
-      "package means, uncertainty sentence, comparability marks"
+      "display rounding, no record changed"
      ],
-     "cause_basis": "can reach"
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -697,11 +693,8 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -712,11 +705,8 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -727,11 +717,8 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -757,11 +744,8 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -772,11 +756,8 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -802,11 +783,8 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "parking",
@@ -1965,12 +1943,8 @@
      "old_diff": "+1,690 (+282 to +5,450)",
      "new_diff": "+1,690 (+282 to +5,450)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark",
-      "package means, uncertainty sentence, comparability marks"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "missing_middle",
@@ -1981,12 +1955,8 @@
      "old_diff": "\u2212316 (\u22121,280 to \u221239)",
      "new_diff": "\u2212316 (\u22121,280 to \u221239)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark",
-      "package means, uncertainty sentence, comparability marks"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "missing_middle",
@@ -2029,12 +1999,8 @@
      "old_diff": "+16 (\u22121,230 to +1,690)",
      "new_diff": "+16 (\u22121,230 to +1,690)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark",
-      "package means, uncertainty sentence, comparability marks"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -3102,10 +3068,8 @@
      "old_diff": "",
      "new_diff": "",
      "status": "not_built",
-     "causes": [
-      "ADU headline on the permit survey's scope"
-     ],
-     "cause_basis": "measured"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "adu",
@@ -3297,11 +3261,9 @@
      "new_diff": "+13 (+0.243 to +71)",
      "status": "built",
      "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark",
-      "package means, uncertainty sentence, comparability marks"
+      "display rounding, no record changed"
      ],
-     "cause_basis": "can reach"
+     "cause_basis": "text"
     },
     {
      "family": "missing_middle",
@@ -3312,12 +3274,8 @@
      "old_diff": "\u22121 (\u221210 to 0)",
      "new_diff": "\u22121 (\u221210 to 0)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark",
-      "package means, uncertainty sentence, comparability marks"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "missing_middle",
@@ -3360,12 +3318,8 @@
      "old_diff": "0 (\u221214 to +23)",
      "new_diff": "0 (\u221214 to +23)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark",
-      "package means, uncertainty sentence, comparability marks"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -3377,9 +3331,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "newly paired transit schedules"
+      "range text, no record changed"
      ],
-     "cause_basis": "measured"
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -3391,9 +3345,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "newly paired transit schedules"
+      "range text, no record changed"
      ],
-     "cause_basis": "measured"
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -3405,9 +3359,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "newly paired transit schedules"
+      "range text, no record changed"
      ],
-     "cause_basis": "measured"
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -3433,9 +3387,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "newly paired transit schedules"
+      "range text, no record changed"
      ],
-     "cause_basis": "measured"
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -3447,9 +3401,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "newly paired transit schedules"
+      "range text, no record changed"
      ],
-     "cause_basis": "measured"
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -3461,9 +3415,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "newly paired transit schedules"
+      "range text, no record changed"
      ],
-     "cause_basis": "measured"
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -3475,9 +3429,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "newly paired transit schedules"
+      "range text, no record changed"
      ],
-     "cause_basis": "measured"
+     "cause_basis": "text"
     },
     {
      "family": "parking",
@@ -4664,12 +4618,8 @@
      "old_diff": "+1,140 (+297 to +3,370)",
      "new_diff": "+1,140 (+297 to +3,370)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark",
-      "package means, uncertainty sentence, comparability marks"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "missing_middle",
@@ -4680,12 +4630,8 @@
      "old_diff": "\u2212145 (\u2212498 to \u221230)",
      "new_diff": "\u2212145 (\u2212498 to \u221230)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark",
-      "package means, uncertainty sentence, comparability marks"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "missing_middle",
@@ -4728,12 +4674,8 @@
      "old_diff": "+17 (\u2212859 to +1,180)",
      "new_diff": "+17 (\u2212859 to +1,180)",
      "status": "built",
-     "causes": [
-      "baseline rule re-selected on the shipped range",
-      "variants paired by rank with the benchmark",
-      "package means, uncertainty sentence, comparability marks"
-     ],
-     "cause_basis": "can reach"
+     "causes": [],
+     "cause_basis": ""
     },
     {
      "family": "tod",
@@ -5438,6 +5380,8 @@
   "budget_grid_own_homes",
   "adu_budget_scope",
   "explanation_records",
-  "owner_occupancy_void"
+  "owner_occupancy_void",
+  "display_rounding",
+  "range_text"
  ]
 }

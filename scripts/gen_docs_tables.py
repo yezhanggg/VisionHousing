@@ -1689,7 +1689,11 @@ def _cm_sentences(root: Path, d: dict[str, Any]) -> dict[str, str]:
         )
     out["regions"] = text + "."
 
-    beside = d.get("beside") or []
+    every = d.get("beside") or []
+    # A state the model could not compare (counties left out, files that do not match) has
+    # no county-model range; it is named apart with the payload's own reason.
+    beside = [b for b in every if b.get("county_model")]
+    apart = [b for b in every if not b.get("county_model")]
     if beside:
         names = [_cm_state_name(d, b["state"]) for b in beside]
         overlap = [_cm_state_name(d, b["state"]) for b in beside if b["overlap"]]
@@ -1714,6 +1718,10 @@ def _cm_sentences(root: Path, d: dict[str, Any]) -> dict[str, str]:
                 "county model is the less accurate of the two on past years, this is not a "
                 "correction of the estimate"
             )
+        for b in apart:
+            why = " ".join(b.get("sentences") or []).strip().rstrip(".")
+            why = why[:1].lower() + why[1:]
+            text += f"; {_cm_state_name(d, b['state'])} is not set beside it ({why})"
         out["beside"] = text + "."
     else:
         out["beside"] = "No state with saved runs was set beside it."

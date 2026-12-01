@@ -1492,7 +1492,7 @@ def _alternatives_slide(data: Data, deck: Deck, st: str) -> None:
             f"<td>{deck.n(s['widest_text'], f'{key} widest swing', got)}</td></tr>"
         )
     body = (
-        "<table><tr><th>Reform</th><th>Headline, middle (likely range)</th>"
+        '<div class="tight"><table><tr><th>Reform</th><th>Headline, middle (likely range)</th>'
         "<th>Alternatives</th><th>Widest swing (paired, middle)</th></tr>"
         + "".join(rows)
         + "</table>"
@@ -1500,7 +1500,7 @@ def _alternatives_slide(data: Data, deck: Deck, st: str) -> None:
         "capacity screen, project choice, the Census-comparable scope) sits one click away in the "
         "tool, run on the same draws; the swing is the alternative minus the benchmark, draw by "
         "draw. A row fitted to real places (ADU take-up as California's permits show it) is an "
-        "upper reference: never the headline, never the widest swing.</p>"
+        "upper reference: never the headline, never the widest swing.</p></div>"
         if rows
         else _pending_box("The alternatives table is not in this build yet.")
     )
@@ -1610,11 +1610,14 @@ def _sparse_slide(data: Data, deck: Deck, runs: dict[str, Got | None], name: str
     deck.add(
         "Thin data",
         "The same code runs where data is thin",
+        # Seven states make a long table: the compact type keeps the slide on its page.
+        '<div class="tight">'
         "<table><tr><th>State</th><th>Baseline homes</th><th>All five reforms add</th>"
         f"<th>Share of baseline</th></tr>{table}</table>"
         + _ul(bullets)
         + "".join(f'<p class="note">{esc(label)}: {t}</p>' for label, t in tod_notes)
-        + _ablation(data, deck),
+        + _ablation(data, deck)
+        + "</div>",
     )
 
 
@@ -1735,17 +1738,26 @@ def _county_model_slide(data: Data, deck: Deck) -> None:
     rows = "".join(
         f"<tr><td>{esc(names.get(b['state'], b['state']))}</td>"
         f"<td>{deck.n(span(b['shipped']), f'{b["state"]} shipped baseline', got)}</td>"
-        f"<td>{deck.n(span(b['county_model']), f'{b["state"]} county model', got)}</td>"
-        f"<td>{'inside' if b['middle_inside'] else 'outside'}</td></tr>"
+        + (
+            f"<td>{deck.n(span(b['county_model']), f'{b["state"]} county model', got)}</td>"
+            f"<td>{'inside' if b['middle_inside'] else 'outside'}</td></tr>"
+            if b.get("county_model")
+            else '<td colspan="2">not compared</td></tr>'
+        )
         for b in beside
     )
-    outside = [names.get(b["state"], b["state"]) for b in beside if not b["middle_inside"]]
+    compared = [b for b in beside if b.get("county_model")]
+    outside = [names.get(b["state"], b["state"]) for b in compared if not b["middle_inside"]]
     beside_note = (
         f"{gdt._cm_and(outside)}: the county model's middle is outside the shipped range. On "
         "past years it is the less accurate of the two, so this is not a correction."
         if outside
         else "Every county-model middle is inside the shipped range."
     )
+    for b in beside:
+        if not b.get("county_model"):
+            why = " ".join(b.get("sentences") or []).strip()
+            beside_note += f" {names.get(b['state'], b['state'])}: {why}"
     rr = cm["scores"]["rows"]
     idx = range(len(rr["model"]))
     labels = {m["id"]: gdt._cm_name(m["label"]) for m in cm["models"]}

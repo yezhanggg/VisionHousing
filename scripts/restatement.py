@@ -793,6 +793,10 @@ def _titles(reg: dict[str, Any], ids: Iterable[str]) -> list[str]:
     return list(dict.fromkeys(reg["causes"][c]["title"] for c in ids))
 
 
+TAG_KEYS = frozenset({"basis", "basis_text"})
+"""Alternatives-row fields that tag a row and carry no number (left out of a comparison)."""
+
+
 def variant_causes(
     reg: dict[str, Any],
     state: str,
@@ -820,6 +824,11 @@ def variant_causes(
         if isinstance(causes[c]["reaches"].get("variants"), list)
         and vid in causes[c]["reaches"]["variants"]
     ]
+    # The row's basis tag (fitted / team judgement) came after the first edition and moves
+    # no number, so it is left out of the comparison.
+    o, n = (
+        None if r is None else {k: v for k, v in r.items() if k not in TAG_KEYS} for r in (o, n)
+    )
     if o == n:
         return [], ""
     if not o:

@@ -5,7 +5,7 @@
 VisionHousing is an open-source map tool for state housing policy. Pennsylvania is the main state. The other states run on the same code, to show how it works where data is thinner. A small made-up state, Testland, lets anyone try it with no download.
 
 <!-- generated: states_list -->
-*Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 4 states: Massachusetts, Pennsylvania, Vermont and Wyoming.
+*Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 7 states: Massachusetts, Michigan, North Carolina, Ohio, Pennsylvania, Vermont and Wyoming. Michigan and Ohio run on national data and the ledger's national default ranges: no state reform law was found there and no local zoning rules were read, so their results rest on the least state-specific information in the tool.
 <!-- /generated: states_list -->
 
 It answers two questions:

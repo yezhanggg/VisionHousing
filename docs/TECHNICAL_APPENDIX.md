@@ -544,6 +544,9 @@ A second opinion on the baseline for every county: four models (a Poisson regres
 | State | Shipped baseline, 2027-2031 | County model, 2027-2031 | Read |
 |---|---|---|---|
 | Massachusetts | 29,900 to 115,000 (middle 66,700) | 34,900 to 134,000 (middle 78,200) | The two ranges overlap. The county model's middle is inside the shipped range. |
+| Michigan | 28,900 to 193,000 (middle 108,000) | 62,000 to 235,000 (middle 138,000) | The two ranges overlap. The county model's middle is inside the shipped range. |
+| North Carolina | 201,000 to 648,000 (middle 469,000) | - | Not compared: 1 of the state's 100 counties is left out of the county model. |
+| Ohio | 62,200 to 206,000 (middle 154,000) | 79,300 to 299,000 (middle 176,000) | The two ranges overlap. The county model's middle is inside the shipped range. |
 | Pennsylvania | 55,900 to 154,000 (middle 126,000) | 73,500 to 280,000 (middle 164,000) | The two ranges overlap. The county model's middle is outside the shipped range. |
 | Vermont | 5,480 to 17,700 (middle 12,300) | 5,430 to 20,300 (middle 11,900) | The two ranges overlap. The county model's middle is inside the shipped range. |
 | Wyoming | 4,860 to 17,800 (middle 10,100) | 3,770 to 14,300 (middle 8,360) | The two ranges overlap. The county model's middle is inside the shipped range. |
@@ -579,10 +582,13 @@ ADU take-up (`adu.takeup_feasible_annual`) is team judgement. A study fixed in a
 
 | State | ADU benchmark, middle (likely range) | Fitted upper reference, middle of the draws (likely range) | Paired change against the benchmark (same draws) | Draws above the benchmark |
 |---|---|---|---|---|
-| Massachusetts | 1,390 (523 to 3,010) | not in the saved run | - | - |
-| Pennsylvania | 4,570 (1,970 to 9,030) | not in the saved run | - | - |
-| Vermont | 103 (41 to 222) | not in the saved run | - | - |
-| Wyoming | 212 (91 to 415) | not in the saved run | - | - |
+| Massachusetts | 1,390 (523 to 3,010) | 7,100 (1,210 to 23,000) | +5,750 (+616 to +20,100) | 96% (MC SE 0.4 points) |
+| Michigan | 4,150 (1,760 to 8,150) | 21,300 (3,730 to 64,800) | +17,000 (+1,820 to +57,300) | 96% (MC SE 0.4 points) |
+| North Carolina | 3,440 (1,440 to 6,880) | 17,600 (3,030 to 55,400) | +14,100 (+1,450 to +48,100) | 96% (MC SE 0.4 points) |
+| Ohio | 4,120 (1,780 to 8,120) | 21,300 (3,690 to 65,300) | +17,200 (+1,790 to +57,600) | 96% (MC SE 0.4 points) |
+| Pennsylvania | 4,570 (1,970 to 9,030) | 24,100 (4,180 to 73,500) | +19,200 (+1,990 to +64,300) | 96% (MC SE 0.4 points) |
+| Vermont | 103 (41 to 222) | 533 (92 to 1,710) | +428 (+44 to +1,500) | 96% (MC SE 0.4 points) |
+| Wyoming | 212 (91 to 415) | 1,100 (191 to 3,340) | +884 (+90 to +2,940) | 96% (MC SE 0.4 points) |
 <!-- /generated: takeup_fit_states -->
 
 The missing-middle record (six cities that allowed 2 to 4 homes saw no measurable rise in those permits in five years) is evidence only. Turned into a rate per feasible lot by the pre-registered bridge, its top would be far above the benchmark's, because the tool finds very few feasible lots; an alternative built that way would show more homes than the benchmark while the record shows none, so it is not built. In the record's own units the benchmark's pace sits inside the six cities' interval. Both tables are on the method page.
@@ -710,7 +716,21 @@ Ohio runs on national (tier 0) data with the same commands (`make data STATE=OH`
 - **Not in this build:** construction pay and flood-zone shares (section 3.5), and every local data set (parcels, zoning rules, permits by city).
 
 <!-- generated: headline_table_oh -->
-*No saved runs for OH: run `make export-static STATE=OH`.*
+*Generated from the default runs saved in `web/public/data/OH/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
+
+| Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
+|---|---|---|---|
+| Baseline (no reform): homes permitted | 62,200 to 206,000 (middle 154,000) | - | - |
+| Accessory dwelling units | 1,780 to 8,120 (middle 4,120) | 1.2% to 8.1% (middle 3.1%) | 1,780 to 8,120 (middle 4,120) |
+| Missing middle | 92 to 1,100 (middle 349) | 0.1% to 1.0% (middle 0.3%) | 68 to 809 (middle 252) |
+| Transit-oriented density | 0 to 118 (middle 16) | 0.0% to 0.1% (middle 0.0%) | 0 to 112 (middle 15) |
+| Parking requirement reduction | 610 to 2,900 (middle 1,470) | 0.6% to 1.8% (middle 1.1%) | 610 to 2,900 (middle 1,470) |
+| Development fee reduction | 2,390 to 13,200 (middle 6,370) | 2.3% to 8.5% (middle 4.9%) | 2,390 to 13,200 (middle 6,370) |
+| All five together | 7,670 to 22,400 (middle 13,700) | 6.2% to 16.5% (middle 10.3%) | - |
+
+*The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
+
+*Accessory dwelling units: the headline counts detached ADUs, which the permit survey counts. By permit scope: 4,120 (1,780-8,120) counted by the permit survey; up to 5,550 if attached ADUs are reported as new units; 7,040 counting every locally authorized ADU.*
 <!-- /generated: headline_table_oh -->
 
 ### G.6 North Carolina: 2026 state law in the baseline
@@ -720,7 +740,10 @@ North Carolina runs on national (tier 0) data with the same commands, plus two s
 - **ADUs and parking: state law already in the baseline.** Session Law 2026-59, section 44 (G.S. 160D-917) makes cities of 50,000 people or more outside the coastal area allow at least one ADU with each single-family detached home, attached or detached, with no parking minimum, for applications from January 15, 2027. Session Law 2026-39 (G.S. 160D-702(c)(2a)) bars parking minimums from January 1, 2027, except in the coastal area. Both laws hold whether or not a reform passes, so they are in the no-reform baseline, and the ADU and parking benchmarks count only what goes beyond them ([`docs/modules/law_state_rights.md`](modules/law_state_rights.md), [`docs/modules/engine_state_rights.md`](modules/engine_state_rights.md)). Which cities pass 50,000 is worked out by script from the 2020 Census; the coastal area is the 20 counties the statute names as of 2012. The runs say what they did:
 
 <!-- generated: state_rights_notes_nc -->
-*No saved runs for NC with state-rights notes: run `make export-static STATE=NC`.*
+*Generated from the notes of the default runs saved in `web/public/data/NC/runs/`.*
+
+- State ADU right in force in the window: from 2027, one ADU per single-family detached home is already legal in 19 cities, so the benchmark counts only ADUs beyond that right. The law: G.S. 160D-917, as enacted by S.L. 2026-59, s. 44(a). The right applies in 19 cities (Charlotte city, Raleigh city, Greensboro city, Durham city, Winston-Salem city and 14 more): incorporated places of at least 50,000 people in the 2020 Census, outside the 20 coastal-area counties. 2 more such cities lie wholly in the coastal area. These cities hold 27% of the state's single-family detached homes. Everywhere else the benchmark keeps the statewide range. Homes built under the state law itself are counted in neither the baseline number (it follows past permits) nor the benchmark.
+- State parking law in force in the window: from 2027, no minimum number of parking spaces may be required outside the 20 coastal-area counties, so the parking benchmark adds homes only in the 20 coastal-area counties. The law: G.S. 160D-702(c)(2a), as added by S.L. 2026-39, s. 1(a). The tool reads the law's words "off-street parking lot" as barring every parking minimum; that reading is the tool's own and was not tested against guidance or a court. Historic properties in the coastal area, where the ban also applies, are not mapped and keep the benchmark. Homes built under the state law itself are counted in neither the baseline number (it follows past permits) nor the benchmark.
 <!-- /generated: state_rights_notes_nc -->
 
 - **The other three reforms.** No state law allows 2 to 6 homes on single-family lots or more density near transit, and none cuts fees. Local governments have no general impact-fee power (Quality Built Homes v. Town of Carthage, 2016); water and sewer system development fees are set under G.S. Chapter 162A, Article 8. So the missing-middle and TOD runs use the national default ranges, and the fee cut applies to the benchmark's $50,000 per home. The same 2026 law also allows homes by right on some redeveloped commercial land in the largest cities (G.S. 160D-703.1); that is not one of the five reforms and is kept as context.
@@ -733,7 +756,21 @@ North Carolina runs on national (tier 0) data with the same commands, plus two s
 - **County outlines.** North Carolina's 100 counties and long coast make the map outline file larger than its budget at the usual simplification, so the build draws it a little coarser (`data/sources/boundaries.py`). Other states' outlines are unchanged.
 
 <!-- generated: headline_table_nc -->
-*No saved runs for NC: run `make export-static STATE=NC`.*
+*Generated from the default runs saved in `web/public/data/NC/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
+
+| Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
+|---|---|---|---|
+| Baseline (no reform): homes permitted | 201,000 to 648,000 (middle 469,000) | - | - |
+| Accessory dwelling units | 1,440 to 6,880 (middle 3,440) | 0.3% to 2.1% (middle 0.8%) | 1,440 to 6,880 (middle 3,440) |
+| Missing middle | 73 to 1,220 (middle 341) | 0.0% to 0.3% (middle 0.1%) | 54 to 914 (middle 249) |
+| Transit-oriented density | 0 to 301 (middle 29) | 0.0% to 0.1% (middle 0.0%) | 0 to 272 (middle 28) |
+| Parking requirement reduction | 72 to 341 (middle 172) | 0.0% to 0.1% (middle 0.0%) | 72 to 341 (middle 172) |
+| Development fee reduction | 5,830 to 31,000 (middle 15,000) | 1.8% to 6.4% (middle 3.7%) | 5,830 to 31,000 (middle 15,000) |
+| All five together | 10,100 to 36,700 (middle 20,200) | 2.8% to 8.1% (middle 5.0%) | - |
+
+*The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
+
+*Accessory dwelling units: the headline counts detached ADUs, which the permit survey counts. By permit scope: 3,440 (1,440-6,880) counted by the permit survey; up to 4,590 if attached ADUs are reported as new units; 5,800 counting every locally authorized ADU.*
 <!-- /generated: headline_table_nc -->
 
 ### G.7 Michigan: national defaults, no state reform law
@@ -747,5 +784,19 @@ Michigan runs on national (tier 0) data with the same commands and no Michigan-o
 - **Not in this build:** construction pay and flood-zone shares (section 3.5), and every local data set.
 
 <!-- generated: headline_table_mi -->
-*No saved runs for MI: run `make export-static STATE=MI`.*
+*Generated from the default runs saved in `web/public/data/MI/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
+
+| Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
+|---|---|---|---|
+| Baseline (no reform): homes permitted | 28,900 to 193,000 (middle 108,000) | - | - |
+| Accessory dwelling units | 1,760 to 8,150 (middle 4,150) | 1.5% to 16.3% (middle 4.0%) | 1,760 to 8,150 (middle 4,150) |
+| Missing middle | 84 to 1,360 (middle 423) | 0.1% to 2.3% (middle 0.4%) | 63 to 1,010 (middle 312) |
+| Transit-oriented density | 0 to 169 (middle 56) | 0.0% to 0.3% (middle 0.1%) | 0 to 163 (middle 54) |
+| Parking requirement reduction | 108 to 951 (middle 409) | 0.2% to 0.7% (middle 0.4%) | 108 to 951 (middle 409) |
+| Development fee reduction | 1,120 to 10,600 (middle 4,360) | 2.2% to 8.0% (middle 4.6%) | 1,120 to 10,600 (middle 4,360) |
+| All five together | 5,590 to 18,400 (middle 10,800) | 6.1% to 25.0% (middle 10.8%) | - |
+
+*The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
+
+*Accessory dwelling units: the headline counts detached ADUs, which the permit survey counts. By permit scope: 4,150 (1,760-8,150) counted by the permit survey; up to 5,570 if attached ADUs are reported as new units; 7,030 counting every locally authorized ADU.*
 <!-- /generated: headline_table_mi -->

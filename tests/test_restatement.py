@@ -382,3 +382,17 @@ def test_cause_words_carry_no_typed_estimate():
             text = date.sub("", str(c.get(key, "")))
             text = text.replace("Act 179", "")
             assert numbers_in(text) == [], (cid, key, numbers_in(text))
+
+
+def test_a_row_tag_added_later_is_not_a_cause():
+    """The fitted / team-judgement tag on an Alternatives row moves no number.
+
+    A row equal to the old one apart from that tag lists no cause, as before the tag existed.
+    """
+    reg = R.load_register()
+    old = {"id": "capacity_screen", "added": {"p50": 1.0, "mid": "1", "range": "0 to 2"}}
+    new = {**old, "basis": "judgement", "basis_text": "team judgement"}
+    assert R.variant_causes(reg, "PA", "missing_middle", "capacity_screen", old, new, {}) == (
+        [],
+        "",
+    )

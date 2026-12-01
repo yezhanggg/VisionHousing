@@ -22,7 +22,7 @@
       "p90": 17656.00432385164,
       "unit": "units"
      },
-     "new_run_id": "VT/baseline/31e2f6be4c3b.619e1571731d.0fb791a57817/seed-0/draws-2000",
+     "new_run_id": "VT/baseline/0d0eb7a0ff94.619e1571731d.ca72a0e9185f/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "12,243 (5,110 to 17,665) units",
@@ -71,7 +71,7 @@
       "p90": 222.03754088485596,
       "unit": "units"
      },
-     "new_run_id": "VT/adu/31e2f6be4c3b.619e1571731d.0fb791a57817/seed-0/draws-2000",
+     "new_run_id": "VT/adu/0d0eb7a0ff94.619e1571731d.ca72a0e9185f/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.912 (0.336 to 2.48) % of baseline",
      "reproduced": "173.44 (69.09 to 371.46) units",
@@ -120,7 +120,7 @@
       "p90": 16.863675146257105,
       "unit": "units"
      },
-     "new_run_id": "VT/missing_middle/31e2f6be4c3b.619e1571731d.0fb791a57817/seed-0/draws-2000",
+     "new_run_id": "VT/missing_middle/0d0eb7a0ff94.619e1571731d.ca72a0e9185f/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.039 (0.00927 to 0.179) % of baseline",
      "reproduced": "4.36 (1.17 to 16.86) units",
@@ -147,7 +147,7 @@
       "p90": 0.0,
       "unit": "units"
      },
-     "new_run_id": "VT/tod/31e2f6be4c3b.619e1571731d.0fb791a57817/seed-0/draws-2000",
+     "new_run_id": "VT/tod/0d0eb7a0ff94.619e1571731d.ca72a0e9185f/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0 (0 to 0) % of baseline",
      "reproduced": "0 (0 to 0) units",
@@ -174,7 +174,7 @@
       "p90": 143.39888800637746,
       "unit": "units"
      },
-     "new_run_id": "VT/parking/31e2f6be4c3b.619e1571731d.0fb791a57817/seed-0/draws-2000",
+     "new_run_id": "VT/parking/0d0eb7a0ff94.619e1571731d.ca72a0e9185f/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.638 (0.365 to 1.02) % of baseline",
      "reproduced": "67.57 (27.47 to 138.7) units",
@@ -224,7 +224,7 @@
       "p90": 916.5047737649136,
       "unit": "units"
      },
-     "new_run_id": "VT/fees/31e2f6be4c3b.619e1571731d.0fb791a57817/seed-0/draws-2000",
+     "new_run_id": "VT/fees/0d0eb7a0ff94.619e1571731d.ca72a0e9185f/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.07 (1.94 to 7.12) % of baseline",
      "reproduced": "432.99 (163.35 to 912.19) units",
@@ -274,7 +274,7 @@
       "p90": 1204.9710230998332,
       "unit": "units"
      },
-     "new_run_id": "VT/package/31e2f6be4c3b.619e1571731d.0fb791a57817/seed-0/draws-2000",
+     "new_run_id": "VT/package/0d0eb7a0ff94.619e1571731d.ca72a0e9185f/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "6.13 (3.58 to 9.66) % of baseline",
      "reproduced": "743.08 (386.69 to 1,314) units",
@@ -541,6 +541,18 @@
     },
     {
      "family": "adu",
+     "id": "adu_takeup_ca_fit",
+     "title": "ADU take-up fitted to California's permits (2022 to 2025): an upper reference",
+     "old": "not published",
+     "new": "533 (92 to 1,710)",
+     "old_diff": "",
+     "new_diff": "+428 (+44 to +1,500)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
+    },
+    {
+     "family": "adu",
      "id": "adu_readings_by_municipality",
      "title": "ADUs with every verified municipal reading on its own tracts (no 50% county bar)",
      "old": "not published",
@@ -622,9 +634,11 @@
      "new_diff": "\u22120.442 (\u22123 to \u22120.0862)",
      "status": "built",
      "causes": [
-      "display rounding, no record changed"
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark",
+      "package means, uncertainty sentence, comparability marks"
      ],
-     "cause_basis": "text"
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
@@ -668,9 +682,11 @@
      "new_diff": "+0.0756 (\u22128 to +16)",
      "status": "built",
      "causes": [
-      "display rounding, no record changed"
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark",
+      "package means, uncertainty sentence, comparability marks"
      ],
-     "cause_basis": "text"
+     "cause_basis": "can reach"
     },
     {
      "family": "tod",
@@ -681,8 +697,11 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "tod",
@@ -693,8 +712,11 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "tod",
@@ -705,8 +727,11 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "tod",
@@ -732,8 +757,11 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "tod",
@@ -744,8 +772,11 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "tod",
@@ -771,8 +802,11 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "parking",
@@ -1283,7 +1317,7 @@
       "p90": 114793.10370242962,
       "unit": "units"
      },
-     "new_run_id": "MA/baseline/31e2f6be4c3b.956beb84a763.96314a7ced35/seed-0/draws-2000",
+     "new_run_id": "MA/baseline/0d0eb7a0ff94.956beb84a763.50b377fb723e/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "66,715 (30,812 to 114,793) units",
@@ -1332,7 +1366,7 @@
       "p90": 3008.7933514549445,
       "unit": "units"
      },
-     "new_run_id": "MA/adu/31e2f6be4c3b.956beb84a763.96314a7ced35/seed-0/draws-2000",
+     "new_run_id": "MA/adu/0d0eb7a0ff94.956beb84a763.50b377fb723e/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "2.16 (0.725 to 6.17) % of baseline",
      "reproduced": "2,365 (913.9 to 4,977) units",
@@ -1381,7 +1415,7 @@
       "p90": 2612.6160254569695,
       "unit": "units"
      },
-     "new_run_id": "MA/missing_middle/31e2f6be4c3b.956beb84a763.96314a7ced35/seed-0/draws-2000",
+     "new_run_id": "MA/missing_middle/0d0eb7a0ff94.956beb84a763.50b377fb723e/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.996 (0.121 to 4.81) % of baseline",
      "reproduced": "656.21 (77.97 to 2,613) units",
@@ -1408,7 +1442,7 @@
       "p90": 3891.7291329056434,
       "unit": "units"
      },
-     "new_run_id": "MA/tod/31e2f6be4c3b.956beb84a763.96314a7ced35/seed-0/draws-2000",
+     "new_run_id": "MA/tod/0d0eb7a0ff94.956beb84a763.50b377fb723e/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.86 (0.00519 to 6.37) % of baseline",
      "reproduced": "1,155 (3.5 to 3,903) units",
@@ -1457,7 +1491,7 @@
       "p90": 2516.3075388228426,
       "unit": "units"
      },
-     "new_run_id": "MA/parking/31e2f6be4c3b.956beb84a763.96314a7ced35/seed-0/draws-2000",
+     "new_run_id": "MA/parking/0d0eb7a0ff94.956beb84a763.50b377fb723e/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.82 (1.07 to 2.89) % of baseline",
      "reproduced": "1,105 (463.37 to 2,367) units",
@@ -1528,7 +1562,7 @@
       "p90": 4182.109726765307,
       "unit": "units"
      },
-     "new_run_id": "MA/fees/31e2f6be4c3b.956beb84a763.96314a7ced35/seed-0/draws-2000",
+     "new_run_id": "MA/fees/0d0eb7a0ff94.956beb84a763.50b377fb723e/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "3.01 (1.44 to 5.29) % of baseline",
      "reproduced": "1,860 (727.66 to 4,182) units",
@@ -1578,7 +1612,7 @@
       "p90": 12773.299734559938,
       "unit": "units"
      },
-     "new_run_id": "MA/package/31e2f6be4c3b.956beb84a763.96314a7ced35/seed-0/draws-2000",
+     "new_run_id": "MA/package/0d0eb7a0ff94.956beb84a763.50b377fb723e/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "11.75 (7.08 to 21.07) % of baseline",
      "reproduced": "8,867 (5,030 to 14,232) units",
@@ -1884,6 +1918,18 @@
     },
     {
      "family": "adu",
+     "id": "adu_takeup_ca_fit",
+     "title": "ADU take-up fitted to California's permits (2022 to 2025): an upper reference",
+     "old": "not published",
+     "new": "7,100 (1,210 to 23,000)",
+     "old_diff": "",
+     "new_diff": "+5,750 (+616 to +20,100)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
+    },
+    {
+     "family": "adu",
      "id": "adu_all_work_types",
      "title": "All locally authorized ADUs (incl. conversions)",
      "old": "not published",
@@ -1919,8 +1965,12 @@
      "old_diff": "+1,690 (+282 to +5,450)",
      "new_diff": "+1,690 (+282 to +5,450)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark",
+      "package means, uncertainty sentence, comparability marks"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
@@ -1931,8 +1981,12 @@
      "old_diff": "\u2212316 (\u22121,280 to \u221239)",
      "new_diff": "\u2212316 (\u22121,280 to \u221239)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark",
+      "package means, uncertainty sentence, comparability marks"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
@@ -1975,8 +2029,12 @@
      "old_diff": "+16 (\u22121,230 to +1,690)",
      "new_diff": "+16 (\u22121,230 to +1,690)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark",
+      "package means, uncertainty sentence, comparability marks"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "tod",
@@ -2631,7 +2689,7 @@
       "p90": 17764.09804952815,
       "unit": "units"
      },
-     "new_run_id": "WY/baseline/31e2f6be4c3b.f4c342a3f682.f1b9da7fbde3/seed-0/draws-2000",
+     "new_run_id": "WY/baseline/0d0eb7a0ff94.f4c342a3f682.202e41655d68/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "10,090 (4,934 to 17,764) units",
@@ -2680,7 +2738,7 @@
       "p90": 415.07697176851906,
       "unit": "units"
      },
-     "new_run_id": "WY/adu/31e2f6be4c3b.f4c342a3f682.f1b9da7fbde3/seed-0/draws-2000",
+     "new_run_id": "WY/adu/0d0eb7a0ff94.f4c342a3f682.202e41655d68/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "2.07 (0.788 to 5.63) % of baseline",
      "reproduced": "361.86 (158.23 to 699.21) units",
@@ -2729,7 +2787,7 @@
       "p90": 27.42181885889125,
       "unit": "units"
      },
-     "new_run_id": "WY/missing_middle/31e2f6be4c3b.f4c342a3f682.f1b9da7fbde3/seed-0/draws-2000",
+     "new_run_id": "WY/missing_middle/0d0eb7a0ff94.f4c342a3f682.202e41655d68/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.0363 (0 to 0.309) % of baseline",
      "reproduced": "3.67 (0 to 27.42) units",
@@ -2756,7 +2814,7 @@
       "p90": 0.0,
       "unit": "units"
      },
-     "new_run_id": "WY/tod/31e2f6be4c3b.f4c342a3f682.f1b9da7fbde3/seed-0/draws-2000",
+     "new_run_id": "WY/tod/0d0eb7a0ff94.f4c342a3f682.202e41655d68/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0 (0 to 0) % of baseline",
      "reproduced": "0 (0 to 0) units",
@@ -2790,7 +2848,7 @@
       "p90": 50.80986566311645,
       "unit": "units"
      },
-     "new_run_id": "WY/parking/31e2f6be4c3b.f4c342a3f682.f1b9da7fbde3/seed-0/draws-2000",
+     "new_run_id": "WY/parking/0d0eb7a0ff94.f4c342a3f682.202e41655d68/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.237 (0.125 to 0.385) % of baseline",
      "reproduced": "17.49 (6.88 to 39.7) units",
@@ -2840,7 +2898,7 @@
       "p90": 755.1703776411531,
       "unit": "units"
      },
-     "new_run_id": "WY/fees/31e2f6be4c3b.f4c342a3f682.f1b9da7fbde3/seed-0/draws-2000",
+     "new_run_id": "WY/fees/0d0eb7a0ff94.f4c342a3f682.202e41655d68/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "3.54 (1.68 to 6.12) % of baseline",
      "reproduced": "338.05 (134.29 to 755.17) units",
@@ -2890,7 +2948,7 @@
       "p90": 1109.027891848487,
       "unit": "units"
      },
-     "new_run_id": "WY/package/31e2f6be4c3b.f4c342a3f682.f1b9da7fbde3/seed-0/draws-2000",
+     "new_run_id": "WY/package/0d0eb7a0ff94.f4c342a3f682.202e41655d68/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "6.51 (3.74 to 10.63) % of baseline",
      "reproduced": "804.32 (449.53 to 1,326) units",
@@ -3044,8 +3102,10 @@
      "old_diff": "",
      "new_diff": "",
      "status": "not_built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "ADU headline on the permit survey's scope"
+     ],
+     "cause_basis": "measured"
     },
     {
      "family": "adu",
@@ -3189,6 +3249,18 @@
     },
     {
      "family": "adu",
+     "id": "adu_takeup_ca_fit",
+     "title": "ADU take-up fitted to California's permits (2022 to 2025): an upper reference",
+     "old": "not published",
+     "new": "1,100 (191 to 3,340)",
+     "old_diff": "",
+     "new_diff": "+884 (+90 to +2,940)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
+    },
+    {
+     "family": "adu",
      "id": "adu_all_work_types",
      "title": "All locally authorized ADUs (incl. conversions)",
      "old": "not published",
@@ -3225,9 +3297,11 @@
      "new_diff": "+13 (+0.243 to +71)",
      "status": "built",
      "causes": [
-      "display rounding, no record changed"
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark",
+      "package means, uncertainty sentence, comparability marks"
      ],
-     "cause_basis": "text"
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
@@ -3238,8 +3312,12 @@
      "old_diff": "\u22121 (\u221210 to 0)",
      "new_diff": "\u22121 (\u221210 to 0)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark",
+      "package means, uncertainty sentence, comparability marks"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
@@ -3282,8 +3360,12 @@
      "old_diff": "0 (\u221214 to +23)",
      "new_diff": "0 (\u221214 to +23)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark",
+      "package means, uncertainty sentence, comparability marks"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "tod",
@@ -3295,9 +3377,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "range text, no record changed"
+      "newly paired transit schedules"
      ],
-     "cause_basis": "text"
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -3309,9 +3391,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "range text, no record changed"
+      "newly paired transit schedules"
      ],
-     "cause_basis": "text"
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -3323,9 +3405,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "range text, no record changed"
+      "newly paired transit schedules"
      ],
-     "cause_basis": "text"
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -3351,9 +3433,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "range text, no record changed"
+      "newly paired transit schedules"
      ],
-     "cause_basis": "text"
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -3365,9 +3447,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "range text, no record changed"
+      "newly paired transit schedules"
      ],
-     "cause_basis": "text"
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -3379,9 +3461,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "range text, no record changed"
+      "newly paired transit schedules"
      ],
-     "cause_basis": "text"
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -3393,9 +3475,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "range text, no record changed"
+      "newly paired transit schedules"
      ],
-     "cause_basis": "text"
+     "cause_basis": "measured"
     },
     {
      "family": "parking",
@@ -3906,7 +3988,7 @@
       "p90": 153627.6516948085,
       "unit": "units"
      },
-     "new_run_id": "PA/baseline/31e2f6be4c3b.0b4417142c7e.303cd24409b6/seed-0/draws-2000",
+     "new_run_id": "PA/baseline/0d0eb7a0ff94.0b4417142c7e.7773622cdf63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "151,882 (71,363 to 192,239) units",
@@ -3955,7 +4037,7 @@
       "p90": 9030.306205850944,
       "unit": "units"
      },
-     "new_run_id": "PA/adu/31e2f6be4c3b.0b4417142c7e.303cd24409b6/seed-0/draws-2000",
+     "new_run_id": "PA/adu/0d0eb7a0ff94.0b4417142c7e.7773622cdf63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.18 (1.69 to 10.41) % of baseline",
      "reproduced": "8,011 (3,481 to 15,671) units",
@@ -4004,7 +4086,7 @@
       "p90": 1885.6141338843352,
       "unit": "units"
      },
-     "new_run_id": "PA/missing_middle/31e2f6be4c3b.0b4417142c7e.303cd24409b6/seed-0/draws-2000",
+     "new_run_id": "PA/missing_middle/0d0eb7a0ff94.0b4417142c7e.7773622cdf63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.525 (0.101 to 1.97) % of baseline",
      "reproduced": "560.12 (118.52 to 1,886) units",
@@ -4031,7 +4113,7 @@
       "p90": 1465.7005362235682,
       "unit": "units"
      },
-     "new_run_id": "PA/tod/31e2f6be4c3b.0b4417142c7e.303cd24409b6/seed-0/draws-2000",
+     "new_run_id": "PA/tod/0d0eb7a0ff94.0b4417142c7e.7773622cdf63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.307 (0.00341 to 1.43) % of baseline",
      "reproduced": "367.18 (3.96 to 1,721) units",
@@ -4080,7 +4162,7 @@
       "p90": 2528.076326084507,
       "unit": "units"
      },
-     "new_run_id": "PA/parking/31e2f6be4c3b.0b4417142c7e.303cd24409b6/seed-0/draws-2000",
+     "new_run_id": "PA/parking/0d0eb7a0ff94.0b4417142c7e.7773622cdf63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.2 (0.703 to 1.95) % of baseline",
      "reproduced": "2,156 (1,002 to 4,164) units",
@@ -4151,7 +4233,7 @@
       "p90": 9305.013414177482,
       "unit": "units"
      },
-     "new_run_id": "PA/fees/31e2f6be4c3b.0b4417142c7e.303cd24409b6/seed-0/draws-2000",
+     "new_run_id": "PA/fees/0d0eb7a0ff94.0b4417142c7e.7773622cdf63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.37 (2.07 to 7.58) % of baseline",
      "reproduced": "5,772 (2,408 to 11,570) units",
@@ -4201,7 +4283,7 @@
       "p90": 19989.655800075016,
       "unit": "units"
      },
-     "new_run_id": "PA/package/31e2f6be4c3b.0b4417142c7e.303cd24409b6/seed-0/draws-2000",
+     "new_run_id": "PA/package/0d0eb7a0ff94.0b4417142c7e.7773622cdf63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "12.07 (7.48 to 19.83) % of baseline",
      "reproduced": "19,081 (11,529 to 29,142) units",
@@ -4521,6 +4603,18 @@
     },
     {
      "family": "adu",
+     "id": "adu_takeup_ca_fit",
+     "title": "ADU take-up fitted to California's permits (2022 to 2025): an upper reference",
+     "old": "not published",
+     "new": "24,100 (4,180 to 73,500)",
+     "old_diff": "",
+     "new_diff": "+19,200 (+1,990 to +64,300)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
+    },
+    {
+     "family": "adu",
      "id": "adu_readings_by_municipality",
      "title": "ADUs with every verified municipal reading on its own tracts (no 50% county bar)",
      "old": "not published",
@@ -4570,8 +4664,12 @@
      "old_diff": "+1,140 (+297 to +3,370)",
      "new_diff": "+1,140 (+297 to +3,370)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark",
+      "package means, uncertainty sentence, comparability marks"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
@@ -4582,8 +4680,12 @@
      "old_diff": "\u2212145 (\u2212498 to \u221230)",
      "new_diff": "\u2212145 (\u2212498 to \u221230)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark",
+      "package means, uncertainty sentence, comparability marks"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "missing_middle",
@@ -4626,8 +4728,12 @@
      "old_diff": "+17 (\u2212859 to +1,180)",
      "new_diff": "+17 (\u2212859 to +1,180)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark",
+      "package means, uncertainty sentence, comparability marks"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "tod",
@@ -5332,8 +5438,6 @@
   "budget_grid_own_homes",
   "adu_budget_scope",
   "explanation_records",
-  "owner_occupancy_void",
-  "display_rounding",
-  "range_text"
+  "owner_occupancy_void"
  ]
 }

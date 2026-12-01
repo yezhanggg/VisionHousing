@@ -8,9 +8,10 @@
  * css/county-atlas.css, reads some of them too); the tool's shared tokens (tokens.css) are not
  * changed. Light only (the page sets no dark scheme).
  *
- * Sections: hero (words only, one window tall), figures, how it works (three numbered steps
- * and the trust line), the county atlas (its own sheet), method & data (a grid of tiles and
- * one panel holding the Method & data screen's cards), closing.
+ * Sections: hero (words only, one window tall, on a still soft gradient wash), figures,
+ * how it works (three numbered steps and the trust line), the county atlas (its own sheet),
+ * method & data (a grid of tiles and one panel holding the Method & data screen's cards),
+ * closing.
  *
  * Motion: `.intro-in` (the hero's words fade in, staggered by --i), `.intro-reveal` (fade
  * and rise when scrolled into view, once), `.is-leaving` (a short fade before the tool
@@ -99,6 +100,47 @@ body.is-intro {
 }
 
 /* ---------- Hero: words only, one window tall ---------- */
+/* A still background wash behind the hero's words: a soft slate-blue glow from the top centre,
+   with a faint hint of violet, fading fully to the canvas by the hero's bottom so the sections
+   below stay plain. Many stops, so no banding. It sits under the text (z-index -1 inside the
+   hero's own stacking context), takes no pointer events and no layout. The darkest tint
+   (#e9edf3) keeps the muted text above 4.5:1. */
+.intro-hero {
+  position: relative;
+  isolation: isolate;
+}
+
+.intro-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      60% 45% at 72% 8%,
+      rgb(124 108 196 / 0.07) 0%,
+      rgb(124 108 196 / 0.04) 40%,
+      rgb(124 108 196 / 0) 100%
+    ),
+    radial-gradient(
+      120% 85% at 50% 0%,
+      #e9edf3 0%,
+      #ebeff4 18%,
+      #eef1f5 34%,
+      #f2f4f6 52%,
+      #f6f7f8 70%,
+      #f9f9fa 86%,
+      #fafafa 100%
+    );
+}
+
+@media (forced-colors: active) {
+  .intro-hero::before {
+    display: none;
+  }
+}
+
 .intro-hero-inner {
   display: flex;
   flex-direction: column;

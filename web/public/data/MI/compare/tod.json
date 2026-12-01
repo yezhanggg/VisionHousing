@@ -1,0 +1,1 @@
+{"$packed":1,"$pool":[],"$data":{"state":"MI","seed":0,"draws":2000,"columns":[{"label":"this scenario","reforms":["tod"],"overrides":{},"cycle":"typical","baseline":{"$s":103},"reform_results":{"tod":{"$s":16102}},"package":{"reforms":["tod"],"combined":{"$s":15998},"pct_change":{"$s":16000},"waterfall":{"$s":16094}},"total":{"$s":16097},"hashes":{"$s":3}}]},"$shared":1}

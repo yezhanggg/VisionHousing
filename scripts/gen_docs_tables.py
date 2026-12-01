@@ -1261,6 +1261,25 @@ def baseline_reliability(root: Path) -> str:
     return out
 
 
+def _recon_mismatch(root: Path, state: str) -> str:
+    """For a state whose saved baseline middle does not match its state check, the words.
+
+    Read from the state's saved baseline card (``view.reconciliation``: the baseline run's
+    middle and whether it matched); empty when it matched or the card is not saved.
+    """
+    card = _saved_json(root, f"{state}/baseline-card.json")
+    rec = ((card or {}).get("view") or {}).get("reconciliation") or {}
+    p50, comp = rec.get("baseline_p50"), rec.get("state_component")
+    if p50 is None or comp is None or rec.get("matched") is not False:
+        return ""
+    gap = round(float(comp)) - round(float(p50))
+    side = "below" if gap > 0 else "above"
+    return (
+        f"; baseline middle in the saved run: **{round(float(p50)):,}**, does NOT match "
+        f"({abs(gap):,} homes {side} the state check)"
+    )
+
+
 def baseline_reconciliation(root: Path) -> str:
     """The baseline card: state reconciliation, PA window sensitivity and the 2026 bridge."""
     path = root / "assumptions" / "calibration" / "baseline_reconciliation.yaml"
@@ -1280,6 +1299,7 @@ def baseline_reconciliation(root: Path) -> str:
         annual = st.get("annual") or {}
         check = (
             f"**{number(st['state_component'])}** = {cell(st.get('formula', ''))}"
+            + _recon_mismatch(root, state)
             if st.get("role") == "reconciled"
             else "outside control only (county shrinkage; not reproducible from state totals)"
         )
@@ -2149,12 +2169,21 @@ def _local_words(root: Path, code: str) -> str:
 
 
 def _walk_words(alt: Mapping[str, Any] | None) -> str:
-    """Whether the network-walk TOD variant was built (it needs the walksheds)."""
+    """Whether the network-walk TOD variant was built (it needs the walksheds), from the data.
+
+    Read from the state's saved alternatives: the row's status, and when it is not built,
+    the first clause of the row's own reason (``absent``), so the table says why.
+    """
     rows = (((alt or {}).get("reforms") or {}).get("tod") or {}).get("rows") or []
     row = {r.get("id"): r for r in rows}.get("tod_network_half_mile")
     if row is None:
         return "not in this build"
-    return "built" if row.get("status") == "built" else "not built"
+    if row.get("status") == "built":
+        return "built"
+    why = str(row.get("absent") or "").split(". ")[0].split(", ")[0].strip().rstrip(".")
+    for lead in ("Not in this build:", "Not built:"):
+        why = why.removeprefix(lead).strip()
+    return f"not built: {why[:1].lower()}{why[1:]}" if why else "not built"
 
 
 def states_at_a_glance(root: Path) -> str:

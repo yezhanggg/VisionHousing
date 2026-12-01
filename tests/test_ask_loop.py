@@ -492,7 +492,7 @@ def test_the_key_and_the_question_never_reach_a_log(app, monkeypatch, caplog, ca
     assert "ask finished" in caplog.text  # counts are logged
 
 
-# ------------------------------------------------------------------ review fixes (K-FIX)
+# ------------------------------------------------------------------ review fixes
 
 
 def test_client_opener_refuses_every_redirect():

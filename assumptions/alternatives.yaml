@@ -46,6 +46,14 @@ statuses:
   needs_local_app: "Needs the local app"
 
 kinds:
+  no_walkshed:
+    # A variant that walks on the street network (option walk: network) in a
+    # state whose pack has no network walkshed table: the row is not built
+    # (the engine would only repeat the straight-line run), and says why.
+    absent: >-
+      Not in this build: this state's pack has no walkshed table yet, so a walk
+      on the street network cannot be measured here. The benchmark row measures
+      the land near stops in a straight line.
   not_comparable:
     # Put on a built missing-middle row whose method leaves the dated state floor
     # out (prototype choice, the package's project choice) where the benchmark

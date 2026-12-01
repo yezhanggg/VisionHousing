@@ -452,7 +452,7 @@ records:
   # kept). The current text came from Act 179 of 2026 (S.328) Sec. 9, effective
   # July 1, 2026 (Sec. 14); the text effective January 1, 2028 from Sec. 9a
   # adds the exception for districts that specifically require multiunit
-  # structures to have more than four units. Both forecast arms apply the
+  # structures to have more than four units. Both runs (with and without the reform) apply the
   # 2028 text from its date (current-law convention); the "freeze today's
   # rules" comparison keeps the current text (visionhousing.law.rights).
   - record_id: vt_4412_1d_act179
@@ -517,8 +517,8 @@ records:
     source_id: vt_acts_2026
     note: >-
       Enacted (signed June 18, 2026) and effective January 1, 2028 (Act 179
-      Sec. 14). Under the current-law convention it applies in both forecast
-      arms from that date; a pending bill would not.
+      Sec. 14). Under the current-law convention it applies in both runs (with
+      and without the reform) from that date; a pending bill would not.
 
   # ------------------------------------------------------------------ North Carolina
   # Session Laws 2026-39 (HB 162) and 2026-59 (SB 445), read by script on
@@ -568,7 +568,7 @@ records:
     - https://www.ncleg.gov/BillLookUp/2025/H162
     note: 'Approved 2026-07-06 (bill page: signed by the Governor 7/6/2026, chaptered 7/7/2026). Section
       1(b): "This section becomes effective January 1, 2027." Enacted but not in force until then; the scheduled
-      version below applies from that date in both forecast arms.'
+      version below applies from that date in both runs (with and without the reform).'
   - record_id: nc_sl2026_39_parking_effective
     provision_id: nc_160d_702_c2a_parking
     citation: G.S. 160D-702(c)(2a), as added by S.L. 2026-39, s. 1(a)

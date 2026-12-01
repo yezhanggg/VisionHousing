@@ -248,12 +248,15 @@ function ExplainBody({ n }) {
           : "—"}
       </dd></div>
       ${n.tier_label && html`<div class="explain-row"><dt>Data</dt><dd>${n.tier_label}</dd></div>`}
+      ${n.walk_note && html`<div class="explain-row" data-testid="explain-walk-note"><dt>Note</dt><dd>${n.walk_note}</dd></div>`}
     </dl>`;
 }
 
 /**
  * "Explain this number": a labelled button that opens the engine's explanation of one
- * number (its formula, inputs, assumptions and sources, and its likely range). `n` is the
+ * number (its formula, inputs, assumptions and sources, and its likely range; plus the
+ * engine's note in `walk_note` when a screen passes one, such as the TOD funnel's first
+ * step in a state with no walkshed table). `n` is the
  * explanation payload of the number (`explanation.numbers[ref]` in a run, or a record).
  */
 export function Explain({ of, n = null }) {

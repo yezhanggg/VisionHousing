@@ -83,7 +83,9 @@ A builder module exposes `build(inputs, indicators) -> Rows`. `inputs` gives
 the state, the download folder, the pack folder (read-only), the settings and
 the registry; `indicators` are the ids it must fill. A builder whose source
 has not been fetched raises `FileNotFoundError`: its indicators are listed as
-"not built" with the reason, and nothing is written for them.
+"not built" with the reason, and nothing is written for them. The reason
+names files from the repository folder down (`data/context/OH/sun_yard.json`),
+never a full path, because it is printed on screen and saved in the static files.
 
 ## ACS cells
 

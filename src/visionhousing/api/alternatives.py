@@ -23,7 +23,9 @@ For each alternative the table holds:
 - a one-line reason (the variant's own question, its first sentence, or the
   words in ``assumptions/alternatives.yaml``);
 - a status: ``built``, ``not_built`` (with the reason it is not) or
-  ``needs_local_app`` (the static site does not hold it).
+  ``needs_local_app`` (the static site does not hold it). A variant that walks on
+  the street network is ``not_built`` in a state whose pack has no network walkshed
+  table (:func:`walk_gap`): the engine would only repeat the straight-line run.
 
 Every number shown is text written here on the server, from the engine's draws,
 so the browser, the hearing brief and the deck show the same words. Which rows
@@ -83,6 +85,7 @@ __all__ = [
     "payload",
     "reform_view",
     "register",
+    "walk_gap",
     "write_static",
 ]
 
@@ -298,6 +301,25 @@ def _comparability(row: dict[str, Any], dropped: bool, words: Mapping[str, Any])
     return {**row, "comparable": False, "not_comparable": {"label": "not comparable", "text": text}}
 
 
+def walk_gap(variant: Any, ctx: Any, kinds: Mapping[str, Any] | None = None) -> str | None:
+    """Why a variant row cannot be built for this state, or ``None`` when it can.
+
+    A variant that walks on the street network (option ``walk: network``) needs the
+    pack's walkshed table; without it the engine falls back to straight-line distance
+    (``engine.adapters``), so the row would repeat the benchmark's rule under another
+    name. The reason's words are ``kinds.no_walkshed.absent`` in the settings.
+    """
+    from visionhousing.engine.adapters import has_walksheds
+
+    options = dict(getattr(variant, "options", None) or {})
+    if str(options.get("walk", "")) != "network" or has_walksheds(ctx):
+        return None
+    words = (kinds if kinds is not None else load_settings().get("kinds") or {}).get(
+        "no_walkshed"
+    ) or {}
+    return _words(words.get("absent") or "Not in this build: no walkshed table.")
+
+
 def _row_absent(base: dict[str, Any], reason: str) -> dict[str, Any]:
     return {**base, "status": "not_built", "absent": _words(reason)}
 
@@ -397,8 +419,9 @@ def build_alternatives(
             if spec.get("states") and state not in spec["states"]:
                 continue
             row = _one_row(
-                spec, key, o, b, hidden, bench, markets, known, kinds, rules, go, scope, corr
-            )
+                spec, key, o, b, hidden, bench, markets, known, kinds, rules, go, scope, corr,
+                ctx=ctx,
+            )  # fmt: skip
             if row is not None and row.pop("_floor_dropped", False):
                 row = _comparability(row, _floor_applied(o), kinds)
             if row is not None:
@@ -451,8 +474,12 @@ def _one_row(
     go: Callable[..., Any],
     scope: Mapping[str, Any],
     corr: Any = None,
+    ctx: Any = None,
 ) -> dict[str, Any] | None:
-    """One row of the table, or ``None`` when it does not apply (comparable = headline)."""
+    """One row of the table, or ``None`` when it does not apply (comparable = headline).
+
+    ``ctx``: the loaded state, read for what its pack holds (the walkshed table).
+    """
     if spec.get("variant"):
         name = str(spec["variant"])
         v = known.get(name)
@@ -461,6 +488,9 @@ def _one_row(
                 "reason": _first_sentence(v.question) if v else ""}  # fmt: skip
         if v is None:
             return _row_absent(base, spec.get("absent") or "Not built: no variant of this name.")
+        gap = None if ctx is None else walk_gap(v, ctx, kinds)
+        if gap:
+            return _row_absent(base, gap)
         try:
             res = go({key: {"variant": name}})
         except (ValueError, KeyError, FileNotFoundError, RuntimeError) as err:

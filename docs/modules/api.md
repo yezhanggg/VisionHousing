@@ -341,7 +341,9 @@ Row kinds:
 - `variant`: the named variant run alone on the benchmark's seed and draws (one engine run each).
   A name not in `variants.yaml` is a `not_built` row with the file's `absent` words; a variant
   that refuses to run for the state (for example a Pennsylvania-only option) is `not_built` with
-  the engine's reason.
+  the engine's reason. A variant that walks on the street network (option `walk: network`) is
+  `not_built` in a state whose pack has no walkshed table (`walk_gap`, words in
+  `kinds.no_walkshed.absent`): the engine would only repeat the straight-line run.
 - `capacity`: the benchmark screened for practical capacity (`Result.capacity`, run option
   `capacity_screen`), with the joint bounds of the screens as text (the middles of
   `screened_disjoint` and `screened_nested`, each from its own draws).
@@ -392,9 +394,12 @@ whose result has a transit status (`features/transit_status.py`; today transit-o
 on a state with a stop table), the words the screens, the hearing brief and the question box
 show: whether the statewide range is shown (`status.statewide.shown`), the completeness label,
 the measured contribution (the explanation's own shown middle) when it is not, the package note,
-the rule (`tod.status_min_measured_bus_share`), and the ladder for the state and every county
+the rule (`tod.status_min_measured_bus_share`), the ladder for the state and every county
 (each answer's word and display kind; "unknown" = not measured, never shown like "measured:
-none"). Nothing is computed there. Testland's runs carry `{}`. See `docs/modules/web.md`
+none"), and `walk_note`: when the state's pack has no walkshed table, the engine's own TOD run
+note (it starts with `engine.adapters.NO_WALKSHED_LEAD`) that land near stops is measured in a
+straight line and the street-network alternatives are not in this build. Nothing is computed
+there. Testland's runs carry `{}`. See `docs/modules/web.md`
 ("Transit status").
 
 ## Baseline card rows (`api/baseline_view.py`)

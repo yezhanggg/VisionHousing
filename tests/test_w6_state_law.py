@@ -176,7 +176,7 @@ def test_nc_card_lists_the_dated_rules_with_the_current_law_note(tmp_path):
     assert "state_law.no_reform_law" not in {f.id for f in s.facts}
     parking = s.fact("state_law.law_nc_160d_702_c2a_parking")
     assert parking.value == "enacted" and "effective 2027-01-01" in parking.text
-    assert "enacted change from 2027-01-01 applies in both forecast arms" in parking.text
+    assert "enacted change from 2027-01-01 applies with and without the reform" in parking.text
     adu = s.fact("state_law.law_nc_160d_917_adu")
     assert "effective 2027-01-15" in adu.text and adu.source == "nc_session_laws"
     land = s.fact("state_law.law_nc_160d_703_1_commercial")

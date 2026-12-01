@@ -531,9 +531,10 @@ value. The mean of the last three years gives five times the 2023-2025 mean;
 the first four states and Ohio ship it. North Carolina and Michigan ship the
 top-down share, whose state level is five times the 2021-2025 mean. A state
 with no reliability-study entry takes its rule from the rule table (the same
-contest the engine runs), so all seven states reconcile. The state files and
-the county files can differ a little: Michigan's county files sum to slightly less
-than its state file, so its card shows the two values as not matching. A state whose rule is
+contest the engine runs), so all seven states are checked from their state totals, and six
+match. Michigan does not: its state files and its county files differ a little (the county
+files sum to slightly less than the state file), so its card shows the two values as not
+matching. A state whose rule is
 county shrinkage (which a state series cannot reproduce) would be listed under
 `controls` in `assumptions/baseline_card.yaml`; Vermont was, until it moved to
 the three-year mean, and the list is now empty. `tests/test_baseline_card.py`
@@ -618,7 +619,7 @@ fetched by `visionhousing.data.sources.bps_monthly` (registry id
 | VT | 2,319 | 2,403 | 2,456 | 2,654 | 2,294 | `last_3_mean` | 2023-2025 | **12,340** = state component = 5 x mean of 2023-2025 state units = 5 x (2,456 + 2,654 + 2,294) / 3 = 12,340 units (rule last_3_mean, state series only; county shares do not change the sum) |
 | OH | 30,418 | 30,843 | 27,318 | 31,411 | 33,640 | `last_3_mean` | 2023-2025 | **153,948** = state component = 5 x mean of 2023-2025 state units = 5 x (27,318 + 31,411 + 33,640) / 3 = 153,948 units (rule last_3_mean, state series only; county shares do not change the sum) |
 | NC | 94,874 | 94,118 | 98,853 | 95,163 | 86,167 | `top_down_share` | 2021-2025 | **469,175** = state component = 5 x mean of 2021-2025 state units = 5 x (94,874 + 94,118 + 98,853 + 95,163 + 86,167) / 5 = 469,175 units (rule top_down_share, state series only; county shares do not change the sum) |
-| MI | 21,732 | 21,780 | 20,592 | 21,750 | 23,075 | `top_down_share` | 2021-2025 | **108,929** = state component = 5 x mean of 2021-2025 state units = 5 x (21,732 + 21,780 + 20,592 + 21,750 + 23,075) / 5 = 108,929 units (rule top_down_share, state series only; county shares do not change the sum) |
+| MI | 21,732 | 21,780 | 20,592 | 21,750 | 23,075 | `top_down_share` | 2021-2025 | **108,929** = state component = 5 x mean of 2021-2025 state units = 5 x (21,732 + 21,780 + 20,592 + 21,750 + 23,075) / 5 = 108,929 units (rule top_down_share, state series only; county shares do not change the sum); baseline middle in the saved run: **108,462**, does NOT match (467 homes below the state check) |
 
 **Window sensitivity `baseline_pa_window_2022_2025`** (PA, record only): 5 x (28,149 + 25,320 + 24,810 + 25,709) / 4 = 5 x 25,997 = 129,985 units; difference from the shipped state component 126,398 = 3,587 units (2.8%). Disclosed historical-window sensitivity. Named after the spike was seen, so not pre-registered. Not a replacement baseline; never subtracted from any reform or package result.
 

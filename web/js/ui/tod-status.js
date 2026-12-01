@@ -12,6 +12,9 @@
  *                 contribution and the completeness label
  *   PartialLabel  next to a range that is shown but partial ("Partial footprint: …")
  *   PackageNotes  under a package total: "counts TOD by its measured contribution only"
+ *   WalkNote      the engine's note when the state's pack has no network walkshed table
+ *                 (land near stops measured in a straight line; the street-network
+ *                 alternatives not in this build), on the status block and the county page
  *   Ladder        one row of the ladder (discovered / legal / coverage / headway /
  *                 feasible); "unknown" (not measured) and "measured: none" look different
  *                 (dashed and hatched vs solid), and each carries its word
@@ -76,6 +79,12 @@ export function PackageNotes({ run }) {
   )}`;
 }
 
+/** The engine's no-walkshed note (`view.walk_note`), or nothing when the pack has walksheds. */
+export function WalkNote({ view }) {
+  if (!view?.walk_note) return null;
+  return html`<p class="card-sub tod-walk-note" role="note" data-testid="tod-walk-note">${view.walk_note}</p>`;
+}
+
 function Legend({ view }) {
   return html`<details class="tod-legend">
     <summary>What the answers mean</summary>
@@ -83,13 +92,17 @@ function Legend({ view }) {
   </details>`;
 }
 
-/** One row of the ladder (the state, or one county), with its completeness label. */
-export function Ladder({ view, row, title }) {
+/**
+ * One row of the ladder (the state, or one county), with its completeness label.
+ * `walk`: also show the no-walkshed note (the county page; the status table shows it once).
+ */
+export function Ladder({ view, row, title, walk = false }) {
   if (!view || !row) return null;
   const label = Object.fromEntries(view.stages.map((s) => [s.key, s]));
   return html`<div class="tod-ladder" data-testid="tod-ladder" data-geoid=${row.geoid}>
     <p class="field-label">${title}</p>
     <p class="card-sub tod-completeness">${row.completeness}</p>
+    ${walk && html`<${WalkNote} view=${view} />`}
     <ol class="tod-steps">
       ${row.cells.map(
         (c) => html`<li class="tod-step" data-stage=${c.stage} data-kind=${c.kind}>
@@ -117,6 +130,7 @@ export function StatusTable({ view, names = {} }) {
     </div></header>
     <div class="card-body">
       <${PartialLabel} view=${view} />
+      <${WalkNote} view=${view} />
       <${Ladder} view=${view} row=${view.state} title="Statewide" />
       <details class="tod-counties">
         <summary>Every county (${rows.length})</summary>

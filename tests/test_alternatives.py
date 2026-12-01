@@ -106,6 +106,18 @@ def test_absent_rows_say_why(table):
     assert all(r["status"] == "not_built" for r in planned)
 
 
+def test_network_walk_rows_are_not_built_without_a_walkshed_table(ctx, table):
+    # Testland's pack has no walkshed table: the street-network rows say so, with no numbers.
+    assert ctx.transit_walk is None
+    rows = {r["id"]: r for r in table["reforms"]["tod"]["rows"]}
+    for name in ("tod_network_half_mile", "tod_network_quarter_mile",
+                 "tod_network_three_quarter_mile"):  # fmt: skip
+        row = rows[name]
+        assert row["status"] == "not_built", row
+        assert "walkshed" in row["absent"]
+        assert "added" not in row and "diff" not in row
+
+
 def test_correlated_row_pairs_the_sensitivity_run(ctx, table):
     from visionhousing.engine import correlated
 

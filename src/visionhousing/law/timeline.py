@@ -612,7 +612,7 @@ class ScheduleRow:
     Attributes:
         on: The date asked about.
         current_law: Status under the current-law convention (enacted changes
-            take effect on their own dates; used in both forecast arms).
+            take effect on their own dates; used with and without the reform).
         current_record: The record behind it.
         frozen: Status if today's rules held throughout (the separately
             named comparison).
@@ -641,7 +641,7 @@ def schedule_comparison(
 ) -> list[ScheduleRow]:
     """Current-law schedule versus "freeze today's rules", date by date.
 
-    **Current law** (the convention of both forecast arms): every enacted,
+    **Current law** (the convention of both runs, with and without the reform): every enacted,
     verified change applies from its own effective date, including changes that
     take effect after ``freeze_on`` (for example Vermont's 24 V.S.A. § 4412
     text from January 1, 2028). A pending bill stays hypothetical: it is never

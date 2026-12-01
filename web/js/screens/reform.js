@@ -166,7 +166,7 @@ function Funnel({ run, id, sc }) {
             ${step.kind === "range" &&
             html`<${RangeBar} label=${step.label.text} n=${step} lo=${scales[step.unit][0]} hi=${scales[step.unit][1]} />`}
           </div>
-          <${Explain} of=${step.label.text} n=${{ ...n, shown: step.shown }} />
+          <${Explain} of=${step.label.text} n=${{ ...n, shown: step.shown, walk_note: i === 0 ? statusView(run.data, id)?.walk_note : undefined }} />
         </li>`;
       })}
     </ol>

@@ -333,7 +333,9 @@ def _provision_fact(
         bits.append(f"court: {rec.court_status}")
     scheduled = _scheduled(recs, rec, as_of)
     if scheduled is not None:
-        bits.append(f"enacted change from {_iso(scheduled.start)} applies in both forecast arms")
+        bits.append(
+            f"enacted change from {_iso(scheduled.start)} applies with and without the reform"
+        )
     urls = [str(p.get("url") or "")] + [u for r in recs for u in r.sources]
     if rec is not None:
         urls = list(rec.sources) + urls

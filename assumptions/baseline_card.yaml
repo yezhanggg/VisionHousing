@@ -31,8 +31,10 @@ version: 1
 #    Since the contest scores the range each rule ships (range_scoring,
 #    2026-11-27) the first four states ship the three-year mean; Ohio, North
 #    Carolina and Michigan ship their own contest winner (rule table), and a
-#    mean or top-down rule reconciles from state totals, so all seven reconcile
-#    and the list is empty. Vermont was a control while it shipped shrinkage.
+#    mean or top-down rule is checked from state totals, so all seven are
+#    checked and the list is empty. Six match; Michigan does not: its county
+#    files sum a little below its state file, so its card says the two values
+#    do not match. Vermont was a control while it shipped shrinkage.
 # 3. Window diagnostic (one per entry in `window_diagnostics`). The state
 #    series' mean over the listed years, times the horizon, compared with the
 #    shipped rule's state component. HONEST STATUS: the Pennsylvania window

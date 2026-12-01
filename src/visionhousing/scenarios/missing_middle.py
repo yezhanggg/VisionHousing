@@ -116,7 +116,7 @@ mix method:
 - on a lot where the already-allowed design (a fourplex or duplex) also
   pencils, the bigger building adds only its extra homes (``k - m``);
 - "freeze today's rules" (the version in force on the freeze date held
-  throughout) is a separate record, ``floor_freeze_difference``, never a forecast arm.
+  throughout) is a separate record, ``floor_freeze_difference``, never one of the two runs.
 
 The prototype method is not changed by the floor (the engine applies the floor
 to the mix method only).
@@ -1351,13 +1351,13 @@ def _floor_records(
         "floor_freeze_difference": rec.from_draws(
             f'"Freeze today\'s rules" ({sched.frozen_version or "none"} held from '
             f"{sched.freeze_on}) minus current law: added units authorized {period} "
-            "(a separate comparison, not a forecast arm)",
+            "(a separate comparison, not one of the two runs)",
             frozen_authorized.sum(axis=1) - authorized.sum(axis=1),
             "units",
             expression=(
                 "added units authorized with the state floor in force on the freeze date held "
                 "in every year - added units authorized under current law (each version from "
-                "its own date, the same in both forecast arms)"
+                "its own date, the same with and without the reform)"
             ),
             inputs=[rec.from_parameter(pid, ledger[pid]) for pid in mix_ids],
             source_ids=src,

@@ -154,7 +154,7 @@ export function CountyPanel({ sc, fips, row, ids, run, onClose, funnel = true })
       ${sc.reforms.map((k) => {
         const v = statusView(run, k);
         return v?.counties?.[fips] && html`<${Ladder} key=${`ladder-${k}`} view=${v} row=${v.counties[fips]}
-          title=${`${v.title}: transit status in ${name}`} />`;
+          title=${`${v.title}: transit status in ${name}`} walk=${true} />`;
       })}
       ${data?.notes?.backtest &&
       html`<p class="card-sub county-note"><strong>Past accuracy.</strong> ${data.notes.backtest}</p>`}

@@ -205,6 +205,19 @@ def _rel(path: Path) -> str:
         return path.as_posix()
 
 
+def _repo_relative(err: Exception) -> str:
+    """A builder's "not fetched" message with the repository folder left out.
+
+    The reason is printed on the screen and saved in the static files, which must
+    name no home folder, so ``/.../VisionHousing/data/context/OH/x.json`` becomes
+    ``data/context/OH/x.json``.
+    """
+    text = str(err)
+    for root in {str(ROOT), str(ROOT.resolve())}:
+        text = text.replace(root.rstrip("/") + "/", "")
+    return text
+
+
 def build(
     state: str,
     *,
@@ -246,7 +259,8 @@ def build(
                 {
                     "id": i,
                     "title": registry.indicators[i].title,
-                    "reason": f"{settings.get('not_built_indicator', 'Not built')} ({err})",
+                    "reason": f"{settings.get('not_built_indicator', 'Not built')} "
+                    f"({_repo_relative(err)})",
                 }
                 for i in ids
             ]

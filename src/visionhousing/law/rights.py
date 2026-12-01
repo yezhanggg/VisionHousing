@@ -340,7 +340,7 @@ class MiddleFloorSchedule:
     Built by :func:`middle_floor_schedule` from ``missing_middle_application``
     in ``statutory_rights.yaml``. For each service class, ``current[c][i]`` is
     the most units allowed by right in year ``years[i]`` under current law
-    (enacted changes on their own dates, the same in both forecast arms),
+    (enacted changes on their own dates, the same with and without the reform),
     ``frozen[c][i]`` the same under "freeze today's rules" (the version in
     force on ``freeze_on`` held throughout; a separate comparison) and
     ``history[c]`` the rights already in force while the baseline's permit

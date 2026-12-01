@@ -7,7 +7,7 @@
 #
 # Convention: a version applies on the dates its timeline record is in force.
 # Enacted changes with a future effective date apply from that date in both
-# forecast arms (current law). The "freeze today's rules" comparison
+# runs, with and without the reform (current law). The "freeze today's rules" comparison
 # (freeze_on) keeps the version in force on that date throughout and is shown
 # separately. A pending bill never appears here.
 #
@@ -20,7 +20,7 @@ freeze_comparison:
   name: "Freeze today's rules"
   freeze_on: 2026-11-25
   note: >-
-    A separately named comparison, not a forecast arm: the rules in force on
+    A separately named comparison, not one of the two runs: the rules in force on
     freeze_on are held on every date of the window.
 
 provisions:

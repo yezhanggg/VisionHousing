@@ -143,12 +143,12 @@ limits and the folder as it is now:
 
 | Part | Limit | Now |
 |---|---|---|
-| Whole folder, uncompressed | 128 MB | 120.30 MB |
-| Whole folder, each file gzip-compressed (level 6) | 20 MB | 18.77 MB |
+| Whole folder, uncompressed | 128 MB | 123.08 MB |
+| Whole folder, each file gzip-compressed (level 6) | 20 MB | 19.15 MB |
 | Massachusetts folder, uncompressed | no budget of its own | 11.10 MB |
-| Michigan folder, uncompressed | 24 MB (its own budget) | 19.02 MB |
-| North Carolina folder, uncompressed | 24 MB (its own budget) | 22.81 MB |
-| Ohio folder, uncompressed | 24 MB (its own budget) | 19.96 MB |
+| Michigan folder, uncompressed | 24 MB (its own budget) | 19.88 MB |
+| North Carolina folder, uncompressed | 24 MB (its own budget) | 23.83 MB |
+| Ohio folder, uncompressed | 24 MB (its own budget) | 20.87 MB |
 | Pennsylvania folder, uncompressed | no budget of its own | 31.03 MB |
 | Vermont folder, uncompressed | no budget of its own | 6.78 MB |
 | Wyoming folder, uncompressed | no budget of its own | 8.34 MB |
@@ -215,7 +215,9 @@ files in its size table and the folder-wide check (`--context no` leaves them ou
 context is not built gets `"context": false` and a note). The context files have their own
 budget, 720,000 bytes compressed for all states together (`static_budget_gzip_bytes` in
 `assumptions/context/settings.yaml`), raised from 300,000 bytes when the site went from four
-states to seven, so each new state keeps its context layer and sun view.
+states to seven, so each new state can keep its context layer. In this build Ohio, North
+Carolina and Michigan have their context layer except the sunny-yard share, which was not run
+for them.
 
 **Compact tract profiles.** Whole, Pennsylvania's 3,445 tract profiles take about 474 MB
 (about 138 KB each); compact, about 12.0 MB (a 0.72 MB template and 67 county files, the largest,
@@ -318,7 +320,7 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `js/ui/motion.js` | Rolling digits from the old engine text to the new (`Ticker`), a fade-in of the final text (`countUp`; it never shows in-between values), the entry reveal (`useReveal`), height glides and short exits for panels; the text is always the engine's exact text; off with reduced motion |
 | `js/ui/tour.js` | The guided tour (`Tour({steps, onClose})`, mounted once by `shell.js` while the `tourOpen` signal is true; styles, and the first-visit offer's, in `css/tour.css`): a veil with a spotlight cut out around one element per step (found by CSS selector, with fallbacks and an optional text match), a short card placed on the first side where it fits without covering that element, Back / Next / Skip, Enter or Right for next, Left for back, Esc to close, focus kept inside the card and given back on close. A step whose element is not on screen shows its card in the middle. No animation with reduced motion. Closing remembers "seen" in localStorage (`vh.tour.seen.v1`, inside try/catch; `tourSeen()`, `forgetTour()`). `TOUR_STEPS` is the default path: pick a reform, read the range, why (Drivers), where (map key and 3D), trust (Explain), limits, share (the Share and export button). The words hold no numbers |
 | `js/ui/slide-face.js` | One slide's face, shared by the Slides view and the live Brief preview |
-| `js/ui/tod-status.js` | The transit status of a TOD run, as the server writes it in the run reply's `status_views` (`api/status_view.py`; see "Transit status" below): `statusView` / `hiddenView` / `partialView`, `HiddenRange` (in place of a hidden statewide range: the hidden word, the measured contribution, the completeness label), `PartialLabel` (beside a shown but partial range), `PackageNotes` (under a package total), `Ladder` (one area's ladder: discovered, legal, coverage, headway, peak headway, feasible) and `StatusTable` (the Reform screen's card: the state's ladder and every county as a compact table); styles in `css/tod-status.css` |
+| `js/ui/tod-status.js` | The transit status of a TOD run, as the server writes it in the run reply's `status_views` (`api/status_view.py`; see "Transit status" below): `statusView` / `hiddenView` / `partialView`, `HiddenRange` (in place of a hidden statewide range: the hidden word, the measured contribution, the completeness label), `PartialLabel` (beside a shown but partial range), `PackageNotes` (under a package total), `WalkNote` (the no-walkshed note), `Ladder` (one area's ladder: discovered, legal, coverage, headway, peak headway, feasible) and `StatusTable` (the Reform screen's card: the state's ladder and every county as a compact table); styles in `css/tod-status.css` |
 | `js/ui/brief.js` | The brief preview (`BriefPreview`) and its fold (`BriefFold`, "Preview the slides of this view", drawn when opened): the scenario's slides as small live cards that open the Slides view. It sits at the end of Results (State) and under the decision view's "Use it" step (Reform) |
 | `js/ui/dials.js`, `js/ui/comparisons.js` | The policy dial and the four comparison cards, with the folded section that loads them on demand (see "Policy dials and comparisons"); styles in `css/comparisons.css` |
 | `js/ui/extras.js` | The extra scenarios (`kind: "extra"` in `GET /reforms`): `useCatalog(state)` (the engine's titles and descriptions from `GET /reforms` and `GET /scenarios`, and `blockers(id, on)`: the switched-on reforms whose family the scenario `excludes`, or that exclude it; the back end refuses such a package), `overlapReason` ("Not with ...: they reach the same lots or projects."), the folded "Extra scenarios" switch group under the benchmarks (State; Reform has the same group of pills), `OutsideCount` (adaptive reuse's `conversion_homes` record under "Outside the permit count", with the engine's name and range) and `RecordsCard` (every `reform_results.KEY.records.*` number of the explanation). Static site: an extra whose run is not in the state's index says "Needs the local app (make app)." Defaults (switches on, "All five reforms", Compare, the package, the tour) stay on the benchmarks |
@@ -985,8 +987,12 @@ on a state with a stop table; Testland has none, so the key is `{}`). The view i
 `shown` (may the statewide range be shown), `partial`, `label` (the completeness label),
 `measured` (`text`: "Measured contribution only: middle …", from the explanation's own shown
 middle), `text` (the sentence the question box and the hearing brief print), `package_note`
-(when the run holds the package), `rule`, `stages`, `legend`, and the `state` and `counties`
-rows (cells with `word` and display `kind`).
+(when the run holds the package), `walk_note` (the engine's note when the state's pack has no
+walkshed table: land near stops measured in a straight line, the street-network alternatives not
+in this build), `rule`, `stages`, `legend`, and the `state` and `counties` rows (cells with
+`word` and display `kind`). `WalkNote` shows `walk_note` once on the status card and on each
+county page's ladder (`Ladder` with `walk`), and the funnel's first step passes it to its
+"Explain" panel (a "Note" row); it arrives with the run, so it moves nothing after load.
 
 Where a view says `shown: false`, no screen shows a statewide range for that reform: the Reform
 headline, its chip and the decision view show `HiddenRange`; "How sure", the lever,

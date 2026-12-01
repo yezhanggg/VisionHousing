@@ -22,6 +22,10 @@ written here on the server so that every screen says the same words:
 - ``text``: one sentence for the question box and the hearing brief;
 - ``package_note``: when the run holds the package, the note that the package total counts
   this reform by its measured contribution only;
+- ``walk_note``: when the state's pack has no network walkshed table, the engine's own
+  run note saying that land near stops is measured in a straight line and that the
+  street-network alternatives are not in this build (``None`` otherwise); the TOD screen's
+  status block, its funnel "Explain" and the county page show it;
 - ``stages``, ``values`` and ``legend``: the ladder's questions and the word and display
   kind of every answer ("unknown" = not measured, never shown like "measured: none");
 - ``state`` and ``counties``: one ladder row each (cells in stage order, completeness label).
@@ -132,6 +136,16 @@ def _row(raw: Mapping[str, Any], stages: list[str]) -> dict[str, Any]:
     }
 
 
+def _walk_note(outcome: Mapping[str, Any]) -> str | None:
+    """The engine's no-walkshed note of a reform result, word for word, or ``None``."""
+    from visionhousing.engine.adapters import NO_WALKSHED_LEAD
+
+    for note in outcome.get("notes") or []:
+        if isinstance(note, str) and note.startswith(NO_WALKSHED_LEAD):
+            return note
+    return None
+
+
 def view_of(reply: Mapping[str, Any], key: str) -> dict[str, Any] | None:
     """The view of one reform in a run reply, or ``None`` when it carries no status."""
     outcome = _obj(_obj(reply.get("reform_results")).get(key))
@@ -198,6 +212,7 @@ def view_of(reply: Mapping[str, Any], key: str) -> dict[str, Any] | None:
         "text": text,
         "rule": rule,
         "package_note": package_note,
+        "walk_note": _walk_note(outcome),
         "stages": [
             {
                 "key": s,

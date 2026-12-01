@@ -104,7 +104,9 @@ from visionhousing.scenarios.tod import scope_from_scenario as tod_scope
 __all__ = [
     "ADU_FEE_IDS",
     "ADU_PARKING_ID",
+    "NO_WALKSHED_LEAD",
     "adu_package_changes",
+    "has_walksheds",
     "package_changes",
     "package_factors",
     "package_scaled",
@@ -117,6 +119,11 @@ ADU_FEE_IDS: tuple[str, ...] = ("adu.permit_fee", "adu.utility_connection_fee")
 
 ADU_PARKING_ID = "adu.added_parking_spaces"
 """The ADU pro forma's parking line. A parking reform in the same package scales it."""
+
+NO_WALKSHED_LEAD = "Straight-line distance only: this state's pack has no walkshed table"
+"""Opening words of the TOD run note given when the pack has no network walkshed table.
+The transit status view (``api.status_view``) finds the note by these words and shows it on
+the TOD screen, its funnel "Explain" and the county page."""
 
 MIDDLE_FEE_IDS: tuple[str, ...] = ("fees.fee_total_per_unit",)
 """The 2-6 unit pro forma's fee line (the $50,000 benchmark). A fee cut scales it."""
@@ -1196,7 +1203,7 @@ def tod_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -
     scenario = state.scenarios["tod"]
     options = expand_options("tod", options)
     ledger = reform_ledger(context, draws, "tod", options, family="tod")
-    has_walk = getattr(state, "transit_walk", None) is not None
+    has_walk = has_walksheds(state)
     walk = str(options.get(OPTION_WALK, "straight"))
     if walk == "network" and not has_walk:
         walk = "straight"  # disclosed below: no walkshed table in this state's pack
@@ -1278,11 +1285,9 @@ def tod_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -
             )
         )
         county_notes = _existing_county_notes(county_notes, res, tracts, w["capacity"])
-    if str(options.get(OPTION_WALK, "straight")) == "network" and not has_walk:
+    if not has_walk:
         notes.append(
-            "A network walkshed was asked for, but this state's pack has no walkshed table: "
-            f"eligible land is the straight-line {distance_words(scope.distance)} from "
-            "major stops in every county, at the distance asked for."
+            _no_walkshed_note(scope, str(options.get(OPTION_WALK, "straight")) == "network")
         )
     if options.get(OPTION_DECOMPOSE):
         records.update(_tod_decomposition(res, ledger, context, draws, options, scope, funnel))
@@ -1313,6 +1318,32 @@ def tod_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -
         county_notes=county_notes,
         status=status,
         **_site_arrays(res, TOD_STOCK),
+    )
+
+
+def has_walksheds(state: Any) -> bool:
+    """Whether a loaded state has the network walkshed table (``transit_walk_tract``).
+
+    An empty table is read as none (``engine.context``), so this is ``False`` for it too.
+    """
+    return getattr(state, "transit_walk", None) is not None
+
+
+def _no_walkshed_note(scope: Any, asked: bool) -> str:
+    """The run note for a state with no walkshed table (starts with :data:`NO_WALKSHED_LEAD`).
+
+    ``asked``: a network walk was asked for (a named variant) and falls back to straight-line.
+    """
+    if asked:
+        return (
+            f"{NO_WALKSHED_LEAD}, so the network walk asked for falls back to the straight-line "
+            f"{distance_words(scope.distance)} from major stops in every county, at the "
+            "distance asked for."
+        )
+    return (
+        f"{NO_WALKSHED_LEAD}, so land near major stops is measured in a straight line "
+        f"({distance_words(scope.distance, scope.walk)}), as the benchmark rule does, and the "
+        "three alternatives that walk on the street network are not in this build."
     )
 
 

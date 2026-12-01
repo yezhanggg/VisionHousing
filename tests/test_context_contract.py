@@ -459,6 +459,19 @@ def test_a_source_not_yet_fetched_is_listed_never_written(tmp_path, fake_builder
     assert not (tmp_path / "out" / "TL" / store.TABLES["county"]).exists()
 
 
+def test_a_missing_source_reason_names_no_home_folder(tmp_path, fake_builder):
+    where = cbuild.ROOT / "data" / "context" / "TL" / "sun_yard.json"
+
+    def build_fn(inputs, ids):
+        raise FileNotFoundError(f"{where} (run the sample first)")
+
+    fake_builder.build = build_fn
+    m = build("TL", root=tmp_path / "out", registry_path=_registry_file(tmp_path, _entry()))
+    reason = m["missing"][0]["reason"]
+    assert str(cbuild.ROOT) not in reason
+    assert "(data/context/TL/sun_yard.json (run the sample first))" in reason
+
+
 def test_a_builder_may_fill_only_its_own_indicators(tmp_path, fake_builder):
     fake_builder.build = lambda inputs, ids: Rows(county=[_county(0.2, ident="someone_else")])
     with pytest.raises(ContextError, match="does not own"):

@@ -10,8 +10,10 @@ changed reply.
 - Reform screen: no statewide TOD range anywhere a range would go (headline, chip,
   decision view, drivers): "Not measured" (the one label), the measured contribution and
   the completeness label, all the server's text; the small status table lists the state
-  and every county; a county card shows the county's ladder with "unknown" and "measured:
-  none" drawn differently; the lever, plausibility and dial cards give way to the rule;
+  and every county; Testland has no walkshed table, so the status block, the funnel's
+  first "Explain" and the county card show the engine's straight-line note; a county
+  card shows the county's ladder with "unknown" and "measured: none" drawn differently;
+  the lever, plausibility and dial cards give way to the rule;
 - Compare: the TOD row and bar show no range, and the package total carries the package
   note;
 - question box: the answer to "how many homes would TOD add" is the status text;
@@ -210,6 +212,14 @@ def test_not_measured_reform_screen_shows_no_statewide_range(browser, base_url):
         expect(step.locator(".tod-chip")).to_have_text(re.compile(re.escape(cell["word"])))
     table.locator("details.tod-counties summary").click()
     expect(table.locator("details.tod-counties tbody tr")).to_have_count(len(v["counties"]))
+    # Testland's pack has no walkshed table: the engine's straight-line note, word for word,
+    # on the status block and in the funnel's first "Explain".
+    assert v["walk_note"] and "straight line" in v["walk_note"]
+    expect(table.get_by_test_id("tod-walk-note")).to_have_text(v["walk_note"])
+    first = page.locator("#funnel .funnel-step").first
+    first.locator(".explain-btn").click()
+    expect(page.get_by_test_id("explain-walk-note")).to_contain_text(v["walk_note"])
+    page.keyboard.press("Escape")
     shot(page, "nm-reform-tod")
     assert watch.problems == []
     close(context)
@@ -229,6 +239,7 @@ def test_not_measured_county_card_shows_the_ladder(browser, base_url):
     expect(ladder).to_be_visible(timeout=120000)
     row = v["counties"][unknown]
     expect(ladder.locator(".tod-completeness")).to_have_text(row["completeness"])
+    expect(ladder.get_by_test_id("tod-walk-note")).to_have_text(v["walk_note"])
     for cell in row["cells"]:
         step = ladder.locator(f".tod-step[data-stage={cell['stage']}]")
         expect(step).to_have_attribute("data-kind", cell["kind"])

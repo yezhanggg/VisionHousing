@@ -224,7 +224,7 @@ def test_freeze_is_a_separate_record_and_zero_when_the_rules_agree(ledger, scena
     res = run(ledger, scenarios, _floor(vt, 0.0))
     freeze = res.records["floor_freeze_difference"]
     assert freeze.p10 == freeze.p50 == freeze.p90 == 0.0
-    assert "not a forecast arm" in freeze.name and "Freeze today's rules" in freeze.name
+    assert "not one of the two runs" in freeze.name and "Freeze today's rules" in freeze.name
 
 
 def test_freeze_difference_when_the_frozen_rules_allow_less():

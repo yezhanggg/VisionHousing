@@ -3,40 +3,26 @@
  * `body.is-intro`, set only while the intro is on screen) so nothing leaks into the tool.
  *
  * The look: a near-white page, dark grey text, one size of body type (15/24), headings at
- * normal weight with slight negative tracking, hairline rules, large rounded cards, pill
- * buttons. The only colour is a soft blue to violet to rose gradient, used on the title and
- * the two drawings. Local tokens are the `--in-*` properties on `.intro`; the tool's shared
- * tokens (tokens.css) are not changed. Light only (the page sets no dark scheme).
+ * normal weight with slight negative tracking, hairline rules, pill buttons, lots of space.
+ * No drawings. Local tokens are the `--in-*` properties on `.intro` (the county atlas,
+ * css/county-atlas.css, reads some of them too); the tool's shared tokens (tokens.css) are not
+ * changed. Light only (the page sets no dark scheme).
  *
- * Sections: hero (title, rounded card with the column field and the top tab), figures,
- * how it works (three open steps beside the range drawing), method & data (a grid of tiles
- * and one panel holding the Method & data screen's cards), closing.
+ * Sections: hero (words only, one window tall), figures, how it works (three numbered steps
+ * and the trust line), the county atlas (its own sheet), method & data (a grid of tiles and
+ * one panel holding the Method & data screen's cards), closing.
  *
- * Hero growth (wide and tall enough windows, motion allowed; the same media query as
- * GROW_QUERY in intro.js): the hero is taller than the window and its stage sticks to the
- * top. The card covers the whole stage; the script clips it to its slot at rest and opens the
- * clip to the full window as the reader scrolls, and moves the drawing by transform. Outside
- * that query the card is a plain rounded card in the flow.
- *
- * Motion: `.intro-in` / `.intro-fade` (entrance, staggered by --i), `.intro-reveal` (fade
- * and rise when scrolled into view, once), `.intro-col` (columns rising), `.is-leaving`
- * (a short fade before the tool opens). Only transform and opacity animate (plus the hero's
- * clip, set by script). Reduced motion shows every final state at once.
+ * Motion: `.intro-in` (the hero's words fade in, staggered by --i), `.intro-reveal` (fade
+ * and rise when scrolled into view, once), `.is-leaving` (a short fade before the tool
+ * opens). Only transform and opacity animate. Reduced motion shows every final state at once.
  */
-
-/* Lets the columns animate a number (browsers without it show the columns at full height). */
-@property --k {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 1;
-}
 
 body.is-intro {
   background: #fafafa;
 }
 
 .intro {
-  /* Colours. Contrast on the canvas: ink 15.6:1, muted 5.4:1, gradient stops 4.6:1 or more. */
+  /* Colours. Contrast on the canvas: ink 15.6:1, muted 5.4:1. */
   --in-canvas: #fafafa;
   --in-card: #ffffff;
   --in-ink: #202020;
@@ -46,10 +32,7 @@ body.is-intro {
   --in-control-hover: rgb(32 32 32 / 0.1);
   --in-primary-hover: #454545;
   --in-focus: #3e6488;
-  --in-blue: #3f6bd8;
   --in-violet: #7656cc;
-  --in-rose: #c24f7c;
-  --in-gradient: linear-gradient(100deg, var(--in-blue) 0%, var(--in-violet) 50%, var(--in-rose) 100%);
   --in-wash: linear-gradient(115deg, #eaf0fc 0%, #f1ecfb 52%, #fbeef3 100%);
 
   /* Measures. */
@@ -115,209 +98,35 @@ body.is-intro {
   min-width: 0;
 }
 
-/* ---------- Hero ---------- */
-.intro-hero {
-  position: relative;
-}
-
-.intro-stage {
-  position: relative;
-}
-
+/* ---------- Hero: words only, one window tall ---------- */
 .intro-hero-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
   max-width: var(--in-max);
   margin: 0 auto;
-  padding: 72px var(--in-gutter) 0;
+  padding: 48px var(--in-gutter);
+  text-align: center;
 }
 
 .intro-title {
-  max-width: 22ch;
-  margin-bottom: 48px;
-  font-size: clamp(30px, 3.3vw, 44px);
-  line-height: 1.15;
+  max-width: 18ch;
+  font-size: clamp(34px, 5vw, 64px);
+  line-height: 1.08;
   letter-spacing: -0.04em;
-  text-align: center;
-  text-wrap: balance;
-  color: var(--in-violet);
-}
-
-.intro-title span {
-  background-image: var(--in-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  /* Long words wrap inside the gradient box, not past it. */
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-
-@media (forced-colors: active) {
-  .intro-title span {
-    background: none;
-    -webkit-text-fill-color: currentColor;
-    color: CanvasText;
-  }
-}
-
-/* The slot is the card's place in the page; the card fills it (or, while growing, the stage). */
-.intro-hero-slot {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  aspect-ratio: 1376 / 560;
-  min-height: 380px;
-  border-radius: var(--in-radius);
-}
-
-.intro-hero-card {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--in-radius);
-  z-index: 1;
-  background: var(--in-wash);
-  overflow: hidden;
-}
-
-.intro-hero-art {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  transform-origin: 50% 100%;
-}
-
-.intro-field {
-  width: 100%;
-  height: 100%;
-}
-
-/* The tab cut into the top centre of the card, in the page colour, with curved shoulders. */
-.intro-notch {
-  position: relative;
-  z-index: 2;
-  width: max-content;
-  max-width: min(460px, calc(100% - 120px));
-  padding: 18px 28px 22px;
-  border-radius: 0 0 32px 32px;
-  background: var(--in-canvas);
-  color: var(--in-ink);
-  text-align: center;
   text-wrap: balance;
 }
 
-.intro-notch::before,
-.intro-notch::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 32px;
-  height: 32px;
-  pointer-events: none;
-}
-
-.intro-notch::before {
-  right: 100%;
-  background: radial-gradient(circle at 0 100%, transparent 31.5px, var(--in-canvas) 32px);
-}
-
-.intro-notch::after {
-  left: 100%;
-  background: radial-gradient(circle at 100% 100%, transparent 31.5px, var(--in-canvas) 32px);
-}
-
-/* Growth: the hero holds a sticky stage one window tall, plus the scroll that grows the card
-   (70% of the window, GROW_SHARE in intro.js) and a short hold at full size (35%). */
-@media (min-width: 768px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
-  .intro-hero {
-    height: calc(100vh + 70vh + 35vh);
-  }
-  .intro-stage {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    overflow: hidden;
-  }
-  .intro-hero-inner {
-    height: 100%;
-    justify-content: center;
-    padding-top: 24px;
-    padding-bottom: 24px;
-  }
-  /* The slot leaves the card's placing to the stage; it keeps its size and the tab. */
-  .intro-hero-slot {
-    position: static;
-    max-height: calc(100vh - 330px);
-    min-height: 300px;
-  }
-  .intro-hero-card {
-    border-radius: 0;
-    will-change: clip-path;
-  }
-  /* No will-change here: the drawing re-rasterises as it scales, so it stays sharp. */
-  .intro-hero-art {
-    inset: auto;
-  }
-  .intro-title,
-  .intro-actions,
-  .intro-notch {
-    will-change: opacity, transform;
-  }
-}
-
-/* Upright windows (a tablet held tall): a taller card, so the tab does not cover the drawing. */
-@media (min-width: 768px) and (max-aspect-ratio: 1 / 1) {
-  .intro-hero-slot {
-    aspect-ratio: 4 / 3;
-  }
-}
-
-/* The column field, in soft tones across the gradient. */
-.intro-ground polyline {
-  fill: none;
-  stroke: rgb(32 32 32 / 0.08);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
-.intro-col {
-  --c: #d4dcf6;
-  --k: 1;
-  animation: intro-rise 1500ms var(--in-ease) var(--delay) both;
-}
-
-.intro-col-body {
-  transform: translateY(calc((1 - var(--k)) * var(--rise) * 1px));
-}
-
-.intro-col .face-top {
-  fill: color-mix(in oklab, var(--c) 55%, #ffffff);
-}
-
-.intro-col .face-left {
-  fill: var(--c);
-}
-
-.intro-col .face-right {
-  fill: color-mix(in oklab, var(--c) 82%, #4a3f7a);
-}
-
-.intro-col.tone-1 { --c: #b9cbf4; }
-.intro-col.tone-2 { --c: #bec4f2; }
-.intro-col.tone-3 { --c: #c8bdef; }
-.intro-col.tone-4 { --c: #d4bbe9; }
-.intro-col.tone-5 { --c: #e3bcdc; }
-.intro-col.tone-6 { --c: #efc0d1; }
-
-@keyframes intro-rise {
-  from { --k: 0; }
-  to { --k: 1; }
+.intro-lede {
+  max-width: 40ch;
+  margin-top: 24px;
+  color: var(--in-muted);
+  font-size: 17px;
+  line-height: 26px;
+  text-wrap: balance;
 }
 
 /* ---------- Pill buttons ---------- */
@@ -507,7 +316,7 @@ body.is-intro {
 }
 
 .intro-fig-value {
-  font-size: clamp(22px, 2vw, 28px);
+  font-size: clamp(24px, 2.4vw, 34px);
   line-height: 1.2;
   letter-spacing: -0.03em;
   white-space: nowrap;
@@ -529,57 +338,29 @@ body.is-intro {
 /* ---------- How it works ---------- */
 .intro-how {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  align-items: center;
-  gap: 48px var(--in-col-gap);
-}
-
-.intro-how-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
   gap: 32px;
-  min-width: 0;
 }
 
 .intro-steps {
   display: grid;
-  gap: 28px;
-  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--in-col-gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .intro-step {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.intro-step-badge {
   display: grid;
-  flex: none;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  background: var(--in-wash);
-  color: var(--in-violet);
-}
-
-.intro-step-icon .dot {
-  fill: var(--in-canvas);
-}
-
-.intro-step-copy {
-  display: grid;
-  min-width: 0;
+  align-content: start;
+  gap: 4px;
+  padding-top: 20px;
+  border-top: 1px solid var(--in-line);
 }
 
 .intro-step-n {
-  margin-right: 6px;
   color: var(--in-muted);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -591,81 +372,8 @@ body.is-intro {
   color: var(--in-muted);
   font-size: 13px;
   line-height: 20px;
-  max-width: 52ch;
+  max-width: 60ch;
 }
-
-.intro-range-card {
-  display: grid;
-  gap: 16px;
-  margin: 0;
-  padding: 56px 48px 40px;
-  border-radius: var(--in-radius);
-  background: var(--in-wash);
-}
-
-.intro-range-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.intro-range-svg .stop-a { stop-color: var(--in-blue); }
-.intro-range-svg .stop-b { stop-color: var(--in-violet); }
-.intro-range-svg .stop-c { stop-color: var(--in-rose); }
-
-.intro-bar {
-  fill: url(#intro-range-fill);
-  opacity: 0.42;
-}
-
-.intro-bar.is-tail {
-  opacity: 0.16;
-}
-
-.intro-range-base {
-  stroke: rgb(32 32 32 / 0.14);
-  stroke-width: 1;
-}
-
-.intro-range-band {
-  fill: url(#intro-range-fill);
-  opacity: 0.85;
-}
-
-.intro-range-mid {
-  stroke: var(--in-ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.intro-range-end {
-  fill: #ffffff;
-  stroke: var(--in-ink);
-  stroke-width: 1.5;
-}
-
-/* The three marks, under the band's two ends and its middle. */
-.intro-range-marks {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: -4px 0 0;
-  padding: 0 4%;
-  font-size: 13px;
-  line-height: 20px;
-}
-
-.intro-range-marks li:nth-child(2) {
-  text-align: center;
-}
-
-.intro-range-marks li:nth-child(3) {
-  text-align: right;
-}
-
-.intro-range-tag {
-  color: var(--in-muted);
-}
-
 
 /* ---------- Method & data ---------- */
 .intro-method {
@@ -836,26 +544,15 @@ body.is-intro {
 }
 
 /* ---------- Entrance and scroll reveal (subtle) ---------- */
-/* `backwards`: the first frame waits hidden; after the end the script's own styles (hero
-   growth) are not held under a filled animation. */
+/* `backwards`: the first frame waits hidden. */
 .intro-in {
   animation: intro-enter 900ms var(--in-ease) calc(80ms + var(--i, 0) * 100ms) backwards;
-}
-
-.intro-fade {
-  animation: intro-fade 1000ms var(--in-ease) calc(80ms + var(--i, 0) * 100ms) backwards;
 }
 
 @keyframes intro-enter {
   from {
     opacity: 0;
     transform: translateY(10px);
-  }
-}
-
-@keyframes intro-fade {
-  from {
-    opacity: 0;
   }
 }
 
@@ -887,9 +584,6 @@ body.is-intro {
 }
 
 @media (max-width: 1023px) {
-  .intro-how {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .intro-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -902,44 +596,16 @@ body.is-intro {
     --in-radius: 28px;
     --in-gap: 88px;
   }
-  .intro-hero-inner {
-    padding-top: 48px;
-  }
-  .intro-title {
-    margin-bottom: 36px;
-  }
-  /* The tab leaves the card and sits under it as a centred line. */
-  .intro-hero-slot {
-    aspect-ratio: auto;
-    min-height: 0;
-  }
-  .intro-hero-card {
-    position: relative;
-    inset: auto;
-    width: 100%;
-    aspect-ratio: 1 / 1;
-  }
-  .intro-notch {
-    width: auto;
-    max-width: 34ch;
-    margin: 0 auto;
-    padding: 20px 0 0;
-    border-radius: 0;
-    background: none;
-  }
-  .intro-notch::before,
-  .intro-notch::after {
-    display: none;
-  }
   .intro-actions {
-    margin-top: 28px;
+    margin-top: 32px;
   }
   .intro-figs {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
   }
-  .intro-range-card {
-    padding: 36px 24px 28px;
+  .intro-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
   }
   .intro-tiles {
     grid-template-columns: minmax(0, 1fr);
@@ -972,14 +638,9 @@ body.is-intro {
 
 /* ---------- Reduced motion: every final state at once ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .intro-col,
   .intro-in,
-  .intro-fade,
   .intro-method-panel-in {
     animation: none;
-  }
-  .intro-col {
-    --k: 1;
   }
   .intro-pill,
   .intro-arrow,
@@ -1005,8 +666,8 @@ body.is-intro {
 }
 
 @media print {
-  .intro-hero-card {
-    display: none;
+  .intro-hero-inner {
+    min-height: 0;
   }
   .intro-reveal {
     opacity: 1 !important;

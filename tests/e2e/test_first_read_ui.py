@@ -13,14 +13,15 @@
 - live: the decision view calls the long brief "Full brief" (it prints on several pages);
 - the introduction says "Live from the engine" only on the live build; the static build says
   its figures are saved runs;
-- the introduction has four calm parts (hero card with its top tab and no name mark, the
-  engine's figures, how it works as three open steps and the trust line, Method & data as nine
-  tiles) and the closing button; no separate questions or trust sections; no sideways scroll
-  from 360 to 1440 pixels; headings in order; "#method" opens it at Method & data, whose tiles
-  open the Method screen's own cards in one panel, while "#/method" still opens the Method &
-  data screen;
-- with motion allowed on a wide window, scrolling grows the hero card to the full window (its
-  clip opens to nothing) while every wheel step still moves the page by its full amount;
+- the introduction is plain: a hero of words only (the title, one line, the two buttons; no
+  card, no drawing, no name mark), the engine's figures, how it works as three open steps and
+  the trust line, Method & data as nine tiles, and the closing button; no separate questions or
+  trust sections; no sideways scroll from 360 to 1440 pixels; headings in order; "#method"
+  opens it at Method & data, whose tiles open the Method screen's own cards in one panel, while
+  "#/method" still opens the Method & data screen;
+- with motion allowed on a wide window, the first screen shows only the hero's words, every
+  wheel step moves the page by its full amount (nothing holds the scroll), and a section fades
+  in as it reaches the screen;
 - live, following "#method" on the introduction logs no console error and gets no 4xx answer;
 - live, the county card of "What this law changes" writes its denominator once
   ("... single-family lots", never "lots single-family lots");
@@ -211,7 +212,7 @@ def test_intro_says_live_only_on_the_live_build(browser, base_url, static_url):
 INTRO_WIDTHS = (360, 390, 768, 1200, 1440)
 
 
-def test_intro_is_four_calm_sections_at_every_width(browser, base_url):
+def test_intro_is_plain_sections_at_every_width(browser, base_url):
     for width in INTRO_WIDTHS:
         context = browser.new_context(
             viewport={"width": width, "height": 900}, reduced_motion="reduce"
@@ -221,7 +222,9 @@ def test_intro_is_four_calm_sections_at_every_width(browser, base_url):
         intro = page.locator("main.intro")
         expect(intro).to_be_visible()
         expect(intro.locator("h1")).to_have_count(1)
-        expect(intro.locator(".intro-hero-card")).to_be_visible()
+        # The hero is words only: no card, no drawing.
+        drawing = intro.locator(".intro-hero svg:not(.intro-arrow), .intro-hero-card")
+        expect(drawing).to_have_count(0)
         expect(intro.locator(".intro-mark")).to_have_count(0)
         expect(page.get_by_test_id("intro-promise")).to_be_visible()
         expect(page.get_by_role("link", name="Open the tool")).to_have_count(2)
@@ -243,15 +246,19 @@ def test_intro_is_four_calm_sections_at_every_width(browser, base_url):
         context.close()
 
 
-def test_intro_hero_grows_with_the_scroll(browser, base_url):
+def test_intro_first_screen_is_words_and_the_scroll_reveals(browser, base_url):
     context = browser.new_context(viewport={"width": 1440, "height": 900})
     page = context.new_page()
     page.goto(base_url)
-    card = page.locator(".intro-hero-card")
-    expect(card).to_be_visible()
-    page.wait_for_timeout(300)
-    rest = card.evaluate("e => e.style.clipPath")
-    assert "round 40px" in rest, rest
+    expect(page.get_by_test_id("intro-promise")).to_be_visible()
+    page.wait_for_timeout(1200)  # the words' fade-in has ended
+    # The first screen holds the hero alone: the next section starts below the window.
+    hero = page.locator(".intro-hero").bounding_box()
+    assert hero["height"] >= 900, hero
+    assert page.locator(".intro-figures").bounding_box()["y"] >= 900
+    expect(page.locator("#intro-title")).to_have_css("opacity", "1")
+    how = page.locator(".intro-how .intro-step").first
+    expect(how).not_to_have_class(re.compile(r"\bis-in\b"))
     page.mouse.move(700, 450)
     for _ in range(9):
         page.mouse.wheel(0, 100)
@@ -263,16 +270,8 @@ def test_intro_hero_grows_with_the_scroll(browser, base_url):
             break
         page.wait_for_timeout(100)
     assert y == 900, y  # nine wheel steps of 100 px move the page 900 px: none is held back
-    clip = ""
-    for _ in range(30):  # the smoothing settles within a second
-        clip = card.evaluate("e => e.style.clipPath")
-        if clip.startswith("inset(0px"):
-            break
-        page.wait_for_timeout(100)
-    assert clip.startswith("inset(0px"), clip
-    full = card.evaluate("e => e.getBoundingClientRect()")
-    assert full["width"] == 1440 and full["height"] == 900, full
-    expect(page.get_by_test_id("intro-promise")).to_have_css("opacity", "0")
+    how.scroll_into_view_if_needed()
+    expect(how).to_have_class(re.compile(r"\bis-in\b"))
     context.close()
 
 

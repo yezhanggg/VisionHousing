@@ -362,12 +362,15 @@ def serve(host: str, port: int, timeout: float | None = None) -> int:
 
     The server banner header is switched off; the app adds its own safety
     headers. ``timeout`` is how long a request waits for a run, in seconds.
+    After the start, a background thread loads each built state and the cards
+    already kept on disk into memory, so the first visit does not wait for them
+    (``VISIONHOUSING_PRELOAD=0`` turns it off; ``api.app.preload_states``).
     """
     import uvicorn
 
     from visionhousing.api import create_app
 
-    app = create_app(run_timeout=timeout)
+    app = create_app(run_timeout=timeout, preload=True)
     print(f"serve: VisionHousing at http://{host}:{port}/  (interface: /api/v1/states)")
     uvicorn.run(app, host=host, port=port, server_header=False, log_level="info")
     return 0

@@ -30,11 +30,20 @@ files and the assumption files (:func:`visionhousing.api.runner.stamp`), so an
 edited setting (``assumptions/plausibility.yaml``, an evidence file) or a
 rebuilt pack is never served from an old reply. The lever card
 (:mod:`visionhousing.api.cards`) does the same.
+
+A default scenario's plausibility card (default seed and draws, no overrides, the
+central preset) is also kept as the exact bytes sent, in memory and in the
+comparisons disk cache (:class:`KeptPlausibility`). The card is looked up there
+before any engine run, so a later ask, also after a restart, runs nothing (before,
+every ask whose engine run had left the memory cache ran the engine again: about
+30 seconds for Pennsylvania's five reforms). ``python -m visionhousing.api.intake
+--state ST`` keeps the state's cards; ``python -m visionhousing.api.cards``, the
+last step of ``make warm``, calls it.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -43,10 +52,50 @@ from fastapi.responses import Response
 from pydantic import ValidationError
 
 from visionhousing.api import service
+from visionhousing.api.comparison_cache import KeptReplies
 from visionhousing.api.models import LIMITS, RunRequest, ScenarioError, scenario_from_query
-from visionhousing.api.runner import Runner, require_default_sampling, stamp
+from visionhousing.api.runner import Runner, is_default_scenario, require_default_sampling, stamp
 
-__all__ = ["register"]
+__all__ = ["PLAUSIBILITY_PART", "KeptPlausibility", "main", "register", "warm_plausibility"]
+
+PLAUSIBILITY_PART = "plausibility"
+"""File-name prefix of a kept plausibility card in the comparisons disk cache."""
+
+
+class KeptPlausibility(KeptReplies):
+    """Plausibility cards of default scenarios, kept as the exact bytes sent.
+
+    A default scenario is the default seed and draws, no overrides and the central
+    preset. The key is the comparisons fingerprint (pack, calibration, ledger, code,
+    the ``engine`` and ``words`` assumption files, seed, draws) joined with the card's
+    stamp (the state folder's files and the assumption files) and the whole checked
+    request (its reforms in their order). One file per reform list:
+    ``data/cache/comparisons/<ST>/<key>/plausibility_<reform>.json.gz`` for one reform,
+    ``plausibility_set_<hash>.json.gz`` for several (the address without ``r`` asks for
+    every benchmark reform the settings list).
+    """
+
+    def __init__(self) -> None:
+        super().__init__(PLAUSIBILITY_PART)
+
+    def place(self, ctx: Any, req: Any, files: str) -> tuple[str, str, str] | None:  # type: ignore[override]
+        """``(state, key, part)`` of the card of ``req``; ``None`` when it is not kept."""
+        import hashlib
+        import json
+        import re
+
+        options = req.model_dump(mode="json")
+        reforms = options.get("reforms")
+        if (
+            isinstance(reforms, list)
+            and len(reforms) == 1
+            and re.fullmatch(r"[a-z0-9_]{1,40}", str(reforms[0]))
+        ):
+            name = str(reforms[0])
+        else:
+            raw = json.dumps(reforms, sort_keys=True, separators=(",", ":"))
+            name = "set_" + hashlib.sha256(raw.encode()).hexdigest()[:12]
+        return super().place(ctx, req, name, options, files)
 
 
 def register(
@@ -70,6 +119,7 @@ def register(
         timed: Runs a job on the pool within the time limit.
         folder: State code to its data folder.
     """
+    kept = KeptPlausibility()
 
     @app.get(f"{api}/intake/{{st}}")
     def intake(st: str) -> Response:
@@ -143,14 +193,34 @@ def register(
         if refused:
             raise error(400, "default_sampling_only", refused)
         ctx = context(req.state)
-        key, result = execute(req)
         # The settings and evidence files are not inputs of the engine run, so their stamp
         # (with the state's files) is in the key: an edited file is never served stale.
+        files = stamp(folder(ctx.state))
+        where = kept.place(ctx, req, files) if is_default_scenario(req) else None
+        hit = kept.load(where)
+        if hit is not None:  # a default scenario's card, kept: nothing runs
+            return Response(hit, media_type="application/json")
+        key, result = execute(req)
         body = timed(
-            Runner.key("plausibility", key, stamp(folder(ctx.state))),
+            Runner.key("plausibility", key, files),
             lambda: service.dumps(plausibility(result, settings=settings)),
         )
+        kept.save(where, body)
         return Response(body, media_type="application/json")
+
+    def preload(ctx: Any) -> None:
+        """Read the state's kept default cards from disk into memory; computes nothing."""
+        from visionhousing.validation.plausibility import load_settings
+
+        keys = list(load_settings().get("reforms") or {})
+        files = stamp(folder(ctx.state))
+        for r in [*keys, ",".join(keys)]:
+            req = scenario_from_query({"r": r}, ctx.state)
+            kept.load(kept.place(ctx, req, files))
+
+    preloaders = getattr(app.state, "preloaders", None)
+    if preloaders is not None:
+        preloaders.append(preload)
 
 
 def _run_reforms(run_name: str) -> list[str] | None:
@@ -164,3 +234,71 @@ def _run_reforms(run_name: str) -> list[str] | None:
         runs = load_intake_settings().get("benchmark_runs", [])
         return [r for r in runs if r in REGISTRY]
     return [run_name] if run_name in REGISTRY else None
+
+
+# ------------------------------------------------------------------ command line
+
+
+def warm_plausibility(
+    state: str,
+    *,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, str]:
+    """Ask for the state's default plausibility cards once, so each is kept on disk.
+
+    The cards are the ones the screens and the static export ask for: one per
+    benchmark reform the settings list (``?r=KEY``) and the address without ``r``
+    (every one of them). They go through the app's own route in memory, so the kept
+    bytes are exactly what a later call is answered with. Returns the address's
+    query (``r=KEY`` or ``all``) to ``"kept"`` or the error.
+
+    Raises:
+        RuntimeError: The comparisons disk cache is off or its folder is not there.
+    """
+    from urllib.parse import urlencode
+
+    from visionhousing.api import create_app
+    from visionhousing.api.answers import app_caller
+    from visionhousing.api.comparison_cache import default_cache
+    from visionhousing.validation.plausibility import load_settings
+
+    store = default_cache()
+    if store is None or not store.available():
+        raise RuntimeError(
+            "the comparisons disk cache is off or its folder is not there "
+            "(check VISIONHOUSING_COMPARISONS_DIR and that data/cache's drive is mounted)"
+        )
+    say = progress or (lambda _m: None)
+    code = state.upper()
+    keys = list(load_settings().get("reforms") or {})
+    app = create_app(workers=1)
+    call = app_caller(app)
+    status: dict[str, str] = {}
+    try:
+        for name, query in [*((k, "?" + urlencode({"r": k})) for k in keys), ("all", "")]:
+            code_, raw = call("GET", f"/api/v1/plausibility/{code}{query}", None)
+            status[name] = "kept" if code_ == 200 else f"error {code_}: {raw[:200].decode()}"
+            say(f"plausibility {code} {name}: {status[name]}")
+    finally:
+        getattr(app, "fastapi", app).state.runner.shutdown()
+    return status
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """``python -m visionhousing.api.intake --state ST``: keep the state's plausibility cards."""
+    import argparse
+    import sys
+
+    p = argparse.ArgumentParser(description="Keep a state's default plausibility cards on disk.")
+    p.add_argument("--state", default="PA", help="state code (default PA)")
+    args = p.parse_args(list(argv) if argv is not None else None)
+    try:
+        status = warm_plausibility(args.state, progress=print)
+    except (RuntimeError, FileNotFoundError, KeyError, ValueError) as err:
+        print(f"plausibility cards: {err}", file=sys.stderr)
+        return 1
+    return 0 if all(v == "kept" for v in status.values()) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

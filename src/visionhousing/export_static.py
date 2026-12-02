@@ -210,6 +210,7 @@ __all__ = [
     "SIZE_LIMIT_BYTES",
     "TRACT_FILE_BUDGET_BYTES",
     "ExportReport",
+    "baseline_card_bytes",
     "check_secret_scan",
     "export_static",
     "fetch_tract_profiles",
@@ -402,6 +403,15 @@ def unpack(value: Any, shared: SharedPool | None = None) -> Any:
     if not (isinstance(value, dict) and value.get("$packed") == 1 and "$pool" in value):
         return value
     return _Resolver(value["$pool"], shared).walk(value["$data"])
+
+
+def baseline_card_bytes(card: Any) -> bytes:
+    """The bytes of ``ST/baseline-card.json``: indented JSON with a final newline.
+
+    The same bytes ``api.baseline_view`` writes, so an export and a later
+    ``python -m visionhousing.api.baseline_view`` leave the file identical.
+    """
+    return (json.dumps(card, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
 
 
 _POOLS: dict[tuple[str, int], SharedPool] = {}
@@ -1072,8 +1082,8 @@ def export_static(
     w.save("hearing.css", w.fetch("GET", f"{API}/export/hearing.css"), "exports")
     has_card = bool(summary.get("baseline_card"))
     if has_card:
-        card = json.dumps(summary["baseline_card"], indent=1, ensure_ascii=False)
-        w.save(f"{code}/baseline-card.json", card.encode("utf-8"), "summary")
+        w.save(f"{code}/baseline-card.json", baseline_card_bytes(summary["baseline_card"]),
+               "summary")  # fmt: skip
     w.get(f"{code}/ledger.json", f"{API}/ledger?state={code}", "ledger")
     w.save(f"{code}/provenance.json", sources_list[f"{code}/provenance.json"], "provenance")
     w.get(f"{code}/validation.json", f"{API}/validation?state={code}", "validation")

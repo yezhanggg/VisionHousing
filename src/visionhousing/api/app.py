@@ -80,6 +80,7 @@ from __future__ import annotations
 import logging
 import mimetypes
 import os
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -101,6 +102,7 @@ from visionhousing.api.models import (
     scenario_from_query,
 )
 from visionhousing.api.runner import (
+    LOAD,
     ContextStore,
     MemoryWatchdog,
     Runner,
@@ -108,6 +110,7 @@ from visionhousing.api.runner import (
     RunTimeoutError,
     _signature,
     is_default_scenario,
+    process_rss,
     require_default_sampling,
     stamp,
 )
@@ -124,7 +127,7 @@ from visionhousing.ledger import LedgerError, load_ledger
 from visionhousing.ledger.loader import ROOT
 from visionhousing.paths import state_code
 
-__all__ = ["API", "ApiError", "create_app"]
+__all__ = ["API", "ApiError", "create_app", "preload_states"]
 
 API = "/api/v1"
 WEB_DIR = ROOT / "web" / "dist"
@@ -188,6 +191,87 @@ class SpaFiles(StaticFiles):
             return await super().get_response("index.html", scope)
 
 
+PRELOAD_SHARE = 0.5
+"""The preload stops before the next state once resident memory passes this share of the
+watchdog's limit (``VISIONHOUSING_RSS_MB``), so it never sets the watchdog off."""
+
+
+def _preload_order(contexts: ContextStore) -> list[str]:
+    """The states to preload, from ``VISIONHOUSING_PRELOAD``.
+
+    ``0`` or ``off``: none; a comma list: those; default ``all``: every built pack,
+    Pennsylvania first.
+    """
+    raw = os.environ.get("VISIONHOUSING_PRELOAD", "all").strip()
+    if raw.lower() in ("0", "off", "no", "none", ""):
+        return []
+    if raw.lower() != "all":
+        return [c.strip().upper() for c in raw.split(",") if c.strip()]
+    try:
+        built = sorted(
+            p.name
+            for p in contexts.packs_dir.iterdir()
+            if p.is_dir() and len(p.name) == 2 and p.name.isalpha() and p.name.isupper()
+        )
+    except OSError:
+        return []
+    return sorted(built, key=lambda c: (c != "PA", c))
+
+
+def preload_states(contexts: ContextStore, preloaders: list[Any], stop: threading.Event) -> None:
+    """Load each state and its cards already kept on disk into memory, one state at a time.
+
+    Runs in a background thread when the server starts, so neither the start nor the
+    first request waits for it. A request for a state still loading waits for that
+    same load (:class:`ContextStore` loads each state once). It never computes a card:
+    each preloader only reads what is already on disk. It stops at the next state when
+    resident memory passes :data:`PRELOAD_SHARE` of the watchdog's limit; the replies
+    themselves stay within the usual byte budget (``VISIONHOUSING_CACHE_MB``). Any
+    error is logged and the next state goes on.
+    """
+    limit = LOAD["rss_limit"]
+    for code in _preload_order(contexts):
+        if stop.is_set():
+            return
+        rss = process_rss() if limit > 0 else None
+        if rss is not None and rss > limit * PRELOAD_SHARE:
+            LOG.info("preload stopped before %s: memory %.0f MB", code, rss / 2**20)
+            return
+        try:
+            ctx = contexts.get(code)
+            for fn in preloaders:
+                if stop.is_set():
+                    return
+                fn(ctx)
+            LOG.info("preloaded %s", code)
+        except Exception as exc:  # a preload must never stop the server
+            LOG.warning("preload of %s skipped: %s", code, exc)
+
+
+def _preload_saved_cards(app: Any, ctx: Any) -> None:
+    """Put a state's kept comparisons parts and alternatives table in the reply cache.
+
+    Only parts already on disk are asked for (each through the app's own address, so
+    the reply is the same bytes and under the same key); nothing is computed.
+    """
+    from visionhousing.api import alternatives as alternatives_api
+    from visionhousing.api.answers import app_caller
+    from visionhousing.api.comparison_cache import default_cache, fingerprint
+    from visionhousing.engine.comparisons import MARKET_PART, PARTS
+
+    cache = default_cache()
+    if cache is None or not cache.available():
+        return
+    call = app_caller(app)
+    shared = fingerprint(ctx, seed=0, draws=service.COMPARISON_DEFAULT_DRAWS,
+                         assumptions=cache.assumptions)  # fmt: skip
+    for part in (*PARTS, MARKET_PART):
+        if cache.load(ctx.state, shared, part) is not None:
+            call("GET", f"{API}/states/{ctx.state}/comparisons?part={part}", None)
+    if alternatives_api.payload(ctx, compute=False) is not None:
+        call("GET", f"{API}/states/{ctx.state}/alternatives", None)
+
+
 def create_app(
     *,
     web_dir: Path | None = None,
@@ -197,6 +281,7 @@ def create_app(
     cache_size: int = 4,
     result_mb: float | None = None,
     any_sampling: bool = False,
+    preload: bool = False,
 ) -> Any:
     """Build the app.
 
@@ -214,6 +299,10 @@ def create_app(
         any_sampling: Let a real state's scenario GET addresses take any seed and
             draws. Off for the server; the static exporter, which asks for its own
             seed and draws, turns it on.
+        preload: When the server starts, load each built state and the cards already
+            kept on disk into memory in a background thread (:func:`preload_states`),
+            so the first visit does not wait for them. ``visionhousing serve`` turns it
+            on; ``VISIONHOUSING_PRELOAD=0`` turns it off again.
 
     Returns:
         The ASGI app: the FastAPI app wrapped in the body-size limit and the
@@ -229,6 +318,8 @@ def create_app(
         result_budget=None if result_mb is None else result_mb * 1024 * 1024,
     )
     watchdog = MemoryWatchdog(runner)
+    preloaders: list[Any] = []
+    stop_preload = threading.Event()
     mimetypes.add_type("text/javascript", ".js")
     mimetypes.add_type("text/javascript", ".mjs")
     mimetypes.add_type("application/json", ".json")
@@ -237,7 +328,15 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         watchdog.start()  # only a real server runs the lifespan; in-memory callers do not
+        if preload:
+            threading.Thread(
+                target=preload_states,
+                args=(contexts, preloaders, stop_preload),
+                name="visionhousing-preload",
+                daemon=True,
+            ).start()
         yield
+        stop_preload.set()
         watchdog.stop()
         runner.shutdown()
 
@@ -252,6 +351,7 @@ def create_app(
     app.state.runner = runner
     app.state.watchdog = watchdog
     app.state.contexts = contexts
+    app.state.preloaders = preloaders
     profile_contexts: dict[str, tuple[tuple, Any]] = {}
 
     # ------------------------------------------------------------ errors
@@ -761,6 +861,7 @@ def create_app(
     from visionhousing.api import alternatives as alternatives_api
 
     alternatives_api.register(app, api=API, error=ApiError, context=context, timed=timed)
+    preloaders.append(lambda ctx: _preload_saved_cards(app, ctx))
 
     from visionhousing.api import cards as cards_api
 

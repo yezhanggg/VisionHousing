@@ -168,8 +168,9 @@ body.is-method-page {
   }
 }
 
-/* The top menu bar floats over the page: a soft frosted strip behind it keeps scrolled text
-   from showing on both sides of the bar, and links into the page stop below the bar. */
+/* The top menu bar floats over the page: a soft strip of the page colour behind it keeps
+   scrolled text from showing on both sides of the bar, and links into the page stop below the
+   bar. (A plain fade, no blur: cheap to scroll.) */
 html:has(body.is-method-page) {
   scroll-padding-top: calc(var(--site-bar-space) + 20px);
 }
@@ -182,11 +183,7 @@ body.is-method-page::before {
   right: 0;
   z-index: 29;
   height: calc(var(--site-bar-space) + 14px);
-  background: rgb(251 250 248 / 0.72);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
-  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  background: linear-gradient(to bottom, rgb(251 250 248 / 0.94) 65%, rgb(251 250 248 / 0));
   pointer-events: none;
 }
 

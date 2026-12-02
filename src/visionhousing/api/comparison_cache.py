@@ -73,6 +73,7 @@ __all__ = [
     "DEFAULT_DIR",
     "DEFAULT_MB",
     "ComparisonDiskCache",
+    "KeptReplies",
     "assumptions_stamp",
     "cached_comparisons",
     "default_cache",
@@ -292,6 +293,101 @@ def default_cache() -> ComparisonDiskCache | None:
     if not math.isfinite(mb) or mb <= 0:
         return None
     return ComparisonDiskCache(Path(where) if where else DEFAULT_DIR, max_bytes=int(mb * 2**20))
+
+
+class KeptReplies:
+    """Rendered replies of default scenarios, as exact bytes, in memory and on disk.
+
+    For a card that runs the engine but is the same for everyone who asks for
+    the default scenario (no assumption overrides, the central preset, the
+    default seed and draws), such as the plausibility card. The reply is kept
+    under the comparisons fingerprint (pack, calibration, ledger, code, the
+    ``engine`` and ``words`` assumption files, seed, draws; :func:`fingerprint`)
+    joined with the card's own stamp (``api.runner.stamp`` of the state folder)
+    and the card's options, one file per reply:
+    ``data/cache/comparisons/<ST>/<key>/<prefix>_<name>.json.gz``. A changed
+    input changes the key, so an old reply is never read. With the disk cache
+    off, the memory copy still spares a second ask. A kept reply is the bytes
+    the route rendered the first time, so it is byte-identical to a fresh one.
+
+    Args:
+        prefix: The part-name prefix (``plausibility``).
+        memory_items: Replies kept in memory, at most (least recently used go first).
+        cache: The disk cache; default :func:`default_cache` at each use.
+    """
+
+    def __init__(
+        self,
+        prefix: str,
+        *,
+        memory_items: int = 64,
+        cache: Callable[[], ComparisonDiskCache | None] | None = None,
+    ) -> None:
+        from collections import OrderedDict
+        from threading import Lock
+
+        self.prefix = prefix
+        self.memory_items = int(memory_items)
+        self._cache = cache or default_cache
+        self._lock = Lock()
+        self.memory: OrderedDict[tuple[str, str, str], bytes] = OrderedDict()
+
+    def place(
+        self,
+        ctx: StateContext,
+        req: Any,
+        name: str,
+        options: Any,
+        files: str,
+    ) -> tuple[str, str, str] | None:
+        """``(state, key, part)`` of a default scenario's reply; ``None`` for any other.
+
+        ``name`` ends the part's file name (letters, digits, ``_`` and ``-``);
+        ``options`` (JSON-able) and ``files`` (the card's stamp) enter the key.
+        """
+        if getattr(req, "overrides", None) or getattr(req, "preset", "central") != "central":
+            return None
+        shared = fingerprint(ctx, seed=req.seed, draws=req.draws, words=True)
+        raw = json.dumps({"shared": shared, "card": files, "options": options},
+                         sort_keys=True, separators=(",", ":"))  # fmt: skip
+        return (
+            str(ctx.state),
+            hashlib.sha256(raw.encode()).hexdigest()[:32],
+            f"{self.prefix}_{name}",
+        )
+
+    def load(self, where: tuple[str, str, str] | None) -> bytes | None:
+        """The kept bytes, from memory, else from disk (then also kept in memory)."""
+        if where is None:
+            return None
+        with self._lock:
+            if where in self.memory:
+                self.memory.move_to_end(where)
+                return self.memory[where]
+        cache = self._cache()
+        hit = cache.load(*where) if cache is not None else None
+        if hit is None or not isinstance(hit.get("value"), str):
+            return None
+        body = hit["value"].encode("utf-8")
+        self._remember(where, body)
+        return body
+
+    def save(self, where: tuple[str, str, str] | None, body: bytes) -> None:
+        """Keep a freshly rendered reply (memory always, disk when the cache is on)."""
+        if where is None:
+            return
+        self._remember(where, body)
+        cache = self._cache()
+        if cache is not None:
+            state, _shared, part = where
+            cache.save(*where, {"state": state, "part": part}, body.decode("utf-8"))
+
+    def _remember(self, where: tuple[str, str, str], body: bytes) -> None:
+        with self._lock:
+            self.memory[where] = body
+            self.memory.move_to_end(where)
+            while len(self.memory) > self.memory_items:
+                self.memory.popitem(last=False)
 
 
 # ------------------------------------------------------------------ use

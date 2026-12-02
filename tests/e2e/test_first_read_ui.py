@@ -13,12 +13,12 @@
 - live: the decision view calls the long brief "Full brief" (it prints on several pages);
 - the introduction says "Live from the engine" only on the live build; the static build says
   its figures are saved runs;
-- the introduction is plain: a hero of words only (the title and the two buttons; no
-  card, no drawing, no name mark), the engine's figures, how it works as three open steps and
-  the trust line, the county map with its fold, and the closing button; no Method & data tiles
-  (that content is on the Methods & GitHub screen), no separate questions or trust sections; no
-  sideways scroll from 360 to 1440 pixels; headings in order; the old "#method" address opens
-  the Methods & GitHub screen;
+- the introduction is plain: a hero of words only (the name "VisionHousing", the title and the
+  two buttons; no card, no other drawing), the engine's figures, how it works as three open
+  steps and the trust line, the county map with its fold, and the closing button; no Method &
+  data tiles (that content is on the Methods & GitHub screen), no separate questions or trust
+  sections; no sideways scroll from 360 to 1440 pixels; headings in order; the old "#method"
+  address opens the Methods & GitHub screen;
 - with motion allowed on a wide window, the first screen shows only the hero's words, every
   wheel step moves the page by its full amount (nothing holds the scroll), and a section fades
   in as it reaches the screen;
@@ -222,10 +222,12 @@ def test_intro_is_plain_sections_at_every_width(browser, base_url):
         intro = page.locator("main.intro")
         expect(intro).to_be_visible()
         expect(intro.locator("h1")).to_have_count(1)
-        # The hero is words only: no card, no drawing.
-        drawing = intro.locator(".intro-hero svg:not(.intro-arrow), .intro-hero-card")
+        # The hero is words only: the name (its one drawing is the word itself, ui/word-reveal.js),
+        # the title and the buttons; no card, no other drawing.
+        drawing = intro.locator(".intro-hero svg:not(.intro-arrow):not(.wr-svg), .intro-hero-card")
         expect(drawing).to_have_count(0)
-        expect(intro.locator(".intro-mark")).to_have_count(0)
+        expect(intro.locator(".intro-mark")).to_have_count(1)
+        expect(intro.locator(".intro-mark .visually-hidden")).to_have_text("VisionHousing")
         # Only the title and the buttons: no other line on the first screen.
         expect(page.get_by_test_id("intro-promise")).to_have_count(0)
         expect(intro.locator(".intro-hero p")).to_have_count(0)

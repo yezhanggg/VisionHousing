@@ -13,7 +13,7 @@
 - the data report card's rows are compact (one block per input);
 - the Method screen's left panel lists the rules by their plain names on the rule contest's
   own measure, with the server's text;
-- the map key gives "No baseline" its own full-width row.
+- the compact map key puts "No baseline" in its one row of classes, the word whole.
 
 Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
 """
@@ -296,7 +296,7 @@ def test_method_left_panel_uses_the_contest_names_and_measure(browser, base_url)
     context.close()
 
 
-def test_no_baseline_class_has_its_own_row_in_the_map_key(browser, base_url):
+def test_no_baseline_class_joins_the_row_of_the_map_key(browser, base_url):
     """A county with no baseline (none in Testland, so one is made in the reply here)."""
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
 
@@ -320,13 +320,16 @@ def test_no_baseline_class_has_its_own_row_in_the_map_key(browser, base_url):
     key = page.locator(".map-legend")
     nb = key.locator(".key-step[data-class=no_base]")
     expect(nb).to_be_visible(timeout=30000)
-    ramp = key.locator(".key-ramp").bounding_box()
     box = nb.bounding_box()
-    assert box["width"] >= 0.9 * ramp["width"], (box, ramp)
-    # Its words sit on one or two lines, not a narrow column.
-    assert nb.locator(".key-label").bounding_box()["height"] <= 40
+    # The compact key: "No baseline" joins the one row of classes, its word whole (not broken
+    # into a narrow column), and its full words are the chip's tooltip.
     first = key.locator(".key-step").first.bounding_box()
-    assert box["y"] > first["y"] + 4  # a row of its own, under the ramp
+    assert abs(box["y"] - first["y"]) <= 2, (box, first)
+    assert nb.locator(".key-label").bounding_box()["height"] <= 46  # three lines at most
+    assert nb.locator(".key-label strong").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+    expect(nb.locator(".key-chip")).to_have_attribute(
+        "title", "No baseline adds homes; no baseline to compare"
+    )
     shot(page, "map-key-no-baseline")
     assert watch.problems == []
     context.close()

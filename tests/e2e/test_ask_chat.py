@@ -7,7 +7,7 @@ answers, each error) or by the real server with the scripted fake model
 
 Checked:
 
-- off (no key on the server): the box is the fixed-rule box, unchanged ("No AI", its own
+- off (no key on the server): the box is the fixed-rule box, unchanged ("Fixed answers", its own
   privacy line, no assistant switch); the static site never asks for the status at all;
 - on: an answer is plain text (HTML in it shows as text), its screens and sources are chips
   built from the tool steps, the request carries the view (state, reforms, screen) and the
@@ -226,7 +226,7 @@ def test_off_keeps_the_fixed_box_unchanged(browser, server):
     }
     expect(page.locator("main#main")).to_be_visible()
     open_box(page)
-    expect(page.locator(".ask .ask-badge")).to_have_text("No AI")
+    expect(page.locator(".ask .ask-badge")).to_have_text("Fixed answers")
     expect(page.locator(".ask .ask-badge-ai")).to_have_count(0)
     expect(page.get_by_test_id("ask-chat")).to_have_count(0)
     expect(page.get_by_test_id("ask-use-ai")).to_have_count(0)
@@ -250,7 +250,7 @@ def test_static_site_never_asks_for_the_assistant(browser, static_url):
     page.goto(f"{static_url}#/state?{QUERY}")
     expect(page.locator("main#main")).to_be_visible()
     open_box(page)
-    expect(page.locator(".ask .ask-badge")).to_have_text("No AI")
+    expect(page.locator(".ask .ask-badge")).to_have_text("Fixed answers")
     expect(page.locator(".ask .ask-badge-ai")).to_have_count(0)
     expect(page.get_by_test_id("ask-chat")).to_have_count(0)
     page.wait_for_timeout(500)
@@ -447,7 +447,7 @@ def test_errors_are_plain_words(browser, server):
     )
     # Off on the server: the fixed-rule box comes back.
     ask(page, "Five")
-    expect(page.locator(".ask .ask-badge")).to_have_text("No AI")
+    expect(page.locator(".ask .ask-badge")).to_have_text("Fixed answers")
     expect(page.locator(".ask .ask-badge-ai")).to_have_count(0)
     expect(page.get_by_test_id("ask-chat")).to_have_count(0)
     assert problems(watch) == []
@@ -487,7 +487,7 @@ def test_fixed_rule_switch_and_back_keeps_the_chat(browser, server):
     ask(page, "Keep me")
     expect(answers(page)).to_have_count(1)
     page.get_by_test_id("ask-fixed").click()
-    expect(page.locator(".ask .ask-badge")).to_have_text("No AI")
+    expect(page.locator(".ask .ask-badge")).to_have_text("Fixed answers")
     expect(page.locator(".ask .ask-badge-ai")).to_have_count(0)
     expect(page.locator("#chat-input")).to_be_focused()
     use_ai = page.get_by_test_id("ask-use-ai")
@@ -626,7 +626,7 @@ def test_ai_badge_shows_on_phones_when_the_chat_is_open(browser, server, width):
     )
     badge = page.locator(".ask .ask-badge.ask-badge-ai")
     expect(badge).to_have_count(1)
-    expect(badge).to_be_hidden()  # closed: as "No AI" is today, so the status moves nothing
+    expect(badge).to_be_hidden()  # closed: as "Fixed answers" is today, so the status moves nothing
     page.locator(".ask .chat-toggle").click()
     expect(badge).to_be_visible()
     expect(page.get_by_test_id("ask-chat-notice")).to_have_text(NOTICE)
@@ -639,7 +639,7 @@ def test_ai_badge_shows_on_phones_when_the_chat_is_open(browser, server, width):
     shot(page, f"phone-badge-{width}")
     assert problems(watch) == []
     context.close()
-    # off: the fixed-rule box on a phone is unchanged (its "No AI" badge stays hidden)
+    # off: the fixed-rule box on a phone is unchanged (its "Fixed answers" badge stays hidden)
     context, page, watch = open_page(
         browser, base, viewport=viewport, mock=Mock(status=OFF), has_touch=True, is_mobile=True
     )

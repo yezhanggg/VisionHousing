@@ -419,14 +419,27 @@ def test_route_loads_cleanly_on_desktop(browser, base_url, route):
             left["x"] <= layers["x"]
             and layers["x"] + layers["width"] <= left["x"] + left["width"] + 1
         )
-        # The bar is either above the panels or in their row, between them.
+        # The panels start in the bar's row (its top edge), and where a panel reaches under the
+        # bar (the wide Expanded panel), no word of its header is under the bar.
         bar = page.locator(".site-pill").bounding_box()
         right = page.locator('[data-zone="right"]').bounding_box()
-        above = bar["y"] + bar["height"] <= left["y"] + 1
-        between = (
-            left["x"] + left["width"] <= bar["x"] + 1 and bar["x"] + bar["width"] <= right["x"] + 1
+        assert abs(left["y"] - bar["y"]) <= 1 and abs(right["y"] - bar["y"]) <= 1, (
+            bar,
+            left,
+            right,
         )
-        assert above or between, (bar, left, right)
+        for w in page.locator(
+            ".hud [data-zone] > .dock-head :is(.dock-icon, .dock-title, .dock-sub, .btn)"
+        ).all():
+            b = w.bounding_box()
+            if not b:
+                continue
+            apart = (
+                b["x"] + b["width"] <= bar["x"]
+                or bar["x"] + bar["width"] <= b["x"]
+                or b["y"] >= bar["y"] + bar["height"]
+            )
+            assert apart, (b, bar)
     shoot(page, f"desktop-{route}")
     assert watch.problems == []
     context.close()
@@ -1316,23 +1329,6 @@ def test_method_lives_on_the_home_page(browser, base_url):
     context.close()
 
 
-def centre_of(page: Page, fips: str) -> dict:
-    """Where the map draws a county's box, in window pixels (from the outline reply)."""
-    return page.evaluate(
-        """async (fips) => {
-          const shapes = await (await fetch('/api/v1/states/TL/outlines')).json();
-          const f = shapes.features.find((x) => String(x.properties.geoid) === fips);
-          let xs = [], ys = [];
-          const walk = (c) => typeof c[0] === 'number'
-            ? (xs.push(c[0]), ys.push(c[1])) : c.forEach(walk);
-          walk(f.geometry.coordinates);
-          const mid = (v) => (Math.min(...v) + Math.max(...v)) / 2;
-          return { lon: mid(xs), lat: mid(ys) };
-        }""",
-        fips,
-    )
-
-
 def test_one_key_press_puts_the_hover_card_on_its_county(browser, base_url):
     """One Left / Right press on the map: the 2D hover card sits by the county it names.
 
@@ -1414,10 +1410,15 @@ def test_panels_fold_resize_and_the_map_stays(browser, base_url):
     first.locator(".hbar-btn").click()
     expect(page.locator(".county-panel")).to_be_visible()
     page.wait_for_timeout(1400)
-    at = centre_of(page, fips)
-    rest = page.locator(".map-canvas").get_attribute("data-center")
-    lon, lat = (float(v) for v in rest.split(","))
-    assert abs(lon - at["lon"]) < 0.05 and abs(lat - at["lat"]) < 0.05, (lon, lat, at)
+    # Where the map draws the county's middle, in window pixels: the middle of the free area
+    # between the two panels.
+    x, _y = page.locator(".map-canvas").evaluate(
+        f"el => JSON.parse(el.dataset.countyPoints)['{fips}']"
+    )
+    lb = page.locator('[data-zone="left"]').bounding_box()
+    rb = page.locator('[data-zone="right"]').bounding_box()
+    mid = (lb["x"] + lb["width"] + rb["x"]) / 2
+    assert abs(x - mid) <= 40, (x, mid, lb, rb)
     shoot(page, "desktop-county-centred")
     page.keyboard.press("Escape")
     # Changing mode keeps the same map canvas (it is never drawn again from scratch).

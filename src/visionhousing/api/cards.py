@@ -44,7 +44,8 @@ A default scenario's card (no overrides, the central preset) is also kept as the
 exact bytes sent, in memory and in the comparisons disk cache (:class:`KeptLevers`),
 so a later ask, also after a restart, runs nothing. ``python -m
 visionhousing.api.cards --state ST`` (part of ``make warm``) keeps the state-level
-card of every reform with variants.
+card of every reform with variants, then the state's plausibility cards
+(:mod:`visionhousing.api.intake`).
 
 Static export (for the export job): ``GET /confidence/ST`` as
 ``ST/confidence.json``, ``GET /implementation/ST`` (no ``r``, no ``geoid``:
@@ -1064,9 +1065,16 @@ def warm_levers(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """``python -m visionhousing.api.cards --state ST``: keep the state's lever cards."""
+    """``python -m visionhousing.api.cards --state ST``: keep the state's lever cards.
+
+    It then keeps the state's plausibility cards too
+    (:func:`visionhousing.api.intake.warm_plausibility`), so ``make warm``, whose last
+    step this is, leaves every slow card of the default scenario on disk.
+    """
     import argparse
     import sys
+
+    from visionhousing.api.intake import warm_plausibility
 
     p = argparse.ArgumentParser(description="Keep a state's default lever cards on disk.")
     p.add_argument("--state", default="PA", help="state code (default PA)")
@@ -1078,7 +1086,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (RuntimeError, FileNotFoundError, KeyError, ValueError) as err:
         print(f"lever cards: {err}", file=sys.stderr)
         return 1
-    return 0 if all(v == "kept" for v in status.values()) else 1
+    ok = all(v == "kept" for v in status.values())
+    if args.seed == 0 and args.draws is None:  # the plausibility card has the default only
+        try:
+            kept = warm_plausibility(args.state, progress=print)
+        except (RuntimeError, FileNotFoundError, KeyError, ValueError) as err:
+            print(f"plausibility cards: {err}", file=sys.stderr)
+            return 1
+        ok = ok and all(v == "kept" for v in kept.values())
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

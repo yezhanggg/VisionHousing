@@ -405,3 +405,47 @@
     min-height: 44px;
   }
 }
+
+/* Phone: the Share and export menu opens as a sheet at the bottom of the screen, whole width,
+   wherever its button sits in the header row. */
+@media (max-width: 767px) {
+  .hud .dock-actions .menu-panel {
+    position: fixed;
+    top: auto;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 12px;
+    width: auto;
+    max-height: 70dvh;
+    overflow-y: auto;
+    z-index: 60;
+  }
+}
+
+@media (max-width: 767px) {
+  .panel-find .map-find,
+  .panel-find .map-find-input {
+    min-height: 44px;
+  }
+}
+
+/* Phone: each class keeps a 44 px target, so a key with many classes (Compare) wraps to a
+   second row instead of squeezing them. */
+@media (max-width: 767px) {
+  .hud .map-legend.is-compact .key-ramp,
+  .hud .map-legend.is-pending .key-ramp {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  }
+}
+
+/* Phone: four classes ("No baseline" included) fit one row of 44 px targets beside the "i". */
+@media (max-width: 767px) {
+  .hud .map-legend {
+    padding: 6px 48px 6px 6px;
+  }
+  .hud .map-legend.is-compact .key-ramp,
+  .hud .map-legend.is-pending .key-ramp {
+    gap: 2px;
+  }
+}

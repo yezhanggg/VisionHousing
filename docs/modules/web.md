@@ -667,7 +667,7 @@ measures it on all three). On a phone the bar is compact, with short labels alwa
 page. The tool's own
 screens (**State**, **Reform**, **Compare**, **Place**) and the **tour** button are controls of
 the tool: they sit at the top of its left panel (`ToolNav`). `--site-bar-space` is the room the
-bar takes; the pages keep clear of it (on Methods & GitHub a soft frosted strip sits behind the
+bar takes; the pages keep clear of it (on Methods & GitHub a soft strip of the page colour sits behind the
 bar, and links into the page stop below it). In the tool, on a wide screen, the panels start
 at the bar's own top edge, in one row with it, in Preview and Expanded alike (`placeBar` in
 `shell.js`, `body.bar-in-row`); where a panel reaches under the bar (the wide Expanded panel),

@@ -85,6 +85,17 @@ Files written under ``--out`` (``ST`` is the state code)::
                                       own saved runs (written after ``index.json``; then
                                       the context budget is checked with it counted)
     US/context_state.json             the context layer's values for every state
+    ST/projection/{key}.json          the projection map's county x year ranges of each saved
+                                      run (baseline, added, total; per 1,000 homes, % of
+                                      baseline, cumulative since 2027), from the run itself
+                                      (:mod:`visionhousing.api.projection`)
+    ST/projection/pairs.json          paired differences of the five benchmark reforms, per
+                                      county (share of draws where A adds more; A minus B)
+    ST/projection/index.json          the models, years, law ticks and classes of the view;
+                                      ``projection`` in ``ST/index.json``. Per state,
+                                      ``projection`` in ``assumptions/static_site.yaml``
+                                      can save the benchmarks only and leave the shown
+                                      words out (:func:`projection_settings`)
 
 Each card, the comparisons and the districts are flagged in ``index.json`` (``confidence``,
 ``plausibility``, ``lever``, ``implementation``, ``grades``, ``comparisons``, ``districts``)
@@ -137,18 +148,19 @@ Size budget
 The whole ``--out`` folder must stay under two limits, both set here and checked by
 ``tests/test_web_package.py``:
 
-* :data:`GZIP_LIMIT_BYTES` (20 MB), the folder's size **compressed**, file by file, with
+* :data:`GZIP_LIMIT_BYTES` (30 MB), the folder's size **compressed**, file by file, with
   gzip. This is what counts: git stores every file compressed (zlib, the same method) and
   the static host sends JSON gzip- or brotli-compressed, so the compressed size is what the
   repository grows by and what a visitor downloads. The data files are repetitive JSON, so
   they shrink to about a quarter or less.
-* :data:`SIZE_LIMIT_BYTES` (128 MB), a hard ceiling on the folder **uncompressed**, so a
+* :data:`SIZE_LIMIT_BYTES` (192 MB), a hard ceiling on the folder **uncompressed**, so a
   checkout and the built site stay a sensible size even for files that compress very well.
 
 Both limits are the project's own (no host sets them): a visitor's browser fetches one
 state's files at a time and the home page fetches no state folder, so the folder total is
 not what a visitor downloads. They were raised from 12 MB and 60 MB when the site went from
-four states to seven.
+four states to seven, and from 128 MB and 20 MB when it went to ten (Oregon, Washington
+and Maine, each on its own 24 MB state budget; no single file above 5 MB).
 
 A state may also get its **own budget** (uncompressed MB, counting only that state's
 folder): ``state_budget`` in ``assumptions/static_site.yaml`` names the states and the size
@@ -212,12 +224,15 @@ __all__ = [
     "ExportReport",
     "baseline_card_bytes",
     "check_secret_scan",
+    "effective_state_budget",
     "export_static",
     "fetch_tract_profiles",
     "folder_gzip_size",
     "folder_size",
     "over_limit",
     "pack_json",
+    "projection_extra_for",
+    "projection_settings",
     "published_provenance",
     "read_saved",
     "rewrite_provenance",
@@ -244,11 +259,11 @@ STATIC_SCHEMA_VERSION = 2
 file and the hearing briefs); a version newer than the page knows disables the controls it
 cannot honour, with the reason, instead of quietly showing something else."""
 
-GZIP_LIMIT_BYTES = 20 * 1024 * 1024
+GZIP_LIMIT_BYTES = 30 * 1024 * 1024
 """The static site's data budget: the whole ``--out`` folder, each file gzip-compressed
 (level :data:`GZIP_LEVEL`), added up. See "Size budget" in the module text: this is about
 what git stores and what the host sends."""
-SIZE_LIMIT_BYTES = 128 * 1024 * 1024
+SIZE_LIMIT_BYTES = 192 * 1024 * 1024
 """The hard ceiling on the whole ``--out`` folder, uncompressed (see "Size budget")."""
 GZIP_LEVEL = 6
 """gzip level used to measure the budget: the default of gzip, zlib and git."""
@@ -439,7 +454,7 @@ def read_saved(path: Path) -> Any:
 
 PACKED_FOLDERS = (
     "runs", "compare", "maps", "tracts", "tract-funnel", "counties", "profiles", "comparisons",
-    "districts", "lever", "grades", "switch-ranges",
+    "districts", "lever", "grades", "switch-ranges", "projection",
 )  # fmt: skip
 """Only screen data is packed. Files the Method screen offers as downloads (ledger,
 sources, report card, backtest) stay exactly as the live app sends them, except that the
@@ -799,6 +814,36 @@ def state_budget_for(code: str, path: Path | None = None) -> float | None:
     return float(mb) if mb is not None and code.upper() in states else None
 
 
+def projection_extra_for(code: str, path: Path | None = None) -> float:
+    """Extra MB for the projection files only (``state_budget.projection_extra``), or 0.
+
+    Set per state in ``static_site.yaml`` with a reason line; read by
+    :func:`effective_state_budget`.
+    """
+    import yaml
+
+    p = Path(path) if path is not None else _static_site_path()
+    doc = yaml.safe_load(p.read_text(encoding="utf-8")) if p.is_file() else None
+    extra = ((doc or {}).get("state_budget") or {}).get("projection_extra") or {}
+    entry = {str(k).upper(): v for k, v in extra.items()}.get(code.upper()) or {}
+    return float(entry.get("mb") or 0.0)
+
+
+def effective_state_budget(
+    folder: Path, code: str, budget_mb: float | None, extra_mb: float
+) -> float | None:
+    """The state budget plus the projection room the projection files actually use.
+
+    ``budget_mb + min(extra_mb, size of out/<state>/projection/)``: the extra room holds
+    only projection bytes, so the rest of the state stays within ``budget_mb``.
+    """
+    if budget_mb is None:
+        return None
+    proj = Path(folder) / code.upper() / "projection"
+    used = folder_size(proj) / 2**20 if proj.is_dir() else 0.0
+    return budget_mb + min(float(extra_mb), used)
+
+
 def state_over_budget(folder: Path, code: str, budget_mb: float | None) -> str:
     """Why the state's own folder is over its budget, in words, or "" (also with no budget).
 
@@ -976,6 +1021,7 @@ def export_static(
     context: bool = True,
     context_root: Path | None = None,
     state_budget_mb: float | None = None,
+    projection: str | None = None,
 ) -> ExportReport:
     """Write the static-site files for ``state`` into ``out``.
 
@@ -1028,6 +1074,11 @@ def export_static(
             ``state_budget`` from ``assumptions/static_site.yaml`` (:func:`state_budget_for`),
             which sets none for most states. Over it, this state walks the same drop order
             as over the folder limits.
+        projection: Which projection files to save (``ST/projection/``): ``all`` (every
+            saved run), ``benchmarks`` (the baseline and the five benchmark reforms) or
+            ``no``; ``None`` (default) reads the state's choice from ``projection`` in
+            ``assumptions/static_site.yaml`` (:func:`projection_settings`), which also
+            says whether the state saves them lean (no per-cell shown words).
 
     Returns:
         The report: files and bytes per kind, and notes.
@@ -1041,7 +1092,13 @@ def export_static(
     code = state.upper()
     if state_budget_mb is None:
         state_budget_mb = state_budget_for(code)
+    proj_extra = projection_extra_for(code)
     draws = draws or DEFAULT_DRAWS
+    proj_mode, proj_lean = projection_settings(code)
+    if projection is not None:
+        proj_mode = projection
+    if proj_mode not in ("all", "benchmarks", "no"):
+        raise ExportError(f"projection must be 'all', 'benchmarks' or 'no', not {proj_mode!r}")
     if tract_sections not in ("all", "static"):
         raise ExportError(f"tract_sections must be 'all' or 'static', not {tract_sections!r}")
     out = Path(out)
@@ -1110,6 +1167,7 @@ def export_static(
                "compare")  # fmt: skip
     funnels: list[str] = []
     briefs = list(every)
+    proj = _Projection(w, app, code, seed=seed, draws=draws, mode=proj_mode, lean=proj_lean)
     for key, keys in every.items():
         query = urlencode({"s": code, "r": ",".join(keys), "seed": seed, "draws": draws})
         w.get(f"{code}/maps/{key}.json", f"{API}/states/{code}/map?{query}", "maps")
@@ -1127,6 +1185,9 @@ def export_static(
             b'href="hearing.css"', b'href="../../hearing.css"'
         )
         w.save(f"{code}/exports/{key}.hearing.html", page, "exports")
+        proj.save(key, keys)  # while this run is the one the app holds
+
+    flags_projection = proj.finish()
 
     # Counties: one panel each (baseline, every reform and the package), and a profile.
     places = w.get(
@@ -1141,6 +1202,7 @@ def export_static(
         county_bodies.append((fips, w.fetch("GET", f"{API}/profile/{code}/{fips}")))
     county_format = _save_county_profiles(w, code, county_bodies)
     flags = _export_cards(w, code, every, seed=seed, draws=draws, comparisons=comparisons)
+    flags["projection"] = flags_projection
     if law_changes:
         flags["law_changes"] = _export_law_changes(w, app, code, seed=seed, draws=draws)
     if budget_grid:
@@ -1164,7 +1226,9 @@ def export_static(
     # Over the budget: first the switch ranges' county records, then tract profiles (auto),
     # then run explanations (auto). "Over" is the folder limits or this state's own budget.
     def over() -> str:
-        return over_limit(out) or state_over_budget(out, code, state_budget_mb)
+        return over_limit(out) or state_over_budget(
+            out, code, effective_state_budget(out, code, state_budget_mb, proj_extra)
+        )
 
     why = over()
     # Optional extras go before anything the switch ranges, tract or run screens need: the
@@ -1263,7 +1327,9 @@ def export_static(
             f"the folder is over the static-site limit ({why}); "
             "export with --tracts no --explain no, or fewer states"
         )
-    why = state_over_budget(out, code, state_budget_mb)
+    why = state_over_budget(
+        out, code, effective_state_budget(out, code, state_budget_mb, proj_extra)
+    )
     if why:
         report.over_budget.append(why)
         report.notes.append(
@@ -1457,6 +1523,118 @@ def _export_alternatives(w: _Writer, app: Any, code: str, *, seed: int, draws: i
     text = json.dumps(data, allow_nan=False, separators=(",", ":"), ensure_ascii=False)
     w.save(f"{code}/{alt.STATIC_FILE}", text.encode("utf-8"), "alternatives")
     return True
+
+
+def projection_settings(code: str, path: Path | None = None) -> tuple[str, bool]:
+    """The state's projection choice: ``(mode, lean)`` from ``assumptions/static_site.yaml``.
+
+    ``mode`` is ``no`` for a state under ``projection.none``, ``benchmarks`` under
+    ``projection.benchmarks_only``, else ``all``; ``lean`` is true under ``projection.lean``.
+    """
+    from visionhousing.ledger.loader import ROOT, read_yaml
+
+    raw = read_yaml(Path(path) if path is not None else ROOT / "assumptions" / STATIC_SITE_FILE)
+    block = (raw or {}).get("projection") or {}
+
+    def listed(name: str) -> bool:
+        return code.upper() in {str(s).upper() for s in block.get(name) or []}
+
+    mode = "no" if listed("none") else "benchmarks" if listed("benchmarks_only") else "all"
+    return mode, listed("lean")
+
+
+class _Projection:
+    """Save the projection files (``ST/projection/``) as the export walks its runs.
+
+    Each file is made from the run itself (:mod:`visionhousing.api.projection`): the run the
+    app has just answered for is still held by its runner, so no run is repeated; if it is
+    not held (another cache size), the engine is asked again with the same seed and draws
+    (same numbers). The pairs come from the package run, in which each benchmark reform ran
+    alone on the same draws.
+    """
+
+    def __init__(
+        self, w: _Writer, app: Any, code: str, *, seed: int, draws: int, mode: str, lean: bool
+    ):
+        self.w, self.app, self.code = w, app, code
+        self.seed, self.draws, self.mode, self.lean = seed, draws, mode, lean
+        self.models: list[dict[str, Any]] = []
+        self.pairs = False
+        self.any_result: Any = None
+        self._facts: Any = None
+
+    def _keep(self, key: str) -> bool:
+        if self.mode == "no":
+            return False
+        return self.mode == "all" or key == "baseline" or key in BENCHMARK_PACKAGE
+
+    def _result(self, keys: list[str]) -> Any:
+        """The run of ``keys`` at the export's seed and draws (held by the app, else run)."""
+        inner = self.app
+        while not hasattr(inner, "state") and hasattr(inner, "app"):
+            inner = inner.app
+        runner = getattr(inner.state, "runner", None)
+        for value, *_ in list(getattr(runner, "_objects", {}).values()):
+            if (
+                getattr(value, "state", None) == self.code
+                and list(getattr(value, "reform_ids", ())) == list(keys)
+                and value.seed == self.seed
+                and value.draws == self.draws
+                and value.cycle == "typical"
+                and not value.overrides
+                and getattr(value, "market", None) is None
+                and getattr(value, "capacity", None) is None
+            ):
+                return value
+        from visionhousing.engine.core import run
+
+        ctx = _contexts(self.app).get(self.code)
+        return run(ctx.state, keys, seed=self.seed, draws=self.draws, context=ctx, use_cache=False)
+
+    def _county_facts(self) -> Any:
+        if self._facts is None:
+            from visionhousing.api import service
+
+            self._facts = service._county_facts(_contexts(self.app).folder(self.code))
+        return self._facts
+
+    def _save(self, name: str, body: Any) -> None:
+        text = json.dumps(body, allow_nan=False, separators=(",", ":"), ensure_ascii=False)
+        self.w.save(f"{self.code}/projection/{name}", text.encode("utf-8"), "projection")
+
+    def save(self, key: str, keys: list[str]) -> None:
+        """Save one scenario's file (and the pairs, for the package run)."""
+        from visionhousing.api import projection as pj
+
+        pairs_run = key == "package" and self.mode != "no"
+        if not (self._keep(key) or pairs_run):
+            return
+        result = self._result(keys)
+        self.any_result = self.any_result if self.any_result is not None else result
+        if self._keep(key):
+            body = pj.scenario_payload(result, key, self._county_facts(), lean=self.lean)
+            self._save(f"{key}.json", body)
+            self.models.append(pj.model_entry(key))
+        if pairs_run:
+            try:
+                body = pj.pairs_payload(result, list(BENCHMARK_PACKAGE), key, lean=self.lean)
+            except (KeyError, ValueError) as err:
+                self.w.report.notes.append(f"projection pairs not saved: {err}")
+            else:
+                self._save(pj.PAIRS_FILE, body)
+                self.pairs = True
+
+    def finish(self) -> str | bool:
+        """Save ``index.json``; the value of ``projection`` in ``ST/index.json``."""
+        from visionhousing.api import projection as pj
+
+        if self.mode == "no" or not self.models:
+            return False
+        body = pj.index_payload(
+            self.any_result, self.models, pairs=self.pairs, benchmarks_only=self.mode != "all"
+        )
+        self._save("index.json", body)
+        return self.mode
 
 
 def _export_context(w: _Writer, code: str, root: Path | None) -> bool:

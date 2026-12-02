@@ -143,8 +143,8 @@ limits and the folder as it is now:
 
 | Part | Limit | Now |
 |---|---|---|
-| Whole folder, uncompressed | 128 MB | 123.08 MB |
-| Whole folder, each file gzip-compressed (level 6) | 20 MB | 19.15 MB |
+| Whole folder, uncompressed | 192 MB | 123.08 MB |
+| Whole folder, each file gzip-compressed (level 6) | 30 MB | 19.15 MB |
 | Massachusetts folder, uncompressed | no budget of its own | 11.10 MB |
 | Michigan folder, uncompressed | 24 MB (its own budget) | 19.88 MB |
 | North Carolina folder, uncompressed | 24 MB (its own budget) | 23.83 MB |
@@ -213,9 +213,10 @@ county values only, `ST/context.json`) and `write_static_us` (`US/context_state.
 state), sets `"context": true` in the index when the state's file was saved, and counts both
 files in its size table and the folder-wide check (`--context no` leaves them out; a state whose
 context is not built gets `"context": false` and a note). The context files have their own
-budget, 720,000 bytes compressed for all states together (`static_budget_gzip_bytes` in
+budget, 1,150,000 bytes compressed for all states together (`static_budget_gzip_bytes` in
 `assumptions/context/settings.yaml`), raised from 300,000 bytes when the site went from four
-states to seven, so each new state can keep its context layer. In this build Ohio, North
+states to seven and from 720,000 bytes when it went to ten, so each new state can keep its
+context layer. In this build Ohio, North
 Carolina and Michigan have their context layer except the sunny-yard share, which was not run
 for them.
 
@@ -306,6 +307,8 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `js/ui/ask-chat.js` | The Ask assistant's chat panel (`ChatBody`, `useAssistantOn`, the `assistant` signal). Sends the question, the earlier turns of this chat (within the server's limits on turns and answer length) and the screen context the fixed-rule box reads (`contextOf`) to `POST /api/v1/ask`. Shows the answer as plain text (never HTML), chips for the screens and sources the answer's tool steps cite, "Explain more" under the last answer, "How it was answered" (each step in plain words, the run id, the model id), a note when the answer was cut short, plain-word errors with "Try again" where it helps and the wait in words, Stop (the question comes back), Clear, and "Fixed-rule answers" (back to the fixed-rule box; the chat is kept). One line before the first question: "This tool keeps nothing. Your question, the screen you are on and the tool results go to an AI service (Anthropic). Not legal advice." The chat lives in a module signal: it survives a move between screens, is never stored, and a reload clears it. A 503 `ask_unavailable` turns the assistant off for the page |
 | `js/lib/ask-links.js` | Pure helpers of the chat panel (no browser globals, so a test runs them in Node): links built only from the reply's steps (tool name and checked input to a screen of this page: a reform, Compare, the State screen, a place, a Method & data section; a data-source id to Method & data, Sources), document paths and unknown ids as plain text, unknown states, reforms and place codes dropped, never guessed; paragraphs, the history sent back, cut words and error words |
 | `css/ask-chat.css` | The chat panel's extra styles (reuses `css/ask.css` for bubbles and the composer; colour tokens only) |
+| `js/ui/bill-score.js`, `js/lib/bill-api.js`, `css/bill-score.css` | "Score a bill" ([method](../methods/bill_score.md)). A folded section under "Extra scenarios" in the State (and Compare) left panel: the bill text (an example bill or an address on an official legislature site, `POST /api/v1/bill/fetch`; or pasted text), "Propose levers" (`POST /api/v1/bill/propose`: the AI proposes, the server checks every quote word for word), one checkbox per checked lever with the bill's own words, what the engine runs, the number read from the quote and the labelled "AI note", the "Not checked" list (cannot run), and "Run the confirmed levers" (`POST /api/v1/bill/scenario`, then the State screen opens on the scenario, so the usual results, map and county table are the engine's). Two reforms that reach the same lots are named and nothing runs. The card `BillCard` heads the State screen's right panel while that scenario is on. The static site says "Live app only" and never asks the server; a live server without the AI key still reads official pages and says the AI part is off. Nothing is stored in the browser |
+| `js/ui/ai-brief.js`, `css/ai-brief.css` | The AI draft of the hearing brief and story ([method](../methods/ai_brief.md)): a folded card below the State results, beside the link to the fixed-rule brief. "Write an AI draft" posts the scenario to `/ai-brief`; the page shows the checked draft, the count of numbers checked, the removed sentences with the numbers that failed, and the limit of the check. Not shown with the assistant setting off, on the static site, or without a model key |
 | `js/lib/answers.js` | The question box's resolver, the browser twin of `src/visionhousing/api/answers.py` (match a fixed intent by words, read fixed records, fill a template). Imports nothing, so a test runs it in Node |
 | `js/content/answers.json` | The intent table and templates, written from `assumptions/answers.yaml` by `uv run python -m visionhousing.api.answers` (a test checks they match) |
 | `css/ask.css` | The question box's styles (colour tokens only) |

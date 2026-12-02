@@ -384,7 +384,11 @@ def test_implementation_endpoint(client):
     body = reply.json()
     juris = {r["jurisdiction"] for r in body["rows"]}
     assert "PA" in juris and "4207702000" not in juris
-    assert any(r["pending"] for r in body["rows"])
+    # The PA ADU bills: pending during the session, then "did not pass" (lapsed) after it.
+    assert any(r["pending"] or r["lapsed"] for r in body["rows"])
+    for r in body["rows"]:
+        if r["lapsed"]:
+            assert r["legal"]["text"].startswith("Did not pass") and not r["pending"]
     assert all(r["legal"]["record"]["sources"] for r in body["rows"])
     assert client.get(f"{API}/implementation/PA?geoid=4200").status == 400
     assert client.get(f"{API}/implementation/PA?geoid=50001").status == 404

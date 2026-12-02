@@ -181,6 +181,22 @@ ranking:
     low: weak
     high: strong
     label: "Baseline housing cycle (weak or strong preset)"
+  # Always tested, whatever the screens above pick (independent review R1, 2026-12): the
+  # share of eligible lots where one ADU is already legal (it sets how many ADU lots are
+  # new) and the fee reform's own uncertain factors (pass-through to the decision to build,
+  # and the ramp). The PA ADU-versus-fees order turns on the first of these.
+  always:
+    - adu.already_legal_share
+    - fees.passthrough_k
+    - fees.ramp_first_year_share
+    - fees.ramp_years_to_full
+  # Where an always-tested input flips the order of the two leading reforms at one end of
+  # its range, the flip point is found by halving the interval between its central value
+  # and that end this many times (each step one rerun, same seed). The near-tie words in
+  # assumptions/decision.yaml (near_tie_flip) print the point the run finds; no number
+  # is typed anywhere.
+  flip_search:
+    steps: 7
 
 # ---------------------------------------------------------------- TOD factorial (opt-in part)
 # Read by visionhousing.engine.comparisons.tod_factorial. The TOD benchmark (major stop =

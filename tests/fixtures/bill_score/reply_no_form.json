@@ -1,0 +1,18 @@
+{
+ "_fixture_note": "Hand-written stand-in for a model reply, in the model service's reply shape. No real model wrote it (no key was used). Quotes refer to testland_bill.html, a made-up bill.",
+ "id": "msg_fixture",
+ "type": "message",
+ "role": "assistant",
+ "model": "claude-haiku-5-5",
+ "content": [
+  {
+   "type": "text",
+   "text": "I think the bill adds about 5,000 homes."
+  }
+ ],
+ "stop_reason": "end_turn",
+ "usage": {
+  "input_tokens": 1200,
+  "output_tokens": 20
+ }
+}

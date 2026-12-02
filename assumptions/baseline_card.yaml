@@ -70,9 +70,9 @@ baseline_card:
   written_on: 2026-11-25
   unit_fields: [est_1_units, est_2_units, est_3-4_units, est_5+_units]
   unit_fields_label: "Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey)"
-  reconcile: [PA, MA, WY, VT, OH, NC, MI]
+  reconcile: [PA, MA, WY, VT, OH, NC, MI, OR, WA, ME]
   controls: []
-  states: [PA, MA, WY, VT, OH, NC, MI]
+  states: [PA, MA, WY, VT, OH, NC, MI, OR, WA, ME]
   shown_years: [2021, 2022, 2023, 2024, 2025]
   window_diagnostics:
     baseline_pa_window_2022_2025:

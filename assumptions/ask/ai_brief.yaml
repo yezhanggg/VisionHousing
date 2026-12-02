@@ -1,0 +1,64 @@
+# AI draft of the hearing brief and story (visionhousing.ask.brief).
+#
+# An optional AI model writes a draft of the hearing brief and a short story for the scenario
+# on screen, from the engine's own run. The draft is shown BESIDE the fixed-rule brief, never
+# in its place. A script then checks every number in the draft against the engine's own text
+# for that run; a sentence with a number the engine did not write is removed and listed.
+# Words and limits only: no housing number lives here. Like everything under assumptions/ask/,
+# this file is left out of every run fingerprint and cache key (engine.hashes, class "ask").
+
+version: 1
+
+limits:
+  # Most sections and paragraphs of the brief, and pages of the story, kept from one draft.
+  max_sections: 6
+  max_paragraphs: 4
+  max_story_pages: 6
+  # Most characters of one paragraph or story page, and of a heading or page title.
+  max_text_chars: 700
+  max_title_chars: 90
+  # Most tokens the model may write for one draft.
+  max_output_tokens: 2048
+
+# The instructions sent to the model (one request, one forced reply form).
+prompt: >-
+  You write a short draft of a hearing brief and a short story for a state housing analyst,
+  from the facts of one engine run given below as JSON. Use only these facts. Copy every
+  number exactly as the facts write it, digits and commas included, and write every number in
+  digits. Never work out a new number: no sums, differences, shares or roundings of your own.
+  Say "likely range", never "forecast". Plain words, short sentences. Keep the limits the facts
+  state. A script checks every number you write against the engine's text and removes any
+  sentence with a number the engine did not write.
+
+# The reply form the model must fill (tool name and its description).
+reply_tool: write_draft
+reply_description: >-
+  The draft: the brief as a few short sections, each with a heading and one to four short
+  paragraphs, and the story as three to six pages, each with a title and one short paragraph.
+
+words:
+  title: AI draft (beside the fixed-rule brief)
+  badge: AI draft
+  intro: >-
+    An AI model wrote this draft from the engine's run. A script checked every number in it
+    against the engine's own text; sentences with a number the engine did not write were
+    removed. The fixed-rule brief stays the reference.
+  button: Write an AI draft
+  again: Write again
+  brief_heading: Brief (AI draft)
+  story_heading: Story (AI draft)
+  checked: "{n} numbers checked against the engine"
+  removed_heading: "Removed by the number check ({n})"
+  removed_reason: "Not in the engine's text: {tokens}"
+  none_removed: No sentence needed removing.
+  fixed_link: Open the fixed-rule brief
+  recorded: "Recorded draft (replayed, no live model call)."
+  limits: >-
+    The check confirms each number is one the engine wrote for this run; it does not confirm
+    the sentence puts it in the right place. Read the draft against the fixed-rule brief.
+  messages:
+    unavailable: The AI draft needs the model key on the server. The fixed-rule brief is unchanged.
+    failed: The model service did not answer. The fixed-rule brief is unchanged.
+    bad_reply: The model's reply was not in the expected form, so nothing is shown.
+    run_failed: The engine run for this scenario failed, so no draft was written.
+    live_only: The AI draft works in the live app only.

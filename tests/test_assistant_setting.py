@@ -88,7 +88,8 @@ def _app(tmp_path, monkeypatch, word):
 def test_off_adds_no_assistant_address(tmp_path, monkeypatch):
     app = _app(tmp_path, monkeypatch, "off")
     paths = _paths(app)
-    assert not [p for p in paths if p.startswith(f"{API}/ask") or p.startswith(f"{API}/bill")]
+    model_backed = (f"{API}/ask", f"{API}/bill", f"{API}/ai-brief")
+    assert not [p for p in paths if p.startswith(model_backed)]
     assert f"{API}/answer" in paths  # the fixed-rule question box stays
     assert f"{API}/run" in paths
     assert not hasattr(app.fastapi.state, "ask")
@@ -104,6 +105,7 @@ def test_on_adds_both_assistant_addresses(tmp_path, monkeypatch):
     app = _app(tmp_path, monkeypatch, "on")
     paths = _paths(app)
     assert {f"{API}/ask", f"{API}/ask/status", f"{API}/answer"} <= paths
+    assert {f"{API}/bill/status", f"{API}/ai-brief/status", f"{API}/ai-brief"} <= paths
     reply = AsgiClient(app).get(f"{API}/ask/status")
     assert reply.status == 200 and reply.json()["available"] is False  # no key: still off
 

@@ -71,6 +71,7 @@ limits:
       - "Effects on street parking and on neighbours."
       - "Whether land freed from parking becomes homes or something else."
       - "Savings on townhouses, which the permit data count together with detached homes."
+      - "An upper bound on the saving: the benchmark assumes every minimum binds, so builders are taken to have built exactly the required spaces before the reform. Where they already built fewer, or would build as many anyway, the real gain is smaller."
 
   fees:
     title: "Development fee reduction"
@@ -84,19 +85,20 @@ limits:
     items:
       - "Whether transit service near the stops will keep its current frequency."
       - "Which station areas have land that could be rebuilt."
+      - "In Massachusetts, a town that has not yet zoned the district the MBTA Communities law requires is given no existing capacity there, so the gain is an upper bound: part of it is capacity the town already owes."
 
   pa_hb2186:
     title: "The Pennsylvania House ADU bill"
     extends: adu
     items:
-      - "The bill is not law. The estimate assumes it passes as written and applies from the start of the period."
+      - "The bill is not law: it did not pass before the session ended. The estimate is a what-if: it assumes the bill passes as written and applies from the start of the period."
       - "Whether owners of two- to four-home buildings would add a unit as often as owners of single-family homes."
 
   pa_sb1346:
     title: "The Pennsylvania Senate ADU bill"
     extends: adu
     items:
-      - "The bill is not law. The estimate assumes it passes as written and applies from the start of the period."
+      - "The bill is not law: it did not pass before the session ended. The estimate is a what-if: it assumes the bill passes as written and applies from the start of the period."
       - "Philadelphia and Pittsburgh are outside the Municipalities Planning Code, so the bill leaves their rules as they are."
 
   districts:

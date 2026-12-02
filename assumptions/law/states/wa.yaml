@@ -1,0 +1,508 @@
+# Washington state law snapshot: the provisions that bear on the benchmark
+# reforms, as rows the law layer can import. Layout of
+# assumptions/law/states/nc.yaml (and of ma.yaml / wy.yaml):
+#   provisions  one row per provision (citation, reform, status, our own summary);
+#   records     dated statuses of a provision (assumptions/law/timeline.yaml
+#               layout, read by visionhousing.law.timeline.load_timeline as is).
+#
+# Every text was read by script on 2026-12-01 (EST; 2026-12-02 03:50-04:10 UTC)
+# from the Washington State Legislature's file host lawfilesext.leg.wa.gov
+# (no robots.txt: 404) and leg.wa.gov (no robots.txt: 404), at 1.5 s between
+# requests: the current Revised Code of Washington as combined chapter PDFs
+# (chapters 36.70A, 35.21, 35A.21, 36.01, 82.02; the 36.70A PDF says
+# "Certified on 7/15/2026", so it includes the 2026 session laws), the
+# enrolled session law PDFs of the acts below, and all 14 bound session law
+# volumes of 2023-2026 (1,543 chapters), searched by script for the benchmark
+# terms. app.leg.wa.gov (bill summaries, RCW web pages) answers robots.txt with
+# "Disallow: /" and was NOT read. Each copy was fingerprinted (SHA-256).
+# summary_own_words is our own summary, not a quotation.
+#
+# Finding. Washington has state laws in force on four of the five benchmark
+# reforms, and they reach into the 2027-2031 window through staggered local
+# deadlines:
+#   - Middle housing (2023 c 332, HB 1110; RCW 36.70A.635): cities planning
+#     under the Growth Management Act (GMA) must allow 2 homes per lot (cities
+#     of 25,000-74,999), 4 per lot (75,000+), more near major transit stops or
+#     with affordable units. Due with each county group's periodic plan update
+#     (2024-12-31, 2025-12-31, 2026-12-31, 2027-06-30); the state model
+#     ordinance applies where a city misses it.
+#   - ADUs (2023 c 334, HB 1337; RCW 36.70A.680-.681): two ADUs per lot inside
+#     urban growth areas, detached allowed, no owner-occupancy rule, size cap no
+#     lower than 1,000 sq ft, parking limits, ADU impact fees at most 50% of the
+#     main home's. Same periodic-update deadlines; state rule preempts after.
+#   - Parking (2025 c 204, ESSB 5184; RCW 35.21.994, 35A.21.445, 36.01.397):
+#     at most 0.5 space per multifamily home and 1 per single-family home, none
+#     for homes under 1,200 sq ft, affordable or senior housing. Cities and
+#     counties of 50,000+ by 2027-01-27, 30,000-50,000 by 2028-07-27 (both
+#     computed from the act's 18-month and three-year terms); cities of 30,000
+#     or less exempt.
+#   - Transit-oriented density (2025 c 267, 3SHB 1491; RCW 36.70A.840, .842):
+#     in rail and bus-rapid-transit station areas, multifamily wherever homes
+#     are allowed, average floor area ratio at least 3.5 (rail) / 2.5 (BRT), no
+#     maximum density, no off-street parking mandate. Cities in King, Kitsap,
+#     Pierce and Snohomish counties must comply by 2029-12-31 at the latest.
+#   - Fees: no state fee cut. Impact fees must scale with home size
+#     (RCW 82.02.060(1), 2023 c 337 s 10) and ADU impact fees are capped at
+#     half the main home's (RCW 36.70A.681(1)(a)).
+#
+# Dates. Each act's own "EFFECTIVE DATE" line is the record start. The local
+# deadlines are kept in scope/note and in assumptions/law/statutory_rights.yaml
+# (wa_application), because
+# they differ by county group and the timeline layout has one start per
+# record. County groups are named in RCW 36.70A.130(5) (quoted in wa_application);
+# county codes are to be joined from the pack's county table by name, never
+# typed. Which cities pass 25,000 / 30,000 / 50,000 / 75,000 must be computed
+# by script; the statutes name the Office of Financial Management (OFM)
+# population estimates, which are not a registered source; the tool uses the
+# 2020 Census count instead and says so.
+#
+# As-of: these records were verified 2026-12-01, so a run whose as-of date
+# (assumptions/outcome.yaml) is earlier does not see them (timeline rule: a
+# record verified after the as-of date is invisible).
+
+version: 1
+state: WA
+
+documents:
+  - doc_id: wa_rcw_36_70a
+    title: "RCW chapter 36.70A (Growth management - planning by selected counties and cities), combined chapter PDF certified 7/15/2026"
+    level: state
+    publisher: Washington State Legislature (Statute Law Committee / Code Reviser)
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2070A%20CHAPTER/RCW%20%2036%20.%2070A%20COMBINEDCHAPTER.pdf
+    licence: Public legislative record (the Statute Law Committee claims copyright in the RCW for resale; citation and short quotation only)
+    access: fetched
+    source_id: wa_rcw
+  - doc_id: wa_rcw_35_21
+    title: "RCW chapter 35.21 (cities, miscellaneous provisions), combined chapter PDF, incl. RCW 35.21.994"
+    level: state
+    publisher: Washington State Legislature
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2035%20%20TITLE/RCW%20%2035%20.%2021%20%20CHAPTER/RCW%20%2035%20.%2021%20%20COMBINEDCHAPTER.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: wa_rcw
+  - doc_id: wa_rcw_35a_21
+    title: "RCW chapter 35A.21 (code cities, provisions affecting all), combined chapter PDF, incl. RCW 35A.21.445"
+    level: state
+    publisher: Washington State Legislature
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2035A%20TITLE/RCW%20%2035A.%2021%20%20CHAPTER/RCW%20%2035A.%2021%20%20COMBINEDCHAPTER.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: wa_rcw
+  - doc_id: wa_rcw_36_01
+    title: "RCW chapter 36.01 (counties, general provisions), combined chapter PDF, incl. RCW 36.01.397"
+    level: state
+    publisher: Washington State Legislature
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2001%20%20CHAPTER/RCW%20%2036%20.%2001%20%20COMBINEDCHAPTER.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: wa_rcw
+  - doc_id: wa_rcw_82_02
+    title: "RCW chapter 82.02 (excise taxes, general provisions; impact fees RCW 82.02.050-.110), combined chapter PDF"
+    level: state
+    publisher: Washington State Legislature
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2082%20%20TITLE/RCW%20%2082%20.%2002%20%20CHAPTER/RCW%20%2082%20.%2002%20%20COMBINEDCHAPTER.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: wa_rcw
+  - doc_id: wa_sl2023_c332
+    title: "Chapter 332, Laws of 2023 (E2SHB 1110), middle housing"
+    level: state
+    publisher: Washington State Legislature
+    url: https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/House/1110-S2.sl.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: wa_session_laws
+  - doc_id: wa_sl2023_c334
+    title: "Chapter 334, Laws of 2023 (EHB 1337), accessory dwelling units (section 5 vetoed)"
+    level: state
+    publisher: Washington State Legislature
+    url: https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/House/1337.sl.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: wa_session_laws
+  - doc_id: wa_sl2023_c337
+    title: "Chapter 337, Laws of 2023 (E2SSB 5258), condominiums and townhouses; s. 10 amends RCW 82.02.060 (impact fees by unit size)"
+    level: state
+    publisher: Washington State Legislature
+    url: https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/Senate/5258-S2.sl.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: wa_session_laws
+  - doc_id: wa_sl2024_c274
+    title: "Chapter 274, Laws of 2024 (SSB 6015), residential parking configurations"
+    level: state
+    publisher: Washington State Legislature
+    url: https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/Senate/6015-S.sl.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: wa_session_laws
+  - doc_id: wa_sl2025_c139
+    title: "Chapter 139, Laws of 2025 (2SHB 1183), building codes and development regulations; s. 7 off-street parking"
+    level: state
+    publisher: Washington State Legislature
+    url: https://lawfilesext.leg.wa.gov/biennium/2025-26/Pdf/Bills/Session%20Laws/House/1183-S2.sl.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: wa_session_laws
+  - doc_id: wa_sl2025_c204
+    title: "Chapter 204, Laws of 2025 (ESSB 5184), parking reform and modernization act"
+    level: state
+    publisher: Washington State Legislature
+    url: https://lawfilesext.leg.wa.gov/biennium/2025-26/Pdf/Bills/Session%20Laws/Senate/5184-S.sl.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: wa_session_laws
+  - doc_id: wa_sl2025_c267
+    title: "Chapter 267, Laws of 2025 (3SHB 1491), transit-oriented housing development"
+    level: state
+    publisher: Washington State Legislature
+    url: https://lawfilesext.leg.wa.gov/biennium/2025-26/Pdf/Bills/Session%20Laws/House/1491-S3.sl.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: wa_session_laws
+  - doc_id: wa_sl2025_vol4
+    title: "Session Laws of 2025, volume 4 (incl. chapter 424, operating budget, s. 131(17) funding 3SHB 1491)"
+    level: state
+    publisher: Washington State Legislature
+    url: https://leg.wa.gov/media/efujpg1q/2025pam4.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: wa_session_laws
+
+provisions:
+  - provision_id: wa_36_70a_635_middle_housing
+    citation: "RCW 36.70A.635 (2023 c 332 s 3; amended 2024 c 152 s 2, 2025 c 148 s 3, 2025 c 301 s 3); RCW 36.70A.636(2)(b)"
+    section: "36.70A.635"
+    reform: missing_middle
+    status: legally_effective
+    effective: 2023-07-23
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2070A%20CHAPTER/RCW%20%2036%20.%2070A%20COMBINEDCHAPTER.pdf
+    summary_own_words: >-
+      Every city planning under the Growth Management Act must allow, on all
+      lots zoned mainly for homes: at least 2 homes per lot in cities of 25,000
+      to 74,999 people (4 within a quarter-mile walk of a major transit stop,
+      or 4 if one is affordable); at least 4 per lot in cities of 75,000 or
+      more (6 near a major transit stop, or 6 if two are affordable); and at
+      least 2 per lot in smaller cities that share a contiguous urban growth
+      area with the largest city of a county over 275,000. Population is the
+      Office of Financial Management estimate. Cities must allow at least six
+      of the nine middle-housing types, may apply it to only 75 percent of
+      single-family lots (not near transit), may not hold middle housing to
+      stricter standards or slower permits than detached houses, and may not
+      require parking within a half-mile walk of a major transit stop, more
+      than one space per home on lots up to 6,000 sq ft, or more than two on
+      larger lots. Critical areas, some aquifer and watershed areas, urban
+      separators and split lots are excluded. Each city complies with its next
+      periodic plan update (county groups due 2024-12-31, 2025-12-31,
+      2026-12-31, 2027-06-30); where a city misses it, the state's model
+      ordinance replaces conflicting local rules.
+    benchmark_gap: >-
+      The benchmark allows 2 to 6 homes on every single-family-only lot. State
+      law already allows 2 (cities of 25,000-74,999) or 4 (75,000+) per lot,
+      and more near major transit stops or with affordable homes, in GMA
+      cities. The benchmark adds: homes above the state floor (3-6 in mid-size
+      cities, 5-6 in large ones away from transit), cities under 25,000 outside
+      the qualifying urban growth areas, unincorporated land (counties are not
+      bound; RCW 36.70A.536 is a county option), the up-to-25-percent of lots a
+      city may leave out, and critical-area lots.
+  - provision_id: wa_36_70a_681_adu
+    citation: "RCW 36.70A.680 and 36.70A.681 (2023 c 334 s 3-4; .680 amended 2025 c 148 s 4)"
+    section: "36.70A.680-.681"
+    reform: adu
+    status: legally_effective
+    effective: 2023-07-23
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2070A%20CHAPTER/RCW%20%2036%20.%2070A%20COMBINEDCHAPTER.pdf
+    summary_own_words: >-
+      Cities and counties planning under the GMA must, inside urban growth
+      areas, allow at least two ADUs on every lot in zones that allow
+      single-family homes (attached, detached, or one of each), allow detached
+      ADUs, allow an ADU on any lot that meets the minimum lot size for the
+      main home, and not require the owner to live on the lot. They may not set
+      a size cap below 1,000 sq ft or a roof height limit below 24 ft (or the
+      main home's limit if lower), may not apply stricter setback, coverage,
+      design or tree rules than for main homes, must allow conversions of
+      existing structures, may not require street improvements, may not charge
+      ADU impact fees above 50 percent of the main home's, and may not require
+      parking within a half-mile walk of a major transit stop, more than one
+      space per unit on lots under 6,000 sq ft or more than two on larger
+      lots. Lots with critical areas and certain impaired watersheds are
+      excluded; a place may bar ADUs on lots not served by public sewer and
+      may restrict short-term rentals. The rules take effect with each
+      jurisdiction's next periodic plan update; a place that has not adopted
+      them is bound by the state rule directly.
+    benchmark_gap: >-
+      Inside urban growth areas the state law already gives more than the
+      benchmark (two ADUs, detached allowed, size cap no lower than 1,000 sq
+      ft, no owner-occupancy rule). The benchmark adds: lots outside urban
+      growth areas (only an optional one detached ADU under RCW 36.70A.685
+      since 2026-06-11), critical-area lots, lots without public sewer where a
+      place bars ADUs, and full parking relief outside a half-mile of major
+      transit (state law still lets places require 1-2 spaces there; ESSB 5184
+      removes minimums for homes under 1,200 sq ft in cities over 30,000).
+  - provision_id: wa_parking_reform_2025_c204
+    citation: "RCW 35.21.994 (cities), 35A.21.445 (code cities), 36.01.397 (counties), all 2025 c 204; repeals RCW 36.70A.620"
+    section: "35.21.994; 35A.21.445; 36.01.397"
+    reform: parking
+    status: legally_effective
+    effective: 2025-07-27
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2035%20%20TITLE/RCW%20%2035%20.%2021%20%20CHAPTER/RCW%20%2035%20.%2021%20%20COMBINEDCHAPTER.pdf
+    summary_own_words: >-
+      Cities, code cities and counties may require at most 0.5 parking space
+      per multifamily home, one per single-family home and two per 1,000 sq ft
+      of commercial space, and no minimum at all for homes under 1,200 sq ft,
+      commercial spaces under 3,000 sq ft, affordable housing, senior housing,
+      licensed child care, ground-floor commercial space in mixed-use
+      buildings, or changes of use. Not covered: cities of 30,000 people or
+      fewer (OFM estimate), places that get a Department of Commerce safety
+      certification, land within one mile of an airport with 9 million or more
+      boardings a year, accessible spaces; counties may require parking where
+      county roads are below city street standards. Places of 50,000 or more
+      must implement it within 18 months of July 27, 2025; places of 30,000 to
+      50,000 within three years.
+    benchmark_gap: >-
+      The benchmark reduces or removes residential minimums. State law already
+      caps them (0.5 per multifamily home, 1 per single-family home, 0 for small
+      homes and affordable or senior housing) in cities over 30,000 and in
+      counties, from 2027-01-27 (places of 50,000+) or 2028-07-27
+      (30,000-50,000). The benchmark adds: removing the remaining 0.5 and 1
+      space minimums, and cities of 30,000 or fewer. Counties under 30,000 are
+      not exempted by the text but have no implementation deadline.
+  - provision_id: wa_36_70a_842_station_area_parking
+    citation: "RCW 36.70A.842 (2025 c 267 s 5)"
+    section: "36.70A.842"
+    reform: parking
+    status: legally_effective
+    effective: 2025-07-27
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2070A%20CHAPTER/RCW%20%2036%20.%2070A%20COMBINEDCHAPTER.pdf
+    summary_own_words: >-
+      GMA cities may not require off-street car parking for homes or mixed-use
+      development in a station area (half-mile walk of light rail, most
+      commuter rail and west-side rail trolley stops; quarter-mile walk of
+      designated bus rapid transit stops, inside urban growth areas), except
+      accessible and delivery spaces. A missing garage may not trigger a
+      determination of significance under SEPA. Not covered: places with a
+      certified safety study and land within one mile of an airport with 9
+      million or more boardings. The section has no later compliance date of
+      its own, so it applies from the act's effective date.
+    benchmark_gap: >-
+      In station areas the benchmark's parking reform is already state law.
+      It adds only outside station areas.
+  - provision_id: wa_36_70a_622_parking_configuration
+    citation: "RCW 36.70A.622 (2024 c 274 s 1)"
+    section: "36.70A.622"
+    reform: parking
+    status: legally_effective
+    effective: 2024-06-06
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2070A%20CHAPTER/RCW%20%2036%20.%2070A%20COMBINEDCHAPTER.pdf
+    summary_own_words: >-
+      GMA cities and counties may not require garages or carports to meet
+      parking minimums, must count enclosed or open spaces, tandem spaces (one
+      per 20 ft) and grass-block pavers, may not require spaces larger than 8
+      by 20 ft (except accessible spaces), and, in counties and cities over
+      6,000, may not require parking where tree retention would otherwise make
+      the project infeasible. Not near the busiest airport (one-mile radius).
+    benchmark_gap: >-
+      Changes how required parking is built, not how much is required; the
+      benchmark's reduction is not covered.
+  - provision_id: wa_36_70a_817_parking_exempt_projects
+    citation: "RCW 36.70A.817 and 36.70A.820 (2025 c 139 s 7, s 10)"
+    section: "36.70A.817"
+    reform: parking
+    status: legally_effective
+    effective: 2025-07-27
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2070A%20CHAPTER/RCW%20%2036%20.%2070A%20COMBINEDCHAPTER.pdf
+    summary_own_words: >-
+      GMA cities and counties may not require off-street parking for
+      affordable housing, passive-house buildings, modular construction or mass
+      timber construction, unless the Department of Commerce certifies a
+      safety study; counties may require it where roads are below city
+      standard. To be adopted by the sooner of six months after the next
+      periodic plan update or six months after the next implementation
+      progress report.
+    benchmark_gap: >-
+      Covers only the named project types; the benchmark's general reduction
+      is not covered.
+  - provision_id: wa_36_70a_840_tod
+    citation: "RCW 36.70A.840 (2025 c 267 s 3); station area definitions RCW 36.70A.030 (2025 c 267 s 2)"
+    section: "36.70A.840"
+    reform: tod
+    status: legally_effective
+    effective: 2025-07-27
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2070A%20CHAPTER/RCW%20%2036%20.%2070A%20COMBINEDCHAPTER.pdf
+    summary_own_words: >-
+      In every station area of a GMA city (a rail station area: half-mile walk
+      of a light rail stop, a commuter rail stop in a city over 15,000, or a
+      rail trolley stop west of the Cascades, quarter-mile for commuter rail in
+      smaller cities; a bus station area: quarter-mile walk of a designated bus
+      rapid transit stop with permanent features), the city must allow
+      multifamily housing wherever any home is allowed, allow homes and
+      mixed-use at an average floor area ratio of at least 3.5 (rail) or 2.5
+      (bus; 3.0 if up to 25 percent of bus station areas are exempted), set no
+      maximum density in units per acre, and permit 1.5 more floor area ratio
+      for buildings that are all affordable or workforce housing. New buildings
+      must keep 10 percent of units affordable (or 10-20 percent workforce
+      housing) for 50 years unless an exemption applies. Shorelines, critical
+      areas, historic districts, urban separators, industrial and farm lots,
+      tsunami zones and nonconforming lots may be excluded; a five-year
+      extension is possible for areas at high risk of displacement. Cities in
+      King, Kitsap, Pierce and Snohomish counties must comply by the earlier of
+      2029-12-31 or their first implementation progress report after
+      2024-12-31; other cities within six months after their first plan update
+      due after 2024-12-31. The act depended on funding in the 2025 budget,
+      which was provided (2025 c 424 s 131(17), not vetoed).
+    benchmark_gap: >-
+      The benchmark raises height or floor area near major transit stops. In
+      rail and BRT station areas of GMA cities, state law already requires an
+      average FAR of 3.5 / 2.5 and no density cap, by 2029-12-31 at the latest
+      in the Puget Sound counties. The benchmark adds: stops outside these
+      definitions (frequent local bus, express bus, ferry), areas a city may
+      exclude or delay, and any height above what the state FAR floor gives.
+  - provision_id: wa_82_02_060_impact_fee_scale
+    citation: "RCW 82.02.060(1) (2023 c 337 s 10; also 2025 c 267 s 20)"
+    section: "82.02.060(1)"
+    reform: fees
+    status: legally_effective
+    effective: 2023-07-23
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2082%20%20TITLE/RCW%20%2082%20.%2002%20%20CHAPTER/RCW%20%2082%20.%2002%20%20COMBINEDCHAPTER.pdf
+    summary_own_words: >-
+      Cities and counties planning under the GMA may charge impact fees for
+      roads, parks, schools and fire facilities (RCW 82.02.050). The fee
+      schedule must reflect each new home's proportionate impact by floor area,
+      bedrooms or trips, so that smaller homes pay a lower fee. Places may
+      exempt low-income housing (up to 80 percent without paying the
+      difference from other funds). No statewide fee cut.
+    benchmark_gap: >-
+      The benchmark cuts all fee categories by 50 percent. State law only
+      scales impact fees to home size and lets places exempt low-income
+      housing; the benchmark's cut is not covered.
+  - provision_id: wa_36_70a_681_adu_impact_fee
+    citation: "RCW 36.70A.681(1)(a) (2023 c 334 s 4)"
+    section: "36.70A.681(1)(a)"
+    reform: fees
+    status: legally_effective
+    effective: 2023-07-23
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    url: https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2070A%20CHAPTER/RCW%20%2036%20.%2070A%20COMBINEDCHAPTER.pdf
+    summary_own_words: >-
+      Impact fees on an ADU may not exceed 50 percent of the impact fees on the
+      main home. Same reach and dates as the ADU rule (urban growth areas, with
+      each periodic plan update). Section 5 of the act, which would have let
+      places waive fees for covenant-bound ADUs, was vetoed.
+    benchmark_gap: >-
+      Covers impact fees on ADUs only; the benchmark's 50 percent cut on all
+      fees for all homes is not covered.
+
+# Dated records of these provisions live in ONE place, assumptions/law/timeline.yaml
+# (the section for this state), so every reader of the timeline sees them.
+records: []
+
+# Enacted law that bears on housing permits but is not one of the five
+# benchmark reforms, or is only a local option. Context only: never a
+# timeline record, never in an estimate.
+non_benchmark_enacted:
+  - provision_id: wa_36_70a_816_commercial_zones
+    citation: "RCW 36.70A.816 (2026 c 236 s 2, E2SSB 6026)"
+    topic: housing_in_commercial_zones
+    status: enacted
+    effective_date: 2026-06-11
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    summary_own_words: >-
+      GMA cities of 30,000 or more and non-rural GMA counties may not exclude
+      homes from commercial or mixed-use zones (with exceptions such as
+      industrial zones, refinery buffers, historic landmarks and some tax
+      increment areas) and may not require ground-floor commercial space for
+      housing. The state rule binds places that have not adopted it by 18
+      months after 2026-06-11 (computed: 2027-12-11).
+    evidence:
+      - {locator: "RCW 36.70A combined text offset 490800", quote: "is prohibited from excluding residential uses in areas zoned for commercial or mixed-use development"}
+      - {locator: "RCW 36.70A combined text offset 497916", quote: "by 18 months after June 11, 2026, and supersede, preempt, and invalidate any conflicting local regulations"}
+  - provision_id: wa_36_70a_536_county_middle_housing
+    citation: "RCW 36.70A.536 (2025 c 386 s 1, ESB 5471; 2026 c 12 s 1, SHB 2269)"
+    topic: county_middle_housing_option
+    status: enacted
+    effective_date: 2025-07-27
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    summary_own_words: >-
+      A local option, not a mandate: GMA counties "may" allow middle housing,
+      up to four homes per lot, in unincorporated urban growth areas and in
+      limited areas of more intensive rural development, with sewer service
+      rules (amended 2026-06-11 for rural on-site systems).
+    evidence:
+      - {locator: "RCW 36.70A combined text offset 354785", quote: "Any county that is required or chooses to plan under RCW 36.70A.040 may provide by ordinance"}
+      - {locator: "RCW 36.70A combined text offset 356769", quote: "it may not authorize more than four residential units per lot within the designated urban growth area"}
+  - provision_id: wa_36_70a_685_rural_dadu
+    citation: "RCW 36.70A.685 (2026 c 231 s 1, EHB 1345)"
+    topic: rural_adu_option
+    status: enacted
+    effective_date: 2026-06-11
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    summary_own_words: >-
+      A local option: GMA counties may allow one detached ADU per parcel
+      outside urban growth areas, at most 1,296 sq ft, within 150 ft of the
+      main home, sharing its driveway, with water, septic and code-enforcement
+      conditions.
+    evidence:
+      - {locator: "RCW 36.70A combined text offset 434911", quote: "Counties that are required or choose to plan under this chapter may allow detached accessory dwelling units outside of urban growth areas"}
+      - {locator: "RCW 36.70A combined text offset 436266", quote: "in no case may the gross floor area be greater than 1,296 square feet"}
+  - provision_id: wa_2025_c301_lot_splits
+    citation: "2025 c 301 (E2SHB 1096), new section in chapter 58.17 RCW; amends RCW 36.70A.635"
+    topic: lot_splits
+    status: enacted
+    effective_date: 2025-07-27
+    checked_on: 2026-12-01
+    source_id: wa_session_laws
+    summary_own_words: >-
+      Administrative splitting of residential lots in GMA cities (and counties'
+      urban growth areas). Section text in chapter 58.17 RCW was not read in
+      full here; only the effective date and its amendment of RCW 36.70A.635
+      were checked (lots created by a split are outside the middle-housing
+      floor, .635(8)(e)).
+    evidence:
+      - {locator: "Session law 2025 c 301 all-page text offset 162", quote: "EFFECTIVE DATE: July 27, 2025"}
+  - provision_id: wa_2024_c180_co_living
+    citation: "RCW 36.70A.535 (2024 c 180 s 2, ESHB 1998)"
+    topic: co_living
+    status: enacted
+    effective_date: 2024-06-06
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    summary_own_words: >-
+      Co-living housing (sleeping units with shared kitchens) must be allowed
+      where multifamily housing is allowed, with parking limits. Not read
+      beyond its history line; context only.
+  - provision_id: wa_existing_building_conversions
+    citation: "RCW 35.21.990 and 35A.21.440 (2023 c 285, ESHB 1042; 2025 c 139; 2025 c 203)"
+    topic: conversions_of_existing_buildings
+    status: enacted
+    effective_date: 2023-07-23
+    checked_on: 2026-12-01
+    source_id: wa_rcw
+    summary_own_words: >-
+      Limits on local rules for adding homes inside existing buildings,
+      including parking for conversions. History lines read only; context.
+
+# Bills of the 2025-2026 biennium that were not enacted died when the 2026
+# session ended. They were not listed here: the Legislature's bill pages are on
+# app.leg.wa.gov, whose robots.txt disallows all scripted reading. Prefiled
+# bills for the 2027 session were not read for the same reason.
+bills_not_enacted: []

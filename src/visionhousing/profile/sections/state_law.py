@@ -218,6 +218,7 @@ def build_from_table(ctx: ProfileContext, geoid: str) -> Section | None:
 
 STATUS_WORDS = {
     "pending": "pending",
+    "lapsed": "did not pass",
     "enacted": "enacted",
     "legally_effective": "legally effective",
     "stayed": "stayed",

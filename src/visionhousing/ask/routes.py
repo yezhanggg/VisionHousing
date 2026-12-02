@@ -29,6 +29,12 @@ logged or stored; only counts are.
 The routes live in the ``ask`` package so that changing them never moves the engine's code
 fingerprint. :func:`use_model` lets a test put a scripted model in a running app.
 
+:func:`register` also adds the four "Score a bill" addresses (``/bill/status``, ``/bill/fetch``,
+``/bill/propose``, ``/bill/scenario``; :mod:`visionhousing.ask.bill.routes`) and the two
+addresses of the AI draft of the hearing brief and story (``/ai-brief/status``, ``/ai-brief``;
+:mod:`visionhousing.ask.brief.routes`), which share this assistant's model, key rule, rate
+limit, daily cap and limit of asks at once.
+
 With the assistant setting off (``VISIONHOUSING_ASSISTANT=off`` or ``assistant: "off"`` in
 ``assumptions/static_site.yaml``; :mod:`visionhousing.ask.switch`) :func:`register` adds
 nothing, so neither address exists and the page shows only the fixed-rule question box.
@@ -232,6 +238,14 @@ def register(
 
     app.state.ask = AskState.from_settings(settings or load_settings())
     call = app_caller(app)
+    # "Score a bill" (visionhousing.ask.bill) and the AI draft of the brief
+    # (visionhousing.ask.brief) share the assistant's model, key rule and limits; being below
+    # the setting check above, they exist only when the assistant is on.
+    from visionhousing.ask.bill.routes import register as register_bill
+    from visionhousing.ask.brief.routes import register as register_brief
+
+    register_bill(app, api=api, error=error, call=call)
+    register_brief(app, api=api, error=error, call=call)
 
     def limited(exc: LimitError, words: AskSettings) -> Response:  # rate_limited, daily_cap, busy
         body = {"error": exc.code, "message": words.message(exc.code)}

@@ -233,15 +233,39 @@ def test_package_invariant_holds_with_tod_on(all_five):
     assert np.all(adjusted.state_draws <= pkg.state_draws + 1e-9)
     assert np.all(adjusted.state_draws <= parts + pkg.interaction_draws + 1e-9)
     middle = all_five.reforms["missing_middle"].state_draws
-    assert np.all(adjusted.overlap_draws + pkg.overlap_draws <= middle + 1e-9)
+    assert np.all(pkg.overlap_draws <= middle + 1e-9)  # ADU lots + TOD areas, each lot once
+    assert np.array_equal(adjusted.state_draws, pkg.state_draws)  # the rule is in the package
     assert adjusted.combined.p10 <= adjusted.combined.p50 <= adjusted.combined.p90
 
 
-def test_tod_overlap_flag_off_changes_nothing(all_five):
+def test_package_counts_middle_units_in_transit_areas_once(all_five):
+    """Restatement 2026-12 (cause ``package``): the TOD-over-missing-middle rule is applied.
+
+    Before the fix the rule was written but never called, so the package counted the
+    missing-middle units inside transit areas under both reforms.
+    """
+    pkg = all_five.package
+    assert pkg.tod_overlap_draws is not None
+    removed = np.asarray(pkg.tod_overlap_draws)
+    assert np.all(removed >= 0) and removed.max() > 0
+    parts = sum(o.state_draws for o in all_five.reforms.values())
+    # package <= sum of the parts - the TOD overlap + interactions, draw by draw
+    assert np.all(pkg.state_draws <= parts - removed + pkg.interaction_draws + 1e-9)
+    # the county split still adds up to the state
+    assert np.allclose(np.asarray(pkg.county_draws).sum(axis=0), pkg.state_draws)
+    # flag off gives the old (double-counted) package back
+    old = tod_package(all_five, tod_wins=False)
+    assert np.allclose(old.state_draws, np.asarray(pkg.state_draws) + removed)
+    assert np.all(old.state_draws >= pkg.state_draws - 1e-9)
+    assert any("counts once, under TOD" in n for n in pkg.notes)
+
+
+def test_tod_overlap_flag_off_reports_the_package_before_the_fix(all_five):
     off = tod_package(all_five, tod_wins=False)
     assert not off.applied
     assert np.all(off.overlap_draws == 0)
-    assert np.array_equal(off.state_draws, all_five.package.state_draws)
+    before = np.asarray(all_five.package.state_draws) + all_five.package.tod_overlap_draws
+    assert np.allclose(off.state_draws, before)
 
 
 def test_tod_overlap_is_zero_without_missing_middle(ctx):

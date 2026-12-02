@@ -503,7 +503,7 @@ def test_a_bill_is_reported_as_a_bill(registry, call, settings):
     rows = _get(call, "/implementation/PA?r=adu")["rows"]
     row = next(r for r in rows if r["provision_id"] == "pa_hb2186")
     f = _fact(result, "implementation.pa_hb2186")
-    assert "bill, not law" in f["label"] and f["value"] == row["line"]
+    assert "bill" in f["label"] and "not law" in f["label"] and f["value"] == row["line"]
     rec = row["legal"]["record"]
     assert _fact(result, "implementation.pa_hb2186.status")["value"] == rec["status"]
     assert _fact(result, "implementation.pa_hb2186.start")["value"] == rec["start"]

@@ -388,10 +388,49 @@ def measure_classes(
     return measures, by_county
 
 
+def coverage_grade(
+    coverage: Mapping[str, Mapping[str, Any]],
+    weights: Mapping[str, float] | None,
+    classes: list[Mapping[str, Any]],
+) -> dict | None:
+    """One evidence grade per scenario (``coverage.grade_rule``, ``assumptions/decision.yaml``).
+
+    The class that holds the largest share of the scenario's homes added (the
+    counties' middle estimates); with no homes added anywhere, the class with the
+    most counties. A tie goes to the weaker class, so the grade never flatters.
+    """
+    if not coverage:
+        return None
+    w = {f: max(float((weights or {}).get(f, 0.0)), 0.0) for f in coverage}
+    use_counts = sum(w.values()) <= 0
+    order = [k["id"] for k in classes]  # strongest first
+    mass = {k: 0.0 for k in order}
+    for f, v in coverage.items():
+        if v["class"] in mass:
+            mass[v["class"]] += 1.0 if use_counts else w[f]
+    total = sum(mass.values())
+    if total <= 0:
+        return None
+    best = max(reversed(order), key=lambda k: mass[k])  # ties -> the weaker class
+    k = next(c for c in classes if c["id"] == best)
+    return {
+        "id": k["id"],
+        "word": k["word"],
+        "share": mass[best] / total,
+        "by": "counties" if use_counts else "homes_added",
+    }
+
+
 def coverage_summary(
-    coverage: Mapping[str, Mapping[str, Any]], cfg: Mapping[str, Any] | None = None
+    coverage: Mapping[str, Mapping[str, Any]],
+    cfg: Mapping[str, Any] | None = None,
+    weights: Mapping[str, float] | None = None,
 ) -> dict:
-    """How many counties are in each coverage class, with one sentence."""
+    """How many counties are in each coverage class, with one sentence and one grade.
+
+    ``weights`` (county FIPS -> the scenario's homes added there, middle estimate)
+    decides the grade (:func:`coverage_grade`).
+    """
     cfg = cfg or load_decision()
     classes = cfg["coverage"]["classes"]
     total = len(coverage)
@@ -408,11 +447,15 @@ def coverage_summary(
             }
         )
     parts = [f"{c['count']:,} {c['word'].lower()}" for c in counts]
+    grade = coverage_grade(coverage, weights, classes)
+    if grade is not None:
+        grade["rule"] = cfg["coverage"].get("grade_rule", "")
     return {
         "rule": cfg["coverage"]["rule"],
         "rule_id": cfg["coverage"]["id"],
         "counts": counts,
         "total": total,
+        "grade": grade,
         "sentence": f"Evidence coverage across {total:,} counties: {', '.join(parts)}.",
     }
 
@@ -523,6 +566,9 @@ def decision_view(
             else None
         ),
         "binding": binding_constraint(o, spec.family),
-        "coverage": coverage_summary(coverage),
+        "coverage": coverage_summary(
+            coverage,
+            weights={str(c["fips"]): float(c["added"]["p50"]) for c in counties if c.get("added")},
+        ),
         **extra,
     }

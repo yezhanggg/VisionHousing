@@ -345,7 +345,17 @@ def test_ranking_stability(bench, cfg):
         "rank_correlation",
         "tornado",
         "baseline_cycle",
+        "always",
     }
+    # Review R1: the always-tested inputs are in the set; a flip point, when found, is the
+    # run's own (between the central value and the end that flips the two leaders).
+    picked = {i["parameter"] for i in out["inputs"]}
+    assert "adu.already_legal_share" in picked
+    for f in out["flip_points"]:
+        lo, hi = f["interval"]
+        assert lo <= f["value"] <= hi
+        assert f["leader"] == order[0] and f["other"] == order[1]
+        assert f["value_text"] in f["text"]
 
 
 def test_ranking_set_holds_the_switch_run_drivers(bench, headline, cfg):

@@ -157,6 +157,7 @@
   "fees"
  ],
  "switch_ranges_counties": true,
+ "projection": "all",
  "law_changes": [
   "adu",
   "missing_middle",

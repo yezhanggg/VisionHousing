@@ -98,6 +98,7 @@ __all__ = [
     "overlap_pair",
     "partner_ledger",
     "tod_middle_overlap",
+    "tod_middle_rows",
     "tod_package",
 ]
 
@@ -265,9 +266,12 @@ def lot_overlap(alone: np.ndarray, with_adu_lots: np.ndarray) -> np.ndarray:
 
 # ================================================================= TOD over missing middle
 #
-# A separate rule, switched by a flag. It is not called by ``engine.core``; the
-# package waterfall above is unchanged. Call :func:`tod_package` on a result
-# (from ``engine.run``) whose package holds both TOD and missing middle.
+# A rule switched by a flag. ``engine.core`` and the comparisons bench apply it
+# tract by tract through :func:`tod_middle_rows`: the removed units join the
+# package's "overlap removed" step (restatement 2026-12, cause ``package``:
+# before this fix the rule was written but never called, so a package holding
+# TOD and missing middle counted the in-area missing-middle units twice).
+# :func:`tod_package` reports the same rule on a state total.
 #
 # Rule: a single-family lot inside a transit area counts under the denser
 # reform, TOD. Missing middle's net units in each tract are split by the share
@@ -310,6 +314,39 @@ def tod_middle_overlap(middle: Any, tod: Any) -> np.ndarray:
     return np.clip((net * s[None, :]).sum(axis=1), 0.0, None)
 
 
+def tod_middle_rows(
+    middle: Any,
+    tod: Any,
+    left: np.ndarray | None = None,
+    *,
+    tod_wins: bool | None = None,
+) -> np.ndarray | None:
+    """Missing-middle units inside transit areas, tract by tract (the units removed).
+
+    Args:
+        middle: Missing middle's ``ReformResult`` run alone (tract level).
+        tod: TOD's ``ReformResult`` (tract level, ``detail.in_area_units_share``).
+        left: Missing middle's units per tract and draw after the ADU lots are
+            taken out (``middle.added`` minus the lot overlap); ``None`` uses
+            ``middle.added``.
+        tod_wins: The flag; ``None`` uses :data:`TOD_WINS_OVER_MIDDLE`.
+
+    Returns:
+        Units removed, shape ``(tracts, draws)`` in ``middle.geoids`` order, never
+        negative and never above ``left``; ``None`` when the flag is off or
+        either result is not tract level with the shares it needs.
+    """
+    flag = TOD_WINS_OVER_MIDDLE if tod_wins is None else bool(tod_wins)
+    detail = getattr(tod, "detail", None)
+    shares = getattr(detail, "in_area_units_share", None)
+    if not flag or middle.level != "tract" or tod.level != "tract" or shares is None:
+        return None
+    share = pd.Series(np.asarray(shares, dtype=float), index=[str(g) for g in detail.geoids])
+    s = share.reindex([str(g) for g in middle.geoids]).fillna(0.0).clip(0.0, 1.0).to_numpy()
+    base = np.asarray(middle.added if left is None else left, dtype=float)
+    return np.clip(base, 0.0, None) * s[:, None]
+
+
 @dataclass(frozen=True)
 class TodPackage:
     """The package after the TOD-over-missing-middle rule.
@@ -330,35 +367,41 @@ class TodPackage:
 
 
 def tod_package(result: Any, *, tod_wins: bool | None = None) -> TodPackage:
-    """Apply the TOD-over-missing-middle rule to an engine result's package.
+    """The TOD-over-missing-middle rule as applied in an engine result's package.
+
+    ``engine.core`` applies the rule inside the package (its "overlap removed"
+    step); this reports it. With the flag on, ``state_draws`` equals the
+    package's own and ``overlap_draws`` is the part of its overlap that is the
+    TOD rule. With the flag off it gives the package as it was before the fix
+    (the removal added back), for the restatement.
 
     Args:
         result: An ``engine.core.Result`` with a package.
         tod_wins: The flag; ``None`` uses :data:`TOD_WINS_OVER_MIDDLE`.
 
     Returns:
-        The adjusted package. With the flag off, or without both reforms, the
-        removal is 0 and the combined draws equal the package's own.
+        The adjusted package. Without both reforms at tract level, the removal
+        is 0 and the combined draws equal the package's own.
     """
     flag = TOD_WINS_OVER_MIDDLE if tod_wins is None else bool(tod_wins)
     pkg = result.package
     by_family = {get_reform(k).family: k for k in result.reform_ids}
-    base = np.asarray(pkg.state_draws, dtype=float)
-    removed = np.zeros_like(base)
+    in_pkg = getattr(pkg, "tod_overlap_draws", None)
+    removed = (
+        np.zeros_like(np.asarray(pkg.state_draws, dtype=float))
+        if in_pkg is None
+        else np.asarray(in_pkg, dtype=float)
+    )
     ids = set(pkg.combined.assumption_ids)
-    applied = False
-    if flag and TOD_FAMILY in by_family and "missing_middle" in by_family:
-        middle = result.reforms[by_family["missing_middle"]]
-        tod = result.reforms[by_family[TOD_FAMILY]]
-        in_area = tod_middle_overlap(middle.result, tod.result)
-        alone = np.asarray(middle.state_draws, dtype=float)
-        left = np.clip(alone - np.asarray(pkg.overlap_draws, dtype=float), 0.0, None)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            frac = np.where(alone > 0, in_area / alone, 0.0)
-        removed = np.clip(frac, 0.0, 1.0) * left
-        ids |= set(middle.assumption_ids) | set(tod.assumption_ids)
-        applied = True
-    combined = base - removed
+    applied = bool(flag and in_pkg is not None)
+    if in_pkg is not None:
+        ids |= set(result.reforms[by_family["missing_middle"]].assumption_ids)
+        ids |= set(result.reforms[by_family[TOD_FAMILY]].assumption_ids)
+    with_rule = np.asarray(pkg.state_draws, dtype=float)
+    base = with_rule if applied else with_rule + removed
+    if not applied:
+        removed = np.zeros_like(base)
+    combined = base if applied else base - removed
     span = "2027-2031"
     common = {"assumption_ids": sorted(ids), "source_ids": pkg.combined.source_ids, "tier": 0}
     overlap = rec.from_draws(

@@ -29,7 +29,7 @@ All under `/api/v1`. Errors are JSON: `{"error": code, "message": plain text}`.
 | `GET /ledger` | The Assumption Ledger. Filters: `q` (search in id, label, unit, rationale, sources), `used_by`, `kind`, `status`, `state` (the state's calibrated ledger) |
 | `GET /provenance` | One row per registered source: version, access date, licence, terms, cleaning, limits (`basis: registry`). With `state=`, the state's pack's own record instead: only the sources its files came from, each with its files, checksums and access dates (`basis: pack`), plus the pack's file list and hash |
 | `GET /validation` | The baseline backtest skill table for `state` (default `TL`): each candidate rule's error and 80% interval coverage, and the rule chosen; `by_place` adds the chosen rule's back-test error and range coverage by kind of place, each county's median signed error with its map class, and the sentences written from them; `contest` adds the baseline rule contest (every rule's scores, the choosing rule, the winner), the out-of-time test of the bias correction and place-type ranges by group (before and after), the surge-year check, the slump and boom alternative ranges, and their sentences; `bias_correction` (the keep-or-drop decision on the P50 correction with both versions' out-of-time error and coverage), `variants` (the contest on all years and on fully reported years only), `statewide` (each rule back-tested on state totals) and `origins` (independent five-year periods among the overlapping origins) (see `baseline.md`); `contest_view` (`views.contest_view`) lists every rule by its plain name on the contest's own measure, the typical miss either way, with its text, marks the rule the baseline uses and adds one sentence when that rule is not the lowest on that measure (or ties with another at the shown rounding), for the Method screen's left panel; `cards` lists the state's validation cards (the study, origins, target, geography and release behind each coverage count, with the interval score, signed error, error by size, non-overlapping subset and fold timeline; see [validation_cards.md](validation_cards.md)) |
-| `GET /export/{fmt}` | The scenario in the query as a file: `csv` (state and county records, every row stamped with the three hashes), `json` (the same as `POST /run`), `html` (the print-ready brief from the report writer) or `hearing` (the two-page hearing brief, `report/hearing.py`, served inline to print; its style rules at `GET /export/hearing.css`) |
+| `GET /export/{fmt}` | The scenario in the query as a file: `csv` (state and county records, every row stamped with the three hashes and the run's as-of date (`as_of`); each state row also carries the estimate's limits from `assumptions/limits.yaml` (`limitations`, lines joined by " | ")), `json` (the same as `POST /run`), `html` (the print-ready brief from the report writer) or `hearing` (the two-page hearing brief, `report/hearing.py`, served inline to print; its style rules at `GET /export/hearing.css`) |
 | `GET /states/{st}/map` | Each county under the scenario in the query (`r`, `a`, ...): its baseline, the homes the reforms add there, and that change as a percent of the county's own baseline (P10 / P50 / P90 of the engine's draws), each with its text form and formula, plus a map class (`little` / `some` / `a_lot` by the ledger's verdict thresholds; `none` with no reform; `nodata` with no baseline; `no_base` when the county's baseline is 0, its middle estimate or in at least half the draws, yet homes are added: then `change` is `null` and `no_base.text` reads "No baseline to compare; adds N homes", and `classes` lists `no_base` only when some county has it). Ids shared by every county are given once in `ids`. Each county also has its evidence `coverage` (three checks and a class) and `measure_class` (per 1,000 homes, homes added); `measures` lists those measures, and `decision` holds the decision view for a run of exactly one reform (`api/decision.py`) |
 | `GET /states/{st}/tract-points` | Every tract's id (`geoids`, sorted), county (`county_index` into `counties`) and an interior point (`lon` / `lat`, 5 decimals): on the largest part of the tract's outline in the pack, the middle of the widest stretch inside it along a horizontal line between two vertex heights, so always inside the tract, unlike a centroid. Does not depend on the scenario; load it once |
 | `GET /states/{st}/tracts` | Every tract under the scenario in the query (`r`, or `reforms`, plus `a`, ...), column by column in the same `geoids` order: `added` (P10 / P50 / P90 of the homes the scenario's tract-level reforms add, the package's tract-level part with overlap and interactions inside, plus `counties` and `total`, the same draws summed by county and over the state), `class` (each tract's P50 against fixed breaks from the ledger, `explain.tract_class_break_*`), `by_reform` (each tract-level reform's P50, run alone, and its county ranges), `funnels` (which reforms have a tract funnel), `county_only` (fees and parking work by county: their county values, never spread to tracts) and `scenario_total`. Each column says its formula, assumption ids and source ids; values are rounded (whole numbers from 100, one decimal below). The baseline has no tract split. Tract P50s do not add up to the county or state P50; use the summed values given |
@@ -41,6 +41,7 @@ All under `/api/v1`. Errors are JSON: `{"error": code, "message": plain text}`.
 | `GET /states/{st}/law-changes/read-next?r=` | The top unread ordinances (the review-priority score) with bounding runs: statewide added homes (P50) if each is read as permissive and as restrictive, for the reform and one other option, whether the preferred option would switch, the county's reading coverage after the reading, and the review effort. Slow the first time (about 20 seconds for Pennsylvania), then from the comparisons disk cache |
 | `GET /states/{st}/law-changes/correction?r=[&county=]` and `POST` the same address | "This rule changed here": the GET gives what the correction form asks (the answer choices for the reform's question, the municipalities it can name); the POST (a JSON body: `geoid`, or `name` and `county` when the pack has no municipal table, `citation`, `effective_date` YYYY-MM-DD, `answer`, `quote`, and for ADUs `extras`) replies with a draft row (status `proposed — not verified`) and a what-if, the named sensitivity `planner_correction`. Nothing is applied. See [Law changes](#law-changes) |
 | `GET /states/{st}/permit-years` | For the year slider: each county's homes authorized by building permits in every year from `permit_years.first_year` (`assumptions/decision.yaml`, 2000) to the pack's latest (the sum of the permit table's 1, 2, 3-4 and 5+ unit columns), the same per 1,000 existing homes (the pack's county housing units), its class by the fixed `permit_years.breaks` (`q1`..`q4`), whether the Census Bureau imputed it, text forms, and the state's total per year; `projected`: the baseline run's own yearly county table for 2027-2031 (P10 / P50 / P90, the rate on the same stock and class) and its yearly state records. Does not depend on the scenario |
+| `GET /states/{st}/projection/{file}` | The projection map's files, the same as the static export's `ST/projection/` (see "Projection map data" below): `index.json`, `pairs.json` and `<scenario>.json` for the baseline, each benchmark, the package and the state's bills. Seed and draws from the query (default otherwise); any other file name is 404 |
 | `GET /states/{st}/districts` | One chamber's state legislative districts under the scenario (`chamber=lower` default, or `upper`; `district=` for one): baseline, each reform and the package as P10 / P50 / P90 of the per-draw district sums, 2020 units, split shares and a `caveat` flag, the plans' vintage, a `state_check` and the district `brief` pointers, dressed for the screens with text forms, a headline, a map class, the caveat text, the counties touched and the limits (`api/districts.py`; method in [districts](districts.md)). `GET /states/{st}/district-outlines?chamber=` sends the outlines (Testland: its made-up districts as rectangles) |
 | `GET /grades/{st}?r=&level=` | Evidence grades A to D for each reform's headline and the baseline, `level=state` or `county` (`county=` for one): letter, score, five components with their inputs, sentence and rule id (`api/grades.py`; method in [grades](grades.md)) |
 | `GET /trace/{st}?r=&id=` | The step-by-step waterfall behind one headline: each funnel step's P50 and P10 to P90, the ratio applied, ledger ids and sources, a check against the reported number, and the reproduce receipt (`id`: a record id, or with one reform `state`, a county id or `counties`) |
@@ -102,7 +103,7 @@ arithmetic of its own: the percent change uses the engine's own rule (`100 x add
 each draw) and its `from_draws` summary; text forms come from the explanation layer's `show`.
 Tested in `tests/test_api_views.py`.
 
-`decision.py` builds the map reply's decision view: the binding constraint (the funnel stage that loses the largest share of the step before it: the share lost is worked out in each draw from the funnel's per-draw step totals and summarised as P10 / P50 / P90, never as a ratio of two percentiles; the middle ranks the stages; with who acts there and the next question), each county's evidence coverage (local data, verified local rules read, back-test; *Good* / *Partial* / *Thin*), the classes of the map's other measures by fixed breaks, and, for one reform, the question, the yearly answer, the top county and the coverage counts. The words, actors, ids and breaks live in `assumptions/decision.yaml`. Tested in `tests/test_api_decision.py`.
+`decision.py` builds the map reply's decision view: the binding constraint (the funnel stage that loses the largest share of the step before it: the share lost is worked out in each draw from the funnel's per-draw step totals and summarised as P10 / P50 / P90, never as a ratio of two percentiles; the middle ranks the stages; with who acts there and the next question), each county's evidence coverage (local data, verified local rules read, back-test; *Good* / *Partial* / *Thin*), the classes of the map's other measures by fixed breaks, and, for one reform, the question, the yearly answer, the top county and the coverage counts, with one evidence grade for the scenario (`coverage.grade`: the class of the counties that hold the largest share of its homes added, ties to the weaker class; `coverage.grade_rule` in `assumptions/decision.yaml`), which the grade chip shows. The words, actors, ids and breaks live in `assumptions/decision.yaml`. Tested in `tests/test_api_decision.py`.
 
 ## Running the engine
 
@@ -282,6 +283,8 @@ The two `ask` addresses belong to the optional Ask assistant ([module note](ask.
 
 Tested in `tests/test_ask_loop.py` (routes, limits, off without a key, the key never in a log or a reply) and `tests/test_ask_tools.py` (each tool's facts equal the address's own JSON).
 
+The same `register` call adds the four "Score a bill" addresses (`GET /bill/status`, `POST /bill/fetch`, `POST /bill/propose`, `POST /bill/scenario`; [module note](ask.md), [method](../methods/bill_score.md)). They share the assistant's model, key rule and limits. `POST /bill/scenario` only checks the confirmed levers and answers the engine's reforms and assumption settings; the page runs them through `POST /run` and the map addresses above, so the numbers are the engine's. Tested in `tests/test_bill_score.py`.
+
 ## Law changes
 
 `api/law_changes.py` (settings in `assumptions/law_changes.yaml`) answers "which existing rule is this bill changing?" for every county and every municipality with a law row.
@@ -422,3 +425,51 @@ component equals the run's baseline middle value to the unit (false says "does N
 control state, one whose rule is county shrinkage, has `null`; none is today). `python -m visionhousing.api.baseline_view --data
 web/public/data` writes `ST/baseline-card.json` for each exported state from its saved summary
 (no engine run). Tests: `tests/test_hearing_brief.py`.
+
+## Projection map data (`api/projection.py`)
+
+The Map's **Projection** layer (county x year, 2027-2031) reads three kinds of file, made
+only from a finished run: nothing here runs the engine and the browser computes nothing.
+
+- `<scenario>.json` (`scenario_payload`): for each county (rows, sorted by FIPS) and year
+  (columns), `series.baseline`, `series.added` (the run's package: one reform alone, or the
+  five) and `series.total`, each with `year` and `cumulative` cells: P10 / P50 / P90 units
+  (the yearly ones are the run's `annual` block, same rounding), `per_1000` at the P50
+  (1,000 x P50 / the county's housing units, the `permit-years` denominator), `class` (the
+  `permit_years.breaks` of `assumptions/decision.yaml`, the same scale as the observed years)
+  and `shown` words. `added.pct_of_baseline` is the P50 over the draws of 100 x added /
+  baseline. **Cumulative** ranges are percentiles of each draw's running sum since 2027
+  (`cumulative_percentiles`), never sums of yearly percentiles; the engine keeps every draw's
+  yearly values (`AnnualSeries.county_draws`), so they are always available. `state` rows
+  give the state's yearly and cumulative ranges. Run id, as-of, hashes and source ids are in
+  every file.
+- `pairs.json` (`pairs_payload`): from the package run, in which each benchmark ran alone on
+  the same seeded draws. For the 10 benchmark pairs, **both orders** are stored (20 entries:
+  the browser never takes 1 - share): per county, `share` of draws in which A's five-year
+  total is larger than B's, `tie`, and P10 / P50 / P90 of A minus B, with words. The state
+  share equals `explain.payload.pair_share`. A reform not measured statewide is left out.
+- `index.json` (`index_payload`): the models (plain names: "Today's pace", reform titles,
+  "All five benchmark reforms together"), the years, the reforms' start years (from
+  `contract.effective_dates` and the ledger's `start_delay_years`), enacted laws in force
+  later (`law_ticks`, from the run's policy vintage), the classes, and the history pointer
+  (`permit-years.json`).
+
+The static export saves them under `ST/projection/` (packed and pooled like the other screen
+files). Per state, `projection` in `assumptions/static_site.yaml` can save the benchmarks
+only (`benchmarks_only`), drop the per-cell words (`lean`) or save nothing (`none`);
+`export_static(..., projection=...)` overrides the scenario choice. Tests:
+`tests/test_projection_export.py` (Testland and the demo state).
+
+Colour scales (`projection_classes`): per 1,000 homes uses `permit_years.breaks`; homes,
+% of baseline and the A-vs-B difference use `projection_classes` in
+`assumptions/decision.yaml` (fixed breaks with ids and rationale; they never move with the
+scenario). Every file carries `classes`, `class_breaks` and `class_ids`. A state may get
+extra room for the projection files only (`state_budget.projection_extra` in
+`static_site.yaml`, with a reason; North Carolina 0.5 MiB): `effective_state_budget` adds
+at most that much, and only as many bytes as `ST/projection/` uses.
+
+Rankings and the back-test figure: each scenario file carries `ranks` (every county order per
+series, view, unit and year, highest middle estimate first, ties by name, with the top and
+bottom five), so the browser never sorts; lean files keep the ranks and drop the words.
+`index.json` carries `backtest`: the county ranges' back-test count (`county_ranges.all` in
+`assumptions/calibration/baseline_reliability.yaml`) with its own sentence.

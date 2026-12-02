@@ -38,7 +38,12 @@ import numpy as np
 from visionhousing.engine import core
 from visionhousing.engine.adapters import OPTION_ADU_LOTS
 from visionhousing.engine.context import StateContext
-from visionhousing.engine.packages import interaction_options, lot_overlap, overlap_pair
+from visionhousing.engine.packages import (
+    interaction_options,
+    lot_overlap,
+    overlap_pair,
+    tod_middle_rows,
+)
 from visionhousing.engine.registry import Draws, ReformResult, RunContext, get_reform
 from visionhousing.ledger import DEFAULT_DRAWS
 
@@ -180,6 +185,25 @@ class Bench:
         self._reruns[memo] = replace(res, detail=None)  # keep draws and ledger, drop stages
         return res
 
+    def _tod_overlap(
+        self, keys: tuple[str, ...], start: Mapping[str, tuple[np.ndarray, ReformResult]]
+    ) -> tuple[np.ndarray, tuple[str, ...]] | None:
+        """TOD over missing middle by county (``engine.core._tod_overlap``'s rule)."""
+        by_family = {get_reform(k).family: k for k in keys}
+        if "tod" not in by_family or "missing_middle" not in by_family:
+            return None
+        mm_key, tod_key = by_family["missing_middle"], by_family["tod"]
+        middle, tod = self.alone(mm_key), self.alone(tod_key)
+        left = None
+        if mm_key in start and middle.level == "tract" and start[mm_key][1].level == "tract":
+            alone = np.asarray(middle.added, dtype=float)
+            left = alone - lot_overlap(alone, np.asarray(start[mm_key][1].added, dtype=float))
+        removed = tod_middle_rows(middle, tod, left)
+        if removed is None:
+            return None
+        ids = {*middle.headline.assumption_ids, *tod.headline.assumption_ids}
+        return self.county(replace(middle, added=removed)), tuple(sorted(ids))
+
     def package(self, keys: Iterable[str]) -> PackageParts:
         """The package of ``keys`` by the engine's package rules (cached).
 
@@ -210,6 +234,10 @@ class Bench:
             overlap = lot_overlap(self.alone_county(mm_key), w)
             start[mm_key] = (w, with_lots)
             ids |= {*with_lots.headline.assumption_ids, "missing_middle.adu_lot_overlap_share"}
+        tod_part = self._tod_overlap(keys, start)
+        if tod_part is not None:
+            overlap = overlap + tod_part[0]
+            ids |= set(tod_part[1])
         extras: dict[str, np.ndarray] = {}
         for key in keys:
             steps = interaction_options(key, keys, self.run_context, self.draws)

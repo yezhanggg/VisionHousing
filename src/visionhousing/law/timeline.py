@@ -102,13 +102,18 @@ TIMELINE_PATH = ROOT / "assumptions" / "law" / "timeline.yaml"
 
 STATUSES = (
     "pending",
+    "lapsed",
     "enacted",
     "legally_effective",
     "stayed",
     "locally_implemented",
     "practically_usable",
 )
-"""The steps of a rule's life, in order (``stayed`` is a pause, not a step forward)."""
+"""The steps of a rule's life, in order (``stayed`` is a pause, not a step forward).
+
+``lapsed``: a bill that did not pass (its session ended before it was enacted).
+It is never in force; it ends the bill's ``pending`` record and keeps the bill
+on file, so the scenarios built from it stay as what-ifs."""
 
 IN_FORCE = ("legally_effective", "locally_implemented", "practically_usable")
 """Statuses under which the rule is law on the date."""

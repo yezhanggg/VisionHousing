@@ -614,6 +614,50 @@ def create_app(
         )  # fmt: skip
         return Response(body, media_type="application/json")
 
+    @app.get(f"{API}/states/{{st}}/projection/{{name}}")
+    def projection_file(st: str, name: str, request: Request) -> Response:
+        """The projection map's files, as the static export saves them (``ST/projection/``).
+
+        ``index.json``, ``pairs.json`` (from the package run) or ``<scenario>.json`` for each
+        scenario the export saves (baseline, the five benchmarks, the package, the state's
+        bills). Seed and draws from the query (``seed``, ``draws``), else the defaults.
+        """
+        from visionhousing.api import projection as pj
+
+        ctx = context(st)
+        scen = pj.scenarios(ctx.state)
+        stem = name[:-5] if name.endswith(".json") else ""
+        if stem not in (*scen, "index", "pairs"):
+            raise ApiError(404, "not_found", f"no projection file {name!r} for {ctx.state}")
+        base = scenario_query(request, ctx.state)
+        folder = contexts.folder(ctx.state)
+
+        def req_for(key: str) -> RunRequest:
+            return base.model_copy(update={"reforms": list(scen[key])})
+
+        if stem == "pairs":
+            body = cached_reply(
+                req_for("package"), "projection_pairs",
+                lambda r: service.dumps(pj.pairs_payload(r, list(pj.BENCHMARKS), "package")),
+            )  # fmt: skip
+        elif stem == "index":
+            models = [pj.model_entry(k) for k in scen]
+            body = cached_reply(
+                req_for("baseline"), "projection_index",
+                lambda r: service.dumps(
+                    pj.index_payload(r, models, pairs=True, benchmarks_only=False)
+                ),
+            )  # fmt: skip
+        else:
+            body = cached_reply(
+                req_for(stem), "projection",
+                lambda r: service.dumps(
+                    pj.scenario_payload(r, stem, service._county_facts(folder))
+                ),
+                stem,
+            )  # fmt: skip
+        return Response(body, media_type="application/json")
+
     @app.get(f"{API}/states/{{st}}/outlines")
     def outlines(st: str) -> Response:
         """The state's county outlines as GeoJSON (empty when the pack has none)."""

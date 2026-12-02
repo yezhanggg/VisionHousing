@@ -152,6 +152,11 @@ def test_patterns_print_the_rule_note_beside_the_declared_date(browser, base_url
     reply = api(base_url, "context/patterns?state=TL")
     assert reply["status"] == "ok" and reply["rule_note"]
     context, page, _watch = open_route(browser, base_url, "#/place", DESKTOP, query="v=1&s=TL")
+    # The patterns sit in the Place screen's closed Background drawer: open it.
+    drawer = page.get_by_test_id("background")
+    expect(drawer).to_be_attached(timeout=30000)
+    drawer.locator("summary").first.click()
+    expect(drawer).to_have_attribute("open", "")
     panel = page.get_by_test_id("ctx-patterns")
     expect(panel.locator(".pt-declared").first).to_be_visible(timeout=30000)
     rule = panel.get_by_test_id("pt-rule")

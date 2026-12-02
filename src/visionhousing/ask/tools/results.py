@@ -241,7 +241,14 @@ def compare_reforms(args: dict[str, Any], tc: ToolContext) -> dict[str, Any]:
                         c.word("pair_label", higher=pair["higher"], lower=pair["lower"]),
                         c.text(pair.get("text")),
                         record_id=f"comparisons.ranking.pairs.{i}",
-                        assumption_ids=c.lst(ranking.get("assumption_ids")),
+                        # The paired share is read at the benchmark: it rests on the ranking
+                        # card's own id, not on the inputs its cases pin (which grew with
+                        # ranking.always and would crowd pairs out of the size limit).
+                        assumption_ids=[
+                            a
+                            for a in c.lst(ranking.get("assumption_ids"))
+                            if str(a).startswith("comparisons.")
+                        ],
                     )
                 )
         if failed is not None:

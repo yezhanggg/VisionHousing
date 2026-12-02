@@ -1,0 +1,34 @@
+{
+  "_note": "A hand-written reply in the model service's shape, for the tests only (made-up Testland). Two sentences carry numbers the engine did not write, so the check must remove them.",
+  "model": "recorded",
+  "stop_reason": "tool_use",
+  "usage": {"input_tokens": 0, "output_tokens": 0},
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "call_recorded_1",
+      "name": "write_draft",
+      "input": {
+        "brief": [
+          {
+            "heading": "The answer",
+            "paragraphs": [
+              "Over 2027–2031, Testland would likely permit between 19 and 100 more homes with accessory dwelling units allowed. The middle of the likely range is 47 units. That is roughly 250 homes a year once the rule settles in."
+            ]
+          },
+          {
+            "heading": "What moves the result most",
+            "paragraphs": [
+              "The share of feasible lots that add an ADU each year matters most. It explains 30.9% of the uncertainty. Building costs double the effect of every other input."
+            ]
+          }
+        ],
+        "story": [
+          {"title": "The question", "text": "How many more homes would Testland permit with ADUs over 2027–2031?"},
+          {"title": "The answer", "text": "Between 19 and 100 more homes, on top of a baseline of 1,370–5,100 homes."},
+          {"title": "The limit", "text": "Some of these homes may not appear in permit statistics."}
+        ]
+      }
+    }
+  ]
+}

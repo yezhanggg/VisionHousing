@@ -282,7 +282,10 @@ def leave_one_county_out(
     Returns:
         The usable cases with added ``size_class``, ``low`` and ``high`` columns.
     """
-    usable = cases[np.isfinite(cases["ratio"])].copy()
+    # A state with no scorable case (or a column read as plain objects) still gives a
+    # numeric ratio here, so the finite test never sees non-numbers.
+    ratio = pd.to_numeric(cases["ratio"], errors="coerce").to_numpy(dtype=float)
+    usable = cases[np.isfinite(ratio)].copy()
     places = usable["place"].to_numpy(dtype=int)
     origins = usable["origin"].to_numpy(dtype=int)
     ratios = usable["ratio"].to_numpy(dtype=float)

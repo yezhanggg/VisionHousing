@@ -1,0 +1,404 @@
+# Maine state law snapshot: the provisions that bear on the benchmark
+# reforms, as rows the law layer can import. Layout of assumptions/law/states/
+# ma.yaml and nc.yaml:
+#   provisions  one row per provision (citation, reform, status, our own summary);
+#   records     dated statuses of a provision (assumptions/law/timeline.yaml layout,
+#               read by visionhousing.law.timeline.load_timeline as it is).
+#
+# Every text was read by script on legislature.maine.gov on 2026-12-01 EST
+# (2026-12-02 03:53-04:01 UTC; robots.txt allows these paths; 1.5 s between
+# requests): the Revisor's pages for 30-A M.R.S. §§ 4301, 4354, 4355, 4364,
+# 4364-A, 4364-B, 4364-C, 4364-E, 4364-F and all of chapter 187 (PDF, "current
+# through October 1, 2026"); the printed chapters of P.L. 2021 c. 672,
+# P.L. 2023 c. 192 and c. 264, P.L. 2025 c. 364, 374, 385, 480, 655 and 733;
+# their bill pages; and the Legislature's own digests of enacted laws for 2022,
+# 2023, 2024, 2025 and 2026 (term-searched). Each copy was fingerprinted (SHA-256).
+# summary_own_words is our own summary, not a quotation.
+#
+# Finding. Maine is NOT a "no state law" state. Three statutes already give
+# parts of the benchmark reforms, and their newer versions switch on inside
+# the 2027-2031 window:
+#   - ADUs (30-A § 4364-B, P.L. 2021 c. 672 as amended): one ADU on any lot
+#     with a single-family home, wherever homes are allowed; inside, attached
+#     or detached; at least 190 sq ft; no parking beyond the house's. In force
+#     for every municipality since 2024-07-01 (2024-01-01 where the select
+#     board can adopt ordinances alone). From 2027-07-01 also with 2- and
+#     3-unit buildings, no owner-occupancy rule, no planning board approval.
+#   - Two to four homes per lot (30-A § 4364-A): since 2024-07-01, 2 homes on
+#     a vacant lot (4 in a designated growth area, or with public water and
+#     sewer where there is no comprehensive plan), or up to 2 more homes on a
+#     lot with one home. From 2027-07-01: at least 3 homes per lot, 4 in a
+#     designated growth area or where public water and public sewer serve the
+#     lot, plus caps on minimum lot size.
+#   - Parking (30-A § 4364-F, P.L. 2025 c. 374): from 2027-07-01 no more than
+#     one required off-street space per home for residential development in
+#     a designated growth area; off-site parking within 0.25 mile must be
+#     accepted. P.L. 2025 c. 733 § 24 moved the start to 2027-07-01 (the act
+#     itself had no delay).
+# No statute gives more height or floor area near transit (the word appears
+# in chapter 187 only as "transitional area"). No statute cuts fees: impact
+# fees must be proportionate and spent within 360 days (30-A § 4354, amended
+# by P.L. 2025 c. 480); land use application fees are capped at reasonable
+# cost (30-A § 4355).
+#
+# Key date rule found (corrects the shipped evidence record for LD 1829):
+# P.L. 2025 c. 733 § 25 struck the 2026-07-01 tier from P.L. 2025 c. 385 § 23,
+# so c. 385 applies to ALL municipalities from 2027-07-01 (struck text checked
+# on the rendered PDF page 7; the digest says c. 733 "pauses the application"
+# of c. 288, 374 and 385 "until July 1, 2027").
+#
+# Our reading, not tested by a court: until 2027-07-01 municipalities stay
+# bound by the 2024 versions of §§ 4364-A and 4364-B (P.L. 2021 c. 672 as
+# amended by P.L. 2023 c. 192), because c. 385 and c. 733 "apply to
+# municipalities beginning July 1, 2027". The Revisor's pages show only the new
+# text, so the 2024 version is quoted from the enacted chapters.
+
+version: 1
+state: ME
+
+documents:
+  - doc_id: me_30a_ch187
+    title: "30-A M.R.S. chapter 187 (Planning and Land Use Regulation), Revisor's text current through October 1, 2026"
+    level: state
+    publisher: Maine Legislature, Office of the Revisor of Statutes
+    url: https://legislature.maine.gov/statutes/30-A/title30-Ach187.pdf
+    licence: "Public legislative record; the State of Maine claims copyright in its codified statutes (short quotes only, with the Revisor's notice)"
+    access: fetched
+    source_id: me_statutes
+  - doc_id: me_pl2021_c672
+    title: "P.L. 2021, chapter 672 (LD 2003, HP 1489), printed chapter"
+    level: state
+    publisher: Maine Legislature
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1489&item=9&snum=130
+    licence: Public legislative record
+    access: fetched
+    source_id: me_statutes
+  - doc_id: me_pl2023_c192
+    title: "P.L. 2023, chapter 192 (LD 1706, HP 1095, emergency), printed chapter"
+    level: state
+    publisher: Maine Legislature
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1095&item=5&snum=131
+    licence: Public legislative record
+    access: fetched
+    source_id: me_statutes
+  - doc_id: me_pl2025_c374
+    title: "P.L. 2025, chapter 374 (LD 427, HP 281), An Act to Regulate Municipal Parking Space Minimums, printed chapter"
+    level: state
+    publisher: Maine Legislature
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP0281&item=6&snum=132
+    licence: Public legislative record
+    access: fetched
+    source_id: me_statutes
+  - doc_id: me_pl2025_c385
+    title: "P.L. 2025, chapter 385 (LD 1829, HP 1224), printed chapter"
+    level: state
+    publisher: Maine Legislature
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1224&item=3&snum=132
+    licence: Public legislative record
+    access: fetched
+    source_id: me_statutes
+  - doc_id: me_pl2025_c733
+    title: "P.L. 2025, chapter 733 (LD 2173, HP 1461), printed chapter"
+    level: state
+    publisher: Maine Legislature
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1461&item=5&snum=132
+    licence: Public legislative record
+    access: fetched
+    source_id: me_statutes
+  - doc_id: me_pl2025_c480
+    title: "P.L. 2025, chapter 480 (LD 1498, HP 982), impact fees, printed chapter"
+    level: state
+    publisher: Maine Legislature
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP0982&item=6&snum=132
+    licence: Public legislative record
+    access: fetched
+    source_id: me_statutes
+  - doc_id: me_pl2025_c364
+    title: "P.L. 2025, chapter 364 (LD 997, HP 644), homes in commercial zones, printed chapter"
+    level: state
+    publisher: Maine Legislature
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP0644&item=3&snum=132
+    licence: Public legislative record
+    access: fetched
+    source_id: me_statutes
+  - doc_id: me_digest_132_r2
+    title: "Legislative Digest of Bills and Summaries of Enacted Laws, 132nd Legislature, Second Regular Session (2026)"
+    level: state
+    publisher: Maine Legislature, Office of Policy and Legal Analysis
+    url: https://legislature.maine.gov/doc/12558
+    licence: Public legislative record
+    access: fetched
+    source_id: me_statutes
+  - doc_id: me_digest_132_r1s1
+    title: "Legislative Digest of Bills and Summaries of Enacted Laws, 132nd Legislature, First Regular and First Special Sessions (2025)"
+    level: state
+    publisher: Maine Legislature, Office of Policy and Legal Analysis
+    url: https://legislature.maine.gov/doc/11927
+    licence: Public legislative record
+    access: fetched
+    source_id: me_statutes
+
+provisions:
+  - provision_id: me_4364b_adu
+    citation: "30-A M.R.S. § 4364-B (P.L. 2021 c. 672 § 6; amended by P.L. 2023 c. 192, c. 264; P.L. 2025 c. 385, c. 733)"
+    section: "4364-B"
+    reform: adu
+    status: enacted
+    effective: 2024-07-01
+    checked_on: 2026-12-01
+    source_id: me_statutes
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4364-B.html
+    summary_own_words: >-
+      Every municipality must allow an ADU on the same lot as a single-family
+      home in any area where homes are allowed, including as a conditional
+      use. The ADU may be inside the house, attached to it, or a new detached
+      building. At least one ADU must be allowed per lot; it is exempt from
+      density limits; it may not face parking requirements beyond those of the
+      house; it must be at least 190 sq ft, and the town may set a maximum
+      size; it does not count against a rate-of-growth cap. Shoreland zoning
+      still applies, but a town may not ban ADUs in the shoreland zone
+      outright. The duty binds a municipality from its implementation date:
+      2024-01-01 where the municipal officers can adopt ordinances without a
+      vote, 2024-07-01 everywhere else. From 2027-07-01 (P.L. 2025 c. 385 and
+      c. 733): ADUs also go with 2- and 3-unit buildings, owner occupancy may
+      not be required, planning board approval may not be required, and a
+      town may exempt lots in coastal barriers, flood hazard areas and coastal
+      sand dunes. Lots in the Lewiston-Auburn unfiltered water-supply
+      watershed are excluded.
+    benchmark_gap: >-
+      State law already gives the benchmark's ADU (one per single-family lot,
+      detached allowed, no added parking) in every municipality since
+      2024-07-01, so the permit history of 2024-2026 already holds ADUs built
+      under it. The benchmark adds a right only where the town's maximum size
+      is below the benchmark's 600 sq ft (state law lets towns cap size and
+      sets no floor on the cap), in the Lewiston-Auburn watershed, in the
+      shoreland zone where the shoreland rules bar it, and (from 2027-07-01)
+      on hazard lots a town chooses to exempt.
+  - provision_id: me_4364a_middle
+    citation: "30-A M.R.S. § 4364-A (P.L. 2021 c. 672 § 5; amended by P.L. 2023 c. 192, c. 264; P.L. 2025 c. 385, c. 655, c. 733)"
+    section: "4364-A"
+    reform: missing_middle
+    status: enacted
+    effective: 2024-07-01
+    checked_on: 2026-12-01
+    source_id: me_statutes
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4364-A-2.html
+    summary_own_words: >-
+      Version in force 2024-07-01 to 2027-07-01 (P.L. 2021 c. 672 as amended
+      by P.L. 2023 c. 192): where homes are allowed, a municipality must allow
+      up to 2 homes on a lot without a home, up to 4 if the lot is in a
+      designated growth area (or, in a town without a comprehensive plan, is
+      served by public water and sewer), and on a lot with one home up to 2
+      more (one inside or attached, one detached, or one of each). Dimensional
+      and setback rules may not be stricter than for a single-family home,
+      except lot area per home, which may not be larger for later homes than
+      for the first. Version from 2027-07-01 (P.L. 2025 c. 385 as amended by
+      c. 733): at least 3 homes per lot, attached or detached, ADUs included;
+      at least 4 if the lot is in a designated growth area or served by public
+      water and public sewer. Minimum lot size caps: growth area with public
+      water and sewer, at most 5,000 sq ft and 1,250 sq ft per home for the
+      first 4; outside a growth area with public water and sewer, at most
+      10,000 sq ft (20,000 sq ft for the first 2 homes in one building);
+      growth area without public sewer, at most 20,000 sq ft. No planning
+      board approval for 4 or fewer homes in one building. Shoreland zoning
+      still applies; the Lewiston-Auburn watershed is excluded; towns may
+      exempt coastal barrier, flood hazard and sand dune lots.
+    benchmark_gap: >-
+      The benchmark allows 2-6 homes on single-family lots, up to three
+      storeys. State law already allows 2 (vacant lot) or 3 in all (lot with
+      one home) since 2024-07-01, 4 in growth areas; from 2027-07-01 at least
+      3 everywhere homes are allowed and 4 in growth areas or with public
+      water and sewer. The benchmark adds homes 4-6 outside those areas and
+      homes 5-6 inside them, plus the three-storey height where towns set a
+      lower one. Lot-size caps from 2027 may already make 4 homes fit on
+      small served lots.
+  - provision_id: me_4364f_parking
+    citation: "30-A M.R.S. § 4364-F (enacted as § 4364-D by P.L. 2025 c. 374 § 1; reallocated by RR 2025 c. 1, Pt. A § 43; application date set by P.L. 2025 c. 733 § 24)"
+    section: "4364-F"
+    reform: parking
+    status: enacted
+    effective: 2027-07-01
+    checked_on: 2026-12-01
+    source_id: me_statutes
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4364-F.html
+    summary_own_words: >-
+      For residential development in a designated growth area, a municipality
+      may not require more than one off-street parking space per home; it may
+      set parking maximums or demand management rules that also stay at or
+      below one space per home. Everywhere, a developer may meet required
+      parking through an agreement with an existing parking facility within
+      0.25 mile of the site, with proof of capacity. The act applies to
+      municipalities from 2027-07-01 (P.L. 2025 c. 733 § 24, retroactive to
+      2025-09-24). Older state parking rules: an ADU may not face parking
+      requirements beyond the house's (§ 4364-B), and an affordable housing
+      development under § 4364 may not be required to have more than 2 spaces
+      per 3 homes (both since 2024).
+    benchmark_gap: >-
+      The parking benchmark removes residential minimums everywhere. From
+      2027-07-01 state law caps them at one space per home in designated
+      growth areas only. The benchmark adds the step from one space to none
+      in growth areas, and the whole removal outside them. Which land is a
+      designated growth area is set in each town's comprehensive plan; no
+      state map was read.
+  - provision_id: me_tod_silent
+    citation: "30-A M.R.S. chapter 187 (no transit-area density section)"
+    section: "4364"
+    reform: tod
+    status: enacted
+    checked_on: 2026-12-01
+    source_id: me_statutes
+    url: https://legislature.maine.gov/statutes/30-A/title30-Ach187.pdf
+    summary_own_words: >-
+      No statute gives more height or floor area near transit stops. In the
+      whole of chapter 187 the word "transit" appears only in "transitional
+      area" (a comprehensive-plan place type). The state's density bonus
+      (§ 4364) is for affordable housing developments where multifamily homes
+      are allowed, in designated growth areas or with public water and sewer:
+      2.5 times the base density, at most 2 parking spaces per 3 homes, and
+      (from 2027-07-01) 14 ft above the local height limit up to 55 ft. It is
+      not tied to transit.
+    benchmark_gap: >-
+      The transit-oriented density benchmark is new at state level. Where a
+      major stop is in a growth area, the 2027 parking cap (one space per
+      home) already covers part of the parking side.
+  - provision_id: me_fees_framework
+    citation: "30-A M.R.S. § 4354 (impact fees; amended by P.L. 2025 c. 480) and § 4355 (application fees)"
+    section: "4354"
+    reform: fees
+    status: enacted
+    checked_on: 2026-12-01
+    source_id: me_statutes
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4354.html
+    summary_own_words: >-
+      A municipality may adopt an impact fee ordinance under home rule. The
+      fee must be based on the cost of the infrastructure improvement and
+      proportionate to the development's use of it, reasonably related to the
+      development's share of the cost; the money is kept apart, spent only for
+      its purpose, and (since P.L. 2025 c. 480) encumbered within 360 days,
+      with a refund rule and a published policy document on how fees are set.
+      Land use application fees may not exceed the reasonable cost of
+      processing and review (§ 4355). A 2025 resolve (Resolve 2025 c. 85)
+      asked for a working group report on how impact fees are set; it changes
+      no fee.
+    benchmark_gap: >-
+      No state law cuts development fees, so the 50% fee-cut benchmark is new
+      everywhere. State law limits how impact fees are set and spent; it caps
+      no amount.
+  - provision_id: me_4364_affordable_bonus
+    citation: "30-A M.R.S. § 4364 (P.L. 2021 c. 672 § 4; amended by P.L. 2023 c. 192; P.L. 2025 c. 385, c. 655, c. 733)"
+    section: "4364"
+    reform: multifamily   # not a benchmark reform; TYPE_WORDS shows "multifamily homes"
+    status: enacted
+    effective: 2024-07-01
+    checked_on: 2026-12-01
+    source_id: me_statutes
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4364.html
+    summary_own_words: >-
+      An affordable housing development (51% or more of homes affordable at 80%
+      of area median income for rent, 120% for ownership, with a 30-year
+      covenant) where multifamily homes are allowed, in a designated growth
+      area or with public water and sewer, must be allowed 2.5 times the base
+      density and at most 2 required parking spaces per 3 homes. From
+      2027-07-01 it may also exceed the local height limit by 14 ft, up to
+      55 ft in total, with State Fire Marshal approval.
+    benchmark_gap: >-
+      Not a benchmark reform. It overlaps the parking benchmark only for
+      qualifying affordable developments.
+
+# Dated records of these provisions live in ONE place, assumptions/law/timeline.yaml
+# (the section for this state), so every reader of the timeline sees them.
+records: []
+
+# Enacted law that bears on permitting, fees or where homes may go, but on none
+# of the five benchmark reforms. Context only: never a timeline record, never
+# in an estimate (the wy.yaml convention).
+non_benchmark_enacted:
+  - provision_id: me_4364e_commercial_zones
+    citation: "30-A M.R.S. § 4364-E (enacted as § 4364-D by P.L. 2025 c. 364 s. 2; reallocated by RR 2025 c. 1 Pt. A s. 42; amended by P.L. 2025 c. 733 s. 22)"
+    topic: commercial_land_housing
+    status: enacted
+    signed_on: 2025-06-18
+    effective_date: 2025-09-24
+    applies_from: 2027-07-01
+    checked_on: 2026-12-01
+    source_id: me_statutes
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4364-E.html
+    summary_own_words: >-
+      From 2027-07-01 a municipality must allow homes inside buildings in
+      commercial zones (including empty retail space), unless flooding or
+      other hazards make the zone unfit. Towns may cap the number of homes,
+      keep the ground floor commercial and set siting and design rules that do
+      not cause unreasonable cost or delay; limits may be no stricter than
+      §§ 4364, 4364-A and 4364-B. Not in areas allowing industrial uses (c. 733).
+    benchmark_bearing: Not a benchmark reform (commercial land, not single-family lots or transit areas).
+    evidence:
+      - {locator: "§ 4364-E page offset 637", quote: "A municipality shall allow residential units within buildings located in an area zoned for commercial use"}
+      - {locator: "§ 4364-E page offset 3662", quote: "A municipality must comply with the requirements of this section beginning July 1, 2027."}
+  - provision_id: me_4364_affordable_bonus
+    citation: "30-A M.R.S. § 4364"
+    topic: affordable_density_bonus
+    status: enacted
+    effective_date: 2024-07-01
+    checked_on: 2026-12-01
+    source_id: me_statutes
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4364.html
+    summary_own_words: >-
+      Listed above under provisions for completeness; kept out of the dated
+      records because its housing type (multifamily) would compete with no
+      benchmark and it applies only to qualifying affordable developments.
+    benchmark_bearing: Not a benchmark reform; overlaps parking only for qualifying affordable developments.
+    evidence:
+      - {locator: "c. 672 PDF offset 3422, p. 2", quote: "a dwelling unit density of at least 2 1/2 times the base density that is otherwise allowed in that location and may not require more than 2 off-street parking spaces for every 3 units"}
+      - {locator: "§ 4364 page offset 4062", quote: "a municipality shall allow an affordable housing development to exceed any municipal height restriction by 14 feet but only up to a total building height of 55 feet."}
+  - provision_id: me_resolve2025_c85_impact_fee_group
+    citation: "Resolve 2025, c. 85 (LD 1246, emergency, 2025-06-18)"
+    topic: fee_study
+    status: enacted
+    effective_date: 2025-06-18
+    checked_on: 2026-12-01
+    source_id: me_statutes
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP0821&item=3&snum=132
+    summary_own_words: >-
+      Directs a working group to review how municipalities set impact fees
+      under § 4354 and report to the housing committee. Changes no fee.
+    benchmark_bearing: Not the fee benchmark (a study, not a cut).
+    evidence:
+      - {locator: "digest doc/11927 offset 759157, p. 362", quote: "Resolve 2025, chapter 85 was finally passed as an emergency measure effective June 18, 2025."}
+  - provision_id: me_pl2025_c554_site_law
+    citation: "P.L. 2025, c. 554 (LD 128), 38 M.R.S. ch. 3, subch. 1, art. 6 (Site Location of Development)"
+    topic: permit_timing
+    status: enacted
+    signed_on: 2026-03-09
+    effective_date: 2026-07-29
+    checked_on: 2026-12-01
+    source_id: me_statutes
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=SP0057&item=3&snum=132
+    summary_own_words: >-
+      Fewer small-home subdivisions (single buildings of up to 4 homes, with or
+      without one ADU) need a state Site Law permit. State environmental
+      review only; local zoning unchanged.
+    benchmark_bearing: None of the five benchmark reforms.
+  - provision_id: me_pl2025_c495_c591_permit_reporting
+    citation: "P.L. 2025, c. 495 (LD 1184) and c. 591 (LD 2079): municipal reporting on residential permits"
+    topic: data
+    status: enacted
+    checked_on: 2026-12-01
+    source_id: me_statutes
+    url: https://legislature.maine.gov/doc/11927
+    summary_own_words: >-
+      Municipalities of 4,000 or more residents must report yearly to the
+      Maine Office of Community Affairs the residential permits applied for,
+      homes permitted and demolished, and certificates of occupancy. A
+      possible later data source on local permitting; read only in the digest
+      summaries, not in the chapters.
+    benchmark_bearing: None (a data duty). Not verified beyond the digest summary.
+
+# Bills not enacted that would have changed a benchmark rule (from the digests'
+# subject indexes; final dispositions read there, bill texts not read).
+bills_not_enacted:
+  - {bill: "LD 1272 (132nd)", title: "An Act to Address the Housing Crisis by Reducing Barriers to Building More Accessory Dwelling Units", status: lapsed, disposition: "ONTP (2025 digest)"}
+  - {bill: "LD 1662 (132nd)", title: "An Act to Amend the Laws Regarding Zoning and Land Use Restrictions to Limit Certain Requirements to Municipalities with Populations of More than 10,000", status: lapsed, disposition: "Majority (ONTP) Report (2025 digest)"}
+  - {bill: "LD 1914 (132nd)", title: "An Act to Address Housing Density Requirements in Sole Source Aquifer Island and Peninsular Communities", status: lapsed, disposition: "ONTP (2025 digest)"}
+  - {bill: "LD 1926 (132nd)", title: "An Act to Require Increased Housing Density or Lower Minimum Lot Sizes for Workforce Housing", status: lapsed, disposition: "carried over 2025; ONTP (2026 digest)"}
+  - {bill: "LD 1247 (132nd)", title: "An Act to Restrict Municipal Ordinance Requirements Regarding Housing Developments", status: lapsed, disposition: "carried over 2025; ONTP (2026 digest)"}
+  - {bill: "LD 1396 (132nd)", title: "An Act to Amend Maine's Municipal Subdivision Standards to Increase the Number of Dwelling Units on or Divisions of a Tract of Land Before the Tract is Considered a Subdivision", status: lapsed, disposition: "ONTP (2025 digest)"}

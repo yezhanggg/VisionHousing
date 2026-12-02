@@ -479,6 +479,72 @@ parameters:
     revisit: "Estimate from local project data or land prices."
     status: draft
 
+
+  parking.or_state_law_delivered_share:
+    label: "Share of the parking benchmark's effect that Oregon's metropolitan parking rules already deliver where they apply"
+    unit: "share"
+    central: 0.6
+    low: 0.6
+    high: 0.6
+    shape: fixed
+    kind: judgement
+    source: []
+    rationale: >-
+      Read only in Oregon, in cities of its metropolitan areas (OAR 660-012-0400
+      to -0450, in force since 2023): no parking may be required within 3/4 mile
+      of rail or 1/2 mile of frequent transit, at most one space per home in
+      multi-home projects elsewhere, none for homes under 750 sq ft. The
+      benchmark removes every minimum; there the state rule already removes
+      most of what binds near transit and halves or more what binds elsewhere,
+      so 60% of the benchmark's effect is taken as already delivered. Fixed,
+      because the parking benchmark applies county reach factors before its
+      draws (one value per county); the share is named in every Oregon parking
+      run. Team judgement.
+    used_by: [parking]
+    revisit: "Replace with a reading of the cities' adopted parking codes."
+    status: draft
+
+  parking.wa_state_law_delivered_share:
+    label: "Share of the parking benchmark's effect that Washington's 2025 parking caps already deliver where they apply"
+    unit: "share"
+    central: 0.5
+    low: 0.5
+    high: 0.5
+    shape: fixed
+    kind: judgement
+    source: []
+    rationale: >-
+      Read only in Washington (RCW 35.21.994, 35A.21.445, 36.01.397, 2025 c 204):
+      at most half a space per multifamily home and one per house, none for homes
+      under 1,200 sq ft, affordable or senior homes, from 2027-01-27 (places of
+      50,000 or more) or 2028-07-27 (30,000-50,000). The benchmark removes the
+      remaining half space and one space; half of its effect is taken as already
+      delivered. Fixed for the same reason as parking.or_state_law_delivered_share.
+      Team judgement.
+    used_by: [parking]
+    revisit: "Replace with a reading of the cities' adopted parking codes after 2027."
+    status: draft
+
+  parking.me_state_law_delivered_share:
+    label: "Share of the parking benchmark's effect that Maine's growth-area parking cap already delivers where it applies"
+    unit: "share"
+    central: 0.4
+    low: 0.4
+    high: 0.4
+    shape: fixed
+    kind: judgement
+    source: []
+    rationale: >-
+      Read only in Maine (30-A M.R.S. § 4364-F, from 2027-07-01): in designated
+      growth areas no more than one space per home may be required. The
+      benchmark removes every minimum; the cap removes what is above one space
+      per home, so 40% of the benchmark's effect is taken as already delivered
+      there. Fixed for the same reason as parking.or_state_law_delivered_share.
+      Team judgement.
+    used_by: [parking]
+    revisit: "Replace with a reading of town parking ordinances after 2027."
+    status: draft
+
   parking.site_yield_gain:
     label: "Extra units a small site can hold when parking is not required"
     unit: "share"
@@ -609,11 +675,45 @@ parameters:
       served by water and sewer (or a well and septic), or a main home no larger
       than the ADU, and some city rules may lag the law until its deadline. None
       of these is mapped, so most covered lots count as already legal (95%) and
-      the range runs from 85% to all of them. Team judgement.
+      the range runs from 85% to all of them. The same entry is read in Oregon
+      (ORS 197A.425: one ADU with each detached house in cities over 2,500, no
+      size cap, no added parking) and Washington (RCW 36.70A.681: two ADUs per
+      lot, size cap no lower than 1,000 sq ft), whose laws also allow what the
+      benchmark asks where they reach; their unmapped gaps (lots made by a
+      middle housing land division, critical areas, lots without sewer where a
+      city may bar ADUs, local siting rules) are of the same kind. Team
+      judgement.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: >-
       Replace with mapped historic districts and service areas if a state with
       such a law gets them; re-read the cities' adopted rules after July 2027.
+    status: draft
+
+  adu.me_cap_below_benchmark_share:
+    label: "Share of Maine single-family lots in towns whose ADU size cap is below the benchmark's 600 sq ft"
+    unit: "share"
+    central: 0.15
+    low: 0.05
+    high: 0.35
+    shape: pert
+    kind: judgement
+    source: []
+    rationale: >-
+      Read only in Maine. 30-A M.R.S. § 4364-B (in force in every municipality
+      since 2024-07-01) already allows one ADU with a single-family home, inside,
+      attached or detached, with no parking beyond the house's; a town "may
+      impose a maximum size" and the statute sets no floor on that cap other than
+      the 190 sq ft minimum ADU. Where a town's cap is below the benchmark's
+      600 sq ft the benchmark still adds a right; elsewhere the benchmark ADU is
+      already legal. No town's cap was read (no statewide list of local
+      ordinances), so this is a labelled team judgement: most Maine towns that
+      set a cap set it well above 600 sq ft, so a small share (15%) is taken,
+      with a range from 5% to 35%. The tool uses one minus it as the reach of the
+      state right (assumptions/law/statutory_rights.yaml, me_application).
+    used_by: [adu, pa_hb2186, pa_sb1346]
+    revisit: >-
+      Replace with a reading of town ADU ordinances (a sample weighted by
+      single-family lots) if one is made.
     status: draft
 
   adu.lot_proxy_adjustment:
@@ -1194,6 +1294,47 @@ parameters:
       judgement.
     used_by: [missing_middle]
     revisit: "Replace when a complete service inventory or a water layer is in the pack."
+    status: draft
+
+  missing_middle.me_growth_share_census_urban:
+    label: "Share of lots in Maine's Census urban tracts that lie in a designated growth area or have public water and sewer"
+    unit: "share"
+    central: 0.75
+    low: 0.50
+    high: 0.95
+    shape: pert
+    kind: judgement
+    source: []
+    rationale: >-
+      Read only in Maine. 30-A M.R.S. § 4364-A allows more homes per lot (4
+      instead of 2, from 2027-07-01 4 instead of 3) in a designated growth area,
+      or with public water and sewer. Growth areas are set in each town's
+      comprehensive plan and no state map was read, and the Maine pack has no
+      sewer map. Census urban tracts (area_type urban or suburban) hold the
+      town and village centres where growth areas and public systems are, so
+      most of their lots are taken as inside one (75%), from half to nearly all.
+      Team judgement, a stand-in stated in every Maine run.
+    used_by: [missing_middle]
+    revisit: "Replace with mapped growth areas or a public sewer layer for Maine if one is read."
+    status: draft
+
+  missing_middle.me_growth_share_rural:
+    label: "Share of lots in Maine's rural tracts that lie in a designated growth area or have public water and sewer"
+    unit: "share"
+    central: 0.15
+    low: 0.03
+    high: 0.35
+    shape: pert
+    kind: judgement
+    source: []
+    rationale: >-
+      Read only in Maine, the companion of
+      missing_middle.me_growth_share_census_urban for tracts outside Census urban
+      areas: village centres a town designates as growth areas, and the few lots
+      on public water and sewer there. A small share (15%), from 3% to 35%.
+      Team judgement.
+    used_by: [missing_middle]
+    revisit: "Replace with mapped growth areas or a public sewer layer for Maine if one is read."
     status: draft
 
   missing_middle.fit_share:
@@ -2544,6 +2685,51 @@ parameters:
       A stop whose nearest network nodes belong to a connected piece shorter than one mile (1,609 m) in total is on a fragment (a platform or a path the map does not link to streets). The network is treated as incomplete there and the stop uses its straight-line circle, flagged as fallback.
     used_by: [tod, transit_zoning_funded_infrastructure]
     revisit: "Check fallback stops by hand; lower it if complete small towns are being flagged."
+    status: draft
+
+  tod.or_cfa_land_share:
+    label: "Share of eligible land near Oregon's major stops, in cities that must zone climate-friendly areas, that lies inside one"
+    unit: "share"
+    central: 0.25
+    low: 0.10
+    high: 0.50
+    shape: pert
+    kind: judgement
+    source: []
+    rationale: >-
+      Read only in Oregon. OAR 660-012-0310 to -0320 (due 2024-12-31) make
+      cities over 5,000 in the metropolitan areas outside Portland zone
+      climate-friendly areas with minimum densities of 15 to 25 homes per net
+      acre and height limits no lower than 50 to 85 ft, about the benchmark's
+      five-storey envelope. The areas are designated by each city and were not
+      mapped, so the share of the benchmark's eligible land near stops that lies
+      inside one is a team judgement (a quarter, from a tenth to a half); there
+      the benchmark adds nothing.
+    used_by: [tod]
+    revisit: "Replace with the designated climate-friendly area maps if they are read."
+    status: draft
+
+  tod.wa_station_area_land_share:
+    label: "Share of eligible land near Washington's major stops, in cities the station-area law reaches, that lies in a station area"
+    unit: "share"
+    central: 0.30
+    low: 0.10
+    high: 0.60
+    shape: pert
+    kind: judgement
+    source: []
+    rationale: >-
+      Read only in Washington. RCW 36.70A.840 (2025 c 267) requires an average
+      floor area ratio of at least 3.5 within half a mile of light or commuter
+      rail and 2.5 within a quarter mile of bus rapid transit, no density cap,
+      from each county group's date (King, Kitsap, Pierce and Snohomish by
+      2029-12-31). That meets the benchmark's FAR 2.5 envelope. The benchmark's
+      eligible land also lies near frequent bus stops the law does not name, and
+      Seattle-area rail stops are not in the pack (the Sound Transit feed is not
+      read), so the share inside a station area is a team judgement (30%, from
+      10% to 60%).
+    used_by: [tod]
+    revisit: "Replace with mapped station areas once rail and bus-rapid-transit stops are in the pack."
     status: draft
 
   tod.state_zoned_overlap_share:

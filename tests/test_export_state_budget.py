@@ -30,9 +30,9 @@ def packs(tmp_path_factory):
 
 
 def test_folder_limits_are_the_wider_seven_state_limits():
-    """128 MiB uncompressed and 20 MiB compressed (seven states; the host is not the limit)."""
-    assert SIZE_LIMIT_BYTES == 128 * 1024 * 1024
-    assert GZIP_LIMIT_BYTES == 20 * 1024 * 1024
+    """192 MiB uncompressed and 30 MiB compressed (ten states; the host is not the limit)."""
+    assert SIZE_LIMIT_BYTES == 192 * 1024 * 1024
+    assert GZIP_LIMIT_BYTES == 30 * 1024 * 1024
 
 
 def test_the_new_states_budget_is_a_setting():

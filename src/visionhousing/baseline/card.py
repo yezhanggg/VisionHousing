@@ -118,6 +118,9 @@ STATE_FIPS = {
     "OH": "39",
     "NC": "37",
     "MI": "26",
+    "OR": "41",
+    "WA": "53",
+    "ME": "23",
 }
 """States the card is written for (every state with a pack; a state cut at the green rule
 loses its entry)."""

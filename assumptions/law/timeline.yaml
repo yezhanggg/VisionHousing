@@ -31,7 +31,10 @@ records:
   # Bills of the 2025-2026 session: pending, so the baseline is unchanged. Each
   # page was read on palegis.us on 2026-11-24. A bill not enacted by the
   # session's last day (2026-11-30) lapses; that end is recorded only once
-  # verified after that date.
+  # verified after that date. HB 2186 and SB 1346 were re-read on 2026-12-02:
+  # no action after the session's last day, so each did not pass. Their pending
+  # record ends on 2026-11-30 and a `lapsed` record follows; the ADU scenarios
+  # built from them stay as what-ifs.
   - record_id: pa_hb2186_pending
     provision_id: pa_hb2186
     citation: "HB 2186 (2025-2026), Printer's No. 3373"
@@ -39,7 +42,9 @@ records:
     housing_type: adu
     status: pending
     start: 2026-02-02
+    end: 2026-11-30
     verified_on: 2026-11-24
+    end_verified_on: 2026-12-02
     retrieved_on: 2026-11-24
     text_version: "PN 3373 (May 6, 2026)"
     scope: Every municipality with zoning where a home is a permitted use
@@ -52,6 +57,28 @@ records:
     note: >-
       Passed the House 139-62 on June 1, 2026; last action: referred to the
       Senate Urban Affairs and Housing committee, June 5, 2026.
+  - record_id: pa_hb2186_lapsed
+    provision_id: pa_hb2186
+    citation: "HB 2186 (2025-2026), Printer's No. 3373"
+    jurisdiction: PA
+    housing_type: adu
+    status: lapsed
+    effect: none
+    start: 2026-12-01
+    verified_on: 2026-12-02
+    retrieved_on: 2026-12-02
+    text_version: "PN 3373 (May 6, 2026)"
+    agency: Pennsylvania General Assembly
+    sources: ["https://www.palegis.us/legislation/bills/2025/hb2186"]
+    supersedes: pa_hb2186_pending
+    version_state: draft
+    last_checked_on: 2026-12-02
+    source_fingerprint: "sha256:62248fb8a1951084ffbb8ac1f7b0865f0e5d547f3fdfb20816091985cb62670d (13 dated actions; last 'Referred to URBAN AFFAIRS AND HOUSING, June 5, 2026', read by legislation.read_bill_status, 2026-12-02)"
+    excerpt_locator: "Bill page, Actions: no action after the session's last day, 2026-11-30"
+    note: >-
+      Did not pass (session ended 30 Nov 2026): not enacted by the last day of
+      the 2025-2026 session, so the bill lapsed. Kept on file; the scenario
+      built from it is a what-if.
   - record_id: pa_sb1346_pending
     provision_id: pa_sb1346
     citation: "SB 1346 (2025-2026), Printer's No. 1747"
@@ -59,7 +86,9 @@ records:
     housing_type: adu
     status: pending
     start: 2026-05-26
+    end: 2026-11-30
     verified_on: 2026-11-24
+    end_verified_on: 2026-12-02
     retrieved_on: 2026-11-24
     text_version: "PN 1747"
     scope: Municipalities under the Municipalities Planning Code, with zoning
@@ -72,6 +101,28 @@ records:
     note: >-
       Reported as committed July 12, 2026; last action: laid on the table
       (Pursuant to Senate Rule 9), November 17, 2026.
+  - record_id: pa_sb1346_lapsed
+    provision_id: pa_sb1346
+    citation: "SB 1346 (2025-2026), Printer's No. 1747"
+    jurisdiction: PA
+    housing_type: adu
+    status: lapsed
+    effect: none
+    start: 2026-12-01
+    verified_on: 2026-12-02
+    retrieved_on: 2026-12-02
+    text_version: "PN 1747"
+    agency: Pennsylvania General Assembly
+    sources: ["https://www.palegis.us/legislation/bills/2025/sb1346"]
+    supersedes: pa_sb1346_pending
+    version_state: draft
+    last_checked_on: 2026-12-02
+    source_fingerprint: "sha256:230638934b8d5267e3b0155a7de92c42952059295697835ef47b525de74df236 (4 dated actions; last 'Laid on the table (Pursuant to Senate Rule 9), Nov. 17, 2026', read by legislation.read_bill_status, 2026-12-02)"
+    excerpt_locator: "Bill page, Actions: no action after the session's last day, 2026-11-30"
+    note: >-
+      Did not pass (session ended 30 Nov 2026): not enacted by the last day of
+      the 2025-2026 session, so the bill lapsed. Kept on file; the scenario
+      built from it is a what-if.
   - record_id: pa_hb2155_pending
     provision_id: pa_hb2155
     citation: "HB 2155 (2025-2026), Printer's No. 2789"
@@ -784,3 +835,913 @@ records:
       Start left empty: the section's own adoption date is not stated (the
       ordinance is dated February 19, 1992, with revisions to January 18,
       2021). start_unknown: the record counts only from verified_on (2026-11-24).
+  # ------------------------------------------------------------------ Oregon
+  # ORS 197A.425 (ADUs), ORS 197A.420/.421 with OAR 660-046 (middle housing),
+  # OAR 660-012-0400 to -0450 (parking in metropolitan areas) and OAR
+  # 660-012-0310 to -0320 (climate-friendly areas), read by script on
+  # www.oregonlegislature.gov and secure.sos.state.or.us on 2026-12-01 (robots
+  # and terms read first; 1.5 s between requests). All four rights were in
+  # force before the window and stay in force through 2027-2031, so they apply
+  # in the baseline and the reform alike; the benchmarks count only what goes
+  # beyond them (or_application in assumptions/law/statutory_rights.yaml).
+  # One record per provision version: no "enacted" record for HB 2138 and no
+  # record for the SB 1537 parking adjustment, because the latest-starting
+  # record of a housing type would hide the right in force (SB 1537 sits in
+  # statutory_rights.yaml only). The provisions are in
+  # assumptions/law/states/or.yaml.
+  - record_id: or_sb1051_2017_adu_effective
+    provision_id: or_197a_425_adu
+    citation: "ORS 197.312(5) as amended by Oregon Laws 2017 c.745 s. 6 (SB 1051)"
+    section: "197.312(5)"
+    jurisdiction: OR
+    housing_type: adu
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2018-07-01
+    end: 2020-01-01
+    adopted_on: 2017-08-15
+    verified_on: 2026-12-01
+    end_verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Oregon Laws 2017 c.745 (approved by the Governor 2017-08-15; s. 13(3): applies to ADU permit applications submitted on or after 2018-07-01)"
+    scope: >-
+      Cities over 2,500 and counties over 15,000: at least one ADU per detached
+      single-family home in areas zoned for detached single-family homes,
+      subject to reasonable siting and design rules
+    agency: Oregon Legislative Assembly
+    source_id: or_statutes
+    source_fingerprint: "sha256:1a08a2f1c317330556969fb99f0bac4cd7d81c6572c66a6250f83024b4bea6c2 (session law PDF, oregonlegislature.gov, read 2026-12-01)"
+    excerpt_locator: "squeezed PDF text offset 26643 p. 6 ('shall allow in areas zoned for detached single-family dwellings'); offset 43573 p. 10 (s. 13(3)); offset 43871 p. 10 (approval line)"
+    sources:
+      - "https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2017orlaw0745.pdf"
+      - "https://olis.oregonlegislature.gov/liz/2017R1/Measures/Overview/SB1051"
+    note: >-
+      Replaced from 2020-01-01 by the HB 2001 version (inside the urban growth
+      boundary; no owner-occupancy or added-parking rule).
+  - record_id: or_hb2001_2019_adu_effective
+    provision_id: or_197a_425_adu
+    citation: "ORS 197A.425 (ORS 197.312(5) as amended by Oregon Laws 2019 c.639 s. 7, HB 2001; renumbered by 2025 c.38 s. 25)"
+    section: "197A.425"
+    jurisdiction: OR
+    housing_type: adu
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2020-01-01
+    adopted_on: 2019-08-08
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "ORS 197A.425, 2025 edition as posted 2026-12-01 (no 2026 amendment in the 2026 A&R table)"
+    scope: >-
+      Cities over 2,500 and counties over 15,000: at least one interior,
+      attached or detached ADU per detached single-unit home, in areas inside
+      the urban growth boundary zoned for detached single-unit homes; no
+      owner-occupancy rule and no added off-street parking
+    exclusions: >-
+      Cities of 2,500 or fewer, counties of 15,000 or fewer, land outside urban
+      growth boundaries; vacation occupancies may be regulated; since
+      2026-06-05 a city may bar a new ADU on a lot created by a middle housing
+      land division (ORS 92.031(6))
+    higher_law_floor: "State floor on city and county ADU rules (ORS 197A.425)"
+    agency: Cities over 2,500 and counties over 15,000
+    court_status: none_known
+    source_id: or_statutes
+    source_fingerprint: "sha256:fc49b49581b6c41b955bff7b25d7eb47351351e312894c8149fa7cd636e78cb6 (ORS chapter 197A page, oregonlegislature.gov, read 2026-12-01)"
+    excerpt_locator: "ORS ch. 197A plain text offset 235268 ('A city with a population greater than 2,500'), 235669 (definition), 235902 ('does not include owner-occupancy requirements'); 2019 c.639 squeezed PDF offset 29979 p. 7 (operative 2020-01-01)"
+    sources:
+      - "https://www.oregonlegislature.gov/bills_laws/ors/ors197A.html"
+      - "https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2019orlaw0639.pdf"
+    note: >-
+      HB 2001 s. 14(1): the amendments to ORS 197.312 "become operative on
+      January 1, 2020". Approved 2019-08-08. The statute names no population
+      count; which places pass 2,500 / 15,000 is computed by script
+      from the 2020 Census (or_application in statutory_rights.yaml).
+  - record_id: or_hb2001_2019_middle_effective
+    provision_id: or_197a_420_middle_housing
+    citation: "ORS 197A.420 (ORS 197.758 as enacted by Oregon Laws 2019 c.639 s. 2, HB 2001); deadlines in 2019 c.639 s. 3"
+    section: "197A.420(2)-(3)"
+    jurisdiction: OR
+    housing_type: missing_middle
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2022-06-30
+    end: 2027-01-01
+    adopted_on: 2019-08-08
+    verified_on: 2026-12-01
+    end_verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "ORS 197A.420 and note s. 3, chapter 639, Oregon Laws 2019, 2025 edition as posted 2026-12-01"
+    scope: >-
+      All middle housing types (duplex, triplex, quadplex, cottage cluster,
+      townhouse) on each residentially zoned lot inside the urban growth
+      boundary in cities of 25,000 or more, Metro cities of 1,000 or more and
+      counties; a duplex in non-Metro cities of 2,500 to 25,000
+    exclusions: >-
+      Cities under 2,500; land outside urban growth boundaries or not zoned for
+      residential use; the duplex duty of cities newly covered by the 2,500
+      threshold applied from 2025-06-30; DLCD infrastructure extensions in
+      named areas
+    higher_law_floor: "State floor on local middle housing rules (ORS 197A.420; model code applies directly if a government misses its deadline)"
+    agency: Cities and counties
+    court_status: none_known
+    source_id: or_statutes
+    source_fingerprint: "sha256:fc49b49581b6c41b955bff7b25d7eb47351351e312894c8149fa7cd636e78cb6 (ORS chapter 197A page, oregonlegislature.gov, read 2026-12-01)"
+    excerpt_locator: "ORS ch. 197A plain text offset 225714 ('each county, each city with a population of 25,000 or greater'), 225952 (duplex duty), 228755 ('June 30, 2022'), 229788 (model code applies)"
+    sources:
+      - "https://www.oregonlegislature.gov/bills_laws/ors/ors197A.html"
+      - "https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2019orlaw0639.pdf"
+    note: >-
+      Earliest deadline 2021-06-30 (then-mid-size cities, duplexes); the start
+      here is the large-city deadline. The end is the HB 2138 conformance date,
+      when the version below takes over; the rights here continue in it.
+  - record_id: or_hb2138_2025_middle_effective
+    provision_id: or_197a_420_middle_housing
+    citation: "ORS 197A.420 and 197A.421 as amended and enacted by Oregon Laws 2025 c.476 ss. 1, 3, 4 (HB 2138)"
+    section: "197A.420, 197A.421"
+    jurisdiction: OR
+    housing_type: missing_middle
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2027-01-01
+    adopted_on: 2025-07-17
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "ORS 197A.420-197A.421, 2025 edition as posted 2026-12-01; Oregon Laws 2025 c.476 (approved and effective 2025-07-17)"
+    scope: >-
+      The 2019 rights, plus: existing house, house plus ADU or duplex kept on
+      the lot; with one accessible or affordable home, one more home on a
+      duplex or triplex and up to two more on a townhouse, quadplex or cottage
+      cluster (five- or six-unit buildings) with matching height, floor area
+      and density; urban unincorporated land within the definition
+    exclusions: >-
+      Urban unincorporated land outside Metro is left out of the added-unit and
+      existing-housing rules; cottage-cluster changes due 2028-01-01; cities
+      under 2,500 and land outside urban growth boundaries
+    higher_law_floor: "State floor on local middle housing rules (ORS 197A.420, 197A.421)"
+    agency: Cities and counties
+    court_status: none_known
+    source_id: or_statutes
+    source_fingerprint: "sha256:fc49b49581b6c41b955bff7b25d7eb47351351e312894c8149fa7cd636e78cb6 (ORS chapter 197A page, oregonlegislature.gov, read 2026-12-01)"
+    excerpt_locator: "ORS ch. 197A plain text offset 229150 ('January 1, 2027, for cities to conform'), 234192 (accessible or affordable unit), 234487 (five-unit or six-unit), 226276 (existing housing); 2025 c.476 squeezed PDF offset 140320 p. 32 (approval line)"
+    sources:
+      - "https://www.oregonlegislature.gov/bills_laws/ors/ors197A.html"
+      - "https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2025orlaw0476.pdf"
+    note: >-
+      The act took effect on passage (2025-07-17); s. 3(1)(e) of the 2019 act,
+      as amended, gives cities until 2027-01-01 to conform. No separate
+      enacted record is written, so the in-force 2019 record is not masked
+      between 2025-07-17 and 2027-01-01.
+  - record_id: or_oar660_012_parking_effective
+    provision_id: or_oar_660_012_parking
+    citation: "OAR 660-012-0400 to 660-012-0450; 660-012-0012(4)(f), (5)(e)"
+    section: "660-012-0430, 660-012-0440"
+    jurisdiction: OR
+    housing_type: parking
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2023-01-01
+    adopted_on: 2022-07-21
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "OAR 660-012 as posted 2026-12-01 (LCDD 3-2022 effective 2022-08-17; LCDD 9-2023 effective 2023-11-07)"
+    scope: >-
+      Cities in metropolitan (MPO) areas and county land in their urban growth
+      boundaries with 5,000+ unincorporated people and urban services: no
+      parking mandates within 3/4 mile of rail stops or 1/2 mile of frequent
+      transit corridors; at most one space per home in multi-home
+      developments; none for homes under 750 sq ft or affordable housing;
+      from 2023-06-30 no mandates at all where the rules were not adopted
+    exclusions: >-
+      Places outside metropolitan areas; single-unit projects away from rail
+      and frequent transit where a city adopted the rules and kept mandates
+    higher_law_floor: "State rule on city and county parking mandates (OAR 660-012-0400 to -0450)"
+    agency: Cities and counties in metropolitan areas
+    court_status: unknown
+    source_id: or_admin_rules
+    source_fingerprint: "sha256:7c51527629f33a56a8e76d2262535fb7007a9c5f4e43e7dd8c902fb013a50167 (OAR 660 division 12 page, secure.sos.state.or.us, read 2026-12-01)"
+    excerpt_locator: "OAR 660-012 plain text offset 42030 ('when reviewing development applications submitted after December 31, 2022'), 246729 (one space per unit), 249826 (rail 3/4 mile), 249989 (frequent transit 1/2 mile), 40422 (June 30, 2023)"
+    sources:
+      - "https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=3062"
+    note: >-
+      Rule, not statute (adopted under ORS 197.040). Court status not checked
+      on an official court page. Which cities removed all mandates (OAR
+      660-012-0420) was not read.
+  - record_id: or_oar660_012_cfa_effective
+    provision_id: or_oar_660_012_cfa
+    citation: "OAR 660-012-0310 to 660-012-0320; 660-012-0012(4)(c)-(d)"
+    section: "660-012-0320"
+    jurisdiction: OR
+    housing_type: tod
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2024-12-31
+    adopted_on: 2022-07-21
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "OAR 660-012 as posted 2026-12-01 (LCDD 3-2022 effective 2022-08-17; LCDD 9-2023 effective 2023-11-07)"
+    scope: >-
+      Designated climate-friendly areas in cities and urban county areas over
+      5,000 people in metropolitan areas outside Portland: multi-unit housing
+      outright, no maximum density, minimum density 15/20/25 homes per net
+      acre with height limits no lower than 50/60/85 ft by city size (or equal
+      capacity)
+    exclusions: >-
+      Land outside designated areas; places outside metropolitan areas; the
+      Portland metropolitan area (Metro centers instead, boundaries due
+      2025-12-31); director-approved alternative dates (not read)
+    higher_law_floor: "State rule on local zoning in climate-friendly areas (OAR 660-012-0320)"
+    agency: Cities and counties in metropolitan areas outside Portland
+    court_status: unknown
+    source_id: or_admin_rules
+    source_fingerprint: "sha256:7c51527629f33a56a8e76d2262535fb7007a9c5f4e43e7dd8c902fb013a50167 (OAR 660 division 12 page, secure.sos.state.or.us, read 2026-12-01)"
+    excerpt_locator: "OAR 660-012 plain text offset 38784 ('by December 31, 2024'), 183151 (scope), 208840 / 209280 / 209715 (density and height floors), 207117 (no maximum density)"
+    sources:
+      - "https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=3062"
+    note: >-
+      The start is the default adoption deadline; cities could propose other
+      dates. The rule binds only inside areas each city designates, so the
+      record says the state duty is in force, not that any lot is upzoned.
+  # ------------------------------------------------------------------ Washington
+  # 2023 c 332 (middle housing, RCW 36.70A.635), 2023 c 334 (ADUs, RCW
+  # 36.70A.680-.681), 2025 c 204 (parking, RCW 35.21.994, 35A.21.445,
+  # 36.01.397), 2025 c 267 (station areas, RCW 36.70A.840, .842) and 2023 c 337
+  # (impact fees scaled to home size), read by script on lawfilesext.leg.wa.gov
+  # on 2026-12-01 (no robots.txt; app.leg.wa.gov disallows scripts and was not
+  # read). Each record starts on the act's effective date; the local deadlines
+  # by county group and city size are in wa_application
+  # (assumptions/law/statutory_rights.yaml). The provisions are in
+  # assumptions/law/states/wa.yaml.
+  - record_id: wa_2023_c332_middle_housing_enacted
+    provision_id: wa_36_70a_635_middle_housing
+    citation: "Chapter 332, Laws of 2023 (E2SHB 1110), s. 3, enacting RCW 36.70A.635"
+    section: "36.70A.635"
+    jurisdiction: WA
+    housing_type: missing_middle
+    status: enacted
+    version_state: final
+    start: 2023-05-08
+    end: 2023-07-23
+    adopted_on: 2023-04-18
+    verified_on: 2026-12-01
+    end_verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Session law PDF: passed Senate 2023-04-11, House 2023-04-18; Approved May 8, 2023 1:11 PM; EFFECTIVE DATE: July 23, 2023"
+    scope: Cities planning under RCW 36.70A.040
+    agency: Washington State Legislature
+    source_id: wa_session_laws
+    source_fingerprint: "sha256:c625cdcf1ec9d1a4a51ebfbc45f864e6c7daa25f70d50cb919d51e4d0962fe62 (session law PDF, lawfilesext.leg.wa.gov, read 2026-12-01)"
+    excerpt_locator: "Session law PDF all-page text offsets 210 (effective date), 730 (approval line)"
+    sources:
+      - "https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/House/1110-S2.sl.pdf"
+    note: Signed 2023-05-08; in force from the act's effective date.
+  - record_id: wa_2023_c332_middle_housing_effective
+    provision_id: wa_36_70a_635_middle_housing
+    citation: "RCW 36.70A.635 (2023 c 332 s 3; 2024 c 152 s 2; 2025 c 148 s 3; 2025 c 301 s 3)"
+    section: "36.70A.635(1)-(13)"
+    jurisdiction: WA
+    housing_type: missing_middle
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2023-07-23
+    adopted_on: 2023-04-18
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Current RCW 36.70A.635 in the combined chapter PDF certified 7/15/2026 (history bracket ends 2025 c 301 s 3)"
+    scope: >-
+      GMA cities: 2 homes per lot in cities of 25,000-74,999 (4 within a
+      quarter-mile walk of a major transit stop or with 1 affordable home); 4
+      in cities of 75,000+ (6 near transit or with 2 affordable); 2 in cities
+      under 25,000 in the contiguous urban growth area of the largest city of
+      a county over 275,000 (OFM estimates). Local compliance with each county
+      group's periodic update (RCW 36.70A.130(5)); model ordinance after
+    exclusions: >-
+      Critical areas and buffers; Puget Sound island sole-source aquifers;
+      impaired reservoir watersheds and urban separators as of 2023-07-23; lots
+      from RCW 58.17.145 splits; up to 25 percent of single-family lots under
+      the 75 percent option (not within a half-mile of major transit)
+    higher_law_floor: "State floor on city zoning (RCW 36.70A.635; model ordinance RCW 36.70A.636(2)(b))"
+    agency: GMA cities; Department of Commerce (model ordinance, extensions)
+    court_status: none_known
+    source_id: wa_rcw
+    source_fingerprint: "sha256:88d4269bbff6636e9a5653c6ac44e3cdedeade9f979f3c608bcdcb4eb80b0233 (RCW 36.70A combined PDF, read 2026-12-01)"
+    excerpt_locator: "RCW 36.70A combined text offsets 394150 (1)(a), 394911 (1)(b), 395652 (1)(c), 399928 (5), 401488-401875 (6)(d)-(f), 404325 (11), 408527 (.636(2)(b)), 153679-154507 (.130(5))"
+    sources:
+      - "https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2070A%20CHAPTER/RCW%20%2036%20.%2070A%20COMBINEDCHAPTER.pdf"
+      - "https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/House/1110-S2.sl.pdf"
+    note: >-
+      Local compliance dates (RCW 36.70A.635(11) with .130(5)): King, Kitsap,
+      Pierce, Snohomish 2024-12-31; Clallam, Clark, Island, Jefferson, Lewis,
+      Mason, San Juan, Skagit, Thurston, Whatcom 2025-12-31; Benton, Chelan,
+      Cowlitz, Douglas, Franklin, Kittitas, Skamania, Spokane, Walla Walla,
+      Yakima 2026-12-31; the rest 2027-06-30. Small slow-growing places may
+      take 24 months more (.130(6)(b)-(c)).
+  - record_id: wa_2023_c334_adu_enacted
+    provision_id: wa_36_70a_681_adu
+    citation: "Chapter 334, Laws of 2023 (EHB 1337), ss. 3-4, enacting RCW 36.70A.680-.681 (s. 5 vetoed)"
+    section: "36.70A.680-.681"
+    jurisdiction: WA
+    housing_type: adu
+    status: enacted
+    version_state: final
+    start: 2023-05-08
+    end: 2023-07-23
+    adopted_on: 2023-04-14
+    verified_on: 2026-12-01
+    end_verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Session law PDF: passed Senate 2023-04-06, House 2023-04-14; Approved May 8, 2023 1:13 PM, with section 5 vetoed; EFFECTIVE DATE: July 23, 2023"
+    scope: Cities and counties planning under the GMA, inside urban growth areas
+    agency: Washington State Legislature
+    source_id: wa_session_laws
+    source_fingerprint: "sha256:6ad5154be1b95945bae16dd9771ce2aff96cfcaf370379dd25da834c64f313ba (session law PDF, lawfilesext.leg.wa.gov, read 2026-12-01)"
+    excerpt_locator: "Session law PDF all-page text offsets 201 (effective date), 701 (approval line), 26088 (veto message)"
+    sources:
+      - "https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/House/1337.sl.pdf"
+    note: Signed 2023-05-08 with section 5 (fee waivers for covenant-bound ADUs) vetoed.
+  - record_id: wa_2023_c334_adu_effective
+    provision_id: wa_36_70a_681_adu
+    citation: "RCW 36.70A.680 (2023 c 334 s 3; 2025 c 148 s 4) and 36.70A.681 (2023 c 334 s 4)"
+    section: "36.70A.680-.681"
+    jurisdiction: WA
+    housing_type: adu
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2023-07-23
+    adopted_on: 2023-04-14
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Current RCW 36.70A.680-.681 in the combined chapter PDF certified 7/15/2026"
+    scope: >-
+      Inside urban growth areas of GMA cities and counties: at least two ADUs
+      per lot in zones allowing single-family homes, detached allowed, no
+      owner-occupancy rule, size cap no lower than 1,000 sq ft, height cap no
+      lower than 24 ft, ADU impact fees at most 50 percent of the main home's,
+      no parking within a half-mile walk of a major transit stop and at most
+      1 (lots under 6,000 sq ft) or 2 spaces per unit elsewhere
+    exclusions: >-
+      Outside urban growth areas; lots with critical areas or buffers;
+      impaired reservoir watersheds as of 2023-07-23; places may bar ADUs on
+      lots not on public sewer and limit lots of 2,000 sq ft or less to two
+      ADUs; parking limits not within one mile of the busiest airport or with a
+      certified safety study
+    higher_law_floor: "State floor on local ADU rules (RCW 36.70A.680(1)(b): the state rule supersedes conflicting local rules where not adopted)"
+    agency: GMA cities and counties
+    court_status: none_known
+    source_id: wa_rcw
+    source_fingerprint: "sha256:88d4269bbff6636e9a5653c6ac44e3cdedeade9f979f3c608bcdcb4eb80b0233 (RCW 36.70A combined PDF, read 2026-12-01)"
+    excerpt_locator: "RCW 36.70A combined text offsets 417760 (.680(1)(a)), 418027 ((1)(b)), 418293 ((2)), 423056-424317 (.681(1)(a)-(g)), 425801-426192 ((2)(a)), 427301 ((3)), 427443 ((4))"
+    sources:
+      - "https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2070A%20CHAPTER/RCW%20%2036%20.%2070A%20COMBINEDCHAPTER.pdf"
+      - "https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/House/1337.sl.pdf"
+    note: >-
+      Takes effect locally with each jurisdiction's next periodic plan update
+      (same county groups and dates as middle housing, RCW 36.70A.130(5));
+      the state rule binds directly where a place has not adopted it.
+  - record_id: wa_2025_c204_parking_enacted
+    provision_id: wa_parking_reform_2025_c204
+    citation: "Chapter 204, Laws of 2025 (ESSB 5184), ss. 2-4"
+    section: "35.21.994; 35A.21.445; 36.01.397"
+    jurisdiction: WA
+    housing_type: parking
+    status: enacted
+    version_state: final
+    start: 2025-05-07
+    end: 2025-07-27
+    adopted_on: 2025-04-17
+    verified_on: 2026-12-01
+    end_verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Session law PDF: passed House 2025-04-11, Senate 2025-04-17; Approved May 7, 2025 1:22 PM; EFFECTIVE DATE: July 27, 2025"
+    scope: Cities and code cities over 30,000; counties
+    agency: Washington State Legislature
+    source_id: wa_session_laws
+    source_fingerprint: "sha256:6eb256ca9d2a76eae81bd8df0e38b87744cccb72f789adbf079429815339f8dc (session law PDF, lawfilesext.leg.wa.gov, read 2026-12-01)"
+    excerpt_locator: "Session law PDF all-page text offsets 159 (effective date), 658 (approval line); line-number-free text 14868 (short title)"
+    sources:
+      - "https://lawfilesext.leg.wa.gov/biennium/2025-26/Pdf/Bills/Session%20Laws/Senate/5184-S.sl.pdf"
+    note: Signed 2025-05-07; the parking reform and modernization act.
+  - record_id: wa_2025_c204_parking_effective
+    provision_id: wa_parking_reform_2025_c204
+    citation: "RCW 35.21.994, 35A.21.445, 36.01.397 (2025 c 204 ss. 2-4)"
+    section: "35.21.994(1)-(11); 35A.21.445(1)-(11); 36.01.397(1)-(12)"
+    jurisdiction: WA
+    housing_type: parking
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2025-07-27
+    adopted_on: 2025-04-17
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Current RCW 35.21.994, 35A.21.445 and 36.01.397 (combined chapter PDFs read 2026-12-01)"
+    scope: >-
+      At most 0.5 space per multifamily home, 1 per single-family home, 2 per
+      1,000 sq ft commercial; no minimum for homes under 1,200 sq ft,
+      affordable or senior housing, small commercial, child care, ground-floor
+      commercial in mixed-use, changes of use. Implement within 18 months of
+      2025-07-27 (places of 50,000+) or three years (30,000-50,000)
+    exclusions: >-
+      Cities and code cities of 30,000 or fewer (OFM estimate); a certified
+      safety study; within one mile of an airport with 9,000,000+ annual
+      enplanements; accessible spaces; counties where roads are below city
+      standards; religious organizations and carpools may exceed the caps
+    higher_law_floor: "State cap on local parking minimums (RCW 35.21.994, 35A.21.445, 36.01.397)"
+    agency: Cities, code cities and counties; Department of Commerce (compliance findings, variances)
+    court_status: none_known
+    source_id: wa_rcw
+    source_fingerprint: "sha256:aa97c8eda30f18ceb790ee861e126d570e8539ff5ab19186e75a77ba35d80c49 (RCW 35.21 combined PDF, read 2026-12-01)"
+    excerpt_locator: "RCW 35.21 combined text offsets 334633 ((1)), 334773 ((2)), 334872 ((3)), 335890 ((6)(a)), 338503 ((11)); 35A.21 text 90988, 94932; 36.01 text 88889, 90707, 92537"
+    sources:
+      - "https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2035%20%20TITLE/RCW%20%2035%20.%2021%20%20CHAPTER/RCW%20%2035%20.%2021%20%20COMBINEDCHAPTER.pdf"
+      - "https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2035A%20TITLE/RCW%20%2035A.%2021%20%20CHAPTER/RCW%20%2035A.%2021%20%20COMBINEDCHAPTER.pdf"
+      - "https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2001%20%20CHAPTER/RCW%20%2036%20.%2001%20%20COMBINEDCHAPTER.pdf"
+    note: >-
+      Implementation deadlines computed from the text: 2027-01-27 (18 months
+      after 2025-07-27, places of 50,000+) and 2028-07-27 (three years,
+      30,000-50,000). Counties under 30,000: no exemption and no deadline in
+      the text.
+  - record_id: wa_2025_c267_tod_enacted
+    provision_id: wa_36_70a_840_tod
+    citation: "Chapter 267, Laws of 2025 (3SHB 1491), ss. 2-5"
+    section: "36.70A.840"
+    jurisdiction: WA
+    housing_type: tod
+    status: enacted
+    version_state: final
+    start: 2025-05-13
+    end: 2025-07-27
+    adopted_on: 2025-04-22
+    verified_on: 2026-12-01
+    end_verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Session law PDF: passed Senate 2025-04-15, House 2025-04-22; Approved May 13, 2025 10:30 AM; EFFECTIVE DATE: July 27, 2025; s. 23 null and void unless funded by 2025-06-30 (funded: 2025 c 424 s 131(17))"
+    scope: GMA cities with rail or bus rapid transit station areas
+    agency: Washington State Legislature
+    source_id: wa_session_laws
+    source_fingerprint: "sha256:5b1c5417b5574bfe9cf2feb412a005b4eebc8a9909d933569be58245ec1ca47e (session law PDF, lawfilesext.leg.wa.gov, read 2026-12-01)"
+    excerpt_locator: "Session law PDF all-page text offsets 162 (effective date), 671 (approval line); line-number-free text 96837 (s. 23); 2025 session laws vol. 4 page index 131 offset 1851 (funding proviso)"
+    sources:
+      - "https://lawfilesext.leg.wa.gov/biennium/2025-26/Pdf/Bills/Session%20Laws/House/1491-S3.sl.pdf"
+      - "https://leg.wa.gov/media/efujpg1q/2025pam4.pdf"
+    note: Signed 2025-05-13; the null-and-void clause did not trigger (funding in the 2025 operating budget, not vetoed).
+  - record_id: wa_2025_c267_tod_effective
+    provision_id: wa_36_70a_840_tod
+    citation: "RCW 36.70A.840 (2025 c 267 s 3); RCW 36.70A.030 station area definitions"
+    section: "36.70A.840(1)-(18)"
+    jurisdiction: WA
+    housing_type: tod
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2025-07-27
+    adopted_on: 2025-04-22
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Current RCW 36.70A.840 in the combined chapter PDF certified 7/15/2026"
+    scope: >-
+      Station areas of GMA cities (half-mile walk of light rail, commuter rail
+      in cities over 15,000 and west-side rail trolley stops; quarter-mile walk
+      of designated BRT stops; inside urban growth areas): multifamily where
+      any home is allowed, average FAR at least 3.5 (rail) / 2.5 (BRT), no
+      maximum density; 10 percent affordable (or 10-20 percent workforce) for
+      50 years. Comply by the earlier of 2029-12-31 or the first progress
+      report after 2024-12-31 (King, Kitsap, Pierce, Snohomish), else six
+      months after the first plan update due after 2024-12-31
+    exclusions: >-
+      Shoreline and critical areas, historic districts and landmarks under
+      ordinances before 2025-07-27, urban separators, industrial and
+      agricultural single-home lots, tsunami inundation areas, nonconforming
+      lots; five-year displacement extensions; Commerce-approved alternatives
+    higher_law_floor: "State floor on station-area zoning (RCW 36.70A.840; model ordinance (16)(b))"
+    agency: GMA cities; Department of Commerce (model ordinance due 2027-06-30, extensions)
+    court_status: none_known
+    source_id: wa_rcw
+    source_fingerprint: "sha256:88d4269bbff6636e9a5653c6ac44e3cdedeade9f979f3c608bcdcb4eb80b0233 (RCW 36.70A combined PDF, read 2026-12-01)"
+    excerpt_locator: "RCW 36.70A combined text offsets 518895 ((1)), 519264 ((2)(a)), 520342 ((2)(c)(ii)), 521165 ((4)), 522231 ((7)(a)), 528214 ((15)(a)), 528744 ((15)(b)), 529291 ((16)), 530049 ((17)); definitions 21107, 32120"
+    sources:
+      - "https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2070A%20CHAPTER/RCW%20%2036%20.%2070A%20COMBINEDCHAPTER.pdf"
+    note: >-
+      Local compliance, computed from (15) with RCW 36.70A.130(5): group (a)
+      by 2029-12-31 at the latest; group (b) 2026-06-30; group (c)
+      2027-06-30; group (d) 2027-12-31. Model ordinance applies to a city
+      that misses its deadline.
+  - record_id: wa_2025_c267_station_parking_effective
+    provision_id: wa_36_70a_842_station_area_parking
+    citation: "RCW 36.70A.842 (2025 c 267 s 5)"
+    section: "36.70A.842"
+    jurisdiction: WA
+    housing_type: parking
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2025-07-27
+    adopted_on: 2025-04-22
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Current RCW 36.70A.842 in the combined chapter PDF certified 7/15/2026"
+    scope: No off-street car parking may be required for homes or mixed-use development in a station area (RCW 36.70A.030) of a GMA city
+    exclusions: >-
+      Accessible and delivery spaces; certified safety study; within one mile
+      of an airport with 9,000,000+ annual enplanements
+    higher_law_floor: "State limit on local parking rules (RCW 36.70A.842)"
+    agency: GMA cities
+    court_status: none_known
+    source_id: wa_rcw
+    source_fingerprint: "sha256:88d4269bbff6636e9a5653c6ac44e3cdedeade9f979f3c608bcdcb4eb80b0233 (RCW 36.70A combined PDF, read 2026-12-01)"
+    excerpt_locator: "RCW 36.70A combined text offsets 534175 ((1)), 536150 (history)"
+    sources:
+      - "https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2070A%20CHAPTER/RCW%20%2036%20.%2070A%20COMBINEDCHAPTER.pdf"
+    note: >-
+      Enacted 2025-05-13 (see wa_2025_c267_tod_enacted). The section has no
+      deadline of its own; our reading is that it binds from the act's
+      effective date. Not tested against guidance.
+  - record_id: wa_2024_c274_parking_configuration_effective
+    provision_id: wa_36_70a_622_parking_configuration
+    citation: "RCW 36.70A.622 (2024 c 274 s 1)"
+    section: "36.70A.622"
+    jurisdiction: WA
+    housing_type: parking
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2024-06-06
+    adopted_on: 2024-03-04
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Session law PDF: Approved March 26, 2024 9:43 AM; EFFECTIVE DATE: June 6, 2024; current RCW 36.70A.622"
+    scope: GMA cities and counties; no garage or carport mandate, spaces no larger than 8 x 20 ft, tandem and open spaces count
+    exclusions: Within one mile of an airport with 9,000,000+ annual enplanements
+    agency: GMA cities and counties
+    court_status: none_known
+    source_id: wa_rcw
+    source_fingerprint: "sha256:88d4269bbff6636e9a5653c6ac44e3cdedeade9f979f3c608bcdcb4eb80b0233 (RCW 36.70A combined PDF, read 2026-12-01)"
+    excerpt_locator: "RCW 36.70A combined text offsets 390138 ((1)(a)), 390955 ((1)(e)); session law all-page text 174, 662"
+    sources:
+      - "https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/Senate/6015-S.sl.pdf"
+    note: Signed 2024-03-26 and in force 2024-06-06. Changes the form of required parking, not the number.
+  - record_id: wa_2025_c139_parking_exempt_effective
+    provision_id: wa_36_70a_817_parking_exempt_projects
+    citation: "RCW 36.70A.817 (2025 c 139 s 7); deadline RCW 36.70A.820"
+    section: "36.70A.817"
+    jurisdiction: WA
+    housing_type: parking
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2025-07-27
+    adopted_on: 2025-04-14
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Session law PDF: EFFECTIVE DATE: July 27, 2025; current RCW 36.70A.817, .820"
+    scope: No off-street parking for affordable housing, passive-house, modular or mass timber residential projects (GMA cities and counties)
+    exclusions: Certified safety study; county roads below city standards
+    agency: GMA cities and counties
+    court_status: none_known
+    source_id: wa_rcw
+    source_fingerprint: "sha256:88d4269bbff6636e9a5653c6ac44e3cdedeade9f979f3c608bcdcb4eb80b0233 (RCW 36.70A combined PDF, read 2026-12-01)"
+    excerpt_locator: "RCW 36.70A combined text offsets 499563 (.817(1)), 502363 (.820); session law all-page text 189"
+    sources:
+      - "https://lawfilesext.leg.wa.gov/biennium/2025-26/Pdf/Bills/Session%20Laws/House/1183-S2.sl.pdf"
+    note: To be adopted locally by the sooner of six months after the next periodic plan update or six months after the next implementation progress report.
+  - record_id: wa_2023_c337_impact_fee_scale_effective
+    provision_id: wa_82_02_060_impact_fee_scale
+    citation: "RCW 82.02.060(1) (2023 c 337 s 10; 2025 c 267 s 20)"
+    section: "82.02.060(1)"
+    jurisdiction: WA
+    housing_type: fees
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2023-07-23
+    adopted_on: 2023-04-21
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Session law 2023 c 337: Approved May 8, 2023 1:16 PM; EFFECTIVE DATE: July 23, 2023 (except s. 9, 2024-01-01; s. 10 is not excepted); current RCW 82.02.060"
+    scope: Impact fee schedules of GMA cities and counties must give smaller homes proportionally lower fees (floor area, bedrooms or trips)
+    agency: GMA cities and counties
+    court_status: none_known
+    source_id: wa_rcw
+    source_fingerprint: "sha256:3b1cebefbeff2bb6fa59727441b89aa7f32d849977188c6d82d8fa8cd476f36f (RCW 82.02 combined PDF, read 2026-12-01)"
+    excerpt_locator: "RCW 82.02 combined text offsets 28031 ((1)), 35498 (history), 19275 (.050(2)); session law all-page text 208, 770"
+    sources:
+      - "https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2082%20%20TITLE/RCW%20%2082%20.%2002%20%20CHAPTER/RCW%20%2082%20.%2002%20%20COMBINEDCHAPTER.pdf"
+      - "https://lawfilesext.leg.wa.gov/biennium/2023-24/Pdf/Bills/Session%20Laws/Senate/5258-S2.sl.pdf"
+    note: No fee cut; scales impact fees to home size. Context for the fee benchmark.
+  - record_id: wa_2023_c334_adu_impact_fee_effective
+    provision_id: wa_36_70a_681_adu_impact_fee
+    citation: "RCW 36.70A.681(1)(a) (2023 c 334 s 4)"
+    section: "36.70A.681(1)(a)"
+    jurisdiction: WA
+    housing_type: fees
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2023-07-23
+    adopted_on: 2023-04-14
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Current RCW 36.70A.681 in the combined chapter PDF certified 7/15/2026"
+    scope: ADU impact fees at most 50 percent of the main home's, inside urban growth areas of GMA cities and counties
+    exclusions: Same as the ADU rule (critical-area lots, impaired watersheds, outside urban growth areas)
+    agency: GMA cities and counties
+    court_status: none_known
+    source_id: wa_rcw
+    source_fingerprint: "sha256:88d4269bbff6636e9a5653c6ac44e3cdedeade9f979f3c608bcdcb4eb80b0233 (RCW 36.70A combined PDF, read 2026-12-01)"
+    excerpt_locator: "RCW 36.70A combined text offset 423056"
+    sources:
+      - "https://lawfilesext.leg.wa.gov/Law/RCWPDF/RCW%20%2036%20%20TITLE/RCW%20%2036%20.%2070A%20CHAPTER/RCW%20%2036%20.%2070A%20COMBINEDCHAPTER.pdf"
+    note: Local effect with each periodic plan update (RCW 36.70A.680(1)), as for the ADU rule.
+  # ------------------------------------------------------------------ Maine
+  # 30-A M.R.S. §§ 4364-A (2-4 homes per lot), 4364-B (ADUs) and 4364-F
+  # (parking in designated growth areas), read by script on
+  # legislature.maine.gov on 2026-12-01 (robots.txt allows the paths read).
+  # The 2024 texts bind every municipality from 2024-07-01; P.L. 2025 c. 733
+  # moves the newer versions and the parking cap to 2027-07-01 for all
+  # municipalities. Our reading, stated in the notes: municipalities stay under
+  # the 2024 texts until then. No "enacted" record for the 2027 versions (it
+  # would hide the 2024 version in force). The provisions are in
+  # assumptions/law/states/me.yaml; me_application in statutory_rights.yaml says
+  # how the benchmarks use them.
+  - record_id: me_pl2021_c672_adu_enacted
+    provision_id: me_4364b_adu
+    citation: "P.L. 2021, c. 672 (LD 2003), s. 6, enacting 30-A M.R.S. § 4364-B"
+    section: "4364-B"
+    jurisdiction: ME
+    housing_type: adu
+    status: enacted
+    version_state: final
+    start: 2022-08-08
+    end: 2024-07-01
+    adopted_on: 2022-04-27
+    verified_on: 2026-12-01
+    end_verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "P.L. 2021 c. 672 (approved 2022-04-27; nonemergency, effective 2022-08-08)"
+    scope: Every municipality, any area where homes are allowed
+    agency: Maine Legislature
+    source_id: me_statutes
+    source_fingerprint: "sha256:3fc5b4a375c08b19763c5b3830e6fab1bd122a7277a859b61556a68e55bf80f7 (printed chapter PDF, legislature.maine.gov, read 2026-12-01)"
+    excerpt_locator: "c. 672 PDF text offset 1916 (approval line), 13450 (s. 6, 4364-B(1)); OPLA digest doc/8724 offset 5596 (effective date); implementation date: c. 192 PDF offset 2817"
+    sources:
+      - "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1489&item=9&snum=130"
+      - "https://legislature.maine.gov/legis/bills/display_ps.asp?LD=2003&snum=130"
+      - "https://legislature.maine.gov/doc/8724"
+    note: >-
+      Law from 2022-08-08, but municipalities did not have to implement it
+      until the implementation date: first 2023-07-01, then (P.L. 2023 c. 192,
+      emergency, 2023-06-16) 2024-01-01 where the municipal officers can adopt
+      ordinances without a vote and 2024-07-01 for all others. This
+      state-level row uses the later date for every municipality.
+  - record_id: me_4364b_adu_effective
+    provision_id: me_4364b_adu
+    citation: "30-A M.R.S. § 4364-B as enacted by P.L. 2021 c. 672 s. 6 and amended by P.L. 2023 c. 192 ss. 12-21 and c. 264 s. 3"
+    section: "4364-B"
+    jurisdiction: ME
+    housing_type: adu
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2024-07-01
+    end: 2027-07-01
+    adopted_on: 2023-06-16
+    verified_on: 2026-12-01
+    end_verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "P.L. 2021 c. 672 s. 6 as amended by P.L. 2023 c. 192 (the Revisor's page shows only the later text)"
+    scope: >-
+      One ADU (inside, attached or detached; at least 190 sq ft; town may cap
+      size) on any lot whose principal building is a single-family home, in
+      any area where residential uses are allowed, including as a conditional
+      use; no parking beyond the house's; exempt from density limits; not
+      counted under a rate-of-growth cap
+    exclusions: >-
+      Shoreland zoning applies (no outright ban in the shoreland zone); lots in
+      the Lewiston-Auburn unfiltered drinking-water watershed (P.L. 2023 c.
+      264); private covenants unaffected
+    higher_law_floor: "State floor on municipal zoning ordinances (30-A M.R.S. § 4364-B)"
+    agency: Municipalities (zoning ordinances)
+    court_status: none_known
+    source_id: me_statutes
+    source_fingerprint: "sha256:3fc5b4a375c08b19763c5b3830e6fab1bd122a7277a859b61556a68e55bf80f7 (P.L. 2021 c. 672 printed chapter PDF, read 2026-12-01)"
+    excerpt_locator: "c. 672 PDF text offsets 13450 (4364-B(1)), 13802 (2(C)), 14732 (4(A)), 15569 (4(C)), 16022 and 16231 (6), 18507 (9); c. 192 PDF offsets 2817 (implementation dates), 10686 (8(A)), 11319 (emergency clause)"
+    sources:
+      - "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1489&item=9&snum=130"
+      - "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1095&item=5&snum=131"
+    note: >-
+      Ends when the 2027 version applies (P.L. 2025 c. 385 s. 23 as amended by
+      c. 733 s. 25; c. 733 s. 26). Officer-enacted municipalities were bound
+      from 2024-01-01.
+  - record_id: me_4364b_adu_2027_effective
+    provision_id: me_4364b_adu
+    citation: "30-A M.R.S. § 4364-B as amended by P.L. 2025 c. 385 ss. 13-18 and c. 733 ss. 16-19"
+    section: "4364-B"
+    jurisdiction: ME
+    housing_type: adu
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2027-07-01
+    adopted_on: 2026-04-16
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Revisor's text of § 4364-B, current through 2026-10-01 (data extracted 10/05/2026)"
+    scope: >-
+      At least one ADU on any lot whose principal structure is a single-family
+      home or a 2- or 3-unit building, where residential uses are allowed;
+      owner occupancy may not be required; no planning board approval; the
+      2024 terms (size floor 190 sq ft, town may cap size, no added parking,
+      density exemption for one ADU) continue
+    exclusions: >-
+      Shoreland zoning applies; Lewiston-Auburn watershed; a town may exempt
+      lots in coastal barriers, special flood hazard areas and coastal sand
+      dunes by ordinance
+    higher_law_floor: "State floor on municipal zoning ordinances (30-A M.R.S. § 4364-B)"
+    agency: Municipalities (zoning ordinances)
+    court_status: none_known
+    source_id: me_statutes
+    source_fingerprint: "sha256:6699dfdbc2a6d606aa8321df990b7853e3c8ba9d87d15fb37c0512a37b39f9d4 (Revisor page title30-Asec4364-B.html, read 2026-12-01)"
+    excerpt_locator: "§ 4364-B page text offsets 2563 (3(A)), 4741 (4(E)), 8659 (8(D)), 10677 (history); § 4364-A page offset 9118 (5-A); c. 733 PDF offsets 16967 (s. 25), 17653 (s. 26), page 7 checked as an image for the struck words"
+    sources:
+      - "https://legislature.maine.gov/statutes/30-A/title30-Asec4364-B.html"
+      - "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1461&item=5&snum=132"
+      - "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1224&item=3&snum=132"
+    note: >-
+      P.L. 2025 c. 385 (approved 2025-06-20, effective 2025-09-24) and c. 733
+      (approved 2026-04-16, effective 2026-07-29) both apply to municipalities
+      from 2027-07-01: c. 733 s. 25 struck c. 385's 2026-07-01 tier, and c. 733
+      s. 26 sets 2027-07-01 for its own changes.
+  - record_id: me_pl2021_c672_mm_enacted
+    provision_id: me_4364a_middle
+    citation: "P.L. 2021, c. 672 (LD 2003), s. 5, enacting 30-A M.R.S. § 4364-A"
+    section: "4364-A"
+    jurisdiction: ME
+    housing_type: missing_middle
+    status: enacted
+    version_state: final
+    start: 2022-08-08
+    end: 2024-07-01
+    adopted_on: 2022-04-27
+    verified_on: 2026-12-01
+    end_verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "P.L. 2021 c. 672 (approved 2022-04-27; nonemergency, effective 2022-08-08)"
+    scope: Every municipality, any area where homes are allowed
+    agency: Maine Legislature
+    source_id: me_statutes
+    source_fingerprint: "sha256:3fc5b4a375c08b19763c5b3830e6fab1bd122a7277a859b61556a68e55bf80f7 (printed chapter PDF, legislature.maine.gov, read 2026-12-01)"
+    excerpt_locator: "c. 672 PDF text offsets 1916 (approval), 7943 (4364-A(1)); OPLA digest doc/8724 offset 5596; c. 192 PDF offset 2817"
+    sources:
+      - "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1489&item=9&snum=130"
+      - "https://legislature.maine.gov/doc/8724"
+    note: >-
+      Same implementation dates as the ADU section (2024-01-01 / 2024-07-01,
+      P.L. 2023 c. 192); this row uses 2024-07-01 for every municipality.
+  - record_id: me_4364a_mm_effective
+    provision_id: me_4364a_middle
+    citation: "30-A M.R.S. § 4364-A as enacted by P.L. 2021 c. 672 s. 5 and amended by P.L. 2023 c. 192 ss. 6-11 and c. 264 s. 2"
+    section: "4364-A(1), (3)"
+    jurisdiction: ME
+    housing_type: missing_middle
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2024-07-01
+    end: 2027-07-01
+    adopted_on: 2023-06-16
+    verified_on: 2026-12-01
+    end_verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "P.L. 2021 c. 672 s. 5 as amended by P.L. 2023 c. 192 (the Revisor's page shows only the later text)"
+    scope: >-
+      Where residential uses are allowed: up to 2 homes on a lot without a
+      home; up to 4 if the lot is in a designated growth area or (town without
+      a comprehensive plan) served by public water and sewer; on a lot with
+      one home, up to 2 more (one inside or attached, one detached, or one of
+      each); dimensional and setback rules no stricter than for one home
+    exclusions: >-
+      Shoreland zoning applies; Lewiston-Auburn watershed (P.L. 2023 c. 264);
+      subdivision review still applies; private covenants unaffected
+    higher_law_floor: "State floor on municipal zoning ordinances (30-A M.R.S. § 4364-A)"
+    agency: Municipalities (zoning ordinances)
+    court_status: none_known
+    source_id: me_statutes
+    source_fingerprint: "sha256:3fc5b4a375c08b19763c5b3830e6fab1bd122a7277a859b61556a68e55bf80f7 (P.L. 2021 c. 672 printed chapter PDF, read 2026-12-01)"
+    excerpt_locator: "c. 672 PDF text offsets 7943 (vacant lot, 2 or 4), 8574 (lot with one home, up to 2 more), 9499 (dimensional rule); c. 192 PDF offset 2817 (implementation dates)"
+    sources:
+      - "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1489&item=9&snum=130"
+      - "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1095&item=5&snum=131"
+    note: >-
+      Ends when the 2027 version applies (P.L. 2025 c. 385 s. 23 as amended by
+      c. 733 s. 25). Officer-enacted municipalities were bound from 2024-01-01.
+  - record_id: me_4364a_mm_2027_effective
+    provision_id: me_4364a_middle
+    citation: "30-A M.R.S. § 4364-A as amended by P.L. 2025 c. 385 ss. 7-12, c. 655 Pt. A s. 44 and c. 733 ss. 11-15"
+    section: "4364-A(1), (2-A), (3), (5-A)"
+    jurisdiction: ME
+    housing_type: missing_middle
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2027-07-01
+    adopted_on: 2026-04-16
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Revisor's text of § 4364-A, current through 2026-10-01; subsection 1 shown in two CONFLICT versions (c. 655 and c. 733) with the same 3 and 4 home counts"
+    scope: >-
+      At least 3 homes per lot (attached or detached, ADUs included) where
+      residential uses are allowed; at least 4 in a designated growth area or
+      on a lot served by public water and public sewer; minimum lot size caps
+      of 5,000 sq ft (1,250 sq ft per home for the first 4) in served growth
+      areas, 10,000 sq ft (20,000 for 2 homes in one building) on served lots
+      outside them, 20,000 sq ft in growth areas without public sewer; no
+      planning board approval for 4 or fewer homes in one building
+    exclusions: >-
+      Shoreland zoning applies; Lewiston-Auburn watershed; a town may exempt
+      coastal barrier, special flood hazard and coastal sand dune lots; a lot
+      with 4 homes gets no further density increase unless the town allows it
+    higher_law_floor: "State floor on municipal zoning ordinances (30-A M.R.S. § 4364-A)"
+    agency: Municipalities (zoning ordinances)
+    court_status: none_known
+    source_id: me_statutes
+    source_fingerprint: "sha256:f22011499cac6ed0d0ae496b9102a7e33e4bdebc8189079a8fdf10270e496dbf (Revisor page title30-Asec4364-A-2.html, read 2026-12-01)"
+    excerpt_locator: "§ 4364-A page text offsets 1815 (1(A)), 1977 (1(B)), 2958 (1-B watershed), 4498, 4964, 5295 (2-A lot caps), 5947 (3), 9118 (5-A); c. 385 PDF offset 19956 (original s. 23); c. 733 PDF offsets 16967, 17653"
+    sources:
+      - "https://legislature.maine.gov/statutes/30-A/title30-Asec4364-A-2.html"
+      - "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1224&item=3&snum=132"
+      - "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1461&item=5&snum=132"
+    note: >-
+      Applies to all municipalities from 2027-07-01 (c. 385 s. 23 as amended by
+      c. 733 s. 25, retroactive to 2025-09-24; c. 733 s. 26). The two CONFLICT
+      texts of subsection 1 differ in wording, not in the home counts.
+  - record_id: me_pl2025_c374_parking_enacted
+    provision_id: me_4364f_parking
+    citation: "P.L. 2025, c. 374 (LD 427), s. 1, enacting 30-A M.R.S. § 4364-D (now § 4364-F)"
+    section: "4364-F"
+    jurisdiction: ME
+    housing_type: parking
+    status: enacted
+    version_state: final
+    start: 2025-09-24
+    end: 2027-07-01
+    adopted_on: 2025-06-20
+    verified_on: 2026-12-01
+    end_verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "P.L. 2025 c. 374 (approved 2025-06-20; First Special Session nonemergency law, effective 2025-09-24)"
+    scope: Residential development in a designated growth area; off-site parking agreements everywhere
+    agency: Maine Legislature
+    source_id: me_statutes
+    source_fingerprint: "sha256:b611ebcb5f5fe1356c5ff6ea30e949548cf0b7d77e61221da87caec705ae3b27 (printed chapter PDF, legislature.maine.gov, read 2026-12-01)"
+    excerpt_locator: "c. 374 PDF text offsets 666 (growth area cap), 1074 (off-site), 1932 (approval); c. 733 PDF offset 16765 (s. 24 application date); digest doc/11927 offset 5931 (2025-09-24)"
+    sources:
+      - "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP0281&item=6&snum=132"
+      - "https://legislature.maine.gov/legis/bills/display_ps.asp?LD=427&snum=132"
+      - "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1461&item=5&snum=132"
+      - "https://legislature.maine.gov/doc/11927"
+    note: >-
+      As passed, c. 374 had no delay and would have bound towns from
+      2025-09-24. P.L. 2025 c. 733 s. 24 added "This Act applies to
+      municipalities beginning July 1, 2027", retroactive to 2025-09-24, so the
+      rule never applied before 2027-07-01.
+  - record_id: me_4364f_parking_effective
+    provision_id: me_4364f_parking
+    citation: "30-A M.R.S. § 4364-F (P.L. 2025 c. 374 s. 1; RR 2025 c. 1 Pt. A s. 43; P.L. 2025 c. 733 s. 24)"
+    section: "4364-F(2), (3)"
+    jurisdiction: ME
+    housing_type: parking
+    status: legally_effective
+    effect: allows
+    version_state: final
+    start: 2027-07-01
+    adopted_on: 2025-06-20
+    verified_on: 2026-12-01
+    retrieved_on: 2026-12-01
+    text_version: "Revisor's text of § 4364-F, current through 2026-10-01"
+    scope: >-
+      At most one required off-street parking space per home for residential
+      development in a designated growth area (maximums and demand management
+      allowed within that limit); required parking may be met through an
+      agreement with an existing facility within 0.25 mile
+    exclusions: >-
+      Land outside designated growth areas keeps local minimums (only the
+      off-site agreement rule reaches it)
+    higher_law_floor: "State limit on municipal parking requirements (30-A M.R.S. § 4364-F)"
+    agency: Municipalities (zoning and site plan ordinances)
+    court_status: none_known
+    source_id: me_statutes
+    source_fingerprint: "sha256:10d9d0133e597f2509272c0fbc66656e745f92f4f6076f128b366c60a7ce8f3f (Revisor page title30-Asec4364-F.html, read 2026-12-01)"
+    excerpt_locator: "§ 4364-F page text offset 1040 (sub-§ 2); c. 733 PDF offset 16765 (s. 24)"
+    sources:
+      - "https://legislature.maine.gov/statutes/30-A/title30-Asec4364-F.html"
+      - "https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1461&item=5&snum=132"
+    note: >-
+      "Designated growth area" is set in each town's comprehensive plan
+      (30-A § 4301(6-C)); towns with no plan have none, so the cap reaches
+      only planned towns' growth areas. Our reading; not tested.

@@ -102,7 +102,13 @@ def get_law_status(args: dict[str, Any], tc: ToolContext) -> dict[str, Any]:
     for row in hits:
         pid = str(row.get("provision_id") or "row")
         legal = c.obj(row.get("legal"))
-        kind = c.word("kind_bill") if row.get("pending") else c.word("kind_law")
+        kind = (
+            c.word("kind_lapsed")
+            if row.get("lapsed")
+            else c.word("kind_bill")
+            if row.get("pending")
+            else c.word("kind_law")
+        )
         facts.append(
             c.text_fact(
                 c.word("law_row_label", cite=row.get("citation"), kind=kind),

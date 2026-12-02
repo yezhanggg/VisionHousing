@@ -1,0 +1,21 @@
+/* The AI draft of the hearing brief and story (ui/ai-brief.js): a folded card in the right panel. */
+.ai-brief summary { cursor: pointer; }
+.ai-brief-badge {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid var(--line, currentColor);
+  border-radius: 4px;
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.ai-brief-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.ai-brief-draft h3 { font-size: 1rem; margin: 12px 0 4px; }
+.ai-brief-draft h4 { font-size: 0.95rem; margin: 8px 0 2px; }
+.ai-brief-draft p { margin: 4px 0; overflow-wrap: anywhere; }
+.ai-brief-story { padding-left: 20px; }
+.ai-brief-story li { margin: 4px 0; overflow-wrap: anywhere; }
+.ai-brief-count { font-weight: 600; }
+.ai-brief-removed { margin-top: 8px; }
+.ai-brief-removed li { margin: 4px 0; overflow-wrap: anywhere; }
+.ai-brief-error { color: var(--danger, #b3261e); }

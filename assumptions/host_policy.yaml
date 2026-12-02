@@ -16,6 +16,9 @@ hosts:
   www.huduser.gov:
     gap_seconds: 10
     basis: "robots.txt Crawl-delay: 10"
+  oregon-gtfs.com:
+    gap_seconds: 10
+    basis: "robots.txt Crawl-delay: 10 (read 2026-12-01)"
 
 refused:
   - host: data.bls.gov

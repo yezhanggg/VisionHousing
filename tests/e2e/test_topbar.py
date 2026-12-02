@@ -204,7 +204,8 @@ def test_tab_goes_from_skip_link_to_the_bar_then_the_screens(browser, base_url):
     expect(page.locator(".tool-nav")).to_be_visible(timeout=30000)
     page.locator(".skip-link").focus()
     seen = []
-    for _ in range(8):
+    # The bar, the five steps of the strip under it, then the left panel.
+    for _ in range(14):
         page.keyboard.press("Tab")
         seen.append(
             page.evaluate(
@@ -212,6 +213,7 @@ def test_tab_goes_from_skip_link_to_the_bar_then_the_screens(browser, base_url):
             )
         )
     assert seen[:2] == ["home", "method"], seen
-    # Then the left panel (its fold button, then the screen switch).
+    # Then the strip's steps (no page or screen data), then the left panel (its fold button,
+    # then the screen switch).
     assert [x for x in seen[2:] if x] == ["state", "reform", "compare", "place"], seen
     context.close()

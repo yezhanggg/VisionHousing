@@ -1,0 +1,66 @@
+{
+ "_fixture_note": "Hand-written stand-in for a model reply, in the model service's reply shape. No real model wrote it (no key was used). Quotes refer to testland_bill.html, a made-up bill.",
+ "id": "msg_fixture",
+ "type": "message",
+ "role": "assistant",
+ "model": "claude-haiku-5-5",
+ "content": [
+  {
+   "type": "tool_use",
+   "id": "toolu_fixture_1",
+   "name": "propose_levers",
+   "input": {
+    "bill_title": "Testland House Bill 101",
+    "mappings": [
+     {
+      "lever": "adu_by_right",
+      "quote": "One accessory dwelling unit shall be a permitted use by right on every lot with a single-family home",
+      "value": null,
+      "note": "Section 1(a) allows one ADU by right."
+     },
+     {
+      "lever": "adu_connection_fee_waived",
+      "quote": "may not treat an accessory dwelling unit as a new use for water or sewer connection fees",
+      "value": null,
+      "note": "Section 1(b) bars a new connection fee."
+     },
+     {
+      "lever": "units_per_lot",
+      "quote": "A municipality shall allow up to four dwelling units on each lot zoned for a single-family home",
+      "value": 4,
+      "note": "Section 2 allows up to four homes per lot."
+     },
+     {
+      "lever": "lot_size",
+      "quote": "The minimum lot size for a new detached home shall be no more than 4,000 square feet.",
+      "value": 4000,
+      "note": "Section 3 caps the minimum lot."
+     },
+     {
+      "lever": "parking_cap",
+      "quote": "A municipality may not require more than one off‑street parking space for each new dwelling unit.",
+      "value": null,
+      "note": "Section 4 caps parking at one space."
+     },
+     {
+      "lever": "fee_cut",
+      "quote": "Each development impact fee charged on a new home shall be reduced by 40 percent.",
+      "value": 40,
+      "note": "Section 5 cuts impact fees."
+     }
+    ],
+    "not_mapped": [
+     {
+      "quote": "The department shall report to the “Housing Committee” each year",
+      "note": "A report; no lever."
+     }
+    ]
+   }
+  }
+ ],
+ "stop_reason": "tool_use",
+ "usage": {
+  "input_tokens": 1200,
+  "output_tokens": 300
+ }
+}

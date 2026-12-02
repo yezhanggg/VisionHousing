@@ -806,6 +806,57 @@ def _not_measured(o: dict[str, Any]) -> str | None:
     return str(statewide.get("label") or "too little of its input was measured")
 
 
+def tod_status(state: str) -> Builder:
+    """Whether transit-oriented density is measured statewide in a state, from its saved run.
+
+    Prints the saved run's own completeness label (the measured share of bus stops), the
+    share needed to show a statewide range, the major stops found and the range it adds,
+    so a sentence about the state never says "not measured" when the run measured it
+    (independent review R4). Nothing is typed: every figure is the saved run's.
+    """
+
+    def build(root: Path) -> str:
+        run = _saved_run(root, state, "tod")
+        if run is None or "tod" not in (run.get("reform_results") or {}):
+            return (
+                f"*No saved transit-oriented density run for {state}: "
+                f"run `make export-static STATE={state}`.*"
+            )
+        o = run["reform_results"]["tod"]
+        status = o.get("status") or {}
+        statewide = status.get("statewide") or {}
+        st = status.get("state") or {}
+        name = _STATE_NAMES.get(state, state)
+        need = statewide.get("min_measured_share")
+        need_text = (
+            f"{100 * float(need):.0f}%" if need is not None else "the share set in the ledger"
+        )
+        head = f"*Generated from `web/public/data/{state}/runs/tod.json` (seed 0, 2,000 draws).* "
+        label = str(statewide.get("label") or st.get("completeness") or "")
+        if statewide.get("shown") is False:
+            return head + (
+                f"In {name}, transit-oriented density is **not measured** statewide ({label}; "
+                f"{need_text} is needed). Measured part only: {_span(o.get('added'))}."
+            )
+        major = st.get("major_stops")
+        added = o.get("added") or {}
+        what = (
+            "adds no homes in any draw" if added.get("p90") == 0 else f"adds {_span(added)} homes"
+        )
+        return head + (
+            f"In {name}, transit-oriented density is **measured** statewide ({label}; "
+            f"{need_text} is needed to show a statewide range). "
+            + (
+                f"{number(major)} stops qualify as major transit stops; "
+                if major is not None
+                else ""
+            )
+            + f"the reform {what}."
+        )
+
+    return build
+
+
 RESTATEMENT_DOC = "docs/restatement_2026-12.md"
 
 
@@ -1159,6 +1210,9 @@ def near_tie(
                 titles.get(now, now), p50.get(a, "-"), p50.get(b, "-"),
             ]))  # fmt: skip
         rows.sort(key=lambda t: t[0])
+        for f in card.get("flip_points") or []:
+            if {f.get("leader"), f.get("other")} == {a, b} and f.get("text"):
+                out.append(f["text"])
         left_out = 0
         if limit is not None and len(rows) > limit:
             left_out = len(rows) - limit
@@ -2651,6 +2705,7 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "dataset_licences": dataset_licences,
     },
     "docs/MODEL_AND_ASSUMPTIONS.md": {
+        "tod_status_wy": tod_status("WY"),
         "key_assumptions": key_assumptions,
         "ledger_summary": ledger_summary,
         "sparse_state_comparison": sparse_state_comparison,
@@ -2677,6 +2732,7 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "baseline_reconciliation": baseline_reconciliation,
     },
     "docs/TECHNICAL_APPENDIX.md": {
+        "tod_status_wy_appendix": tod_status("WY"),
         "assumption_table_sourced": assumption_table_sourced,
         "assumption_table_judgement": assumption_table_judgement,
         "sparse_state_inputs": sparse_state_inputs,

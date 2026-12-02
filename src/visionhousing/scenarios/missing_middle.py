@@ -366,12 +366,52 @@ class MiddleFloor:
         sewer_share: Per tract, the share of homes inside a mapped municipal
             sewer service area (``infra_tract.sewer_share``; 0 where no record).
         source_ids: Registry ids behind the schedule and the sewer map.
+        local: Places whose own reading sets the units already allowed
+            (:class:`LocalLevel`).
+        words: Record names and formulas in place of Vermont's (keys of
+            :data:`FLOOR_WORDS`), for a state whose floor is read another way
+            (:mod:`visionhousing.engine.place_rights`). ``None``: Vermont's words.
+
+    A schedule with no ``service_params`` has one service class: every lot is
+    "unserved" (the served share is 0), so only its comparator and the
+    ``local`` levels matter.
     """
 
     schedule: Any
     sewer_share: np.ndarray
     source_ids: tuple[str, ...] = ()
     local: tuple[LocalLevel, ...] = ()
+    words: Mapping[str, str] | None = None
+
+    def word(self, key: str, **fill: str) -> str:
+        """The record words for ``key``: this floor's own, else Vermont's (filled in)."""
+        text = (self.words or {}).get(key) or FLOOR_WORDS[key]
+        return text.format(**fill)
+
+
+FLOOR_WORDS = {
+    "served_name": "share of eligible lots with municipal water and sewer ({state} § 4412 floor)",
+    "served_expression": (
+        "the sum over tracts of eligible lots x (mapped sewer share x water share in "
+        "sewer areas + (1 - mapped sewer share) x served share with no sewer record) / "
+        "eligible lots"
+    ),
+    "alt_expression": (
+        "the sum over tracts and k of lots redeveloped with k-unit buildings where k is "
+        "newly allowed x m x min(p_m, p_k) / p_k, m = units already allowed (a fourplex "
+        "with water and sewer, a duplex without)"
+    ),
+    "local_name": (
+        "share of eligible lots where a verified town bylaw sets the units already allowed "
+        "({state}: {names})"
+    ),
+    "local_expression": (
+        "the sum over tracts of eligible lots x share of the tract's 2020 housing units "
+        "inside a town whose verified, in-force bylaw is read / eligible lots; there "
+        "already allowed = max(state floor comparator, the town's level)"
+    ),
+}
+"""Vermont's record words for a dated state floor (:attr:`MiddleFloor.words` may replace them)."""
 
 
 @dataclass(frozen=True)
@@ -1198,11 +1238,14 @@ def _floor_view(
     sewer = np.clip(np.nan_to_num(np.asarray(floor.sewer_share, dtype=float)), 0.0, 1.0)
     if sewer.shape != (n_tracts,):
         raise ValueError(f"floor sewer_share must have shape ({n_tracts},)")
-    pa, pb = (
-        sched.service_params[k]
-        for k in ("water_share_in_sewer_area", "served_share_no_sewer_record")
-    )
-    served = np.clip(sewer[None, :] * col[pa] + (1.0 - sewer[None, :]) * col[pb], 0.0, 1.0)
+    if sched.service_params:
+        pa, pb = (
+            sched.service_params[k]
+            for k in ("water_share_in_sewer_area", "served_share_no_sewer_record")
+        )
+        served = np.clip(sewer[None, :] * col[pa] + (1.0 - sewer[None, :]) * col[pb], 0.0, 1.0)
+    else:  # one service class: every lot "unserved"
+        served = np.zeros((1, n_tracts))
     ys = np.asarray(year_share, dtype=float)
     if ys.shape[1] != len(sched.years):
         raise ValueError("floor schedule years do not match the funnel's years")
@@ -1308,14 +1351,10 @@ def _floor_records(
     versions = ", ".join(dict.fromkeys(v or "none" for v in sched.versions))
     out = {
         "floor_served_share": rec.from_draws(
-            f"share of eligible lots with municipal water and sewer ({sched.state} § 4412 floor)",
+            floor.word("served_name", state=sched.state),
             served,
             "share",
-            expression=(
-                "the sum over tracts of eligible lots x (mapped sewer share x water share in "
-                "sewer areas + (1 - mapped sewer share) x served share with no sewer record) / "
-                "eligible lots"
-            ),
+            expression=floor.word("served_expression"),
             inputs=served_inputs,
             source_ids=src,
             tier=1,
@@ -1339,11 +1378,7 @@ def _floor_records(
             f"units not counted because the already-allowed design also pencils ({period})",
             alt_units,
             "units",
-            expression=(
-                "the sum over tracts and k of lots redeveloped with k-unit buildings where k is "
-                "newly allowed x m x min(p_m, p_k) / p_k, m = units already allowed (a fourplex "
-                "with water and sewer, a duplex without)"
-            ),
+            expression=floor.word("alt_expression"),
             inputs=[rec.from_parameter(pid, ledger[pid]) for pid in mix_ids],
             source_ids=src,
             tier=1,
@@ -1370,15 +1405,10 @@ def _floor_records(
             town = np.where(elig > 0, town / np.where(elig > 0, elig, 1), 0.0)
         names = ", ".join(f"{lv.name} ({max(lv.current)})" for lv in floor.local)
         out["floor_town_bylaw_share"] = rec.from_draws(
-            "share of eligible lots where a verified town bylaw sets the units already allowed "
-            f"({sched.state}: {names})",
+            floor.word("local_name", state=sched.state, names=names),
             town,
             "share",
-            expression=(
-                "the sum over tracts of eligible lots x share of the tract's 2020 housing units "
-                "inside a town whose verified, in-force bylaw is read / eligible lots; there "
-                "already allowed = max(state floor comparator, the town's level)"
-            ),
+            expression=floor.word("local_expression"),
             inputs=served_inputs,
             source_ids=src,
             tier=1,

@@ -167,7 +167,7 @@ def test_budget_counts_compressed_bytes_and_has_a_ceiling(tmp_path, monkeypatch)
     """The budget is the gzip size; the uncompressed size has its own, higher ceiling."""
     import visionhousing.export_static as es
 
-    assert es.GZIP_LIMIT_BYTES == 20 * 2**20 and es.SIZE_LIMIT_BYTES == 128 * 2**20
+    assert es.GZIP_LIMIT_BYTES == 30 * 2**20 and es.SIZE_LIMIT_BYTES == 192 * 2**20
     (tmp_path / "a.json").write_text("[" + "1," * 50_000 + "1]", encoding="utf-8")
     raw, packed = folder_size(tmp_path), folder_gzip_size(tmp_path)
     assert packed < raw / 50
@@ -721,8 +721,9 @@ def test_api_js_reads_the_saved_tract_columns(exported, client):
         assert got[name] == client.get(url).json(), name
     for name in ("mix", "custom", "noFunnel"):
         assert got[name]["error"] == "LocalOnlyError", name
-    assert "mix of reforms" in got["mix"]["message"]
-    assert "assumptions" in got["custom"]["message"]
+    # SPINE (W8 PORT): one line for everything the static site does not hold (LOCAL_LINE)
+    assert "local app only" in got["mix"]["message"]
+    assert "local app only" in got["custom"]["message"]
     asked = api_js("live", out)
     assert asked["tracts"]["url"] == "/api/v1/states/TL/tracts?s=TL&r=adu,fees&a=adu.x~h"
     assert asked["one"]["url"] == "/api/v1/states/TL/tracts?s=TL&r=adu"

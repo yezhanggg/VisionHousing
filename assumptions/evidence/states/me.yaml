@@ -1,11 +1,3 @@
-# Cross-state comparison records: ME.
-#
-# One record per law, court decision, program or study. Format and checks:
-# src/visionhousing/evidence/schema.py; method: docs/modules/evidence_states.md.
-# verified: true only when the citation and every date were read on an official
-# page on the retrieved date; otherwise verification_note says what is missing.
-# Summaries are our own words. Context only: no number here enters a model run.
-
 version: 1
 records:
 - id: me.pl2021_c672_ld2003
@@ -25,83 +17,19 @@ records:
   enacted_date: 2022-04-27
   effective_dates:
   - date: 2022-08-08
-    applies_to: General effective date for nonemergency laws of the 130th Second Regular Session
-  - date: 2023-07-01
-    applies_to: Municipalities need not implement §§ 4364-A (2-4 units per lot) and 4364-B (ADUs) until
-      this date; the affordable density bonus (§ 4364) applies to projects approved on or after it
-  geographic_scope: 'All municipalities, any area where housing is allowed: 2 units on a vacant lot; up
-    to 4 units on a vacant lot in a designated growth area or with public water and sewer; up to 2 more
-    units (one attached or internal, one detached) on a lot with one home; one ADU on a single-family
-    lot.'
+    applies_to: General effective date for nonemergency laws of the 130th Second Regular Session (OPLA digest)
+  - date: 2024-01-01
+    applies_to: Implementation date of §§ 4364, 4364-A and 4364-B for municipalities whose officers can adopt ordinances
+      without a vote (set by P.L. 2023 c. 192; the act's own date was July 1, 2023)
+  - date: 2024-07-01
+    applies_to: Implementation date for all other municipalities (P.L. 2023 c. 192)
+  geographic_scope: 'All municipalities, any area where housing is allowed: 2 units on a vacant lot; up to 4 units
+    on a vacant lot in a designated growth area or with public water and sewer; up to 2 more units (one attached
+    or internal, one detached) on a lot with one home; one ADU on a single-family lot.'
   exclusions:
   - Shoreland zoning still applies (12 M.R.S. ch. 423-A)
   - Each unit must show adequate water and wastewater service before occupancy
-  - Lots that already gained units under §§ 4364-A or 4364-B get no further density increase unless
-    the town allows it
-  implementation_status: legally_effective
-  litigation:
-    status: none_known
-    note: ''
-    citation: null
-    url: null
-  outcome_measure: null
-  denominator: null
-  horizon: null
-  observed_result: null
-  identification: not_applicable
-  caveats:
-  - An ADU may not face parking requirements beyond those of the single-family home on the lot.
-  - Affordable developments in growth areas or with public water and sewer get 2.5 times base density.
-  - Later amended by P.L. 2023, c. 192 (application dates and terms; not read here), P.L. 2025, c. 385
-    (LD 1829) and c. 733 (LD 2173).
-  retrieved: 2026-11-24
-  verified: true
-  verification_note: 'legislature.maine.gov bill page: ''Final Disposition Enacted, Apr 27, 2022 Governor''s
-    Action: Signed, Apr 27, 2022 ... Chapter 672''. The Laws of Maine copy of P.L. 2021, c. 672 (Maine
-    State Law and Legislative Reference Library) shows the title-page general effective date August 8,
-    2022 and the July 1, 2023 implementation and approval dates in §§ 4364, 4364-A(10) and 4364-B.'
-  sources:
-  - label: LD 2003 text and status (Maine Legislature)
-    url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=2003&snum=130
-    official: true
-  - label: Laws of Maine, P.L. 2021, c. 672
-    url: https://lldc.mainelegislature.org/Open/Laws/2021/2021_PL_c672.pdf
-    official: true
-  discovered_via: search
-- id: me.pl2025_c385_ld1829
-  kind: policy
-  state: ME
-  jurisdiction: statewide
-  policy_types:
-  - missing_middle
-  - starter_lots
-  - adu
-  - water_compliance
-  - permit_timing
-  title: 'Maine LD 1829 (2025): 3-4 homes per lot, 5,000 sq ft lot cap with sewer, ADU and wastewater
-    streamlining'
-  citation: P.L. 2025, ch. 385 (LD 1829, HP 1224); 30-A M.R.S. §§ 4364, 4364-A, 4364-B, 4364-C; 25 M.R.S.
-    § 2463-B
-  url: https://www.mainelegislature.org/LawMakerWeb/summary.asp?ID=280098944
-  session: 132nd Legislature, First Special Session (2025)
-  bill: LD 1829
-  enacted_date: 2025-06-20
-  effective_dates:
-  - date: 2025-09-24
-    applies_to: General effective date for nonemergency laws of the 132nd First Special Session (ADU sprinkler
-      exemption, ADU definition and board training apply from here)
-  - date: 2026-07-01
-    applies_to: Rest of the act applies to municipalities whose officers can enact ordinances without
-      a vote (§ 23)
-  - date: 2027-07-01
-    applies_to: Rest of the act applies to all other municipalities (§ 23); towns with a conflicting subdivision
-      definition must comply by this date
-  geographic_scope: 'All municipalities, areas where residential use is allowed: at least 3 units per
-    lot (including ADUs), 4 in a designated growth area or with public water and sewer; caps on minimum
-    lot size and density where public water and sewer serve the lot.'
-  exclusions:
-  - Shoreland zoning still applies (12 M.R.S. ch. 423-A)
-  - Lots that reach 4 units under these sections get no further density increase unless the town allows
+  - Lots that already gained units under §§ 4364-A or 4364-B get no further density increase unless the town allows
     it
   implementation_status: legally_effective
   litigation:
@@ -115,30 +43,102 @@ records:
   observed_result: null
   identification: not_applicable
   caveats:
-  - 'Lot size: with public water and sewer, minimum lot at most 5,000 sq ft and density at most 1,250
-    sq ft per unit for the first 4 units in a growth area (as enacted; LD 2173 of 2026 changed the outside-growth-area
-    figures).'
-  - Planning board approval may not be required for 4 or fewer units in one structure; owner occupancy
-    may not be required for an ADU; ADUs need no sprinklers unless in or attached to a structure with
-    more than 2 units.
-  - Once a local plumbing inspector verifies wastewater compliance, the town may not ask for more wastewater
-    review before the certificate of occupancy.
-  - Affordable developments may exceed height limits by at least one storey or 14 feet (capped at 55
-    feet by LD 2173).
-  - The § 23 application dates shown are as amended by P.L. 2025, c. 733 (LD 2173); the enacted § 23 text
-    has the same two dates.
-  retrieved: 2026-11-24
+  - An ADU may not face parking requirements beyond those of the single-family home on the lot.
+  - Affordable developments in growth areas or with public water and sewer get 2.5 times base density and at most
+    2 parking spaces per 3 homes.
+  - Amended by P.L. 2023 c. 192 (implementation dates, emergency, 2023-06-16), c. 264 (Lewiston-Auburn watershed),
+    P.L. 2025 c. 385 (LD 1829) and c. 733 (LD 2173); the 2025 changes apply to municipalities from July 1, 2027.
+  retrieved: &id001 2026-12-01
   verified: true
-  verification_note: 'LawMakerWeb (mainelegislature.org) shows ''Signed by the Governor, Chapter 385, Public
-    Law, Date 6/20/2025''. The Laws of Maine copy of P.L. 2025, c. 385 (Maine State Law and Legislative
-    Reference Library) shows the title-page general effective date for First Special Session nonemergency
-    laws, September 24, 2025, and the § 23 application dates (July 1, 2026 / July 1, 2027).'
+  verification_note: 'Re-read by script on legislature.maine.gov 2026-12-01: bill page ''Final Disposition Enacted,
+    Apr 27, 2022 Governor''s Action: Signed, Apr 27, 2022''; printed chapter (sha256 3fc5b4a3...80f7) ''APPROVED
+    APRIL 27, 2022 BY GOVERNOR CHAPTER 672 PUBLIC LAW''; OPLA digest doc/8724: nonemergency laws of the session
+    effective Monday, August 8, 2022; implementation dates from P.L. 2023 c. 192 s. 3. The earlier record''s July
+    1, 2023 implementation date was superseded by c. 192. First read 2026-11-24 (law library copy; that host was
+    not used on 2026-12-01).'
   sources:
-  - label: LD 1829 summary (LawMakerWeb)
-    url: https://www.mainelegislature.org/LawMakerWeb/summary.asp?ID=280098944
+  - label: LD 2003 text and status (Maine Legislature)
+    url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=2003&snum=130
     official: true
-  - label: Laws of Maine, P.L. 2025, c. 385
-    url: https://lldc.mainelegislature.org/Open/Laws/2025/2025_PL_c385.pdf
+  - label: P.L. 2021, c. 672 printed chapter
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1489&item=9&snum=130
+    official: true
+  - label: 130th Second Regular Session digest of enacted laws (OPLA)
+    url: https://legislature.maine.gov/doc/8724
+    official: true
+  discovered_via: search
+- id: me.pl2025_c385_ld1829
+  kind: policy
+  state: ME
+  jurisdiction: statewide
+  policy_types:
+  - missing_middle
+  - starter_lots
+  - adu
+  - water_compliance
+  - permit_timing
+  title: 'Maine LD 1829 (2025): 3-4 homes per lot, 5,000 sq ft lot cap with sewer, ADU and wastewater streamlining'
+  citation: P.L. 2025, ch. 385 (LD 1829, HP 1224); 30-A M.R.S. §§ 4364, 4364-A, 4364-B, 4364-C; 25 M.R.S. § 2463-B
+  url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=1829&snum=132
+  session: 132nd Legislature, First Special Session (2025)
+  bill: LD 1829
+  enacted_date: 2025-06-20
+  effective_dates:
+  - date: 2025-09-24
+    applies_to: General effective date for nonemergency laws of the 132nd First Special Session; the ADU sprinkler
+      rule (25 M.R.S. § 2463-B), the ADU definition and board training apply from here (c. 385 s. 23)
+  - date: 2027-07-01
+    applies_to: Rest of the act applies to ALL municipalities (c. 385 s. 23 as amended by P.L. 2025 c. 733 s. 25,
+      retroactive to 2025-09-24; the enacted July 1, 2026 tier for officer-enacted municipalities was struck)
+  geographic_scope: 'All municipalities, areas where residential use is allowed: at least 3 units per lot (including
+    ADUs), 4 in a designated growth area or with public water and sewer; caps on minimum lot size and density where
+    public water and sewer serve the lot.'
+  exclusions:
+  - Shoreland zoning still applies (12 M.R.S. ch. 423-A)
+  - Lots that reach 4 units under these sections get no further density increase unless the town allows it
+  implementation_status: enacted
+  litigation:
+    status: none_known
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - 'Lot size: with public water and sewer, minimum lot at most 5,000 sq ft and density at most 1,250 sq ft per
+    unit for the first 4 units in a growth area (as enacted; LD 2173 of 2026 changed the outside-growth-area figures).'
+  - Planning board approval may not be required for 4 or fewer units in one structure; owner occupancy may not be
+    required for an ADU; ADUs need no sprinklers unless in or attached to a structure with more than 2 units.
+  - Once a local plumbing inspector verifies wastewater compliance, the town may not ask for more wastewater review
+    before the certificate of occupancy.
+  - Affordable developments may exceed height limits by at least one storey or 14 feet (capped at 55 feet by LD
+    2173).
+  - 'Correction: P.L. 2025 c. 733 s. 25 struck the July 1, 2026 tier from c. 385 s. 23, so no municipality is bound
+    before July 1, 2027 (struck words checked on the rendered page 7 of the c. 733 PDF; the 2026 digest says c.
+    733 ''pauses the application'' of c. 288, 374 and 385 until July 1, 2027).'
+  - Until July 1, 2027 municipalities remain under the 2024 versions of §§ 4364-A and 4364-B (2 homes on a vacant
+    lot, 4 in a growth area; up to 2 more on a lot with one home); our reading.
+  retrieved: *id001
+  verified: true
+  verification_note: 'Re-read by script on legislature.maine.gov 2026-12-01: bill page ''Final Disposition Enacted,
+    Jun 20, 2025''; printed chapter (sha256 e0d6975b...dbc5) ''APPROVED JUNE 20, 2025 BY GOVERNOR CHAPTER 385 PUBLIC
+    LAW'' and original s. 23; P.L. 2025 c. 733 s. 25; OPLA digest doc/11927: First Special Session nonemergency
+    laws effective Wednesday, September 24, 2025. First read 2026-11-24.'
+  sources:
+  - label: LD 1829 text and status (Maine Legislature)
+    url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=1829&snum=132
+    official: true
+  - label: P.L. 2025, c. 385 printed chapter
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1224&item=3&snum=132
+    official: true
+  - label: P.L. 2025, c. 733 printed chapter (s. 25 amends c. 385 s. 23)
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1461&item=5&snum=132
+    official: true
+  - label: 132nd First Regular and First Special Sessions digest (OPLA)
+    url: https://legislature.maine.gov/doc/11927
     official: true
   discovered_via: search
 - id: me.pl2025_c364_ld997
@@ -159,14 +159,13 @@ records:
     applies_to: General effective date for nonemergency laws of the 132nd First Special Session
   - date: 2027-07-01
     applies_to: Municipalities must comply beginning this date (§ 4364-D(7))
-  geographic_scope: All municipalities; residential units in buildings in areas zoned for commercial use,
-    including vacant or partly vacant retail buildings.
+  geographic_scope: All municipalities; residential units in buildings in areas zoned for commercial use, including
+    vacant or partly vacant retail buildings.
   exclusions:
   - Towns may exclude buildings where flooding or other natural hazards make them unfit for homes
-  - Towns may cap the number of units in a commercial development and may require ground-floor commercial
-    use
+  - Towns may cap the number of units in a commercial development and may require ground-floor commercial use
   - Does not apply to areas allowing industrial uses (added by P.L. 2025, c. 733)
-  implementation_status: legally_effective
+  implementation_status: enacted
   litigation:
     status: none_known
     note: ''
@@ -178,14 +177,16 @@ records:
   observed_result: null
   identification: not_applicable
   caveats:
-  - Siting and design rules are allowed only if they do not discourage the housing through unreasonable
-    cost or delay; limits may be no stricter than §§ 4364, 4364-A and 4364-B.
-  retrieved: 2026-11-24
+  - Siting and design rules are allowed only if they do not discourage the housing through unreasonable cost or
+    delay; limits may be no stricter than §§ 4364, 4364-A and 4364-B.
+  retrieved: *id001
   verified: true
-  verification_note: 'legislature.maine.gov bill page: ''Final Disposition Enacted, Jun 18, 2025 ... Signed,
-    Jun 18, 2025 ... Chapter 364''. The printed chapter (legislature.maine.gov) shows ''Approved June 18,
-    2025'' and the July 1, 2027 implementation date; the Laws of Maine copy places c. 364 in the First Special
-    Session, whose general effective date is September 24, 2025.'
+  verification_note: 'legislature.maine.gov bill page: ''Final Disposition Enacted, Jun 18, 2025 ... Signed, Jun
+    18, 2025 ... Chapter 364''. The printed chapter (legislature.maine.gov) shows ''Approved June 18, 2025'' and
+    the July 1, 2027 implementation date; the Laws of Maine copy places c. 364 in the First Special Session, whose
+    general effective date is September 24, 2025. Re-read 2026-12-01: printed chapter ''APPROVED JUNE 18, 2025 BY
+    GOVERNOR CHAPTER 364 PUBLIC LAW''; § 4364-E(7) ''beginning July 1, 2027''. Status set to enacted: municipalities
+    are bound only from July 1, 2027.'
   sources:
   - label: LD 997 text and status (Maine Legislature)
     url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=997&snum=132
@@ -193,8 +194,8 @@ records:
   - label: P.L. 2025, c. 364 printed chapter
     url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP0644&item=3&snum=132
     official: true
-  - label: Laws of Maine, P.L. 2025, c. 364
-    url: https://lldc.mainelegislature.org/Open/Laws/2025/2025_PL_c364.pdf
+  - label: 30-A M.R.S. § 4364-E (Revisor)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4364-E.html
     official: true
   discovered_via: search
 - id: me.pl2025_c733_ld2173
@@ -207,24 +208,24 @@ records:
   - missing_middle
   - permit_timing
   title: 'Maine LD 2173 (2026): ADUs without planning board approval, revised lot size caps'
-  citation: P.L. 2025, ch. 733 (LD 2173, HP 1461); amends 30-A M.R.S. §§ 4360, 4364, 4364-A, 4364-B and
-    P.L. 2025, c. 385
+  citation: P.L. 2025, ch. 733 (LD 2173, HP 1461); amends 30-A M.R.S. §§ 4360, 4364, 4364-A, 4364-B and P.L. 2025,
+    c. 385
   url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=2173&snum=132
   session: 132nd Legislature, Second Regular Session (2026)
   bill: LD 2173
   enacted_date: 2026-04-16
   effective_dates:
   - date: 2026-07-29
-    applies_to: General effective date for nonemergency laws of the 132nd Second Regular Session (amendments
-      to P.L. 2025, c. 288, 374 and 385 apply retroactively to 2025-09-24)
+    applies_to: General effective date for nonemergency laws of the 132nd Second Regular Session (amendments to
+      P.L. 2025, c. 288, 374 and 385 apply retroactively to 2025-09-24)
   - date: 2027-07-01
     applies_to: Other sections apply to municipalities beginning this date (§ 26)
   geographic_scope: All municipalities, areas where residential use is allowed.
   exclusions:
-  - Towns may exempt lots in coastal barriers, special flood hazard areas and coastal sand dunes from
-    the density, ADU and lot-size rules
+  - Towns may exempt lots in coastal barriers, special flood hazard areas and coastal sand dunes from the density,
+    ADU and lot-size rules
   - Lots in the Lewiston-Auburn unfiltered drinking-water watershed are excluded
-  implementation_status: legally_effective
+  implementation_status: enacted
   litigation:
     status: none_known
     note: ''
@@ -236,19 +237,24 @@ records:
   observed_result: null
   identification: not_applicable
   caveats:
-  - 'Lot size caps: growth area with public water and sewer, at most 5,000 sq ft and 1,250 sq ft per unit
-    for the first 4 units; outside a growth area with public water and sewer, at most 10,000 sq ft (20,000
-    sq ft for 2 units); growth area without sewer, at most 20,000 sq ft.'
-  - ADUs allowed with 2- and 3-unit buildings as well as single-family homes; planning board approval
-    not required for ADUs or for 4 or fewer units in one structure.
-  - Affordable-housing height bonus capped at a total of 55 feet and needs State Fire Marshal (or registered
-    municipality) approval.
-  retrieved: 2026-11-24
+  - 'Lot size caps: growth area with public water and sewer, at most 5,000 sq ft and 1,250 sq ft per unit for the
+    first 4 units; outside a growth area with public water and sewer, at most 10,000 sq ft (20,000 sq ft for 2 units);
+    growth area without sewer, at most 20,000 sq ft.'
+  - ADUs allowed with 2- and 3-unit buildings as well as single-family homes; planning board approval not required
+    for ADUs or for 4 or fewer units in one structure.
+  - Affordable-housing height bonus capped at a total of 55 feet and needs State Fire Marshal (or registered municipality)
+    approval.
+  - Sections 24 and 25 set July 1, 2027 as the date P.L. 2025 c. 374 (parking) and c. 385 (LD 1829) apply to municipalities,
+    retroactive to September 24, 2025; section 26 sets the same date for c. 733's own changes.
+  - 'Status set to enacted: its rules bind municipalities only from July 1, 2027 (the date changes themselves took
+    effect on July 29, 2026).'
+  retrieved: *id001
   verified: true
-  verification_note: 'legislature.maine.gov bill page: ''Final Disposition Enacted, Apr 16, 2026 ... Signed,
-    Apr 16, 2026 ... Chapter 733''. The printed chapter has no emergency clause and shows §§ 23-26 application
-    dates. The Legislature''s Second Regular Session disposition report (legislature.maine.gov/doc/12558)
-    states the nonemergency effective date, July 29, 2026, and summarizes P.L. 2025, c. 733.'
+  verification_note: 'legislature.maine.gov bill page: ''Final Disposition Enacted, Apr 16, 2026 ... Signed, Apr
+    16, 2026 ... Chapter 733''. The printed chapter has no emergency clause and shows §§ 23-26 application dates.
+    The Legislature''s Second Regular Session disposition report (legislature.maine.gov/doc/12558) states the nonemergency
+    effective date, July 29, 2026, and summarizes P.L. 2025, c. 733. Re-read 2026-12-01: printed chapter (sha256
+    b4c610b0...79dd) ss. 23-26; page 7 checked as an image for the struck words of s. 25.'
   sources:
   - label: LD 2173 text and status (Maine Legislature)
     url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=2173&snum=132
@@ -277,8 +283,8 @@ records:
   effective_dates:
   - date: 2026-07-29
     applies_to: General effective date for nonemergency laws of the 132nd Second Regular Session
-  geographic_scope: State Site Location of Development permits (Department of Environmental Protection)
-    for subdivisions of single detached buildings with up to 4 units, with or without one ADU.
+  geographic_scope: State Site Location of Development permits (Department of Environmental Protection) for subdivisions
+    of single detached buildings with up to 4 units, with or without one ADU.
   exclusions:
   - Changes state environmental permit thresholds only; local zoning and subdivision review still apply
   implementation_status: legally_effective
@@ -293,16 +299,15 @@ records:
   observed_result: null
   identification: not_applicable
   caveats:
-  - A subdivision of 15 or more lots in five years for buildings of up to 4 units (with or without one
-    ADU) is covered, and land in such lots is left out of the 20-acre threshold, so fewer small-home
-    projects need a Site Law permit.
+  - A subdivision of 15 or more lots in five years for buildings of up to 4 units (with or without one ADU) is covered,
+    and land in such lots is left out of the 20-acre threshold, so fewer small-home projects need a Site Law permit.
   - The discovery label described this as an ADU environmental-review exemption; the enacted law is narrower.
   retrieved: 2026-11-24
   verified: true
-  verification_note: 'legislature.maine.gov bill page: ''Final Disposition Enacted, Mar 9, 2026 ... Signed,
-    Mar 9, 2026 ... Chapter 554''. The printed chapter has no emergency clause. The Second Regular Session
-    disposition report (legislature.maine.gov/doc/12558) gives the July 29, 2026 nonemergency effective
-    date and the enacted law summary for c. 554.'
+  verification_note: 'legislature.maine.gov bill page: ''Final Disposition Enacted, Mar 9, 2026 ... Signed, Mar
+    9, 2026 ... Chapter 554''. The printed chapter has no emergency clause. The Second Regular Session disposition
+    report (legislature.maine.gov/doc/12558) gives the July 29, 2026 nonemergency effective date and the enacted
+    law summary for c. 554.'
   sources:
   - label: LD 128 text and status (Maine Legislature)
     url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=128&snum=132
@@ -320,8 +325,8 @@ records:
   jurisdiction: statewide
   policy_types:
   - starter_lots
-  title: 'Maine LD 2231 (2026): manufactured and tiny homes on others'' land can become real property;
-    park lot sizes'
+  title: 'Maine LD 2231 (2026): manufactured and tiny homes on others'' land can become real property; park lot
+    sizes'
   citation: P.L. 2025, ch. 691 (LD 2231, HP 1506)
   url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=2231&snum=132
   session: 132nd Legislature, Second Regular Session (2026)
@@ -330,8 +335,7 @@ records:
   effective_dates:
   - date: 2026-07-29
     applies_to: General effective date for nonemergency laws of the 132nd Second Regular Session
-  geographic_scope: Statewide; manufactured housing, mobile homes and tiny homes, and manufactured housing
-    communities.
+  geographic_scope: Statewide; manufactured housing, mobile homes and tiny homes, and manufactured housing communities.
   exclusions: []
   implementation_status: legally_effective
   litigation:
@@ -345,16 +349,16 @@ records:
   observed_result: null
   identification: not_applicable
   caveats:
-  - A title may be cancelled for a home permanently affixed to land even when the home owner does not
-    own the land, making it residential real property; the home can be financed separately from the land.
-  - Changes the minimum lot size for new or expanded manufactured housing communities; also limits lot-rent
-    increases to once a year with mediation above CPI plus 1%.
+  - A title may be cancelled for a home permanently affixed to land even when the home owner does not own the land,
+    making it residential real property; the home can be financed separately from the land.
+  - Changes the minimum lot size for new or expanded manufactured housing communities; also limits lot-rent increases
+    to once a year with mediation above CPI plus 1%.
   retrieved: 2026-11-24
   verified: true
-  verification_note: 'legislature.maine.gov bill page: ''Final Disposition Enacted, Apr 13, 2026 ... Signed,
-    Apr 13, 2026 ... Chapter 691''. The printed chapter has no emergency clause. The Second Regular Session
-    disposition report (legislature.maine.gov/doc/12558) gives the July 29, 2026 nonemergency effective
-    date and the enacted law summary for c. 691.'
+  verification_note: 'legislature.maine.gov bill page: ''Final Disposition Enacted, Apr 13, 2026 ... Signed, Apr
+    13, 2026 ... Chapter 691''. The printed chapter has no emergency clause. The Second Regular Session disposition
+    report (legislature.maine.gov/doc/12558) gives the July 29, 2026 nonemergency effective date and the enacted
+    law summary for c. 691.'
   sources:
   - label: LD 2231 text and status (Maine Legislature)
     url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=2231&snum=132
@@ -363,3 +367,158 @@ records:
     url: https://legislature.maine.gov/doc/12558
     official: true
   discovered_via: pew_2026
+- id: me.pl2023_c192_ld1706
+  kind: policy
+  state: ME
+  jurisdiction: statewide
+  policy_types:
+  - adu
+  - missing_middle
+  - permit_timing
+  title: 'Maine LD 1706 (2023): LD 2003 implementation dates moved to 2024; ADU clarifications'
+  citation: P.L. 2023, ch. 192 (LD 1706, HP 1095, emergency); 30-A M.R.S. §§ 4364, 4364-A, 4364-B
+  url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=1706&snum=131
+  session: 131st Legislature, First Regular Session (2023)
+  bill: LD 1706
+  enacted_date: 2023-06-16
+  effective_dates:
+  - date: 2023-06-16
+    applies_to: Emergency law, effective when approved
+  - date: 2024-01-01
+    applies_to: Implementation date for municipalities whose officers can adopt ordinances without a vote
+  - date: 2024-07-01
+    applies_to: Implementation date for all other municipalities
+  geographic_scope: All municipalities; any area where residential uses are allowed, including as a conditional
+    use.
+  exclusions:
+  - Shoreland zoning still applies, but ADUs may not be banned outright in the shoreland zone
+  implementation_status: legally_effective
+  litigation:
+    status: none_known
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - ADUs built without municipal approval must be allowed if they otherwise meet the rules.
+  - Towns may approve ADUs through a permit process without planning board approval.
+  retrieved: *id001
+  verified: true
+  verification_note: 'Read by script on legislature.maine.gov 2026-12-01: bill page ''Emergency Enacted, Jun 16,
+    2023''; printed chapter (sha256 3f88f088...4226) ''APPROVED JUNE 16, 2023 BY GOVERNOR CHAPTER 192 PUBLIC LAW'',
+    emergency clause, s. 3 implementation dates; OPLA digest doc/10365 ''effective June 16, 2023''.'
+  sources:
+  - label: LD 1706 text and status (Maine Legislature)
+    url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=1706&snum=131
+    official: true
+  - label: P.L. 2023, c. 192 printed chapter
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP1095&item=5&snum=131
+    official: true
+  discovered_via: search
+- id: me.pl2025_c374_ld427
+  kind: policy
+  state: ME
+  jurisdiction: statewide
+  policy_types:
+  - parking
+  title: 'Maine LD 427 (2025): at most one required parking space per home in growth areas; off-site parking within
+    0.25 mile'
+  citation: P.L. 2025, ch. 374 (LD 427, HP 281); 30-A M.R.S. § 4364-F (enacted as § 4364-D)
+  url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=427&snum=132
+  session: 132nd Legislature, First Special Session (2025)
+  bill: LD 427
+  enacted_date: 2025-06-20
+  effective_dates:
+  - date: 2025-09-24
+    applies_to: General effective date for nonemergency laws of the 132nd First Special Session
+  - date: 2027-07-01
+    applies_to: Applies to municipalities from this date (c. 374 s. 2, enacted by P.L. 2025 c. 733 s. 24, retroactive
+      to 2025-09-24)
+  geographic_scope: Residential development in designated growth areas (cap of one required space per home); off-site
+    parking agreements in all municipalities.
+  exclusions:
+  - Land outside designated growth areas keeps local minimums
+  implementation_status: enacted
+  litigation:
+    status: none_known
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - Towns may set parking maximums or demand management rules that stay at or below one space per home.
+  - As passed the act had no delay; P.L. 2025 c. 733 s. 24 moved its application to July 1, 2027.
+  - Growth areas are those in each town's comprehensive plan; no state map was read.
+  retrieved: *id001
+  verified: true
+  verification_note: 'Read by script on legislature.maine.gov 2026-12-01: bill page ''Final Disposition Enacted,
+    Jun 20, 2025''; printed chapter (sha256 b611ebcb...ae3b27) ''APPROVED JUNE 20, 2025 BY GOVERNOR CHAPTER 374
+    PUBLIC LAW''; Revisor page § 4364-F; P.L. 2025 c. 733 s. 24; OPLA digest doc/11927 (September 24, 2025).'
+  sources:
+  - label: LD 427 text and status (Maine Legislature)
+    url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=427&snum=132
+    official: true
+  - label: P.L. 2025, c. 374 printed chapter
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP0281&item=6&snum=132
+    official: true
+  - label: 30-A M.R.S. § 4364-F (Revisor)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4364-F.html
+    official: true
+  discovered_via: search
+- id: me.pl2025_c480_ld1498
+  kind: policy
+  state: ME
+  jurisdiction: statewide
+  policy_types:
+  - fees
+  - infrastructure_finance
+  title: 'Maine LD 1498 (2025): impact fees must be proportionate, documented and encumbered within 360 days'
+  citation: P.L. 2025, ch. 480 (LD 1498, HP 982); 30-A M.R.S. § 4354
+  url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=1498&snum=132
+  session: 132nd Legislature, First Special Session (2025)
+  bill: LD 1498
+  enacted_date: 2025-07-01
+  effective_dates:
+  - date: 2025-09-24
+    applies_to: General effective date for nonemergency laws of the 132nd First Special Session
+  geographic_scope: All municipalities with an impact fee ordinance.
+  exclusions: []
+  implementation_status: legally_effective
+  litigation:
+    status: none_known
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - Limits how fees are set and spent; caps no amount and cuts no fee.
+  - Land use application fees were already capped at reasonable cost (30-A § 4355).
+  retrieved: *id001
+  verified: true
+  verification_note: 'Read by script on legislature.maine.gov 2026-12-01: bill page ''Final Disposition Enacted,
+    Jul 1, 2025''; printed chapter (sha256 e071b91d...77441) ''APPROVED JULY 1, 2025 BY GOVERNOR CHAPTER 480 PUBLIC
+    LAW''; Revisor page § 4354; signed after the First Special Session adjourned (June 25, 2025), so its nonemergency
+    date is that session''s, September 24, 2025 (OPLA digest doc/11927) - our reading of the digest''s session rule.'
+  sources:
+  - label: LD 1498 text and status (Maine Legislature)
+    url: https://legislature.maine.gov/legis/bills/display_ps.asp?LD=1498&snum=132
+    official: true
+  - label: P.L. 2025, c. 480 printed chapter
+    url: https://legislature.maine.gov/legis/bills/getPDF.asp?paper=HP0982&item=6&snum=132
+    official: true
+  - label: 30-A M.R.S. § 4354 (Revisor)
+    url: https://legislature.maine.gov/statutes/30-A/title30-Asec4354.html
+    official: true
+  discovered_via: search

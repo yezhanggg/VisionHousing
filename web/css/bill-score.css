@@ -1,0 +1,210 @@
+/* "Score a bill" (ui/bill-score.js): the left panel's folded section and the right panel's card. */
+
+.bill-score {
+  margin-top: var(--space-2);
+}
+
+.bill-body {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  min-width: 0;
+}
+
+.bill-lead,
+.bill-live-only {
+  margin: 0;
+}
+
+.bill-live-only {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.bill-step {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.bill-step legend {
+  padding: 0;
+  font-weight: var(--weight-bold);
+  font-size: var(--text-sm);
+}
+
+.bill-step > .btn {
+  justify-self: start;
+  min-height: 36px;
+}
+
+.bill-select,
+.bill-input,
+.bill-paste {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.bill-paste {
+  resize: vertical;
+  min-height: 88px;
+}
+
+.bill-select:focus-visible,
+.bill-input:focus-visible,
+.bill-paste:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.bill-sites,
+.bill-footer {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bill-off,
+.bill-error {
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--notice-line);
+  border-radius: var(--radius-sm);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: var(--text-sm);
+}
+
+.bill-page-title {
+  margin: 0;
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.bill-page .card-sub {
+  margin: 2px 0 var(--space-1);
+}
+
+.bill-levers,
+.bill-aside,
+.bill-card-levers {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bill-lever {
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+}
+
+.bill-tick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-2);
+  min-height: 44px; /* a full touch target on a phone */
+  cursor: pointer;
+}
+
+.bill-tick input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.bill-lever-label {
+  font-weight: var(--weight-bold);
+}
+
+.bill-checked {
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--text-xs);
+}
+
+.bill-quote {
+  margin: var(--space-1) 0;
+  padding: 2px 0 2px var(--space-2);
+  border-left: 3px solid var(--accent);
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.bill-value,
+.bill-engine,
+.bill-ai-note {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+}
+
+.bill-ai-tag {
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+}
+
+.bill-fold summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.bill-aside li {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.bill-card {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.bill-card .card-title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.bill-card .card-sub {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bill-card-levers li {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.bill-card > .btn {
+  justify-self: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bill-score * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

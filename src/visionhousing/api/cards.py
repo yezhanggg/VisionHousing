@@ -92,6 +92,7 @@ CARDS_PATH = ROOT / "assumptions" / "cards.yaml"
 BENCHMARKS = ("adu", "missing_middle", "tod", "parking", "fees")
 LEGAL_ORDER = (
     "pending",
+    "lapsed",
     "enacted",
     "legally_effective",
     "stayed",
@@ -731,6 +732,7 @@ def implementation_rows(
                     "citation": current.citation,
                     "scope": current.scope,
                     "pending": status == "pending",
+                    "lapsed": status == "lapsed",
                     "ended": ended,
                     "checked_on": _checked(group),
                     "legal": legal,

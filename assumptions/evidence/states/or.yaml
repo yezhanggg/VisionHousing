@@ -107,8 +107,8 @@ records:
   - A second part (Ordinance 190851) took effect 2022-06-30 and is not covered by this record
   retrieved: 2026-11-24
   verified: true
-  verification_note: 'Ordinance 190093 text (City Auditor efiles): Section 2 directives in full force 2021-08-01;
-    passed by Council 2020-08-12. City news page (2021-07-16) repeats the 2021-08-01 date.'
+  verification_note: 'Ordinance 190093 text (City Auditor efiles): Section 2 directives in full force
+    2021-08-01; passed by Council 2020-08-12. City news page (2021-07-16) repeats the 2021-08-01 date.'
   sources:
   - label: 'City of Portland: major updates to housing-related zoning rules coming August 1 (2021-07-16)'
     url: https://www.portland.gov/ppd/planning/doza/news/2021/7/16/major-updates-citys-housing-related-zoning-rules-coming-august-1
@@ -141,8 +141,8 @@ records:
     applies_to: Deadline for cities of 25,000+ and Metro cities and counties to allow all middle housing
       types (duplex, triplex, quadplex, cottage cluster, townhouse) in areas that allow detached houses
   geographic_scope: Inside urban growth boundaries. Large cities and Metro jurisdictions must allow all
-    middle housing types; mid-size cities must allow duplexes. Places that miss the deadline get the
-    state model ordinance directly.
+    middle housing types; mid-size cities must allow duplexes. Places that miss the deadline get the state
+    model ordinance directly.
   exclusions:
   - Cities of 1,000 people or fewer
   - Land outside urban growth boundaries
@@ -163,11 +163,11 @@ records:
   - Local siting and design rules are allowed if they do not, alone or together, discourage middle housing
     through unreasonable cost or delay.
   - Expanded by HB 2138 (2025); see or.hb2138_2025_middle_housing.
-  retrieved: 2026-11-24
+  retrieved: 2026-12-01
   verified: true
-  verification_note: OLIS measure history shows 'Governor signed' 2019-08-08 and 'Chapter 639, (2019 Laws)
-    Effective date August 8, 2019'. The enrolled text on OLIS shows the operative date (2020-01-01), the
-    2021 and 2022 deadlines, scope and exclusions.
+  verification_note: 'Re-read 2026-12-01: Oregon Laws 2019 c.639 PDF on oregonlegislature.gov (''Approved
+    by the Governor August 8, 2019''; s. 14(1) operative 2020-01-01) and ORS 197A.420 with its notes (2025
+    edition: deadlines 2021-06-30, 2022-06-30, 2025-06-30). First read 2026-11-24 (OLIS).'
   sources:
   - label: HB 2001 (2019) measure overview and history (OLIS)
     url: https://olis.oregonlegislature.gov/liz/2019R1/Measures/Overview/HB2001
@@ -215,11 +215,11 @@ records:
   caveats:
   - No driveway, parking or frontage criteria may be added; separate utilities and easements are required.
   - Homeowners association rules and covenants may not forbid such divisions.
-  retrieved: 2026-11-24
+  retrieved: 2026-12-01
   verified: true
-  verification_note: OLIS measure history shows 'Governor signed' 2021-05-26, 'Chapter 103, 2021 Laws',
-    'Effective date, January 1, 2022'. The enrolled text on OLIS shows the 2022-07-01 applicability and
-    the 63-day decision rule.
+  verification_note: 'Re-read 2026-12-01: Oregon Laws 2021 c.103 PDF (''Effective date January 1, 2022'').
+    Since 2026-06-05 ORS 92.031(6) (2026 c.108 s. 27) lets a city bar a new ADU on a lot from such a division.
+    First read 2026-11-24 (OLIS).'
   sources:
   - label: SB 458 (2021) measure overview and history (OLIS)
     url: https://olis.oregonlegislature.gov/liz/2021R1/Measures/Overview/SB458
@@ -246,14 +246,15 @@ records:
   - date: 2025-07-17
     applies_to: Act in force on passage (emergency clause)
   - date: 2027-01-01
-    applies_to: Deadline for cities to conform with the expanded middle-housing rules; ban on private restrictions
-      limiting middle housing, ADUs or density becomes operative (applied to documents of any date)
+    applies_to: Deadline for cities to conform with the expanded middle-housing rules; ban on private
+      restrictions limiting middle housing, ADUs or density becomes operative (applied to documents of
+      any date)
   - date: 2028-01-01
     applies_to: Deadline for cottage-cluster changes; LCDC rules due
-  geographic_scope: 'Counties, cities of 25,000+ and Metro cities of 1,000+ must allow all middle housing
+  geographic_scope: Counties, cities of 25,000+ and Metro cities of 1,000+ must allow all middle housing
     types on each lot zoned residential (now including urban unincorporated land); non-Metro cities of
     2,500-25,000 must allow a duplex on each such lot. One or two extra units are allowed where a unit
-    is accessible or affordable (up to five- or six-unit buildings).'
+    is accessible or affordable (up to five- or six-unit buildings).
   exclusions:
   - Land outside urban growth boundaries or not zoned for residential use
   - Urban unincorporated land outside Metro is excluded from some provisions (existing-house additions,
@@ -275,11 +276,12 @@ records:
   - Reforms expedited land divisions (exempt from hearings and opponent appeals) and allows plats combining
     a land division and a middle housing land division, reviewed within 120 days (per the OLIS summary).
   - Also expands single room occupancies.
-  retrieved: 2026-11-24
+  retrieved: 2026-12-01
   verified: true
-  verification_note: OLIS measure history shows 'Governor signed' 2025-07-17 and 'Chapter 476, (2025 Laws)
-    Effective date July 17, 2025'. The enrolled text on OLIS shows the 2027-01-01 and 2028-01-01 dates
-    and the scope.
+  verification_note: 'Re-read 2026-12-01: Oregon Laws 2025 c.476 PDF (''Approved by the Governor July
+    17, 2025''; s. 11-12 covenant changes operative 2027-01-01) and ORS 197A.420-197A.421 (2025 edition).
+    OAR 660-046 amended 2026-09-14 and 2026-11-17 (history lines, Secretary of State). First read 2026-11-24
+    (OLIS).'
   sources:
   - label: HB 2138 (2025) measure overview and history (OLIS)
     url: https://olis.oregonlegislature.gov/liz/2025R1/Measures/Overview/HB2138
@@ -328,11 +330,11 @@ records:
   caveats:
   - Enabling law; nothing binds local governments until LCDC adopts rules (due 2027-01-01), so marked
     enacted.
-  retrieved: 2026-11-24
+  retrieved: 2026-12-01
   verified: true
-  verification_note: OLIS measure history shows 'Governor signed' 2025-07-17 and 'Chapter 479, (2025 Laws)
-    Effective date July 17, 2025'; the enrolled text on OLIS shows the lot criteria and the 2027-01-01
-    rule deadline. Whether LCDC has adopted rules was not checked.
+  verification_note: 'Re-read 2026-12-01: Oregon Laws 2025 c.479 PDF (approved and effective 2025-07-17;
+    s. 3 initial rules on or before 2027-01-01). OAR 660 division 47 (Oregon Homes Program) page on 2026-12-01
+    had a title and no rules. First read 2026-11-24 (OLIS).'
   sources:
   - label: HB 2258 (2025) measure overview and history (OLIS)
     url: https://olis.oregonlegislature.gov/liz/2025R1/Measures/Overview/HB2258
@@ -350,8 +352,8 @@ records:
   - starter_lots
   title: 'Oregon HB 4037 (2026): housing omnibus (clear and objective review, plan review limits, land
     division fixes)'
-  citation: Enrolled HB 4037 (2026), Oregon Laws 2026, ch. 108; amends ORS 197A.400, 455.628, 92.031
-    and others
+  citation: Enrolled HB 4037 (2026), Oregon Laws 2026, ch. 108; amends ORS 197A.400, 455.628, 92.031 and
+    others
   url: https://olis.oregonlegislature.gov/liz/2026R1/Measures/Overview/HB4037
   session: 2026 regular session
   bill: HB 4037
@@ -384,16 +386,354 @@ records:
     session (2026R1).
   - Also adjusts an affordable housing loan program, surplus-land priority, urban reserve rules and disaster
     tenancy rules (not summarised).
-  retrieved: 2026-11-24
+  retrieved: 2026-12-01
   verified: true
-  verification_note: OLIS measure history shows 'Governor signed' 2026-04-07 and 'Chapter 108, (2026 Laws)
-    Effective date June 5, 2026'; the enrolled text on OLIS shows the 2026-07-01 operative date and the
-    sections summarised.
+  verification_note: 'Re-read 2026-12-01: Oregon Laws 2026 c.108 PDF (''Approved by the Governor April
+    7, 2026'', ''Effective date June 5, 2026''; s. 18 operative 2026-07-01). First read 2026-11-24 (OLIS).'
   sources:
   - label: HB 4037 (2026) measure overview and history (OLIS)
     url: https://olis.oregonlegislature.gov/liz/2026R1/Measures/Overview/HB4037
     official: true
   - label: HB 4037 enrolled text (OLIS)
     url: https://olis.oregonlegislature.gov/liz/2026R1/Downloads/MeasureDocument/HB4037/Enrolled
+    official: true
+  discovered_via: search
+- id: or.sb1051_2017_adu
+  kind: policy
+  state: OR
+  jurisdiction: statewide
+  policy_types:
+  - adu
+  title: 'Oregon SB 1051 (2017) and HB 2001 (2019): one ADU with each detached house in larger cities
+    and counties'
+  citation: Oregon Laws 2017 c.745 s. 6 (SB 1051); Oregon Laws 2019 c.639 s. 7 (HB 2001); now ORS 197A.425
+  url: https://www.oregonlegislature.gov/bills_laws/ors/ors197A.html
+  session: 2017 regular session
+  bill: SB 1051
+  enacted_date: 2017-08-15
+  effective_dates:
+  - date: 2018-07-01
+    applies_to: ADU duty applies to ADU permit applications submitted on or after this date (2017 c.745
+      s. 13(3))
+  - date: 2020-01-01
+    applies_to: HB 2001 amendments operative (inside the urban growth boundary; no owner-occupancy or
+      added off-street parking rules)
+  geographic_scope: Cities over 2,500 people and counties over 15,000, in areas inside the urban growth
+    boundary zoned for detached single-unit homes
+  exclusions:
+  - Cities of 2,500 or fewer and counties of 15,000 or fewer
+  - Land outside urban growth boundaries
+  - Since 2026-06-05 a city may bar a new ADU on a lot created by a middle housing land division (ORS
+    92.031(6))
+  implementation_status: legally_effective
+  litigation:
+    status: none_known
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - The ADU may be interior, attached or detached; the statute sets no minimum or maximum size, so local
+    size caps decide whether a 600 sq ft ADU fits
+  - Local siting and design rules must be reasonable; the Land Conservation and Development Commission
+    must set limits on unreasonable cost or delay by 2028-01-01 (2025 c.476 s. 22)
+  retrieved: 2026-12-01
+  verified: true
+  verification_note: 'Read by script 2026-12-01: ORS 197A.425 (2025 edition, oregonlegislature.gov); Oregon
+    Laws 2017 c.745 PDF (approved 2017-08-15; s. 13(3) applies from 2018-07-01) and 2019 c.639 PDF (approved
+    2019-08-08; s. 14(1) operative 2020-01-01). Quotes re-found by script with their text offsets.'
+  sources:
+  - label: ORS chapter 197A (2025 edition)
+    url: https://www.oregonlegislature.gov/bills_laws/ors/ors197A.html
+    official: true
+  - label: Oregon Laws 2017 chapter 745
+    url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2017orlaw0745.pdf
+    official: true
+  - label: Oregon Laws 2019 chapter 639
+    url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2019orlaw0639.pdf
+    official: true
+  discovered_via: search
+- id: or.oar660_012_parking_2022
+  kind: policy
+  state: OR
+  jurisdiction: statewide
+  policy_types:
+  - parking
+  - tod
+  title: 'Oregon climate-friendly rules (2022): parking mandates removed near transit and cut for multi-home
+    buildings in metropolitan areas'
+  citation: OAR 660-012-0400 to 660-012-0450; OAR 660-012-0012 (LCDD 3-2022, amended LCDD 9-2023)
+  url: https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=3062
+  session: null
+  bill: null
+  enacted_date: 2022-08-17
+  effective_dates:
+  - date: 2022-08-17
+    applies_to: Rules effective
+  - date: 2023-01-01
+    applies_to: OAR 660-012-0430 and -0440 apply to development applications submitted after 2022-12-31
+  - date: 2023-06-30
+    applies_to: Deadline to adopt the parking rules; a city or county that has not done so may not enforce
+      parking mandates
+  geographic_scope: Cities in metropolitan (MPO) areas and county land inside their urban growth boundaries
+    with 5,000 or more unincorporated people and urban water and sewer
+  exclusions:
+  - Places outside metropolitan areas
+  - Parking for people with disabilities
+  implementation_status: legally_effective
+  litigation:
+    status: unknown
+    note: Not checked on an official court page
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - No parking mandates within 3/4 mile of rail stops or 1/2 mile of frequent transit corridors (four
+    buses an hour at peak)
+  - At most one space per home in developments with more than one home; none for homes under 750 sq ft
+    or affordable housing
+  - Cities that remove all parking mandates are exempt from the detailed rules; which cities did was not
+    read
+  retrieved: 2026-12-01
+  verified: true
+  verification_note: 'Read by script 2026-12-01 on the Secretary of State rules site: OAR 660-012-0012,
+    -0400 to -0450 with history lines (LCDD 3-2022 effective 2022-08-17; LCDD 9-2023 effective 2023-11-07).'
+  sources:
+  - label: OAR 660 division 12 (Secretary of State)
+    url: https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=3062
+    official: true
+  discovered_via: search
+- id: or.oar660_012_cfa_2022
+  kind: policy
+  state: OR
+  jurisdiction: statewide
+  policy_types:
+  - tod
+  title: 'Oregon climate-friendly areas (2022): minimum densities and height floors in mixed-use centers'
+  citation: OAR 660-012-0310 to 660-012-0320; OAR 660-012-0012(4)(c)-(d)
+  url: https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=3062
+  session: null
+  bill: null
+  enacted_date: 2022-08-17
+  effective_dates:
+  - date: 2022-08-17
+    applies_to: Rules effective
+  - date: 2023-12-31
+    applies_to: Study of potential climate-friendly areas due
+  - date: 2024-12-31
+    applies_to: Land use requirements for climate-friendly areas due (unless the director approved other
+      dates)
+  - date: 2025-12-31
+    applies_to: Metro cities and counties adopt boundaries of regional and town centers
+  geographic_scope: Cities and urban county areas over 5,000 people in metropolitan areas outside Portland;
+    designated areas only
+  exclusions:
+  - Land outside designated climate-friendly areas
+  - Places outside metropolitan areas
+  implementation_status: legally_effective
+  litigation:
+    status: unknown
+    note: Not checked on an official court page
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - 'Minimum density and height floor by city size: 15 homes per net acre and 50 ft (5,000-25,000 people);
+    20 and 60 ft (25,000-50,000); 25 and 85 ft (over 50,000), or equal building capacity'
+  - Multi-unit housing permitted outright; no maximum density
+  - Areas are chosen by each city, not set by distance from a stop; adopted areas were not read
+  retrieved: 2026-12-01
+  verified: true
+  verification_note: Read by script 2026-12-01 on the Secretary of State rules site (OAR 660-012-0012,
+    -0310, -0315, -0320).
+  sources:
+  - label: OAR 660 division 12 (Secretary of State)
+    url: https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=3062
+    official: true
+  discovered_via: search
+- id: or.sb1537_2024_adjustments
+  kind: policy
+  state: OR
+  jurisdiction: statewide
+  policy_types:
+  - parking
+  - permit_timing
+  title: 'Oregon SB 1537 (2024): mandatory adjustments for housing, including parking minimums'
+  citation: Oregon Laws 2024 c.110 ss. 37-43 (SB 1537), compiled as a note after ORS 197A.395
+  url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2024orlaw0110.pdf
+  session: 2024 regular session
+  bill: SB 1537
+  enacted_date: 2024-04-17
+  effective_dates:
+  - date: 2024-06-06
+    applies_to: Act effective
+  - date: 2025-01-01
+    applies_to: Sections 38 to 41 (mandatory adjustments) operative
+  - date: 2032-01-02
+    applies_to: Sections 38 to 41 repealed
+  geographic_scope: Applications for net new housing inside urban growth boundaries (annexed land), at
+    no less than the minimum density
+  exclusions:
+  - Local governments with an exemption approved by the Housing Accountability and Production Office
+  - Accessibility, safety, natural resource and hazard rules
+  implementation_status: legally_effective
+  litigation:
+    status: none_known
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - Up to ten adjustments per application; parking minimums are listed with no stated limit
+  - A right to ask project by project, not a removal of minimums
+  retrieved: 2026-12-01
+  verified: true
+  verification_note: 'Read by script 2026-12-01: Oregon Laws 2024 c.110 PDF (approved 2024-04-17, effective
+    2024-06-06; s. 42 operative 2025-01-01; s. 43 repeal 2032-01-02) and the note after ORS 197A.395 (2025
+    edition).'
+  sources:
+  - label: Oregon Laws 2024 chapter 110
+    url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2024orlaw0110.pdf
+    official: true
+  - label: OLIS SB 1537 (2024R1)
+    url: https://olis.oregonlegislature.gov/liz/2024R1/Measures/Overview/SB1537
+    official: true
+  discovered_via: search
+- id: or.sdc_framework
+  kind: policy
+  state: OR
+  jurisdiction: statewide
+  policy_types:
+  - fees
+  title: Oregon system development charge framework and construction tax caps
+  citation: ORS 223.297 to 223.316; ORS 320.170 to 320.195; ORS 223.301(5) (Oregon Laws 2025 c.83, HB
+    3505)
+  url: https://www.oregonlegislature.gov/bills_laws/ors/ors223.html
+  session: null
+  bill: null
+  enacted_date: null
+  effective_dates:
+  - date: 2026-01-01
+    applies_to: No SDC for residential fire sprinkler systems (2025 c.83)
+  geographic_scope: Every city, county and special district that charges SDCs or construction taxes
+  exclusions: []
+  implementation_status: legally_effective
+  litigation:
+    status: none_known
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - SDCs fund capital improvements only (water, wastewater, drainage, transportation, parks) under a published
+    methodology; no cap on the amount
+  - School construction tax at most $1 per sq ft for homes (indexed); city or county residential construction
+    tax at most 1% of permit valuation
+  - No state law cuts development fees
+  retrieved: 2026-12-01
+  verified: true
+  verification_note: Read by script 2026-12-01 on oregonlegislature.gov (ORS chapters 223 and 320, 2025
+    edition; Oregon Laws 2025 c.83 PDF, effective 2026-01-01). The 2026 table of sections amended lists
+    no change to ORS 223.
+  sources:
+  - label: ORS chapter 223 (2025 edition)
+    url: https://www.oregonlegislature.gov/bills_laws/ors/ors223.html
+    official: true
+  - label: ORS chapter 320 (2025 edition)
+    url: https://www.oregonlegislature.gov/bills_laws/ors/ors320.html
+    official: true
+  discovered_via: search
+- id: or.hb3903_2025_parking_floor
+  kind: policy
+  state: OR
+  jurisdiction: statewide
+  policy_types:
+  - parking
+  title: 'Oregon HB 3903 (2025, not enacted): one parking space per multi-unit home'
+  citation: HB 3903 (2025 regular session)
+  url: https://olis.oregonlegislature.gov/liz/2025R1/Measures/Overview/HB3903
+  session: 2025 regular session
+  bill: HB 3903
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Urban areas statewide (as introduced)
+  exclusions: []
+  implementation_status: lapsed
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - Would have run the other way from the parking benchmark; left in committee
+  retrieved: 2026-12-01
+  verified: true
+  verification_note: OLIS page read 2026-12-01 shows the summary and "Current Location In House Committee";
+    the 2025 session bill list shows no enrolled version.
+  sources:
+  - label: OLIS HB 3903 (2025R1)
+    url: https://olis.oregonlegislature.gov/liz/2025R1/Measures/Overview/HB3903
+    official: true
+  discovered_via: search
+- id: or.hb3639_2025_sdc_deferral
+  kind: policy
+  state: OR
+  jurisdiction: statewide
+  policy_types:
+  - fees
+  title: 'Oregon HB 3639 (2025, not enacted): SDCs payable only at certificate of occupancy'
+  citation: HB 3639 (2025 regular session)
+  url: https://olis.oregonlegislature.gov/liz/2025R1/Measures/Overview/HB3639
+  session: 2025 regular session
+  bill: HB 3639
+  enacted_date: null
+  effective_dates: []
+  geographic_scope: Homes inside urban growth boundaries (as introduced)
+  exclusions: []
+  implementation_status: lapsed
+  litigation:
+    status: not_applicable
+    note: ''
+    citation: null
+    url: null
+  outcome_measure: null
+  denominator: null
+  horizon: null
+  observed_result: null
+  identification: not_applicable
+  caveats:
+  - A deferral of timing, not a cut; left in committee
+  retrieved: 2026-12-01
+  verified: true
+  verification_note: OLIS page read 2026-12-01 shows the summary and "Current Location In House Committee";
+    the 2025 session bill list shows no enrolled version.
+  sources:
+  - label: OLIS HB 3639 (2025R1)
+    url: https://olis.oregonlegislature.gov/liz/2025R1/Measures/Overview/HB3639
     official: true
   discovered_via: search

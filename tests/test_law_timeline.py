@@ -27,14 +27,24 @@ def ma():
 # --------------------------------------------------------------------------- PA bills
 
 
-@pytest.mark.parametrize("bill", ["pa_hb2186_pending", "pa_sb1346_pending"])
-def test_pa_adu_bills_are_pending_and_leave_the_baseline_unchanged(shipped, bill):
-    for on in (date(2026, 11, 24), date(2027, 6, 1), date(2031, 12, 31)):
+@pytest.mark.parametrize("bill", ["pa_hb2186", "pa_sb1346"])
+def test_pa_adu_bills_lapsed_and_leave_the_baseline_unchanged(shipped, bill):
+    """Pending during the 2025-2026 session; did not pass (session ended 30 Nov 2026)."""
+    e = tl.eligibility_status(
+        shipped, state="PA", geoid="4204318936", housing_type="adu", on=date(2026, 11, 24)
+    )
+    assert e.status == "pending" and e.in_force is False
+    assert f"{bill}_pending" in e.considered
+    for on in (date(2027, 6, 1), date(2031, 12, 31)):
         e = tl.eligibility_status(
             shipped, state="PA", geoid="4204318936", housing_type="adu", on=on
         )
-        assert e.status == "pending" and e.in_force is False
-        assert bill in e.considered
+        assert e.status == "lapsed" and e.in_force is False
+        assert f"{bill}_lapsed" in e.considered
+    by_id = {r.record_id: r for r in shipped}
+    assert by_id[f"{bill}_pending"].end == date(2026, 11, 30)
+    assert "Did not pass (session ended 30 Nov 2026)" in by_id[f"{bill}_lapsed"].note
+    assert "lapsed" in tl.STATUSES and "lapsed" not in tl.IN_FORCE
 
 
 def test_pa_bill_facts_as_read(shipped):

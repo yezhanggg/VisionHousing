@@ -14,7 +14,7 @@
   "release_date": "2026-05-14",
   "release_date_basis": "Last-Modified date of the state annual file"
  },
- "information_cutoff": "2026-11-30",
+ "information_cutoff": "2026-12-02",
  "information_cutoff_basis": "as_of in assumptions/outcome.yaml",
  "forecast_window": [
   2027,
@@ -415,7 +415,7 @@
    {
     "id": "information_cutoff",
     "label": "Information cutoff",
-    "text": "2026-11-30: nothing released after this date is used (as_of in assumptions/outcome.yaml).",
+    "text": "2026-12-02: nothing released after this date is used (as_of in assumptions/outcome.yaml).",
     "kind": "fact",
     "status": "",
     "formula": "",

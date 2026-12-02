@@ -192,6 +192,319 @@ provisions:
             min_county_population: 1000000
             population_count: most_recent_federal_decennial_census
 
+  # Oregon: ORS 197A.425 (ADUs), ORS 197A.420/.421 and OAR 660-046 (middle
+  # housing), OAR 660-012 (parking and climate-friendly areas), read on
+  # www.oregonlegislature.gov and secure.sos.state.or.us on 2026-12-01. Every
+  # number below is quoted from the statute or rule; the timeline records are in
+  # assumptions/law/timeline.yaml ("Oregon").
+  or_197a_425_adu:
+    state: OR
+    housing_type: adu
+    versions:
+      or_hb2001_2019_adu_effective:
+        adu:
+          units_by_right_min: 1                  # "at least one accessory dwelling unit"
+          host: detached_single_unit             # "for each detached single-unit dwelling"
+          districts: [zoned_for_detached_single_unit_inside_ugb]
+          attached_or_detached: [interior, attached, detached]   # definition
+          size_cap: null                         # the statute sets no size floor or cap
+          parking:
+            minimum_forbidden: true              # "requirements to construct additional off-street parking" excluded
+          owner_occupancy_forbidden: true        # "owner-occupancy requirements" excluded
+          local_may: [reasonable_siting_and_design, regulate_vacation_occupancies]
+          applies_to:
+            city_population_over: 2500           # "A city with a population greater than 2,500"
+            county_population_over: 15000        # "a county with a population greater than 15,000"
+            population_count: null               # not named in the statute (or_application uses the 2020 Census)
+            area: inside_urban_growth_boundary
+          # ORS 92.031(6) (2026 c.108 s. 27, from 2026-06-05): a city may bar a
+          # new ADU on a lot created by a middle housing land division.
+          not_covered: [lot_from_middle_housing_land_division_where_city_bars_it]
+
+  or_197a_420_middle_housing:
+    state: OR
+    housing_type: missing_middle
+    versions:
+      or_hb2001_2019_middle_effective:
+        missing_middle:
+          large:                                 # ORS 197A.420(2)
+            governments: [county, city_25000_plus, metro_city_1000_plus]
+            types: [duplex, triplex, quadplex, cottage_cluster, townhouse]
+            units_max_per_lot: 4                 # quadplex: "four attached or detached dwellings"
+          medium:                                # ORS 197A.420(3)
+            governments: [non_metro_city_2500_to_25000]
+            types: [duplex]
+            units_max_per_lot: 2
+          lots: zoned_for_residential_use_inside_ugb
+          height_floor_triplex_quadplex: {feet: 25, stories: 2}   # OAR 660-046-0220(2)(d)
+          parking_caps:                          # OAR 660-046
+            duplex_total: 2
+            triplex_total_by_lot_sqft: {under_3000: 1, from_3000_to_5000: 2, from_5000: 3}
+            quadplex_total_by_lot_sqft: {under_3000: 1, from_3000_to_5000: 2, from_5000_to_7000: 3, from_7000: 4}
+            townhouse_per_unit: 1
+            cottage_per_unit: 1
+          no_traffic_impact_analysis: true       # except townhouse/cottage projects over 12 units
+          population_count: certified_psu_estimate   # OAR 660-046-0020 definitions
+      or_hb2138_2025_middle_effective:
+        missing_middle:
+          inherits: or_hb2001_2019_middle_effective
+          existing_housing_kept: [single_unit, single_unit_plus_adu, duplex]   # 197A.420(4)
+          bonus_units:                           # 197A.421(3), needs one accessible or affordable unit
+            from_duplex_or_triplex: 1
+            from_townhouse_quadplex_or_cottage: 2
+            max_building_units: 6
+            condition: one_accessible_or_affordable_unit
+            affordable_definition: {covenant_years_min: 10, buyer_income_below_median_pct: 120}
+          cottage_cluster_changes_due: 2028-01-01
+          bonus_excludes: urban_unincorporated_outside_metro
+
+  or_oar_660_012_parking:
+    state: OR
+    housing_type: parking
+    versions:
+      or_oar660_012_parking_effective:
+        parking:
+          applies_to: metropolitan_area_cities_and_county_ugb_areas_5000_plus
+          no_mandates_within_miles_of_rail_stop: 0.75
+          no_mandates_within_miles_of_frequent_transit: 0.5
+          frequent_transit_peak_buses_per_hour_min: 4
+          max_spaces_per_unit_multi_unit: 1
+          no_mandates_for: [units_under_750_sqft, single_room_occupancy, affordable_housing,
+                            publicly_supported_housing, shelters, care_facilities, child_care]
+          applications_submitted_after: 2022-12-31
+          no_enforcement_if_rules_not_adopted_after: 2023-06-30
+          climate_friendly_area: {remove_within_area_and_miles: 0.25, or_cap_spaces_per_unit: 0.5}
+
+  or_sb1537_parking_adjustment:
+    state: OR
+    housing_type: parking
+    # No timeline record on purpose (it would hide the in-force record of
+    # the same housing type). Dates from Oregon Laws 2024 c.110 ss. 42-43.
+    versions: {}
+    in_force: {from: 2025-01-01, repealed_on: 2032-01-02}
+    terms:
+      adjustment_on_request: parking_minimums      # s. 38(4)(c), no limit stated
+      max_distinct_adjustments: 10
+      where: inside_ugb_annexed_land
+      local_exemption_possible: true               # s. 39
+
+  or_oar_660_012_cfa:
+    state: OR
+    housing_type: tod
+    versions:
+      or_oar660_012_cfa_effective:
+        tod:
+          applies_to: metropolitan_area_outside_portland_population_over_5000
+          designated_areas_only: true
+          by_population:                           # OAR 660-012-0320(8)
+            - {over: 5000, up_to: 25000, min_units_per_net_acre: 15, height_limit_not_below_ft: 50}
+            - {over: 25000, up_to: 50000, min_units_per_net_acre: 20, height_limit_not_below_ft: 60, min_area_acres: 25}
+            - {over: 50000, min_units_per_net_acre: 25, height_limit_not_below_ft: 85, min_area_acres: 25}
+          maximum_density_allowed: false
+          population_count: certified_psu_estimate
+
+  # Washington: RCW 36.70A.635 (middle housing), .680-.681 (ADUs), .840/.842
+  # (station areas), 35.21.994 / 35A.21.445 / 36.01.397 (parking) and 82.02.060
+  # (impact fees), read on lawfilesext.leg.wa.gov on 2026-12-01. Dates marked
+  # "computed" are worked out from the statute's own terms (for example "18
+  # months of July 27, 2025"). Records: assumptions/law/timeline.yaml ("Washington").
+  wa_36_70a_635_middle_housing:
+    state: WA
+    housing_type: missing_middle
+    versions:
+      wa_2023_c332_middle_housing_effective:
+        missing_middle:
+          applies_to_local_government: city_planning_under_gma   # (1) "any city that is required or chooses to plan under RCW 36.70A.040"
+          population_source: ofm_estimate      # (1)(a)-(c) "based on office of financial management population estimates"
+          units_per_lot_min:                   # (1)(a)-(c), lots zoned predominantly for residential use
+            - {city_pop_min: 25000, city_pop_max_exclusive: 75000, base: 2, near_major_transit_stop: 4, with_affordable: 4, affordable_units_required: 1}
+            - {city_pop_min: 75000, base: 4, near_major_transit_stop: 6, with_affordable: 6, affordable_units_required: 2}
+            - {city_pop_max_exclusive: 25000, base: 2, only_if: contiguous_uga_with_largest_city_of_county_over_275000}
+          near_transit_walk_miles: 0.25        # (1)(a)(ii), (1)(b)(ii) "one-quarter mile walking distance of a major transit stop"
+          affordable_term_years: 50            # (2)(a)
+          middle_housing_types_min: 6          # (5) "at least six of the nine types"
+          share_of_sf_lots_option: 0.75        # (4)(a) "at least 75 percent of lots"
+          not_in_option_exclusion: within_half_mile_of_major_transit_stop   # (4)(c)(ii)
+          parking:                             # (6)(d)-(f)
+            none_within_walk_miles_of_major_transit_stop: 0.5
+            max_spaces_per_unit_lot_le_6000_sqft: 1
+            max_spaces_per_unit_lot_gt_6000_sqft: 2
+            airport_radius_miles_exempt: 1     # (7)(b), airports with 9,000,000+ annual enplanements
+          excluded: [critical_areas_and_buffers, puget_sound_island_sole_source_aquifer, impaired_reservoir_watershed_2023_07_23, urban_separator_2023_07_23, lot_from_rcw_58_17_145_split]   # (8)
+          compliance: next_periodic_update     # (11)(a), population threshold on 2020 OFM data
+          after_deadline: state_model_ordinance_supersedes   # RCW 36.70A.636(2)(b)
+  wa_36_70a_681_adu:
+    state: WA
+    housing_type: adu
+    versions:
+      wa_2023_c334_adu_effective:
+        adu:
+          area: inside_urban_growth_area       # .680(2)
+          units_by_right_min: 2                # .681(1)(c) "at least two accessory dwelling units"
+          configurations: [attached_plus_detached, two_attached, two_detached]   # (1)(c)(i)-(iii)
+          detached_allowed: true               # (1)(d)
+          owner_occupancy_forbidden: true      # (1)(b)
+          local_max_floor_area_sqft_floor: 1000   # (1)(f) cap may not be "less than 1,000 square feet"
+          local_roof_height_ft_floor: 24       # (1)(g), or the main home's limit if lower
+          impact_fee_max_share_of_principal: 0.5   # (1)(a) "greater than 50 percent"
+          street_improvements_forbidden: true  # (1)(l)
+          conversion_of_existing_structures_allowed: true   # (1)(j)
+          parking:                             # (2)(a)
+            none_within_walk_miles_of_major_transit_stop: 0.5
+            max_spaces_per_unit_lot_lt_6000_sqft: 1
+            max_spaces_per_unit_lot_gt_6000_sqft: 2
+          local_may:
+            limit_two_adus_on_lots_sqft_max: 2000   # (3)
+            bar_where_no_public_sewer: true    # .680(5)(d)
+            restrict_short_term_rental: true   # .680(5)(a)
+          excluded: [critical_areas_and_buffers, impaired_reservoir_watershed_2023_07_23]   # (4)
+          compliance: next_periodic_update     # .680(1)(a)
+          after_deadline: state_rule_supersedes   # .680(1)(b)
+  wa_parking_reform_2025_c204:
+    state: WA
+    housing_type: parking
+    versions:
+      wa_2025_c204_parking_effective:
+        parking:
+          max_spaces_per_multifamily_unit: 0.5     # 35.21.994(1)
+          max_spaces_per_single_family_home: 1     # (1)
+          max_spaces_per_1000_sqft_commercial: 2   # (2)
+          no_minimum_for: [residence_under_1200_sqft, commercial_under_3000_sqft, affordable_housing, senior_housing, licensed_child_care, ground_floor_nonresidential_in_mixed_use, change_of_use]   # (3)(a)-(g)
+          city_exempt_if_pop_at_most: 30000        # (6)(a) cities and code cities only, OFM estimate
+          airport_radius_miles_exempt: 1           # (6)(c)
+          implement_by:                            # (11) / 36.01.397(12)
+            - {pop_min: 50000, date: 2027-01-27, computed: "18 months of July 27, 2025"}
+            - {pop_min: 30000, pop_max: 50000, date: 2028-07-27, computed: "three years of July 27, 2025"}
+          counties_under_30000: no_exemption_no_deadline   # 36.01.397 names neither (open question)
+  wa_36_70a_842_station_area_parking:
+    state: WA
+    housing_type: parking
+    versions:
+      wa_2025_c267_station_parking_effective:
+        parking:
+          minimum_forbidden_in: station_area      # .842(1)
+          except: [accessible_spaces, delivery_spaces]
+          airport_radius_miles_exempt: 1          # (3)(b)
+  wa_36_70a_840_tod:
+    state: WA
+    housing_type: tod
+    versions:
+      wa_2025_c267_tod_effective:
+        tod:
+          station_area:                          # RCW 36.70A.030 definitions
+            rail: {walk_miles: 0.5, stops: [light_rail, commuter_rail_in_city_over_15000, rail_trolley_west_of_cascades]}
+            rail_small_city_commuter: {walk_miles: 0.25, city_pop_max: 15000}
+            bus: {walk_miles: 0.25, stops: [designated_bus_rapid_transit_with_permanent_features]}
+            inside_urban_growth_area: true
+          min_average_far: {rail: 3.5, bus: 2.5, bus_if_25pct_exempted: 3.0}   # .840(2)(a)
+          max_density_forbidden: true            # (2)(c)(ii)
+          multifamily_where_any_residential: true   # (1)
+          affordable_bonus_far: 1.5              # (4)
+          set_aside_options_50yr: [{affordable_share: 0.10}, {workforce_share: 0.10, with_family_units: true}, {workforce_share: 0.20}]   # (7)(a)
+          compliance:                            # (15), computed with RCW 36.70A.130(5)
+            group_a: {date: 2029-12-31, rule: "earlier of December 31, 2029, or first implementation progress report due after 2024-12-31"}
+            group_b: {date: 2026-06-30, computed: "six months after the 2025-12-31 update"}
+            group_c: {date: 2027-06-30, computed: "six months after the 2026-12-31 update"}
+            group_d: {date: 2027-12-31, computed: "six months after the 2027-06-30 update"}
+          displacement_extension_years: 5        # (17)
+          after_deadline: state_model_ordinance_supersedes   # (16)(b); model due 2027-06-30
+  wa_82_02_060_impact_fee_scale:
+    state: WA
+    housing_type: fees
+    versions:
+      wa_2023_c337_impact_fee_scale_effective:
+        fees:
+          impact_fee_scaled_to_unit_size: true   # (1) square footage, bedrooms or trips
+          low_income_partial_exemption_max: 0.80 # (4)
+          statewide_cut: none
+
+  # Maine: 30-A M.R.S. §§ 4364-B (ADUs), 4364-A (2-4 homes) and 4364-F
+  # (parking in designated growth areas), read on legislature.maine.gov on
+  # 2026-12-01. Records: assumptions/law/timeline.yaml ("Maine").
+  me_4364b_adu:
+    state: ME
+    housing_type: adu
+    versions:
+      me_4364b_adu_effective:          # 2024-07-01 to 2027-07-01 (P.L. 2021 c. 672 as amended by P.L. 2023 c. 192)
+        adu:
+          units_by_right_min: 1                      # 3(A) "At least one accessory dwelling unit"
+          host: [single_family]                      # 1, 3(A)
+          districts: [any_area_residential_allowed_incl_conditional]   # 1 (c. 192 s. 12)
+          attached_or_detached: [internal, attached, detached]          # 2(A)-(C)
+          min_size_sqft: 190                         # 6
+          local_max_size_allowed: true               # 6 "may impose a maximum size"; no floor on the cap
+          density_exempt: true                       # 4(A)
+          parking:
+            no_more_than_primary: true               # 4(C) no parking beyond the single-family home's
+          counts_toward_rate_of_growth_cap: false    # 9
+          owner_occupancy_rule_forbidden: false      # not addressed before 2027
+          planning_board_approval_forbidden: false   # c. 192 s. 19 lets towns use a permit process without it; not a ban
+          not_covered: [lewiston_auburn_unfiltered_watershed, private_covenants]
+          shoreland: shoreland_rules_apply_no_outright_ban   # 5 (c. 192 s. 18)
+          implementation_dates:                      # 30-A § 4364(1-A) (c. 192 s. 3)
+            officer_enacted_municipalities: 2024-01-01
+            all_other_municipalities: 2024-07-01
+      me_4364b_adu_2027_effective:     # from 2027-07-01 (P.L. 2025 c. 385, c. 733)
+        adu:
+          units_by_right_min: 1
+          host: [single_family, two_unit, three_unit]   # 3(A)
+          districts: [any_area_residential_allowed_incl_conditional]
+          attached_or_detached: [internal, attached, detached]
+          min_size_sqft: 190
+          local_max_size_allowed: true
+          density_exempt: one_adu_per_lot            # 4(A) as amended
+          parking:
+            no_more_than_primary: true
+          counts_toward_rate_of_growth_cap: false
+          owner_occupancy_rule_forbidden: true       # 4(E)
+          planning_board_approval_forbidden: true    # § 4364-A(5-A)
+          not_covered: [lewiston_auburn_unfiltered_watershed, private_covenants]
+          town_may_exempt: [coastal_barrier, special_flood_hazard_area, coastal_sand_dune]   # 8(D)
+          shoreland: shoreland_rules_apply_no_outright_ban
+
+  me_4364a_middle:
+    state: ME
+    housing_type: missing_middle
+    versions:
+      me_4364a_mm_effective:           # 2024-07-01 to 2027-07-01
+        missing_middle:
+          vacant_lot_units_by_right: 2                   # 1
+          vacant_lot_units_by_right_if_served_or_growth: 4   # 1: designated growth area, or public water and sewer in a town without a comprehensive plan
+          served_test_applies_only_without_comprehensive_plan: true
+          lot_with_one_home_added_units: 2               # 1: one inside/attached and one detached, or one of each
+          dimensional_rules_no_stricter_than_single_family: true   # 3
+          lot_area_per_unit_allowed_if_not_rising: true             # 3
+          districts: [any_area_residential_allowed_incl_conditional]
+          not_covered: [lewiston_auburn_unfiltered_watershed, private_covenants]
+          shoreland: shoreland_rules_apply
+      me_4364a_mm_2027_effective:      # from 2027-07-01
+        missing_middle:
+          units_per_lot_min: 3                           # 1(A), ADUs included
+          units_per_lot_min_if_growth_area_or_served: 4  # 1(B): growth area, or public water source system and public sewer
+          lot_size_caps:                                 # 2-A
+            growth_area_served: {max_min_lot_sqft: 5000, max_lot_area_per_unit_sqft: 1250, for_first_units: 4}
+            outside_growth_area_served: {max_min_lot_sqft: 10000, max_lot_area_first_unit_sqft: 10000, max_lot_area_first_two_units_one_structure_sqft: 20000}
+            growth_area_no_public_sewer: {max_min_lot_sqft: 20000}
+          dimensional_rules_no_stricter_than_single_family: true   # 3
+          planning_board_approval_forbidden_up_to_units_in_one_structure: 4   # 5-A
+          not_covered: [lewiston_auburn_unfiltered_watershed, private_covenants]
+          town_may_exempt: [coastal_barrier, special_flood_hazard_area, coastal_sand_dune]   # 1-B(B)
+          shoreland: shoreland_rules_apply
+          storeys_cap: null    # the statute sets no height or storey rule for these homes
+
+  me_4364f_parking:
+    state: ME
+    housing_type: parking
+    versions:
+      me_4364f_parking_effective:      # from 2027-07-01
+        parking:
+          max_required_spaces_per_unit: 1       # sub-§ 2
+          where: designated_growth_area         # sub-§ 2; set by each town's comprehensive plan (§ 4301(6-C))
+          uses: residential_development
+          maximums_allowed: true                # sub-§ 2
+          offsite_agreement_radius_miles: 0.25  # sub-§§ 1, 3, applies everywhere
+          outside_growth_area: local_minimums_unchanged
+
 # How the missing-middle funnel applies the § 4412(1)(D) floor
 # (visionhousing.law.rights.middle_floor_schedule, used by
 # visionhousing.scenarios.missing_middle in the states listed).
@@ -328,3 +641,253 @@ nc_application:
     provision: nc_160d_702_c2a_parking
     read_on: "07-01"
     excluded: [coastal_area_counties]   # except their historic properties (not mapped in any pack table)
+
+# Oregon, Washington and Maine: state rights in the no-reform case
+# (visionhousing.law.place_rights, applied by visionhousing.engine.place_rights).
+#
+# These states' ADU, middle-housing, parking and transit-area rights were in
+# force before or early in the 2027-2031 window and stay in force through it, so
+# they hold in the baseline and the reform alike (the current-law convention).
+# The benchmarks then count only what goes beyond them (the already-legal
+# method):
+#   - ADU: per tract, already legal = s + c x d x r x (1 - s), s the statewide
+#     already-legal range, c the tract's share of 2020 homes in places the right
+#     reaches (averaged over the window years), d the share of reached lots that
+#     are the homes the statute names, r the reach entry named below;
+#   - missing middle: on reached lots the homes the statute already allows on a
+#     lot (read from the provision's own terms) are "already allowed", and only
+#     bigger buildings count (the dated-floor method of Vermont);
+#   - parking: each county's reach factor is multiplied by
+#     1 - q x (homes-weighted reached share), q the delivered-share entry;
+#   - transit-oriented density: each tract's developable land near stops is
+#     multiplied by 1 - c x q, q the land-share entry (per draw).
+# A part counts in a year only when its provision's verified record is in force
+# on read_on of that year (and was known by the run's knowledge date), and the
+# area's own start date has passed.
+#
+# Place groups are rules tested by script on the pack's 2020 Census counts
+# (places_2020 for places, counties for counties). No list of places is typed.
+# The statutes name other counts (Oregon: certified Portland State University
+# estimates for middle housing and parking; Washington: Office of Financial
+# Management estimates); neither is a registered source, so the 2020 decennial
+# count stands in for both, and the run notes say so. A place that crossed a
+# threshold after 2020 is then treated as not covered, so the benchmark still
+# counts its lots: that leans the result high there.
+#
+# Stand-ins, stated plainly (each is printed in the run notes):
+#   - Urban growth boundaries (Oregon) and urban growth areas (Washington) are
+#     not mapped in any pack table: a city's own limits stand in for them, so
+#     unincorporated land inside a boundary is treated as not covered (leans
+#     high).
+#   - Oregon's Metro district: the three counties named below stand in for it.
+#   - Oregon's metropolitan planning areas: cities of more than 5,000 in a county
+#     that holds an incorporated place of 50,000 or more (the size of an
+#     urbanized area's core).
+#   - Washington's Growth Management Act: RCW 36.70A.040(1) requires full
+#     planning of counties of 50,000 or more whose population grew more than
+#     17% in ten years, and of any county that grew more than 20%. The pack
+#     holds no 2010 count, so only the size test is applied: a county of 50,000
+#     or more in 2020 stands in for a planning county. Counties that plan by
+#     choice or by growth alone are then left out (leans high).
+#   - Maine's designated growth areas (set in each town's comprehensive plan; no
+#     state map): a tract's lots count as in a growth area, or served by public
+#     water and sewer, at the share of two judgement entries, one for Census
+#     urban tracts (area_type urban or suburban) and one for rural tracts.
+or_application:
+  states: [OR]
+  read_on: "07-01"
+  population_count: census_2020_decennial
+  statute_count: >-
+    ORS 197A.425 names no count; OAR 660-046 and OAR 660-012 use the certified
+    Portland State University estimate. The 2020 Census count stands in.
+  place_groups:
+    city_over_2500: {kind: incorporated, more_than: 2500}
+    city_25000_plus: {kind: incorporated, at_least: 25000}
+    metro_city_1000_plus: {kind: incorporated, at_least: 1000, in_counties: [Multnomah, Washington, Clackamas]}
+    city_over_2500_under_25000: {kind: incorporated, more_than: 2500, less_than: 25000}
+    metro_area_city_over_5000: {kind: incorporated, more_than: 5000, county_has_place_at_least: 50000}
+    cfa_city_over_5000: {kind: incorporated, more_than: 5000, county_has_place_at_least: 50000, not_in_counties: [Multnomah, Washington, Clackamas]}
+  stand_ins:
+    - "City limits stand in for urban growth boundaries (not mapped), so unincorporated land inside a boundary counts as not covered."
+    - "Multnomah, Washington and Clackamas counties stand in for the Metro district."
+    - "A metropolitan planning area is taken as the cities of more than 5,000 people in a county that holds a city of 50,000 or more (boundaries not read)."
+  adu:
+    provision: or_197a_425_adu
+    areas:
+      - {groups: [city_over_2500]}
+    reach: {param: adu.state_right_reach_share}
+    host_types: [sf_detached]
+    note: >-
+      State ADU right in force in the window: one ADU with each detached house
+      is already legal in {places} Oregon cities of more than 2,500 people (ORS
+      197A.425, in force since before the window), so the benchmark counts only
+      ADUs beyond that right.
+  missing_middle:
+    provision: or_197a_420_middle_housing
+    # Units already allowed on a single-home lot; where two levels reach the same
+    # place, the larger counts. HB 2138's bonus homes (up to six from 2027) need
+    # an accessible or affordable unit, a condition the benchmark does not set,
+    # so they are not counted as already allowed (leans high).
+    levels:
+      - {name: "cities of 25,000+ and Metro cities of 1,000+", groups: [city_25000_plus, metro_city_1000_plus], units: {term: missing_middle.large.units_max_per_lot}}
+      - {name: "other cities of 2,500 to 25,000", groups: [city_over_2500_under_25000], units: {term: missing_middle.medium.units_max_per_lot}}
+    note: >-
+      State middle-housing right in force in the window: up to {top} homes per
+      lot are already allowed in {places} Oregon cities (ORS 197A.420), so the
+      benchmark counts only bigger buildings there.
+  parking:
+    provision: or_oar_660_012_parking
+    areas:
+      - {groups: [metro_area_city_over_5000]}
+    delivered: {param: parking.or_state_law_delivered_share}
+    note: >-
+      State parking law in force in the window: in {places} cities of Oregon's
+      metropolitan areas no parking may be required near frequent transit and at
+      most one space per home elsewhere (OAR 660-012-0400 to -0450), so the
+      parking benchmark adds only part of its effect there.
+  tod:
+    provision: or_oar_660_012_cfa
+    areas:
+      - {groups: [cfa_city_over_5000]}
+    delivered: {param: tod.or_cfa_land_share}
+    note: >-
+      State transit-area rule in force in the window: {places} Oregon cities must
+      zone climate-friendly areas with minimum densities and tall height limits
+      (OAR 660-012-0310 to -0320), so the benchmark counts only land outside
+      them.
+
+wa_application:
+  states: [WA]
+  read_on: "07-01"
+  population_count: census_2020_decennial
+  statute_count: >-
+    The statutes use Office of Financial Management April 1 estimates, not a
+    registered source; the 2020 Census count stands in.
+  # County groups of RCW 36.70A.130(5), names quoted from the statute; each
+  # group's periodic plan update is due on `due` (the middle-housing and ADU
+  # rules bind there from that date) and its station-area density on `tod_due`
+  # (RCW 36.70A.840(15): group a by December 31, 2029 at the latest; groups b-d
+  # six months after their update, computed). Counties are joined to the pack
+  # by name.
+  county_groups:
+    a: {due: 2024-12-31, tod_due: 2029-12-31, counties: [King, Kitsap, Pierce, Snohomish]}
+    b: {due: 2025-12-31, tod_due: 2026-06-30, counties: [Clallam, Clark, Island, Jefferson, Lewis, Mason, San Juan, Skagit, Thurston, Whatcom]}
+    c: {due: 2026-12-31, tod_due: 2027-06-30, counties: [Benton, Chelan, Cowlitz, Douglas, Franklin, Kittitas, Skamania, Spokane, Walla Walla, Yakima]}
+    d: {due: 2027-06-30, tod_due: 2027-12-31, counties: [Adams, Asotin, Columbia, Ferry, Garfield, Grant, Grays Harbor, Klickitat, Lincoln, Okanogan, Pacific, Pend Oreille, Stevens, Wahkiakum, Whitman]}
+  place_groups:
+    gma_city: {kind: incorporated, county_population_at_least: 50000}
+    gma_city_25000_to_75000: {kind: incorporated, at_least: 25000, less_than: 75000, county_population_at_least: 50000}
+    gma_city_75000_plus: {kind: incorporated, at_least: 75000, county_population_at_least: 50000}
+    gma_city_under_25000_in_big_county: {kind: incorporated, less_than: 25000, county_population_more_than: 275000}
+    city_50000_plus: {kind: incorporated, at_least: 50000}
+    city_over_30000_under_50000: {kind: incorporated, more_than: 30000, less_than: 50000}
+    county_50000_plus_unincorporated: {kind: unincorporated, county_population_at_least: 50000}
+    county_30000_to_50000_unincorporated: {kind: unincorporated, county_population_at_least: 30000, county_population_less_than: 50000}
+    county_under_30000_unincorporated: {kind: unincorporated, county_population_less_than: 30000}
+  stand_ins:
+    - "City limits stand in for urban growth areas (not mapped), so unincorporated land inside one counts as not covered."
+    - "A county of 50,000 or more in 2020 stands in for a county planning under the Growth Management Act (the size test of RCW 36.70A.040(1); its ten-year growth test needs a 2010 count the pack does not hold)."
+    - "Small cities next to the largest city of a county of more than 275,000 (RCW 36.70A.635(1)(c)) are taken as every city under 25,000 in such a county."
+    - "Counties under 30,000: RCW 36.01.397 names neither an exemption nor a deadline for them, so its rule is read as binding from the act's effective date, 2025-07-27 (the tool's reading)."
+  adu:
+    provision: wa_36_70a_681_adu
+    areas:
+      - {groups: [gma_city], start: {county_group: due}}
+    reach: {param: adu.state_right_reach_share}
+    host_types: [sf_detached]
+    note: >-
+      State ADU right in force in the window: two ADUs per lot are already legal
+      in {places} Washington cities once their county group's plan update is due
+      (RCW 36.70A.681), so the benchmark counts only ADUs beyond that right.
+  missing_middle:
+    provision: wa_36_70a_635_middle_housing
+    # The larger counts near a major transit stop or with affordable units are
+    # conditions the benchmark does not set; only the base counts are used.
+    levels:
+      - {name: "cities of 75,000+", groups: [gma_city_75000_plus], start: {county_group: due}, units: {term: missing_middle.units_per_lot_min.1.base}}
+      - {name: "cities of 25,000 to 75,000", groups: [gma_city_25000_to_75000], start: {county_group: due}, units: {term: missing_middle.units_per_lot_min.0.base}}
+      - {name: "smaller cities in counties over 275,000", groups: [gma_city_under_25000_in_big_county], start: {county_group: due}, units: {term: missing_middle.units_per_lot_min.2.base}}
+    note: >-
+      State middle-housing right in force in the window: up to {top} homes per
+      lot are already allowed in {places} Washington cities from their county
+      group's plan update (RCW 36.70A.635), so the benchmark counts only bigger
+      buildings there.
+  parking:
+    provision: wa_parking_reform_2025_c204
+    areas:
+      - {groups: [city_50000_plus, county_50000_plus_unincorporated], start: 2027-01-27}
+      - {groups: [city_over_30000_under_50000, county_30000_to_50000_unincorporated], start: 2028-07-27}
+      - {groups: [county_under_30000_unincorporated], start: 2025-07-27}
+    delivered: {param: parking.wa_state_law_delivered_share}
+    note: >-
+      State parking law in force in the window: at most half a space per
+      multifamily home and one per house may be required in {places} Washington
+      cities over 30,000 and in the counties (RCW 35.21.994, 35A.21.445,
+      36.01.397; from 2027-01-27 or 2028-07-27 by size), so the parking
+      benchmark adds only part of its effect there.
+  tod:
+    provision: wa_36_70a_840_tod
+    areas:
+      - {groups: [gma_city], start: {county_group: tod_due}}
+    delivered: {param: tod.wa_station_area_land_share}
+    note: >-
+      State station-area rule in force in the window: {places} Washington cities
+      must allow an average floor area ratio of at least 3.5 near rail and 2.5
+      near bus rapid transit (RCW 36.70A.840), so the benchmark counts only land
+      outside station areas once each county group's date has passed.
+
+me_application:
+  states: [ME]
+  read_on: "07-01"
+  # Growth-area stand-in (see above): per tract, the share of lots in a
+  # designated growth area or served by public water and sewer is
+  # a x urban + b x (1 - urban), urban = 1 for a Census urban tract.
+  growth_area_stand_in:
+    urban_area_types: [urban, suburban]
+    in_urban: missing_middle.me_growth_share_census_urban
+    in_rural: missing_middle.me_growth_share_rural
+  place_groups: {}
+  stand_ins:
+    - "Designated growth areas are not mapped: a tract's lots count as in one (or served by public water and sewer) at a judgement share for Census urban tracts and another for rural tracts."
+    - "Maine's statute lets towns cap ADU size with no floor above 190 sq ft; town caps are not read, so a labelled judgement share of lots in towns capping ADUs below the benchmark's size is used."
+  adu:
+    provision: me_4364b_adu
+    areas:
+      - {groups: [statewide]}
+    # r = 1 - adu.me_cap_below_benchmark_share: the right reaches every lot
+    # except those in towns whose ADU size cap is under the benchmark's size.
+    reach: {param: adu.me_cap_below_benchmark_share, use: one_minus}
+    host_types: [sf_detached, sf_attached]
+    note: >-
+      State ADU right in force in the window: every Maine municipality must allow
+      an ADU with a single-family home (30-A M.R.S. § 4364-B, since 2024), so the
+      benchmark counts only ADUs where a town's size cap is below the benchmark's
+      size (a labelled judgement share).
+  missing_middle:
+    provision: me_4364a_middle
+    # Homes allowed by right on a lot, by service class, read from each version's
+    # terms. A redeveloped lot is treated as a vacant lot (the 2024 text allows 2,
+    # or 4 in a growth area or with public water and sewer; the 2027 text 3 or 4).
+    service_units:
+      me_4364a_mm_effective:
+        served: missing_middle.vacant_lot_units_by_right_if_served_or_growth
+        unserved: missing_middle.vacant_lot_units_by_right
+      me_4364a_mm_2027_effective:
+        served: missing_middle.units_per_lot_min_if_growth_area_or_served
+        unserved: missing_middle.units_per_lot_min
+    # The permits since mid-2024 already include building under the 2024 text.
+    history: {version: me_4364a_mm_effective, since: 2024-07-01}
+    note: >-
+      State floor in force in the window: every Maine lot already allows {low}
+      homes, and {high} in a growth area or with public water and sewer (30-A
+      M.R.S. § 4364-A), so the benchmark counts only bigger buildings.
+  parking:
+    provision: me_4364f_parking
+    areas:
+      - {groups: [growth_area_stand_in]}
+    delivered: {param: parking.me_state_law_delivered_share}
+    note: >-
+      State parking law in force in the window: from 2027-07-01 no more than one
+      parking space per home may be required in designated growth areas (30-A
+      M.R.S. § 4364-F), so the parking benchmark adds only part of its effect
+      there.

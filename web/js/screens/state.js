@@ -3,7 +3,10 @@
  *   left panel   "Scenario": state picker, reform switches, Back to baseline, All five reforms,
  *                and under them the folded "Variants · More scenarios" group, never the
  *                headline (the state's bills, shown as what-ifs that did not pass, and the
- *                extra scenarios of ui/extras.js), then the folded Current law note
+ *                extra scenarios of ui/extras.js), the folded "Score a bill" section
+ *                (ui/bill-score.js: live app only, an AI proposes levers from a bill, a script
+ *                checks each quote, the reader confirms, the engine runs them), then the folded
+ *                Current law note
  *                (ui/current-law.js). A switch that
  *                reaches the same lots as a reform that is on is greyed out with its reason
  *                (the back end refuses that package); "All five reforms" stays the benchmarks.
@@ -14,6 +17,9 @@
  *                press does nothing.
  *   right panel  "Results". Its header holds Expand / Collapse, Present (the story), the Share
  *                and export menu and "County table", with a loading bar while the engine runs.
+ *                A scored bill's card (ui/bill-score.js) heads the results, and the folded AI
+ *                draft of the brief and story (ui/ai-brief.js, every number checked against
+ *                the engine) sits below them; both only in the live app with the assistant on.
  *                Preview (the default, narrow): the headline range, the change from the
  *                baseline, the top counties, one line of why and one of limits
  *                (`StatePreview`). Expanded (wide, in columns): the tabs below (Left / Right
@@ -79,6 +85,8 @@ import { panelProps, Tabs } from "../ui/panel.js";
 import { Explain, Num, Term } from "../ui/popover.js";
 import { Rankings } from "../ui/rankings.js";
 import { ExtraSwitches, OutsideCount, overlapReason, useCatalog } from "../ui/extras.js";
+import { BillCard, BillScore } from "../ui/bill-score.js";
+import { AiBrief } from "../ui/ai-brief.js";
 
 const TERMS = { baseline: "baseline", added: "unit", pct_change: "range" };
 
@@ -193,6 +201,7 @@ export function ScenarioBody() {
       <div class="switches is-compact">${bench.map(row)}</div>
     </div>
     <${MoreScenarios} sc=${sc} bills=${bills} catalog=${catalog} row=${row} />
+    <${BillScore} />
     <${CurrentLawNote} state=${sc.state} />
   </div>`;
 }
@@ -557,6 +566,10 @@ export function StateMode({ map, picked, pick, close, table, setTable, toggleTab
   } else {
     right = html`<${StatePreview} run=${run} map=${map} sc=${sc} onPick=${pick} />`;
   }
+  // A scored bill's scenario (ui/bill-score.js): its confirmed levers and quotes head the
+  // results; the AI draft of the brief (ui/ai-brief.js) sits below them, beside the fixed-rule
+  // brief. Both are absent when the assistant setting is off.
+  if (!picked && !table) right = html`<${BillCard} sc=${sc} />${right}<${AiBrief} sc=${sc} />`;
   return html`<${Dock} side="left" mode="state" title="Scenario" icon="sliders"
       sub=${sc.reforms.length ? onWords : "Pick a state and switch reforms on."}
       chip=${reformsOnWords(sc.reforms.length)} lead=${html`<${StateChooser} state=${sc.state} />`}>

@@ -95,13 +95,14 @@ causes:
       Paired run on the same draws: the scenario falls by the fee cut's
       adoption factor in every state where it is built.
   as_of_date:
-    title: "as-of date 2026-11-24 -> 2026-11-30"
+    title: "as-of date 2026-11-24 -> 2026-12-02"
     what: >-
       The model is frozen at the restatement date. A law reading counts only
       when it was checked by that date and is in force on it; readings checked
-      on 2026-11-25 and 2026-11-26 now count.
+      between 2026-11-25 and 2026-12-02 now count (the Oregon, Washington
+      and Maine state law rows, and the Pennsylvania bills that did not pass).
     switch:
-      - {file: outcome.yaml, path: [as_of], old: "2026-11-24", new: "2026-11-30"}
+      - {file: outcome.yaml, path: [as_of], old: "2026-11-24", new: "2026-12-02"}
       - {file: outcome.yaml, path: [as_of_tests], old: in_force, new: known_and_in_force}
     reaches:
       records: [words]
@@ -393,3 +394,22 @@ causes:
       states: all
       variants: []
     documented: "Every record value equal before and after; only the range text changed."
+  package_tod_middle:
+    title: "package counts missing-middle homes in transit areas once (bug fix)"
+    what: >-
+      Bug fix. A lot inside a TOD transit area counts under TOD only: when the
+      package holds TOD and missing middle, the missing-middle units left on
+      those lots (after the ADU lots) are removed in the package's overlap
+      step, tract by tract (engine.packages.tod_middle_rows). The rule was
+      written and documented but never called, so earlier packages counted
+      those units under both reforms. Each reform alone is unchanged.
+    switch: none
+    reaches:
+      records: [package, pct]
+      states: all
+      variants: []
+    documented: >-
+      Each reform alone identical draw for draw; the package equal or lower in
+      every draw, lower only where TOD and missing middle both add homes in the
+      same tracts (Vermont and Wyoming add almost no TOD homes). The size of
+      the move comes from the X11 re-run, never from this text.

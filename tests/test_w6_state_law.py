@@ -289,8 +289,17 @@ def test_old_states_read_the_same_feeds_without_the_new_rows():
         ]
 
 
-def test_the_state_files_are_the_old_two_and_the_new_three():
-    assert {p.stem for p in states.STATES_DIR.glob("*.yaml")} == {"ma", "wy", "mi", "nc", "oh"}
+def test_the_state_files_are_the_old_two_the_w6_three_and_the_w7_three():
+    assert {p.stem for p in states.STATES_DIR.glob("*.yaml")} == {
+        "ma",
+        "wy",
+        "mi",
+        "nc",
+        "oh",
+        "or",
+        "wa",
+        "me",
+    }
     for st in ("PA", "VT", "TL"):
         assert states.load_state_file(st) is None, st
 

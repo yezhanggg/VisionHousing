@@ -447,15 +447,18 @@ def _adu_legal_rule(
     """The already-legal rule an ADU option asks for, or ``None`` (the benchmark range).
 
     With the statewide range (the benchmark), a state whose own law gives an ADU right
-    in the window (:mod:`visionhousing.engine.state_rights`: North Carolina) gets that
+    in the window (:mod:`visionhousing.engine.state_rights`: North Carolina;
+    :mod:`visionhousing.engine.place_rights`: Oregon, Washington, Maine) gets that
     right as a per-tract rule over the same range; every other state gets ``None``.
     """
     which = str(options.get(OPTION_ADU_LEGAL) or "statewide")
     if which == "statewide":
+        from visionhousing.engine import place_rights
         from visionhousing.engine.state_rights import adu_rule
 
         types = tuple(getattr(scope, "building_types", ("sf_detached",)))
-        return adu_rule(state, ledger, types)
+        rule = adu_rule(state, ledger, types)
+        return rule if rule is not None else place_rights.adu_rule(state, ledger, types)
     if which in ZONE_LEGAL_OPTIONS:
         from visionhousing.engine.zone_scope import district_rule
 
@@ -732,11 +735,15 @@ def parking_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any
             f"parking option minimums must be one of {MINIMUMS_CHOICES}, got {which!r}"
         )
     counties = tuple(str(c) for c in baseline.index)
+    from visionhousing.engine import place_rights
     from visionhousing.engine.state_rights import parking_reach
 
     # State law that already bars parking minimums (North Carolina from 2027) holds in
-    # every parking run: its county factor multiplies any read-local-law reach.
+    # every parking run: its county factor multiplies any read-local-law reach. Oregon,
+    # Washington and Maine cap minimums by state law (engine.place_rights) the same way.
     state_reach, state_notes = parking_reach(state, counties, ledger)
+    if state_reach is None:
+        state_reach, state_notes = place_rights.parking_reach(state, counties, ledger)
     local_notes: tuple[str, ...] = ()
     if which == "local_readings":
         mix, local_notes = _local_minimums(
@@ -993,6 +1000,11 @@ def _middle_adapter(scenario_id: str):
         floor, floor_notes = middle_floor_for(
             state, ledger, method, local=options.get(OPTION_LOCAL_RIGHTS)
         )
+        if floor is None and not floor_notes:
+            # Oregon, Washington and Maine: their state floors (engine.place_rights).
+            from visionhousing.engine import place_rights
+
+            floor, floor_notes = place_rights.middle_floor(state, ledger, method)
         res = missing_middle_funnel(
             state.tracts,
             ledger,
@@ -1137,6 +1149,36 @@ def tod_by_right(
     return ("acre_share" if zoned is not None else "none"), (lambda _s: None), zoned
 
 
+def _tod_state_law_record(
+    tracts: pd.DataFrame, scope: Any, info: Mapping[str, Any], ledger: Ledger
+) -> Any:
+    """Share of eligible land near stops that state law already zones at the benchmark's density."""
+    from visionhousing.engine import records as rec
+
+    land = pd.to_numeric(tracts.get(f"transit_land_m2_{scope.suffix}"), errors="coerce")
+    land = np.clip(np.nan_to_num(np.asarray(land, dtype=float)), 0.0, None)
+    total = float(land.sum())
+    c = np.asarray(info["c"], dtype=float)
+    q = np.asarray(info["q"], dtype=float)
+    share = q * (float((land * c).sum()) / total if total > 0 else 0.0)
+    q_id = str(info["q_id"])
+    return rec.from_draws(
+        "share of eligible land near stops that state law already zones at the benchmark's "
+        "density (taken out of the developable land)",
+        share,
+        "share",
+        expression=(
+            "q x the sum over tracts of eligible land x c / eligible land, c = the tract's share "
+            "of 2020 homes in places the state's transit-area rule reaches (window-year mean); "
+            "each tract's developable land is multiplied by 1 - c x q"
+        ),
+        inputs=[rec.from_parameter(q_id, ledger[q_id])],
+        assumption_ids=[q_id],
+        source_ids=list(info.get("sources") or ()),
+        tier=1,
+    )
+
+
 MF_COLUMN = "units_5plus"
 """Baseline structure-type column whose county totals cap TOD absorption."""
 
@@ -1220,6 +1262,16 @@ def tod_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -
             f"TOD {OPTION_EXISTING_SUBTRACT} must be one of {EXISTING_SUBTRACT}, got {subtract!r}"
         )
 
+    from visionhousing.engine import place_rights
+
+    # Oregon and Washington: land state law already zones at the benchmark's density
+    # near transit (engine.place_rights); None everywhere else (no change).
+    land, land_info, land_notes = place_rights.tod_land(state, ledger, draws.n, draws.seed)
+    if land is not None and list(tracts["geoid"].astype(str)) != list(
+        state.tracts["geoid"].astype(str)
+    ):
+        raise ValueError("TOD tract table is not in the state's tract order")
+
     def funnel(led: Ledger, sc: Any) -> Any:
         return tod_funnel(
             tracts,
@@ -1232,11 +1284,14 @@ def tod_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -
             zoned_m2=zoned,
             existing=existing_for(sc.suffix),
             existing_subtract=subtract,
+            land_factor=land,
         )
 
     res = funnel(ledger, scope)
     head = res.records[TOD_HEADLINE]
     records = dict(res.records)
+    if land is not None:
+        records["state_law_land_share"] = _tod_state_law_record(tracts, scope, land_info, ledger)
     notes = [
         *(n for n in scenario.notes if "added when this scenario is built" not in n),
         f"Distance: {distance_words(scope.distance, scope.walk)}. Net-new share "
@@ -1245,6 +1300,7 @@ def tod_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -
         "still-built share); the parking reform counts baseline production only, so no unit "
         "is counted twice.",
     ]
+    notes = [*land_notes, *notes]
     if mf is None:
         notes.append("No baseline 5+ unit permits: no absorption cap applied.")
     notes += _variant_notes("tod", options)

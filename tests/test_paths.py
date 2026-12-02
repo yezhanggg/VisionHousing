@@ -160,6 +160,7 @@ STATE_ROUTES = [
     "states/{st}/tracts",
     "states/{st}/tract-funnel",
     "states/{st}/permit-years",
+    "states/{st}/projection/index.json",
     "states/{st}/outlines",
     "states/{st}/districts",
     "states/{st}/district-outlines",

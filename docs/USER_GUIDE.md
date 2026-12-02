@@ -296,6 +296,42 @@ and always on the no-server site, you see the fixed-rule box above, unchanged.
 How it was built and tested, and its score on the test questions:
 [the Ask assistant method page](methods/ask_assistant.md).
 
+### Score a bill (live app, optional)
+
+On the State screen, the left panel's **Score a bill** section takes a real bill and runs it
+in the engine. It is in the live app only; the no-server site says "Live app only".
+
+1. **The bill text.** Pick an example bill, type the address of a bill page on an official
+   legislature site (Pennsylvania, North Carolina and Washington pages are read by the server),
+   or paste the text. For Oregon and Maine, open the official page from the link and paste the
+   text.
+2. **Propose levers.** An AI model (Anthropic) reads the text and proposes which of the
+   engine's levers its provisions match, each with a passage from the bill. A script checks
+   every passage word for word. Passages it cannot find are listed under **Not checked** and
+   cannot run. This step needs the server's AI key; without it the section says the AI part
+   is off.
+3. **Confirm.** Each checked lever shows the bill's own words, what the engine will run, the
+   number read from the passage (only when it is written there), and the AI's short note.
+   Untick any lever the bill does not really do.
+4. **Run the confirmed levers.** The State screen opens on that scenario. The results, map
+   and county table are the engine's, as for any scenario, and a card at the top lists the
+   levers and their passages. If two levers reach the same lots, the panel names them; untick
+   one.
+
+The AI never makes a number. The tool keeps nothing you paste. Not legal advice. How it works
+and what it cannot tell you: [the Score a bill method page](methods/bill_score.md).
+
+### AI draft of the brief and story (live app, optional)
+
+Below the results on the State screen, the folded **AI draft** card writes a short draft of the
+hearing brief and a short story for the scenario on screen. Press **Write an AI draft**. The
+server runs the scenario through the engine, an AI model writes the draft from the fixed-rule
+brief's facts, and a script checks every number in it against the engine's own text. A sentence
+with a number the engine did not write is removed and listed, with that number, under
+**Removed by the number check**. The fixed-rule brief stays the reference: its link is in the
+card. The check does not prove a number sits in the right sentence, so read the draft against
+the brief. [How it works](methods/ai_brief.md).
+
 ## Take the tour
 
 A short guided tour walks a first-time reader through the five answers in five steps:
@@ -591,7 +627,7 @@ was measured and none qualifies) is a solid outline. They never mean the same th
 not zero. "What the answers mean" lists every answer. A county card (pick a county) shows the
 same ladder for that county.
 
-When fewer than half of a state's bus stops have measured service (Wyoming today), the tool does
+When fewer than half of a state's bus stops have measured service, the tool does
 not show a statewide range for transit-oriented density anywhere: the headline, the decision view,
 Compare, the slides, the hearing brief and the question box say **Not measured** (statewide),
 give the completeness label ("Partial footprint: … bus stops … have measured service") and the

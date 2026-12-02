@@ -95,7 +95,7 @@ def test_static_site_data_stays_under_the_limit():
     """web/public/data is committed for the static site; it must stay small.
 
     The budget is the compressed size (what git stores and the host sends, 20 MB); the
-    uncompressed size has a hard ceiling (128 MB). Both are set in ``export_static``.
+    uncompressed size has a hard ceiling (192 MB). Both are set in ``export_static``.
     """
     data = WEB / "public" / "data"
     packed = folder_gzip_size(data)

@@ -80,6 +80,7 @@ from visionhousing.engine.packages import (
     interaction_options,
     lot_overlap,
     overlap_pair,
+    tod_middle_rows,
 )
 from visionhousing.engine.readouts import build_readouts
 from visionhousing.engine.records import Record
@@ -452,6 +453,10 @@ class PackageOutcome:
             ``combined`` and ``part_<key>`` for each reform run alone. In every
             run the parts' means add up to ``sum_of_parts`` and
             ``combined = sum_of_parts - overlap + interaction``, up to rounding.
+        tod_overlap_draws: The part of ``overlap_draws`` that is missing-middle
+            units inside transit areas counted under TOD
+            (``engine.packages.tod_middle_rows``), by draw; ``None`` unless the
+            package holds TOD and missing middle at tract level.
     """
 
     reforms: tuple[str, ...]
@@ -482,6 +487,7 @@ class PackageOutcome:
     headline_scope: str | None = None
     scopes: Mapping[str, Record] = field(default_factory=dict)
     means: Mapping[str, Record] = field(default_factory=dict)
+    tod_overlap_draws: np.ndarray | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -936,6 +942,8 @@ def _ids(records: Iterable[Record]) -> tuple[tuple[str, ...], tuple[str, ...], i
 
 
 TractRows = tuple[np.ndarray, tuple[str, ...], tuple[str, ...]]
+TodRemoval = tuple[np.ndarray, tuple[str, ...], TractRows]
+"""TOD over missing middle: removed units by county and draw, their ids, the tract rows."""
 """A tract-level array with its row labels: ``(array (tracts, draws), geoids, county ids)``."""
 
 Extra = tuple[np.ndarray, tuple[str, ...], TractRows | None]
@@ -951,7 +959,7 @@ def _tract_part(
     keys: tuple[str, ...],
     outcomes: Mapping[str, ReformOutcome],
     extras: Mapping[str, Extra],
-    overlap_rows: TractRows | None,
+    overlap_rows: Sequence[TractRows],
     county_ids: tuple[str, ...],
     ids: Iterable[str],
     sources: Iterable[str],
@@ -969,7 +977,7 @@ def _tract_part(
         return {"tract_reforms": (), "county_reforms": county_keys}
     plus = [_rows(outcomes[k].result) for k in tract_keys]  # type: ignore[arg-type]
     plus += [rows for _d, _i, rows in extras.values() if rows is not None]
-    minus = [] if overlap_rows is None else [overlap_rows]
+    minus = list(overlap_rows)
     geoids: dict[str, str] = {}
     for _arr, gs, cs in [*plus, *minus]:
         for g, c in zip(gs, cs, strict=True):
@@ -993,7 +1001,7 @@ def _tract_part(
     names = " + ".join(outcomes[k].title for k in tract_keys)
     adjust = []
     if minus:
-        adjust.append("minus the missing-middle units lost to lots ADUs use")
+        adjust.append("minus the missing-middle units lost to lots ADUs use or counted under TOD")
     if any(rows is not None for _d, _i, rows in extras.values()):
         adjust.append("plus the pro-forma interactions")
     expression = (
@@ -1030,12 +1038,20 @@ def _package(
     base_state: np.ndarray,
     n: int,
     overlap_rows: TractRows | None = None,
+    tod: TodRemoval | None = None,
 ) -> PackageOutcome:
     parts = {k: np.asarray(outcomes[k].county_draws) for k in keys}
     zero = np.zeros((len(county_ids), n))
     parts_c = sum(parts.values(), zero.copy())
     overlap_c = zero.copy() if overlap is None else overlap[0]
     overlap_ids = () if overlap is None else overlap[1]
+    tod_rows: TractRows | None = None
+    tod_state: np.ndarray | None = None
+    if tod is not None:
+        overlap_c = overlap_c + tod[0]
+        overlap_ids = tuple(sorted({*overlap_ids, *tod[1]}))
+        tod_rows = tod[2]
+        tod_state = tod[0].sum(axis=0)
     inter_c = sum((d for d, _i, _t in extras.values()), zero.copy())
     combined_c = parts_c - overlap_c + inter_c
     ids, sources, tier = _ids([outcomes[k].added for k in keys])
@@ -1065,7 +1081,13 @@ def _package(
         "overlap removed (lots counted twice)",
         overlap_c.sum(axis=0),
         "missing-middle units lost when the lots the ADU reform builds on are taken out of "
-        "the missing-middle pool (a ledger share of them), same seed; zero unless both are on",
+        "the missing-middle pool (a ledger share of them), same seed; zero unless both are on"
+        + (
+            "; plus the missing-middle units left on lots inside TOD transit areas, which "
+            "count under TOD (share of each tract's homes within the TOD distance)"
+            if tod is not None
+            else ""
+        ),
         assumption_ids=sorted({*ids, *overlap_ids}),
     )
     s_inter = state_rec(
@@ -1092,6 +1114,12 @@ def _package(
         "Fee and parking savings on baseline production are added; their cross term is "
         "not modelled.",
     )
+    if tod is not None:
+        notes += (
+            "A lot inside a transit area counts once, under TOD: when TOD and missing middle "
+            "are both on, the missing-middle units on those lots leave the package (in the "
+            "overlap step), tract by tract.",
+        )
     for k in keys:
         mark = outcomes[k].not_measured
         if mark is not None:
@@ -1106,11 +1134,12 @@ def _package(
     t_ids = sorted(
         {
             *t_ids,
-            *(overlap_ids if overlap_rows is not None else ()),
+            *(overlap_ids if overlap_rows is not None or tod_rows is not None else ()),
             *(i for _d, ii, rows in extras.values() if rows is not None for i in ii),
         }
     )
-    tract = _tract_part(keys, outcomes, extras, overlap_rows, county_ids, t_ids, t_sources, t_tier)
+    minus_rows = [r for r in (overlap_rows, tod_rows) if r is not None]
+    tract = _tract_part(keys, outcomes, extras, minus_rows, county_ids, t_ids, t_sources, t_tier)
     head_scope, scopes = _package_scopes(keys, outcomes, state, names, state_rec, combined_ids)
     means = _package_means(
         keys,
@@ -1152,6 +1181,7 @@ def _package(
         headline_scope=head_scope,
         scopes=scopes,
         means=means,
+        tod_overlap_draws=None if tod_state is None else _frozen(tod_state),
         **tract,
     )
 
@@ -1345,6 +1375,48 @@ def _overlap(
     return (overlap, ids), {mm_key: (options, with_lots, res)}, rows
 
 
+def _tod_overlap(
+    keys: tuple[str, ...],
+    outcomes: Mapping[str, ReformOutcome],
+    overlap_rows: TractRows | None,
+    county_ids: tuple[str, ...],
+) -> TodRemoval | None:
+    """TOD over missing middle (``engine.packages.tod_middle_rows``), tract by tract.
+
+    Missing middle's units per tract, less the units lost to ADU lots (the
+    ``overlap_rows``), times the share of the tract's homes within the TOD
+    distance, are removed from the package. ``None`` unless both reforms are in
+    the package at tract level.
+    """
+    by_family = {get_reform(k).family: k for k in keys}
+    if "tod" not in by_family or "missing_middle" not in by_family:
+        return None
+    middle = outcomes[by_family["missing_middle"]].result
+    tod = outcomes[by_family["tod"]].result
+    if middle is None or tod is None:
+        return None
+    left = None
+    if overlap_rows is not None:
+        arr, gs, _cs = overlap_rows
+        if tuple(gs) != tuple(map(str, middle.geoids)):
+            raise ValueError("the ADU-lot overlap rows are not missing middle's tracts")
+        left = np.asarray(middle.added, dtype=float) - arr
+    removed = tod_middle_rows(middle, tod, left)
+    if removed is None:
+        return None
+    rows = _rows(middle, removed)
+    county = replace(middle, added=removed).county_draws(county_ids)
+    ids = tuple(
+        sorted(
+            {
+                *outcomes[by_family["missing_middle"]].added.assumption_ids,
+                *outcomes[by_family["tod"]].added.assumption_ids,
+            }
+        )
+    )
+    return county, ids, rows
+
+
 def compute(
     context: StateContext,
     reforms: ReformsArg = None,
@@ -1416,7 +1488,10 @@ def compute(
     keys = tuple(chosen)
     overlap, start, overlap_rows = _overlap(keys, chosen, outcomes, run_context, shared)
     extras = _interactions(keys, chosen, outcomes, run_context, shared, start)
-    package = _package(keys, outcomes, extras, overlap, county_ids, base_state, draws, overlap_rows)
+    tod = _tod_overlap(keys, outcomes, overlap_rows, county_ids)
+    package = _package(
+        keys, outcomes, extras, overlap, county_ids, base_state, draws, overlap_rows, tod
+    )
     years = _years(shared.ledger)
     outcomes = {
         k: _with_outcome_contract(o, county_ids, shared, years, baseline.state)

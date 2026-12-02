@@ -68,6 +68,7 @@ from visionhousing.engine.montecarlo import BASELINE_LABEL, BASELINE_STREAM, spr
 from visionhousing.engine.readouts import draw_share_words, mc_standard_error
 from visionhousing.engine.registry import get_reform
 from visionhousing.ledger import sample
+from visionhousing.ledger.loader import ROOT, read_yaml
 from visionhousing.sensitivity.importance import importance
 from visionhousing.sensitivity.tornado import Swing, pin_central, tornado
 
@@ -141,6 +142,8 @@ def _why(selected_by: list[dict[str, Any]], titles: dict[str, str]) -> str:
             parts.append(f"rank correlation #{w['rank']} for {titles[w['reform']]}")
         elif w["rule"] == "tornado":
             parts.append(f"tornado swing #{w['rank']} for {titles[w['reform']]}")
+        elif w["rule"] == "always":
+            parts.append("always tested (ranking.always)")
         else:
             parts.append(f"baseline cycle tested at its {w['low']} and {w['high']} presets")
     return "In the set because: " + "; ".join(parts) + "."
@@ -242,6 +245,104 @@ def _scope_sentence(
     return "; ".join(parts) + "."
 
 
+def _value_words(led: Any, pid: str, value: float) -> str:
+    """A ledger value in words: a share as a percent, anything else with its unit."""
+    unit = str(getattr(led[pid], "unit", "") or "") if pid in led else ""
+    if unit == "share":
+        return share(value)
+    return f"{value:.3g} {unit}".strip()
+
+
+def _flip_words(leader: str, other: str, label: str, side: str, value: str, central: str) -> str:
+    """The near-tie flip sentence from ``near_tie_flip`` in ``assumptions/decision.yaml``."""
+    data = read_yaml(ROOT / "assumptions" / "decision.yaml") or {}
+    template = " ".join(str(data.get("near_tie_flip") or "").split())
+    if not template:
+        template = "{leader} adds more at the central value; {other} adds more {side} {value}."
+    return template.format(
+        leader=leader, other=other, input=label, side=side, value=value, central=central
+    )
+
+
+def _flip_points(
+    bench: Bench,
+    cfg: Comparisons,
+    keys: tuple[str, ...],
+    p50: dict[str, float],
+    order: list[str],
+    cases: list[dict[str, Any]],
+    titles: dict[str, str],
+    chosen: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Where an always-tested input flips the two leading reforms, by halving (same seed).
+
+    For each input in ``ranking.always`` whose low or high case puts the second
+    reform ahead of the first, the interval between the input's central value
+    and that end is halved ``flip_search.steps`` times; the point reported is
+    the middle of the last interval. Each step reruns only the two reforms.
+    """
+    if cfg.ranking_flip_steps <= 0 or len(order) < 2:
+        return []
+    first, second = order[0], order[1]
+    led = bench.draws.ledger
+    out = []
+    for pid in cfg.ranking_always:
+        if pid not in led:
+            continue
+        for c in cases:
+            if c["parameter"] != pid:
+                continue
+            o = c["order"]
+            if o.index(second) > o.index(first):
+                continue
+            reads = [k for k in (first, second) if _reads(bench, k, pid)]
+            if not reads:
+                continue
+            lo, hi = float(led[pid].central), float(c["value"])
+
+            def lead_at(v: float, pid: str = pid, reads: list[str] = reads) -> tuple[bool, dict]:
+                moved = Bench.build(
+                    bench.context,
+                    overrides={**dict(bench.draws.overrides), pid: v},
+                    seed=bench.draws.seed,
+                    draws=bench.n,
+                    cycle=bench.cycle,
+                )
+                vals = {k: p50[k] for k in (first, second)}
+                for k in reads:
+                    vals[k] = float(np.percentile(moved.alone_county(k).sum(axis=0), 50))
+                return vals[first] >= vals[second], vals
+
+            last: dict[str, float] = {}
+            for _ in range(cfg.ranking_flip_steps):
+                mid = (lo + hi) / 2.0
+                still, last = lead_at(mid)
+                lo, hi = (mid, hi) if still else (lo, mid)
+            point = (lo + hi) / 2.0
+            side = "below" if float(c["value"]) < float(led[pid].central) else "above"
+            label = str(chosen.get(pid, {}).get("label") or pid)
+            value_text = _value_words(led, pid, point)
+            central_text = _value_words(led, pid, float(led[pid].central))
+            out.append(
+                {
+                    "parameter": pid,
+                    "end": c["end"],
+                    "leader": first,
+                    "other": second,
+                    "value": point,
+                    "value_text": value_text,
+                    "interval": [min(lo, hi), max(lo, hi)],
+                    "steps": cfg.ranking_flip_steps,
+                    "central": float(led[pid].central),
+                    "p50_last": last,
+                    "text": _flip_words(
+                        titles[first], titles[second], label, side, value_text, central_text
+                    ),
+                }
+            )
+    return out
+
+
 def ranking_stability(
     bench: Bench,
     cfg: Comparisons | None = None,
@@ -290,6 +391,12 @@ def ranking_stability(
             if pid in rhos[k]:
                 why["rho"] = rhos[k][pid]
             entry["selected_by"].append(why)
+    led0 = bench.draws.ledger
+    for pid in cfg.ranking_always:
+        if pid not in led0 or not any(_reads(bench, k, pid) for k in keys):
+            continue  # an input no ranked reform reads cannot move the order
+        entry = pick(pid, str(getattr(led0[pid], "label", "") or pid))
+        entry["selected_by"].append({"rule": "always"})
     cycle_entry = pick(CYCLE_ID, cfg.ranking_cycle_label)
     cycle_entry["selected_by"] = [
         {"rule": "baseline_cycle", "low": cfg.ranking_cycle[0], "high": cfg.ranking_cycle[1]},
@@ -353,6 +460,7 @@ def ranking_stability(
                 "rerun": list(keys),
             }
         )
+    flips = _flip_points(bench, cfg, keys, p50, order, cases, titles, chosen)
     pairs = []
     for a, b in combinations(order, 2):
         overlap = bool(p[a][0] <= p[b][2] and p[b][0] <= p[a][2])
@@ -403,6 +511,7 @@ def ranking_stability(
         },
         "inputs": list(chosen.values()),
         "cases": cases,
+        "flip_points": flips,
         "changed_cases": changed,
         "pairs": pairs,
         "scope": head_scope,

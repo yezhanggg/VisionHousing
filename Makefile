@@ -138,6 +138,10 @@ docs:  ## Fail if a generated document table is stale or a retired word is on sc
 ask-eval:  ## Ask the assistant's test questions with the scripted model on Testland (no key, no network)
 	$(RUN) python -m visionhousing.ask.eval --dry-run
 
+.PHONY: ask-live
+ask-live:  ## Ask the question set with the real model (needs ANTHROPIC_API_KEY in .env; STATES=PA,NC; real states need LOCK=<lock folder>)
+	$(RUN) $(ENV_FILE) python -m visionhousing.ask.eval --live $(if $(STATES),--states $(STATES),) $(if $(LOCK),--lock $(LOCK),)
+
 .PHONY: test-unit test-browser sbom sbom-check
 test-unit:  ## Run the offline tests without the browser checks (CI job "tests")
 	$(RUN) pytest -m "not realdata" --ignore=tests/e2e

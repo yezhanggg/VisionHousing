@@ -814,6 +814,146 @@ catalog_left_out:
   status: not_reviewed
   checked_on: '2026-11-29'
   basis: Hosted in a storage bucket whose publisher is not confirmed.
+- state: OR
+  mdb_source_id: '131'
+  agency: Lane Transit District (LTD)
+  status: terms_unclear
+  checked_on: '2026-12-01'
+  basis: LTD's website Terms of Use forbid copying or distributing schedules and data without
+    written permission and forbid automated collection of information from its services.
+- state: WA
+  mdb_source_id: '258'
+  agency: C-TRAN
+  status: host_refused
+  checked_on: '2026-12-01'
+  basis: The feed sits under /images/ on www.c-tran.com, which the site's robots file disallows.
+- state: WA
+  mdb_source_id: '3129'
+  agency: C-TRAN (The Current, flexible service)
+  status: host_refused
+  checked_on: '2026-12-01'
+  basis: The feed sits under /images/ on www.c-tran.com, which the site's robots file disallows.
+- state: WA
+  mdb_source_id: '1304'
+  agency: Kitsap Transit
+  status: host_refused
+  checked_on: '2026-12-01'
+  basis: pride.kitsaptransit.com's robots file disallows every path.
+- state: WA
+  mdb_source_id: '284'
+  agency: Whatcom Transportation Authority
+  status: host_refused
+  checked_on: '2026-12-01'
+  basis: The catalogue address is under github.com /raw/, which github.com's robots file disallows.
+- state: WA
+  mdb_source_id: '269'
+  agency: Microsoft Shuttles (inactive)
+  status: not_reviewed
+  checked_on: '2026-12-01'
+  basis: A private employer shuttle published by an individual's code-host account; the publisher
+    is not the operator.
+- state: WA
+  mdb_source_id: '290'
+  agency: Spokane Transit Authority (STA)
+  status: not_reviewed
+  checked_on: '2026-12-01'
+  basis: The agency's website answers scripts with a browser check, so its developer terms could
+    not be read.
+- state: WA
+  mdb_source_id: '3532'
+  agency: Clallam Transit System
+  status: not_reviewed
+  checked_on: '2026-12-01'
+  basis: Hosted on a website builder's file store whose publisher is not confirmed; no agency page
+    was read.
+- state: WA
+  mdb_source_id: '265'
+  agency: Pierce Transit
+  status: terms_unclear
+  checked_on: '2026-12-01'
+  basis: Sound Transit's Open Transit Data portal lists this address, and its Transit Data Terms of
+    Use (which bind every download) require the user to give Sound Transit an email address and
+    usage figures on request. Only Ye can register; until then the feed is not read.
+- state: WA
+  mdb_source_id: '266'
+  agency: Intercity Transit
+  status: terms_unclear
+  checked_on: '2026-12-01'
+  basis: Sound Transit's Open Transit Data portal lists this address, and its Transit Data Terms of
+    Use (which bind every download) require the user to give Sound Transit an email address and
+    usage figures on request. Only Ye can register; until then the feed is not read.
+- state: WA
+  mdb_source_id: '268'
+  agency: Sound Transit
+  status: terms_unclear
+  checked_on: '2026-12-01'
+  basis: Sound Transit's Open Transit Data portal lists this address, and its Transit Data Terms of
+    Use (which bind every download) require the user to give Sound Transit an email address and
+    usage figures on request. Only Ye can register; until then the feed is not read.
+- state: WA
+  mdb_source_id: '270'
+  agency: Seattle Children's Hospital Shuttle
+  status: terms_unclear
+  checked_on: '2026-12-01'
+  basis: Sound Transit's Open Transit Data portal lists this address, and its Transit Data Terms of
+    Use (which bind every download) require the user to give Sound Transit an email address and
+    usage figures on request. Only Ye can register; until then the feed is not read.
+- state: WA
+  mdb_source_id: '283'
+  agency: Washington State Ferries
+  status: terms_unclear
+  checked_on: '2026-12-01'
+  basis: Sound Transit's Open Transit Data portal lists this address, and its Transit Data Terms of
+    Use (which bind every download) require the user to give Sound Transit an email address and
+    usage figures on request. Only Ye can register; until then the feed is not read.
+- state: WA
+  mdb_source_id: '1330'
+  agency: King County Metro (Open Transit Data copy)
+  status: terms_unclear
+  checked_on: '2026-12-01'
+  basis: Sound Transit's Open Transit Data portal lists this address, and its Transit Data Terms of
+    Use (which bind every download) require the user to give Sound Transit an email address and
+    usage figures on request. Only Ye can register; until then the feed is not read.
+- state: WA
+  mdb_source_id: '1331'
+  agency: Washington State Ferries (Open Transit Data copy)
+  status: terms_unclear
+  checked_on: '2026-12-01'
+  basis: Sound Transit's Open Transit Data portal lists this address, and its Transit Data Terms of
+    Use (which bind every download) require the user to give Sound Transit an email address and
+    usage figures on request. Only Ye can register; until then the feed is not read.
+- state: WA
+  mdb_source_id: '1080'
+  agency: Puget Sound consolidated feed (deprecated)
+  status: terms_unclear
+  checked_on: '2026-12-01'
+  basis: Sound Transit's Open Transit Data portal lists this address, and its Transit Data Terms of
+    Use (which bind every download) require the user to give Sound Transit an email address and
+    usage figures on request. Only Ye can register; until then the feed is not read.
+- state: WA
+  mdb_source_id: '3038'
+  agency: Everett Transit
+  status: terms_unclear
+  checked_on: '2026-12-01'
+  basis: Sound Transit's Open Transit Data portal lists this address, and its Transit Data Terms of
+    Use (which bind every download) require the user to give Sound Transit an email address and
+    usage figures on request. Only Ye can register; until then the feed is not read.
+- state: ME
+  mdb_source_id: '2642'
+  agency: Greater Portland Metro Bus
+  status: terms_unclear
+  checked_on: '2026-12-01'
+  basis: The licence page the catalogue names (Greater Portland Transit District, Developers) lets
+    developers use the data only for disseminating information about Metro's transit system, a
+    purpose limit like TheRide's in Michigan.
+- state: ME
+  mdb_source_id: '2641'
+  agency: South Portland Bus Service
+  status: terms_unclear
+  checked_on: '2026-12-01'
+  basis: The licence page the catalogue names (Greater Portland Transit District, Developers) lets
+    developers use the data only for disseminating information about Metro's transit system, a
+    purpose limit like TheRide's in Michigan.
 
 # Agencies with bus stops in the National Transit Map that were searched for in the
 # catalogue at the pinned commit (by name, initials and operator site) on 2026-11-27 and
@@ -840,6 +980,19 @@ not_found:
   - {state: OH, ntd_id: "50017", agency: Greater Dayton Regional Transit Authority, bus_stops: 2620, status: terms_unclear, note: "the website terms put data feeds under a developer licence agreement that was not found"}
   - {state: OH, ntd_id: "50022", agency: Toledo Area Regional Transit Authority (TARTA), bus_stops: 1452, status: not_published, note: "not in the catalogue and no feed download on the agency's site"}
   - {state: OH, ntd_id: "50142", agency: Steel Valley Regional Transit Authority, bus_stops: 126, status: terms_unclear, note: "the catalogue's licence link is the agency's disclaimer, which forbids copying without permission"}
+  # Oregon, Washington and Maine (S-DATA2 pack builds, 2026-12-01; stop counts are the
+  # pack's National Transit Map bus stops left without a schedule under this agency).
+  - {state: OR, ntd_id: "00007", agency: Lane Transit District (LTD), bus_stops: 1138, status: terms_unclear, note: "the agency's website terms forbid copying schedules and data without written permission and forbid automated collection"}
+  - {state: WA, ntd_id: "00003", agency: Pierce Transit (Pierce County Transportation Benefit Area Authority), bus_stops: 1873, status: terms_unclear, note: "the Sound Transit Open Transit Data terms (bind every download) ask for the user's email address and usage figures; only Ye can register, so the feed is not read"}
+  - {state: WA, ntd_id: "00019", agency: Intercity Transit, bus_stops: 1118, status: terms_unclear, note: "the Sound Transit Open Transit Data terms (bind every download) ask for the user's email address and usage figures; only Ye can register, so the feed is not read"}
+  - {state: WA, ntd_id: "00040", agency: Sound Transit (Central Puget Sound Regional Transit Authority), bus_stops: 145, status: terms_unclear, note: "the Sound Transit Open Transit Data terms (bind every download) ask for the user's email address and usage figures; only Ye can register, so the feed is not read"}
+  - {state: WA, ntd_id: "00005", agency: Everett Transit (City of Everett), bus_stops: 496, status: terms_unclear, note: "the Sound Transit Open Transit Data terms (bind every download) ask for the user's email address and usage figures; only Ye can register, so the feed is not read"}
+  - {state: WA, ntd_id: "00035", agency: Washington State Ferries, bus_stops: 0, status: terms_unclear, note: "the Sound Transit Open Transit Data terms (bind every download) ask for the user's email address and usage figures; only Ye can register, so the feed is not read; ferry terminals only, no bus stops"}
+  - {state: WA, ntd_id: "", agency: King County Metro (Open Transit Data copy), bus_stops: 0, status: terms_unclear, note: "the Sound Transit Open Transit Data terms (bind every download) ask for the user's email address and usage figures; only Ye can register, so the feed is not read; King County Metro's own feed is read, so no stop is left without a schedule"}
+  - {state: WA, ntd_id: "", agency: Seattle Children's Hospital Shuttle, bus_stops: 0, status: terms_unclear, note: "the Sound Transit Open Transit Data terms (bind every download) ask for the user's email address and usage figures; only Ye can register, so the feed is not read; a private shuttle with no National Transit Map stops"}
+  - {state: WA, ntd_id: "", agency: Puget Sound consolidated feed (deprecated), bus_stops: 0, status: terms_unclear, note: "the Sound Transit Open Transit Data terms (bind every download) ask for the user's email address and usage figures; only Ye can register, so the feed is not read; a deprecated combined copy of feeds listed above"}
+  - {state: ME, ntd_id: "10016", agency: Greater Portland Metro Bus (Greater Portland Transit District), bus_stops: 683, status: terms_unclear, note: "the licence page limits use to disseminating information about Metro's transit system"}
+  - {state: ME, ntd_id: "10112", agency: South Portland Bus Service (City of South Portland), bus_stops: 169, status: terms_unclear, note: "the licence page (Greater Portland Transit District) limits use to disseminating information about Metro's transit system"}
 
 # The status ladder. Each stage is reported per county and for the state, and each
 # answer is one of the words in "values". "unknown" is never written as zero.

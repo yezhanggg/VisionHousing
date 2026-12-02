@@ -84,6 +84,7 @@ implementation:
     fees: [fees, all]
   legal_words:
     pending: Pending bill (not law)
+    lapsed: Did not pass (the session ended before it was enacted; not law)
     enacted: Enacted, effective date not recorded
     legally_effective: Legally effective
     stayed: Stayed by a court

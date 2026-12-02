@@ -1,0 +1,447 @@
+# Oregon state law snapshot: the provisions that bear on the five benchmark
+# reforms, in the layout of assumptions/law/states/nc.yaml:
+#   documents   the official texts read;
+#   provisions  one row per provision (citation, reform, status, our own summary,
+#               and how far it already gives what the benchmark asks);
+#   records     dated statuses (assumptions/law/timeline.yaml layout, read by
+#               visionhousing.law.timeline.load_timeline as it is);
+#   non_benchmark_enacted, bills_not_enacted: context only.
+#
+# Every text was read by script on 2026-12-01 (EST; 2026-12-02 03:53-04:08 UTC):
+# Oregon Revised Statutes 2025 edition on www.oregonlegislature.gov (chapters
+# 197A, 197, 92, 93, 223, 320 and 9 more, searched), Oregon Laws session-law PDFs
+# (2017 c.745, 2019 c.639, 2021 c.103, 2023 c.223, 2024 c.110, 2025 c.83, c.476,
+# c.479; all 142 chapters of Oregon Laws 2026 and the 2026 table of ORS sections
+# amended), OLIS measure pages, and Oregon Administrative Rules chapter 660,
+# divisions 12, 46 and 47, on the Secretary of State's site
+# (secure.sos.state.or.us). summary_own_words is our own summary, not a quote.
+#
+# Finding. Unlike Michigan, Ohio or North Carolina, Oregon has had state law in
+# force on four of the five benchmark reforms for years, and it stays in force
+# through 2027-2031:
+#   - ADUs (ORS 197A.425, from SB 1051 of 2017 and HB 2001 of 2019): cities over
+#     2,500 people and counties over 15,000 must allow at least one ADU with each
+#     detached single-unit home inside the urban growth boundary; no
+#     owner-occupancy rule and no added off-street parking. No size floor.
+#   - Middle housing (ORS 197A.420 and 197A.421, from HB 2001 of 2019 and HB
+#     2138 of 2025; OAR 660-046): cities of 25,000+, Metro cities of 1,000+ and
+#     counties (urban unincorporated land) must allow duplexes, triplexes,
+#     quadplexes, townhouses and cottage clusters on every lot zoned for
+#     residential use inside the UGB; non-Metro cities of 2,500-25,000 must allow
+#     a duplex. From 2027-01-01 one or two more homes (up to five- or six-unit
+#     buildings) when a unit is accessible or affordable.
+#   - Parking (OAR 660-012-0400 to -0450, 2022 rules): in the eight
+#     metropolitan (MPO) areas, no parking mandates within 3/4 mile of rail
+#     stops or 1/2 mile of frequent transit, at most one space per home in
+#     multi-home developments, none for homes under 750 sq ft; since
+#     2023-06-30 a city that had not adopted the rules may not enforce parking
+#     mandates. Statewide: no added parking for ADUs, caps for middle housing,
+#     and parking minimums among the standards a housing applicant may have
+#     adjusted (SB 1537 of 2024, in force 2025-01-01 to 2032-01-02).
+#   - Transit-area density (OAR 660-012-0310 to -0320): cities over 5,000 in the
+#     seven metropolitan areas outside Portland must zone climate-friendly
+#     areas with minimum densities of 15, 20 or 25 homes per net acre and
+#     height limits no lower than 50, 60 or 85 ft (by city size); in Metro,
+#     regional and town centers take that role. Not tied to a stop distance.
+#   - Fees: no state law cuts development fees. System development charges are
+#     allowed under ORS 223.297-223.316 (capital improvements only, published
+#     methodology); construction taxes are capped (ORS 320.170-320.195).
+#
+# What is NOT verified here: which
+# cities and counties pass each population threshold (to compute by script, never
+# typed); which local codes conform or which cities got alternative dates or
+# extensions; the court history of the 2022 parking and climate-friendly-area
+# rules; local ADU size caps.
+
+version: 1
+state: OR
+
+documents:
+  - doc_id: or_ors_197a
+    title: "Oregon Revised Statutes chapter 197A (Land Use Planning: Housing and Urbanization), 2025 edition, as posted 2026-12-01"
+    level: state
+    publisher: Oregon State Legislature (Legislative Counsel)
+    url: https://www.oregonlegislature.gov/bills_laws/ors/ors197A.html
+    licence: Public legislative record
+    access: fetched
+    source_id: or_statutes
+  - doc_id: or_ors_223
+    title: "ORS chapter 223, sections 223.297 to 223.316 (system development charges), 2025 edition"
+    level: state
+    publisher: Oregon State Legislature (Legislative Counsel)
+    url: https://www.oregonlegislature.gov/bills_laws/ors/ors223.html
+    licence: Public legislative record
+    access: fetched
+    source_id: or_statutes
+  - doc_id: or_ors_320
+    title: "ORS chapter 320, sections 320.170 to 320.195 (construction taxes), 2025 edition"
+    level: state
+    publisher: Oregon State Legislature (Legislative Counsel)
+    url: https://www.oregonlegislature.gov/bills_laws/ors/ors320.html
+    licence: Public legislative record
+    access: fetched
+    source_id: or_statutes
+  - doc_id: or_ors_93
+    title: "ORS 93.277 (restrictions on middle housing and ADUs in recorded instruments), 2025 edition"
+    level: state
+    publisher: Oregon State Legislature (Legislative Counsel)
+    url: https://www.oregonlegislature.gov/bills_laws/ors/ors093.html
+    licence: Public legislative record
+    access: fetched
+    source_id: or_statutes
+  - doc_id: or_laws_2017_c745
+    title: "Oregon Laws 2017, chapter 745 (SB 1051)"
+    level: state
+    publisher: Oregon State Legislature
+    url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2017orlaw0745.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: or_statutes
+  - doc_id: or_laws_2019_c639
+    title: "Oregon Laws 2019, chapter 639 (HB 2001)"
+    level: state
+    publisher: Oregon State Legislature
+    url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2019orlaw0639.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: or_statutes
+  - doc_id: or_laws_2024_c110
+    title: "Oregon Laws 2024, chapter 110 (SB 1537), sections 37 to 43"
+    level: state
+    publisher: Oregon State Legislature
+    url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2024orlaw0110.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: or_statutes
+  - doc_id: or_laws_2025_c476
+    title: "Oregon Laws 2025, chapter 476 (HB 2138)"
+    level: state
+    publisher: Oregon State Legislature
+    url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2025orlaw0476.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: or_statutes
+  - doc_id: or_laws_2026_c108
+    title: "Oregon Laws 2026, chapter 108 (HB 4037)"
+    level: state
+    publisher: Oregon State Legislature
+    url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2026orLaw0108.pdf
+    licence: Public legislative record
+    access: fetched
+    source_id: or_statutes
+  - doc_id: or_oar_660_012
+    title: "OAR chapter 660, division 12 (Transportation Planning), rules 660-012-0005, -0012, -0310 to -0320, -0400 to -0450, as posted 2026-12-01"
+    level: state
+    publisher: Oregon Secretary of State, Administrative Rules (Land Conservation and Development Department rules)
+    url: https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=3062
+    licence: Public administrative rules
+    access: fetched
+    source_id: or_admin_rules
+  - doc_id: or_oar_660_046
+    title: "OAR chapter 660, division 46 (Middle Housing in Medium and Large Cities), as posted 2026-12-01"
+    level: state
+    publisher: Oregon Secretary of State, Administrative Rules (Land Conservation and Development Department rules)
+    url: https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=5988
+    licence: Public administrative rules
+    access: fetched
+    source_id: or_admin_rules
+
+provisions:
+  - provision_id: or_197a_425_adu
+    citation: "ORS 197A.425 (formerly ORS 197.312(5)-(6); Oregon Laws 2017 c.745 s. 6, 2019 c.639 s. 7)"
+    section: "197A.425"
+    reform: adu
+    status: legally_effective
+    effective: 2020-01-01
+    checked_on: 2026-12-01
+    source_id: or_statutes
+    url: https://www.oregonlegislature.gov/bills_laws/ors/ors197A.html
+    summary_own_words: >-
+      Every city of more than 2,500 people and every county of more than 15,000
+      must allow at least one accessory dwelling unit with each detached
+      single-unit home, in areas inside the urban growth boundary zoned for
+      such homes. The ADU may be interior, attached or detached. Local rules on
+      siting and design must be reasonable, and may not require the owner to
+      live on the lot or require more off-street parking (vacation rentals
+      excepted). First enacted by SB 1051 for ADU applications from 2018-07-01;
+      HB 2001 limited it to the urban growth boundary and added the
+      owner-occupancy and parking bans from 2020-01-01. The statute sets no
+      minimum or maximum size. By 2028-01-01 the Land Conservation and
+      Development Commission must set limits on unreasonable cost or delay in
+      ADU siting and design standards (Oregon Laws 2025 c.476 s. 22).
+    benchmark_gap: >-
+      Inside covered cities and counties the state already allows one ADU,
+      detached or attached, with no added parking, for every detached house
+      on single-unit residential land, and has since 2018-2020. The benchmark
+      adds a right only where the statute does not reach (cities of 2,500 or
+      fewer, counties of 15,000 or fewer, land outside urban growth
+      boundaries), for attached single-family lots, and where a local size cap
+      is below 600 sq ft (local caps not read). Since 2026-06-05 a city may
+      bar a new ADU on a lot made by a middle housing land division (ORS
+      92.031(6), 2026 c.108 s. 27).
+  - provision_id: or_197a_420_middle_housing
+    citation: "ORS 197A.420 and 197A.421 (formerly ORS 197.758; Oregon Laws 2019 c.639, 2025 c.476 ss. 1, 3-5); OAR 660-046"
+    section: "197A.420"
+    reform: missing_middle
+    status: legally_effective
+    effective: 2022-06-30
+    checked_on: 2026-12-01
+    source_id: or_statutes
+    url: https://www.oregonlegislature.gov/bills_laws/ors/ors197A.html
+    summary_own_words: >-
+      Each county, each city of 25,000 or more and each Metro city of 1,000 or
+      more must allow all middle housing types (duplex, triplex, quadplex,
+      cottage cluster, townhouse) on each lot or parcel zoned for residential
+      use inside the urban growth boundary; each non-Metro city of 2,500 to
+      25,000 must allow a duplex. Local siting and design rules may not, alone
+      or together, discourage middle housing through unreasonable cost or
+      delay; no traffic impact analysis for a single middle housing project
+      (townhouse or cottage projects over 12 units aside). Deadlines: 2021-06-30
+      (then-mid-size cities, duplexes), 2022-06-30 (large cities, Metro,
+      counties), 2025-06-30 (other cities of 2,500-25,000); a government that
+      misses its deadline applies the state model code directly. HB 2138
+      (2025) adds, with a conformance date of 2027-01-01: the existing house,
+      house plus ADU, or duplex may stay on the lot; and if one home is
+      accessible or affordable (a 10-year covenant at 120% of median income
+      for sale), one more home on a duplex or triplex and up to two more on a
+      townhouse, quadplex or cottage cluster, up to five- or six-unit
+      buildings, with matching height, floor area and density. Cottage-cluster
+      changes are due 2028-01-01. The state rules (OAR 660-046, amended
+      2026-09-14 and 2026-11-17) set height for triplexes and quadplexes no
+      lower than the single-unit limit and never below 25 ft or two stories,
+      and cap parking (two spaces for a duplex, one to four for a triplex or
+      quadplex by lot size, one per townhouse or cottage).
+    benchmark_gap: >-
+      In large cities, Metro and urban unincorporated county land, 2 to 4
+      homes are already legal on single-unit lots, and 5 to 6 only with an
+      accessible or affordable unit (from 2027-01-01). The benchmark (2 to 6
+      homes, three storeys, no setback or coverage limit) adds: 5-6 homes
+      without the affordability condition, a third storey where local height
+      is lower, and 3 to 6 homes in cities of 2,500-25,000 (duplex only today)
+      and cities under 2,500 or land outside urban growth boundaries (nothing
+      today).
+  - provision_id: or_oar_660_012_parking
+    citation: "OAR 660-012-0400 to 660-012-0450 and 660-012-0012(4)(f), (5)(e) (LCDD 3-2022, amended LCDD 9-2023)"
+    section: "660-012-0400"
+    reform: parking
+    status: legally_effective
+    effective: 2023-01-01
+    checked_on: 2026-12-01
+    source_id: or_admin_rules
+    url: https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=3062
+    summary_own_words: >-
+      Applies to cities in metropolitan areas (the local governments inside a
+      metropolitan planning organization boundary) and to county land inside
+      their urban growth boundaries where the unincorporated population is
+      5,000 or more with urban water and sewer. For development applications
+      submitted after 2022-12-31: no more than one parking space per home in
+      residential developments with more than one home on a property; no
+      parking mandates for homes under 750 sq ft, single-room occupancy,
+      affordable or publicly supported housing, shelters and some care
+      facilities; no parking mandates on a lot within 3/4 mile of a rail stop
+      or 1/2 mile of a frequent transit corridor (at least four buses an hour
+      at peak, or the most frequent service if none). By 2023-06-30 each city
+      had to adopt the full rules or remove mandates; one that had not "may
+      not enforce parking mandates after that date". Cities that remove all
+      mandates are exempt from the detailed rules. In climate-friendly areas
+      and Metro centers, mandates go within the area and 1/4 mile around it,
+      or are capped at one-half space per home with paid street parking.
+    benchmark_gap: >-
+      In the metropolitan areas the parking benchmark is already largely
+      state rule near transit and for multi-home buildings, small homes and
+      affordable homes; it adds a change only for single-unit and two-home
+      projects away from rail and frequent transit in cities that kept
+      mandates (which cities did is not read). Outside the metropolitan areas
+      no state rule removes residential minimums, except no added parking for
+      ADUs, middle-housing caps and the SB 1537 adjustment on request.
+  - provision_id: or_sb1537_parking_adjustment
+    citation: "Oregon Laws 2024 c.110 ss. 38-43 (SB 1537), compiled as a note after ORS 197A.395; amended 2025 c.38 s. 48, 2025 c.530 s. 3"
+    section: "2024 c.110 s. 38(4)(c)"
+    reform: parking
+    status: legally_effective
+    effective: 2025-01-01
+    checked_on: 2026-12-01
+    source_id: or_statutes
+    url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2024orlaw0110.pdf
+    summary_own_words: >-
+      A local government must grant an applicant for net new housing inside
+      an urban growth boundary (annexed land only, at least the minimum
+      density) up to ten adjustments to development standards, among them
+      "Parking minimums" with no stated limit, 10% on side and rear setbacks,
+      lot size and coverage, and for middle and multi-unit housing one more
+      storey or 20% more height. A local government with a flexible
+      adjustment process can apply for an exemption. In force 2025-01-01;
+      repealed 2032-01-02, so it covers the whole 2027-2031 window.
+    benchmark_gap: >-
+      A right to ask, project by project, not a removal of minimums. It makes
+      the parking benchmark partly available statewide inside urban growth
+      boundaries already; how often adjustments are asked and granted is not
+      known (state reports due every even year from 2026, not read).
+  - provision_id: or_oar_660_012_cfa
+    citation: "OAR 660-012-0310, -0315, -0320 and 660-012-0012(4)(c)-(d) (climate-friendly areas)"
+    section: "660-012-0320"
+    reform: tod
+    status: legally_effective
+    effective: 2024-12-31
+    checked_on: 2026-12-01
+    source_id: or_admin_rules
+    url: https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=3062
+    summary_own_words: >-
+      Cities and urban county areas with more than 5,000 people inside the
+      urban growth boundary in the metropolitan areas outside Portland must
+      study and zone climate-friendly areas: mixed-use centers and
+      transit-served corridors where multi-unit housing is permitted outright,
+      no maximum density may apply, and either a minimum density with a
+      height limit no lower than a floor (15 homes per net acre and 50 ft for
+      5,000-25,000 people; 20 and 60 ft for 25,000-50,000; 25 and 85 ft over
+      50,000, for at least one area of 25 acres) or equal building capacity.
+      Land use rules were due 2024-12-31 unless the director approved other
+      dates (none read). In Metro, cities and counties adopt boundaries for
+      regional and town centers by 2025-12-31 through Metro's plan. City
+      population is the latest certified Portland State University estimate.
+    benchmark_gap: >-
+      Covers places chosen by each city, not a fixed distance from stops, and
+      only in metropolitan areas. The transit-oriented density benchmark adds
+      height and floor area around major stops outside designated areas and
+      outside the metropolitan areas; inside designated areas it may add
+      little. Which areas each city adopted is not read.
+  - provision_id: or_fees_framework
+    citation: "ORS 223.297 to 223.316 (system development charges); ORS 320.170 to 320.195 (construction taxes)"
+    section: "223.302"
+    reform: fees
+    status: legally_effective
+    checked_on: 2026-12-01
+    source_id: or_statutes
+    url: https://www.oregonlegislature.gov/bills_laws/ors/ors223.html
+    summary_own_words: >-
+      Local governments may charge system development charges for water,
+      wastewater, drainage, transportation and parks capital improvements,
+      set by a published methodology and used only for capital improvements;
+      rates and methodology must be posted (ORS 223.316, 2021). No SDC may be
+      charged for a residential fire sprinkler system (from 2026-01-01). School
+      district construction taxes are capped at $1 per sq ft for homes (indexed
+      for construction cost); city or county taxes on residential construction
+      at 1% of permit valuation. Middle housing projects may not be charged
+      traffic exactions other than generally applicable SDCs. The state asks
+      local governments to consider waiving or deferring SDCs for middle
+      housing but does not require it; model SDCs for optional adoption are
+      due by rule by 2028-01-01.
+    benchmark_gap: >-
+      No state law cuts development fees, so the 50% fee-cut benchmark is new
+      everywhere. State law limits what SDCs may pay for and caps construction
+      taxes; it does not cap SDC amounts at any figure.
+
+# Dated records of these provisions live in ONE place, assumptions/law/timeline.yaml
+# (the section for this state), so every reader of the timeline sees them.
+records: []
+
+# Enacted law that touches permitting, fees or housing but none of the five
+# benchmark rights directly. Context only, never a timeline record.
+non_benchmark_enacted:
+  - provision_id: or_93_277_covenants
+    citation: "ORS 93.277 as amended by Oregon Laws 2025 c.476 ss. 7a, 8, 12 (HB 2138)"
+    topic: private_restrictions
+    status: enacted
+    effective_date: 2027-01-01
+    checked_on: 2026-12-01
+    source_id: or_statutes
+    url: https://www.oregonlegislature.gov/bills_laws/ors/ors093.html
+    summary_own_words: >-
+      From 2027-01-01 a recorded restriction inside an urban growth boundary
+      that allows a single-unit home but bars middle housing, an ADU, or a
+      middle housing land division is void, whenever the instrument was
+      signed (before 2027 the ban reached only instruments from 2021 on).
+    benchmark_bearing: >-
+      Removes private covenants as a barrier to the state ADU and middle
+      housing rights; widens the share of lots where they can be used.
+  - provision_id: or_hb2258_preapproved
+    citation: "Oregon Laws 2025 c.479 ss. 2-5 (HB 2258); OAR 660 division 47 (Oregon Homes Program)"
+    topic: preapproved_plans
+    status: enacted
+    signed_on: 2025-07-17
+    effective_date: 2025-07-17
+    checked_on: 2026-12-01
+    source_id: or_statutes
+    url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2025orlaw0479.pdf
+    summary_own_words: >-
+      Lets the Land Conservation and Development Commission require local
+      approval of listed housing on vacant lots of 1,500 to 20,000 sq ft inside
+      urban growth boundaries (houses, ADUs and plexes up to 2,200 sq ft,
+      cottage clusters, buildings of 7 to 11 homes, state-approved plans).
+      Initial rules due on or before 2027-01-01. On 2026-12-01 the Secretary of
+      State's division 47 page carried a title and no rules.
+    benchmark_bearing: >-
+      Could make some missing-middle and small multi-unit projects
+      approvable on vacant lots from 2027; nothing binds until rules exist.
+      Re-check division 47 before the freeze.
+  - provision_id: or_hb4037_2026_omnibus
+    citation: "Oregon Laws 2026 c.108 (HB 4037): ss. 15-18 (ORS 197.320, 197A.400), 26 (197A.445), 27 (92.031), 28 (197A.140), 29 (2025 c.476 s. 22)"
+    topic: permit_process
+    status: enacted
+    signed_on: 2026-04-07
+    effective_date: 2026-06-05
+    checked_on: 2026-12-01
+    source_id: or_statutes
+    url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2026orLaw0108.pdf
+    summary_own_words: >-
+      Clear-and-objective review changes (operative 2026-07-01), land
+      division and commercial-to-residential conversion changes, and ORS
+      92.031(6): a city may bar or add criteria for a new ADU on a lot created
+      by a middle housing land division, if the lots can still reach minimum
+      density.
+    benchmark_bearing: >-
+      A small limit on the ADU right (lots from middle housing land
+      divisions only); process, not a benchmark right.
+  - provision_id: or_sb1521_2026_inclusionary
+    citation: "Oregon Laws 2026 c.79 (SB 1521), amending ORS 197A.465 and 320.195"
+    topic: inclusionary_zoning
+    status: enacted
+    signed_on: 2026-03-31
+    effective_date: 2027-01-01
+    checked_on: 2026-12-01
+    source_id: or_statutes
+    url: https://www.oregonlegislature.gov/bills_laws/lawsstatutes/2026orLaw0079.pdf
+    summary_own_words: >-
+      Rewrites the rules for local affordable-unit requirements on multi-unit
+      buildings (operative 2028-01-01; more in 2029); in the Portland area a
+      requirement is enforceable only with offsets, which may include fee or
+      SDC waivers. Changes the uses of construction-tax revenue.
+    benchmark_bearing: >-
+      Not a fee cut: offsets are a local choice tied to an affordability
+      requirement. Context for the fee benchmark only.
+  - provision_id: or_hb3505_2025_sdc_sprinklers
+    citation: "ORS 223.301(5) (Oregon Laws 2025 c.83, HB 3505)"
+    topic: sdc_exemption
+    status: legally_effective
+    signed_on: 2025-05-14
+    effective_date: 2026-01-01
+    checked_on: 2026-12-01
+    source_id: or_statutes
+    url: https://www.oregonlegislature.gov/bills_laws/ors/ors223.html
+    summary_own_words: >-
+      No system development charge may be imposed or raised for a residential
+      fire sprinkler system or the larger water meter it needs.
+    benchmark_bearing: A narrow SDC exemption; not a general fee cut.
+
+# Bills that did not become law (no enrolled version on the session list;
+# Oregon bills do not carry over to the next session). Recorded as lapsed, never
+# as law (the Michigan convention).
+bills_not_enacted:
+  - bill: "HB 3903 (2025 regular session)"
+    status: lapsed
+    reform: parking
+    summary_own_words: Would have required at least one parking space per multi-unit home, with limited exceptions (the opposite of the benchmark).
+    last_location: "In House Committee (OLIS page read 2026-12-01)"
+    url: https://olis.oregonlegislature.gov/liz/2025R1/Measures/Overview/HB3903
+  - bill: "HB 3639 (2025 regular session)"
+    status: lapsed
+    reform: fees
+    summary_own_words: Would have barred collecting system development charges for a home inside an urban growth boundary before the certificate of occupancy (a deferral, not a cut).
+    last_location: "In House Committee (OLIS page read 2026-12-01)"
+    url: https://olis.oregonlegislature.gov/liz/2025R1/Measures/Overview/HB3639
+  - bill: "HB 2968 (2025 regular session)"
+    status: lapsed
+    reform: fees
+    summary_own_words: Would have had the state housing agency guarantee SDC payments a local government agreed to defer until after occupancy.
+    last_location: "Joint Committee On Ways and Means (OLIS page read 2026-12-01)"
+    url: https://olis.oregonlegislature.gov/liz/2025R1/Measures/Overview/HB2968

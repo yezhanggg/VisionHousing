@@ -935,14 +935,14 @@ entries:
   note: "reviewed 2026-11-24: verified record nj.s1786_2026_adu"
 - state: PA
   policy_type: adu
-  label: HB 2186 (2026) one ADU per lot by right (passed House; pending)
+  label: HB 2186 (2026) one ADU per lot by right (passed House; did not pass, session ended 30 Nov 2026)
   year: 2026
   discovered_via: search
   link: https://legiscan.com/PA/bill/HB2186/2025
   note: "reviewed 2026-11-24: verified record pa.hb2186_2025"
 - state: PA
   policy_type: missing_middle
-  label: SB 1346 (2025-26) housing bill (pending/tabled)
+  label: SB 1346 (2025-26) housing bill (tabled; did not pass, session ended 30 Nov 2026)
   year: 2026
   discovered_via: search
   link: https://legiscan.com/PA/bill/SB1346/2025

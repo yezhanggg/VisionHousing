@@ -94,14 +94,20 @@ def application(state: str, rights: Mapping[str, Any] | None = None) -> dict[str
 
 
 def application_states(rights: Mapping[str, Any] | None = None) -> tuple[str, ...]:
-    """Every state named by a rights block (the pack step builds their place tables)."""
+    """Every state named by a rights block (the pack step builds their place tables).
+
+    Includes the states of :mod:`visionhousing.law.place_rights` (Oregon, Washington,
+    Maine), whose rights are also applied per tract.
+    """
+    from visionhousing.law.place_rights import application_states as place_states
+
     rights = load_rights() if rights is None else rights
     out = {
         str(s).upper()
         for key in APPLICATION_KEYS
         for s in (rights.get(key) or {}).get("states") or ()
     }
-    return tuple(sorted(out))
+    return tuple(sorted(out | set(place_states(rights))))
 
 
 def state_records(state: str, *, states_dir: Path | None = None) -> list[TimelineRecord]:

@@ -134,6 +134,8 @@ class Comparisons:
     ranking_tornado_top: int
     ranking_cycle: tuple[str, str]
     ranking_cycle_label: str
+    ranking_always: tuple[str, ...] = ()
+    ranking_flip_steps: int = 0
 
 
 @dataclass(frozen=True)
@@ -279,6 +281,10 @@ def parse_comparisons(data: Any) -> Comparisons:
     cyc_ends = (str(cyc.get("low", "")), str(cyc.get("high", "")))
     if any(c not in CYCLES for c in cyc_ends) or not _words(cyc.get("label")):
         problems.append(f"ranking.baseline_cycle needs low and high (one of {CYCLES}) and a label")
+    always = tuple(str(x) for x in (rank.get("always") or ()))
+    flip_steps = int((rank.get("flip_search") or {}).get("steps", 0) or 0)
+    if flip_steps < 0:
+        problems.append("ranking.flip_search.steps must be 0 or more")
     if problems:
         raise LedgerError("comparisons.yaml: " + " | ".join(problems))
     return Comparisons(
@@ -298,6 +304,8 @@ def parse_comparisons(data: Any) -> Comparisons:
         ranking_tornado_top=int(t_top),
         ranking_cycle=cyc_ends,
         ranking_cycle_label=_words(cyc.get("label")),
+        ranking_always=always,
+        ranking_flip_steps=flip_steps,
     )
 
 

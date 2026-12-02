@@ -132,6 +132,9 @@ coverage:
   id: decision.coverage.rule
   local_tier: 1
   rule: "A county's evidence coverage counts three checks: local data behind its number, verified local rules read for most of its lots, and a baseline back-test that was not far off there."
+  # One evidence grade per scenario (decision.coverage.grade; the grade chip): read by
+  # visionhousing.api.decision.coverage_grade. Wording rule only, no estimate depends on it.
+  grade_rule: "The scenario's evidence grade is the coverage class of the counties that hold the largest share of its homes added (middle estimates); with no homes added, the class of the most counties. A tie goes to the weaker class."
   classes:
     - id: cov_good
       word: "Good"
@@ -166,6 +169,40 @@ permit_years:
   first_year: 2000
   breaks: [1, 2.5, 5]
 
+# The projection map's other colour scales (read by src/visionhousing/api/projection.py; the
+# per-1,000 scale is permit_years above). Fixed breaks: they never move with the scenario,
+# the state or the year, so the same colour means the same amount everywhere. Four classes
+# (q1..q4, lowest first; a value on a break goes to the higher class), as the other maps.
+projection_classes:
+  units:
+    id: decision.projection_classes.units
+    title: "Homes permitted or added in the county (middle estimate)"
+    breaks: [25, 75, 150]
+    rationale: >-
+      Homes in one county in one year (or since 2027). The breaks split a rural county's
+      handful from a mid-size county's few dozen and a large county's hundreds; a county
+      above 150 is in the top class whatever its size. Counts are not scaled by county
+      size: the per-1,000 view does that.
+  pct_baseline:
+    id: decision.projection_classes.pct_baseline
+    title: "Homes added as a share of today's pace (middle estimate)"
+    breaks: [2, 5, 15]
+    unit: "% of baseline"
+    rationale: >-
+      Under 2% is within the year-to-year noise of permits; 2-5% is a modest lift; 5-15%
+      a clear one; 15% or more a large change against the county's own pace.
+  diff:
+    id: decision.projection_classes.diff
+    title: "Which reform adds more in the county (share of paired draws)"
+    strong: 0.8
+    lean: 0.6
+    ids: [pd_b2, pd_b1, pd_tie, pd_a1, pd_a2]
+    rationale: >-
+      Read from the stored shares of both orders (A vs B and B vs A). pd_a2 / pd_b2: one
+      reform adds more in at least 4 of 5 paired draws (share >= strong); pd_a1 / pd_b1: in
+      more than 3 of 5 (share > lean); otherwise pd_tie, which matches the near-tie band
+      below (0.40 to 0.60). A wording and colour threshold only: no estimate depends on it.
+
 # Near ties (read by visionhousing.explain.payload and api.comparison_text). When the two
 # reforms with the largest middle estimates have overlapping likely ranges AND the share of
 # the paired draws in which the first adds more lies inside this band (edges included), the
@@ -173,6 +210,13 @@ permit_years:
 # plain sentence with the share instead. A wording threshold, not a model input: no
 # estimate depends on it.
 near_tie_share: [0.40, 0.60]
+# Words for the ranking test's flip point (engine.comparisons.ranking, flip_search in
+# assumptions/comparisons.yaml): filled from the run, never typed. {leader} and {other}
+# are reform titles, {input} the ledger label, {side} "below" or "above", {value} the
+# flip point as the run finds it and {central} the input's central value.
+near_tie_flip: >-
+  {leader} adds more at the central value of {input} ({central}); {other} adds more if
+  it is {side} about {value}.
 near_tie_share_note:
   id: decision.near_tie_share
   kind: judgement

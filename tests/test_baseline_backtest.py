@@ -173,3 +173,18 @@ def test_size_classes_at_an_origin_use_years_up_to_it_only():
     at = origin_size_classes(panel, [2010, 2025], 5, 3)
     assert at[2010].tolist() == [0, 1, 2]
     assert at[2025].tolist() == [2, 0, 1]
+
+
+def test_leave_one_county_out_accepts_a_ratio_column_of_plain_objects():
+    """A ``ratio`` column of plain objects with no number gives no usable case.
+
+    Seen for Maine on 2026-12-02: the export failed instead of reporting no case.
+    """
+    from visionhousing.baseline.backtest import leave_one_county_out
+
+    cases = pd.DataFrame(
+        {"place": [1, 2], "origin": [2010, 2010], "ratio": [None, None], "projected": [5.0, 7.0]},
+        dtype=object,
+    )
+    out = leave_one_county_out(cases, classes=np.array(["small", "small"]))
+    assert len(out) == 0

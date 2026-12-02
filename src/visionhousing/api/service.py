@@ -737,6 +737,8 @@ CSV_COLUMNS = [
     "code_hash",
     "data_hash",
     "assumption_hash",
+    "as_of",
+    "limitations",
 ]
 
 
@@ -756,7 +758,15 @@ def _csv_rows(result: Result) -> Iterable[list[Any]]:
         result.hashes.code,
         result.hashes.data,
         result.hashes.assumptions,
+        result.as_of or "",
     ]
+    from visionhousing.explain.limits import limits_for
+
+    def limits(scope: str, reform: str) -> str:
+        """What the estimate cannot tell (assumptions/limits.yaml), on state rows only."""
+        if scope != "state" or reform == "total":
+            return ""
+        return " | ".join(limits_for(reform).items)
 
     def row(scope: str, geo: str, reform: str, rec: Any) -> list[Any]:
         d = rec.model_dump(mode="json")
@@ -775,6 +785,7 @@ def _csv_rows(result: Result) -> Iterable[list[Any]]:
             " ".join(d["assumption_ids"]),
             " ".join(d["source_ids"]),
             *stamp,
+            limits(scope, reform),
         ]
 
     yield row("state", result.state, "baseline", result.baseline)
@@ -802,7 +813,13 @@ def _csv_rows(result: Result) -> Iterable[list[Any]]:
 
 
 def export_csv(result: Result) -> bytes:
-    """Return the run's state and county records as CSV, each row stamped with the hashes."""
+    """Return the run's state and county records as CSV, each row stamped with the hashes.
+
+    Every row also carries the run's as-of date (``as_of``: the law and data date the
+    run reads, from ``assumptions/outcome.yaml``, so the file says when it is true),
+    and each state row the estimate's limits (``limitations``: the lines of
+    ``assumptions/limits.yaml`` for that reform, joined by " | "; empty on county rows).
+    """
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
     writer.writerow(CSV_COLUMNS)

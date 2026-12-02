@@ -121,13 +121,13 @@ The entries below are the benchmark choices above and the inputs that move the r
 |---|---|---|
 | kind | benchmark | 9 |
 | kind | calibrated | 1 |
-| kind | judgement | 291 |
+| kind | judgement | 299 |
 | kind | sourced | 14 |
-| status | draft | 291 |
+| status | draft | 299 |
 | status | sourced | 24 |
-| all | entries | 315 |
+| all | entries | 323 |
 
-*Ledger fingerprint `72d43e4b4d2e`.*
+*Ledger fingerprint `0c6d03ed6b6f`.*
 <!-- /generated: ledger_summary -->
 
 **How the judgement ranges were set.** Each judgement range is set wide on purpose: wide enough to include the values in the published evidence the team found (`assumptions/evidence.yaml`, [`docs/methods/evidence.md`](methods/evidence.md)), and wider still where there is little evidence. Take-up rates are checked against places that passed similar reforms and published permit counts, and against observed ADU rates in California (appendix F.2). The share of a cost saving that reaches the decision to build is set from the literature on who keeps a fee or cost saving. These ranges are then swung one at a time in the sensitivity analysis, so a reader can see which ones matter (section 6).
@@ -210,7 +210,11 @@ Vermont is small and has much less of Pennsylvania's local data: town zoning rul
 - *The model sees a state's own law only once someone has read it.* With Vermont's statute read in, the Vermont ADU and missing-middle ranges count only what a new law would add where practice lags the statute, or where the reform allows more than the statute. How many towns comply has not been measured.
 - *The baseline range in Vermont is widened for its small back-test*, which rests on far fewer county cases than Pennsylvania's.
 
-**Other states.** Massachusetts (ADUs already allowed by state law) and Wyoming (no rail and too few published bus schedules, so transit-oriented density is *not measured* statewide there: only its measured part is shown, labelled, and it is left out of the ranking rather than counted as zero) are set up with the same commands and no state-only code. Their notes and saved headline results are in appendix G.3 and G.4.
+**Other states.** Massachusetts (ADUs already allowed by state law) and Wyoming (no rail and a partial bus-schedule footprint; whether transit-oriented density is measured there is read from the saved run below) are set up with the same commands and no state-only code. Their notes and saved headline results are in appendix G.3 and G.4.
+
+<!-- generated: tod_status_wy -->
+*Generated from `web/public/data/WY/runs/tod.json` (seed 0, 2,000 draws).* In Wyoming, transit-oriented density is **measured** statewide (partial footprint: 307 of 349 bus stops (87.9%) from 5 of 7 agencies have measured service; 50% is needed to show a statewide range). 24 stops qualify as major transit stops; the reform adds no homes in any draw.
+<!-- /generated: tod_status_wy -->
 
 ### 3.5 Every state at a glance
 

@@ -50,6 +50,27 @@
     "michigans"
    ]
   },
+  "OR": {
+   "name": "Oregon",
+   "words": [
+    "oregon",
+    "oregons"
+   ]
+  },
+  "WA": {
+   "name": "Washington",
+   "words": [
+    "washington state",
+    "washingtons"
+   ]
+  },
+  "ME": {
+   "name": "Maine",
+   "words": [
+    "maine",
+    "maines"
+   ]
+  },
   "TL": {
    "name": "Testland",
    "words": [
@@ -616,7 +637,7 @@
    "cost": "What it costs, and who bears it: {scenario_title} in {state_name}",
    "unavailable": "Not in this run"
   },
-  "result": "{scenario_title} in {state_name}, {period}: a likely range of {p10} to {p90} added, authorized by building permits (middle {p50}), on top of a no-change baseline of {b10} to {b90}.",
+  "result": "{scenario_title} in {state_name}, {period}: a likely range of {p10} to {p90} added, authorized by building permits (middle {p50}), on top of a baseline (current law) of {b10} to {b90}.",
   "result_share": "As a share of the baseline: {s10} to {s90}.",
   "result_status": "{status_text}",
   "result_status_note": "{note}",
@@ -716,7 +737,7 @@
   "cost_row": "{label}: {p10} to {p90} (middle {p50}), {period}.",
   "cost_value": "{label}: {value}.",
   "cost_note": "{text}",
-  "cost_baseline": "The baseline is today's rules, so it has no reform cost. Pick a reform and ask again.",
+  "cost_baseline": "The baseline is current law, so it has no reform cost. Pick a reform and ask again.",
   "cost_none": "This run holds no cost record for {title}.",
   "unavailable_preset": "This view uses another housing cycle for the baseline (preset {preset}), which this site does not hold. Its link opens only in the local app (make app). The box does not fall back to the default run.",
   "unavailable_custom": "This scenario uses changed assumptions, which this site does not hold. Its link opens only in the local app (make app). The box does not fall back to the default run.",

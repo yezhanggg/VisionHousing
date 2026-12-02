@@ -296,6 +296,58 @@ tools:
           maximum: 5
       required: [query]
 
+  run_scenario:
+    order: 200
+    description: >-
+      Run one scenario of your own through the engine: reforms (ids from
+      list_states_and_reforms, or "package", or "baseline"), changed assumptions (ledger ids,
+      each set to "l" low, "c" central, "h" high or a number inside its bounds; find ids with
+      get_assumption) and the housing cycle (low, central or high). The engine checks every
+      changed assumption and refuses a bad one. Returns the likely range of homes added over
+      the five-year period with the engine's own text, as get_reform_result does. Use it for
+      "what if this assumption were different" questions. Never work out a number yourself.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        reforms:
+          type: array
+          items: {type: string}
+          maxItems: 8
+          description: "Reform ids, or ['package'] for all five benchmarks, or [] for the baseline."
+        overrides:
+          type: object
+          description: "Changed assumptions: ledger id -> 'l', 'c', 'h' or a number (at most 12)."
+          additionalProperties: {type: [string, number]}
+        preset: {type: string, enum: [low, central, high], description: The housing cycle (default central).}
+      required: [reforms]
+
+  compare_scenarios:
+    order: 210
+    description: >-
+      Two to four scenarios of your own side by side, each with a short label, its reforms,
+      changed assumptions and housing cycle, run by the engine on the same state, seed and
+      draws. Each column gives the homes it adds (the package's combined range or the one
+      reform's) and its baseline. Use it for "this setting against that setting" questions.
+      Report each scenario's own range; never subtract one range from another.
+    input_schema:
+      type: object
+      properties:
+        state: {type: string, description: Two-letter state code. Defaults to the state on screen.}
+        scenarios:
+          type: array
+          minItems: 2
+          maxItems: 4
+          items:
+            type: object
+            properties:
+              label: {type: string, maxLength: 40}
+              reforms: {type: array, items: {type: string}, maxItems: 8}
+              overrides: {type: object, additionalProperties: {type: [string, number]}}
+              preset: {type: string, enum: [low, central, high]}
+            required: [label, reforms]
+      required: [scenarios]
+
   ping_context:
     order: 999
     description: >-
@@ -376,6 +428,7 @@ words:
   takeup_part: "{name}, {part}"
   law_row_label: "{cite} ({kind})"
   kind_bill: bill, not law
+  kind_lapsed: bill that did not pass, not law
   kind_law: law or local rule
   law_status_label: "Status of {cite}"
   law_start_label: "Start date of {cite}"
@@ -458,3 +511,13 @@ words:
   catalogue_rule: Use these ids when calling the other tools.
   ledger_rule: Low, central and high are the input's own range, not a likely range of results.
   sources_rule: Cite a source only by an id, title or link in this result.
+  # analyst scenarios (run_scenario, compare_scenarios)
+  scenario_reforms: "Reforms must be ids from this list, 'package' or 'baseline': {keys}."
+  scenario_overrides: "Changed assumptions must be ledger ids set to l, c, h or a short number (at most {most})."
+  scenario_preset: The housing cycle must be low, central or high.
+  scenario_count: "Compare two to {most} scenarios, each with a label and its reforms."
+  scenario_default_label: "Scenario {n}"
+  scenario_adds: "{label}: homes added"
+  scenario_baseline: "{label}: baseline"
+  scenario_engine: The engine ran this scenario; every number here is its own.
+  scenario_no_subtract: "Each scenario has its own likely range. Do not subtract one range from another; report each one."

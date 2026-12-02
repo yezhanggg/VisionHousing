@@ -708,6 +708,22 @@ sources:
       Charlotte, Wave Transit, Asheville, Tar River Transit, Link Transit, Rider Transit and
       Kalamazoo Metro) no terms page was read: no terms were found attached to the feed or
       its catalogue entry, which is not the same as terms read and found to allow reuse.
+      Oregon: TriMet's terms allow use but not reproduction or redistribution without its
+      written consent, so TriMet schedules are used only to compute tract-level counts
+      locally, and neither the feed nor its stop points are published; Lane Transit
+      District's terms forbid automated collection, so its feed is not read (Eugene's EmX
+      stops are a stated gap); Cherriots (Salem) and Cascades East Transit (Bend) are read
+      only from the addresses Oregon's Department of Transportation lists, with Salem Area
+      Mass Transit District's required notice ("Reproduced with permission granted by the
+      Salem Area Mass Transit District") where its feed is read. Washington: King County
+      Metro's terms allow use and redistribution with the legend "Transit scheduling,
+      geographic, and real-time data provided by permission of King County"; Community
+      Transit's open-data terms set no limit on reuse; Sound Transit's terms could not be
+      read by script and C-TRAN's feed sits on a path its site's robots file disallows, so
+      neither is read (Seattle-area rail stops are a stated gap for transit-oriented
+      density). Maine: the Greater Portland Metro feed's licence limits use to passing on
+      transit information, so it is not read, and Maine transit-oriented density runs
+      report the missing stops as a data gap.
       Feeds whose terms are unclear or whose publisher is not confirmed are left out and
       never fetched (catalog_left_out in assumptions/transit_feeds.yaml).
     terms_url: https://mobilitydatabase.org/
@@ -2538,6 +2554,127 @@ sources:
       empty Disallow line, so nothing is disallowed. The compiled Revised Code site
       (codes.ohio.gov) disallows every automated agent in its robots.txt, so none of its
       pages was read.
+
+  - id: or_statutes
+    name: Oregon Revised Statutes (chapters 197A, 92, 93, 223, 320) and Oregon Laws session laws 2017 to 2026
+    publisher: Oregon State Legislature (Legislative Counsel)
+    url_pattern: https://www.oregonlegislature.gov/bills_laws/ors/ors{chapter}.html
+    vintage: Text read 2026-12-01 (ORS 2025 edition; Oregon Laws 2026 chapters 1 to 142)
+    geography: [state]
+    licence: Public legislative record
+    terms_url: https://www.oregonlegislature.gov/Pages/Disclaimer.aspx
+    parser: legislation.statute_text
+    limits: >-
+      The statutes say what cities and counties must allow, not what each local code allows
+      today; population thresholds decide where they apply. The site says its pages are not an
+      official record of the Legislature. robots.txt allows the paths read; one request per
+      1.5 seconds was kept.
+    tier: 0
+    access: page
+    cleaning: >-
+      Read by hand: ORS 197A.420, 197A.421, 197A.425, the notes to 197A.395 and 197A.420,
+      ORS 93.277, 223.297 to 223.316, 320.170 to 320.195, and session laws 2017 c.745, 2019 c.639,
+      2024 c.110, 2025 c.476, c.479, c.83, 2026 c.79 and c.108. Only citations and summaries in our
+      own words are kept, in assumptions/law/states/or.yaml.
+    checked_on: 2026-12-01
+    notes: >-
+      Robots and terms read 2026-12-01 in a separate step: www.oregonlegislature.gov robots.txt allows the paths read; the disclaimer sets no scripting limit.
+
+  - id: or_admin_rules
+    name: Oregon Administrative Rules chapter 660 (Land Conservation and Development), divisions 12 and 46
+    publisher: Oregon Secretary of State (Administrative Rules); rules of the Land Conservation and Development Commission
+    url_pattern: https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision={division_id}
+    vintage: Text read 2026-12-01 (division 12 last amended 2023-11-07; division 46 last amended 2026-11-17)
+    geography: [state]
+    licence: Public administrative rules
+    terms_url: https://sos.oregon.gov/Pages/terms-and-conditions.aspx
+    parser: legislation.statute_text
+    limits: >-
+      Rules bind cities in metropolitan areas (parking, climate-friendly areas) and cities over
+      2,500 (middle housing); which cities adopted what, or got other dates, is not in the rules.
+      The host has no robots.txt (it redirects to the Secretary of State home page); its terms
+      have no limit on automated reading.
+    tier: 0
+    access: page
+    cleaning: >-
+      Read by hand: OAR 660-012-0005, -0012, -0310 to -0320, -0400 to -0450, and 660-046.
+      Only citations and summaries in our own words are kept.
+    checked_on: 2026-12-01
+    notes: >-
+      Robots and terms read 2026-12-01 in a separate step: the host has no robots.txt (it redirects); the Secretary of State terms set no scripting limit.
+
+  - id: wa_rcw
+    name: Revised Code of Washington, current text (chapters 36.70A, 35.21, 35A.21, 36.01, 82.02)
+    publisher: Washington State Legislature (Statute Law Committee, Code Reviser)
+    url_pattern: https://lawfilesext.leg.wa.gov/Law/RCWPDF/{title_dir}/{chapter_dir}/{file}
+    vintage: Combined chapter PDFs read 2026-12-01 (chapter 36.70A certified 7/15/2026, through the 2026 session)
+    geography: [state]
+    licence: Public legislative record (the Statute Law Committee claims copyright in the RCW for resale; citation and short quotation only)
+    terms_url: https://leg.wa.gov/disclaimer/
+    parser: legislation.statute_text
+    limits: >-
+      The statutes set state floors for local zoning (middle housing, ADUs, station-area density,
+      parking caps, impact-fee rules) and the dates local rules must comply. They do not say what each
+      city's code allows today or when it adopted its rules. Population thresholds use Office of
+      Financial Management estimates, not read here. The file host lawfilesext.leg.wa.gov has no
+      robots.txt; the Legislature's app.leg.wa.gov site disallows scripts and is not used.
+    tier: 0
+    access: page
+    cleaning: >-
+      Read by script: text of each combined chapter PDF (pypdf), page footers removed, white space
+      collapsed. Only citations, short quotes with offsets and summaries in our own words are kept, in
+      assumptions/law/states/wa.yaml.
+    checked_on: 2026-12-01
+    notes: >-
+      Robots and terms read 2026-12-01 in a separate step: lawfilesext.leg.wa.gov has no robots.txt (404); app.leg.wa.gov robots.txt disallows all paths and is never read.
+
+  - id: wa_session_laws
+    name: Washington session laws 2023-2026 (enrolled session law PDFs and the bound annual volumes)
+    publisher: Washington State Legislature
+    url_pattern: https://lawfilesext.leg.wa.gov/biennium/{biennium}/Pdf/Bills/Session%20Laws/{chamber}/{file}
+    vintage: Read 2026-12-01 (all 1,543 chapters of 2023-2026 in the bound volumes; 19 enrolled PDFs)
+    geography: [state]
+    licence: Public legislative record
+    terms_url: https://leg.wa.gov/disclaimer/
+    parser: legislation.statute_text
+    limits: >-
+      Session laws give approval and effective dates and the text as enacted; later amendments are in the
+      RCW (wa_rcw). Bills that were not enacted are not in this source.
+    tier: 0
+    access: page
+    cleaning: >-
+      Read by script: text of each PDF (pypdf); for enrolled bills the margin line numbers are removed.
+      Only dates, citations and short quotes are kept.
+    checked_on: 2026-12-01
+    notes: >-
+      Robots and terms read 2026-12-01 in a separate step: lawfilesext.leg.wa.gov has no robots.txt (404); app.leg.wa.gov robots.txt disallows all paths and is never read.
+
+  - id: me_statutes
+    name: Maine Revised Statutes (Title 30-A, chapter 187), Laws of Maine printed chapters and the Legislature's digests of enacted laws, 2022 to 2026
+    publisher: Maine Legislature (Office of the Revisor of Statutes; Office of Policy and Legal Analysis)
+    url_pattern: https://legislature.maine.gov/statutes/{title}/title{title}sec{section}.html
+    vintage: Text read 2026-12-01 (Revisor's text current through October 1, 2026; all laws of the 132nd Legislature, which adjourned 2026-04-29)
+    geography: [state]
+    licence: >-
+      Public legislative record. The State of Maine claims copyright in its codified statutes and asks
+      republishers to carry its notice; only short quotes and summaries in our own words are kept.
+    terms_url: https://legislature.maine.gov/disclaimer
+    parser: legislation.statute_text
+    limits: >-
+      The statutes say what every municipality must allow; they do not say what each local code allows
+      today, which towns have adopted compliant ordinances, or where each town's designated growth area
+      is. The 2027 versions of the ADU, 3-4 home and parking rules apply to municipalities from July 1,
+      2027. robots.txt disallows the LawMakerWeb and search pages on this host; they were not used.
+    tier: 0
+    access: page
+    cleaning: >-
+      Read by hand: 30-A M.R.S. sections 4301, 4354, 4355, 4364, 4364-A, 4364-B, 4364-C, 4364-E,
+      4364-F and chapter 187; P.L. 2021 c. 672; P.L. 2023 c. 192, c. 264; P.L. 2025 c. 364, 374, 385,
+      480, 655, 733; the OPLA digests for 2022-2026. Only citations, short quotes and own-words
+      summaries are kept, in assumptions/law/states/me.yaml.
+    checked_on: 2026-12-01
+    notes: >-
+      Robots and terms read 2026-12-01 in a separate step: legislature.maine.gov robots.txt allows the statute pages and disallows LawMakerWeb and search (not used); www.mainelegislature.org is not used.
 
   # zoning-district pilot (P5): district maps of the Pennsylvania sample and the block
   # outlines they are split by (visionhousing.data.sources.zoning_layers, law/rule_weights.py)

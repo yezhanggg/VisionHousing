@@ -1,7 +1,7 @@
 # Static site: which tract-profile sections the static export keeps (words and
 # choices only; no run reads this file).
 #
-# The static site has a size budget (20 MB compressed, 128 MB uncompressed; see
+# The static site has a size budget (30 MB compressed, 192 MB uncompressed; see
 # src/visionhousing/export_static.py). Tract profiles are the largest part of it.
 # So a census tract's page on the static site keeps the sections a reader needs
 # to judge a reform there (rules, law, plans, transit, water and sewer, hazards,
@@ -34,13 +34,23 @@ tract_profiles:
 
 # A state's own size budget: uncompressed MB of web/public/data/<ST>/ only (MB = 2**20
 # bytes). Over it, that state alone walks the export's drop order; still over after
-# every step, `visionhousing export-static` exits with status 3. The three states added
+# every step, `visionhousing export-static` exits with status 3. The six states added
 # in county form have one; the first four states have none (only the folder limits).
 # Read by src/visionhousing/export_static.py (state_budget_for); --state-budget-mb
 # overrides it for one export.
 state_budget:
   mb: 24
-  for: [OH, NC, MI]
+  for: [OH, NC, MI, OR, WA, ME]
+  # Extra room for the projection map's files only (ST/projection/), per state, in MB on
+  # top of the state budget. It counts only bytes the projection files actually use, so no
+  # other file can grow into it, and the folder-wide limits stay as they are.
+  projection_extra:
+    NC:
+      mb: 0.5
+      reason: >-
+        North Carolina had about 177 KB left of its 24 MiB; its projection files (the five
+        benchmark reforms and the baseline, lean) take about 420 KB. Decided by the main
+        terminal on 2026-12-02 for the projection only.
 
 # The assistant setting: "on" or "off". Off builds and serves the product with no
 # model-backed part at all: the server adds no assistant address and the page never
@@ -49,3 +59,16 @@ state_budget:
 # "on" is the setting the product has always had (the chat still needs a model key to show).
 # Read by: src/visionhousing/ask/switch.py (server) and web/vite.config.js (web build).
 assistant: "on"
+
+# The projection map's files (ST/projection/*.json; src/visionhousing/api/projection.py).
+# Every state saves one file per saved scenario, the paired differences of the five
+# benchmark reforms (pairs.json) and an index. A state short of room can save less:
+#   benchmarks_only: the five benchmark reforms and the baseline only (no package, no
+#     bills or extras); the pairs are kept.
+#   lean: leave the per-cell shown words out (the numbers and the state rows' words stay).
+#   none: no projection files (the map keeps the observed years and the baseline only).
+# --projection on the command line overrides the scenario choice for one export.
+projection:
+  benchmarks_only: [NC]
+  lean: [NC]
+  none: []

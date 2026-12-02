@@ -76,7 +76,7 @@ export function scenarioWords(sc) {
   const list = sc.reforms || [];
   const same = list.length === BENCHMARK_IDS.length && BENCHMARK_IDS.every((id) => list.includes(id));
   const what = !list.length
-    ? "Today's rules (the baseline only)"
+    ? "Current law (the baseline only)"
     : same
       ? "All five reforms together"
       : list.map((id) => reformById(id)?.name || id).join(" + ");
@@ -183,10 +183,11 @@ export function ShareMenu({ compact = false, slides = true }) {
   items.current = [];
 
   return html`<div class="menu share-menu" ref=${root}>
-    <button type="button" class=${`btn btn-primary ${compact ? "btn-xs" : ""}`} ref=${button} aria-haspopup="menu"
+    <button type="button" class=${compact ? "btn btn-quiet btn-xs ra-btn" : "btn btn-primary"} ref=${button} aria-haspopup="menu"
       aria-expanded=${open ? "true" : "false"} aria-controls=${menuId} data-testid="share-menu-button"
+      aria-label=${compact ? "Share and export" : undefined} title=${compact ? "Share the link, open the slides, or export a brief or a table" : undefined}
       onClick=${() => (open ? close(false) : openAt(0))} onKeyDown=${onButtonKey}>
-      <${Icon} name="link" size=${compact ? 15 : 18} /><span>Share and export</span><${Icon} name="chevronDown" size=${14} />
+      <${Icon} name="link" size=${compact ? 15 : 18} /><span class=${compact ? "btn-label" : ""}>${compact ? "Share & export" : "Share and export"}</span><${Icon} name="chevronDown" size=${14} />
     </button>
     ${shown &&
     html`<div class=${`menu-panel ${compact ? "is-compact" : ""} ${closing ? "is-closing" : ""}`} id=${closing ? undefined : menuId}

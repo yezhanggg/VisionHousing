@@ -1,5 +1,5 @@
 /**
- * The one way the tool says "there is no number here", everywhere: on the map key, in the
+ * The one way the tool says "there is no number here", everywhere: on the legend, in the
  * county table, on a card, in the question box and in the brief preview.
  *
  * Six kinds, each with one word and one mark (css/gap.css). The word never changes from
@@ -16,7 +16,7 @@
  *
  * `Gap({kind, children, title, block, wait})` draws one inline (a word and its reason) or as
  * a block (`block`, a dashed card, the old empty state). `GapMark({kind})` is the mark alone,
- * for a map key row. Older names map onto the six (`ALIASES`: "missing", "withheld",
+ * for a legend row. Older names map onto the six (`ALIASES`: "missing", "withheld",
  * "no_level", "local", "loading", ...); the element keeps the name it was given in
  * `data-kind` and the kind it became in `data-gap`, so a check can read either.
  *

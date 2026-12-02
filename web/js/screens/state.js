@@ -1,7 +1,10 @@
 /**
  * Mode 1, State (home). The map shades each county by the homes the scenario adds there.
  *   left panel   "Scenario": state picker, reform switches, Back to baseline, All five reforms,
- *                and under them the folded "Extra scenarios" group (ui/extras.js). A switch that
+ *                and under them the folded "Variants · More scenarios" group, never the
+ *                headline (the state's bills, shown as what-ifs that did not pass, and the
+ *                extra scenarios of ui/extras.js), then the folded Current law note
+ *                (ui/current-law.js). A switch that
  *                reaches the same lots as a reform that is on is greyed out with its reason
  *                (the back end refuses that package); "All five reforms" stays the benchmarks.
  *                On the static site the panel says up front what it holds ("On this site: one
@@ -15,7 +18,8 @@
  *                baseline, the top counties, one line of why and one of limits
  *                (`StatePreview`). Expanded (wide, in columns): the tabs below (Left / Right
  *                arrows move between them):
- *                  Results   one headline number (homes added, a likely range) and the
+ *                  Results   one headline number (homes added, a likely range) with its
+ *                            evidence-grade chip (ui/spine.js `EvidenceChip`), and the
  *                            engine's sentence; with one reform on, the decision view
  *                            (ui/decision.js: question, answer by year, where and why, what
  *                            to change, use it); then the three key figures (baseline, homes
@@ -35,10 +39,10 @@
  * Data: POST /run (the scenario, with its explanation) and the map reply the shell loaded
  * (GET /states/{st}/map). Every number is the engine's text.
  */
-import { BENCHMARK_IDS, reformById, reformsFor } from "../content/reforms.js";
-import { STATES, TESTLAND, THIN, stateName } from "../content/states.js";
-import { api, canShow, IS_STATIC, rankingStability } from "../lib/api.js";
-import { learn, numberOf, useJson, useRun } from "../lib/data.js";
+import { BENCHMARK_IDS, BILL_STATUS, reformById, reformsFor } from "../content/reforms.js";
+import { stateName } from "../content/states.js";
+import { canShow, IS_STATIC, LOCAL_LINE, rankingStability } from "../lib/api.js";
+import { learn, numberOf, useRun } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import {
   attention,
@@ -54,7 +58,6 @@ import {
   toggleReform,
   updateScenario,
 } from "../state/store.js";
-import { ScenarioActions } from "../ui/actions.js";
 import { BaselineCard, HearingButton, ScopeNote } from "../ui/baseline-card.js";
 import { Empty, RangeBar, scaleOf, Status, Switch } from "../ui/bits.js";
 import { BriefFold } from "../ui/brief.js";
@@ -62,12 +65,14 @@ import { HBars } from "../ui/charts.js";
 import { CountyPanel } from "../ui/county-panel.js";
 import { CountyTable } from "../ui/county-table.js";
 import { DecisionView } from "../ui/decision.js";
+import { CurrentLawNote } from "../ui/current-law.js";
+import { EvidenceChip } from "../ui/spine.js";
 import { COMPARISONS_WAIT, useComparison } from "../ui/comparisons.js";
 import { Gap } from "../ui/gap.js";
 import { HiddenRange, hiddenView, PackageNotes, PartialLabel, statusView } from "../ui/tod-status.js";
-import { Dock, TableButton } from "../ui/dock.js";
+import { Dock, ResultActions } from "../ui/dock.js";
+import { StateChooser } from "../ui/state-chooser.js";
 import { ExpandHint, OneLine, PreviewCard, TopCounties } from "../ui/preview.js";
-import { PresentButton } from "../ui/story.js";
 import { Icon } from "../ui/icons.js";
 import { Ticker, useHeightMorph } from "../ui/motion.js";
 import { panelProps, Tabs } from "../ui/panel.js";
@@ -77,28 +82,8 @@ import { ExtraSwitches, OutsideCount, overlapReason, useCatalog } from "../ui/ex
 
 const TERMS = { baseline: "baseline", added: "unit", pct_change: "range" };
 
-function StatePicker({ sc }) {
-  const list = useJson("states", () => api.states());
-  // A state with no hold-out reliability study yet carries the server's `thin` flag: "thin data".
-  const built = (list.data?.states || []).map((s) => [
-    s.code,
-    s.code === "TL" ? TESTLAND[1] : `${stateName(s.code)}${s.thin ? ` (${THIN.tag})` : ""}`,
-  ]);
-  const options = built.length ? built : STATES;
-  const all = options.some(([c]) => c === sc.state) ? options : [...options, [sc.state, stateName(sc.state)]];
-  // The tag's meaning as a visible line under the picker (touch and keyboard users get it too).
-  const thin = (list.data?.states || []).some((s) => s.code === sc.state && s.thin);
-  return html`<label class="field">
-    <span class="field-label">State</span>
-    <select class="select" value=${sc.state} onChange=${(e) => updateScenario({ state: e.currentTarget.value })}>
-      ${all.map(([code, name]) => html`<option value=${code}>${name}</option>`)}
-    </select>
-    ${thin && html`<span class="field-thin" data-testid="thin-note">${THIN.note}</span>`}
-  </label>`;
-}
-
-export const STATIC_MIXES_NOTE = "On this site: one reform, or all five. Other mixes need the local app (make app).";
-const NOT_SAVED = "Not saved on this site: this mix needs the local app";
+export const STATIC_MIXES_NOTE = `On this site: one reform, or all five. Other mixes: ${LOCAL_LINE}`;
+const NOT_SAVED = LOCAL_LINE;
 
 /** The reforms a press on `id` would leave on (the same rule as `toggleReform` in state/store.js). */
 function afterToggle(reforms, id) {
@@ -134,15 +119,38 @@ function useUnsaved(sc, ids) {
   return blocked;
 }
 
-/** The left panel's content: the state, the reform switches and the two quick buttons. */
+/**
+ * "More scenarios": one closed fold under the benchmark switches, holding the state's bills
+ * (Pennsylvania) and the extra scenarios (ui/extras.js). It opens by itself when one of them is
+ * on, so a scenario never hides what it has switched on.
+ */
+function MoreScenarios({ sc, bills, catalog, row }) {
+  const n = bills.length + catalog.extras.length;
+  if (!n) return null;
+  const anyOn = [...bills, ...catalog.extras].some((x) => sc.reforms.includes(x.id));
+  return html`<details class="extra-group more-scenarios spine-variants" data-testid="extra-scenarios" open=${anyOn}>
+    <summary><span>Variants · More scenarios</span><span class="limit-count">${n}</span><span class="spine-fold-tag">never the headline</span></summary>
+    ${bills.length > 0 &&
+    html`<div class="group" role="group" aria-labelledby="reforms-label-bills">
+      <p class="field-label" id="reforms-label-bills">Pennsylvania bills: ${BILL_STATUS}; what-ifs</p>
+      <div class="switches is-compact">${bills.map(row)}</div>
+    </div>`}
+    <${ExtraSwitches} sc=${sc} catalog=${catalog} />
+  </details>`;
+}
+
+/**
+ * The left panel's content on State and Compare (the state chooser sits above it, at the top
+ * of the panel): the five benchmark switches as compact rows (name and one short line; the
+ * whole description is the row's tooltip), the two quick buttons on the group's title line,
+ * then the closed "More scenarios" fold.
+ */
 export function ScenarioBody() {
   const sc = scenario.value;
   const offered = reformsFor(sc.state);
   const catalog = useCatalog(sc.state);
-  const groups = [
-    ["Benchmark reforms", offered.filter((r) => r.group === "benchmark")],
-    ["Pennsylvania bills", offered.filter((r) => r.group === "bill")],
-  ].filter(([, list]) => list.length);
+  const bench = offered.filter((r) => r.group === "benchmark");
+  const bills = offered.filter((r) => r.group === "bill");
   const allFive = BENCHMARK_IDS.every((id) => sc.reforms.includes(id)) && sc.reforms.length === BENCHMARK_IDS.length;
   const card = useRef(null);
   const unsaved = useUnsaved(sc, offered.map((r) => r.id));
@@ -164,33 +172,34 @@ export function ScenarioBody() {
     }, 80);
     return () => clearTimeout(t);
   }, [ask.n]);
+  const row = (r) => html`<div key=${r.id} data-unsaved=${IS_STATIC ? String(unsaved.has(r.id)) : undefined}
+      onFocusCapture=${() => setTouched(r.id)} onBlurCapture=${() => setTouched((t) => (t === r.id ? "" : t))}>
+    <${Switch} on=${sc.reforms.includes(r.id)} label=${r.name} caption=${r.hint || r.line} tip=${r.line}
+    id=${r.id} onToggle=${() => press(r.id)}
+    reason=${(sc.reforms.includes(r.id) ? "" : overlapReason(catalog.blockers(r.id, sc.reforms))) || (unsaved.has(r.id) && touched === r.id ? NOT_SAVED : "")} /></div>`;
   return html`<div class="scenario-body" ref=${card}>
-    <${StatePicker} sc=${sc} />
     ${IS_STATIC && html`<p class="static-mixes" data-testid="static-mixes">${STATIC_MIXES_NOTE}</p>`}
-    ${groups.map(
-      ([title, list], gi) => html`<div class="group" role="group" aria-labelledby=${`reforms-label-${gi}`}>
-        <p class="field-label" id=${`reforms-label-${gi}`}>${title}</p>
-        <div class="switches">
-          ${list.map(
-            (r, i) => html`<div class="stagger" style=${`--i: ${i}`} data-unsaved=${IS_STATIC ? String(unsaved.has(r.id)) : undefined}
-                onFocusCapture=${() => setTouched(r.id)} onBlurCapture=${() => setTouched((t) => (t === r.id ? "" : t))}>
-              <${Switch} on=${sc.reforms.includes(r.id)} label=${r.name} caption=${r.line}
-              id=${r.id} onToggle=${() => press(r.id)}
-              reason=${(sc.reforms.includes(r.id) ? "" : overlapReason(catalog.blockers(r.id, sc.reforms))) || (unsaved.has(r.id) && touched === r.id ? NOT_SAVED : "")} /></div>`,
-          )}
-        </div>
-      </div>`,
-    )}
-    <${ExtraSwitches} sc=${sc} catalog=${catalog} />
-    <div class="dock-foot">
-      <button type="button" class="btn btn-quiet btn-xs" onClick=${() => setReforms([...BENCHMARK_IDS])} disabled=${allFive}>
-        <span>All five reforms</span></button>
-      <button type="button" class="btn btn-quiet btn-xs" onClick=${backToBaseline}
-        disabled=${sc.reforms.length === 0 && Object.keys(sc.overrides).length === 0}>
-        <${Icon} name="reset" size=${15} /><span>Back to baseline</span>
-      </button>
+    <div class="group" role="group" aria-labelledby="reforms-label-0">
+      <div class="group-head">
+        <p class="field-label" id="reforms-label-0">Benchmark reforms</p>
+        <span class="group-quick">
+          <button type="button" class="btn btn-ghost btn-xs" aria-label="All five reforms" title="Switch on all five benchmark reforms"
+            onClick=${() => setReforms([...BENCHMARK_IDS])} disabled=${allFive}>All five</button>
+          <button type="button" class="btn btn-ghost btn-xs" aria-label="Back to baseline" title="Switch every reform off (current law)"
+            onClick=${backToBaseline} disabled=${sc.reforms.length === 0 && Object.keys(sc.overrides).length === 0}>
+            <${Icon} name="reset" size=${13} /><span>Baseline</span></button>
+        </span>
+      </div>
+      <div class="switches is-compact">${bench.map(row)}</div>
     </div>
+    <${MoreScenarios} sc=${sc} bills=${bills} catalog=${catalog} row=${row} />
+    <${CurrentLawNote} state=${sc.state} />
   </div>`;
+}
+
+/** The folded Scenario box's key words: "Baseline", "1 reform on", "3 reforms on". */
+export function reformsOnWords(n) {
+  return n ? `${n} ${n === 1 ? "reform" : "reforms"} on` : "Baseline";
 }
 
 /** The reform the map's prompt suggests: the first benchmark. */
@@ -340,6 +349,7 @@ function ResultsTab({ run: given, sc, map, held = false }) {
     html`<div class="lead">
       <p class="lead-label">${lead.key === "added" ? "Homes added, likely range" : "Baseline homes, middle estimate"}</p>
       <p class="lead-number"><${Ticker} text=${lead.key === "added" ? `${lead.shown.p10} to ${lead.shown.p90}` : lead.shown.p50} live=${true} /></p>
+      ${lead.key === "added" && html`<${EvidenceChip} map=${map} />`}
     </div>`}
     ${run.data && sc.reforms.length > 1 && html`<${PackageNotes} run=${run.data} />`}
     ${run.data && sc.reforms.map((id) => html`<${PartialLabel} key=${`partial-${id}`} view=${statusView(run.data, id)} named=${sc.reforms.length > 1} />`)}
@@ -507,8 +517,8 @@ function StatePreview({ run, map, sc, onPick }) {
   return html`<div class="pv">
     ${hidden
       ? html`<${HiddenRange} view=${hidden} />`
-      : added && html`<${PreviewCard} label="Homes added, likely range" text=${`${added.p10} to ${added.p90}`} sub=${`middle ${added.p50}`} live=${true} testid="pv-lead" />`}
-    ${!hidden && pct && html`<${PreviewCard} label="Change from the baseline" text=${`${pct.p10} to ${pct.p90}`} sub=${`middle ${pct.p50}`} testid="pv-change" />`}
+      : added && html`<${PreviewCard} label="Homes added, likely range" text=${`${added.p10} to ${added.p90}`} sub=${`middle ${added.p50}`} live=${true} testid="pv-lead"><${EvidenceChip} map=${map} /><//>`}
+    ${!hidden && pct && html`<${PreviewCard} label="Change vs baseline" text=${`${pct.p10} to ${pct.p90}`} sub=${`middle ${pct.p50}`} testid="pv-change" />`}
     <${TopCounties} map=${map.data} onPick=${onPick} />
     <${OneLine} label="Why" text=${hidden ? hidden.text : e.headline?.sentence?.text} testid="pv-why" />
     <${OneLine} label="Limits" text=${limit} testid="pv-limits" />
@@ -549,13 +559,12 @@ export function StateMode({ map, picked, pick, close, table, setTable, toggleTab
   }
   return html`<${Dock} side="left" mode="state" title="Scenario" icon="sliders"
       sub=${sc.reforms.length ? onWords : "Pick a state and switch reforms on."}
-      chip=${sc.reforms.length ? `${sc.reforms.length} reforms on` : "Baseline"}>
+      chip=${reformsOnWords(sc.reforms.length)} lead=${html`<${StateChooser} state=${sc.state} />`}>
       <${ScenarioBody} />
     <//>
     <${Dock} side="right" mode=${picked ? "county" : table ? "table" : "state"} title="Results" icon="chart"
       sub=${`${stateName(sc.state)} · ${e?.span || "five years"}`} chip=${chip}
-      busy=${run.loading || map.loading} actions=${html`<${PresentButton} /><${ScenarioActions} compact=${true} />
-        <${TableButton} open=${table} onToggle=${toggleTable} ready=${Boolean(map.data)} />`}>
+      busy=${run.loading || map.loading} actions=${html`<${ResultActions} table=${{ open: table, onToggle: toggleTable, ready: Boolean(map.data) }} />`}>
       ${right}
     <//>`;
 }

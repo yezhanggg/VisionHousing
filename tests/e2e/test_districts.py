@@ -4,7 +4,7 @@ On Testland's made-up districts (bands of block points; the server draws their o
 rectangles) it checks, in a real browser (Chromium through Playwright, headless):
 
 - the "Districts" button turns the layer on, the House / Senate switch picks the chamber,
-  and the map key shows the district classes and the split-share caveat;
+  and the legend shows the district classes and the split-share caveat;
 - pointing at a district shows its card with the server's range text; clicking it opens the
   district panel in place of the right panel, and every range in the panel is the text the
   API sent for the same scenario (no number is made in the browser);
@@ -286,7 +286,7 @@ def test_static_site_says_the_district_view_needs_the_local_app(browser, static_
     wait_results(page)
     shell.map_layer(page, "Districts")
     expect(page.locator(".district-key .district-note")).to_have_text(
-        "The district view needs the local app (make app)."
+        "Runs in the local app only (make app); not on this public site."
     )
     shot(page, "static")
     # The note is the page's own answer, not a failed request.

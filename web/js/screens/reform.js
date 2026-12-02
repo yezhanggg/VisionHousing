@@ -2,17 +2,20 @@
  * Mode 2, Reform: one reform at a time, run alone against the baseline. The map shades the
  * counties by what this reform alone adds.
  *   left panel   the controls: the reform picker, "Add to scenario", the funnel stage
- *                stepper for the map (ui/map-funnel.js), the assumptions (Range / Low /
- *                Central / High / Custom) and, for a benchmark reform, the folded "How much
- *                reform?" policy dial (ui/dials.js, drawn and asked for only when opened).
+ *                stepper for the map (ui/map-funnel.js) and the assumptions (Range / Low /
+ *                Central / High / Custom).
  *                What the map shows is picked in the panel's "Map" section (ui/map-shows.js).
  *   right panel  the results. Header: Expand / Collapse, Present (the story), Share and
  *                export, County table. Preview (the default, narrow): homes added, the change,
  *                the verdict, the top counties, one line of why and one of limits
- *                (`ReformPreview`). Expanded (wide, in columns): tabs Decision (the headline,
- *                the transit status table, the five-step briefing of ui/decision.js with the
- *                folded brief preview in its step 5, the paired readouts, the lever and
- *                plausibility cards) · Funnel (eligible lots to homes built, and the binding
+ *                (`ReformPreview`). Expanded (wide, in columns): tabs Decision (the headline
+ *                with its evidence-grade chip, the five-step briefing of ui/decision.js with
+ *                the folded brief preview in its step 5, the paired readouts, the lever and
+ *                plausibility cards, the Current law card of ui/current-law.js (what this
+ *                law changes, transit status, implementation, the bills as what-ifs), then
+ *                the closed Variants section, "never the headline": Alternatives, the "How
+ *                much reform?" policy dial (ui/dials.js, asked for only when opened), Budget
+ *                and target for ADU, an extra scenario's records) · Funnel (eligible lots to homes built, and the binding
  *                constraint) · Why and limits (the tornado, "What would narrow the range", the
  *                limits) · Evidence. A picked county opens in the right panel instead.
  * What each part holds:
@@ -36,20 +39,17 @@ import { learn, numberOf, useJson, useRun } from "../lib/data.js";
 import { withUnit } from "../lib/format.js";
 import { html, useEffect, useState } from "../lib/html.js";
 import { hrefFor, panelWide, prefs, route, scenario, setPref, toggleReform, updateScenario } from "../state/store.js";
-import { ScenarioActions } from "../ui/actions.js";
 import { Card, Empty, RangeBar, scaleOf, Status } from "../ui/bits.js";
 import { BriefFold } from "../ui/brief.js";
 import { About } from "../ui/charts.js";
 import { BindingCard, DecisionView, HowSure, LeverFlag, Narrowing } from "../ui/decision.js";
-import { ImplementationRows } from "../ui/implementation.js";
 import { LeverCard } from "../ui/lever.js";
 import { PlausibilityCard } from "../ui/plausibility.js";
 import { CountyPanel } from "../ui/county-panel.js";
 import { CountyTable } from "../ui/county-table.js";
 import { Icon } from "../ui/icons.js";
-import { Dock, TableButton } from "../ui/dock.js";
+import { Dock, ResultActions } from "../ui/dock.js";
 import { ExpandHint, OneLine, PreviewCard, TopCounties } from "../ui/preview.js";
-import { PresentButton } from "../ui/story.js";
 import { Ticker } from "../ui/motion.js";
 import { MapFunnelSteps, previewStage, stageOfRow, stagesOf, useFunnelPreview, useTractFunnel } from "../ui/map-funnel.js";
 import { panelProps, Tabs } from "../ui/panel.js";
@@ -57,10 +57,12 @@ import { Explain, Num, Term } from "../ui/popover.js";
 import { PolicyDial } from "../ui/dials.js";
 import { ComparisonFold } from "../ui/comparisons.js";
 import { OutsideCount, overlapReason, RecordsCard, useCatalog } from "../ui/extras.js";
-import { LAW_REFORMS, LawCard, LawTable, lawView, ReadNext } from "../ui/law-changes.js";
+import { LAW_REFORMS, LawCard, LawTable, lawView } from "../ui/law-changes.js";
+import { CurrentLawCard } from "../ui/current-law.js";
+import { EvidenceChip, SpineFold } from "../ui/spine.js";
 import { budgetOpen } from "../ui/budget-target.js";
 import { CycleChoice } from "../ui/cycle.js";
-import { HiddenRange, hiddenView, PartialLabel, statusView, StatusTable } from "../ui/tod-status.js";
+import { HiddenRange, hiddenView, PartialLabel, statusView } from "../ui/tod-status.js";
 import { AlternativesButton } from "../ui/alternatives.js";
 
 const CHOICES = [
@@ -86,7 +88,7 @@ function ReformPicker({ current, state, catalog }) {
   </details>`}`;
 }
 
-function Headline({ run, id }) {
+function Headline({ run, id, map = null }) {
   const e = run.data?.explanation;
   // The reform runs alone, so the headline's "added" and "change" are this reform's own
   // numbers; their text matches the sentence above them.
@@ -107,7 +109,6 @@ function Headline({ run, id }) {
           size="lg" text=${hidden.measured.text} /></dd></div>
         <div><dt>Change from baseline</dt><dd><strong>${hidden.not_shown}</strong></dd></div>
       </dl>
-      <${AlternativesButton} state=${run.data?.state} reform=${id} title=${run.data?.reform_results?.[id]?.title || id} />
     <//>`;
   }
   return html`<${Card} id="headline" title="What it adds, alone"
@@ -115,7 +116,8 @@ function Headline({ run, id }) {
     <${Status} state=${run} what="the results">Running the engine… A large state can take a minute.<//>
     ${added &&
     html`<div class="lead"><p class="lead-label">Homes added, likely range</p>
-      <p class="lead-number"><${Ticker} text=${`${added.shown.p10} to ${added.shown.p90}`} live=${true} /></p></div>`}
+      <p class="lead-number"><${Ticker} text=${`${added.shown.p10} to ${added.shown.p90}`} live=${true} /></p>
+      <${EvidenceChip} map=${map} /></div>`}
     <${PartialLabel} view=${statusView(run.data, id)} />
     ${run.data && html`<${LeverFlag} run=${run} id=${id} />`}
     ${e && html`<p class="sentence">${e.headline.sentence.text}</p>`}
@@ -129,7 +131,6 @@ function Headline({ run, id }) {
       ${verdict && html`<div><dt>Verdict</dt><dd><strong class="verdict-word">${verdict.word}</strong>
         <span class="headline-sub">${verdict.why.text}</span></dd></div>`}
     </dl>`}
-    ${e && html`<${AlternativesButton} state=${run.data?.state} reform=${id} title=${run.data?.reform_results?.[id]?.title || id} />`}
   <//>`;
 }
 
@@ -379,6 +380,29 @@ function goToAssumptions() {
 }
 
 /**
+ * Variants (answer 2's side roads, never the headline): one closed section under the answer
+ * with the Alternatives sheet, the "How much reform?" policy dial, Budget and target (ADU)
+ * and, for an extra scenario, its records. Each part is the existing component, moved here.
+ */
+function Variants({ run, id, hidden }) {
+  const sc = scenario.value;
+  const bench = BENCHMARK_IDS.includes(id);
+  const extra = EXTRA_IDS.includes(id);
+  if (!bench && !extra) return null;
+  return html`<${SpineFold} id="variants" title="Variants" tag="never the headline">
+    ${bench && html`<${AlternativesButton} state=${sc.state} reform=${id} title=${run?.reform_results?.[id]?.title || id} />`}
+    ${bench && !hidden && html`<${ComparisonFold} key=${`dial-${id}`} id="how-much" title="How much reform?"
+        sub="Move the policy dial: homes added at each level the engine ran. Computed when opened; the first time can take about a minute.">
+      <${PolicyDial} state=${sc.state} reform=${id} h=${3} />
+    <//>`}
+    ${id === "adu" &&
+    html`<p class="bt-link" data-testid="budget-link"><a class="btn btn-quiet btn-xs" href=${hrefFor("compare")}
+      onClick=${() => (budgetOpen.value = true)}>Budget and target: which tested option reaches a target within a budget →</a></p>`}
+    ${extra && html`<${RecordsCard} run=${run} id=${id} />`}
+  <//>`;
+}
+
+/**
  * The right panel's full detail (Expanded). Tabs: Decision (the headline, the transit status
  * table, the decision view), Funnel (from eligible sites to homes built, and the binding
  * constraint), Why and limits (the drivers, what would narrow the range, the limits) and
@@ -394,23 +418,17 @@ function SideTabs({ run, withDrivers, best, id, map, lawOn = false }) {
   return html`<div class="side-tabs">
     <${Tabs} group="reform-side" label="Reform details" tabs=${SIDE_TABS} current=${tab} onChange=${setTab} />
     <div ...${panelProps("reform-side", "decision", tab)}>
-      ${lawOn && html`<${ReadNext} state=${sc.state} reform=${id} />`}
-      <${Headline} run=${bestRun} id=${id} />
-      <${StatusTable} view=${statusView(best, id)}
-        names=${Object.fromEntries((map.data?.counties || []).map((c) => [c.fips, c.name]))} />
+      <${Headline} run=${bestRun} id=${id} map=${map} />
       ${!best && html`<${Status} state=${run} what="the decision view">Running the engine… A large state can take a minute.<//>`}
       <${DecisionView} run=${bestRun} map=${map} id=${id} onTab=${openTab}
         use=${html`<${BriefFold} run=${withDrivers.data ? withDrivers : bestRun} />`} />
       ${!hidden && html`<${HowSure} run=${bestRun} id=${id} />`}
-      ${id === "adu" &&
-      html`<p class="bt-link" data-testid="budget-link"><a class="btn btn-quiet btn-xs" href=${hrefFor("compare")}
-        onClick=${() => (budgetOpen.value = true)}>Budget and target: which tested option reaches a target within a budget →</a></p>`}
-      ${EXTRA_IDS.includes(id) && html`<${RecordsCard} run=${best} id=${id} />`}
       ${hidden && html`<p class="tod-package-note" role="note" data-testid="tod-hidden-cards-note">${hidden.hidden_word}. ${hidden.rule}</p>`}
       ${BENCHMARK_IDS.includes(id) && !hidden && html`<${LeverCard} state=${scenario.value.state} reform=${id} h=${3} />
         <${PlausibilityCard} state=${scenario.value.state} reform=${id} h=${3} />`}
-      ${(BENCHMARK_IDS.includes(id) || ["pa_hb2186", "pa_sb1346"].includes(id)) &&
-      html`<${ImplementationRows} state=${scenario.value.state} reform=${BENCHMARK_IDS.includes(id) ? id : "adu"} h=${3} />`}
+      <${CurrentLawCard} state=${sc.state} id=${id} run=${best} lawOn=${lawOn}
+        names=${Object.fromEntries((map.data?.counties || []).map((c) => [c.fips, c.name]))} />
+      <${Variants} run=${best} id=${id} hidden=${hidden} />
     </div>
     <div ...${panelProps("reform-side", "funnel", tab)}>
       <${Funnel} run=${bestRun} id=${id} sc=${sc} />
@@ -443,8 +461,8 @@ function ReformPreview({ run, best, id, map, onPick }) {
   return html`<div class="pv">
     ${hidden
       ? html`<${HiddenRange} view=${hidden} />`
-      : added && html`<${PreviewCard} label="Homes added, alone, likely range" text=${`${added.p10} to ${added.p90}`} sub=${`middle ${added.p50}`} live=${true} testid="pv-lead" />`}
-    ${!hidden && pct && html`<${PreviewCard} label="Change from the baseline" text=${`${pct.p10} to ${pct.p90}`} sub=${`middle ${pct.p50}`} testid="pv-change" />`}
+      : added && html`<${PreviewCard} label="Homes added alone, likely range" text=${`${added.p10} to ${added.p90}`} sub=${`middle ${added.p50}`} live=${true} testid="pv-lead"><${EvidenceChip} map=${map} /><//>`}
+    ${!hidden && pct && html`<${PreviewCard} label="Change vs baseline" text=${`${pct.p10} to ${pct.p90}`} sub=${`middle ${pct.p50}`} testid="pv-change" />`}
     ${verdict && !hidden && html`<${PreviewCard} label="Verdict" text=${verdict.word} sub=${verdict.why.text} testid="pv-verdict" />`}
     <${TopCounties} map=${map.data} onPick=${onPick} />
     <${OneLine} label="Why" text=${hidden ? hidden.text : e?.headline?.sentence?.text} testid="pv-why" />
@@ -465,8 +483,7 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
   // "What this law changes" stays on across reforms and switches off when the screen closes.
   useEffect(() => () => (lawView.value = { ...lawView.peek(), on: false }), []);
   const lawOn = lawView.value.on && LAW_REFORMS.includes(id);
-  const actions = html`<${PresentButton} /><${ScenarioActions} compact=${true} />
-    ${reform && html`<${TableButton} open=${table} onToggle=${toggleTable} ready=${Boolean(map.data) || lawView.value.on} />`}`;
+  const actions = html`<${ResultActions} table=${reform ? { open: table, onToggle: toggleTable, ready: Boolean(map.data) || lawView.value.on } : null} />`;
   if (!reform) {
     return html`<${Dock} side="left" mode="reform" title="We do not know that reform" icon="funnel" sub="Pick one of the reforms below.">
         <${ReformPicker} current="" state=${sc.state} catalog=${catalog} />
@@ -483,7 +500,7 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
   const added = numberOf(best, `reform_results.${reform.id}.added`);
   const row = map.data?.counties.find((c) => c.fips === picked);
   return html`<${Dock} side="left" mode=${`reform-${reform.id}`} title=${reform.name} icon="funnel"
-      sub=${`${stateName(sc.state)} · run alone against the baseline`}
+      sub=${`${stateName(sc.state)} · alone vs the baseline`}
       chip=${hiddenView(best, reform.id)?.hidden_word || (added?.shown ? `${added.shown.p10} to ${added.shown.p90}` : reform.short)} busy=${run.loading}>
       <${ReformPicker} current=${reform.id} state=${sc.state} catalog=${catalog} />
       <p class="page-lead">${(reform.group === "extra" && catalog.description(reform.id)) || reform.line}</p>
@@ -497,13 +514,9 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
       <${MapFunnelSteps} state=${sc.state} reform=${reform.id} overrides=${sc.overrides} fips=${picked}
         countyName=${row?.name || ""} />
       <${Assumptions} id=${reform.id} run=${{ ...run, data: best }} />
-      ${BENCHMARK_IDS.includes(reform.id) && !hiddenView(best, reform.id) && html`<${ComparisonFold} key=${`dial-${reform.id}`} id="how-much" title="How much reform?"
-          sub="Move the policy dial: homes added at each level the engine ran. Computed when opened; the first time can take about a minute.">
-        <${PolicyDial} state=${sc.state} reform=${reform.id} h=${3} />
-      <//>`}
     <//>
     <${Dock} side="right" mode=${picked ? "county" : table ? "table" : "reform"} title=${picked ? "County" : "Decision, and how sure"} icon="chart"
-      sub=${picked ? `${reform.name}, alone` : "The answer, why, what to change; drivers and limits"}
+      sub=${picked ? `${reform.name}, alone` : "Answer, why, drivers and limits"}
       chip=${withDrivers.data ? "Drivers ready" : "Drivers"} busy=${withDrivers.loading} actions=${actions}>
       ${picked && lawOn
         ? html`<${LawCard} key=${`law-${picked}`} state=${sc.state} reform=${reform.id} fips=${picked} onClose=${close} />`

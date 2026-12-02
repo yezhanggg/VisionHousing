@@ -17,6 +17,7 @@ import "../css/shell.css";
 import "../css/topbar.css";
 import "../css/theme.css";
 import "../css/layout.css";
+import "../css/legend.css";
 import { stateName } from "./content/states.js";
 import { html, render, useEffect } from "./lib/html.js";
 import { CompareMode } from "./screens/compare.js";

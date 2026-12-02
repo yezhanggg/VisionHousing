@@ -419,9 +419,9 @@ function DistrictHover({ row, reply }) {
 }
 
 /**
- * The "Districts" button (the House / Senate switch sits in the map key). In the live app it
+ * The "Districts" button (the House / Senate switch sits in the legend). In the live app it
  * shows only when the state has district outlines; on the static site it always shows and,
- * when the export holds no district files, the map key says the view needs the local app.
+ * when the export holds no district files, the legend says the view needs the local app.
  */
 /**
  * True when the state has district outlines (always on the static site, which exports them).
@@ -445,7 +445,7 @@ export function DistrictToggle({ state }) {
     </button>`;
 }
 
-/** The House / Senate switch (in the map key while the district layer is on). */
+/** The House / Senate switch (in the legend while the district layer is on). */
 function ChamberSwitch() {
   const view = districtView.value;
   return html`<div class="seg-pair district-chamber" role="group" aria-label="Chamber">
@@ -454,7 +454,7 @@ function ChamberSwitch() {
   </div>`;
 }
 
-/** The map key's district part: the classes, the caveat hatch, and any note from the reply. */
+/** The legend's district part: the classes, the caveat hatch, and any note from the reply. */
 export function DistrictKey({ sc }) {
   const view = districtView.value;
   const reply = useDistrictReply(sc, view.chamber, view.on);

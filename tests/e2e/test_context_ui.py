@@ -57,7 +57,21 @@ def open_page(chromium, url: str, viewport=DESKTOP) -> tuple:
 
     page.on("console", console)
     page.goto(url)
+    if "#/place?" in url:
+        # The state context sits in the closed Background drawer on Place (off the default
+        # path): open it, as a reader would.
+        open_background(page)
     return context, page, errors
+
+
+def open_background(page: Page) -> None:
+    """Open the Place screen's Background drawer, "Background facts (not in the estimate)"."""
+    drawer = page.get_by_test_id("background")
+    expect(drawer).to_be_attached(timeout=30000)
+    expect(drawer.locator("summary")).to_contain_text("Background facts (not in the estimate)")
+    if drawer.get_attribute("open") is None:
+        drawer.locator("summary").click()
+    expect(drawer).to_have_attribute("open", "")
 
 
 def panel_text_outside_caveats(page: Page) -> str:
@@ -147,10 +161,13 @@ def test_county_view_is_one_click_away_and_shows_withheld(browser, base_url):
     jobs = reply["values"]["county"]["tl_large_firm_jobs_created"]
     geoid = jobs["geoid"][jobs["value_state"].index("suppressed")]
     context, page, errors = open_page(browser, f"{base_url}#/place/{geoid}?v=1&s=TL")
+    # The county's context sits in the closed Background drawer: one click away.
+    drawer = page.get_by_test_id("background")
+    expect(drawer).to_be_attached(timeout=30000)
+    expect(drawer).not_to_have_attribute("open", "")
+    page.get_by_test_id("open-context").click()
     panel = page.locator(PANEL)
     expect(panel).to_be_visible(timeout=30000)
-    expect(panel.locator(".ctx-table")).to_have_count(0)  # closed: one click away
-    page.get_by_test_id("open-context").click()
     expect(panel.locator(".ctx-table").first).to_be_visible(timeout=15000)
     expect(panel).to_have_attribute("data-level", "county")
     rows_equal(page, reply, "county", geoid)

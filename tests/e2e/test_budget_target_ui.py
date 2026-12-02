@@ -210,6 +210,7 @@ def test_decision_tab_link_and_draw_share_wording(browser, base_url):
     for s in se:
         expect(sure.locator(".chart-table tbody").first).to_contain_text(f"{s} percentage points")
     shot(page, "how-sure")
+    shell.open_variants(page)
     link = page.get_by_test_id("budget-link").get_by_role("link")
     link.click()
     expect(page).to_have_url(re.compile(r"#/compare\?"))
@@ -251,7 +252,7 @@ def test_static_needs_the_local_app_and_custom_cycle(browser, static_url):
     context, page, _watch = open_route(browser, static_url, "compare", DESKTOP, query="v=1&s=TL")
     wait_results(page)
     page.get_by_test_id("budget-fold").locator("summary").click()
-    expect(page.get_by_test_id("budget-target")).to_contain_text("needs the local app")
+    expect(page.get_by_test_id("budget-target")).to_contain_text("Runs in the local app only")
     shot(page, "static-local-app")
     context.close()
     query = "v=1&s=TL&r=adu&preset=high"

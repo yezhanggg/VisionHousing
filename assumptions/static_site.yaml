@@ -41,3 +41,11 @@ tract_profiles:
 state_budget:
   mb: 24
   for: [OH, NC, MI]
+
+# The assistant setting: "on" or "off". Off builds and serves the product with no
+# model-backed part at all: the server adds no assistant address and the page never
+# shows the chat or any other model-backed extra. The fixed-rule question box stays.
+# The environment variable VISIONHOUSING_ASSISTANT (on/off), when set, wins over this key.
+# "on" is the setting the product has always had (the chat still needs a model key to show).
+# Read by: src/visionhousing/ask/switch.py (server) and web/vite.config.js (web build).
+assistant: "on"

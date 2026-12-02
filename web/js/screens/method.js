@@ -1,15 +1,18 @@
 /**
- * The Methods & GitHub page (#/method; `MethodPage`): a plain scrolling document with no map
- * and no panels, in the home page's look: a title, a short contents list, "Code on GitHub"
- * (the project's repository, new tab), how the numbers are made in brief (the baseline rule's
- * back-test error and each rule's error as bars), then the back-test (validation, the
- * confidence signals, a folded "Sparse-data test and ADU sensitivity" section with the data
- * ablation card and the ADU take-up x cost grid from ui/comparisons.js, drawn and asked for
- * only when opened, the baseline rule contest with its stress ranges and surge note, error by
- * kind of place), then the sources, the data report card, the Assumption Ledger, the glossary
- * and downloads.
- * In more words: the data report card, the provenance table, the full Assumption
- * Ledger (searchable), validation (the baseline backtest), the glossary and downloads.
+ * The Methods & GitHub page (#/method; `MethodPage`): a plain scrolling page with no map and
+ * no panels, edge to edge with the tool's side gutter: a title, one line, the contents as a
+ * row of pills, then a grid of cards (3 columns wide, 2 on a tablet, 1 on a phone). "Code on
+ * GitHub" (the repository and each full document, new tab) comes first, then how the numbers
+ * are made (one key number; the bars behind "Details"), then one card per part, in the order
+ * of answer 4, "How sure" (`SECTIONS`): evidence grade (the confidence signals) → back-test
+ * (validation, the baseline rule contest, error by kind of place, the baseline card) → what is
+ * judgement (the Assumption Ledger, take-up beside the record, the data report card) → what
+ * would flip it (the sparse-data test and the ADU take-up x cost grid from ui/comparisons.js,
+ * asked for only when opened) → second opinions (the county model check), then the sources,
+ * the glossary and downloads. The spine strip (ui/spine.js) sits on top, "Next question" at
+ * the end; a grade chip in the tool lands on the Evidence grade part (`methodJump`).
+ * Each card shows a short heading, one plain line and at most three bullets; the full part
+ * (tables, long text, source lists) is behind a "Details" fold, closed by default.
  * The in-page contents list uses buttons that scroll, not "#" links, because the address
  * hash holds the route and the scenario.
  *
@@ -53,43 +56,91 @@ import { Card, Empty, Status } from "../ui/bits.js";
 import { About, HBars, RangeMini } from "../ui/charts.js";
 import { GITHUB_HREF } from "../ui/topbar.js";
 import { Icon } from "../ui/icons.js";
-import { reducedMotion } from "../ui/motion.js";
 import { ERROR_COLOURS } from "../ui/map.js";
 import { SourceLink, sourceLink, Term } from "../ui/popover.js";
 import { AblationCard, ComparisonFold, TakeupCostMatrix } from "../ui/comparisons.js";
 import { BaselineCard } from "../ui/baseline-card.js";
 import { CountyModelCard } from "../ui/county-model-card.js";
 import { TakeupCard } from "../ui/takeup-card.js";
+import { methodJump, NextQuestion, SpineStrip } from "../ui/spine.js";
 
-/** The sections of the Method & data screen, in order (also the intro page's folded list). */
+/**
+ * The parts of the Methods & GitHub page, in the order of answer 4, "How sure"
+ * (PRODUCT_SPINE.md §3): evidence grade → back-test → what is judgement → what would flip it →
+ * second opinions, then the sources and files. `group` is the step each part belongs to.
+ * Each card shows a short heading (`label`), one plain line (`line`) and at most three short
+ * bullets (`points`); the full part (tables,
+ * long text, source lists) sits behind its closed "Details" fold. Words only here: every number
+ * on the page is the engine's own, inside the parts.
+ */
 export const SECTIONS = [
-  { id: "validation", label: "Validation (back-test)" },
-  { id: "baseline-card", label: "Baseline card" },
-  { id: "county-model", label: "County model check" },
-  { id: "takeup", label: "Take-up beside the record" },
-  { id: "stress-tests", label: "Sparse-data test" },
-  { id: "contest", label: "Baseline rule contest" },
-  { id: "place-errors", label: "Error by place" },
-  { id: "provenance", label: "Sources" },
-  { id: "report-card", label: "Data report card" },
-  { id: "ledger", label: "Assumption Ledger" },
-  { id: "glossary", label: "Glossary" },
-  { id: "downloads", label: "Downloads" },
+  { id: "confidence", group: "Evidence grade", label: "Evidence grade", line: "How much evidence backs each number: the grade beside every headline links here.",
+    points: ["Each county's evidence coverage: Good, Partial or Thin.", "How much outside evidence backs each reform.", "How well the baseline did in the back-test."] },
+  { id: "validation", group: "Back-test", label: "Back-test", line: "Each baseline rule is scored on past years it did not see.",
+    points: ["The rule with the smallest miss is the one the tool uses.", "Real past permits are the answer key.", "Past reforms are not replayed yet."] },
+  { id: "contest", group: "Back-test", label: "Baseline rule contest", line: "Simple rules compete on the same past years; a rule fixed in advance picks the winner.",
+    points: ["Ranges for slump-only and boom-only years.", "Notes any surge year."] },
+  { id: "place-errors", group: "Back-test", label: "Error by place", line: "Where the baseline ran high or low, by kind of county.",
+    points: ["The same back-test, split by place.", "Small groups are marked, not hidden.", "A county error map."] },
+  { id: "baseline-card", group: "Back-test", label: "Baseline card", line: "How the baseline (current law, no change) is built for this state, step by step.",
+    points: ["Starts from the permit record.", "Each step shows its formula and source.", "Checked against the state's own total."] },
+  { id: "ledger", group: "What is judgement", label: "Assumption Ledger", line: "Every assumption with its low, central and high value.",
+    points: ["Each has a source and a reason.", "Searchable."] },
+  { id: "takeup", group: "What is judgement", label: "Take-up beside the record", line: "The ADU take-up the model assumes, beside what places really permitted.",
+    points: ["Fitted on places with a known ADU record.", "Shows where the assumption sits in that record."] },
+  { id: "report-card", group: "What is judgement", label: "Data report card", line: "What is measured, used or assumed, input by input.",
+    points: ["Data tier, edition and coverage of each input."] },
+  { id: "stress-tests", group: "What would flip it", label: "Sparse-data test", line: "The method rerun with less data, and ADU take-up against building cost.",
+    points: ["Shows how much the answer leans on local data.", "Worked out when opened: the first time can take about a minute."] },
+  { id: "county-model", group: "Second opinions", label: "County model check", line: "A separate national county model checks the baseline from outside.",
+    points: ["It never feeds the estimate.", "Its rules were fixed before scoring.", "Both ranges side by side."] },
+  { id: "provenance", group: "Sources and files", label: "Sources", line: "Where every dataset comes from.",
+    points: ["Version, date read and licence.", "How each was cleaned, and its limits."] },
+  { id: "glossary", group: "Sources and files", label: "Glossary", line: "Plain words for every technical term.", points: ["Filterable."] },
+  { id: "downloads", group: "Sources and files", label: "Downloads", line: "The results table, the brief and the raw files.",
+    points: ["Each file is stamped with the code, data and assumption fingerprints."] },
 ];
 
-function jump(id) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  if (el.tagName === "DETAILS") {
-    // A folded section opens (and asks for its cards) when the reader jumps to it.
-    el.open = true;
-    el.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
-    el.querySelector("summary")?.focus({ preventScroll: true });
-    return;
+/** The full documents, in the public repository (opened in a new tab). */
+const DOCUMENTS = [
+  ["Model and assumptions", "docs/MODEL_AND_ASSUMPTIONS.md"],
+  ["Technical appendix", "docs/TECHNICAL_APPENDIX.md"],
+  ["Policy scenario comparison", "docs/POLICY_SCENARIO_COMPARISON.md"],
+  ["User guide", "docs/USER_GUIDE.md"],
+  ["Architecture", "docs/ARCHITECTURE.md"],
+];
+
+/** "Open all details", kept for this browser tab (sessionStorage), like the tool's panel choices. */
+const DETAILS_KEY = "visionhousing.method.details";
+function detailsKept() {
+  try {
+    return window.sessionStorage.getItem(DETAILS_KEY) === "1";
+  } catch {
+    return false;
   }
-  el.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
-  el.querySelector("h2")?.setAttribute("tabindex", "-1");
-  el.querySelector("h2")?.focus({ preventScroll: true });
+}
+function keepDetails(on) {
+  try {
+    window.sessionStorage.setItem(DETAILS_KEY, on ? "1" : "0");
+  } catch {
+    /* storage off: the choice lasts for this page only */
+  }
+}
+
+/** Scroll to a part's card; its "Details" fold opens so the full part is in view. */
+function jump(id) {
+  const el = document.getElementById(`mp-${id}`) || document.getElementById(id);
+  if (!el) return;
+  const fold = el.querySelector(":scope > details.mp-more");
+  if (fold) fold.open = true;
+  const inner = document.getElementById(id);
+  if (inner && inner.tagName === "DETAILS") inner.open = true;
+  const h = el.querySelector("h2");
+  h?.setAttribute("tabindex", "-1");
+  h?.focus({ preventScroll: true });
+  // After the opened card has taken its full-row place in the grid. An instant jump: the
+  // opened part grows while it draws, which would cut a smooth scroll short.
+  requestAnimationFrame(() => el.scrollIntoView({ block: "start", behavior: "instant" }));
 }
 
 export function ReportCard({ state }) {
@@ -347,7 +398,7 @@ function ErrorMap({ bp }) {
     <h3 class="card-h3">County error map</h3>
     <p class="card-sub">Each county's median error over its back-test cases (rule <strong>${bp.rule}</strong>), in
       the table below. Red: the baseline projected more than was permitted. Blue: less.</p>
-    <ol class="key-ramp key-ramp-5" aria-label="Map key">
+    <ol class="key-ramp key-ramp-5" aria-label="Legend">
       ${bp.map_classes.map(
         (c) => html`<li class="key-step"><span class="key-swatch" style=${`background: var(${ERROR_COLOURS[c.id]})`}></span>
           <span class="key-label">${c.label}</span></li>`,
@@ -440,16 +491,21 @@ export const METHOD_LEAD =
 
 /**
  * "Code on GitHub": the project's public repository (code, tests, documents and the commands
- * that rebuild every number), opened in a new tab. The top bar's "Methods & GitHub" link opens
- * this screen, so the method and the code sit on one page.
+ * that rebuild every number) and a link to each full document, opened in a new tab. The top
+ * bar's "Methods & GitHub" link opens this page, so the method and the code sit together.
  */
 export function CodeCard() {
-  return html`<section class="code-card" id="code-card" aria-labelledby="code-card-title" data-testid="code-card">
+  return html`<section class="code-card mp-card" id="code-card" aria-labelledby="code-card-title" data-testid="code-card">
     <h2 class="code-card-title" id="code-card-title"><${Icon} name="code" size=${16} />Code on GitHub</h2>
-    <p class="code-card-text">Every line of the tool, its tests, its documents and the commands that rebuild every number are public.</p>
+    <p class="code-card-text">All the code, tests and documents are public.</p>
     <a class="btn btn-quiet btn-xs code-card-link" href=${GITHUB_HREF} target="_blank" rel="noopener noreferrer">
       <span>Open the repository</span><span class="visually-hidden"> (opens in a new tab)</span><${Icon} name="chevronRight" size=${14} />
     </a>
+    <ul class="mp-docs" data-testid="mp-docs">
+      ${DOCUMENTS.map(
+        ([label, path]) => html`<li><a href=${`${GITHUB_HREF}/blob/main/${path}`} target="_blank" rel="noopener noreferrer">${label}<span class="visually-hidden"> (opens in a new tab)</span></a></li>`,
+      )}
+    </ul>
   </section>`;
 }
 
@@ -481,19 +537,38 @@ export function Glossary({ query: given = null } = {}) {
 }
 
 /**
- * The Methods & GitHub page (#/method): a plain scrolling document, no map and no panels. The
- * top menu bar sits on top; the page is one readable column (about 720 px) on the site's warm
- * canvas: a title, a short contents list, "Code on GitHub", how the numbers are made in brief,
- * then every part as its own section: the back-test, the baseline card, the county model
- * check, take-up beside the record, the confidence signals, the folded sparse-data test, the
- * baseline rule contest, error by kind of place, the sources, the data report card, the
- * Assumption Ledger (searchable), the glossary (filterable) and the downloads.
+ * One part of the page as a card: short heading, one plain line, at most three bullets, then
+ * the full part behind a "Details" fold (closed unless the reader opened all details). An open
+ * card spans the whole row, so its tables keep their width.
+ */
+function Part({ sec, open, children }) {
+  return html`<section class="mp-card" id=${`mp-${sec.id}`} aria-labelledby=${`mp-${sec.id}-h`} data-part=${sec.id}>
+    ${sec.group && html`<p class="mp-group" data-testid=${`mp-group-${sec.id}`}>${sec.group}</p>`}
+    <h2 class="mp-h2" id=${`mp-${sec.id}-h`}>${sec.label}</h2>
+    <p class="mp-line">${sec.line}</p>
+    ${sec.points?.length > 0 && html`<ul class="mp-points">${sec.points.slice(0, 3).map((t) => html`<li>${t}</li>`)}</ul>`}
+    <details class="mp-more" open=${open} data-testid=${`mp-more-${sec.id}`}>
+      <summary class="mp-more-head">Details</summary>
+      <div class="mp-more-body">${children}</div>
+    </details>
+  </section>`;
+}
+
+/**
+ * The Methods & GitHub page (#/method): a plain scrolling page, no map and no panels, edge to
+ * edge with the tool's side gutter. On top: the title, one line, and the contents as a row of
+ * pills (with "Open all details"). Then a grid of cards (3 columns wide, 2 on a tablet, 1 on a
+ * phone): "Code on GitHub" with the full documents first, how the numbers are made (the
+ * baseline rule's back-test miss as one key number; the bars behind "Details"), then one card
+ * per part (`SECTIONS`). Each card is a heading, one line and up to three bullets; the full part
+ * (tables, long text, source lists) is behind its closed "Details" fold.
  */
 export function MethodPage() {
   const state = scenario.value.state;
   const val = useJson(`validation:${state}`, () => api.validation(state));
   const v = val.data;
   const view = contestView(v);
+  const [all, setAll] = useState(detailsKept);
   const bars = (view?.rules || []).map((r) => ({
     key: r.rule,
     label: `${r.name}${r.used ? " (used)" : ""}`,
@@ -504,52 +579,77 @@ export function MethodPage() {
   useEffect(() => {
     document.body.classList.add("is-method-page");
     window.scrollTo(0, 0);
+    // Arrived from a grade chip or "Next question": open the Evidence grade part.
+    const to = methodJump.peek();
+    if (to) {
+      methodJump.value = "";
+      requestAnimationFrame(() => jump(to));
+    }
     return () => document.body.classList.remove("is-method-page");
   }, []);
+  const toggleAll = () => {
+    const on = !all;
+    keepDetails(on);
+    setAll(on);
+    document.querySelectorAll(".method-page details.mp-more").forEach((d) => (d.open = on));
+  };
+  const parts = {
+    validation: html`<${Validation} state=${state} />`,
+    "baseline-card": html`<${BaselineCard} state=${state} />`,
+    "county-model": html`<${CountyModelCard} state=${state} />`,
+    takeup: html`<${TakeupCard} state=${state} />`,
+    confidence: html`<${ConfidencePanel} state=${state} reform=${scenario.value.reforms.length === 1 ? scenario.value.reforms[0] : ""} />`,
+    "stress-tests": html`<${ComparisonFold} id="stress-tests" title="Sparse-data test and ADU sensitivity"
+        sub="Tiers 2, 1 and 0; ADU take-up with building cost. The first opening can take about a minute.">
+      <${AblationCard} state=${state} h=${3} />
+      <${TakeupCostMatrix} state=${state} h=${3} />
+    <//>`,
+    contest: html`<${Contest} state=${state} />`,
+    "place-errors": html`<${PlaceErrors} state=${state} />`,
+    provenance: html`<${Provenance} state=${state} />`,
+    "report-card": html`<${ReportCard} state=${state} />`,
+    ledger: html`<${Ledger} state=${state} />`,
+    glossary: html`<${Glossary} />`,
+    downloads: html`<${Downloads} state=${state} />`,
+  };
   return html`<main id="main" class="screen method-page" tabindex="-1" data-testid="method-page">
+    <${SpineStrip} name="method" />
     <header class="mp-head">
       <p class="mp-kicker">${stateName(state)}</p>
       <h1 class="mp-title">Methods & GitHub</h1>
       <p class="mp-lede">${METHOD_LEAD}</p>
     </header>
     <nav class="mp-toc" aria-label="On this page">
-      <p class="mp-toc-title">On this page</p>
       <ul>
         <li><button type="button" class="toc-link" onClick=${() => jump("code-card")}>Code on GitHub</button></li>
         <li><button type="button" class="toc-link" onClick=${() => jump("method-brief")}>How the numbers are made</button></li>
         ${SECTIONS.map((sec) => html`<li key=${sec.id}><button type="button" class="toc-link" onClick=${() => jump(sec.id)}>${sec.label}</button></li>`)}
+        <li><button type="button" class="toc-link toc-all" aria-pressed=${all ? "true" : "false"} data-testid="mp-open-all"
+          onClick=${toggleAll}>${all ? "Close all details" : "Open all details"}</button></li>
       </ul>
     </nav>
-    <${CodeCard} />
-    <section class="mp-brief" id="method-brief" aria-labelledby="method-brief-title">
-      <h2 class="mp-h2" id="method-brief-title">How the numbers are made</h2>
-      <${Status} state=${val} what="the back-test" />
-      ${usedRow &&
-      html`<div class="lead" data-testid="method-lead"><p class="lead-label">Baseline rule (${view.usedName}): ${view.measure.toLowerCase()} in the back-test</p>
-        <p class="lead-number">${usedRow.text || percent(usedRow.value)}</p></div>`}
-      ${bars.length > 1 &&
-      html`<${HBars} title=${`Each projection rule's ${view.measure.toLowerCase()} in the back-test (lower is better)`} items=${bars}
-        note=${`${view.measure}: ${view.measureHelp}. The same measure as "Miss" in the rule contest.`} />`}
-      ${view?.note && html`<p class="decision-hint" data-testid="method-rule-note">${view.note}</p>`}
-    </section>
-    <div class="mp-sections">
-      <${Validation} state=${state} />
-      <${BaselineCard} state=${state} />
-      <${CountyModelCard} state=${state} />
-      <${TakeupCard} state=${state} />
-      <${ConfidencePanel} state=${state} reform=${scenario.value.reforms.length === 1 ? scenario.value.reforms[0] : ""} />
-      <${ComparisonFold} id="stress-tests" title="Sparse-data test and ADU sensitivity"
-          sub="The method with less data (tiers 2, 1, 0), and ADU take-up with construction cost. Computed when opened; the first time can take about a minute.">
-        <${AblationCard} state=${state} h=${3} />
-        <${TakeupCostMatrix} state=${state} h=${3} />
-      <//>
-      <${Contest} state=${state} />
-      <${PlaceErrors} state=${state} />
-      <${Provenance} state=${state} />
-      <${ReportCard} state=${state} />
-      <${Ledger} state=${state} />
-      <${Glossary} />
-      <${Downloads} state=${state} />
+    <div class="mp-grid">
+      <${CodeCard} />
+      <section class="mp-card mp-brief" id="method-brief" aria-labelledby="method-brief-title">
+        <h2 class="mp-h2" id="method-brief-title">How the numbers are made</h2>
+        <p class="mp-line">One engine run makes every number; the baseline rule is picked by its back-test miss.</p>
+        <${Status} state=${val} what="the back-test" />
+        ${usedRow &&
+        html`<div class="lead" data-testid="method-lead"><p class="lead-label">Baseline rule (${view.usedName}): ${view.measure.toLowerCase()} in the back-test</p>
+          <p class="lead-number">${usedRow.text || percent(usedRow.value)}</p></div>`}
+        ${(bars.length > 1 || view?.note) &&
+        html`<details class="mp-more" open=${all} data-testid="mp-more-method-brief">
+          <summary class="mp-more-head">Details</summary>
+          <div class="mp-more-body">
+            ${bars.length > 1 &&
+            html`<${HBars} title=${`Each projection rule's ${view.measure.toLowerCase()} in the back-test (lower is better)`} items=${bars}
+              note=${`${view.measure}: ${view.measureHelp}. The same measure as "Miss" in the rule contest.`} />`}
+            ${view?.note && html`<p class="decision-hint" data-testid="method-rule-note">${view.note}</p>`}
+          </div>
+        </details>`}
+      </section>
+      ${SECTIONS.map((sec) => html`<${Part} key=${sec.id} sec=${sec} open=${all}>${parts[sec.id]}<//>`)}
     </div>
+    <${NextQuestion} name="method" />
   </main>`;
 }

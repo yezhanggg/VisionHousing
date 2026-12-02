@@ -28,6 +28,10 @@ logged or stored; only counts are.
 
 The routes live in the ``ask`` package so that changing them never moves the engine's code
 fingerprint. :func:`use_model` lets a test put a scripted model in a running app.
+
+With the assistant setting off (``VISIONHOUSING_ASSISTANT=off`` or ``assistant: "off"`` in
+``assumptions/static_site.yaml``; :mod:`visionhousing.ask.switch`) :func:`register` adds
+nothing, so neither address exists and the page shows only the fixed-rule question box.
 """
 
 from __future__ import annotations
@@ -47,6 +51,7 @@ from visionhousing.ask.limits import DailyCap, LimitError, RateLimiter
 from visionhousing.ask.loop import run_ask
 from visionhousing.ask.prompt import context_text, system_blocks
 from visionhousing.ask.settings import AskSettings, load_settings
+from visionhousing.ask.switch import assistant_on
 from visionhousing.ask.tools.registry import ToolContext, ToolRegistry, load_registry
 
 __all__ = ["AskState", "check_context", "check_messages", "register", "use_model", "use_settings"]
@@ -214,7 +219,14 @@ def register(
     error: Callable[[int, str, str], Exception],
     settings: AskSettings | None = None,
 ) -> None:
-    """Add ``GET {api}/ask/status`` and ``POST {api}/ask`` to ``app`` (before its catch-all)."""
+    """Add ``GET {api}/ask/status`` and ``POST {api}/ask`` to ``app`` (before its catch-all).
+
+    With the assistant setting off (:mod:`visionhousing.ask.switch`) nothing is added: no
+    model-backed address exists, and each one answers the app's plain 404. Every model-backed
+    address goes below this check, so the one setting covers it too.
+    """
+    if not assistant_on():
+        return
     from visionhousing.api import service
     from visionhousing.api.answers import app_caller
 

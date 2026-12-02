@@ -43,13 +43,12 @@ import { downloadCsv } from "../lib/exports.js";
 import "../../css/compare.css";
 import { html, useEffect, useState } from "../lib/html.js";
 import { panelWide, scenario } from "../state/store.js";
-import { ScenarioActions } from "../ui/actions.js";
 import { Card, RangeBar, scaleOf, Status } from "../ui/bits.js";
 import { CountyPanel } from "../ui/county-panel.js";
-import { Dock } from "../ui/dock.js";
+import { Dock, ResultActions } from "../ui/dock.js";
 import { ExpandHint, OneLine } from "../ui/preview.js";
-import { PresentButton } from "../ui/story.js";
-import { ScenarioBody } from "./state.js";
+import { reformsOnWords, ScenarioBody } from "./state.js";
+import { StateChooser } from "../ui/state-chooser.js";
 import { Ticker } from "../ui/motion.js";
 import { Icon } from "../ui/icons.js";
 import { Num, Term } from "../ui/popover.js";
@@ -291,15 +290,15 @@ export function CompareMode({ map, mapScenario, picked, close }) {
     html`<div class="lead"><p class="lead-label">All five together, likely range</p>
       <p class="lead-number"><${Ticker} text=${`${total.shown.p10} to ${total.shown.p90}`} /></p></div>`;
   return html`<${Dock} side="left" mode="compare" title="Scenario" icon="sliders"
-      sub="The bars on the right mark the reforms switched on here."
-      chip=${sc.reforms.length ? `${sc.reforms.length} reforms on` : "Baseline"}>
+      sub="Reforms on here are marked in the bars"
+      chip=${reformsOnWords(sc.reforms.length)} lead=${html`<${StateChooser} state=${sc.state} />`}>
       <${ScenarioBody} />
     <//>
     <${Dock} side="right" mode=${picked ? "county" : panelWide.value ? "compare" : "compare-preview"}
       title=${picked ? "County" : "Which reform does the most?"} icon="compare"
-      sub=${picked ? "All five reforms together" : `${stateName(sc.state)} · each reform alone, then all five together`}
+      sub=${picked ? "All five reforms together" : `${stateName(sc.state)} · each alone, then all five`}
       chip=${best ? `Most: ${reformById(best.key)?.short || best.key}` : total ? `${total.shown.p10} to ${total.shown.p90}` : ""} busy=${run.loading}
-      actions=${html`<${PresentButton} /><${ScenarioActions} compact=${true} />`}>
+      actions=${html`<${ResultActions} />`}>
       ${!picked && html`<${Status} state=${run} what="the comparison">Running all five reforms… A large state can take a few minutes.<//>`}
       ${!picked && !panelWide.value && run.data &&
       html`<div class="pv">

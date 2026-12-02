@@ -1062,6 +1062,130 @@ def top_drivers(state: str, per_reform: int = 3) -> Builder:
     return build
 
 
+def state_lines(states: tuple[str, ...]) -> Builder:
+    """One line per state: baseline, each reform's homes added (largest first), all five together.
+
+    Every figure is the saved run's own P10, P50 and P90, written by the display rule
+    (:func:`shown`). A reform whose statewide value is not measured is named as such and
+    given no number; a reform whose whole range is zero is written as adding none.
+    """
+
+    def build(root: Path) -> str:
+        lines = []
+        for st in states:
+            name = _STATE_NAMES.get(st, st)
+            base = _saved_run(root, st, "baseline")
+            if base is None:
+                lines.append(f"- **{name}.** No saved runs: run `make export-static STATE={st}`.")
+                continue
+            parts, unmeasured, none = [], [], []
+            for key in BENCHMARKS:
+                run = _saved_run(root, st, key)
+                if run is None or key not in run["reform_results"]:
+                    continue
+                o = run["reform_results"][key]
+                if _not_measured(o) is not None:
+                    unmeasured.append(o["title"])
+                    continue
+                a = o["added"]
+                if a.get("p90") == 0:
+                    none.append(o["title"])
+                    continue
+                parts.append((a["p50"], f"{o['title']} {shown(a['p50'])} "
+                              f"({shown(a['p10'])} to {shown(a['p90'])})"))  # fmt: skip
+            parts.sort(key=lambda t: -t[0])
+            b = base["baseline"]
+            text = (
+                f"- **{name}.** Baseline, homes permitted 2027-2031: {_span(b)}. "
+                "Homes added, middle (likely range), largest first: "
+                + "; ".join(t for _m, t in parts)
+            )
+            if none:
+                text += "; adds none: " + ", ".join(none)
+            if unmeasured:
+                text += "; not measured statewide: " + ", ".join(unmeasured)
+            pkg = _saved_run(root, st, "package")
+            if pkg is not None and pkg.get("package"):
+                c = pkg["package"]["combined"]
+                mid, lo, hi = shown(c["p50"]), shown(c["p10"]), shown(c["p90"])
+                text += f". All five together: {mid} ({lo} to {hi})"
+            lines.append(text + ".")
+        folders = ", ".join(f"`web/public/data/{st}/runs/`" for st in states)
+        note = (
+            f"*Generated from the default runs saved in {folders}. Each range is P10 to P90 of "
+            "the draws; the middle is P50.*"
+        )
+        return note + "\n\n" + "\n".join(lines)
+
+    return build
+
+
+def near_tie(
+    state: str, pair: tuple[str, str], first: str | None = None, limit: int | None = None
+) -> Builder:
+    """The ranking card's own words on one pair of reforms, and the inputs that flip their order.
+
+    Read from the saved ranking-stability card (``comparisons/ranking.json``): the pair's
+    sentence (share of paired draws, its Monte Carlo standard error) and every pinned input
+    end at which the pair's order differs from the default order, with both middles as the
+    card prints them. ``first`` puts one input's rows at the top (the input the review named);
+    ``limit`` keeps that many rows (the page limit), and the note says how many were left out.
+    """
+
+    def build(root: Path) -> str:
+        rel = f"{state}/comparisons/ranking.json"
+        card = ((_saved_json(root, rel) or {}).get("ranking")) or {}
+        if not card:
+            return f"*No saved ranking card for {state}: run `make export-static STATE={state}`.*"
+        a, b = pair
+        titles = card.get("titles") or {}
+        out = []
+        for p in card.get("pairs") or []:
+            if {p.get("higher"), p.get("lower")} == {a, b} and p.get("text"):
+                out.append(p["text"])
+        order = (card.get("benchmark") or {}).get("order") or []
+        lead = a if a in order and b in order and order.index(a) < order.index(b) else b
+        rows = []
+        for c in card.get("cases") or []:
+            o = c.get("order") or []
+            if a not in o or b not in o:
+                continue
+            now = a if o.index(a) < o.index(b) else b
+            if now == lead:
+                continue
+            p50 = c.get("p50_text") or {}
+            rows.append((c.get("parameter") != first, [
+                f"`{c.get('parameter')}`", c.get("end", ""), c.get("value_text", ""),
+                titles.get(now, now), p50.get(a, "-"), p50.get(b, "-"),
+            ]))  # fmt: skip
+        rows.sort(key=lambda t: t[0])
+        left_out = 0
+        if limit is not None and len(rows) > limit:
+            left_out = len(rows) - limit
+            rows = rows[:limit]
+        if first and not any(not k for k, _r in rows):
+            out.append(
+                f"The saved ranking test does not pin `{first}` yet; "
+                "`make export-static` adds it once the ranking inputs include it."
+            )
+        note = (
+            f"*Generated from `web/public/data/{rel}` (seed {card.get('seed')}, "
+            f"{number(card.get('draws') or 0)} draws). Each row pins one input at one end of its "
+            "range, the others central, and lists it only when the order of these two reforms "
+            "flips."
+            + (f" {left_out} more such rows are in the same saved file." if left_out else "")
+            + "*"
+        )
+        body = note + "\n\n" + " ".join(out)
+        if rows:
+            header = ["Input", "End", "Value", "Adds more",
+                      f"{titles.get(a, a)}, middle", f"{titles.get(b, b)}, middle"]  # fmt: skip
+            body += "\n\n" + table(header, [r for _k, r in rows])
+        return body
+
+    return build
+
+
 def baseline_contest(state: str) -> Builder:
     """Build the baseline rule contest from the saved validation table."""
 
@@ -2604,8 +2728,9 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
     "docs/POLICY_SCENARIO_COMPARISON.md": {
         "headline_table_pa": headline_table("PA", docs_link="restatement_2026-12.md"),
         "package_waterfall_pa": package_waterfall("PA"),
-        "top_drivers_pa": top_drivers("PA", per_reform=2),  # two per reform: 4-page limit
-        "headline_table_vt": headline_table("VT"),
+        "top_drivers_pa": top_drivers("PA", per_reform=1),  # one per reform: 4-page limit
+        "near_tie_pa": near_tie("PA", ("adu", "fees"), first="adu.already_legal_share", limit=2),
+        "state_lines": state_lines(("VT", "MA", "WY")),
     },
 }
 

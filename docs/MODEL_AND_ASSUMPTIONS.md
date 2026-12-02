@@ -8,7 +8,15 @@ This is the submitted overview (limit: 25 pages, single-spaced). The full ledger
 
 ## 1. Purpose and scope
 
-**Purpose.** Show state policymakers how a housing-policy reform is likely to change housing production over five years, compared with what happens if nothing changes. Show the range, what drives it, how sensitive it is, and what the tool cannot say.
+**Purpose.** VisionHousing tells a state housing analyst how many more homes a rule change would likely get permitted over five years, where, why, how sure we are, and what would change that answer.
+
+Every screen, export and document gives five answers, in the same order. This overview follows them:
+
+1. **The question**: which rule, which state, what is counted, and what current law already allows (this section; scenarios in section 4.5).
+2. **The answer**: homes added, as a likely range and a middle, against the baseline (section 4.6).
+3. **Where and why**: which counties gain, the step that stops most homes, and the inputs that move the answer (section 4.7; drivers in section 6).
+4. **How sure**: the evidence grade, the back-tests, what is team judgement, and which input could flip the order of the reforms (section 4.8; limits in section 5).
+5. **Use it**: the brief, table, slides and share link, all from the same dated run (section 4.9; users in section 7).
 
 **Outcome measure.** This is the one definition every number in the tool uses:
 
@@ -38,8 +46,8 @@ Why permits:
 | 3 · Transit-oriented density | Built, with named variants |
 | 4 · Parking reduction | Built, with named variants |
 | 5 · Development fee reduction | Built, with named variants |
-| Pennsylvania HB 2186 (ADU bill) | Built (Pennsylvania only) |
-| Pennsylvania SB 1346 variant (ADU bill) | Built (Pennsylvania only) |
+| Pennsylvania HB 2186 (ADU bill) | Built (Pennsylvania only); did not pass (session ended 30 Nov 2026), kept as a what-if |
+| Pennsylvania SB 1346 variant (ADU bill) | Built (Pennsylvania only); did not pass (session ended 30 Nov 2026), kept as a what-if |
 
 Scenario definitions live in `assumptions/scenarios.yaml`; named variants in `assumptions/variants.yaml`.
 
@@ -229,7 +237,7 @@ What a reader should know about the last three states:
 - **Data the build did not read.** Two federal hosts disallow scripts in their robots files: the Bureau of Labor Statistics data host (construction pay) and FEMA's flood-map service. The first four states were built under a recorded exception, which is not extended. For the last three, construction pay and flood-zone shares are "not in this build". No estimate reads either.
 - **Walking distance.** The table's last column says whether the street-network walksheds were built. Without them the benchmark transit reform still runs (it uses straight-line distance); only the walk-distance variants are missing, and the transit screens and the alternatives list say so.
 - **Smaller static pages.** Their saved results are in county form: the static site has no tract pages for them (the full local app does). Each of the three has its own size budget, so no other state loses anything to make room; whether each fits is measured when it is exported ([`docs/modules/web.md`](modules/web.md)). Each has its context layer (the context files' budget was raised for seven states), except the sunny-yard share, which was not run for these three.
-- **Baseline.** Each state's rule is picked by the same back-tested rule contest every state uses, with the same widening rules; it need not be the three-year mean the first four states ship. What these three lack is the hold-out reliability study: it was not re-run for them, which is what their "thin data" tag on screen means. Their baseline card is written by the same command as the other states' (Ohio ships the three-year mean; North Carolina and Michigan the top-down share). The national county model's check stands beside each baseline instead (section 4.9).
+- **Baseline.** Each state's rule is picked by the same back-tested rule contest every state uses, with the same widening rules; it need not be the three-year mean the first four states ship. What these three lack is the hold-out reliability study: it was not re-run for them, which is what their "thin data" tag on screen means. Their baseline card is written by the same command as the other states' (Ohio ships the three-year mean; North Carolina and Michigan the top-down share). The national county model's check stands beside each baseline instead (section 4.8).
 
 ### 3.6 Background facts (context), never in the estimate
 
@@ -237,7 +245,7 @@ What a reader should know about the last three states:
 - They never feed the estimate. No model module imports them (a test checks this), every value says `feeds_model: false`, and they sit outside every run fingerprint.
 - **Patterns** compare two of these measures across a state's counties, from pairs declared in advance. Each is "a prompt for a question, not a finding".
 - `make context STATE=PA` builds them. Method: [`docs/methods/context.md`](methods/context.md).
-- A **national county model**, tested on past years, sits beside the baseline as a second opinion and never changes an estimate (section 4.9; [`docs/methods/county_model.md`](methods/county_model.md)).
+- A **national county model**, tested on past years, sits beside the baseline as a second opinion and never changes an estimate (section 4.8; [`docs/methods/county_model.md`](methods/county_model.md)).
 
 ## 4. Methodological approach
 
@@ -396,7 +404,7 @@ The adoption factor is the start delay and ramp over the five years ([`docs/meth
 
 The elasticity is the supply response to a change in profit per unit. `k` is the share of the saving that reaches the building decision rather than raising land prices. A cross-check computes the same effect through the pro forma; both are reported side by side.
 
-### 4.5 Scenario definitions
+### 4.5 The question: scenario definitions
 
 | Reform | Eligible sites | Fit | Feasible | Take-up and net units | Channel |
 |---|---|---|---|---|---|
@@ -408,31 +416,16 @@ The elasticity is the supply response to a change in profit per unit. `k` is the
 
 For missing middle, "restricted to single-family use" is a judgement share (`missing_middle.sf_only_zoned_share`, section 2.3) in every tract of every state; the benchmark does not use municipal readings for it, so a town read as already allowing two homes changes nothing there. Named variants do (Vermont). For ADUs, in counties whose municipal rules are read, lots count by their legal status.
 
-Pennsylvania bills:
+Pennsylvania bills (both did not pass; the session ended 30 Nov 2026; kept as what-ifs, compared with the ADU reform, never added to it):
 
 - **HB 2186.** One ADU by right on detached, attached and 2 to 4 unit lots, statewide.
 - **SB 1346 variant.** Single-family detached lots only. Excludes Philadelphia and Pittsburgh (outside the Municipalities Planning Code). Utility connection fee set to zero.
 
 The five benchmark presets stay exactly as the Handbook defines them. Beside them sit **refinements** (better measurement of the same reform, for example ADU lots counted by legal status where town rules are read) and **named variants** that each answer one question on the same draws (for example tight or easy homeowner financing for ADUs, the most profitable building size for missing middle, "no response" for parking, fee deferral instead of a cut, and network walking distances for TOD). Details: appendix C.2; methods: [ADU](methods/adu.md), [missing middle](methods/missing_middle.md), [parking](methods/parking.md), [fees](methods/fees.md), [TOD](methods/tod.md).
 
-### 4.6 Packages and overlap
+### 4.6 The answer: headline results
 
-- A lot is used once. ADUs and missing middle compete for the same lots.
-- Overlap with transit-oriented density is not removed yet. A rule that counts a lot near transit under the denser reform is written and tested (`engine.packages.tod_package`) but is not called when a package runs, and there is no rule for an ADU on land the TOD reform redevelops. So in "All five together" a single-family lot near a major stop can count an ADU, a missing-middle rebuild and a TOD site. The double count is bounded by the missing-middle result, which is small next to the package.
-- Parking and fee savings enter the ADU and missing-middle pro formas, read from the partner reform in each draw (its own variant and ranges): a missing-middle builder gets the fee cut times the fee reform's pass-through share, an ADU owner the whole cut; a fee deferral or a parking variant that keeps every space adds nothing (appendix D.1). The fee cut does not enter the TOD pro forma, so the package leaves out any fee-cut gain on TOD sites; that gap has not been measured.
-- Each part's middle (P50) is the middle of its own draws, so the parts' middles need not add up to the middle of the combined total. The combined range is read from the summed draws. The waterfall table adds each step's mean over the draws beside its range when the saved run carries it; the means add up, the middles need not.
-- The result is shown as: sum of parts, minus overlap, plus interaction, equals combined (appendix D.1).
-
-### 4.7 Uncertainty
-
-- Every input has a low, central and high value and a shape.
-- Baseline and reform effect are drawn together. In each draw a reform's added homes are "with the reform" minus "without it" in the same simulated future. For the fee cut and the parking reform, which scale the baseline's own draws, part of the uncertainty about the future level of building cancels in the difference; ADUs, missing middle and TOD take no baseline draw. The tool compares each range with its own middle before calling an effect less uncertain than the baseline.
-- Results are shown as P10, P50 and P90, in words: "likely between ... and ...". The same range is also written as a frequency: "in eight of ten simulated futures, between X and Y homes".
-- The fee cut is the only benchmark reform with a direct public cost, and it applies to every permitted home, not only the extra ones. The tool reports the revenue given up and the cost per added home (appendix D.2).
-
-### 4.8 Headline results
-
-**Pennsylvania, default run** (Vermont: section 3.4; year-by-year split: appendix E):
+**Pennsylvania, default run** (Vermont: section 3.4; year-by-year split: appendix E). Each reform's range is its likely range; the middle is P50:
 
 <!-- generated: headline_table_pa -->
 *Generated from the default runs saved in `web/public/data/PA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
@@ -460,7 +453,30 @@ The five benchmark presets stay exactly as the Handbook defines them. Beside the
 *What changed since the first results: [the restatement](restatement_2026-12.md) lists each old and new value with its cause.*
 <!-- /generated: headline_table_pa -->
 
-### 4.9 Calibration and validation, in brief
+**Reforms together: packages and overlap.**
+
+- A lot is used once. ADUs and missing middle compete for the same lots.
+- Overlap with transit-oriented density is not removed yet. A rule that counts a lot near transit under the denser reform is written and tested (`engine.packages.tod_package`) but is not called when a package runs, and there is no rule for an ADU on land the TOD reform redevelops. So in "All five together" a single-family lot near a major stop can count an ADU, a missing-middle rebuild and a TOD site. The double count is bounded by the missing-middle result, which is small next to the package.
+- Parking and fee savings enter the ADU and missing-middle pro formas, read from the partner reform in each draw (its own variant and ranges): a missing-middle builder gets the fee cut times the fee reform's pass-through share, an ADU owner the whole cut; a fee deferral or a parking variant that keeps every space adds nothing (appendix D.1). The fee cut does not enter the TOD pro forma, so the package leaves out any fee-cut gain on TOD sites; that gap has not been measured.
+- Each part's middle (P50) is the middle of its own draws, so the parts' middles need not add up to the middle of the combined total. The combined range is read from the summed draws. The waterfall table adds each step's mean over the draws beside its range when the saved run carries it; the means add up, the middles need not.
+- The result is shown as: sum of parts, minus overlap, plus interaction, equals combined (appendix D.1).
+
+### 4.7 Where and why
+
+- **Where.** The engine computes every reform by census tract and adds tracts up to counties and the state in each draw, so county results sum to the state total. The Map and the Place screen show homes added by county; the year-by-year split is in appendix E. District results are split from tracts (appendix F.3).
+- **Why.** Each reform's funnel follows its lots from eligible, to with room, to feasible, to built, to counted. The step that stops most homes is named on the Reform screen as the binding constraint. The inputs that move each answer most are in section 6.
+- **ADUs or fees first.** In Pennsylvania the two are too close to call at the middle: their likely ranges overlap and neither adds more in a clear majority of paired draws. The input that decides the order is the share of lots where ADUs are already legal (`adu.already_legal_share`). Compare names the share of draws; the [Policy Scenario Comparison](POLICY_SCENARIO_COMPARISON.md) prints it.
+
+### 4.8 How sure
+
+**Uncertainty.**
+
+- Every input has a low, central and high value and a shape.
+- Baseline and reform effect are drawn together. In each draw a reform's added homes are "with the reform" minus "without it" in the same simulated future. For the fee cut and the parking reform, which scale the baseline's own draws, part of the uncertainty about the future level of building cancels in the difference; ADUs, missing middle and TOD take no baseline draw. The tool compares each range with its own middle before calling an effect less uncertain than the baseline.
+- Results are shown as P10, P50 and P90, in words: "likely between ... and ...". The same range is also written as a frequency: "in eight of ten simulated futures, between X and Y homes".
+- The fee cut is the only benchmark reform with a direct public cost, and it applies to every permitted home, not only the extra ones. The tool reports the revenue given up and the cost per added home (appendix D.2).
+
+**Calibration and validation, in brief.**
 
 The engine never trains anything at run time. Each validation job writes a small reviewed file that the engine reads or shows beside the results; where a job's rule was written down before its result was seen, the file says so. Built: the baseline rule contest and its error by kind of place; small-state baseline ranges; the ADU physical-fit table (Pennsylvania lots, borrowed and widened elsewhere); approval timing and drop-out from California's Annual Progress Reports; Philadelphia permit timing; before-and-after permits in cities that legalised 2–4 unit homes; checked records of other states' laws and studies; the hide-the-data test; and take-up fitted to real places (below). None of these is a causal estimate of a Pennsylvania reform. They bound the assumptions and show where the model's ranges are plausible. Details: appendix F. Results can also be read by state House and Senate district (appendix F.3).
 
@@ -474,13 +490,17 @@ The engine never trains anything at run time. Each validation job writes a small
 **National county model (a check beside the baseline, never part of the estimate):** Tested on earlier years, both fitted models (a Poisson model and a boosted tree model) are less accurate than the shipped rule: their typical miss was 61% and 64%, against 47% for the shipped rule, over 29,120 past five-year windows of 2,912 counties. Every model's likely ranges fall under the 75% to 85% band, the shipped rule included, out of time and with a Census division held out: out of time they caught 74% (Poisson model), 63% (boosted tree model), 74% (shipped rule) and 74% (national average) of past county windows, and the overlapping windows (target years 2012 to 2025) hold only about 2 independent five-year periods, all in the recovery after the late-2000s housing crash. With a named region held out whole, the Poisson model's ranges caught 83% of windows in the Midwest, 64% of windows in the Sun Belt and 82% of windows in the Rust Belt; in all three its middle missed by more than the shipped rule's, and the Sun Belt has the lowest coverage for every model, the shipped rule included (62%). Beside the shipped baseline, the two ranges overlap in all 6 states with saved runs, and the county model's middle is inside the shipped range in Massachusetts, Michigan, Ohio, Vermont and Wyoming; in Pennsylvania its middle (164,000) sits above the shipped range (55,900 to 154,000), and as the county model is the less accurate of the two on past years, this is not a correction of the estimate; North Carolina is not set beside it (not compared: 1 of the state's 100 counties is left out of the county model).
 <!-- /generated: county_model_overview -->
 
+### 4.9 Use it
+
+Every screen has **Share and export**: a brief, a hearing brief, a CSV table, slides and a share link. Each reads the same run record as the screens, so the numbers match, and each carries the run id, the frozen date, the sources and the limits. Section 7 says who should use which, and for what.
+
 ## 5. Limitations and known edge cases
 
 - **Permits are not homes.** Some permitted units are never built. Completion lags permits.
 - **Five years only.** Effects after 2031 are not modelled.
 - **The 2026 gap.** The last full year of permit data is 2025. 2026 has no full-year count by the as-of date, so the baseline carries its 2025 rule level through 2026; a monthly nowcast is shown as a check only. A year-to-date count is never treated as a full year.
 - **No parcel answers.** Results are for tracts, counties and the state.
-- **Take-up is uncertain.** Few places publish clean before-and-after counts. The range is wide on purpose. The California fit is an upper reference, not a measurement for any state in the tool (section 4.9).
+- **Take-up is uncertain.** Few places publish clean before-and-after counts. The range is wide on purpose. The California fit is an upper reference, not a measurement for any state in the tool (section 4.8).
 - **Compliance and approval time.** The model assumes local governments apply the state rule. It cannot model resistance. Approval delay is illustrative only: no Pennsylvania source publishes application dates, so the timing ranges come from Philadelphia's zoning-to-building stage and from California, and are labelled as borrowed.
 - **ADUs and permit statistics.** Some ADUs are permitted as additions or conversions and never appear in the Building Permits Survey; the headline leaves them out and shows them beside it (section 1). Which attached ADUs the survey counts depends on each permit office, so the attached-ADU line is an upper bound, not a measured count.
 - **Borrowed calibrations.** Ranges measured in Pennsylvania (ADU lot fit) are borrowed, widened, by other states; timing ranges are borrowed from California. Each is labelled where it is used.

@@ -34,7 +34,7 @@
  * county panel: a ring ripples out from the click, the rest of the state dims, and the view
  * eases to the county (and back to the whole state when the panel closes).
  * When the classes change (a reform switched on or off), the counties that change fill in
- * as a wave from west to east. Picking a class in the map key fades the others.
+ * as a wave from west to east. Picking a class in the legend fades the others.
  * Every movement is skipped when the reader asks for less motion.
  * On the Place screen "Map shows" can switch on the context layer ("Sunny yard",
  * ui/context-layer.js): the counties are then shaded by the server's fifth for the day picked,
@@ -145,12 +145,18 @@ export const MEASURE_COLOURS = {
   law_outside: "--not-modelled",
   // The context layer (ui/context-layer.js): a county's fifth within the state.
   ...CONTEXT_COLOURS,
+  // The Projection layer's difference mode (ui/projection.js): B adds more ... A adds more.
+  pd_b2: "--div-1",
+  pd_b1: "--div-2",
+  pd_tie: "--div-3",
+  pd_a1: "--div-4",
+  pd_a2: "--div-5",
 };
 
 /** Every class id the map can show, in one palette (the ids never clash). */
 export const MAP_COLOURS = { ...CLASS_COLOURS, ...ERROR_COLOURS, ...MEASURE_COLOURS };
 
-/** The measures offered in the map key: id and short label. */
+/** The measures offered in the legend: id and short label. */
 /** The legend's grey rows: the gap kind each old swatch class stands for (ui/gap.js). */
 const GREY_KIND = { "is-nodata": "unknown", "is-notmodelled": "none_picked" };
 
@@ -181,7 +187,7 @@ export function classesFor(map, measure) {
 /**
  * When one share-of-baseline class holds this share of the counties or more, the map would be
  * one colour and say nothing about where, so the map opens on another measure instead (a
- * display rule only; it changes no number). The reader's own pick in the map key always wins.
+ * display rule only; it changes no number). The reader's own pick in the legend always wins.
  */
 export const ONE_CLASS_SHARE = 0.9;
 
@@ -283,7 +289,7 @@ function fillColour(palette) {
   return fill;
 }
 
-/** Picking a class in the map key: every other class is painted the page colour. */
+/** Picking a class in the legend: every other class is painted the page colour. */
 function fadeColour(focus) {
   return ["case", ["==", CLS, focus || "__none__"], "rgba(0,0,0,0)", token("--surface")];
 }
@@ -1056,11 +1062,15 @@ export function BasemapToggle() {
 const KEY_TITLE = "Added homes as a share of each county's baseline (middle estimate)";
 
 /**
- * The map's legend, in the bottom-right corner of the map.
+ * The map's legend ("Legend"), at the bottom of the right column, under the results.
  *
- * With a reform on it shows the three classes with the engine's labels; each class is a
- * button that fades the other classes on the map (press again to show all). With no reform
- * on there is nothing to shade, so it says so. `classes` and `palette` can be given for
+ * It reads, top to bottom: the title "Legend" with its small "i"; one line saying what the map
+ * shades, in what unit and at what level (`layer`, "Homes added · % of baseline · by
+ * county"); the colour classes as tidy rows (swatch, the class word, its range: the engine's
+ * own labels); then, below a hairline, a small group of the special classes ("No baseline"
+ * where the reply has it, "Unknown", "Nothing picked"). The "i" holds the long notes and the
+ * credits. With a reform on each class row is a button that fades the other classes on the
+ * map (press again to show all). With no reform on there is nothing to shade, so it says so. `classes` and `palette` can be given for
  * another map (the back-test error map on Method & data); then the classes are not buttons.
  * `onTable` adds the "County table" button (the map's twin as a table). The key only explains:
  * `layer` names what the map shows, in what unit and at what level ("Homes added · % of
@@ -1103,7 +1113,7 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
   const shaded = any && !body && !wait;
   const credit = basemapState.value === "on";
   const infoBits = [
-    shaded && html`<h2 class="key-title" id="map-key-title" key="t">${title || KEY_TITLE}</h2>`,
+    shaded && html`<p class="key-title" key="t">${title || KEY_TITLE}</p>`,
     shaded && autoNote && spec && html`<p class="key-hint" data-testid="key-auto-note" key="n">Opened on this measure: on the share of each county's baseline nearly every county falls in one class, so that map would be one colour.</p>`,
     m === "coverage" && spec?.rule && html`<p class="key-hint key-rule" key="r"><strong>How coverage is counted: </strong>${spec.rule}</p>`,
     credit && html`<${BasemapCredit} inline=${true} key="c" />`,
@@ -1111,14 +1121,17 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
   return html`<section class=${`map-key map-legend card ${any ? "is-shaded" : "is-prompt"}${bare ? " is-bare" : ""}${wait ? " is-pending" : ""}${shaded ? " is-compact" : ""}`} aria-labelledby="map-key-title"
       ref=${ref} data-zone="legend">
     ${top}
-    ${(layer || infoBits.length > 0 || wait) && html`<div class="key-head">
-      ${layer ? html`<p class="key-layer" data-testid="key-layer">${layer}</p>` : html`<span class="key-layer-gap"></span>`}
+    <div class="key-head">
+      <h2 class="key-name" id="map-key-title">Legend${wait ? html`<span class="visually-hidden">: loading</span>` : null}</h2>
       ${wait
         ? html`<span class="key-info-btn is-held" aria-hidden="true">i</span>`
         : infoBits.length > 0 && html`<button type="button" class="key-info-btn" aria-expanded=${info ? "true" : "false"}
-            aria-controls="map-key-info" data-testid="key-info" title="About this key, and the map credits"
-            onClick=${() => setInfo(!info)}><span aria-hidden="true">i</span><span class="visually-hidden">About this key, and the map credits</span></button>`}
-    </div>`}
+            aria-controls="map-key-info" data-testid="key-info" title="About this legend, and the map credits"
+            onClick=${() => setInfo(!info)}><span aria-hidden="true">i</span><span class="visually-hidden">About this legend, and the map credits</span></button>`}
+    </div>
+    ${layer
+      ? html`<p class="key-layer" data-testid="key-layer">${layer}</p>`
+      : !any && !body && html`<p class="key-layer key-prompt">Switch a reform on to shade the counties by the homes it adds.</p>`}
     ${infoBits.length > 0 && html`<div class="key-info-body" id="map-key-info" hidden=${!info}>${infoBits}</div>`}
     ${options.length > 1 && !body && onMeasure &&
     html`<label class="key-measure-select">
@@ -1144,16 +1157,15 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
       ? html`<div class="key-body" key="own">${body}</div>`
       : wait
       ? html`<div class="key-body" key="pending">
-        <h2 class="key-title" id="map-key-title"><span class="visually-hidden">Map key: loading</span><span class="key-wait-text" aria-hidden="true">${title || KEY_TITLE}</span></h2>
         <ol class="key-ramp key-ramp-3" style="--cols: 3" aria-hidden="true">
           ${[0, 1, 2].map((i) => html`<li class="key-step" style=${`--i: ${i}`}><span class="key-chip is-static">
-            <span class="key-swatch"></span><span class="key-label">${"\u00a0\n\u00a0"}</span></span></li>`)}
+            <span class="key-swatch"></span><span class="key-label"><strong>${"\u00a0"}</strong> <span class="key-range">${"\u00a0"}</span></span></span></li>`)}
         </ol>
       </div>`
       : html`<div class="key-body" key=${any ? `${title || "shaded"}|${m}` : "prompt"}>
     ${any
       ? html`<ol class=${`key-ramp key-ramp-${list.length}`} style=${`--cols: ${list.filter((c) => c.id !== "no_base").length || 1}`}
-          aria-label=${!pick ? "Map key" : "Classes: press one to show only those counties"}>
+          aria-label=${!pick ? "Legend classes" : "Classes: press one to show only those counties"}>
           ${list.map(
             (c, i) => html`<li class="key-step" data-class=${c.id} style=${`--i: ${i}`}>
               ${!pick
@@ -1168,8 +1180,7 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
             </li>`,
           )}
         </ol>`
-      : html`<h2 class="key-title" id="map-key-title">Map key</h2>
-        <p class="key-hint">Switch a reform on to shade the counties by the homes it adds.</p>`}
+      : null}
     </div>`}
     ${children}
     <div class="key-foot">

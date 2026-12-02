@@ -19,8 +19,9 @@
  *   tour again next time. `tourSeen()` reads that flag, `forgetTour()` clears it.
  *
  * The words hold no numbers: every number the reader sees is on the tool's own screens.
- * `TOUR_STEPS` is the default path (pick a reform, read the range, why, where, trust,
- * limits, share). The shell decides where to mount it; see docs/modules/web.md.
+ * `TOUR_STEPS` is the default path: the five answers (the question, the answer, where and
+ * why, how sure, use it). The Background drawer on Place is not on it. The shell decides
+ * where to mount it; see docs/modules/web.md.
  */
 import "../../css/tour.css";
 import { html, useEffect, useId, useLayoutEffect, useRef, useState } from "../lib/html.js";
@@ -33,53 +34,39 @@ const PAD = 8;
 const GAP = 14;
 const EDGE = 12;
 
-/** The default path through the State screen. Words only; no numbers. */
+/** The default path: the five answers, in the order every screen uses. Words only; no numbers. */
 export const TOUR_STEPS = [
   {
-    id: "pick",
-    selector: ['[data-zone="left"] .switch', '[data-zone="right"] .five-row', '[data-zone="left"]'],
-    title: "Pick a reform",
-    body: "Switch a reform on here, or press one of the five rows in Results. The map and the results change to show what it adds over five years, compared with today's rules. The buttons at the top of this panel open the other screens.",
+    id: "question",
+    selector: ['[data-zone="left"] .switch', '[data-zone="left"]'],
+    title: "1. The question",
+    body: "Pick a state and switch a reform on. This panel says what is counted (homes permitted over five years), what current law already allows, and the date the law and data were frozen.",
   },
   {
-    id: "range",
+    id: "answer",
     selector: ['[data-zone="right"] .lead', '[data-zone="right"] .headline', '[data-zone="right"] .dock-body'],
-    title: "Read the range",
-    body: "The answer is a likely range, not one number. The low and high ends come from many simulated futures, so both ends matter.",
+    title: "2. The answer",
+    body: "The homes added, as a likely range and a middle, against the baseline under current law. Read the middle with its range, never alone.",
   },
   {
-    id: "why",
-    selector: '[data-zone="right"] [role="tab"]',
-    text: "Why and limits",
-    title: "See why",
-    body: "Why and limits shows first which inputs move the answer most, and how far each one could push it.",
-  },
-  {
-    id: "where",
+    id: "where-why",
     selector: ['[data-zone="layers"] .ms-summary', '[data-zone="layers"]', ".hud-legend"],
     phoneSelector: ['[data-zone="layers"] .map-section-title', '[data-zone="layers"]', ".hud-legend"],
-    title: "See where",
-    body: "The Map section, under the scenario in the left panel, picks what the map shades: the homes added, what the law changes, or how much evidence each county has (press its title to open it). The map key at the bottom right of the map explains the colours, with the zoom and 2D / 3D buttons under it. Find a county with the search at the top of the left panel, or click one on the map.",
+    title: "3. Where and why",
+    body: "The map shows which counties gain; press a county for its numbers. For why, open the Reform screen: the funnel names the step that stops most homes, and the drivers show which input moves the answer most.",
   },
   {
-    id: "trust",
-    selector: ['[data-zone="right"] .explain-btn', '[data-zone="right"] .num-btn'],
-    title: "Check any number",
-    body: "Press Explain, or any underlined number, to see its formula, its sources, the assumptions behind it and how sure the evidence is.",
+    id: "how-sure",
+    selector: ['[data-zone="right"] .grade-chip', '[data-zone="right"] .explain-btn', '[data-zone="right"] .num-btn'],
+    title: "4. How sure",
+    body: "Each number carries an evidence grade. Press it, or any underlined number, to see the formula, the sources, what is team judgement, and how often past ranges caught the real result. Compare says when two reforms are too close to call.",
   },
   {
-    id: "limits",
-    selector: '[data-zone="right"] [role="tab"]',
-    text: "Why and limits",
-    title: "Know the limits",
-    body: "Under the drivers, the same tab says plainly what these estimates cannot tell you. Read it before you quote a range. The Methods & GitHub page explains the whole method.",
-  },
-  {
-    id: "share",
+    id: "use",
     selector: ['[data-zone="right"] .dock-actions .share-menu > button', '[data-zone="right"] .dock-actions'],
     text: "Share and export",
-    title: "Share it",
-    body: "Share and export copies an address that holds the whole scenario, opens the slides, and saves a brief, a hearing brief or a table.",
+    title: "5. Use it",
+    body: "Share and export gives a brief, a hearing brief, a table, slides and a link. All come from the same dated run, with its limits.",
   },
 ];
 
@@ -132,9 +119,12 @@ export function findTarget(step) {
     } catch {
       continue; // a bad selector skips to the next fallback
     }
-    const hit = list.find(
-      (el) => visible(el) && (!step.text || (el.textContent || "").includes(step.text)),
-    );
+    // The text may be the element's words or its accessible name (a compact button shows a
+    // shorter label, "Share & export", and keeps the full name in aria-label).
+    const says = (el) =>
+      (el.textContent || "").includes(step.text) ||
+      (el.getAttribute("aria-label") || "").includes(step.text);
+    const hit = list.find((el) => visible(el) && (!step.text || says(el)));
     if (hit) return hit;
   }
   return null;

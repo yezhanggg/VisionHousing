@@ -94,7 +94,7 @@ export const ATLAS = {
   tableEmpty: "No county of this state is in the model.",
   showOnMap: (name) => `Show ${name} on the map`,
   loading: "Loading the county map…",
-  notBuilt: "The county model is not in this build yet.",
+  notBuilt: "The county model is not in this build.",
   failed: "The county map did not load.",
   synthetic: "Synthetic test numbers",
   noData: "No result",

@@ -11,6 +11,11 @@ The left panel's "Map" section is folded by default (under the scenario's own co
 browser tests switch map layers, so every browser context also opens with that section open
 (the reader's own choice, kept for the browser tab). A module that checks the folded default
 sets ``MAP_FOLDED = True`` (tests/e2e/test_panels_layout.py, tests/e2e/test_load_shift.py).
+
+The Methods & GitHub page shows each part as a short card with its full detail behind a closed
+"Details" fold. Most browser tests read that detail, so every context also opens with "Open all
+details" on (the reader's own choice, kept for the browser tab). A module that checks the folded
+default sets ``METHOD_FOLDED = True`` (tests/e2e/test_panels_layout.py).
 """
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ from playwright.sync_api import Browser
 
 WIDE_KEY = "visionhousing.panel.wide"
 MAP_OPEN_KEY = "visionhousing.map.open"
+METHOD_OPEN_KEY = "visionhousing.method.details"
 
 
 @pytest.fixture(autouse=True)
@@ -29,6 +35,8 @@ def _full_detail_panel(request: pytest.FixtureRequest, monkeypatch: pytest.Monke
         keys.append(WIDE_KEY)
     if not getattr(request.module, "MAP_FOLDED", False):
         keys.append(MAP_OPEN_KEY)
+    if not getattr(request.module, "METHOD_FOLDED", False):
+        keys.append(METHOD_OPEN_KEY)
     if not keys:
         return
     plain = Browser.new_context

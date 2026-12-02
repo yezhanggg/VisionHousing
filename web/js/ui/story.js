@@ -33,7 +33,7 @@ import { SlideFace, stampText } from "./slide-face.js";
 
 /** The right panel's "Present" button: opens the story of the scenario on screen. */
 export function PresentButton() {
-  return html`<button type="button" class="btn btn-quiet btn-xs" data-testid="present-button"
+  return html`<button type="button" class="btn btn-primary btn-xs ra-btn ra-present" data-testid="present-button"
       title="Present the results as a story, one page at a time"
       onClick=${(e) => (storyOpen.value = e.currentTarget)}>
     <${Icon} name="present" size=${15} /><span>Present</span>

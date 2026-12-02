@@ -34,7 +34,7 @@
  */
 import { signal } from "@preact/signals";
 import "../../css/law-changes.css";
-import { API_BASE, DATA_BASE, IS_STATIC, LocalOnlyError } from "../lib/api.js";
+import { API_BASE, DATA_BASE, IS_STATIC, LOCAL_LINE, LocalOnlyError } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { Status } from "./bits.js";
@@ -48,7 +48,7 @@ export const lawView = signal({ on: false, view: "units" });
 export const LAW_REFORMS = ["adu", "missing_middle", "tod", "parking", "fees", "pa_hb2186", "pa_sb1346"];
 
 /** The note on a static site whose export does not hold this view. */
-export const LAW_LOCAL_ONLY = "What this law changes needs the local app (make app).";
+export const LAW_LOCAL_ONLY = LOCAL_LINE;
 
 /** Answer id to the map class id (one palette with the map's other classes, map.js). */
 export const lawClassId = (answer) => `law_${answer}`;
@@ -91,7 +91,7 @@ export function lawChanges(st, reform) {
 export function lawReadNext(st, reform) {
   if (IS_STATIC) {
     return staticFile(st, reform).then((f) => {
-      if (!f.read_next) throw new LocalOnlyError("The read-next runs need the local app (make app).");
+      if (!f.read_next) throw new LocalOnlyError(LOCAL_LINE);
       return f.read_next;
     });
   }
@@ -199,13 +199,13 @@ export function ViewSwitch() {
 export function LawToggle() {
   const on = lawView.value.on;
   return html`<button type="button" class=${`btn btn-xs law-toggle ${on ? "btn-primary" : "btn-quiet"}`}
-      aria-pressed=${on ? "true" : "false"} data-testid="law-mode"
+      aria-pressed=${on ? "true" : "false"} data-testid="law-toggle"
       onClick=${() => (lawView.value = { ...lawView.peek(), on: !on })}>
     <${Icon} name="layers" size=${14} /><span>What this law changes</span>
   </button>`;
 }
 
-/** The map key in this mode: the map's bins (share answered), the four answers with their statewide shares, the state law, and the value switch. */
+/** The legend in this mode: the map's bins (share answered), the four answers with their statewide shares, the state law, and the value switch. */
 export function LawKey({ state, reform }) {
   const law = useLawChanges(state, reform);
   const d = law.data;
@@ -408,14 +408,13 @@ export function ReadNext({ state, reform }) {
 }
 
 /** The note on the static site: the what-if is a server run. */
-export const CORRECTION_LOCAL_ONLY = "Proposing a correction needs the local app (make app): the server runs the what-if.";
+export const CORRECTION_LOCAL_ONLY = LOCAL_LINE;
 
 /**
- * What the static site's button says: why (the form and the draft row come from the server and
- * the state's law table, which this site does not hold) and the two commands that start the app.
+ * What the static site's button says: the one local-only line (the form and the draft row come
+ * from the server and the state's law table, which this site does not hold).
  */
-export const CORRECTION_STATIC =
-  "Proposing a correction needs the local app: the server writes the form's choices and the draft row from the state's law table, which this site does not hold, and runs the what-if. Run make setup, then make app, and press this button on the same county card.";
+export const CORRECTION_STATIC = LOCAL_LINE;
 
 const correctionUrl = (st, reform) => `${API_BASE}/states/${encodeURIComponent(st)}/law-changes/correction?r=${encodeURIComponent(reform)}`;
 

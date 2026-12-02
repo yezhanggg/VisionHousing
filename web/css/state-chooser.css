@@ -1,0 +1,123 @@
+/* The state chooser (ui/state-chooser.js): the US as small squares (covered states coloured,
+   the others grey) beside the state in view, then every covered state as a pill. */
+.state-chooser {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.state-chooser .sc-title {
+  margin: 0 0 2px;
+}
+
+/* The squares float at the left; the pills flow beside them, then under them. */
+.sc-flow {
+  display: flow-root;
+}
+
+.sc-tiles {
+  display: grid;
+  float: left;
+  grid-template-columns: repeat(11, 11px);
+  grid-template-rows: repeat(8, 11px);
+  gap: 2px;
+  margin: 2px 10px 4px 0;
+}
+
+.sc-tile {
+  display: block;
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--surface-3, #e7e5e2);
+  font-size: 0;
+}
+
+.sc-tile.is-covered {
+  background: color-mix(in srgb, var(--accent) 38%, var(--surface));
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.sc-tile.is-covered:hover {
+  background: var(--accent);
+  transform: scale(1.15);
+}
+
+.sc-tile.is-now {
+  background: var(--accent-strong, var(--accent));
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent-strong, var(--accent));
+}
+
+.sc-note {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.sc-pills {
+  display: block;
+}
+
+.sc-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-height: 25px;
+  margin: 0 4px 4px 0;
+  padding: 3px 8px;
+  line-height: 1.3;
+  vertical-align: top;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.sc-pill:hover {
+  border-color: var(--accent);
+}
+
+.sc-pill:focus-visible,
+.sc-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sc-pill.is-now {
+  border-color: rgb(20 20 20 / 0.88);
+  background: rgb(20 20 20 / 0.88);
+  color: #ffffff;
+}
+
+.sc-pill-tag {
+  font-size: 10.5px;
+  font-weight: var(--weight-regular);
+  color: var(--notice-text, var(--text-muted));
+}
+
+.sc-pill.is-now .sc-pill-tag {
+  color: rgb(255 255 255 / 0.82);
+}
+
+/* Phone: the squares are too small to press; the pills are the chooser. */
+@media (max-width: 767px) {
+  .sc-tiles {
+    display: none;
+  }
+  .sc-pill {
+    min-height: 44px;
+    padding: 0 14px;
+    align-items: center;
+  }
+}

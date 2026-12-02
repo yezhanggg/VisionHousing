@@ -220,7 +220,7 @@ def test_static_reform_exports_and_switch_ranges(browser, switch_url):
     change = page.get_by_test_id("decision-view").locator("[data-step=change]")
     box = change.get_by_test_id("saved-switches")
     expect(box).to_be_visible()
-    expect(change).not_to_contain_text("needs the local app")
+    expect(change).not_to_contain_text("Runs in the local app only")
     rows = box.locator(".switch-row")
     expect(rows).to_have_count(len(saved["drivers"]))
     assert 1 <= len(saved["drivers"]) <= 3
@@ -254,7 +254,7 @@ def test_static_reform_exports_and_switch_ranges(browser, switch_url):
     wait_decision(page)
     change = page.get_by_test_id("decision-view").locator("[data-step=change]")
     missing = change.get_by_test_id("switch-missing")
-    expect(missing).to_contain_text("needs the local app (make app)")
+    expect(missing).to_contain_text("Runs in the local app only (make app)")
     shot(page, "u2-static-switch-missing")
 
     # The ADU file works the same way, and the keyboard reaches the switches.

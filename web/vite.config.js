@@ -10,10 +10,41 @@
  *
  * - `VITE_BASEMAP=off` makes a build start with the optional map basemap switched off
  *   (the browser tests use it so they never reach the internet); readers can still turn it on.
+ * - The assistant setting: `VISIONHOUSING_ASSISTANT=off`, or `assistant: "off"` in
+ *   assumptions/static_site.yaml, builds the page with `VITE_ASSISTANT=off`: it never asks for
+ *   the assistant and never shows the chat or any other model-backed extra (the fixed-rule
+ *   question box stays). The server reads the same two places (src/visionhousing/ask/switch.py).
  *
  * No plugins: the screens use htm templates in plain JavaScript, so nothing needs compiling.
  */
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
+
+const SITE_FILE = new URL("../assumptions/static_site.yaml", import.meta.url);
+const ON = ["on", "1", "yes", "true"];
+const OFF = ["off", "0", "no", "false"];
+
+/** "on" or "off": VISIONHOUSING_ASSISTANT first, then `assistant:` in static_site.yaml, else "on". */
+export function assistantSetting(env = process.env, siteText = null) {
+  const word = (raw, where) => {
+    const w = String(raw).trim().toLowerCase();
+    if (ON.includes(w)) return "on";
+    if (OFF.includes(w)) return "off";
+    throw new Error(`${where} must be on or off, not ${raw}`);
+  };
+  const raw = (env.VISIONHOUSING_ASSISTANT || "").trim();
+  if (raw) return word(raw, "VISIONHOUSING_ASSISTANT");
+  let text = siteText;
+  if (text === null) {
+    try {
+      text = readFileSync(SITE_FILE, "utf8");
+    } catch {
+      return "on";
+    }
+  }
+  const m = /^assistant:[ \t]*["']?([^"'\s#]+)["']?/m.exec(text);
+  return m ? word(m[1], "static_site.yaml assistant") : "on";
+}
 
 const API_TARGET = process.env.VISIONHOUSING_API || "http://127.0.0.1:8000";
 
@@ -21,6 +52,9 @@ export default defineConfig(({ mode }) => {
   // `--mode static` (npm run build:static, used by vercel.json) builds the no-server site
   // that reads web/public/data/. It sets the switch here so no environment file is needed.
   if (mode === "static") process.env.VITE_DATA_MODE ||= "static";
+  // The assistant setting, for every build: "off" leaves the chat and every model-backed
+  // extra out of the page (lib/api.js ASSISTANT_OFF).
+  process.env.VITE_ASSISTANT ||= assistantSetting();
   return config;
 });
 

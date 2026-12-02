@@ -110,6 +110,7 @@ How the packages fit together, the rules every module keeps, and how to extend t
 |---|---|---|
 | [Local server and JSON interface](api.md) | `src/visionhousing/api/`, `src/visionhousing/paths.py` | Serves the screens and the `/api/v1` endpoints; copies engine numbers and adds no arithmetic |
 | [Ask assistant](ask.md) | `src/visionhousing/ask/`, `src/visionhousing/api/ask.py`, `assumptions/ask/` | The optional chat of the live app (off without a model key): the server-side model-and-tools loop, the model client, limits, the tools that copy the engine's records, the document search, the question set and the strict scorer; never in the estimate |
+| [Assistant setting](assistant_setting.md) | `src/visionhousing/ask/switch.py`, `assumptions/static_site.yaml` (`assistant`), `web/vite.config.js` | One switch, on or off: off serves and builds the product with no model-backed part (no assistant address, no chat); the fixed-rule question box stays |
 | [Browser interface](web.md) | `web/`, `src/visionhousing/export_static.py`, `src/visionhousing/compact_profiles.py`, `vercel.json` | The screens, the slides view, the Vite build, and the no-server static site |
 
 ## Method notes

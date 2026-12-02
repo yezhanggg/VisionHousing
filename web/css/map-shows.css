@@ -1,4 +1,4 @@
-/* The "Map" section (top of every left panel) and the camera row (directly under the map key,
+/* The "Map" section (top of every left panel) and the camera row (directly under the legend,
    bottom right of the map): ui/map-shows.js. Colour tokens only. */
 
 /* ---------- The Map section ---------- */
@@ -182,7 +182,7 @@
   color: var(--text-muted);
 }
 
-/* ---------- The camera row (under the map key) ---------- */
+/* ---------- The camera row (under the legend) ---------- */
 .hud-camera {
   min-width: 0;
   pointer-events: none;

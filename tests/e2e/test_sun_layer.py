@@ -343,6 +343,10 @@ def test_assumed_tag_gap_reason_borrowed_words_and_few_counties(browser, base_ur
             cols["value_state"][i], cols["value"][i], cols["bin"][i] = "missing", None, None
             cols["text"][i] = reply["panel"]["words"]["empty_value"]
     context, page, watch = open_place(browser, base_url, reply, r"/api/v1/states/TL/context$")
+    # The state context is in the Place screen's closed Background drawer.
+    drawer = page.get_by_test_id("background")
+    if drawer.get_attribute("open") is None:
+        drawer.locator("summary").click()
     panel = page.get_by_test_id("context-panel")
     sun_title = next(g["title"] for g in reply["panel"]["groups"] if g["id"] == "sun")
     panel.get_by_role("tab", name=sun_title).click()
@@ -357,7 +361,7 @@ def test_assumed_tag_gap_reason_borrowed_words_and_few_counties(browser, base_ur
     expect(panel.get_by_test_id("ctx-sun-thin")).to_have_text(sun["thin_rule"])
     expect(panel.get_by_test_id("ctx-sun-correction")).to_have_text(sun["correction"])
     shoot(page, "sun-tab-assumed-thin")
-    # The map key: one county with a value is too few for fifths; it says so, once.
+    # The legend: one county with a value is too few for fifths; it says so, once.
     item = sun_item(page)
     expect(item).to_be_enabled(timeout=30000)
     item.check()

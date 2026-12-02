@@ -31,7 +31,7 @@ browser = shell.browser
 
 OUT = Path(os.environ.get("VH_SHOTS") or SHOTS)
 SLOW = 240000  # a comparisons part runs the engine many times the first time it is asked
-NOTE = "These comparisons need the local app (make app)."
+NOTE = "Runs in the local app only (make app); not on this public site."
 
 
 def shot(page, name: str) -> None:
@@ -55,6 +55,7 @@ def test_dial_arrow_key_changes_the_shown_middle(browser, base_url):
     asked = comparisons_requests(page)
     expect(page.get_by_test_id("decision-view")).to_be_visible(timeout=120000)
     assert asked == [], "the dial part was asked for before its section opened"
+    shell.open_variants(page)
     page.get_by_test_id("how-much").locator("summary").click()
     card = page.get_by_test_id("policy-dial")
     num = card.locator(".dial-num strong")
@@ -164,6 +165,7 @@ def test_static_site_reads_the_saved_comparisons(browser, static_url):
         browser, static_url, "reform", DESKTOP, query="v=1&s=TL&r=adu"
     )
     asked = comparisons_requests(page)
+    shell.open_variants(page)
     page.get_by_test_id("how-much").locator("summary").click()
     card = page.get_by_test_id("policy-dial")
     expect(card.locator(".dial-num strong")).to_have_text(levels[bench]["record"]["shown"]["p50"])
@@ -193,6 +195,7 @@ def test_static_site_says_the_comparisons_need_the_local_app(browser, static_url
     expect(area).not_to_have_attribute("data-map-status", "loading", timeout=60000)
     page.wait_for_load_state("networkidle")
     page.reload()
+    shell.open_variants(page)
     page.get_by_test_id("how-much").locator("summary").click()
     expect(page.get_by_test_id("policy-dial")).to_contain_text(NOTE)
     shot(page, "static-reform-note")
@@ -249,6 +252,7 @@ def test_dial_level_shows_on_the_map_and_back(browser, base_url):
         browser, base_url, "reform", DESKTOP, query="v=1&s=TL&r=adu", reduced_motion="reduce"
     )
     expect(page.get_by_test_id("decision-view")).to_be_visible(timeout=120000)
+    shell.open_variants(page)
     page.get_by_test_id("how-much").locator("summary").click()
     card = page.get_by_test_id("policy-dial")
     num = card.locator(".dial-num strong")

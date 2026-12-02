@@ -1,7 +1,8 @@
 /**
  * The Ask assistant's chat panel: the body of the "Ask" box when the live server says the
  * assistant is on (GET /api/v1/ask/status `available`). Otherwise, and always on the static
- * site, the box keeps its fixed-rule body (ui/ask.js) exactly as it was.
+ * site, or when the assistant setting is off (lib/api.js ASSISTANT_OFF), the box keeps its
+ * fixed-rule body (ui/ask.js) exactly as it was.
  *
  * What it does: the reader types a question; the panel sends it with the earlier turns of this
  * chat and the view on screen (state, reforms, overrides, preset, screen, county: the same
@@ -31,7 +32,7 @@ import { signal } from "@preact/signals";
 import table from "../content/answers.json";
 import { reformById, REFORM_IDS } from "../content/reforms.js";
 import { STATE_CODES } from "../content/states.js";
-import { askChat, askStatus } from "../lib/api.js";
+import { ASSISTANT_OFF, askChat, askStatus } from "../lib/api.js";
 import { cutWords, errorWords, messagesFor, paragraphs, screenLinks, shortRun, sourceChips, toolWords } from "../lib/ask-links.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { hrefFor } from "../state/store.js";
@@ -43,16 +44,19 @@ import "../../css/ask-chat.css";
 export const assistant = signal("pending");
 let statusAsked = false;
 
-/** Ask the server once whether the assistant is on; true when it is (re-renders on change). */
+/**
+ * Ask the server once whether the assistant is on; true when it is (re-renders on change).
+ * With the assistant setting off (ASSISTANT_OFF) it never asks and is always false.
+ */
 export function useAssistantOn() {
   useEffect(() => {
-    if (statusAsked) return;
+    if (ASSISTANT_OFF || statusAsked) return;
     statusAsked = true;
     askStatus().then((s) => {
       assistant.value = s.available ? "on" : "off";
     });
   }, []);
-  return assistant.value === "on";
+  return !ASSISTANT_OFF && assistant.value === "on";
 }
 
 /** This page's chat: [{id, q, ctx, reply, error, pending}], oldest first. Never stored. */

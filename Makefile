@@ -130,8 +130,9 @@ clean-clone:  ## Copy published files to a temp folder and run setup + verify th
 	$(RUN) python scripts/clean_clone_check.py
 
 .PHONY: docs
-docs:  ## Fail if a generated document table is stale
+docs:  ## Fail if a generated document table is stale or a retired word is on screen
 	$(RUN) python scripts/gen_docs_tables.py --check
+	node web/scripts/word-check.mjs
 
 .PHONY: ask-eval
 ask-eval:  ## Ask the assistant's test questions with the scripted model on Testland (no key, no network)

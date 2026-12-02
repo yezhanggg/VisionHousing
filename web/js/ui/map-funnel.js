@@ -172,7 +172,7 @@ export function MapFunnelSteps({ state, reform, overrides = {}, fips = "", count
   </div>`;
 }
 
-/** The map key while the funnel is on: the stage, its unit and the colour ramp. */
+/** The legend while the funnel is on: the stage, its unit and the colour ramp. */
 export function FunnelKey({ state, overrides = {} }) {
   const f = mapFunnel.value;
   const reply = useTractFunnel(state, f.reform, overrides);

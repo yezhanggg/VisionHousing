@@ -21,20 +21,30 @@ const ENV = import.meta.env || {};
 /** "live" or "static". */
 export const DATA_MODE = ENV.VITE_DATA_MODE === "static" ? "static" : "live";
 export const IS_STATIC = DATA_MODE === "static";
+/**
+ * The assistant setting (VITE_ASSISTANT, set by vite.config.js from VISIONHOUSING_ASSISTANT or
+ * `assistant:` in assumptions/static_site.yaml). True: the page never asks for the assistant
+ * and shows no chat or other model-backed extra; the fixed-rule question box stays.
+ */
+export const ASSISTANT_OFF = ENV.VITE_ASSISTANT === "off";
 /** Where the live back end answers. */
 export const API_BASE = (ENV.VITE_API_BASE || "/api/v1").replace(/\/+$/, "");
 /** Where the static files are. */
 export const DATA_BASE = `${(ENV.BASE_URL || "/").replace(/\/+$/, "")}/data`;
 
+/**
+ * The one line the static site shows for anything it cannot run (PRODUCT_SPINE.md §5: no
+ * placeholders). Every part that needs the live back end either hides or shows
+ * this same line, disabled; the older names below are kept as aliases so callers and tests
+ * keep one import.
+ */
+export const LOCAL_LINE = "Runs in the local app only (make app); not on this public site.";
 /** The plain note shown when a feature needs the live back end. */
-export const LOCAL_ONLY = "Changing assumptions needs the local app (make app).";
+export const LOCAL_ONLY = LOCAL_LINE;
 /** The note for a mix of reforms the static site did not save. */
-export const COMBO_ONLY =
-  "This mix of reforms needs the local app (make app). This site holds each reform alone and all five together.";
-
+export const COMBO_ONLY = LOCAL_LINE;
 /** The note for one reform the static site did not save (an extra scenario not exported). */
-export const SCENARIO_ONLY =
-  "This scenario needs the local app (make app). This site holds the benchmark reforms, the state bills and all five together.";
+export const SCENARIO_ONLY = LOCAL_LINE;
 
 /** Why the static site cannot show a scenario: custom assumptions, an unsaved reform, or an unsaved mix. */
 function whyNot(sc) {
@@ -43,8 +53,11 @@ function whyNot(sc) {
   return (sc.reforms || []).length === 1 ? SCENARIO_ONLY : COMBO_ONLY;
 }
 
+/** The note for a state whose export has no projection files (ST/projection/). */
+export const PROJECTION_MISSING = LOCAL_LINE;
+
 /** The note for a state exported before the tract columns existed. */
-const NO_TRACT_COLUMNS = "The tract columns for this state are not on this site; the local app (make app) shows them.";
+const NO_TRACT_COLUMNS = LOCAL_LINE;
 
 /** Raised in static mode for anything that was not exported. */
 export class LocalOnlyError extends Error {
@@ -288,7 +301,7 @@ function stateIndex(st) {
 }
 
 /** The note when the static site holds no comparisons for a state. */
-export const COMPARISONS_LOCAL_ONLY = "These comparisons need the local app (make app).";
+export const COMPARISONS_LOCAL_ONLY = LOCAL_LINE;
 
 /**
  * Static site: the comparisons (policy dials, interactions, matrix, ablation, ranking) are read
@@ -301,7 +314,7 @@ async function comparisonsSaved(st) {
 }
 
 /** The note when the static site holds no context file for a state (or no tract values). */
-export const CONTEXT_LOCAL_ONLY = "Context is in the local app (make app).";
+export const CONTEXT_LOCAL_ONLY = LOCAL_LINE;
 
 /**
  * Static site: the state context (ST/context.json) is read only when the state's index says
@@ -426,7 +439,7 @@ export async function staticSupport(st) {
 }
 
 /** The note for a state whose export predates the baseline card file. */
-export const NO_BASELINE_CARD = "The baseline card is not in this export yet; the local app (make app) shows it.";
+export const NO_BASELINE_CARD = LOCAL_LINE;
 
 /**
  * The state's baseline card (years, permit columns, release, cutoff, gap, nowcast, window
@@ -461,7 +474,7 @@ export async function hearingBrief(sc) {
     return {
       url: "",
       reason: savedRuns(support.index).includes(key)
-        ? "This export has no hearing brief for this scenario; the local app (make app) writes it."
+        ? LOCAL_LINE
         : whyNot(sc),
     };
   }
@@ -469,8 +482,7 @@ export async function hearingBrief(sc) {
 }
 
 /** The note when the static site holds no switch ranges for a reform. */
-export const SWITCH_LOCAL_ONLY =
-  "This site saved no low / central / high ranges for this reform; changing an input needs the local app (make app).";
+export const SWITCH_LOCAL_ONLY = LOCAL_LINE;
 
 /**
  * Static site: a benchmark reform's saved switch ranges (`ST/switch-ranges/<reform>.json`, listed
@@ -580,6 +592,12 @@ const live = {
    * and the baseline's projected years 2027-2031 on the same scale.
    */
   permitYears: (st) => slowGet(`${API_BASE}/states/${code(st)}/permit-years`),
+  /**
+   * The Projection layer's files (PROJECTION_MAP.md §5): `name` is "index.json" (models, years,
+   * law ticks, classes, texts), a model's file named by the index ("adu.json") or the paired
+   * differences ("pairs.json"). The exporter writes every number and every shown text.
+   */
+  projection: (st, name) => getJson(`${API_BASE}/states/${code(st)}/projection/${encodeURIComponent(name)}`),
   /**
    * State legislative district outlines (GET /states/ST/district-outlines), when the state
    * has them; an empty collection or an error means "no district layer".
@@ -696,11 +714,12 @@ const fixed = {
   outlines: (st) => file(`${code(st)}/outlines.json`, `${code(st)} is not in the static site`),
   permitYears: async (st) => {
     const s = code(st);
-    if (!(await stateIndex(s)).permit_years) throw new LocalOnlyError("The past permits by year are not in this export yet.");
+    if (!(await stateIndex(s)).permit_years) throw new LocalOnlyError(LOCAL_LINE);
     return file(`${s}/permit-years.json`);
   },
+  projection: (st, name) => file(`${code(st)}/projection/${encodeURIComponent(name)}`, PROJECTION_MISSING),
   districtOutlines: async () => {
-    throw new LocalOnlyError("District outlines need the local app (make app).");
+    throw new LocalOnlyError(LOCAL_LINE);
   },
   evidence: async (reform = "") => {
     const all = await file("evidence.json");
@@ -738,7 +757,7 @@ const fixed = {
     if (String(geoid).length === 11) {
       const idx = await stateIndex(s);
       if (!idx.tract_profiles) {
-        throw new LocalOnlyError("Tract profiles for this state are not on this site; the local app (make app) shows them.");
+        throw new LocalOnlyError(LOCAL_LINE);
       }
       if (idx.tract_profile_format === "compact") return compactTract(s, String(geoid));
     } else if (String(geoid).length === 5) {
@@ -799,6 +818,7 @@ export function resetApiCache() {
  * (an older server, no network) also means "off": the fixed-rule question box stays.
  */
 export async function askStatus() {
+  if (ASSISTANT_OFF) return { available: false, model: "", reason: "off" };
   if (IS_STATIC) return { available: false, model: "", reason: "static" };
   try {
     const reply = await fetch(`${API_BASE}/ask/status`, { headers: { accept: "application/json" } });
@@ -1145,7 +1165,7 @@ export function rankingStability(cmp) {
 /* --------------------------------------------- explanation cards (src/visionhousing/api/cards.py) */
 
 /** The note for a card the static site does not hold. */
-export const CARD_LOCAL_ONLY = "This card needs the local app (make app).";
+export const CARD_LOCAL_ONLY = LOCAL_LINE;
 
 /**
  * The two confidence signals for a state, side by side and never merged
@@ -1227,7 +1247,7 @@ export async function implementationRows(st, reform, geoid = "") {
 /* --------------------------------------------- district view (src/visionhousing/api/districts.py) */
 
 /** The note for the district view on a static site whose export holds no district files. */
-export const DISTRICTS_LOCAL_ONLY = "The district view needs the local app (make app).";
+export const DISTRICTS_LOCAL_ONLY = LOCAL_LINE;
 
 /**
  * Static site: the district files are there only when the state's index says so
@@ -1271,7 +1291,7 @@ export async function districtsReply(sc, chamber = "lower") {
 }
 
 /** The note when the static site holds no ADU budget-and-target grid for a state. */
-export const BUDGET_LOCAL_ONLY = "The budget-and-target grid needs the local app (make app); this site does not hold it yet.";
+export const BUDGET_LOCAL_ONLY = LOCAL_LINE;
 
 /**
  * The ADU budget-and-target grid of a state with its text: `{grid, view}`

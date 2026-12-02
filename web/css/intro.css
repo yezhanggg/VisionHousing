@@ -13,9 +13,9 @@
  * method & data (a grid of tiles and one panel holding the Method & data screen's cards),
  * closing.
  *
- * Motion: `.intro-in` (the hero's words fade in, staggered by --i), `.intro-reveal` (fade
- * and rise when scrolled into view, once), `.is-leaving` (a short fade before the tool
- * opens). Only transform and opacity animate. Reduced motion shows every final state at once.
+ * Motion: the hero has no opening animation (its title and buttons are there from the first
+ * paint); `.intro-reveal` (fade and rise when scrolled into view, once), `.is-leaving` (a short
+ * fade before the tool opens). Only transform and opacity animate. Reduced motion shows every final state at once.
  */
 
 body.is-intro {
@@ -578,24 +578,10 @@ body.is-intro {
 }
 
 /* ---------- Entrance and scroll reveal ---------- */
-/* The title, one line at a time: blurred 14 px and 10 px low, then sharp and in place, 0.2 s
-   apart. Then the line and the buttons. About 2.6 s in all, once. `backwards`: the first
-   frame waits hidden. */
+/* The hero's title (one line per `.intro-line`) and its buttons show at once: no opening
+   animation. */
 .intro-line {
   display: block;
-  animation: intro-line-in 1100ms var(--in-ease) calc(200ms + var(--l, 0) * 200ms) backwards;
-}
-
-@keyframes intro-line-in {
-  from {
-    opacity: 0;
-    filter: blur(14px);
-    transform: translateY(10px);
-  }
-}
-
-.intro-in {
-  animation: intro-enter 1000ms var(--in-ease) calc(700ms + var(--i, 0) * 250ms) backwards;
 }
 
 @keyframes intro-enter {
@@ -792,31 +778,4 @@ body.is-intro {
 /* Sections scrolled to by a link stop clear of the site's top menu bar. */
 .intro-section {
   scroll-margin-top: calc(var(--site-bar-space) + 16px);
-}
-
-/* While the opening word plays (js/ui/word-reveal.js, about 3.2 s), the title and the buttons
-   wait; when the word starts to ease up (`is-risen`), they come in under it. The buttons can be
-   pressed the whole time, and a button that takes the keyboard focus shows at once. */
-.intro-hero.has-reveal:not(.is-risen) .intro-line,
-.intro-hero.has-reveal:not(.is-risen) .intro-in,
-.intro-hero.has-reveal:not(.is-risen) .intro-scroll {
-  animation: none;
-  opacity: 0;
-}
-
-.intro-hero.has-reveal.is-risen .intro-line {
-  animation-delay: calc(150ms + var(--l, 0) * 200ms);
-}
-
-.intro-hero.has-reveal.is-risen .intro-in {
-  animation-delay: calc(550ms + var(--i, 0) * 250ms);
-}
-
-.intro-hero.has-reveal.is-risen .intro-scroll {
-  animation-delay: 1400ms;
-}
-
-.intro-hero .intro-actions:focus-within {
-  animation: none;
-  opacity: 1;
 }

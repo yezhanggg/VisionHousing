@@ -897,7 +897,7 @@ function DialChip({ dv }) {
     </div>`}`;
 }
 
-/** The map key's body while a dial level is shown (the shell shows it in place of the classes). */
+/** The legend's body while a dial level is shown (the shell shows it in place of the classes). */
 export function DialKey({ dv }) {
   return html`<div class="dial-key">
     <h2 class="key-title" id="map-key-title">${dv.reformName} at ${dv.label}: homes added per county (middle estimate)</h2>

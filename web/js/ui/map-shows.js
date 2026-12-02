@@ -7,10 +7,15 @@
  * browser tab). Open, every option is in view:
  *
  *   Colour the counties by  ( ) Homes added  ( ) What the law changes  ( ) Evidence coverage
- *                           ( ) Permits by year  ( ) Funnel stage  ( ) Districts  ( ) Sunny yard
+ *                           ( ) Projection  ( ) Funnel stage  ( ) Districts  ( ) Sunny yard
  *                           [x] Basemap: streets and place names (a background, so a check box)
  *   Show as                 ( ) % of baseline  ( ) Per 1,000 homes  ( ) Number of homes
  *   one plain sentence: what the map shows now
+ *
+ * "Projection" (ui/projection.js) is the map's one time view: history 2000-2025, then a
+ * model's likely range 2027-2031. While it is on, its model chooser (Show, Count, Units) sits
+ * under the list, the time bar sits under the map and 3D is off. Its layer id stays "years"
+ * (the old "Permits by year" layer it replaces), so saved tests and keyboard paths still hold.
  *
  * The layers are exclusive (one radio group): picking one switches the others off. "Show as"
  * is there only while "Homes added" is on and the map reply has more than one unit. A layer
@@ -28,7 +33,7 @@
  * the basemap preference (ui/map.js). `layerOf()` reads them in the same order the shell
  * gives them priority, so the control always shows what the map draws.
  *
- * `CameraStack` is the camera, one row directly under the map key at the bottom right of the
+ * `CameraStack` is the camera, one row directly under the legend at the bottom right of the
  * map: zoom in, zoom out, fit, 2D / 3D (and "Show range" in 3D), and "North up" when the 3D
  * map is turned.
  *
@@ -46,6 +51,7 @@ import { LAW_REFORMS, lawView } from "./law-changes.js";
 import { setDistricts, useDistrictsAvailable } from "./districts-layer.js";
 import { stagesOf, useTractFunnel } from "./map-funnel.js";
 import { useContextLayer } from "./context-layer.js";
+import { ProjectionChooser } from "./projection.js";
 
 /** The units of "Homes added" (ids of the map reply's measures) and their words. */
 export const UNITS = [
@@ -72,7 +78,7 @@ export const LAYER_WORDS = {
   homes: "Homes added",
   law: "What the law changes",
   coverage: "Evidence coverage",
-  years: "Permits by year",
+  years: "Projection",
   funnel: "Funnel stage",
   districts: "Districts",
   sun: "Sunny yard",
@@ -148,7 +154,7 @@ function pickUnit(id) {
  *                            added" is on and the reply has more than one unit
  *   Now                      one plain sentence: what the map shows now
  */
-export function MapSection({ name, param, map, measure, opening, state, overrides = {}, pending = false }) {
+export function MapSection({ name, param, map, measure, opening, state, overrides = {}, pending = false, proj = null }) {
   const layer = layerOf({ name, measure });
   const any = (map?.reforms?.length || 0) > 0;
   const have = new Set((map?.measures || []).map((m) => m.id));
@@ -222,6 +228,7 @@ export function MapSection({ name, param, map, measure, opening, state, override
         <span class="ms-option-text"><span class="ms-option-name">${failed ? "Basemap (unavailable)" : "Basemap: streets and place names"}</span></span>
       </label>
     </fieldset>
+    ${layer === "years" && html`<${ProjectionChooser} p=${proj} />`}
     ${layer === "sun" && ctx?.status === "ok" && html`<fieldset class="ms-field ms-days" data-testid="sun-days">
       <legend class="ms-legend">Day of the sunny yard</legend>
       <div class="ms-chips">
@@ -255,8 +262,8 @@ export function MapSection({ name, param, map, measure, opening, state, override
 }
 
 /**
- * The camera: one row directly under the map key, at the bottom right of the map. `years`
- * disables 3D while the year slider is on.
+ * The camera: one row directly under the legend, at the bottom right of the map. `years`
+ * disables 3D while the Projection layer is on.
  */
 export function CameraStack({ years = false }) {
   const three = view3d.value;
@@ -272,7 +279,7 @@ export function CameraStack({ years = false }) {
     <div class="cam-view" role="group" aria-label="2D or 3D">
       <button type="button" class="seg cam-btn" aria-pressed=${three ? "false" : "true"} onClick=${() => (view3d.value = false)}>2D</button>
       <button type="button" class="seg cam-btn" aria-pressed=${three ? "true" : "false"} disabled=${years || sun}
-        title=${years ? "The 3D view shows the scenario; switch Permits by year off first" : sun ? "The 3D view shows the scenario; switch Sunny yard off first" : "Columns: homes added per county and tract"}
+        title=${years ? "The 3D view shows the scenario; switch Projection off first" : sun ? "The 3D view shows the scenario; switch Sunny yard off first" : "Columns: homes added per county and tract"}
         onClick=${() => {
           yearView.value = { ...yearView.peek(), on: false };
           view3d.value = true;

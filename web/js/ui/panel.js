@@ -14,7 +14,7 @@
  * map or in a list. The map outlines it and the lists highlight its row, so the two stay
  * linked both ways. `hoverPoint` is where the hover card sits on the map: the pointer when
  * the reader points at the map, the county's middle when they point at a row in a list.
- * `focusClass` is a map class picked in the map key: the map fades every other class.
+ * `focusClass` is a map class picked in the legend: the map fades every other class.
  *
  * Pointing must stay cheap, so no view reads these signals while it renders:
  *   - `useHotRows(ref)` lights the row of the county pointed at (`[data-fips]` inside `ref`)
@@ -147,15 +147,15 @@ export function useHoverFollow(ref) {
 export const hoveredCounty = signal("");
 /** {x, y} in map-area pixels, or null. */
 export const hoverPoint = signal(null);
-/** A class id ("little", "some", "a_lot") picked in the map key, or "". */
+/** A class id ("little", "some", "a_lot") picked in the legend, or "". */
 export const focusClass = signal("");
 /**
- * What the county map shades (picked in the map key): "change" (the homes added as a share of
+ * What the county map shades (picked in the legend): "change" (the homes added as a share of
  * each county's baseline, the default), "per_1000" (homes added per 1,000 existing homes),
  * "added" (homes added) or "coverage" (evidence coverage). Per visit, never in the address.
  */
 export const mapMeasure = signal("change");
-/** True once the reader has picked a measure in the map key this visit (then it is kept). */
+/** True once the reader has picked a measure in the legend this visit (then it is kept). */
 export const measurePicked = signal(false);
 
 /** Props that make an element the tab panel of tab `tab` in the group `group`. */

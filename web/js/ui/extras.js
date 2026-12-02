@@ -16,7 +16,7 @@
  *   records. Nothing here computes a number.
  */
 import { EXTRA_IDS, reformById } from "../content/reforms.js";
-import { api, canShow, IS_STATIC, SCENARIO_ONLY } from "../lib/api.js";
+import { api, canShow, IS_STATIC, LOCAL_LINE, SCENARIO_ONLY } from "../lib/api.js";
 import { numberOf, useJson } from "../lib/data.js";
 import { html } from "../lib/html.js";
 import { toggleReform } from "../state/store.js";
@@ -24,7 +24,7 @@ import { Card, Switch } from "./bits.js";
 import { Explain, Num } from "./popover.js";
 
 /** The short reason under a switch the static site cannot run. */
-export const EXTRA_LOCAL_ONLY = "Needs the local app (make app).";
+export const EXTRA_LOCAL_ONLY = LOCAL_LINE;
 
 /**
  * Records a scenario reports outside the measure (added units authorized by building permits):
@@ -132,29 +132,27 @@ export function RecordsCard({ run, id }) {
 }
 
 /**
- * The folded "Extra scenarios" group under the benchmark switches (State). It opens by itself
- * when an extra is on. Each switch is greyed out, with its reason, when it overlaps a reform
- * that is on, or (static site) when its run was not exported.
+ * The extra scenarios' switches (State and Compare), inside the left panel's closed "More
+ * scenarios" fold (screens/state.js `MoreScenarios`, with the state's bills). Each is a compact
+ * row: the engine's title and its line on one line (the whole line in the row's tooltip).
+ * Each switch is greyed out, with its reason, when it overlaps a reform that is on, or (static
+ * site) when its run was not exported.
  */
 export function ExtraSwitches({ sc, catalog }) {
   const { extras, blockers } = catalog;
   if (!extras.length) return null;
-  const anyOn = extras.some((x) => sc.reforms.includes(x.id));
-  return html`<details class="extra-group" data-testid="extra-scenarios" open=${anyOn}>
-    <summary><span>Extra scenarios</span><span class="limit-count">${extras.length}</span></summary>
-    <p class="card-sub extra-lead">Questions the five benchmarks leave open. Each is its own reform and never part of
-      "All five reforms". One that reaches the same lots as a reform that is on is greyed out.</p>
-    <div class="switches" role="group" aria-label="Extra scenarios">
-      ${extras.map((x, i) => {
+  return html`<div class="group extra-switches" role="group" aria-labelledby="extras-label">
+    <p class="field-label" id="extras-label">Extra scenarios</p>
+    <p class="card-sub extra-lead">Questions the five benchmarks leave open; never part of "All five".</p>
+    <div class="switches is-compact">
+      ${extras.map((x) => {
         const on = sc.reforms.includes(x.id);
         const reason = on ? "" : x.note || overlapReason(blockers(x.id, sc.reforms));
-        return html`<div class="stagger" style=${`--i: ${i}`}>
-          <${Switch} on=${on} label=${x.name} caption=${x.line} id=${x.id} reason=${reason}
-            onToggle=${() => toggleReform(x.id)} />
-        </div>`;
+        return html`<${Switch} on=${on} label=${x.name} caption=${x.line} tip=${x.line} id=${x.id} reason=${reason}
+            onToggle=${() => toggleReform(x.id)} />`;
       })}
     </div>
-  </details>`;
+  </div>`;
 }
 
 /** The note for an extra the static site does not hold (the Reform screen's run says the same). */

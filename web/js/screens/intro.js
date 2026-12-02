@@ -5,9 +5,8 @@
  * address "#method" opens it).
  *
  * Sections, top to bottom (each is its own small component below, the atlas in its own file):
- *   Hero       words only, one window tall: the name "VisionHousing" (shown through a pane of
- *              glass that fades away, ui/word-reveal.js), the title and two buttons ("Open the
- *              tool", "Take the tour"). No card, no other line; the words come in once.
+ *   Hero       words only, one window tall: the title and two buttons ("Open the tool",
+ *              "Take the tour"), shown at once. No card, no other line.
  *   Figures    one heading, one line (live engine or saved runs), the state picker and the
  *              engine's three headline figures for the
  *              state (the baseline range, the homes all five reforms add, the change from the
@@ -22,11 +21,8 @@
  *   Closing    one line and the button again.
  *
  * Copy lives in the constants at the top, so wording can change without touching layout.
- * Motion: the name plays first (about 3.2 s: the glass tile, the word behind it, the glass fading,
- * then the word easing up from the middle of the screen into its place; a click on it plays the
- * glass again), and the title comes in under it one line at a time (each starts blurred and a
- * little low, turns sharp and moves up, 0.2 s apart), then the buttons (they can be pressed,
- * and show when focused, from the start); a small mouse at the bottom means "scroll" until the first scroll. The
+ * Motion: the hero has no opening animation (the title and the buttons are there from the first
+ * paint); a small mouse at the bottom means "scroll" until the first scroll. The
  * sections glide in as they scroll into view (blur, fade and a small move; quick at first,
  * slow at the end; once, staggered), and the page fades before the tool opens. All of it is off when the reader asks
  * for reduced motion. Styles: css/intro.css (imported here; every rule sits under `.intro`).
@@ -45,7 +41,6 @@ import { hrefFor, scenario } from "../state/store.js";
 import { CountyAtlas } from "../ui/county-atlas.js";
 import { fallbackState } from "../ui/static-note.js";
 import { countUp, reducedMotion, Ticker } from "../ui/motion.js";
-import { canPlay, WordReveal } from "../ui/word-reveal.js";
 
 /* ------------------------------------------------------------------ copy */
 
@@ -62,13 +57,13 @@ const HERO = {
 
 const FIGURES = {
   title: "The state at a glance",
-  lede: "Live from the engine: today's rules, then all five reforms.",
-  ledeStatic: "From saved runs of the engine: today's rules, then all five reforms.",
+  lede: "Live from the engine: current law, then all five reforms.",
+  ledeStatic: "From saved runs of the engine: current law, then all five reforms.",
   stateLabel: "State",
   /** Short labels for the engine's three headline numbers (by key); the engine's full label,
    *  with its caveats, is the label's tooltip. */
   short: {
-    baseline: "Baseline: homes under today's rules",
+    baseline: "Baseline: homes under current law",
     added: "Homes the five reforms add",
     pct_change: "Change from the baseline",
   },
@@ -202,12 +197,8 @@ function ScrollHint() {
 }
 
 function Hero({ onOpen, onLeave, onTour }) {
-  // The opening word plays (ui/word-reveal.js): the title and buttons wait for it (css/intro.css).
-  const [reveal] = useState(canPlay);
-  const [risen, setRisen] = useState(!reveal);
-  return html`<section class=${`intro-hero ${reveal ? "has-reveal" : ""} ${risen ? "is-risen" : ""}`} aria-labelledby="intro-title">
+  return html`<section class="intro-hero" aria-labelledby="intro-title">
     <div class="intro-hero-inner">
-      <${WordReveal} onRise=${() => setRisen(true)} />
       <h1 class="intro-title" id="intro-title" aria-label=${HERO.title}>
         ${HERO.lines.map((line, i) => html`<span class="intro-line" style=${`--l:${i}`} aria-hidden="true">${line}</span>`)}
       </h1>

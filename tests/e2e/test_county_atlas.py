@@ -50,7 +50,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SHAPES = ROOT / "web" / "js" / "content" / "us-counties.json"
 OUT = Path(os.environ.get("VH_SHOTS") or SHOTS)
 ROUTE = "**/api/v1/context/county-model*"
-NOT_BUILT = "The county model is not in this build yet."
+NOT_BUILT = "The county model is not in this build."
 
 # Census divisions and regions of the states (the Census Bureau's fixed classification;
 # identifiers for the test reply, not measured values).

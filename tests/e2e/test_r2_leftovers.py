@@ -6,7 +6,7 @@
   scope words stay readable (visible text or title);
 - Compare, the other scope buttons: the server's short words on one line, the long label as
   title and description;
-- Place on a phone, the Homes layer with no reform on: the map key is never an empty box
+- Place on a phone, the Homes layer with no reform on: the legend is never an empty box
   (shown with words, or not shown at all); on State "County table" is in the right panel's
   header;
 - Patterns: the decision rule's note is printed beside the declared date, word for word from
@@ -134,7 +134,7 @@ def test_phone_place_homes_key_is_never_an_empty_box(browser, base_url):
     expect(key).to_have_class(re.compile("is-prompt"))
     page.wait_for_timeout(800)
     shot(page, "place-phone-key")
-    assert key.evaluate(EMPTY_JS), "the map key is an empty box"
+    assert key.evaluate(EMPTY_JS), "the legend is an empty box"
     context.close()
     # State on a phone, no reform on: the key holds only its prompt, so it steps aside (no
     # empty box); the "County table" button is in the right panel's header.

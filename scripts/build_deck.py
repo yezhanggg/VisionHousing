@@ -1926,6 +1926,14 @@ def capture_screens(
             # A fresh context per view: the tool remembers choices such as 3D in
             # localStorage, and one view must not carry into the next.
             ctx = browser.new_context(viewport=SCREEN_SIZE, reduced_motion="reduce")
+            # The layer list sits in the left panel's "Map" section (folded by default) and the
+            # "Why and limits" tab in the right panel's Expanded form (Preview by default): open
+            # them the way a reader does (each choice is kept for the browser tab).
+            keep = {"law": "visionhousing.map.open", "why": "visionhousing.panel.wide"}
+            if sc.step in keep:
+                ctx.add_init_script(
+                    f"try {{ sessionStorage.setItem('{keep[sc.step]}', '1'); }} catch (e) {{}}"
+                )
             page = ctx.new_page()
             url = root + sc.route.format(st=state, county=county)
             for _attempt in range(sc.tries):

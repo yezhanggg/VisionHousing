@@ -1,6 +1,10 @@
 /**
- * The year slider: homes permitted in each past year, county by county, and the baseline's
- * projected years 2027-2031 on the same scale.
+ * The past years' helpers: homes permitted in each year 2000-2025, county by county.
+ *
+ * Since wave 8 the map's time view is the Projection layer (ui/projection.js): it reads the
+ * history through `usePermitYears` and `yearCell` here, and its own export for 2027-2031.
+ * `YearKey`, `YearBars`, `YearTable` and `YearToggle` below are the old "Permits by year"
+ * legend; nothing mounts them now, and they can go once the Projection layer has shipped.
  *
  * Data: GET /states/ST/permit-years (`api.permitYears`). The server adds up the permit table's
  * building sizes, divides by each county's housing units and puts every county-year in one of
@@ -120,7 +124,7 @@ function YearTable({ reply, year }) {
   </details>`;
 }
 
-/** The map key while the slider is on: the slider, Play, the classes, the bars and the table. */
+/** The legend while the slider is on: the slider, Play, the classes, the bars and the table. */
 export function YearKey({ state }) {
   const reply = usePermitYears(state, true);
   const data = reply.data;

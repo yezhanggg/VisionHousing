@@ -9,7 +9,7 @@
  *
  *   useContextLayer  called by "Map shows" on the Place screen: loads the context reply and
  *                  writes what the layer can draw into `contextView` (ui/map-state.js)
- *   ContextKey     the map key while the layer is on (ui/map.js MapLegend draws it)
+ *   ContextKey     the legend while the layer is on (ui/map.js MapLegend draws it)
  *   ContextHover   the hover card while the layer is on (ui/map.js MapView draws it)
  *   CONTEXT_COLOURS  the five fifths' colour tokens, the same as the context panel's swatches
  *
@@ -190,7 +190,7 @@ export function useContextLayer(state, names = {}) {
   }, [state, nameKey]);
 }
 
-/** The map key while the layer is on: what it shows, the fifths, the gap row, the limits. */
+/** The legend while the layer is on: what it shows, the fifths, the gap row, the limits. */
 export function ContextKey({ keyRef = null }) {
   const view = contextView.value;
   const day = dayOf(view);
@@ -202,7 +202,7 @@ export function ContextKey({ keyRef = null }) {
     <div class="key-body">
       <h2 class="key-title" id="map-key-title">${day.title}</h2>
       ${day.fifths
-        ? html`<ol class="key-ramp key-ramp-5 ctx-key-ramp" style=${`--cols: ${view.bins.length || 5}`} aria-label="Map key: each county's fifth within the state">
+        ? html`<ol class="key-ramp key-ramp-5 ctx-key-ramp" style=${`--cols: ${view.bins.length || 5}`} aria-label="Legend: each county's fifth within the state">
         ${view.bins.map((word, i) => html`<li class="key-step" data-class=${`ctx_${i}`}>
           <span class="key-chip is-static"><span class="key-swatch" style=${`background: var(${CONTEXT_COLOURS[`ctx_${i}`]})`}></span>
             <span class="key-label">${word}</span></span>

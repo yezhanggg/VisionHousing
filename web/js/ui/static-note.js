@@ -20,7 +20,7 @@
  */
 import "../../css/baseline-card.css";
 import { stateName } from "../content/states.js";
-import { api, canShow, DATA_BASE, IS_STATIC, LOCAL_ONLY, staticSupport } from "../lib/api.js";
+import { api, canShow, DATA_BASE, IS_STATIC, LOCAL_LINE, LOCAL_ONLY, staticSupport } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { html, useEffect, useState } from "../lib/html.js";
 import { linkDropped, scenario, updateScenario } from "../state/store.js";
@@ -104,7 +104,7 @@ function CustomNote({ sc }) {
       ? `This link changes ${n} assumption${n === 1 ? "" : "s"} (${Object.keys(sc.overrides).join(", ")}). ${LOCAL_ONLY}`
       : cycle
         ? `This link sets the housing cycle to ${sc.preset}. ${LOCAL_ONLY}`
-        : "This mix of reforms was not saved on this site; the local app (make app) runs it."} No result is shown for it here.`}</p>
+        : LOCAL_LINE} No result is shown for it here.`}</p>
     ${(n > 0 || cycle) &&
     html`<button type="button" class="btn btn-quiet btn-xs" onClick=${() => updateScenario({ overrides: {}, preset: "central" })}>
       Use the default assumptions instead</button>`}

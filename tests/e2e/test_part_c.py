@@ -4,7 +4,7 @@ One layer control, fewer tabs, one gap component:
 
 - The left panel's "Map" section is the only control that picks what the map shades: one
   radio group with every layer in view (Homes added, What the law changes, Evidence coverage,
-  Permits by year, Funnel stage, Districts, Sunny yard), its layers exclusive; the map key
+  Projection, Funnel stage, Districts, Sunny yard), its layers exclusive; the legend
   only explains (no buttons but its classes); the camera (zoom, fit, 2D / 3D) is one row
   under the key and the search is alone at the bottom.
 - The Reform screen's full detail has four tabs (Decision, Funnel, Why and limits, Evidence;
@@ -12,7 +12,7 @@ One layer control, fewer tabs, one gap component:
   Counties, Why and limits); everything the old tabs held is still there.
 - With nothing switched on, State lists the five benchmarks as rows, each one press away.
 - "No number here" is one component everywhere: six kinds, each with one word and one mark,
-  on the map key, in the county table, on a card and in the static law view; counties with no
+  on the legend, in the county table, on a card and in the static law view; counties with no
   data carry the same hatch on the map.
 - The five-minute path on the static site: intro, the five proposals, the decision (range and
   baseline), the law map, one driver changed, a source, the hearing brief: at most 12 clicks,
@@ -122,8 +122,11 @@ def test_one_map_layer_control(browser, base_url):
     expect(law).not_to_be_checked()
     expect(page.get_by_test_id("law-key")).to_have_count(0)
     expect(key.get_by_test_id("key-layer")).to_have_text("Evidence coverage · by county")
-    # Permits by year, then back to Homes added.
-    shell.map_layer(page, "Permits by year")
+    # Projection (it replaced Permits by year), then back to Homes added.
+    from test_projection_map import serve_fixture  # the projection files (fixture until exported)
+
+    serve_fixture(page.context)
+    shell.map_layer(page, "Projection")
     expect(page.get_by_test_id("layer-years")).to_be_checked()
     expect(shows.get_by_role("radio", name="Evidence coverage")).not_to_be_checked()
     shell.map_layer(page, "Homes added")
@@ -214,7 +217,7 @@ def test_state_with_nothing_on_lists_the_five(browser, base_url):
 
 
 def test_one_gap_component_everywhere(browser, base_url, static_url):
-    # Map key with nothing on: "Unknown" for no data and "Nothing picked" for no reform.
+    # Legend with nothing on: "Unknown" for no data and "Nothing picked" for no reform.
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL")
     expect(page.locator(".num-btn").first).to_be_visible(timeout=30000)
     key = page.locator(".map-legend")
@@ -247,7 +250,7 @@ def test_one_gap_component_everywhere(browser, base_url, static_url):
     page.get_by_test_id("law-mode").check()
     gap = page.get_by_test_id("law-key").locator(".gap[data-gap=not_built]")
     expect(gap.locator(".gap-word")).to_have_text("Not in this build", timeout=30000)
-    expect(gap).to_contain_text("needs the local app")
+    expect(gap).to_contain_text("Runs in the local app only")
     check_gaps(page)
     shoot(page, "part-c-gap-static-law")
     context.close()

@@ -25,5 +25,7 @@ Modules: :mod:`~visionhousing.ask.settings` (limits and words from ``assumptions
 :mod:`~visionhousing.ask.fake` (a scripted model for tests), :mod:`~visionhousing.ask.limits`
 (rate limit and daily cap), :mod:`~visionhousing.ask.prompt` (what is sent each round),
 :mod:`~visionhousing.ask.loop` (the loop), :mod:`~visionhousing.ask.routes` (the two web
-addresses) and :mod:`visionhousing.ask.tools` (the tool contract and the tools).
+addresses), :mod:`visionhousing.ask.tools` (the tool contract and the tools) and
+:mod:`~visionhousing.ask.switch` (the assistant setting: off removes every model-backed
+address and the chat, whatever the key).
 """

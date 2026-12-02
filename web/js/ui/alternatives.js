@@ -28,12 +28,12 @@
  * column and row headers; the loading line is a polite status. Motion stops with reduced motion.
  */
 import "../../css/alternatives.css";
-import { API_BASE, DATA_BASE, IS_STATIC, LocalOnlyError } from "../lib/api.js";
+import { API_BASE, DATA_BASE, IS_STATIC, LOCAL_LINE, LocalOnlyError } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { html, useEffect, useId, useRef, useState } from "../lib/html.js";
 
 const BENCHMARKS = ["adu", "missing_middle", "tod", "parking", "fees"];
-export const ALTERNATIVES_LOCAL_ONLY = "The alternatives table needs the local app (make app); this site does not hold it yet.";
+export const ALTERNATIVES_LOCAL_ONLY = LOCAL_LINE;
 const RETRY_MS = 15000;
 const RETRIES = 12;
 

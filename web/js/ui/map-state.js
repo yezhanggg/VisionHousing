@@ -1,11 +1,11 @@
 /**
  * Signals the map's extra layers share with the panels and the legend: the 2D / 3D view, the
- * range caps, the tract pointed at, the map funnel step and the year slider.
+ * range caps, the tract pointed at, the map funnel step and the Projection layer's year and picks.
  *
  * They are per visit (never in the address) and make no numbers: every value the layers draw
  * comes from an API reply (`dialView` carries a dial level's county values as the server sent
  * them). The main map itself is in `mainMap` once it has loaded, so the
- * layer controllers (ui/columns.js, ui/map-funnel.js, ui/years.js) can add their sources to it
+ * layer controllers (ui/columns.js, ui/map-funnel.js, ui/projection.js) can add their sources to it
  * without the map view drawing again.
  */
 import { signal } from "@preact/signals";
@@ -38,8 +38,19 @@ export const columnPoint = signal(null);
  */
 export const mapFunnel = signal({ reform: "", step: 0, preview: -1 });
 
-/** The year slider: off, or {on: true, year} (a past year or a projected one). */
+/**
+ * The Projection layer's year (ui/projection.js): off, or {on: true, year} (a past year
+ * 2000-2025 or a projected one 2027-2031). The name is kept from the old year slider.
+ */
 export const yearView = signal({ on: false, year: 0 });
+
+/**
+ * The Projection layer's picks (ui/projection.js `ProjectionChooser`): `show` "baseline" |
+ * "reform" | "added" | "diff"; `a`, `b` model ids ("" = the scenario's reform, else the
+ * first); `count` "year" | "cum" ("" = the model's default); `unit` an id of the export's
+ * units. Per visit, like the other layer signals; no numbers.
+ */
+export const projView = signal({ show: "reform", a: "", b: "", count: "", unit: "per_1000" });
 
 /**
  * The district view (ui/districts-layer.js): whether the district layer is on, which chamber

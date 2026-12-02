@@ -1,6 +1,6 @@
 """End-to-end: what a first reader meets on the five-minute path (Testland, live and static).
 
-- static, State, all five on: no switch shows "Not saved on this site" and none is greyed; the
+- static, State, all five on: no switch shows the local-app-only line and none is greyed; the
   line "On this site: one reform, or all five" stays above the list; a switch whose press would
   leave the saved set shows the note as its hint only once it is focused or pressed, and the
   press changes nothing;
@@ -13,12 +13,12 @@
 - live: the decision view calls the long brief "Full brief" (it prints on several pages);
 - the introduction says "Live from the engine" only on the live build; the static build says
   its figures are saved runs;
-- the introduction is plain: a hero of words only (the name "VisionHousing", the title and the
-  two buttons; no card, no other drawing), the engine's figures, how it works as three open
-  steps and the trust line, the county map with its fold, and the closing button; no Method &
-  data tiles (that content is on the Methods & GitHub screen), no separate questions or trust
-  sections; no sideways scroll from 360 to 1440 pixels; headings in order; the old "#method"
-  address opens the Methods & GitHub screen;
+- the introduction is plain: a hero of words only (the title and the two buttons, shown at
+  once; no opening animation, no card, no other drawing), the engine's figures, how it works
+  as three open steps and the trust line, the county map with its fold, and the closing
+  button; no Method & data tiles (that content is on the Methods & GitHub screen), no
+  separate questions or trust sections; no sideways scroll from 360 to 1440 pixels; headings
+  in order; the old "#method" address opens the Methods & GitHub screen;
 - with motion allowed on a wide window, the first screen shows only the hero's words, every
   wheel step moves the page by its full amount (nothing holds the scroll), and a section fades
   in as it reaches the screen;
@@ -51,7 +51,9 @@ browser = shell.browser
 OUT = Path(os.environ.get("VH_SHOTS") or SHOTS)
 BENCHMARKS = ("adu", "missing_middle", "tod", "parking", "fees")
 ALL_FIVE = f"v=1&s=TL&r={','.join(BENCHMARKS)}"
-NOT_SAVED = "Not saved on this site"
+NOT_SAVED = "Runs in the local app only"  # the switch's reason line (LOCAL_LINE)
+# The benchmark switches' reason lines (an extra scenario's switch says the same words).
+BENCH_WHY = ", ".join(f'.switch[data-reform="{r}"] .switch-why' for r in BENCHMARKS)
 UNCAPPED = ("adu_financing_access", "adu_both")
 SUFFIX = " (old uncapped variant: no appropriation limit)"
 
@@ -81,7 +83,7 @@ def test_static_all_five_shows_no_unsaved_warning_until_a_switch_is_touched(brow
         left.locator("[data-unsaved]").count()
     )
     # Nothing reads as an error while the saved mix is on.
-    expect(left.get_by_text(NOT_SAVED)).to_have_count(0)
+    expect(left.locator(BENCH_WHY, has_text=NOT_SAVED)).to_have_count(0)
     # (A bill that reaches the same lots as a reform that is on stays greyed with its own reason.)
     for r in BENCHMARKS:
         expect(left.locator(f'.switch[data-reform="{r}"]')).not_to_have_class(
@@ -93,7 +95,7 @@ def test_static_all_five_shows_no_unsaved_warning_until_a_switch_is_touched(brow
     fees.focus()
     expect(fees.locator(".switch-why")).to_contain_text(NOT_SAVED)
     expect(fees).to_have_attribute("aria-disabled", "true")
-    expect(left.get_by_text(NOT_SAVED)).to_have_count(1)
+    expect(left.locator(BENCH_WHY, has_text=NOT_SAVED)).to_have_count(1)
     shot(page, "static-all-five-hint")
     # Pressed: nothing changes (all five stay on).
     fees.click(force=True)
@@ -102,7 +104,7 @@ def test_static_all_five_shows_no_unsaved_warning_until_a_switch_is_touched(brow
     # Focus moves on: the hint goes with it.
     left.locator('.switch[data-reform="adu"]').focus()
     expect(fees.locator(".switch-why")).to_have_count(0)
-    expect(left.get_by_text(NOT_SAVED)).to_have_count(1)
+    expect(left.locator(BENCH_WHY, has_text=NOT_SAVED)).to_have_count(1)
     assert watch.problems == []
     context.close()
 
@@ -222,12 +224,10 @@ def test_intro_is_plain_sections_at_every_width(browser, base_url):
         intro = page.locator("main.intro")
         expect(intro).to_be_visible()
         expect(intro.locator("h1")).to_have_count(1)
-        # The hero is words only: the name (its one drawing is the word itself, ui/word-reveal.js),
-        # the title and the buttons; no card, no other drawing.
-        drawing = intro.locator(".intro-hero svg:not(.intro-arrow):not(.wr-svg), .intro-hero-card")
+        # The hero is words only: the title and the buttons; no card, no drawing, no opening word.
+        drawing = intro.locator(".intro-hero svg:not(.intro-arrow), .intro-hero-card")
         expect(drawing).to_have_count(0)
-        expect(intro.locator(".intro-mark")).to_have_count(1)
-        expect(intro.locator(".intro-mark .visually-hidden")).to_have_text("VisionHousing")
+        expect(intro.locator(".intro-mark, .wr-svg")).to_have_count(0)
         # Only the title and the buttons: no other line on the first screen.
         expect(page.get_by_test_id("intro-promise")).to_have_count(0)
         expect(intro.locator(".intro-hero p")).to_have_count(0)
@@ -236,7 +236,7 @@ def test_intro_is_plain_sections_at_every_width(browser, base_url):
         expect(intro.locator(".intro-board .intro-figs")).to_be_visible(timeout=30000)
         # Short fixed labels; the engine's numbers stay, its full labels are the tooltips.
         expect(intro.locator(".intro-fig-label").first).to_have_text(
-            "Baseline: homes under today's rules"
+            "Baseline: homes under current law"
         )
         expect(intro.locator(".intro-how .intro-step")).to_have_count(3)
         expect(intro.locator(".intro-how details")).to_have_count(0)
@@ -257,7 +257,10 @@ def test_intro_first_screen_is_words_and_the_scroll_reveals(browser, base_url):
     page = context.new_page()
     page.goto(base_url)
     expect(page.locator("#intro-title")).to_be_visible()
-    page.wait_for_timeout(2800)  # the title's opening has ended
+    # No opening animation: the title and the buttons are fully shown at once.
+    expect(page.locator("#intro-title")).to_have_css("opacity", "1", timeout=500)
+    expect(page.locator(".intro-actions")).to_have_css("opacity", "1", timeout=500)
+    page.wait_for_timeout(500)
     # The first screen holds the hero alone: the next section starts below the window.
     hero = page.locator(".intro-hero").bounding_box()
     assert hero["height"] >= 900, hero
@@ -297,7 +300,9 @@ def test_old_method_anchor_opens_the_methods_screen(browser, base_url):
     page.wait_for_timeout(1000)
     # The old address has no scenario, so the screen opens on the default state (Pennsylvania),
     # which this Testland server has no pack for: those answers are the only misses.
-    assert [m for m in missing if "PA" not in m] == [], missing
+    # The strip at the top of Methods asks for the default state's run too (POST /run).
+    left = [m for m in missing if "PA" not in m and not m.endswith("/api/v1/run")]
+    assert left == [], missing
     assert [p for p in watch.problems if "404" not in p] == [], watch.problems
     context.close()
 
@@ -351,9 +356,8 @@ def test_static_rule_changed_says_why_and_how(browser, static_url):
     opener = card.locator(".rule-changed-open")
     opener.get_by_test_id("rule-changed").click()
     said = opener.get_by_test_id("rule-changed-static")
-    expect(said).to_contain_text("needs the local app")
-    expect(said).to_contain_text("law table")
-    expect(said).to_contain_text("make setup")
+    expect(said).to_contain_text("Runs in the local app only")
+    # One line for anything the static site cannot run (it names the command to start the app).
     expect(said).to_contain_text("make app")
     shot(page, "static-rule-changed")
     context.close()

@@ -9,7 +9,7 @@ assistant off. Each part that waits for a reply keeps the size it will have:
   column, the key and the camera row never jump;
 - the left panel's "Map" section holds its "Show as" row, hidden, while the map reply is on its
   way, so the panel under it does not move (``ui/map-shows.js``);
-- the map key holds the compact key's frame (its layer line, a greyed "i" and three blank
+- the legend holds the compact key's frame (its layer line, a greyed "i" and three blank
   classes, ``ui/map.js``), so the key and the camera row under it do not move; "No baseline"
   joins the one row of classes;
 - the map's frame is measured from the panels' laid-out boxes, not their entrance animation;
@@ -19,8 +19,7 @@ assistant off. Each part that waits for a reply keeps the size it will have:
 
 This module measures the default form of the right panel (Preview), so it opts out of the
 shared "open Expanded" set-up in tests/e2e/conftest.py. It keeps the shared "Map section open"
-set-up, so the held "Show as" row is in view and measured. The home page's opening word is
-checked the same way in tests/e2e/test_word_reveal.py.
+set-up, so the held "Show as" row is in view and measured.
 
 The second test holds the map reply back and checks the held sizes against the final ones.
 Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
@@ -37,6 +36,7 @@ from playwright.sync_api import expect
 from test_shell import SHOTS, Watch
 
 PREVIEW_PANEL = True
+METHOD_FOLDED = True  # the Methods page is measured in its default form (folds closed)
 
 browser = shell.browser
 base_url = shell.base_url
@@ -123,9 +123,11 @@ def test_held_parts_keep_the_size_they_get(browser, base_url, width):
     # The held row is hidden and out of the accessibility tree; the key names itself loading.
     expect(page.locator("[data-testid=units-held]")).to_be_hidden()
     assert page.locator("[data-testid=units-held]").get_attribute("aria-hidden") == "true"
-    expect(page.locator("#map-key-title")).to_contain_text("Map key: loading")
-    # No number of the reply is drawn before the reply: the classes are blank.
-    assert page.locator(".map-key .key-range").count() == 0
+    expect(page.locator("#map-key-title")).to_contain_text("Legend: loading")
+    # No number of the reply is drawn before the reply: the classes are blank (the pending
+    # rows keep empty range slots so they have the real rows' size).
+    ranges = page.locator(".map-key .key-range").all_inner_texts()
+    assert all(not r.strip() for r in ranges), ranges
     # The Preview waits for the map reply too (its top counties read it).
     expect(page.locator("[data-testid=pv-lead]")).to_have_count(0)
     page.wait_for_timeout(1500)
@@ -143,5 +145,26 @@ def test_held_parts_keep_the_size_they_get(browser, base_url, width):
     assert page.evaluate(BOX_JS, ".map-section .ms-units") == units_before
     assert page.evaluate(BOX_JS, "section.map-key") == key_before
     assert total <= LIMIT, f"layout shift {total:.4f} at {width} (held map reply): {shifts}"
+    assert watch.problems == []
+    context.close()
+
+
+@pytest.mark.parametrize("width", [1440, 390])
+@pytest.mark.parametrize("route", ["#/", "#/method?v=1&s=TL"])
+def test_home_and_methods_pages_do_not_move_while_they_load(browser, base_url, route, width):
+    """The home page (no opening animation now) and the Methods & GitHub cards hold still."""
+    context, page, watch = open_fresh(browser, base_url, width)
+    page.goto(f"{base_url}{route}")
+    if "method" in route:
+        expect(page.get_by_test_id("method-lead")).to_be_visible(timeout=30000)
+    else:
+        expect(page.locator("#intro-title")).to_be_visible(timeout=30000)
+    page.wait_for_load_state("networkidle")
+    page.wait_for_timeout(2000)
+    shifts = page.evaluate("window.__shifts")
+    total = sum(v for v, _ in shifts)
+    shot(page, f"{'method' if 'method' in route else 'home'}-{width}")
+    assert total <= LIMIT, f"layout shift {total:.4f} at {width} ({route}): {shifts}"
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
     assert watch.problems == []
     context.close()

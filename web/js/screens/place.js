@@ -8,8 +8,10 @@
  *                section led by its headline and up to three summary points, its charts
  *                (ui/charts.js, from the API's `charts` list), and its facts folded below
  * Clicking a county on the map opens its profile; the place is centred on the map.
- * The state context (ui/context-card.js: migration, jobs at large firms, housing costs,
- * buyers, growth rank) is open when no place is picked and one click away on a profile.
+ * The state context (ui/context-card.js: sun and shade, migration, jobs at large firms,
+ * housing costs, buyers, growth rank, the patterns) sits in the closed Background drawer,
+ * "Background facts (not in the estimate)", at the end of the right panel: off the default
+ * path and off the tour. "Background facts" in the left panel opens it.
  *
  *   #/place?v=1&s=PA            search a county by name
  *   #/place/42003?v=1&s=PA      that county's profile
@@ -27,7 +29,7 @@
  */
 import printCss from "../../css/place-print.css?url";
 import { stateName } from "../content/states.js";
-import { api, IS_STATIC } from "../lib/api.js";
+import { api, IS_STATIC, LOCAL_LINE } from "../lib/api.js";
 import { html, useEffect, useState } from "../lib/html.js";
 import { navigate, panelWide, route, scenario, setPanelWide } from "../state/store.js";
 import { BENCHMARK_IDS } from "../content/reforms.js";
@@ -36,12 +38,11 @@ import { ContextPanel } from "../ui/context-card.js";
 import { ImplementationRows } from "../ui/implementation.js";
 import { Empty } from "../ui/bits.js";
 import { ProfileChart, RankRows } from "../ui/charts.js";
-import { Dock } from "../ui/dock.js";
+import { Dock, ResultActions } from "../ui/dock.js";
 import { Icon } from "../ui/icons.js";
 import { reducedMotion } from "../ui/motion.js";
-import { ScenarioActions } from "../ui/actions.js";
 import { ExpandHint } from "../ui/preview.js";
-import { PresentButton } from "../ui/story.js";
+import { SpineFold } from "../ui/spine.js";
 import "../../css/baseline-card.css";
 
 const MAX_MATCHES = 8;
@@ -271,8 +272,8 @@ function LocalSections({ state, profile }) {
   return html`<section class="card place-card place-later" id="sec-local" aria-labelledby="sec-local-title"
       data-testid="local-sections">
     <header class="card-head"><div>
-      <h3 class="card-title" id="sec-local-title">In the local app (${list.length})</h3>
-      <p class="card-sub">General facts about the place. This site keeps them on the county page.</p>
+      <h3 class="card-title" id="sec-local-title">On the county page (${list.length})</h3>
+      <p class="card-sub">General facts about the place. This site keeps them on the county page. For the tract: ${LOCAL_LINE}</p>
     </div></header>
     <div class="card-body">
       <ul class="coverage-list">
@@ -285,6 +286,21 @@ function LocalSections({ state, profile }) {
         <span>Open the page for ${profile.county_name || profile.county}</span></button>
     </div>
   </section>`;
+}
+
+/**
+ * The Background drawer: "Background facts (not in the estimate)". Sun and shade, the moves
+ * between counties (migration), the pre-declared patterns and the rest of the state context
+ * (ui/context-card.js, unchanged inside). It is closed by default, sits after the profile, and
+ * is off the tour: none of it feeds the estimate. The sun-and-shade map layer stays in the
+ * Map section, labelled as background.
+ */
+function Background({ open, onToggle, children }) {
+  return html`<${SpineFold} id="background" title="Background facts (not in the estimate)"
+      tag="sun and shade, migration, patterns" open=${open} onToggle=${onToggle}>
+    <p class="card-sub">General facts about the place. None of them feeds the estimate; the sunny-yard share informs ADU feasibility only where the ADU card says so.</p>
+    ${open && children}
+  <//>`;
 }
 
 function Profile({ profile, state }) {
@@ -379,14 +395,13 @@ export function PlaceMode() {
       el?.querySelector("h3")?.focus({ preventScroll: true });
     });
   };
-  const actions = html`${profile &&
-    html`<button type="button" class="btn btn-quiet btn-xs" onClick=${() => {
+  const actions = html`<${ResultActions} extra=${profile &&
+    html`<button type="button" class="btn btn-quiet btn-xs ra-btn" title="Print the full profile, or save it as a PDF" onClick=${() => {
       // The printed page is the full profile: open the wide panel, let it draw, then print.
       setPanelWide(true);
       setTimeout(() => window.print(), 300);
     }}>
-      <${Icon} name="print" size=${15} /><span>Print / save PDF</span></button>`}
-    <${PresentButton} /><${ScenarioActions} compact=${true} />`;
+      <${Icon} name="print" size=${15} /><span class="btn-label">Print / save PDF</span></button>`} />`;
   return html`<${Dock} side="left" mode="place" title=${profile ? profile.name : "What is this place like?"} icon="pin"
       sub=${profile
         ? `${profile.level === "tract" ? "Census tract" : "County"} ${profile.geoid} · ${stateName(state)}`
@@ -402,25 +417,27 @@ export function PlaceMode() {
       </div>
       ${!geoid && !list.error && html`<${Empty} kind="none_picked" title="Pick a county">Type its name above, or click a county on the map.<//>`}
       ${profile && html`<button type="button" class="btn btn-quiet btn-xs place-context-open" data-testid="open-context" onClick=${openContext}>
-          <${Icon} name="info" size=${15} /><span>Background facts: state context</span></button>`}
+          <${Icon} name="info" size=${15} /><span>Background facts (not in the estimate)</span></button>`}
     <//>
     <${Dock} side="right" mode=${`place-${geoid}`} title="Profile" icon="chart"
-      sub=${profile ? "Ranks, charts and facts, each with its source" : "Pick a place to see its profile"}
+      sub=${profile ? "Facts, ranks and charts, with sources" : "Pick a place to see its profile"}
       chip=${profile ? profile.name : ""} busy=${prof.loading} actions=${actions}>
       ${!geoid && html`<${Empty} kind="none_picked" title="No place picked yet">Search on the left or click a county on the map.<//>
-        ${wide ? html`<${ContextPanel} state=${state} level="state" names=${names} />` : html`<${ExpandHint} />`}`}
+        ${wide ? html`<${Background} open=${ctxOpen} onToggle=${setCtxOpen}>
+          <${ContextPanel} state=${state} level="state" names=${names} /><//>` : html`<${ExpandHint} />`}`}
       ${prof.loading && html`<p class="place-hint" role="status">Loading the profile…</p>`}
       ${prof.error && html`<${Empty} kind="unknown" title="No profile for this place">${prof.error}<//>`}
-      ${profile && html`<p class="card-sub">A county is compared with the state, a tract with its county. Tap a [number] to see where a fact comes from.</p>
+      ${profile && html`<p class="card-sub">Compared with the state (a tract: with its county). Tap a [number] for its source.</p>
         <${Brief} profile=${profile} />`}
       ${profile && !wide && html`<${ExpandHint} />`}
-      ${profile && wide && html`<${ContextPanel} state=${state} level=${profile.level === "tract" ? "tract" : "county"}
-        geoid=${profile.geoid} names=${names} collapsible=${true} open=${ctxOpen} onToggle=${setCtxOpen} />`}
       ${profile && wide && html`<${Profile} profile=${profile} state=${state} />`}
       ${profile && wide && (() => {
         const on = scenario.value.reforms.filter((k) => BENCHMARK_IDS.includes(k));
         return html`${(on.length ? on : BENCHMARK_IDS).map((k) => html`<${ImplementationRows} key=${k} state=${state} geoid=${geoid.slice(0, 5)} reform=${k} h=${3} />`)}
           <${ConfidencePanel} state=${state} h=${3} />`;
       })()}
+      ${profile && wide && html`<${Background} open=${ctxOpen} onToggle=${setCtxOpen}>
+        <${ContextPanel} state=${state} level=${profile.level === "tract" ? "tract" : "county"}
+          geoid=${profile.geoid} names=${names} collapsible=${true} open=${ctxOpen} onToggle=${setCtxOpen} /><//>`}
     <//>`;
 }

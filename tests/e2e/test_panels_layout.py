@@ -6,7 +6,7 @@ On the built front end (the same Testland server as tests/e2e/test_shell.py), th
   the left panel;
 - the "Map" section is in the left panel; its radios change what the map shades (the key
   says so) and its "Show as" row only shows while "Homes added" is on;
-- the map key sits at the bottom right of the map's free area, just left of the right panel,
+- the legend sits at the bottom right of the map's free area, just left of the right panel,
   and the camera row sits directly under it; zoom in and out and 2D / 3D work;
 - on a wide screen the panels start at the top menu bar's own top edge and the bar sits
   between them, covering neither;
@@ -23,7 +23,7 @@ Since the layout review it also checks that:
   picker and the reform switches, then the "Map" section, folded by default (its title line
   says what the map shows; pressing it opens the list); nothing but the key, the camera row and
   the notes floats over the map, and Place has exactly one search;
-- the map key is compact (layer line, one row of classes, "Unknown"); its long sentence and
+- the legend is compact (layer line, one row of classes, "Unknown"); its long sentence and
   the basemap credit open from its small "i";
 - in Expanded the panels still start at the bar's top edge (16 px), and the bar covers no word
   of the wide panel's header;
@@ -50,6 +50,7 @@ from test_shell import DESKTOP, PHONE, Watch, api, no_sideways_scroll, run_of, s
 
 PREVIEW_PANEL = True
 MAP_FOLDED = True
+METHOD_FOLDED = True
 
 base_url = shell.base_url
 browser = shell.browser
@@ -153,12 +154,17 @@ def test_left_panel_order_search_first_map_folded(browser, base_url):
               const y = (sel) => { const n = el.querySelector(sel);
                 return n ? Math.round(n.getBoundingClientRect().top) : null; };
               return { nav: y('.tool-nav'), find: y('input[type=search]'),
-                state: y('select'), switches: y('.switch, .pill'), map: y('.map-section') };
+                state: y('[data-testid=state-chooser]'), switches: y('.switch, .pill'),
+                map: y('.map-section') };
             }"""
         )
         assert tops["nav"] < tops["find"] < tops["map"], (name, tops)
         if name in ("state", "compare"):
-            assert tops["find"] < tops["state"] < tops["switches"] < tops["map"], (name, tops)
+            # The state chooser sits at the top of the panel, under the screen switch.
+            assert tops["nav"] < tops["state"] < tops["find"] < tops["switches"] < tops["map"], (
+                name,
+                tops,
+            )
         # The Map section is folded: its title line says what the map shows.
         fold = left.get_by_test_id("map-fold")
         expect(fold).not_to_have_attribute("open", "")
@@ -206,9 +212,11 @@ def test_legend_and_camera_at_the_bottom_right(browser, base_url):
     key = page.locator(".hud-legend .map-legend").bounding_box()
     cam = page.locator(".camera-stack").bounding_box()
     right = page.locator('[data-zone="right"]').bounding_box()
-    # Just left of the right panel, in the lower half, right of the left panel.
-    assert 0 < right["x"] - (key["x"] + key["width"]) <= 20, (key, right)
-    assert key["y"] > DESKTOP["height"] / 2, key
+    # In the right column, under the results panel, at the panel's width, flush with the
+    # right gutter (tests/e2e/test_right_column.py checks every width and panel form).
+    assert abs((key["x"] + key["width"]) - (DESKTOP["width"] - 16)) <= 1, key
+    assert key["y"] >= right["y"] + right["height"], (key, right)
+    assert abs(key["width"] - right["width"]) <= 1, (key, right)
     assert key["x"] > left["x"] + left["width"]
     # The camera row is directly under the key, lined up with its right edge.
     assert 0 <= cam["y"] - (key["y"] + key["height"]) <= 14, (cam, key)
@@ -216,15 +224,17 @@ def test_legend_and_camera_at_the_bottom_right(browser, base_url):
     # The search is not over the map: it is in the left panel.
     find = page.locator(".map-find").bounding_box()
     assert find["x"] + find["width"] <= left["x"] + left["width"], (find, left)
-    # The key is compact: its layer line, one row of classes and "Unknown". Its long sentence
-    # and the basemap credit open from the small "i".
+    # The legend: "Legend", its layer line, the classes as rows and "Unknown". Its long
+    # sentence and the basemap credit open from the small "i".
     legend = page.locator(".hud-legend .map-legend")
     expect(legend).to_have_class(re.compile(r"\bis-compact\b"))
-    assert key["height"] <= 150, key
-    rows = legend.locator(".key-step").evaluate_all(
+    expect(legend.locator("#map-key-title")).to_have_text("Legend")
+    assert key["height"] <= 230, key
+    steps = legend.locator(".key-step")
+    rows = steps.evaluate_all(
         "els => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().top)))]"
     )
-    assert len(rows) == 1, rows
+    assert len(rows) == steps.count(), rows
     title = legend.locator(".key-title")
     expect(title).to_be_hidden()
     legend.get_by_test_id("key-info").click()
@@ -461,8 +471,12 @@ def test_preview_numbers_are_the_engine_text(browser, base_url):
 
 
 def test_methods_page_is_a_plain_document(browser, base_url):
-    """Methods & GitHub: no map, no panels; a contents list, the GitHub section, every part."""
-    for viewport in (DESKTOP, PHONE):
+    """Methods & GitHub: a plain page, edge to edge, with short cards in a grid.
+
+    No map, no panels; a pill row of contents, the GitHub card first, cards in 3 / 2 / 1
+    columns with their detail behind closed "Details" folds; a pill opens its part.
+    """
+    for viewport, cols in ((DESKTOP, 3), ({"width": 900, "height": 1000}, 2), (PHONE, 1)):
         context = browser.new_context(viewport=viewport)
         page = context.new_page()
         watch = Watch(page, base_url)
@@ -471,22 +485,56 @@ def test_methods_page_is_a_plain_document(browser, base_url):
         expect(doc).to_be_visible(timeout=30000)
         expect(page.locator(".hud, .map-canvas, .dock")).to_have_count(0)
         expect(doc.locator("h1")).to_have_text("Methods & GitHub")
-        gh = doc.get_by_test_id("code-card").get_by_role("link")
+        gh = doc.get_by_test_id("code-card").get_by_role(
+            "link", name=re.compile("Open the repository")
+        )
         expect(gh).to_have_attribute("href", "https://github.com/yezhanggg/VisionHousing")
         expect(gh).to_have_attribute("target", "_blank")
+        docs = doc.get_by_test_id("mp-docs").get_by_role("link")
+        expect(docs.first).to_have_attribute("href", re.compile(r"MODEL_AND_ASSUMPTIONS\.md$"))
+        # The GitHub card is the first card of the grid.
+        first = doc.locator(".mp-grid > *").first
+        expect(first).to_have_attribute("data-testid", "code-card")
         for part in ("validation", "provenance", "report-card", "ledger", "glossary", "downloads"):
             expect(doc.locator(f"#{part}")).to_be_attached(timeout=30000)
+        # Edge to edge with the tool's gutter (16 px on a phone, 40 px on a wide screen).
+        box = doc.locator(".mp-grid").bounding_box()
+        gutter = 40 if viewport["width"] >= 1280 else 24 if viewport["width"] >= 768 else 16
+        assert abs(box["x"] - gutter) <= 1, (box, gutter)
+        assert abs(viewport["width"] - (box["x"] + box["width"]) - gutter) <= 1, (box, gutter)
+        # The grid's columns.
+        n = doc.locator(".mp-grid").evaluate(
+            "el => getComputedStyle(el).gridTemplateColumns.split(' ').length"
+        )
+        assert n == cols, (viewport, n)
+        # Short cards: one line, at most three bullets, the detail folded away.
+        for card in doc.locator(".mp-card[data-part]").all():
+            assert card.locator(".mp-points li").count() <= 3
+        folds = doc.locator("details.mp-more")
+        assert folds.count() >= 13
+        assert doc.locator("details.mp-more[open]").count() == 0
+        expect(doc.locator("#report-card tbody tr").first).to_be_hidden()
+        # The contents are a row of pills; a pill opens its part and scrolls to it.
+        toc = doc.locator(".mp-toc")
+        toc.get_by_role("button", name="Data report card").click()
         expect(doc.locator("#report-card tbody tr").first).to_be_visible(timeout=30000)
-        # One readable column.
-        width = doc.evaluate("el => el.getBoundingClientRect().width")
-        assert width <= 770, width
-        # The contents list scrolls to a part.
-        doc.locator(".mp-toc").get_by_role("button", name="Glossary").click()
+        toc.get_by_role("button", name="Glossary").click()
         page.wait_for_function(
             "() => document.getElementById('glossary').getBoundingClientRect().top < 400",
             timeout=10000,
         )
+        # An open card spans the whole row.
+        wide = doc.locator("#mp-glossary").bounding_box()
+        assert abs(wide["width"] - box["width"]) <= 1, (wide, box)
         no_sideways_scroll(page, viewport["width"])
+        # "Open all details" opens every fold (and closes them again).
+        page.evaluate("window.scrollTo(0, 0)")
+        toc.get_by_test_id("mp-open-all").click()
+        assert doc.locator("details.mp-more:not([open])").count() == 0
+        no_sideways_scroll(page, viewport["width"])
+        toc.get_by_test_id("mp-open-all").click()
+        assert doc.locator("details.mp-more[open]").count() == 0
+        page.evaluate("window.scrollTo(0, 0)")
         shoot(page, f"methods-page-{viewport['width']}")
         assert watch.problems == []
         context.close()

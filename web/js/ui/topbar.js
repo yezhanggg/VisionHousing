@@ -21,7 +21,7 @@
  * the token `--site-bar-space` there; the home page and the tool keep their content clear of it.
  */
 import { effect, signal } from "@preact/signals";
-import { html, useRef } from "../lib/html.js";
+import { html, useLayoutEffect, useRef } from "../lib/html.js";
 import { atIntro, defaultReform, hrefFor, route, scenario, startTour, tourOpen } from "../state/store.js";
 import { Icon } from "./icons.js";
 
@@ -132,12 +132,28 @@ export function SiteBar() {
  * Reform, Compare and Place (plain links with the scenario, so Back and a new tab work), and
  * the guided tour. The screen in view carries aria-current="page".
  */
+/** The screen whose tab was pressed with the focus on it (ToolNav gives it the focus back). */
+let refocusScreen = "";
+
 export function ToolNav() {
   const name = route.value.name;
   void scenario.value;
-  return html`<nav class="tool-nav" aria-label="Screens" data-testid="tool-nav">
+  const nav = useRef(null);
+  // A screen switch mounts a new left panel (and so a new screen switch): the tab just pressed
+  // takes the focus back, so a keyboard user stays on the switch instead of falling to the page.
+  useLayoutEffect(() => {
+    if (!refocusScreen) return;
+    const el = nav.current?.querySelector(`[data-screen="${refocusScreen}"]`);
+    if (!el) return;
+    refocusScreen = "";
+    el.focus({ preventScroll: true });
+  }, [name]);
+  return html`<nav class="tool-nav" aria-label="Screens" data-testid="tool-nav" ref=${nav}>
     <div class="tool-tabs">
       ${TABS.map((t) => html`<a key=${t.name} class="tool-tab" href=${tabHref(t.name)} data-screen=${t.name}
+          onClick=${(e) => {
+            if (t.name !== name && e.currentTarget.contains(document.activeElement)) refocusScreen = t.name;
+          }}
           aria-current=${t.name === name ? "page" : undefined}>
         <${Icon} name=${t.icon} size=${15} /><span>${t.label}</span></a>`)}
     </div>

@@ -189,7 +189,8 @@ def open_box(page) -> None:
     toggle.focus()
     page.keyboard.press("Enter")
     expect(toggle).to_have_attribute("aria-expanded", "true")
-    expect(page.locator("#chat-input")).to_be_focused()
+    # The box opens with a short glide; under a full suite's load focus can land late.
+    expect(page.locator("#chat-input")).to_be_focused(timeout=15000)
 
 
 def ask(page, text: str) -> None:

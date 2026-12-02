@@ -121,11 +121,11 @@ export function Card({ title, id, sub, action, className = "", children }) {
  * out (`aria-disabled`, still focusable so the reason is read out) and the reason shows under
  * the caption; pressing it does nothing.
  */
-export function Switch({ on, label, caption, onToggle, id, reason = "" }) {
+export function Switch({ on, label, caption, onToggle, id, reason = "", tip = "" }) {
   const rid = reason && id ? `switch-why-${id}` : undefined;
   return html`<button type="button" class=${`switch ${on ? "is-on" : ""} ${reason ? "is-blocked" : ""}`}
       aria-pressed=${on ? "true" : "false"} aria-disabled=${reason ? "true" : undefined} aria-describedby=${rid}
-      onClick=${reason ? undefined : onToggle} data-reform=${id}>
+      title=${tip || undefined} onClick=${reason ? undefined : onToggle} data-reform=${id}>
     <span class="switch-text">
       <span class="switch-label">${label}</span>
       ${caption && html`<span class="switch-caption">${caption}</span>`}

@@ -1,6 +1,6 @@
 /**
  * The county table: the map's values as a sortable table (its twin for keyboard and screen
- * reader users), opened from the map key in State and Reform. One row per county: the
+ * reader users), opened from the legend in State and Reform. One row per county: the
  * baseline, the homes added, per 1,000 existing homes, the change, the map class and the
  * evidence coverage (with its three checks). Every value is the map reply's own text.
  */

@@ -4,7 +4,7 @@
  * Loaded with web/js/ui/district-panel.js.
  */
 
-/* ---------- Map controls: the search; the map key: the chamber switch ---------- */
+/* ---------- Map controls: the search; the legend: the chamber switch ---------- */
 .district-find {
   position: relative;
 }
@@ -78,7 +78,7 @@
   background: repeating-linear-gradient(-45deg, var(--text-muted) 0 1px, transparent 1px 4px);
 }
 
-/* ---------- The map key's district part ---------- */
+/* ---------- The legend's district part ---------- */
 .district-key .key-list {
   display: flex;
   flex-direction: column;

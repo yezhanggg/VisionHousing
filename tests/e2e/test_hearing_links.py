@@ -178,7 +178,7 @@ def test_static_custom_scenario_has_its_own_status(browser, static_url):
     expect(page.locator(".lead-number")).to_have_count(0)
     brief = page.get_by_test_id("hearing-brief")
     expect(brief).to_have_attribute("aria-disabled", "true")
-    expect(page.locator("#hearing-why")).to_contain_text("needs the local app")
+    expect(page.locator("#hearing-why")).to_contain_text("Runs in the local app only")
     shot(page, "static-custom")
 
     custom.get_by_role("button", name="Use the default assumptions instead").click()

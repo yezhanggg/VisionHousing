@@ -1,29 +1,40 @@
 # VisionHousing
 
-**See what a housing reform would build — and what is already on the ground.**
+**VisionHousing tells a state housing analyst how many more homes a rule change would likely get permitted over five years, where, why, how sure we are, and what would change that answer.**
 
-VisionHousing is an open-source map tool for state housing policy. Pennsylvania is the main state. The other states run on the same code, to show how it works where data is thinner. A small made-up state, Testland, lets anyone try it with no download.
+Every screen, export and document gives the same five answers, in this order:
+
+| # | Answer | What you learn | Where it lives in the tool |
+|---|---|---|---|
+| 1 | **The question** | Which rule, which state, what is counted (homes authorized by building permits, 2027–2031), what current law already allows, and the date the law and data were frozen | State screen, left panel |
+| 2 | **The answer** | Homes added: the likely range, the middle, the share of the baseline, and each year | State or Reform screen, first line of the right panel |
+| 3 | **Where and why** | Which counties gain, the step that stops most homes, and the input that moves the answer most | Map and Place screen (where); Reform screen, funnel and drivers (why) |
+| 4 | **How sure** | The evidence grade, how often past ranges caught the real result, what is team judgement, and which input could flip the order of the reforms | The grade chip beside each headline range; the Methods & GitHub page |
+| 5 | **Use it** | A brief, a hearing brief, a CSV table, slides and a share link, all from the same dated run | **Share and export**, on every screen |
+
+**Compare** puts answers 2 and 4 side by side for all five reforms: "brief this one first", or "too close to call, and here is the input that decides it".
+
+VisionHousing is open source. Pennsylvania is the main state. The other states run on the same code, to show how it works where data is thinner. A small made-up state, Testland, lets anyone try it with no download.
 
 <!-- generated: states_list -->
 *Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 7 states: Massachusetts, Michigan, North Carolina, Ohio, Pennsylvania, Vermont and Wyoming. Michigan and Ohio run on national data and the ledger's national default ranges: no state reform law was found there and no local zoning rules were read, so their results rest on the least state-specific information in the tool.
 <!-- /generated: states_list -->
 
-It answers two questions:
+Background facts about a place (who lives there, homes and costs, jobs, zoning, water and sewer, flood risk, migration, sun and shade) sit in a separate Background drawer on the Place screen. They never feed the estimate. `make context STATE=PA` builds them.
 
-1. **What if the state changed the rules?** Allow backyard homes, small apartment buildings, more homes near transit, fewer parking minimums, or lower development fees: how many more homes would be permitted over the next five years, and where?
-2. **What is this place like today?** For any county or census tract: who lives there, the homes and what they cost, jobs, what is being built, zoning and plans, water and sewer, flood risk, tax-credit areas, safety and who is buying. (Some sections need local data and cover Pennsylvania only.) Background facts (migration, jobs at large employers, investor-financed purchases, a county screen, and a sun-and-shade pilot for Pennsylvania and Massachusetts) sit beside the estimate and never feed it. `make context STATE=PA` builds them.
-
-Every answer is a likely range, not a single guess. Every number shows where it came from.
+Every answer is a likely range, not a single guess. Every number shows where it came from, and each headline range carries its evidence grade.
 
 **Online demo:** link added at release. Until then, `make setup && make site` shows the same site on your computer (see [Run it](#run-it)).
 <!-- Owner item: put the hosted static-site address on the line above at release. -->
 
 ```mermaid
 flowchart LR
-    A[Public data<br/>Census, HUD, state, city] --> B[Place profile<br/>what is here today]
-    A --> C[Reform model<br/>baseline + five reforms]
-    B --> D[Map, one-page brief,<br/>share link, CSV]
-    C --> D
+    A[Public data and current law] --> B[One engine run<br/>baseline + reforms, dated]
+    B --> C[1 The question]
+    B --> D[2 The answer]
+    B --> E[3 Where and why]
+    B --> F[4 How sure]
+    B --> G[5 Use it<br/>brief, CSV, slides, link]
 ```
 
 ## Who it is for
@@ -35,7 +46,7 @@ flowchart LR
 | A planner | "What does this mean for my county?" | County results and a printable place profile |
 | A reporter or advocate | "Which reform does the most?" | A side-by-side comparison and a short brief |
 
-## What it finds (Pennsylvania)
+## The answer (Pennsylvania)
 
 <!-- generated: results_pa -->
 *Generated from the default runs saved in `web/public/data/PA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
@@ -57,7 +68,7 @@ flowchart LR
 *What changed since the first results: [the restatement](docs/restatement_2026-12.md) lists each old and new value with its cause.*
 <!-- /generated: results_pa -->
 
-**What it cannot tell you.** Permits, not finished homes. Five years only. No answer for one parcel. Not who lives in the homes or what they pay. Not whether towns comply. [Full list](docs/MODEL_AND_ASSUMPTIONS.md#5-limitations-and-known-edge-cases).
+**How sure, and what it cannot tell you.** Pennsylvania's two ADU bills, HB 2186 and SB 1346, did not pass (session ended 30 Nov 2026); the tool keeps them as what-ifs. Permits, not finished homes. Five years only. No answer for one parcel. Not who lives in the homes or what they pay. Not whether towns comply. [Full list](docs/MODEL_AND_ASSUMPTIONS.md#5-limitations-and-known-edge-cases).
 
 ## Run it
 

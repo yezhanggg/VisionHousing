@@ -1,6 +1,6 @@
 """End-to-end: "What this law changes" on the Reform screen (Testland).
 
-- the map mode switch: "What this law changes" turns the map key into the four answers, with
+- the map mode switch: "What this law changes" turns the legend into the four answers, with
   the statewide share of each, exactly the API's text (GET /states/TL/law-changes?r=adu);
 - the value switch: legal additional capacity and additional units authorized, both the
   server's text;
@@ -172,7 +172,9 @@ def test_static_needs_local_app(browser, static_url):
     )
     expect(page.get_by_test_id("law-mode")).to_be_visible(timeout=30000)
     page.get_by_test_id("law-mode").click()
-    expect(page.get_by_test_id("law-key")).to_contain_text("needs the local app", timeout=30000)
+    expect(page.get_by_test_id("law-key")).to_contain_text(
+        "Runs in the local app only", timeout=30000
+    )
     context.close()
 
 
@@ -356,6 +358,8 @@ def test_rule_changed_on_the_static_site_needs_the_local_app(browser, static_url
     card = _open_county_card(page, d["counties"][0]["name"])
     opener = card.locator(".rule-changed-open")
     opener.get_by_test_id("rule-changed").click()
-    expect(opener.get_by_test_id("rule-changed-static")).to_contain_text("needs the local app")
+    expect(opener.get_by_test_id("rule-changed-static")).to_contain_text(
+        "Runs in the local app only"
+    )
     expect(card.get_by_test_id("rule-changed-form")).to_have_count(0)
     context.close()

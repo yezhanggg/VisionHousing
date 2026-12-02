@@ -7,11 +7,11 @@
  *   panel header  on a wide screen the panels start at the top menu bar's top edge; where a
  *                 panel reaches under the bar, its header keeps its words clear of the bar
  *                 (`--bar-clear`, set by ui/shell.js `placeBar`)
- *   map key       compact: the layer line, one row of classes and the grey "Unknown" row;
+ *   legend       compact: the layer line, one row of classes and the grey "Unknown" row;
  *                 the long words and the basemap credit sit behind a small "i"
  *   inputs        rounded (14 px); the Place key figures are soft grey tiles
  *   phone         the screen switch at the top of the sheet; the panels without an inner
- *                 border; the map key sized to its content
+ *                 border; the legend sized to its content
  *
  * Tokens only (css/tokens.css).
  */
@@ -196,7 +196,7 @@
   opacity: 0.8;
 }
 
-/* ---------- The map key, compact ---------- */
+/* ---------- The legend, compact ---------- */
 .key-head {
   display: flex;
   align-items: center;
@@ -361,7 +361,7 @@
     padding-left: 4px;
     padding-right: 4px;
   }
-  /* The map key sized to its content: an "i" at its right, one row of classes. */
+  /* The legend sized to its content: an "i" at its right, one row of classes. */
   .hud .map-legend {
     width: 244px;
     padding: 6px 52px 6px 8px;

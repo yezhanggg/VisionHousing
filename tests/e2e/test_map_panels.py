@@ -1,16 +1,16 @@
-"""End-to-end: the map and side-panel fixes (map key, panel heights, county search, scope words).
+"""End-to-end: the map and side-panel fixes (legend, panel heights, county search, scope words).
 
 On Testland, in a headless browser, live (the back end) unless named static:
 
 - the Reform map opens on the homes the reform adds (the run's own key with its classes), not
   on the first funnel stage; a stage shades the map only once pressed, and then the funnel's
   key shows;
-- on the fee cut and parking Reform screens the map key shows the same classes and measure
+- on the fee cut and parking Reform screens the legend shows the same classes and measure
   buttons as the State screen (the API's class words);
 - with nearly every county in one share-of-baseline class the map opens on another measure and
   the key says why (the map reply is given one class by the test, since Testland's spread
   depends on the draws);
-- at 1280 x 720 the left panel runs down to the question box and the map key is capped, on
+- at 1280 x 720 the left panel runs down to the question box and the legend is capped, on
   State, Reform and Compare; on a phone no screen scrolls sideways;
 - "Find a county" opens the first county whose name starts with the text, and says
   "No county matches" otherwise;
@@ -83,7 +83,7 @@ def box(page, selector: str) -> dict:
     )
 
 
-# ---------------------------------------------------------------- Reform map key
+# ---------------------------------------------------------------- Reform legend
 
 
 def test_reform_map_opens_on_homes_added(browser, base_url):
@@ -275,6 +275,7 @@ def test_scope_words_are_the_servers_label(browser, base_url):
     context.close()
     context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL")
     wait_results(page)
+    shell.open_variants(page)
     button = page.get_by_test_id("alternatives-button")
     expect(button).to_be_visible(timeout=30000)
     button.click()
@@ -335,7 +336,8 @@ def test_compact_export_menu_is_aligned_by_css(browser, base_url):
     settle(page)
     b = button.bounding_box()
     p = panel.bounding_box()
-    assert abs(p["x"] - b["x"]) <= 1, (p, b)
+    # The menu button is the last in the header row, so the menu lines up with its right edge.
+    assert abs((p["x"] + p["width"]) - (b["x"] + b["width"])) <= 1, (p, b)
     assert p["x"] + p["width"] <= DESKTOP["width"]
     page.keyboard.press("Escape")
     assert watch.problems == []
@@ -349,17 +351,24 @@ def test_static_state_says_what_it_holds_and_greys_unsaved_mixes(browser, static
     context, page, watch = open_route(browser, static_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     expect(page.get_by_test_id("static-mixes")).to_have_text(
-        "On this site: one reform, or all five. Other mixes need the local app (make app)."
+        "On this site: one reform, or all five. Other mixes: Runs in the local app only "
+        "(make app); not on this public site."
     )
     left = page.locator('[data-zone="left"]')
     fees = left.locator('.switch[data-reform="fees"]')
     expect(left.locator('[data-unsaved="true"] .switch[data-reform="fees"]')).to_have_count(
         1, timeout=15000
     )
-    expect(left.get_by_text("Not saved on this site")).to_have_count(0)
+    # The benchmark switches' reason lines (an extra scenario's switch says the same words).
+    bench = ", ".join(
+        f'.switch[data-reform="{r}"] .switch-why'
+        for r in ("adu", "missing_middle", "tod", "parking", "fees")
+    )
+    why = left.locator(bench, has_text="Runs in the local app only")
+    expect(why).to_have_count(0)
     fees.focus()
     expect(fees).to_have_attribute("aria-disabled", "true")
-    expect(fees.locator(".switch-why")).to_contain_text("Not saved on this site")
+    expect(fees.locator(".switch-why")).to_contain_text("Runs in the local app only")
     adu = left.locator('.switch[data-reform="adu"]')
     expect(adu).not_to_have_attribute("aria-disabled", "true")
     shot(page, "static-state-greys-unsaved")

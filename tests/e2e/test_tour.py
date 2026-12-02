@@ -6,7 +6,7 @@ In a real browser (Chromium through Playwright, headless) on Testland it checks 
   never opens the tour by itself, sits clear of every floating zone (chat box and legend
   included), and shows once: "Not now" remembers it, and so does finishing the tour;
 - the left panel's "Take the tour" button opens the tour by keyboard; Enter and the arrow
-  keys step through all seven steps; each card stays inside the window and off its
+  keys step through all five steps; each card stays inside the window and off its
   spotlight; Esc closes the tour, gives focus back to the button and sets the seen flag;
 - the intro page's "Take the tour" opens the tool with the tour running;
 - on a phone the tour pulls the sheet up and every step's card fits the screen.
@@ -26,7 +26,8 @@ from test_shell import DESKTOP, PHONE, ZONES_JS, open_route, shoot, wait_results
 base_url = shell.base_url
 browser = shell.browser
 
-STEPS = 7
+STEPS = 5
+STEP_IDS = ["question", "answer", "where-why", "how-sure", "use"]
 KEY = "vh.tour.seen.v1"
 
 BOXES_JS = """() => {
@@ -55,7 +56,7 @@ def check_card(page) -> None:
 
 
 def step_through(page) -> list[str]:
-    """Walk all seven steps by keyboard (Enter, then the arrows); return the step ids."""
+    """Walk all five steps by keyboard (Enter, then the arrows); return the step ids."""
     ids = []
     card = page.locator(".tour-card")
     for k in range(1, STEPS + 1):
@@ -97,7 +98,7 @@ def test_tour_opens_from_the_button_and_steps_by_keyboard(browser, base_url):
     expect(page.locator(".tour-card[role=dialog]")).to_be_visible()
     expect(offer).to_have_count(0)
     ids = step_through(page)
-    assert ids == ["pick", "range", "why", "where", "trust", "limits", "share"]
+    assert ids == STEP_IDS
     # Every step found its element on the State screen: none fell back to the middle.
     shoot(page, "desktop-tour-last-step")
     # Tab stays inside the card.
@@ -118,7 +119,7 @@ def test_tour_opens_from_the_button_and_steps_by_keyboard(browser, base_url):
 
 
 def test_every_step_spotlights_its_element(browser, base_url):
-    """On the State screen with results, each of the seven steps has a spotlight."""
+    """On the State screen with results, each of the five steps has a spotlight."""
     context, page, watch = open_route(browser, base_url, "state", DESKTOP)
     wait_results(page)
     page.locator('[data-zone="left"] .tour-btn').click()

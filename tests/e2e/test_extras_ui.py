@@ -30,7 +30,7 @@ browser = shell.browser
 OUT = Path(os.environ.get("VH_SHOTS") or SHOTS)
 BENCHMARKS = ["adu", "missing_middle", "tod", "parking", "fees"]
 FEE_EXTRA = "fee_deferral_with_affordability"
-LOCAL = "Needs the local app (make app)."
+LOCAL = "Runs in the local app only (make app); not on this public site."
 
 
 def shot(page, name: str, focus=None) -> None:
@@ -68,7 +68,7 @@ def test_extras_are_listed_under_the_benchmarks(browser, base_url):
     )
     assert after, "the extra scenarios are not under the benchmark switches"
     group.locator("summary").click()
-    labels = group.locator(".switch .switch-label")
+    labels = group.locator(".extra-switches .switch .switch-label")
     expect(labels).to_have_text([r["title"] for r in extras])
     shot(page, "extras-listed", group)
     # "All five reforms" stays the five benchmarks.
@@ -135,7 +135,7 @@ def test_static_site_says_an_unexported_extra_needs_the_local_app(browser, stati
     context, page, watch = open_route(browser, static_url, "state", DESKTOP, query="v=1&s=TL")
     group = page.get_by_test_id("extra-scenarios")
     group.locator("summary").click()
-    switches = group.locator(".switch")
+    switches = group.locator(".extra-switches .switch")
     expect(switches).to_have_count(5)
     for i in range(5):
         sw = switches.nth(i)

@@ -58,6 +58,7 @@ def shot(page, name: str) -> None:
 
 
 def open_sheet(page):
+    shell.open_variants(page)
     button = page.get_by_test_id("alternatives-button")
     expect(button).to_be_visible(timeout=30000)
     button.click()
@@ -238,13 +239,13 @@ def test_state_picker_tags_thin_states(browser, base_url, tmp_path):
     )
     page.goto(f"{base_url}#/state?v=1&s=TL")
     shell.wait_results(page)
-    picker = page.locator("label.field", has_text="State").locator("select")
-    expect(picker.locator("option")).to_have_count(len(states))
-    texts = picker.locator("option").all_inner_texts()
+    # The state chooser (ui/state-chooser.js): one pill per listed state, with its tag.
+    picker = page.get_by_test_id("state-chooser")
+    expect(picker.locator(".sc-pill")).to_have_count(len(states))
     for s in states:
-        name = next(t for t in texts if t.startswith(s["name"].split(" (")[0]))
-        assert name.endswith("(thin data)") is (s["code"] in thin), name
-    expect(picker).to_have_value("TL")
+        tags = picker.locator(f'.sc-pill[data-code="{s["code"]}"] .sc-pill-tag').all_inner_texts()
+        assert (tags == ["thin data"]) is (s["code"] in thin), (s, tags)
+    expect(picker.locator('.sc-pill[data-code="TL"]')).to_have_attribute("aria-pressed", "true")
     expect(page.get_by_test_id("thin-note")).to_have_count(0)  # Testland is not thin
     shot(page, "state-picker-thin")
     assert watch.problems == []

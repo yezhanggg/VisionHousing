@@ -19,6 +19,8 @@
  *     `MapSection`, folded by default), on every screen: the shell hands both down.
  *   - "Present" (ui/story.js) plays the story inside the right dock: while `storyOpen` is set
  *     the story takes the place of the dock's results; Esc or x brings them back.
+ *   - The right dock ends with "Next question" (ui/spine.js `NextQuestion`): a link to the
+ *     screen that owns the next of the five answers.
  *   - On a phone the docks are parts of one bottom sheet (ui/shell.js), so they never fold;
  *     Expand there pulls the sheet up to full height.
  *
@@ -29,8 +31,10 @@ import { panelWide, prefs, setPanelWide, setPref, storyOpen } from "../state/sto
 import { useMedia } from "./bits.js";
 import { Icon } from "./icons.js";
 import { ToolNav } from "./topbar.js";
-import { Story } from "./story.js";
+import { PresentButton, Story } from "./story.js";
+import { ScenarioActions } from "./actions.js";
 import { reducedMotion, SPRING, Ticker } from "./motion.js";
+import { NextQuestion } from "./spine.js";
 
 /** The shell's "Map" section, handed to every left dock (ui/shell.js provides it). */
 export const MapSectionSlot = createContext(null);
@@ -42,13 +46,19 @@ export const MapSectionSlot = createContext(null);
  */
 export const FindSlot = createContext(null);
 
+/**
+ * The Projection layer's year card (ui/projection.js `YearCard`), shown at the top of the right
+ * panel while that layer is on; null otherwise. The shell provides it.
+ */
+export const YearCardSlot = createContext(null);
+
 /** The right dock's Expand / Collapse button (Preview <-> Expanded). */
 export function WideToggle() {
   const wide = panelWide.value;
-  return html`<button type="button" class="btn btn-quiet btn-xs dock-wide" aria-pressed=${wide ? "true" : "false"}
+  return html`<button type="button" class="btn btn-quiet btn-xs dock-wide ra-btn" aria-pressed=${wide ? "true" : "false"}
       data-testid="panel-expand" title=${wide ? "Back to the narrow preview" : "Open the full detail in a wide panel"}
       onClick=${() => setPanelWide(!wide)}>
-    <${Icon} name=${wide ? "collapse" : "expand"} size=${15} /><span>${wide ? "Collapse" : "Expand"}</span>
+    <${Icon} name=${wide ? "collapse" : "expand"} size=${15} /><span class="btn-label">${wide ? "Collapse" : "Expand"}</span>
   </button>`;
 }
 
@@ -60,10 +70,30 @@ export function WideToggle() {
 export function TableButton({ open = false, onToggle, ready = true }) {
   if (!onToggle) return null;
   // Drawn from the start (disabled until the map reply is in), so the header never grows.
-  return html`<button type="button" class="btn btn-quiet btn-xs" aria-pressed=${open ? "true" : "false"}
-      data-testid="county-table-button" disabled=${!ready} onClick=${onToggle}>
-    <${Icon} name="rank" size=${15} /><span>${open ? "Hide table" : "County table"}</span>
+  return html`<button type="button" class="btn btn-quiet btn-xs ra-btn" aria-pressed=${open ? "true" : "false"}
+      data-testid="county-table-button" disabled=${!ready} onClick=${onToggle}
+      title=${open ? "Hide the county table" : "Every county as a table (the map's twin)"}>
+    <${Icon} name="rank" size=${15} /><span class="btn-label">${open ? "Hide table" : "County table"}</span>
   </button>`;
+}
+
+/**
+ * The right panel's header buttons, the same on every screen and in this order: the one clear
+ * primary action, "Present" (the story); then a compact group of secondary buttons, each an
+ * icon with its label: Expand (or Collapse), the county table (State and Reform), any button
+ * the screen adds (`extra`, Place's print); then the one "Share & export" menu. One row, one
+ * height; where the panel is narrow (the Preview column), the secondary labels drop to icons
+ * with tooltips (css/shell.css, a container query) and their names stay for screen readers.
+ * `table` is the TableButton's props, or null where the screen has no county table.
+ */
+export function ResultActions({ table = null, extra = null }) {
+  return html`<${PresentButton} />
+    <span class="ra-group" role="group" aria-label="Results view">
+      <${WideToggle} />
+      ${table && html`<${TableButton} ...${table} />`}
+      ${extra}
+    </span>
+    <${ScenarioActions} compact=${true} />`;
 }
 
 /**
@@ -72,27 +102,40 @@ export function TableButton({ open = false, onToggle, ready = true }) {
  */
 function useMorph(ref, key) {
   const last = useRef(null);
+  const morphing = useRef(null);
+  // The laid-out size (offsets leave out transforms). A box read with its transform (the panel's
+  // entrance scales it to 98%) made a fold start from a smaller box: the panel jumped about
+  // 80 px shorter before it began to glide.
+  const sizeOf = (el) => ({ width: el.offsetWidth, height: el.offsetHeight });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const to = el.getBoundingClientRect();
+    const to = sizeOf(el);
     const from = last.current;
     last.current = to;
     if (!from || reducedMotion() || !el.animate) return;
     if (Math.abs(from.width - to.width) < 2 && Math.abs(from.height - to.height) < 2) return;
-    el.animate(
+    const glide = el.animate(
       [
         { width: `${from.width}px`, height: `${from.height}px`, overflow: "hidden" },
         { width: `${to.width}px`, height: `${to.height}px`, overflow: "hidden" },
       ],
       { duration: 420, easing: SPRING.panel },
     );
+    morphing.current = glide;
+    const done = () => {
+      if (morphing.current === glide) morphing.current = null;
+      last.current = sizeOf(el);
+    };
+    glide.onfinish = done;
+    glide.oncancel = done;
   }, [key]);
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return undefined;
     const ro = new ResizeObserver(() => {
-      if (!el.getAnimations?.().length) last.current = el.getBoundingClientRect();
+      // Not while the box glides (its own animation); the entrance's transform does not count.
+      if (!morphing.current) last.current = sizeOf(el);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -104,7 +147,7 @@ function useMorph(ref, key) {
  * the key number shown in its folded box (the engine's text); `actions` sit in its header.
  * `mode` is the screen it belongs to, so a new screen's content slides in.
  */
-export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions = null, busy = false, mode = "", children, label = "" }) {
+export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions = null, busy = false, mode = "", children, label = "", lead = null }) {
   const phone = useMedia("(max-width: 767px)");
   const key = side === "left" ? "leftMin" : "rightMin";
   const min = !phone && prefs.value[key];
@@ -115,6 +158,7 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
   const fold = useRef(null);
   const mapSection = useContext(MapSectionSlot);
   const find = useContext(FindSlot);
+  const yearCard = useContext(YearCardSlot);
   const wide = side === "right" && panelWide.value;
   // Keep the keyboard where the reader is: the box after folding, the panel after opening.
   const toggle = (to) => {
@@ -141,9 +185,9 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       <span class="dock-icon" aria-hidden="true"><${Icon} name=${icon} size=${16} /></span>
       <div class="dock-titles">
         <h2 class="dock-title" id=${`${id}-title`}>${title}</h2>
-        ${sub && html`<p class="dock-sub">${sub}</p>`}
+        ${sub && html`<p class="dock-sub" title=${sub}>${sub}</p>`}
       </div>
-      ${(actions || side === "right") && html`<div class="dock-actions">${side === "right" && html`<${WideToggle} />`}${actions}</div>`}
+      ${(actions || side === "right") && html`<div class="dock-actions">${actions || (side === "right" && html`<${WideToggle} />`)}</div>`}
       ${!phone &&
       html`<button type="button" class="btn btn-ghost btn-xs dock-fold" ref=${fold} aria-expanded="true"
           aria-controls=${`${id}-body`} onClick=${() => toggle(true)} title="Fold into a small box">
@@ -152,8 +196,10 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       <span class=${`load-bar ${busy ? "is-on" : ""}`} aria-hidden="true"><span></span></span>
     </header>
     <div class=${`dock-body ${side === "right" && storyOpen.value ? "has-story" : ""}`} id=${`${id}-body`} key=${mode}>
-      ${side === "left" && !phone && html`<${ToolNav} />`}${side === "left" && find}
+      ${side === "left" && !phone && html`<${ToolNav} />`}${side === "left" && lead}${side === "left" && find}
+      ${side === "right" && !storyOpen.value && yearCard}
       ${side === "right" && storyOpen.value ? html`<${Story} />` : children}
+      ${side === "right" && !storyOpen.value && html`<${NextQuestion} />`}
       ${side === "left" && mapSection}
     </div>
   </section>`;

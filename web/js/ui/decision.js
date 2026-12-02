@@ -51,6 +51,7 @@ import { About, HBars, StackBar, StepChart, YearBars } from "./charts.js";
 import { Icon } from "./icons.js";
 import { HiddenRange, hiddenView, PartialLabel, statusView } from "./tod-status.js";
 import { Ticker } from "./motion.js";
+import { EvidenceChip } from "./spine.js";
 
 /** The text the engine wrote for one cited field ("ref" ending, field), or "". */
 function cite(text, refEnd, field) {
@@ -157,7 +158,7 @@ export function DecisionView({ run, map, id, onTab = null, compact = false, use 
     <h2 class="section-head" id="decision-title">Decision view</h2>
     <ol class="decision-steps">
       <${Step} n=${1} title="Question" testid="question"
-        line=${html`<strong>${reform?.name || id}</strong> in ${stateName(sc.state)}: ${`${q?.measure || "additional homes authorized by building permits"}, ${q?.window || e?.span || "2027–2031"}.`}`}>
+        line=${html`<strong>${reform?.name || id}</strong> in ${stateName(sc.state)}: ${`${q?.measure || "homes added: units authorized by building permits"}, ${q?.window || e?.span || "2027–2031"}.`}`}>
         <ul class="chip-row">
           ${q?.settings && html`<li class="chip">${q.settings}</li>`}
           ${q?.as_of && html`<li class="chip" title=${asOfTests || null}>As of ${q.as_of}</li>`}
@@ -172,7 +173,7 @@ export function DecisionView({ run, map, id, onTab = null, compact = false, use 
         <//>`
         : html`<${Step} n=${2} title="Answer" testid="answer"
         line=${added && !compact && html`<span class="decision-big"><${Ticker} text=${`${added.shown.p10} to ${added.shown.p90}`} /></span>
-          <span class="decision-sub">more homes, middle ${added.shown.p50}</span>`}>
+          <span class="decision-sub">more homes, middle ${added.shown.p50}</span> <${EvidenceChip} map=${map} />`}>
         <${LeverFlag} run=${run} id=${id} />
         ${(ro?.frequency || e?.headline?.frequency) && html`<p class="decision-sentence" data-testid="frequency">${(ro?.frequency || e.headline.frequency).text}</p>`}
         ${years.length > 0

@@ -1977,7 +1977,7 @@ a.menu-item {
   color: var(--text-muted);
 }
 
-/* The centre column of the State screen: the map key, then the table or the county panel. */
+/* The centre column of the State screen: the legend, then the table or the county panel. */
 .centre-col {
   flex: 1;
   min-width: 0;
@@ -2962,7 +2962,7 @@ button.pill {
   color: inherit;
 }
 
-/* Wide screens: the credit sits in the map key; phones: on the map, above the sheet. */
+/* Wide screens: the credit sits in the legend; phones: on the map, above the sheet. */
 .basemap-credit.is-inline {
   position: static;
   margin-top: var(--space-2);
@@ -3152,7 +3152,7 @@ button.pill {
 
 /* ==========================================================================
    Motion and interaction layer
-   Floating glass panels that slide in, gliding pills on tab rows, a map key
+   Floating glass panels that slide in, gliding pills on tab rows, a legend
    at the top of the map, hover cards that follow the pointer, skeletons while
    the engine runs. Colours are the tokens above; nothing new is introduced.
    Every animation is switched off by the reduced-motion rule in tokens.css.
@@ -4135,7 +4135,7 @@ button.pill {
 
 /* ---------- Phones ---------- */
 @media (max-width: 767px) {
-  /* The map key stays on the map, under the top bar, while the sheet is down. */
+  /* The legend stays on the map, under the top bar, while the sheet is down. */
   .sheet:not(.is-expanded) .centre-col .map-key {
     position: fixed;
     top: calc(var(--bar-h) + var(--space-2));
@@ -5041,7 +5041,7 @@ details[open] > :not(summary) {
   cursor: pointer;
 }
 
-/* The map key's first line: what the map shows, its unit and level. */
+/* The legend's first line: what the map shows, its unit and level. */
 .key-layer {
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);

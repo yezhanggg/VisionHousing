@@ -4,16 +4,16 @@
  * (css/topbar.css) floats above it; the grid starts under it (`--site-bar-space`).
  *
  *   columns: left (--lw, the controls)  ·  middle (the map's free area)  ·  right (--rw, the results)
- *   rows:    middle (panels)  ·  tools (the map key's upper part)  ·  bottom (chat, and the lower
- *            part of the map key and the search)
+ *   rows:    middle (panels)  ·  tools (the legend's upper part)  ·  bottom (chat, and the lower
+ *            part of the legend and the search)
  *
  *   "left  centre right"
  *   "left  tools  right"
  *   "chat  tools  right"
  *
- * The left panel runs down to the question box; the map key, with the camera row directly
- * under it, sits at the bottom right of the middle column (next to the right panel) and the
- * county search at the bottom middle (`.hud-tools`). The key is capped (`--key-max`) and scrolls inside. The right panel
+ * The left panel runs down to the question box. The right column holds the results panel,
+ * then the legend, then the camera row directly under it, at the bottom right with a 16 px
+ * gutter (see "The right column" below). The key is capped (`--key-max`) and scrolls inside. The right panel
  * spans every row. Its width is one of two: Preview (`--rw-narrow`, a column of summary cards)
  * or Expanded (`--rw-wide`, about min(960 px, 62% of the window), but never so wide that the
  * map's free area gets narrower than `--map-min`). A panel folded into its box makes its
@@ -27,7 +27,7 @@
   --hud-gap: 12px;
   --hud-pad: 16px;
   --glass: rgb(255 255 255 / 0.94);
-  /* The tallest the map key may be on a desktop screen; it scrolls inside beyond that. */
+  /* The tallest the legend may be on a desktop screen; it scrolls inside beyond that. */
   --key-max: min(38vh, 340px);
   /* The right panel: Preview (narrow) and Expanded (wide). */
   --rw-narrow: 360px;
@@ -143,7 +143,7 @@
   align-items: flex-end;
 }
 
-/* The bottom of the map's free area: the map key with the camera row directly under it (bottom
+/* The bottom of the map's free area: the legend with the camera row directly under it (bottom
    right, next to the right panel), and the county search (bottom middle of what is left). When
    the middle is too narrow for both side by side, the search wraps above the key
    (wrap-reverse), never over it. */
@@ -1219,7 +1219,7 @@ button.hbar-btn:hover .hbar-fill {
     grid-area: centre;
     align-items: stretch;
   }
-  /* The map key with the camera row (left) and the chat box (right) sit in one row above the
+  /* The legend with the camera row (left) and the chat box (right) sit in one row above the
      sheet; the search is in the sheet's place list on a phone, so it is hidden here. */
   .hud-tools {
     display: contents;
@@ -1928,7 +1928,7 @@ button.hbar-btn:hover .hbar-fill {
   color: var(--accent-strong);
 }
 
-/* Map key: what the map shades. */
+/* Legend: what the map shades. */
 .key-measures {
   display: flex;
   flex-wrap: wrap;
@@ -2779,7 +2779,7 @@ button.hbar-btn:hover .hbar-fill {
   }
 }
 
-/* Small tablets (768-1099 px): the map's free area is narrow, so the map key takes the phone's
+/* Small tablets (768-1099 px): the map's free area is narrow, so the legend takes the phone's
    compact form (class words only, one line for the layer, two for each label) and keeps one
    height whether its classes are still on their way or in (no load shift). */
 @media (min-width: 768px) and (max-width: 1099px) {
@@ -2831,4 +2831,363 @@ button.hbar-btn:hover .hbar-fill {
   .camera-stack .cam-btn {
     width: 30px;
   }
+}
+
+/* ---------- The right column (wave 7): results, then the legend, then the camera row ----------
+   On a desktop or tablet the legend and the camera row sit at the bottom of the RIGHT column,
+   flush with the right gutter, in every panel state: under the open panel (the same width as
+   the Preview panel), under the folded box, and under the wide Expanded panel (bottom right).
+   The panel ends above them: `--keycol-h` (ui/shell.js `useKeyColumn`) is the height of the
+   legend with the camera row, and the panel keeps that much room under it, so it never reaches
+   over the legend; its body scrolls inside instead. A folded panel's column keeps the Preview
+   width, so the legend keeps its width and place when the panel folds. */
+@media (min-width: 768px) {
+  .hud:has(.dock-right.is-min) {
+    --rw: var(--rw-narrow);
+  }
+  .hud-tools {
+    display: contents;
+  }
+  .hud-keycol {
+    grid-area: right;
+    grid-row: 1 / -1;
+    align-self: end;
+    justify-self: end;
+    flex: none;
+    width: min(100%, var(--rw-narrow));
+    max-width: none;
+    gap: 8px;
+    min-width: 0;
+  }
+  .hud-legend {
+    width: 100%;
+  }
+  .hud .map-legend {
+    width: 100%;
+    max-width: none;
+  }
+  .hud-camera {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+  }
+  .dock-right:not(.is-min) {
+    margin-bottom: calc(var(--keycol-h, 0px) + var(--hud-gap));
+  }
+}
+
+/* On paper there is no legend under the panel, so the panel keeps no room for it. */
+@media print {
+  .dock-right:not(.is-min) {
+    margin-bottom: 16px;
+  }
+}
+
+/* A short screen (a 1280 x 720 laptop): the legend under the panel is capped lower and scrolls
+   inside sooner, so the results panel above it keeps room for its first answer (on Compare,
+   all five bars without scrolling). */
+@media (min-width: 768px) and (max-height: 760px) {
+  .hud .map-legend {
+    max-height: min(14vh, 100px);
+  }
+}
+
+/* The panels slide in once, when the tool opens (ui/shell.js `useEnteredOnce`). A new screen,
+   a fold or an unfold does not play that entrance again; the left panel's controls stay still
+   when the screen changes (only the results' content fades in). */
+.hud[data-entered] .dock,
+.hud[data-entered] .dock-left .dock-body {
+  animation: none;
+}
+
+/* One line under each panel title (the full line is its tooltip), so a panel's header keeps
+   one height on every screen and the screen switch under it never moves. */
+.dock-sub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---------- The right panel's header buttons (ui/dock.js `ResultActions`) ----------
+   One row, one height, the same order on every screen: Present (the primary action), then the
+   secondary group (Expand, County table, Place's Print), then the Share & export menu. Where the
+   row is narrow (the Preview column), the secondary labels drop to icons; each keeps its
+   tooltip and its name for screen readers. */
+.dock-right .dock-actions {
+  container-type: inline-size;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dock-right .dock-actions .ra-group {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+}
+
+.dock-right .dock-actions .ra-btn,
+.dock-right .dock-actions .share-menu > .btn {
+  flex: none;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.dock-right .dock-actions .ra-group .ra-btn {
+  height: 28px;
+  min-height: 28px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.dock-right .dock-actions .ra-group .ra-btn:hover:not(:disabled) {
+  background: var(--surface);
+}
+
+.dock-right .dock-actions .ra-group .ra-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent-strong);
+}
+
+.dock-right .dock-actions .share-menu {
+  flex: none;
+  margin-left: auto;
+}
+
+/* The menu hangs from the button's right edge (the button is last in the row). */
+.dock-right .dock-actions .menu-panel.is-compact {
+  left: auto;
+  right: 0;
+}
+
+@container (max-width: 460px) {
+  .dock-right .dock-actions .ra-group .btn-label,
+  .dock-right .dock-actions .share-menu .btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .dock-right .dock-actions .ra-group .ra-btn {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+/* On a phone every header button is a 44 px target (the tool's touch rule), the grouped ones
+   too; the row may wrap onto a second line. */
+@media (max-width: 767px) {
+  .dock-right .dock-actions {
+    flex-wrap: wrap;
+  }
+  .dock-right .dock-actions .ra-btn,
+  .dock-right .dock-actions .share-menu > .btn,
+  .dock-right .dock-actions .ra-group .ra-btn {
+    height: 44px;
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* ---------- The left panel, concise (wave 7) ----------
+   Reform switches are compact rows: the name and one short line (the whole description is the
+   row's tooltip); the group's quick buttons sit on its title line; bills and extra scenarios
+   wait in the closed "More scenarios" fold. */
+.scenario-body {
+  gap: 12px;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.group-head .field-label {
+  margin: 0;
+}
+
+.group-quick {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.group-quick .btn {
+  min-height: 26px;
+  padding: 0 8px;
+  font-size: var(--text-xs);
+}
+
+.switches.is-compact {
+  gap: 1px;
+}
+
+.switches.is-compact .switch {
+  padding: 5px 8px 5px 10px;
+  gap: 10px;
+}
+
+.switches.is-compact .switch-label {
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+
+.switches.is-compact .switch-caption {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.switches.is-compact .switch-track {
+  width: 32px;
+  height: 20px;
+}
+
+.switches.is-compact .switch-knob {
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+}
+
+.switches.is-compact .switch.is-on .switch-knob {
+  transform: translateX(12px);
+}
+
+.more-scenarios > .group + .group {
+  margin-top: 10px;
+}
+
+.more-scenarios .extra-lead {
+  margin: 0 0 4px;
+}
+
+/* The screen switch: a little tighter. */
+.dock-left .tool-nav {
+  padding-bottom: 10px;
+}
+
+@media (min-width: 768px) {
+  .dock-left .dock-head {
+    padding-top: 14px;
+    padding-bottom: 10px;
+  }
+  .dock-left .dock-body {
+    gap: 12px;
+  }
+}
+
+@media (min-width: 768px) {
+  .dock-left .tool-tour {
+    width: 34px;
+    height: 34px;
+  }
+  .dock-left .tool-tab {
+    min-height: 30px;
+  }
+  .dock-left .panel-find .map-find-input {
+    min-height: 36px;
+  }
+  .dock-left .more-scenarios > summary {
+    min-height: 0;
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+  .switches.is-compact .switch {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+}
+
+.more-scenarios > .group {
+  padding: 8px 8px 6px;
+}
+
+.more-scenarios > .group > .field-label {
+  margin: 0 0 4px 4px;
+}
+
+.more-scenarios > .group > .extra-lead {
+  margin: 0 0 4px 4px;
+}
+
+.more-scenarios .switches.is-compact {
+  padding: 0;
+}
+
+/* ---------- Preview, concise (wave 7) ----------
+   Each card: a short label, one big number line, at most one short line; "Why" and "Limits"
+   show one sentence held to three lines, "More" opens the rest in place. */
+.pv {
+  gap: 8px;
+}
+
+.pv-card,
+.pv-line {
+  padding: 10px 14px;
+}
+
+.pv-sub {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pv-line:not(.is-open) .pv-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.pv-toggle {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.pv-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.pv-list {
+  margin-top: 2px;
+}
+
+.pv-row {
+  padding: 3px 6px;
+}
+
+/* A narrow column: a county's range drops under its name instead of running out of the card. */
+.pv-row {
+  flex-wrap: wrap;
+  column-gap: 10px;
+  row-gap: 0;
+}
+
+.pv-row-value {
+  margin-left: auto;
 }

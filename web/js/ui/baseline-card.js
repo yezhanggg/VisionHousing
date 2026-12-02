@@ -90,7 +90,7 @@ export function BaselineCard({ state, compact = false, h = 2 }) {
   return html`<section class="card bc" id="baseline-card" aria-labelledby="baseline-card-title" data-testid="baseline-card">
     <header class="card-head"><div>
       <${Heading} class="card-title" id="baseline-card-title">Baseline card<//>
-      <p class="card-sub">What the no-change baseline is built from, the 2026 gap, and the checks on it. None of the diagnostics changes an estimate.</p>
+      <p class="card-sub">What the baseline (current law, no change) is built from, the 2026 gap, and the checks on it. None of the diagnostics changes an estimate.</p>
     </div></header>
     <div class="card-body">${body}</div>
   </section>`;

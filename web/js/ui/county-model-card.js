@@ -32,7 +32,7 @@ import { yearsOf } from "./county-atlas.js";
 const WORDS = {
   title: "A second opinion on the baseline",
   sub: "A national county model, fitted to every county's permit history. A check on the baseline; it never changes an estimate.",
-  notBuilt: "The county model is not in this build yet.",
+  notBuilt: "The county model is not in this build.",
   shipped: "Shipped baseline",
   model: "County model",
   years: (y) => (y ? `Homes authorized, ${y}` : "Homes authorized"),

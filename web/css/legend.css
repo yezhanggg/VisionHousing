@@ -1,0 +1,191 @@
+/*
+ * The legend (ui/map.js `MapLegend`), at the bottom of the right column under the results
+ * (css/shell.css, "The right column"). Loaded after css/layout.css, so it has the last word on
+ * the legend's own look.
+ *
+ *   Legend                                   (i)    title, and the long notes and credits
+ *   Homes added · % of baseline · by county         one line: what is shaded, unit, level
+ *   ■ Little effect                    under 1%     the colour classes as rows:
+ *   ■ Adds some                  1% to under 5%     swatch, the class word, its range
+ *   ■ Adds a lot                     5% or more
+ *   ─────────────────────────────────────────────    a hairline, then the special classes
+ *   ▨ No baseline · Unknown · Nothing picked         small, one per row
+ *
+ * On a phone the legend keeps its compact one-row form (css/layout.css) with "Legend" read by
+ * screen readers only. The rows are the engine's own words; nothing is computed here.
+ */
+
+.map-legend .key-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.map-legend .key-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--track-sans);
+  color: var(--text);
+}
+
+.map-legend > .key-layer {
+  margin: 2px 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+
+.map-legend > .key-layer.key-prompt {
+  white-space: normal;
+}
+
+/* ---------- Desktop and tablet: tidy rows ---------- */
+@media (min-width: 768px) {
+  .hud .map-legend {
+    padding: 12px 14px;
+  }
+  .hud .map-legend .key-ramp,
+  .hud .map-legend.is-compact .key-ramp,
+  .hud .map-legend.is-pending .key-ramp {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-top: 8px;
+  }
+  .hud .map-legend .key-step,
+  .hud .map-legend.is-compact .key-step[data-class="no_base"],
+  .hud .map-legend.is-pending .key-step[data-class="no_base"] {
+    display: block;
+    position: static;
+    width: auto;
+  }
+  .hud .map-legend .key-chip,
+  .hud .map-legend.is-compact .key-chip,
+  .hud .map-legend.is-pending .key-chip,
+  .hud .map-legend.is-compact .key-step[data-class="no_base"] .key-chip {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    min-height: 26px;
+    padding: 3px 6px;
+  }
+  .hud .map-legend .key-chip .key-swatch,
+  .hud .map-legend.is-compact .key-step[data-class="no_base"] .key-swatch {
+    width: 14px;
+    min-width: 0;
+    height: 14px;
+    border-radius: 4px;
+  }
+  .hud .map-legend .key-chip:hover .key-swatch,
+  .hud .map-legend .key-chip[aria-pressed="true"] .key-swatch {
+    transform: scale(1.15);
+  }
+  .hud .map-legend .key-label,
+  .hud .map-legend.is-compact .key-label,
+  .hud .map-legend.is-pending .key-label {
+    display: contents;
+    min-height: 0;
+    font-size: var(--text-xs);
+  }
+  .hud .map-legend .key-label strong {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--text);
+    text-align: left;
+  }
+  .hud .map-legend .key-label .key-range,
+  .hud .map-legend.is-compact .key-step[data-class="no_base"] .key-range {
+    display: inline;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .hud .map-legend .key-label > .key-range:only-child {
+    grid-column: 2 / -1;
+    text-align: left;
+    white-space: normal;
+  }
+  /* The special classes: below a hairline, small. "No baseline" is the first of them when the
+     reply has it; otherwise the hairline sits on the grey rows. */
+  .hud .map-legend .key-step[data-class="no_base"] {
+    position: static;
+    width: auto;
+    order: 9;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  .hud .map-legend .key-step[data-class="no_base"] .key-chip,
+  .hud .map-legend.is-compact .key-step[data-class="no_base"] .key-chip {
+    grid-template-columns: 14px max-content minmax(0, 1fr);
+    min-height: 22px;
+  }
+  .hud .map-legend .key-step[data-class="no_base"] .key-range {
+    white-space: normal;
+  }
+  .hud .map-legend .key-foot,
+  .hud .map-legend.is-compact .key-foot {
+    position: static;
+    display: block;
+    min-height: 0;
+    margin-top: 2px;
+    padding: 0 6px;
+  }
+  .hud .map-legend:not(:has(.key-step[data-class="no_base"])) .key-foot {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  .hud .map-legend .key-grey {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    font-size: var(--text-xs);
+  }
+  .hud .map-legend .key-grey li {
+    display: flex;
+    min-height: 22px;
+    align-items: center;
+  }
+  .hud .map-legend .key-grey .gap {
+    align-items: center;
+    gap: 10px;
+  }
+  .hud .map-legend .key-grey .gap-mark {
+    margin-top: 0;
+  }
+  /* The rows stay still once in: a new reply swaps the words, it does not rise them in again. */
+  .hud .map-legend .key-step {
+    animation: none;
+  }
+}
+
+/* Phone: "Legend" is for screen readers; the compact row of classes keeps its place. */
+@media (max-width: 767px) {
+  .hud .map-legend .key-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .map-legend > .key-layer {
+    display: none;
+  }
+}

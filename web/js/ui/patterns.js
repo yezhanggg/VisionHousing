@@ -17,12 +17,12 @@
  * Mount: `<PatternsView state=${st} />` (the Place context area places it).
  */
 import "../../css/patterns.css";
-import { API_BASE, DATA_BASE, IS_STATIC } from "../lib/api.js";
+import { API_BASE, DATA_BASE, IS_STATIC, LOCAL_LINE } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { html, useState } from "../lib/html.js";
 
 /** Shown only when the static site has no saved patterns file (the server is not there to say it). */
-const STATIC_MISSING = "Context is in the local app";
+const STATIC_MISSING = LOCAL_LINE;
 
 async function loadPatterns(st) {
   const url = IS_STATIC ? `${DATA_BASE}/${st}/context_patterns.json` : `${API_BASE}/context/patterns?state=${encodeURIComponent(st)}`;

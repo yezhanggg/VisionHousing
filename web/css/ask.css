@@ -6,7 +6,7 @@
 }
 
 /* Desktop: the box opens upward over its own column only. Its grid cell keeps the closed
-   bar's height, so opening it never changes the shared rows: the right panel, the map key and
+   bar's height, so opening it never changes the shared rows: the right panel, the legend and
    the camera stay where they are. The left panel alone makes room (its bottom margin is the
    open box's extra height, `--ask-h` written by ui/ask.js). */
 @media (min-width: 768px) {
@@ -501,7 +501,7 @@
     padding-right: 60px;
   }
 
-  /* Open on a phone, the box takes the whole row; the map key steps aside until it closes. */
+  /* Open on a phone, the box takes the whole row; the legend steps aside until it closes. */
   .hud-chat:has(.ask.is-open) {
     justify-self: stretch;
     max-width: 100%;

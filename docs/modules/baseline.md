@@ -609,7 +609,7 @@ fetched by `visionhousing.data.sources.bps_monthly` (registry id
 `bps_state_monthly_ytd`).
 
 <!-- generated: baseline_reconciliation -->
-*Generated from `assumptions/calibration/baseline_reconciliation.yaml` (command `visionhousing baseline-card`, settings `assumptions/baseline_card.yaml`). Units: Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey) (columns `est_1_units`, `est_2_units`, `est_3-4_units`, `est_5+_units`). Data release: 2025 annual files (final), posted 2026-05-14 (Last-Modified date of the state annual file). Information cutoff: 2026-11-30. Projected years: 2027-2031; gap year: 2026 (no full-year count; the rule's yearly level is carried through it).*
+*Generated from `assumptions/calibration/baseline_reconciliation.yaml` (command `visionhousing baseline-card`, settings `assumptions/baseline_card.yaml`). Units: Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey) (columns `est_1_units`, `est_2_units`, `est_3-4_units`, `est_5+_units`). Data release: 2025 annual files (final), posted 2026-05-14 (Last-Modified date of the state annual file). Information cutoff: 2026-12-02. Projected years: 2027-2031; gap year: 2026 (no full-year count; the rule's yearly level is carried through it).*
 
 | State | 2021 | 2022 | 2023 | 2024 | 2025 | Shipped rule | Level years | State check |
 |---|---|---|---|---|---|---|---|---|
@@ -620,6 +620,9 @@ fetched by `visionhousing.data.sources.bps_monthly` (registry id
 | OH | 30,418 | 30,843 | 27,318 | 31,411 | 33,640 | `last_3_mean` | 2023-2025 | **153,948** = state component = 5 x mean of 2023-2025 state units = 5 x (27,318 + 31,411 + 33,640) / 3 = 153,948 units (rule last_3_mean, state series only; county shares do not change the sum) |
 | NC | 94,874 | 94,118 | 98,853 | 95,163 | 86,167 | `top_down_share` | 2021-2025 | **469,175** = state component = 5 x mean of 2021-2025 state units = 5 x (94,874 + 94,118 + 98,853 + 95,163 + 86,167) / 5 = 469,175 units (rule top_down_share, state series only; county shares do not change the sum) |
 | MI | 21,732 | 21,780 | 20,592 | 21,750 | 23,075 | `top_down_share` | 2021-2025 | **108,929** = state component = 5 x mean of 2021-2025 state units = 5 x (21,732 + 21,780 + 20,592 + 21,750 + 23,075) / 5 = 108,929 units (rule top_down_share, state series only; county shares do not change the sum); baseline middle in the saved run: **108,462**, does NOT match (467 homes below the state check) |
+| OR | 21,916 | 20,321 | 17,697 | 14,621 | 14,839 | `last_3_mean` | 2023-2025 | **78,595** = state component = 5 x mean of 2023-2025 state units = 5 x (17,697 + 14,621 + 14,839) / 3 = 78,595 units (rule last_3_mean, state series only; county shares do not change the sum); baseline middle in the saved run: **77,835**, does NOT match (760 homes below the state check) |
+| WA | 56,941 | 49,030 | 37,097 | 37,778 | 34,913 | `last_3_mean` | 2023-2025 | **182,980** = state component = 5 x mean of 2023-2025 state units = 5 x (37,097 + 37,778 + 34,913) / 3 = 182,980 units (rule last_3_mean, state series only; county shares do not change the sum) |
+| ME | 6,530 | 7,094 | 6,183 | 6,034 | 6,979 | `last_3_mean` | 2023-2025 | **31,993** = state component = 5 x mean of 2023-2025 state units = 5 x (6,183 + 6,034 + 6,979) / 3 = 31,993 units (rule last_3_mean, state series only; county shares do not change the sum); baseline middle in the saved run: **31,438**, does NOT match (555 homes below the state check) |
 
 **Window sensitivity `baseline_pa_window_2022_2025`** (PA, record only): 5 x (28,149 + 25,320 + 24,810 + 25,709) / 4 = 5 x 25,997 = 129,985 units; difference from the shipped state component 126,398 = 3,587 units (2.8%). Disclosed historical-window sensitivity. Named after the spike was seen, so not pre-registered. Not a replacement baseline; never subtracted from any reform or package result.
 
@@ -634,6 +637,9 @@ fetched by `visionhousing.data.sources.bps_monthly` (registry id
 | OH | 26,441 | 30,891-32,347 | 31,245 | 30,790 | **warning: 2026 running above the carried level**; at the nowcast level `baseline_at_nowcast_level_2026`: 156,225 (154,455-161,735), +1.5% against the shipped |
 | NC | 77,471 | 88,950-95,153 | 92,463 | 93,835 | inside the range: no warning |
 | MI | 18,667 | 21,067-22,718 | 21,593 | 21,786 | inside the range: no warning |
+| OR | 11,807 | 13,811-14,551 | 14,285 | 15,719 | **warning: 2026 running below the carried level**; at the nowcast level `baseline_at_nowcast_level_2026`: 71,425 (69,055-72,755), -9.1% against the shipped |
+| WA | 31,367 | 35,924-38,844 | 37,115 | 36,596 | inside the range: no warning |
+| ME | 6,053 | 6,761-7,307 | 7,090 | 6,399 | **warning: 2026 running above the carried level**; at the nowcast level `baseline_at_nowcast_level_2026`: 35,450 (33,805-36,535), +10.8% against the shipped |
 
 *Check `baseline_nowcast_check_2026`: when the carried yearly level is outside the nowcast low-high range, the baseline card shows a warning and the five-year baseline at the nowcast's pace (the horizon times the nowcast middle; ends at its low and high). That sensitivity is a named alternative on the card: never the headline and never subtracted from a reform.*
 <!-- /generated: baseline_reconciliation -->

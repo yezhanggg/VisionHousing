@@ -939,7 +939,8 @@ def test_share_menu_fits_a_phone(browser, base_url):
     items = menu.get_by_role("menuitem")
     expect(items).to_have_count(len(MENU_ITEMS))
     box = menu.bounding_box()
-    assert box["x"] >= 0 and box["x"] + box["width"] <= PHONE["width"], box
+    # Half a pixel of slack: the sheet's slide-in leaves sub-pixel offsets (-0.02 seen).
+    assert box["x"] >= -0.5 and box["x"] + box["width"] <= PHONE["width"] + 0.5, box
     for i in range(len(MENU_ITEMS)):
         item = items.nth(i).bounding_box()
         assert item["height"] >= 44, (MENU_ITEMS[i], item)

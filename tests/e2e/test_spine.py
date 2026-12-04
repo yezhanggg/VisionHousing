@@ -101,8 +101,15 @@ def test_grade_chip_words_are_the_map_reply(browser, base_url):
     chip = page.locator('[data-zone="right"]').get_by_test_id("grade-chip").first
     expect(chip).to_be_visible(timeout=60000)
     reply = api(base_url, "states/TL/map?r=adu")
-    for c in reply["decision"]["coverage"]["counts"]:
-        expect(chip).to_contain_text(f"{c['word']} {c['count']}")
+    cov = reply["decision"]["coverage"]
+    grade = cov.get("grade")
+    if grade:
+        # The server's one grade word, as the chip prints it.
+        word = grade["word"] if isinstance(grade, dict) else grade
+        expect(chip).to_contain_text(f"Evidence grade: {word}")
+    else:
+        for c in cov["counts"]:
+            expect(chip).to_contain_text(f"{c['word']} {c['count']}")
     chip.click()
     expect(page).to_have_url(re.compile(r"#/method"))
     expect(page.locator("#mp-confidence")).to_be_in_viewport(timeout=15000)

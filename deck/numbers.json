@@ -1,6 +1,6 @@
 {
  "state": "PA",
- "built": "2026-12-02",
+ "built": "2026-12-03",
  "slides": [
   {
    "n": 1,
@@ -33,7 +33,7 @@
    "n": 5,
    "title": "Public data only, fetched by one script",
    "sources": [
-    "GET /api/v1/states (live, 2026-12-02)",
+    "GET /api/v1/states (live, 2026-12-03)",
     "web/public/data/PA/provenance.json (saved 2026-12-02)",
     "web/public/data/PA/report-card.json (saved 2026-12-02)"
    ],
@@ -167,7 +167,7 @@
    "sources": [
     "web/public/data/PA/maps/package.json (saved 2026-12-02)",
     "web/public/data/PA/outlines.json (saved 2026-12-02)",
-    "GET /api/v1/states/PA/districts (live, 2026-12-02)"
+    "GET /api/v1/states/PA/districts (live, 2026-12-03)"
    ],
    "pending_export": false
   },
@@ -176,7 +176,7 @@
    "title": "Which rules are in force, and since when",
    "sources": [
     "web/public/data/PA/implementation.json (saved 2026-12-02)",
-    "GET /api/v1/evidence/states (live, 2026-12-02)"
+    "GET /api/v1/evidence/states (live, 2026-12-03)"
    ],
    "pending_export": false
   },
@@ -196,12 +196,18 @@
     "web/public/data/PA/runs/baseline.json (saved 2026-12-02)",
     "web/public/data/VT/runs/package.json (saved 2026-12-02)",
     "web/public/data/VT/runs/baseline.json (saved 2026-12-02)",
+    "web/public/data/ME/runs/package.json (saved 2026-12-03)",
+    "web/public/data/ME/runs/baseline.json (saved 2026-12-03)",
     "web/public/data/MI/runs/package.json (saved 2026-12-02)",
     "web/public/data/MI/runs/baseline.json (saved 2026-12-02)",
     "web/public/data/NC/runs/package.json (saved 2026-12-02)",
     "web/public/data/NC/runs/baseline.json (saved 2026-12-02)",
     "web/public/data/OH/runs/package.json (saved 2026-12-02)",
     "web/public/data/OH/runs/baseline.json (saved 2026-12-02)",
+    "web/public/data/OR/runs/package.json (saved 2026-12-02)",
+    "web/public/data/OR/runs/baseline.json (saved 2026-12-02)",
+    "web/public/data/WA/runs/package.json (saved 2026-12-03)",
+    "web/public/data/WA/runs/baseline.json (saved 2026-12-03)",
     "web/public/data/WY/runs/package.json (saved 2026-12-02)",
     "web/public/data/WY/runs/baseline.json (saved 2026-12-02)",
     "web/public/data/PA/comparisons/dials.json (saved 2026-12-02) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-02)"
@@ -212,7 +218,7 @@
    "n": 23,
    "title": "Checked against the past and against other places",
    "sources": [
-    "web/public/data/evidence.json (saved 2026-12-02)",
+    "web/public/data/evidence.json (saved 2026-12-03)",
     "web/public/data/PA/plausibility.json (saved 2026-12-02)",
     "web/public/data/PA/validation.json (saved 2026-12-02)",
     "web/public/data/PA/grades/baseline.json (saved 2026-12-02)",
@@ -237,7 +243,7 @@
    "title": "Every number shows its working",
    "sources": [
     "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
-    "GET /api/v1/reproduce (live, 2026-12-02)",
+    "GET /api/v1/reproduce (live, 2026-12-03)",
     "web/public/data/PA/ledger.json (saved 2026-12-02)"
    ],
    "pending_export": false
@@ -554,7 +560,7 @@
   },
   {
    "slide": 9,
-   "shown": "7,810 to 20,000  (7.48% to 19.8%)",
+   "shown": "7,790 to 19,900  (7.46% to 19.7%)",
    "what": "added homes, package",
    "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
    "ref": "added"
@@ -652,7 +658,7 @@
   },
   {
    "slide": 10,
-   "shown": "13,100 (7,810 to 20,000)",
+   "shown": "13,000 (7,790 to 19,900)",
    "what": "package this edition",
    "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
    "ref": ""
@@ -981,7 +987,7 @@
   },
   {
    "slide": 17,
-   "shown": "2 to 30",
+   "shown": "4 to 129",
    "what": "Minus lots counted twice",
    "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
    "ref": ""
@@ -995,7 +1001,7 @@
   },
   {
    "slide": 17,
-   "shown": "7,810 to 20,000",
+   "shown": "7,790 to 19,900",
    "what": "All reforms together",
    "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
    "ref": ""
@@ -1058,35 +1064,35 @@
   },
   {
    "slide": 19,
-   "shown": "1,160 to 3,050",
+   "shown": "1,160 to 3,040",
    "what": "county added",
    "source": "web/public/data/PA/maps/package.json (saved 2026-12-02)",
    "ref": ""
   },
   {
    "slide": 19,
-   "shown": "960 to 2,970",
+   "shown": "957 to 2,970",
    "what": "county added",
    "source": "web/public/data/PA/maps/package.json (saved 2026-12-02)",
    "ref": ""
   },
   {
    "slide": 19,
-   "shown": "746 to 2,010",
+   "shown": "743 to 1,990",
    "what": "county added",
    "source": "web/public/data/PA/maps/package.json (saved 2026-12-02)",
    "ref": ""
   },
   {
    "slide": 19,
-   "shown": "471 to 1,320",
+   "shown": "469 to 1,320",
    "what": "county added",
    "source": "web/public/data/PA/maps/package.json (saved 2026-12-02)",
    "ref": ""
   },
   {
    "slide": 19,
-   "shown": "402 to 1,340",
+   "shown": "400 to 1,330",
    "what": "county added",
    "source": "web/public/data/PA/maps/package.json (saved 2026-12-02)",
    "ref": ""
@@ -1095,19 +1101,19 @@
    "slide": 19,
    "shown": "203",
    "what": "districts",
-   "source": "GET /api/v1/states/PA/districts (live, 2026-12-02)",
+   "source": "GET /api/v1/states/PA/districts (live, 2026-12-03)",
    "ref": ""
   },
   {
    "slide": 20,
-   "shown": "HB 2186 (2025-2026), Printer's No. 3373: Pending bill (not law)",
+   "shown": "HB 2186 (2025-2026), Printer's No. 3373: Did not pass (the session ended before it was enacted; not law)",
    "what": "law timeline row",
    "source": "web/public/data/PA/implementation.json (saved 2026-12-02)",
    "ref": ""
   },
   {
    "slide": 20,
-   "shown": "SB 1346 (2025-2026), Printer's No. 1747: Pending bill (not law)",
+   "shown": "SB 1346 (2025-2026), Printer's No. 1747: Did not pass (the session ended before it was enacted; not law)",
    "what": "law timeline row",
    "source": "web/public/data/PA/implementation.json (saved 2026-12-02)",
    "ref": ""
@@ -1135,23 +1141,23 @@
   },
   {
    "slide": 20,
-   "shown": "202",
+   "shown": "215",
    "what": "policy records",
-   "source": "GET /api/v1/evidence/states (live, 2026-12-02)",
+   "source": "GET /api/v1/evidence/states (live, 2026-12-03)",
    "ref": ""
   },
   {
    "slide": 20,
-   "shown": "188",
+   "shown": "201",
    "what": "verified records",
-   "source": "GET /api/v1/evidence/states (live, 2026-12-02)",
+   "source": "GET /api/v1/evidence/states (live, 2026-12-03)",
    "ref": ""
   },
   {
    "slide": 20,
    "shown": "38",
    "what": "states with records",
-   "source": "GET /api/v1/evidence/states (live, 2026-12-02)",
+   "source": "GET /api/v1/evidence/states (live, 2026-12-03)",
    "ref": ""
   },
   {
@@ -1268,14 +1274,14 @@
   },
   {
    "slide": 22,
-   "shown": "7,810 to 20,000",
+   "shown": "7,790 to 19,900",
    "what": "PA package",
    "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
    "ref": ""
   },
   {
    "slide": 22,
-   "shown": "7.48% to 19.8%",
+   "shown": "7.46% to 19.7%",
    "what": "PA package share",
    "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
    "ref": ""
@@ -1303,6 +1309,34 @@
   },
   {
    "slide": 22,
+   "shown": "The package total counts transit-oriented density by its measured contribution only (partial footprint: 232 of 1,965 bus stops (11.8%) from 1 of 10 agencies have measured service); it is not measured statewide.",
+   "what": "ME TOD status",
+   "source": "web/public/data/ME/runs/package.json (saved 2026-12-03)",
+   "ref": ""
+  },
+  {
+   "slide": 22,
+   "shown": "10,600 to 44,500",
+   "what": "ME baseline",
+   "source": "web/public/data/ME/runs/baseline.json (saved 2026-12-03)",
+   "ref": ""
+  },
+  {
+   "slide": 22,
+   "shown": "579 to 2,590",
+   "what": "ME package",
+   "source": "web/public/data/ME/runs/package.json (saved 2026-12-03)",
+   "ref": ""
+  },
+  {
+   "slide": 22,
+   "shown": "2.77% to 8.35%",
+   "what": "ME package share",
+   "source": "web/public/data/ME/runs/package.json (saved 2026-12-03)",
+   "ref": ""
+  },
+  {
+   "slide": 22,
    "shown": "28,900 to 193,000",
    "what": "MI baseline",
    "source": "web/public/data/MI/runs/baseline.json (saved 2026-12-02)",
@@ -1310,14 +1344,14 @@
   },
   {
    "slide": 22,
-   "shown": "5,590 to 18,400",
+   "shown": "5,580 to 18,400",
    "what": "MI package",
    "source": "web/public/data/MI/runs/package.json (saved 2026-12-02)",
    "ref": ""
   },
   {
    "slide": 22,
-   "shown": "6.15% to 25%",
+   "shown": "6.13% to 25%",
    "what": "MI package share",
    "source": "web/public/data/MI/runs/package.json (saved 2026-12-02)",
    "ref": ""
@@ -1338,7 +1372,7 @@
   },
   {
    "slide": 22,
-   "shown": "2.8% to 8.09%",
+   "shown": "2.8% to 8.08%",
    "what": "NC package share",
    "source": "web/public/data/NC/runs/package.json (saved 2026-12-02)",
    "ref": ""
@@ -1352,16 +1386,58 @@
   },
   {
    "slide": 22,
-   "shown": "7,670 to 22,400",
+   "shown": "7,660 to 22,400",
    "what": "OH package",
    "source": "web/public/data/OH/runs/package.json (saved 2026-12-02)",
    "ref": ""
   },
   {
    "slide": 22,
-   "shown": "6.21% to 16.5%",
+   "shown": "6.2% to 16.5%",
    "what": "OH package share",
    "source": "web/public/data/OH/runs/package.json (saved 2026-12-02)",
+   "ref": ""
+  },
+  {
+   "slide": 22,
+   "shown": "29,000 to 139,000",
+   "what": "OR baseline",
+   "source": "web/public/data/OR/runs/baseline.json (saved 2026-12-02)",
+   "ref": ""
+  },
+  {
+   "slide": 22,
+   "shown": "2,040 to 7,400",
+   "what": "OR package",
+   "source": "web/public/data/OR/runs/package.json (saved 2026-12-02)",
+   "ref": ""
+  },
+  {
+   "slide": 22,
+   "shown": "3.27% to 9.55%",
+   "what": "OR package share",
+   "source": "web/public/data/OR/runs/package.json (saved 2026-12-02)",
+   "ref": ""
+  },
+  {
+   "slide": 22,
+   "shown": "89,800 to 289,000",
+   "what": "WA baseline",
+   "source": "web/public/data/WA/runs/baseline.json (saved 2026-12-03)",
+   "ref": ""
+  },
+  {
+   "slide": 22,
+   "shown": "6,660 to 19,200",
+   "what": "WA package",
+   "source": "web/public/data/WA/runs/package.json (saved 2026-12-03)",
+   "ref": ""
+  },
+  {
+   "slide": 22,
+   "shown": "4.16% to 11.1%",
+   "what": "WA package share",
+   "source": "web/public/data/WA/runs/package.json (saved 2026-12-03)",
    "ref": ""
   },
   {
@@ -1445,7 +1521,7 @@
    "slide": 23,
    "shown": "21",
    "what": "outside studies",
-   "source": "web/public/data/evidence.json (saved 2026-12-02)",
+   "source": "web/public/data/evidence.json (saved 2026-12-03)",
    "ref": ""
   },
   {
@@ -1667,7 +1743,7 @@
   },
   {
    "slide": 25,
-   "shown": "290",
+   "shown": "298",
    "what": "ledger judgement",
    "source": "web/public/data/PA/ledger.json (saved 2026-12-02)",
    "ref": ""
@@ -1690,12 +1766,12 @@
    "slide": 25,
    "shown": "uv run visionhousing report --state PA --reforms adu --seed 0 --draws 2000 --format json",
    "what": "reproduce command",
-   "source": "GET /api/v1/reproduce (live, 2026-12-02)",
+   "source": "GET /api/v1/reproduce (live, 2026-12-03)",
    "ref": ""
   },
   {
    "slide": 25,
-   "shown": "315",
+   "shown": "323",
    "what": "ledger parameters",
    "source": "web/public/data/PA/ledger.json (saved 2026-12-02)",
    "ref": ""

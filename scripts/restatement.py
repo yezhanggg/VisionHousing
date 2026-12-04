@@ -741,6 +741,15 @@ def build_table(plan: Plan, reg: dict[str, Any], published: Path, new_static: Pa
                     and reaches(causes[c], state, row)
                 )
             hashes = exp.get("hashes") if exp else final["hashes"]
+            # A cause without a switch (a bug fix in the engine) can move the export after
+            # the stage runs were made. Then the new column is the export's own record, and
+            # the causes without a switch that reach the row say why.
+            shipped = n
+            if exp and not same_range(exp.get("value"), n["value"]):
+                shipped = {"value": exp["value"], "pct": exp.get("pct")}
+                cause_words.extend(
+                    causes[c]["title"] for c in free if reaches(causes[c], state, row)
+                )
             rows.append(
                 {
                     "row": row,
@@ -750,11 +759,11 @@ def build_table(plan: Plan, reg: dict[str, Any], published: Path, new_static: Pa
                     if o
                     else "",
                     "old_pct": shown(o.get("pct")) if o.get("pct") else "",
-                    "new": shown(n["value"]),
-                    "new_value": figures(n["value"]),
+                    "new": shown(shipped["value"]),
+                    "new_value": figures(shipped["value"]),
                     "new_run_id": run_id(state, row, hashes, plan.seed, plan.draws),
                     "new_run_id_from": "export" if exp else "stage run",
-                    "new_pct": shown(n.get("pct")) if n.get("pct") else "",
+                    "new_pct": shown(shipped.get("pct")) if shipped.get("pct") else "",
                     "reproduced": shown(runs["reproduce"]["rows"][row]["value"]),
                     "export_matches": (same_range(exp.get("value"), n["value"]) if exp else None),
                     "status_change": status,

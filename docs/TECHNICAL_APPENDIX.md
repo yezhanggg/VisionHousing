@@ -450,11 +450,11 @@ The measure is defined once, in the Overview, section 1. Every run carries the m
 
 | Year | Baseline: homes permitted | All five together: added homes |
 |---|---|---|
-| 2027 | 11,200 to 30,700 (middle 25,300) | 811 to 2,300 (middle 1,430) |
+| 2027 | 11,200 to 30,700 (middle 25,300) | 809 to 2,300 (middle 1,430) |
 | 2028 | 11,200 to 30,700 (middle 25,300) | 1,420 to 3,770 (middle 2,420) |
-| 2029 | 11,200 to 30,700 (middle 25,300) | 1,760 to 4,540 (middle 2,930) |
-| 2030 | 11,200 to 30,700 (middle 25,300) | 1,880 to 4,750 (middle 3,100) |
-| 2031 | 11,200 to 30,700 (middle 25,300) | 1,900 to 4,790 (middle 3,120) |
+| 2029 | 11,200 to 30,700 (middle 25,300) | 1,750 to 4,520 (middle 2,920) |
+| 2030 | 11,200 to 30,700 (middle 25,300) | 1,880 to 4,730 (middle 3,090) |
+| 2031 | 11,200 to 30,700 (middle 25,300) | 1,890 to 4,760 (middle 3,110) |
 <!-- /generated: annual_table_pa -->
 
 ## F. Calibration, validation and districts
@@ -591,11 +591,14 @@ ADU take-up (`adu.takeup_feasible_annual`) is team judgement. A study fixed in a
 | State | ADU benchmark, middle (likely range) | Fitted upper reference, middle of the draws (likely range) | Paired change against the benchmark (same draws) | Draws above the benchmark |
 |---|---|---|---|---|
 | Massachusetts | 1,390 (523 to 3,010) | 7,100 (1,210 to 23,000) | +5,750 (+616 to +20,100) | 96% (MC SE 0.4 points) |
+| Maine | 108 (40 to 244) | 554 (94 to 1,960) | +452 (+44 to +1,710) | 96% (MC SE 0.4 points) |
 | Michigan | 4,150 (1,760 to 8,150) | 21,300 (3,730 to 64,800) | +17,000 (+1,820 to +57,300) | 96% (MC SE 0.4 points) |
 | North Carolina | 3,440 (1,440 to 6,880) | 17,600 (3,030 to 55,400) | +14,100 (+1,450 to +48,100) | 96% (MC SE 0.4 points) |
 | Ohio | 4,120 (1,780 to 8,120) | 21,300 (3,690 to 65,300) | +17,200 (+1,790 to +57,600) | 96% (MC SE 0.4 points) |
+| Oregon | 958 (381 to 2,030) | 4,970 (839 to 15,900) | +3,980 (+425 to +14,000) | 96% (MC SE 0.4 points) |
 | Pennsylvania | 4,570 (1,970 to 9,030) | 24,100 (4,180 to 73,500) | +19,200 (+1,990 to +64,300) | 96% (MC SE 0.4 points) |
 | Vermont | 103 (41 to 222) | 533 (92 to 1,710) | +428 (+44 to +1,500) | 96% (MC SE 0.4 points) |
+| Washington | 2,640 (985 to 5,570) | 13,400 (2,320 to 43,900) | +10,700 (+1,130 to +38,300) | 96% (MC SE 0.4 points) |
 | Wyoming | 212 (91 to 415) | 1,100 (191 to 3,340) | +884 (+90 to +2,940) | 96% (MC SE 0.4 points) |
 <!-- /generated: takeup_fit_states -->
 
@@ -668,7 +671,7 @@ Massachusetts is the third state the method is set up for. Two things differ fro
 - **Existing 3A capacity, measured.** The pack also holds the 3A compliance model's own unit capacity per tract (`mbta_3a_capacity_tract`: 535,164 gross units in 464 tracts of the 159 compliant towns, parcel capacity split across tracts by area; a district counts its parcels or its own total, never both).
 
 <!-- generated: headline_table_ma -->
-*Generated from the default runs saved in `web/public/data/MA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
+*Generated from the default runs saved in `web/public/data/MA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-12-02.*
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
@@ -678,7 +681,7 @@ Massachusetts is the third state the method is set up for. Two things differ fro
 | Transit-oriented density | 4 to 3,890 (middle 1,150) | 0.0% to 6.4% (middle 1.9%) | 3 to 3,560 (middle 1,050) |
 | Parking requirement reduction | 480 to 2,520 (middle 1,170) | 1.1% to 2.9% (middle 1.8%) | 480 to 2,520 (middle 1,170) |
 | Development fee reduction | 706 to 4,180 (middle 1,850) | 1.4% to 5.3% (middle 3.0%) | 706 to 4,180 (middle 1,850) |
-| All five together | 4,250 to 12,800 (middle 7,790) | 7.1% to 21.1% (middle 11.7%) | - |
+| All five together | 4,220 to 12,700 (middle 7,730) | 7.0% to 20.8% (middle 11.7%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -701,7 +704,7 @@ Wyoming is a sparse-data state with a different gap from Vermont. It runs with t
 `visionhousing state-readiness --state WY` shows which of the five intake steps pass. The headline results below are read from the saved default runs (`make export-static STATE=WY`):
 
 <!-- generated: headline_table_wy -->
-*Generated from the default runs saved in `web/public/data/WY/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
+*Generated from the default runs saved in `web/public/data/WY/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-12-02.*
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
@@ -729,7 +732,7 @@ Ohio runs on national (tier 0) data with the same commands (`make data STATE=OH`
 - **Not in this build:** construction pay and flood-zone shares (section 3.5), and every local data set (parcels, zoning rules, permits by city).
 
 <!-- generated: headline_table_oh -->
-*Generated from the default runs saved in `web/public/data/OH/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
+*Generated from the default runs saved in `web/public/data/OH/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-12-02.*
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
@@ -739,7 +742,7 @@ Ohio runs on national (tier 0) data with the same commands (`make data STATE=OH`
 | Transit-oriented density | 0 to 118 (middle 16) | 0.0% to 0.1% (middle 0.0%) | 0 to 112 (middle 15) |
 | Parking requirement reduction | 610 to 2,900 (middle 1,470) | 0.6% to 1.8% (middle 1.1%) | 610 to 2,900 (middle 1,470) |
 | Development fee reduction | 2,390 to 13,200 (middle 6,370) | 2.3% to 8.5% (middle 4.9%) | 2,390 to 13,200 (middle 6,370) |
-| All five together | 7,670 to 22,400 (middle 13,700) | 6.2% to 16.5% (middle 10.3%) | - |
+| All five together | 7,660 to 22,400 (middle 13,700) | 6.2% to 16.5% (middle 10.3%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -769,7 +772,7 @@ North Carolina runs on national (tier 0) data with the same commands, plus two s
 - **County outlines.** North Carolina's 100 counties and long coast make the map outline file larger than its budget at the usual simplification, so the build draws it a little coarser (`data/sources/boundaries.py`). Other states' outlines are unchanged.
 
 <!-- generated: headline_table_nc -->
-*Generated from the default runs saved in `web/public/data/NC/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
+*Generated from the default runs saved in `web/public/data/NC/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-12-02.*
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
@@ -797,7 +800,7 @@ Michigan runs on national (tier 0) data with the same commands and no Michigan-o
 - **Not in this build:** construction pay and flood-zone shares (section 3.5), and every local data set.
 
 <!-- generated: headline_table_mi -->
-*Generated from the default runs saved in `web/public/data/MI/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
+*Generated from the default runs saved in `web/public/data/MI/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-12-02.*
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
@@ -807,7 +810,7 @@ Michigan runs on national (tier 0) data with the same commands and no Michigan-o
 | Transit-oriented density | 0 to 169 (middle 56) | 0.0% to 0.3% (middle 0.1%) | 0 to 163 (middle 54) |
 | Parking requirement reduction | 108 to 951 (middle 409) | 0.2% to 0.7% (middle 0.4%) | 108 to 951 (middle 409) |
 | Development fee reduction | 1,120 to 10,600 (middle 4,360) | 2.2% to 8.0% (middle 4.6%) | 1,120 to 10,600 (middle 4,360) |
-| All five together | 5,590 to 18,400 (middle 10,800) | 6.1% to 25.0% (middle 10.8%) | - |
+| All five together | 5,580 to 18,400 (middle 10,800) | 6.1% to 25.0% (middle 10.8%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 

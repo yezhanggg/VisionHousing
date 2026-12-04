@@ -15,7 +15,7 @@
  "registry": "tests/fixtures/context/indicators.yaml",
  "registry_sha256": "ae934004d81e4c7124b58db6452133d0b10d8af9e1824f0ba5b897dd89f5fe3b",
  "schema": "visionhousing-context-v1",
- "settings_sha256": "981bfc4810e60bc8e6c06f068a8543baaf0137f183a796b4e7ac3b494a35544f",
+ "settings_sha256": "4c272e1fc689e860da6ab7635fe89dc937f43b84faf5ef8ba6672ac163352409",
  "sources": [
   "testland_context"
  ],

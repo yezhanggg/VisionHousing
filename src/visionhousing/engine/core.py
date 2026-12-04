@@ -1510,7 +1510,7 @@ def compute(
         tier=baseline.state.tier,
         per_county_shares=True,
     )
-    package_annual = _package_annual(package, outcomes, extras, overlap, county_ids, years)
+    package_annual = _package_annual(package, outcomes, extras, overlap, county_ids, years, tod)
     market_outcome = None
     if market is not None and keys:
         market_outcome = build_market(
@@ -1523,6 +1523,7 @@ def compute(
             run_context=run_context,
             shared=shared,
             package=package,
+            tod=None if tod is None else tod[0],
             baseline_by_year=np.asarray(base_annual.county_draws),
             years=years,
         )
@@ -1703,11 +1704,14 @@ def _package_annual(
     overlap: tuple[np.ndarray, tuple[str, ...]] | None,
     county_ids: tuple[str, ...],
     years: tuple[int, ...],
+    tod: TodRemoval | None = None,
 ) -> oc.AnnualSeries | None:
     """The package by year, each part split by its own curve.
 
     Each reform by its own curve, the overlap by missing middle's, each
-    interaction by the curve of the reform it reruns.
+    interaction by the curve of the reform it reruns. The TOD-over-missing-middle
+    removal (``tod``) is split by missing middle's curve too, so the years add up to
+    the five-year package in every draw.
     """
     keys = package.reforms
     if not keys or any(outcomes[k].annual is None for k in keys):
@@ -1718,6 +1722,10 @@ def _package_annual(
         if pair is not None:
             share = outcomes[pair[1]].annual.shares  # type: ignore[union-attr]
             by_year = by_year - overlap[0][:, :, None] * share[None, :, :]
+    if tod is not None:
+        mm_key = next(k for k in keys if get_reform(k).family == "missing_middle")
+        share = outcomes[mm_key].annual.shares  # type: ignore[union-attr]
+        by_year = by_year - tod[0][:, :, None] * share[None, :, :]
     for name, (d, _ids, _rows) in extras.items():
         key = name.rsplit(" -> ", 1)[-1]
         share = outcomes[key].annual.shares  # type: ignore[union-attr]

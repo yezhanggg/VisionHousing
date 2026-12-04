@@ -456,6 +456,7 @@ def build_market(
     baseline_by_year: np.ndarray,
     years: tuple[int, ...],
     settings: MarketSettings | None = None,
+    tod: np.ndarray | None = None,
 ) -> MarketOutcome:
     """Build the package under a market option (pure: no files except the rules file).
 
@@ -472,6 +473,8 @@ def build_market(
         baseline_by_year: Baseline units by county, draw and year.
         years: Calendar years.
         settings: The rules; read from ``assumptions/market.yaml`` when ``None``.
+        tod: Missing-middle units the package removes inside TOD transit areas
+            (county by draw), taken off today's missing-middle part as the package does.
 
     Returns:
         The :class:`MarketOutcome`.
@@ -495,6 +498,8 @@ def build_market(
         today[name.rsplit(" -> ", 1)[-1]] = today[name.rsplit(" -> ", 1)[-1]] + np.asarray(d)
     if overlap is not None and mm_key is not None:
         today[mm_key] = today[mm_key] - overlap[0]
+    if tod is not None and mm_key is not None:  # TOD over missing middle, as the package
+        today[mm_key] = today[mm_key] - tod
     choice = {k: v.copy() for k, v in today.items()}
     kept = {k: _kept(outcomes[k].result) for k in keys}
     loss_today = {}

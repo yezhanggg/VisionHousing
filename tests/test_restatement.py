@@ -339,6 +339,27 @@ def test_committed_new_run_ids_are_the_exports_own():
     assert n == 28
 
 
+def test_committed_new_values_are_the_exports_own():
+    """The new column is the shipped record, even when a fix without a switch moved it.
+
+    package_tod_middle moved the export after the stage runs were made; that fix is named.
+    """
+    table = _copy()
+    reg = R.load_register()
+    title = reg["causes"]["package_tod_middle"]["title"]
+    n = 0
+    for st, body in table["states"].items():
+        export = R.edition_rows(EXPORT, st)
+        for r in body["rows"]:
+            got = export[r["row"]]["value"]
+            for q in ("p10", "p50", "p90"):
+                assert r["new_value"][q] == pytest.approx(float(got[q])), (st, r["row"], q)
+            if r["export_matches"] is False:
+                assert title in r["causes"], (st, r["row"])
+            n += 1
+    assert n == 28
+
+
 def test_committed_effects_under_half_a_home_are_not_listed():
     for body in _copy()["states"].values():
         for r in body["rows"]:

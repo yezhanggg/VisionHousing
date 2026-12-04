@@ -17,7 +17,7 @@ What does a state get if it changes one housing rule? The tool counts **homes ad
 Each answer is a **likely range** (eight of ten simulated futures fall inside it) and a **middle**. Read the middle with its range, never alone.
 
 <!-- generated: headline_table_pa -->
-*Generated from the default runs saved in `web/public/data/PA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
+*Generated from the default runs saved in `web/public/data/PA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-12-02.*
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
@@ -29,7 +29,7 @@ Each answer is a **likely range** (eight of ten simulated futures fall inside it
 | Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.1% to 7.6% (middle 4.4%) | 1,870 to 9,310 (middle 4,640) |
 | Pennsylvania HB 2186: one ADU by right on any residential lot | 1,980 to 9,090 (middle 4,600) | 1.7% to 10.5% (middle 4.2%) | 1,980 to 9,090 (middle 4,600) |
 | Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 1,950 to 8,890 (middle 4,490) | 1.7% to 10.3% (middle 4.1%) | 1,950 to 8,890 (middle 4,490) |
-| All five together | 7,810 to 20,000 (middle 13,100) | 7.5% to 19.8% (middle 12.1%) | - |
+| All five together | 7,790 to 19,900 (middle 13,000) | 7.5% to 19.7% (middle 12.0%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -52,9 +52,9 @@ Each answer is a **likely range** (eight of ten simulated futures fall inside it
 | Step | Homes, 2027-2031: range (P10-P90) | Mean over the draws |
 |---|---|---|
 | Each reform alone, added up | 7,630 to 19,600 (middle 12,700) | 13,300 |
-| Minus lots counted twice (overlap) | 2 to 30 (middle 9) | 13 |
+| Minus lots counted twice (overlap) | 4 to 129 (middle 31) | 55 |
 | Plus savings that help another reform (interaction) | 108 to 616 (middle 249) | 325 |
-| Then all five together | 7,810 to 20,000 (middle 13,100) | 13,600 |
+| Then all five together | 7,790 to 19,900 (middle 13,000) | 13,600 |
 <!-- /generated: package_waterfall_pa -->
 
 ## 3. Each reform in five answers
@@ -74,14 +74,14 @@ Each answer is a **likely range** (eight of ten simulated futures fall inside it
 **ADUs or fees first? Too close to call.** The middles are close and the likely ranges overlap (rows above), so neither is "the leader". The input that decides it is **the share of lots where ADUs are already legal** (`adu.already_legal_share`): the higher it is, the fewer homes the ADU reform adds. Check it before choosing.
 
 <!-- generated: near_tie_pa -->
-*Generated from `web/public/data/PA/comparisons/ranking.json` (seed 0, 2,000 draws). Each row pins one input at one end of its range, the others central, and lists it only when the order of these two reforms flips. 6 more such rows are in the same saved file.*
+*Generated from `web/public/data/PA/comparisons/ranking.json` (seed 0, 2,000 draws). Each row pins one input at one end of its range, the others central, and lists it only when the order of these two reforms flips. 9 more such rows are in the same saved file.*
 
-Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 51% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws). The saved ranking test does not pin `adu.already_legal_share` yet; `make export-static` adds it once the ranking inputs include it.
+Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 51% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws). Development fee reduction adds more at the central value of Share of eligible lots where an ADU is already effectively legal (15%); Accessory dwelling units adds more if it is below about 14%. Development fee reduction adds more at the central value of Share of a fee cut that reaches the decision to build (50%); Accessory dwelling units adds more if it is below about 47%. Development fee reduction adds more at the central value of First-year permit response to the fee cut as a share of the full yearly response (50%); Accessory dwelling units adds more if it is below about 46%. Development fee reduction adds more at the central value of Years for the permit response to the fee cut to reach its full yearly level (2 years); Accessory dwelling units adds more if it is above about 2.32 years.
 
 | Input | End | Value | Adds more | Accessory dwelling units, middle | Development fee reduction, middle |
 |---|---|---|---|---|---|
+| `adu.already_legal_share` | low | 9% | Accessory dwelling units | 4,920 | 4,640 |
 | `adu.takeup_feasible_annual` | high | 2.5% a year | Accessory dwelling units | 10,900 | 4,640 |
-| `adu.nonfinancial_share` | high | 15% | Accessory dwelling units | 8,440 | 4,640 |
 <!-- /generated: near_tie_pa -->
 
 **The input that matters most, per reform.** Each is moved alone from its low to its high value; the Overview lists three per reform.
@@ -106,7 +106,7 @@ Take-up and the share of a saving that reaches builders are the largest uncertai
 *Generated from the default runs saved in `web/public/data/VT/runs/`, `web/public/data/MA/runs/`, `web/public/data/WY/runs/`. Each range is P10 to P90 of the draws; the middle is P50.*
 
 - **Vermont.** Baseline, homes permitted 2027-2031: 5,480 to 17,700 (middle 12,300). Homes added, middle (likely range), largest first: Development fee reduction 441 (174 to 917); Accessory dwelling units 103 (41 to 222); Parking requirement reduction 71 (30 to 143); Missing middle 4 (1 to 17); adds none: Transit-oriented density. All five together: 663 (340 to 1,200).
-- **Massachusetts.** Baseline, homes permitted 2027-2031: 29,900 to 115,000 (middle 66,700). Homes added, middle (likely range), largest first: Development fee reduction 1,850 (706 to 4,180); Accessory dwelling units 1,390 (523 to 3,010); Parking requirement reduction 1,170 (480 to 2,520); Transit-oriented density 1,150 (4 to 3,890); Missing middle 656 (78 to 2,610). All five together: 7,790 (4,250 to 12,800).
+- **Massachusetts.** Baseline, homes permitted 2027-2031: 29,900 to 115,000 (middle 66,700). Homes added, middle (likely range), largest first: Development fee reduction 1,850 (706 to 4,180); Accessory dwelling units 1,390 (523 to 3,010); Parking requirement reduction 1,170 (480 to 2,520); Transit-oriented density 1,150 (4 to 3,890); Missing middle 656 (78 to 2,610). All five together: 7,730 (4,220 to 12,700).
 - **Wyoming.** Baseline, homes permitted 2027-2031: 4,860 to 17,800 (middle 10,100). Homes added, middle (likely range), largest first: Development fee reduction 337 (133 to 755); Accessory dwelling units 212 (91 to 415); Parking requirement reduction 23 (9 to 51); Missing middle 4 (0 to 27); adds none: Transit-oriented density. All five together: 646 (349 to 1,110).
 <!-- /generated: state_lines -->
 

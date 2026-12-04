@@ -143,15 +143,18 @@ limits and the folder as it is now:
 
 | Part | Limit | Now |
 |---|---|---|
-| Whole folder, uncompressed | 192 MB | 123.08 MB |
-| Whole folder, each file gzip-compressed (level 6) | 30 MB | 19.15 MB |
-| Massachusetts folder, uncompressed | no budget of its own | 11.10 MB |
-| Michigan folder, uncompressed | 24 MB (its own budget) | 19.88 MB |
-| North Carolina folder, uncompressed | 24 MB (its own budget) | 23.83 MB |
-| Ohio folder, uncompressed | 24 MB (its own budget) | 20.87 MB |
-| Pennsylvania folder, uncompressed | no budget of its own | 31.03 MB |
-| Vermont folder, uncompressed | no budget of its own | 6.78 MB |
-| Wyoming folder, uncompressed | no budget of its own | 8.34 MB |
+| Whole folder, uncompressed | 192 MB | 159.16 MB |
+| Whole folder, each file gzip-compressed (level 6) | 30 MB | 25.37 MB |
+| Massachusetts folder, uncompressed | no budget of its own | 11.32 MB |
+| Maine folder, uncompressed | 24 MB (its own budget) | 7.35 MB |
+| Michigan folder, uncompressed | 24 MB (its own budget) | 20.63 MB |
+| North Carolina folder, uncompressed | 24 MB (its own budget) | 24.27 MB |
+| Ohio folder, uncompressed | 24 MB (its own budget) | 21.67 MB |
+| Oregon folder, uncompressed | 24 MB (its own budget) | 11.89 MB |
+| Pennsylvania folder, uncompressed | no budget of its own | 31.84 MB |
+| Vermont folder, uncompressed | no budget of its own | 6.97 MB |
+| Washington folder, uncompressed | 24 MB (its own budget) | 13.35 MB |
+| Wyoming folder, uncompressed | no budget of its own | 8.59 MB |
 <!-- /generated: static_budget -->
 
 - **Compressed** (each file gzip-compressed, level 6, added up). Git stores every file

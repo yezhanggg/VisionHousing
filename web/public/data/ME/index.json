@@ -1,0 +1,132 @@
+{
+ "schema_version": 2,
+ "state": "ME",
+ "seed": 0,
+ "draws": 2000,
+ "package": [
+  "adu",
+  "missing_middle",
+  "tod",
+  "parking",
+  "fees"
+ ],
+ "runs": [
+  "baseline",
+  "adu",
+  "missing_middle",
+  "tod",
+  "parking",
+  "fees",
+  "package"
+ ],
+ "extra_runs": [],
+ "compare": [
+  "baseline",
+  "adu",
+  "missing_middle",
+  "tod",
+  "parking",
+  "fees",
+  "package"
+ ],
+ "maps": [
+  "baseline",
+  "adu",
+  "missing_middle",
+  "tod",
+  "parking",
+  "fees",
+  "package"
+ ],
+ "tract_points": true,
+ "permit_years": true,
+ "tracts": [
+  "baseline",
+  "adu",
+  "missing_middle",
+  "tod",
+  "parking",
+  "fees",
+  "package"
+ ],
+ "tract_funnels": [
+  "adu",
+  "missing_middle",
+  "tod"
+ ],
+ "exports": [
+  "baseline",
+  "adu",
+  "missing_middle",
+  "tod",
+  "parking",
+  "fees",
+  "package"
+ ],
+ "hearing_briefs": [
+  "baseline",
+  "adu",
+  "missing_middle",
+  "tod",
+  "parking",
+  "fees",
+  "package"
+ ],
+ "baseline_card": true,
+ "explanations": true,
+ "drivers": true,
+ "counties": [
+  "23001",
+  "23003",
+  "23005",
+  "23007",
+  "23009",
+  "23011",
+  "23013",
+  "23015",
+  "23017",
+  "23019",
+  "23021",
+  "23023",
+  "23025",
+  "23027",
+  "23029",
+  "23031"
+ ],
+ "tract_profiles": false,
+ "tract_profile_format": "",
+ "county_profile_format": "compact",
+ "tract_sections_local": [],
+ "tract_sections_note": "",
+ "comparisons": true,
+ "confidence": true,
+ "plausibility": true,
+ "lever": true,
+ "implementation": true,
+ "grades": true,
+ "districts": true,
+ "district_chambers": [
+  "lower",
+  "upper"
+ ],
+ "switch_ranges": [
+  "adu",
+  "missing_middle",
+  "tod",
+  "parking",
+  "fees"
+ ],
+ "switch_ranges_counties": true,
+ "projection": "all",
+ "law_changes": [
+  "adu",
+  "missing_middle",
+  "parking",
+  "fees",
+  "tod"
+ ],
+ "adu_budget_grid": true,
+ "alternatives": true,
+ "context": false,
+ "note": "Default assumptions only. Changing assumptions needs the local app (make app)."
+}

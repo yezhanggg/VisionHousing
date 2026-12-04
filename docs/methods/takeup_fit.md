@@ -108,11 +108,14 @@ Alternatives:
 | State | ADU benchmark, middle (likely range) | Fitted upper reference, middle of the draws (likely range) | Paired change against the benchmark (same draws) | Draws above the benchmark |
 |---|---|---|---|---|
 | Massachusetts | 1,390 (523 to 3,010) | 7,100 (1,210 to 23,000) | +5,750 (+616 to +20,100) | 96% (MC SE 0.4 points) |
+| Maine | 108 (40 to 244) | 554 (94 to 1,960) | +452 (+44 to +1,710) | 96% (MC SE 0.4 points) |
 | Michigan | 4,150 (1,760 to 8,150) | 21,300 (3,730 to 64,800) | +17,000 (+1,820 to +57,300) | 96% (MC SE 0.4 points) |
 | North Carolina | 3,440 (1,440 to 6,880) | 17,600 (3,030 to 55,400) | +14,100 (+1,450 to +48,100) | 96% (MC SE 0.4 points) |
 | Ohio | 4,120 (1,780 to 8,120) | 21,300 (3,690 to 65,300) | +17,200 (+1,790 to +57,600) | 96% (MC SE 0.4 points) |
+| Oregon | 958 (381 to 2,030) | 4,970 (839 to 15,900) | +3,980 (+425 to +14,000) | 96% (MC SE 0.4 points) |
 | Pennsylvania | 4,570 (1,970 to 9,030) | 24,100 (4,180 to 73,500) | +19,200 (+1,990 to +64,300) | 96% (MC SE 0.4 points) |
 | Vermont | 103 (41 to 222) | 533 (92 to 1,710) | +428 (+44 to +1,500) | 96% (MC SE 0.4 points) |
+| Washington | 2,640 (985 to 5,570) | 13,400 (2,320 to 43,900) | +10,700 (+1,130 to +38,300) | 96% (MC SE 0.4 points) |
 | Wyoming | 212 (91 to 415) | 1,100 (191 to 3,340) | +884 (+90 to +2,940) | 96% (MC SE 0.4 points) |
 <!-- /generated: takeup_fit_states -->
 

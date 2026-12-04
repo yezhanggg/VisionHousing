@@ -1,0 +1,1 @@
+{"$packed":1,"$pool":[],"$data":{"state":"ME","seed":0,"draws":2000,"columns":[{"label":"this scenario","reforms":["fees"],"overrides":{},"cycle":"typical","baseline":{"$s":38},"reform_results":{"fees":{"$s":8764}},"package":{"reforms":["fees"],"combined":{"$s":2930},"pct_change":{"$s":2932},"waterfall":{"$s":2973}},"total":{"$s":2979},"hashes":{"$s":3}}]},"$shared":1}

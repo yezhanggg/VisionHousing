@@ -17,7 +17,7 @@ Every screen, export and document gives the same five answers, in this order:
 VisionHousing is open source. Pennsylvania is the main state. The other states run on the same code, to show how it works where data is thinner. A small made-up state, Testland, lets anyone try it with no download.
 
 <!-- generated: states_list -->
-*Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 7 states: Massachusetts, Michigan, North Carolina, Ohio, Pennsylvania, Vermont and Wyoming. Michigan and Ohio run on national data and the ledger's national default ranges: no state reform law was found there and no local zoning rules were read, so their results rest on the least state-specific information in the tool.
+*Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 10 states: Massachusetts, Maine, Michigan, North Carolina, Ohio, Oregon, Pennsylvania, Vermont, Washington and Wyoming. Maine, Michigan, Ohio, Oregon and Washington run on national data and the ledger's national default ranges: no state reform law was found there and no local zoning rules were read, so their results rest on the least state-specific information in the tool.
 <!-- /generated: states_list -->
 
 Background facts about a place (who lives there, homes and costs, jobs, zoning, water and sewer, flood risk, migration, sun and shade) sit in a separate Background drawer on the Place screen. They never feed the estimate. `make context STATE=PA` builds them.
@@ -49,7 +49,7 @@ flowchart LR
 ## The answer (Pennsylvania)
 
 <!-- generated: results_pa -->
-*Generated from the default runs saved in `web/public/data/PA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
+*Generated from the default runs saved in `web/public/data/PA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-12-02.*
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
@@ -59,7 +59,7 @@ flowchart LR
 | Transit-oriented density | 4 to 1,470 (middle 319) | 0.0% to 1.4% (middle 0.3%) | 4 to 1,350 (middle 300) |
 | Parking requirement reduction | 595 to 2,530 (middle 1,320) | 0.7% to 2.0% (middle 1.2%) | 595 to 2,530 (middle 1,320) |
 | Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.1% to 7.6% (middle 4.4%) | 1,870 to 9,310 (middle 4,640) |
-| All five together | 7,810 to 20,000 (middle 13,100) | 7.5% to 19.8% (middle 12.1%) | - |
+| All five together | 7,790 to 19,900 (middle 13,000) | 7.5% to 19.7% (middle 12.0%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 

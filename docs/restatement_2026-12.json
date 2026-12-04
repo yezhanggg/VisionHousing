@@ -22,7 +22,7 @@
       "p90": 17656.00432385164,
       "unit": "units"
      },
-     "new_run_id": "VT/baseline/9e4d7704db7b.619e1571731d.08c7aa8b9efa/seed-0/draws-2000",
+     "new_run_id": "VT/baseline/faca00a5b443.619e1571731d.7875ee298dcb/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "12,243 (5,110 to 17,665) units",
@@ -71,7 +71,7 @@
       "p90": 222.03754088485596,
       "unit": "units"
      },
-     "new_run_id": "VT/adu/9e4d7704db7b.619e1571731d.08c7aa8b9efa/seed-0/draws-2000",
+     "new_run_id": "VT/adu/faca00a5b443.619e1571731d.7875ee298dcb/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.912 (0.336 to 2.48) % of baseline",
      "reproduced": "173.44 (69.09 to 371.46) units",
@@ -120,7 +120,7 @@
       "p90": 16.863675146257105,
       "unit": "units"
      },
-     "new_run_id": "VT/missing_middle/9e4d7704db7b.619e1571731d.08c7aa8b9efa/seed-0/draws-2000",
+     "new_run_id": "VT/missing_middle/faca00a5b443.619e1571731d.7875ee298dcb/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.039 (0.00927 to 0.179) % of baseline",
      "reproduced": "4.36 (1.17 to 16.86) units",
@@ -147,7 +147,7 @@
       "p90": 0.0,
       "unit": "units"
      },
-     "new_run_id": "VT/tod/9e4d7704db7b.619e1571731d.08c7aa8b9efa/seed-0/draws-2000",
+     "new_run_id": "VT/tod/faca00a5b443.619e1571731d.7875ee298dcb/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0 (0 to 0) % of baseline",
      "reproduced": "0 (0 to 0) units",
@@ -174,7 +174,7 @@
       "p90": 143.39888800637746,
       "unit": "units"
      },
-     "new_run_id": "VT/parking/9e4d7704db7b.619e1571731d.08c7aa8b9efa/seed-0/draws-2000",
+     "new_run_id": "VT/parking/faca00a5b443.619e1571731d.7875ee298dcb/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.638 (0.365 to 1.02) % of baseline",
      "reproduced": "67.57 (27.47 to 138.7) units",
@@ -224,7 +224,7 @@
       "p90": 916.5047737649136,
       "unit": "units"
      },
-     "new_run_id": "VT/fees/9e4d7704db7b.619e1571731d.08c7aa8b9efa/seed-0/draws-2000",
+     "new_run_id": "VT/fees/faca00a5b443.619e1571731d.7875ee298dcb/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.07 (1.94 to 7.12) % of baseline",
      "reproduced": "432.99 (163.35 to 912.19) units",
@@ -274,7 +274,7 @@
       "p90": 1204.9710230998332,
       "unit": "units"
      },
-     "new_run_id": "VT/package/9e4d7704db7b.619e1571731d.08c7aa8b9efa/seed-0/draws-2000",
+     "new_run_id": "VT/package/faca00a5b443.619e1571731d.7875ee298dcb/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "6.13 (3.58 to 9.66) % of baseline",
      "reproduced": "743.08 (386.69 to 1,314) units",
@@ -323,6 +323,7 @@
      "causes": [
       "fee and parking ramps",
       "package interactions read per draw",
+      "package counts missing-middle homes in transit areas once (bug fix)",
       "baseline rule re-selected on the shipped range",
       "ADU headline on the permit survey's scope"
      ]
@@ -620,7 +621,7 @@
      "new_diff": "\u22120.0204 (\u22120.507 to 0)",
      "status": "built",
      "causes": [
-      "as-of date 2026-11-24 -> 2026-11-30"
+      "as-of date 2026-11-24 -> 2026-12-02"
      ],
      "cause_basis": "measured"
     },
@@ -813,7 +814,7 @@
      "causes": [
       "fee and parking ramps",
       "baseline rule re-selected on the shipped range",
-      "as-of date 2026-11-24 -> 2026-11-30"
+      "as-of date 2026-11-24 -> 2026-12-02"
      ],
      "cause_basis": "measured"
     },
@@ -1295,7 +1296,7 @@
       "p90": 114793.10370242962,
       "unit": "units"
      },
-     "new_run_id": "MA/baseline/9e4d7704db7b.956beb84a763.9be7d8da2652/seed-0/draws-2000",
+     "new_run_id": "MA/baseline/faca00a5b443.956beb84a763.ff0aef4f9435/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "66,715 (30,812 to 114,793) units",
@@ -1344,7 +1345,7 @@
       "p90": 3008.7933514549445,
       "unit": "units"
      },
-     "new_run_id": "MA/adu/9e4d7704db7b.956beb84a763.9be7d8da2652/seed-0/draws-2000",
+     "new_run_id": "MA/adu/faca00a5b443.956beb84a763.ff0aef4f9435/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "2.16 (0.725 to 6.17) % of baseline",
      "reproduced": "2,365 (913.9 to 4,977) units",
@@ -1393,7 +1394,7 @@
       "p90": 2612.6160254569695,
       "unit": "units"
      },
-     "new_run_id": "MA/missing_middle/9e4d7704db7b.956beb84a763.9be7d8da2652/seed-0/draws-2000",
+     "new_run_id": "MA/missing_middle/faca00a5b443.956beb84a763.ff0aef4f9435/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.996 (0.121 to 4.81) % of baseline",
      "reproduced": "656.21 (77.97 to 2,613) units",
@@ -1420,7 +1421,7 @@
       "p90": 3891.7291329056434,
       "unit": "units"
      },
-     "new_run_id": "MA/tod/9e4d7704db7b.956beb84a763.9be7d8da2652/seed-0/draws-2000",
+     "new_run_id": "MA/tod/faca00a5b443.956beb84a763.ff0aef4f9435/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.86 (0.00519 to 6.37) % of baseline",
      "reproduced": "1,155 (3.5 to 3,903) units",
@@ -1469,7 +1470,7 @@
       "p90": 2516.3075388228426,
       "unit": "units"
      },
-     "new_run_id": "MA/parking/9e4d7704db7b.956beb84a763.9be7d8da2652/seed-0/draws-2000",
+     "new_run_id": "MA/parking/faca00a5b443.956beb84a763.ff0aef4f9435/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.82 (1.07 to 2.89) % of baseline",
      "reproduced": "1,105 (463.37 to 2,367) units",
@@ -1540,7 +1541,7 @@
       "p90": 4182.109726765307,
       "unit": "units"
      },
-     "new_run_id": "MA/fees/9e4d7704db7b.956beb84a763.9be7d8da2652/seed-0/draws-2000",
+     "new_run_id": "MA/fees/faca00a5b443.956beb84a763.ff0aef4f9435/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "3.01 (1.44 to 5.29) % of baseline",
      "reproduced": "1,860 (727.66 to 4,182) units",
@@ -1583,18 +1584,18 @@
      },
      "old_run_id": "MA/package/7f1ecb48147c.54020b606237.43a888e34e4b/seed-0/draws-2000",
      "old_pct": "14.56 (8.82 to 26.49) % of baseline",
-     "new": "7,794 (4,252 to 12,773) units",
+     "new": "7,727 (4,224 to 12,665) units",
      "new_value": {
-      "p10": 4252.37359900401,
-      "p50": 7794.356521678636,
-      "p90": 12773.299734559938,
+      "p10": 4224.04031691325,
+      "p50": 7727.366373568188,
+      "p90": 12664.822195455095,
       "unit": "units"
      },
-     "new_run_id": "MA/package/9e4d7704db7b.956beb84a763.9be7d8da2652/seed-0/draws-2000",
+     "new_run_id": "MA/package/faca00a5b443.956beb84a763.ff0aef4f9435/seed-0/draws-2000",
      "new_run_id_from": "export",
-     "new_pct": "11.75 (7.08 to 21.07) % of baseline",
+     "new_pct": "11.71 (7.02 to 20.76) % of baseline",
      "reproduced": "8,867 (5,030 to 14,232) units",
-     "export_matches": true,
+     "export_matches": false,
      "status_change": null,
      "effects": [
       {
@@ -1661,6 +1662,7 @@
       "fee and parking ramps",
       "package interactions read per draw",
       "stale stops no longer major (parking)",
+      "package counts missing-middle homes in transit areas once (bug fix)",
       "baseline rule re-selected on the shipped range",
       "newly paired transit schedules",
       "stale stops no longer major (transit columns)",
@@ -2655,7 +2657,7 @@
       "p90": 17764.09804952815,
       "unit": "units"
      },
-     "new_run_id": "WY/baseline/9e4d7704db7b.f4c342a3f682.0832c8899a7b/seed-0/draws-2000",
+     "new_run_id": "WY/baseline/faca00a5b443.f4c342a3f682.39132ccb037b/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "10,090 (4,934 to 17,764) units",
@@ -2704,7 +2706,7 @@
       "p90": 415.07697176851906,
       "unit": "units"
      },
-     "new_run_id": "WY/adu/9e4d7704db7b.f4c342a3f682.0832c8899a7b/seed-0/draws-2000",
+     "new_run_id": "WY/adu/faca00a5b443.f4c342a3f682.39132ccb037b/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "2.07 (0.788 to 5.63) % of baseline",
      "reproduced": "361.86 (158.23 to 699.21) units",
@@ -2753,7 +2755,7 @@
       "p90": 27.42181885889125,
       "unit": "units"
      },
-     "new_run_id": "WY/missing_middle/9e4d7704db7b.f4c342a3f682.0832c8899a7b/seed-0/draws-2000",
+     "new_run_id": "WY/missing_middle/faca00a5b443.f4c342a3f682.39132ccb037b/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.0363 (0 to 0.309) % of baseline",
      "reproduced": "3.67 (0 to 27.42) units",
@@ -2780,7 +2782,7 @@
       "p90": 0.0,
       "unit": "units"
      },
-     "new_run_id": "WY/tod/9e4d7704db7b.f4c342a3f682.0832c8899a7b/seed-0/draws-2000",
+     "new_run_id": "WY/tod/faca00a5b443.f4c342a3f682.39132ccb037b/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0 (0 to 0) % of baseline",
      "reproduced": "0 (0 to 0) units",
@@ -2814,7 +2816,7 @@
       "p90": 50.80986566311645,
       "unit": "units"
      },
-     "new_run_id": "WY/parking/9e4d7704db7b.f4c342a3f682.0832c8899a7b/seed-0/draws-2000",
+     "new_run_id": "WY/parking/faca00a5b443.f4c342a3f682.39132ccb037b/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.237 (0.125 to 0.385) % of baseline",
      "reproduced": "17.49 (6.88 to 39.7) units",
@@ -2864,7 +2866,7 @@
       "p90": 755.1703776411531,
       "unit": "units"
      },
-     "new_run_id": "WY/fees/9e4d7704db7b.f4c342a3f682.0832c8899a7b/seed-0/draws-2000",
+     "new_run_id": "WY/fees/faca00a5b443.f4c342a3f682.39132ccb037b/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "3.54 (1.68 to 6.12) % of baseline",
      "reproduced": "338.05 (134.29 to 755.17) units",
@@ -2914,7 +2916,7 @@
       "p90": 1109.027891848487,
       "unit": "units"
      },
-     "new_run_id": "WY/package/9e4d7704db7b.f4c342a3f682.0832c8899a7b/seed-0/draws-2000",
+     "new_run_id": "WY/package/faca00a5b443.f4c342a3f682.39132ccb037b/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "6.51 (3.74 to 10.63) % of baseline",
      "reproduced": "804.32 (449.53 to 1,326) units",
@@ -2982,6 +2984,7 @@
      "causes": [
       "fee and parking ramps",
       "package interactions read per draw",
+      "package counts missing-middle homes in transit areas once (bug fix)",
       "baseline rule re-selected on the shipped range",
       "newly paired transit schedules",
       "ADU headline on the permit survey's scope"
@@ -3460,7 +3463,7 @@
      "causes": [
       "fee and parking ramps",
       "newly paired transit schedules",
-      "as-of date 2026-11-24 -> 2026-11-30"
+      "as-of date 2026-11-24 -> 2026-12-02"
      ],
      "cause_basis": "measured"
     },
@@ -3942,7 +3945,7 @@
       "p90": 153627.6516948085,
       "unit": "units"
      },
-     "new_run_id": "PA/baseline/9e4d7704db7b.0b4417142c7e.16aa914b7710/seed-0/draws-2000",
+     "new_run_id": "PA/baseline/faca00a5b443.0b4417142c7e.116571cfb97f/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "151,882 (71,363 to 192,239) units",
@@ -3991,7 +3994,7 @@
       "p90": 9030.306205850944,
       "unit": "units"
      },
-     "new_run_id": "PA/adu/9e4d7704db7b.0b4417142c7e.16aa914b7710/seed-0/draws-2000",
+     "new_run_id": "PA/adu/faca00a5b443.0b4417142c7e.116571cfb97f/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.18 (1.69 to 10.41) % of baseline",
      "reproduced": "8,011 (3,481 to 15,671) units",
@@ -4040,7 +4043,7 @@
       "p90": 1885.6141338843352,
       "unit": "units"
      },
-     "new_run_id": "PA/missing_middle/9e4d7704db7b.0b4417142c7e.16aa914b7710/seed-0/draws-2000",
+     "new_run_id": "PA/missing_middle/faca00a5b443.0b4417142c7e.116571cfb97f/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.525 (0.101 to 1.97) % of baseline",
      "reproduced": "560.12 (118.52 to 1,886) units",
@@ -4067,7 +4070,7 @@
       "p90": 1465.7005362235682,
       "unit": "units"
      },
-     "new_run_id": "PA/tod/9e4d7704db7b.0b4417142c7e.16aa914b7710/seed-0/draws-2000",
+     "new_run_id": "PA/tod/faca00a5b443.0b4417142c7e.116571cfb97f/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.307 (0.00341 to 1.43) % of baseline",
      "reproduced": "367.18 (3.96 to 1,721) units",
@@ -4116,7 +4119,7 @@
       "p90": 2528.076326084507,
       "unit": "units"
      },
-     "new_run_id": "PA/parking/9e4d7704db7b.0b4417142c7e.16aa914b7710/seed-0/draws-2000",
+     "new_run_id": "PA/parking/faca00a5b443.0b4417142c7e.116571cfb97f/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.2 (0.703 to 1.95) % of baseline",
      "reproduced": "2,156 (1,002 to 4,164) units",
@@ -4187,7 +4190,7 @@
       "p90": 9305.013414177482,
       "unit": "units"
      },
-     "new_run_id": "PA/fees/9e4d7704db7b.0b4417142c7e.16aa914b7710/seed-0/draws-2000",
+     "new_run_id": "PA/fees/faca00a5b443.0b4417142c7e.116571cfb97f/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.37 (2.07 to 7.58) % of baseline",
      "reproduced": "5,772 (2,408 to 11,570) units",
@@ -4230,18 +4233,18 @@
      },
      "old_run_id": "PA/package/7f1ecb48147c.f476cd0d694f.f0c8955eeb56/seed-0/draws-2000",
      "old_pct": "15.19 (9.55 to 24.93) % of baseline",
-     "new": "13,071 (7,812 to 19,990) units",
+     "new": "13,038 (7,786 to 19,947) units",
      "new_value": {
-      "p10": 7811.554697162252,
-      "p50": 13071.343385628887,
-      "p90": 19989.655800075016,
+      "p10": 7786.074006474529,
+      "p50": 13038.150774483958,
+      "p90": 19947.32702486972,
       "unit": "units"
      },
-     "new_run_id": "PA/package/9e4d7704db7b.0b4417142c7e.16aa914b7710/seed-0/draws-2000",
+     "new_run_id": "PA/package/faca00a5b443.0b4417142c7e.116571cfb97f/seed-0/draws-2000",
      "new_run_id_from": "export",
-     "new_pct": "12.07 (7.48 to 19.83) % of baseline",
+     "new_pct": "12.05 (7.46 to 19.75) % of baseline",
      "reproduced": "19,081 (11,529 to 29,142) units",
-     "export_matches": true,
+     "export_matches": false,
      "status_change": null,
      "effects": [
       {
@@ -4308,6 +4311,7 @@
       "fee and parking ramps",
       "package interactions read per draw",
       "stale stops no longer major (parking)",
+      "package counts missing-middle homes in transit areas once (bug fix)",
       "baseline rule re-selected on the shipped range",
       "newly paired transit schedules",
       "stale stops no longer major (transit columns)",
@@ -5382,6 +5386,7 @@
   "explanation_records",
   "owner_occupancy_void",
   "display_rounding",
-  "range_text"
+  "range_text",
+  "package_tod_middle"
  ]
 }

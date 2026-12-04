@@ -199,7 +199,7 @@ Vermont is small and has much less of Pennsylvania's local data: town zoning rul
 | Transit-oriented density | 4 to 1,470, middle 319 (0.3% of baseline) | 4.58 | 0 to 0, middle 0 (0.0% of baseline) | - | - |
 | Parking requirement reduction | 595 to 2,530, middle 1,320 (1.2% of baseline) | 1.47 | 30 to 143, middle 71 (0.6% of baseline) | 1.60 | 1.09x |
 | Development fee reduction | 1,870 to 9,310, middle 4,640 (4.4% of baseline) | 1.60 | 174 to 917, middle 441 (4.1% of baseline) | 1.68 | 1.05x |
-| All five together | 7,810 to 20,000, middle 13,100 (12.1% of baseline) | 0.93 | 340 to 1,200, middle 663 (6.1% of baseline) | 1.30 | 1.40x |
+| All five together | 7,790 to 19,900, middle 13,000 (12.0% of baseline) | 0.93 | 340 to 1,200, middle 663 (6.1% of baseline) | 1.30 | 1.40x |
 <!-- /generated: sparse_state_comparison -->
 
 **What this means for a policymaker.**
@@ -226,11 +226,14 @@ Seven states run on the same code with the same commands. Pennsylvania has the m
 | State | Inputs used / available / assumed / missing | Inputs thin or not in this build | State law in the model | Local zoning rules read | Network walksheds |
 |---|---|---|---|---|---|
 | Massachusetts | 9 / 9 / 5 / 0 | Construction wage index per county; Massachusetts Section 3A compliance status; Massachusetts ADU survey | state law read into the already-legal share | none read | built |
+| Maine | 9 / 4 / 6 / 1 | Weekday departures at bus stops; Share of homes in FEMA high-risk flood zones | searched, no state reform law found (checked 2026-12-01): national default ranges | none read | not built: this state's pack has no walkshed table yet |
 | Michigan | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | searched, no state reform law found (checked 2026-11-29): national default ranges | none read | not built: this state's pack has no walkshed table yet |
 | North Carolina | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | enacted state laws (ADU and parking) count in the no-reform baseline from their start dates | none read | not built: this state's pack has no walkshed table yet |
 | Ohio | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | searched, no state reform law found (checked 2026-11-29): national default ranges | none read | not built: this state's pack has no walkshed table yet |
+| Oregon | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | searched, no state reform law found (checked 2026-12-01): national default ranges | none read | not built: this state's pack has no walkshed table yet |
 | Pennsylvania | 9 / 9 / 5 / 0 | Town-by-town zoning rules | state bills and statutes read | 174 places | built |
 | Vermont | 9 / 6 / 5 / 0 | Construction wage index per county | state law read into the already-legal share | 11 places | built |
+| Washington | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | searched, no state reform law found (checked 2026-12-01): national default ranges | none read | not built: this state's pack has no walkshed table yet |
 | Wyoming | 9 / 6 / 5 / 0 | - | searched, no state reform law found (checked 2026-11-24): national default ranges | 1 place | built |
 <!-- /generated: states_at_a_glance -->
 
@@ -296,17 +299,17 @@ The baseline carries each county's recent permits forward with a simple rule.
 <!-- generated: baseline_rule_table -->
 *Generated from `assumptions/calibration/baseline_rule_table.yaml` (command `visionhousing baseline-card --rule-table`). Each cell: the state baseline's middle value (P10-P90) over 2027-2031 under that rule, built as the engine builds it (the rule's own pools and bias-correction decision, the same widening; typical cycle), and the share of past county totals its range caught, on the range each rule ships. Only the shipped rule enters an estimate; the others are shown beside it and never subtracted from a reform.*
 
-| Rule | PA | MA | WY | VT | OH | NC | MI |
-|---|---|---|---|---|---|---|---|
-| `last_5_mean` | 151,882 (71,363-192,239); caught 58.6% | 76,712 (34,554-132,910); caught 61.4% | 11,765 (5,643-20,354); caught 61.8% | 12,126 (5,061-17,350); caught 60.0% | 153,630 (58,381-236,457); caught 60.5% | 469,175 (200,601-647,650); caught 47.3% | 108,462 (28,873-192,557); caught 55.3% |
-| `last_3_mean` | 126,398 (55,887-153,628); caught 61.6% **(shipped)** | 66,715 (29,911-114,793); caught 63.3% **(shipped)** | 10,090 (4,860-17,764); caught 73.5% **(shipped)** | 12,340 (5,481-17,656); caught 63.3% **(shipped)** | 153,948 (62,170-205,874); caught 63.7% **(shipped)** | 466,972 (223,859-626,807); caught 48.7% | 108,485 (30,355-200,693); caught 56.4% |
-| `median_5` | 125,335 (55,056-151,219); caught 59.6% | 70,800 (31,620-127,971); caught 58.1% | 11,025 (5,262-20,481); caught 67.1% | 11,520 (4,790-16,475); caught 56.7% | 142,380 (46,898-199,043); caught 62.0% | 461,210 (184,032-645,461); caught 44.3% | 103,355 (24,724-214,190); caught 53.7% |
-| `damped_trend` | 146,044 (62,900-211,801); caught 53.9% | 71,310 (32,605-139,175); caught 48.6% | 11,847 (5,427-17,375); caught 59.4% | 12,743 (5,059-19,108); caught 52.9% | 163,480 (67,761-392,956); caught 50.5% | 493,642 (243,176-934,427); caught 38.9% | 108,981 (31,985-704,395); caught 41.0% |
-| `shrink_to_group` | 154,564 (72,623-195,633); caught 55.8% | 76,753 (34,573-132,982); caught 60.0% | 12,536 (6,016-21,688); caught 53.9% | 12,243 (5,110-17,517); caught 59.0% (prior pick) | 157,245 (59,755-242,021); caught 61.8% | 473,922 (202,631-654,202); caught 49.9% | 109,615 (29,180-194,604); caught 58.2% |
-| `top_down_share` | 151,882 (71,363-192,239); caught 57.9% (prior pick) | 76,712 (34,554-132,910); caught 57.6% | 11,765 (5,648-20,354); caught 63.5% | 12,126 (5,061-17,350); caught 61.9% | 153,630 (58,381-236,457); caught 63.2% (prior pick) | 469,175 (200,601-647,650); caught 50.5% **(shipped)** | 108,462 (28,873-192,557); caught 59.5% **(shipped)** |
-| `average` | 142,684 (62,362-170,323); caught 58.9% | 73,167 (33,261-131,078); caught 59.5% | 11,505 (5,448-19,127); caught 63.5% | 12,183 (4,858-17,408); caught 58.6% | 154,052 (56,104-228,037); caught 62.7% | 472,349 (209,371-675,149); caught 47.2% | 107,893 (30,737-236,889); caught 55.6% |
+| Rule | PA | MA | WY | VT | OH | NC | MI | OR | WA | ME |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `last_5_mean` | 151,882 (71,363-192,239); caught 58.6% | 76,712 (34,554-132,910); caught 61.4% | 11,765 (5,643-20,354); caught 61.8% | 12,126 (5,061-17,350); caught 60.0% | 153,630 (58,381-236,457); caught 60.5% | 469,175 (200,601-647,650); caught 47.3% | 108,462 (28,873-192,557); caught 55.3% | 88,240 (35,980-152,375); caught 49.5% | 215,759 (110,387-342,475); caught 55.9% | 32,253 (11,141-46,079); caught 62.5% |
+| `last_3_mean` | 126,398 (55,887-153,628); caught 61.6% **(shipped)** | 66,715 (29,911-114,793); caught 63.3% **(shipped)** | 10,090 (4,860-17,764); caught 73.5% **(shipped)** | 12,340 (5,481-17,656); caught 63.3% **(shipped)** | 153,948 (62,170-205,874); caught 63.7% **(shipped)** | 466,972 (223,859-626,807); caught 48.7% | 108,485 (30,355-200,693); caught 56.4% | 77,835 (28,959-139,313); caught 57.1% **(shipped)** | 182,980 (89,823-288,786); caught 59.5% **(shipped)** | 31,438 (10,613-44,546); caught 66.2% **(shipped)** |
+| `median_5` | 125,335 (55,056-151,219); caught 59.6% | 70,800 (31,620-127,971); caught 58.1% | 11,025 (5,262-20,481); caught 67.1% | 11,520 (4,790-16,475); caught 56.7% | 142,380 (46,898-199,043); caught 62.0% | 461,210 (184,032-645,461); caught 44.3% | 103,355 (24,724-214,190); caught 53.7% | 83,210 (34,872-176,685); caught 44.2% | 198,540 (96,813-319,847); caught 49.6% | 30,645 (10,671-45,017); caught 58.3% |
+| `damped_trend` | 146,044 (62,900-211,801); caught 53.9% | 71,310 (32,605-139,175); caught 48.6% | 11,847 (5,427-17,375); caught 59.4% | 12,743 (5,059-19,108); caught 52.9% | 163,480 (67,761-392,956); caught 50.5% | 493,642 (243,176-934,427); caught 38.9% | 108,981 (31,985-704,395); caught 41.0% | 81,519 (33,836-192,463); caught 44.4% | 200,110 (100,340-375,341); caught 52.1% | 34,363 (10,246-51,793); caught 51.7% |
+| `shrink_to_group` | 154,564 (72,623-195,633); caught 55.8% | 76,753 (34,573-132,982); caught 60.0% | 12,536 (6,016-21,688); caught 53.9% | 12,243 (5,110-17,517); caught 59.0% (prior pick) | 157,245 (59,755-242,021); caught 61.8% | 473,922 (202,631-654,202); caught 49.9% | 109,615 (29,180-194,604); caught 58.2% | 89,000 (36,290-153,677); caught 52.4% | 215,708 (110,361-342,394); caught 55.7% | 32,325 (11,166-46,182); caught 61.7% |
+| `top_down_share` | 151,882 (71,363-192,239); caught 57.9% (prior pick) | 76,712 (34,554-132,910); caught 57.6% | 11,765 (5,648-20,354); caught 63.5% | 12,126 (5,061-17,350); caught 61.9% | 153,630 (58,381-236,457); caught 63.2% (prior pick) | 469,175 (200,601-647,650); caught 50.5% **(shipped)** | 108,462 (28,873-192,557); caught 59.5% **(shipped)** | 88,232 (35,976-152,341); caught 54.9% | 215,759 (110,387-342,475); caught 56.9% | 32,253 (11,141-46,079); caught 61.7% |
+| `average` | 142,684 (62,362-170,323); caught 58.9% | 73,167 (33,261-131,078); caught 59.5% | 11,505 (5,448-19,127); caught 63.5% | 12,183 (4,858-17,408); caught 58.6% | 154,052 (56,104-228,037); caught 62.7% | 472,349 (209,371-675,149); caught 47.2% | 107,893 (30,737-236,889); caught 55.6% | 84,673 (33,569-152,576); caught 51.3% | 204,809 (102,119-317,255); caught 53.5% | 32,213 (10,964-45,800); caught 63.7% |
 
-**Why each state's rule won.** PA: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); MA: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); WY: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); VT: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); OH: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); NC: `top_down_share`, closest-coverage fallback (no rule inside 75-85%); MI: `top_down_share`, closest-coverage fallback (no rule inside 75-85%).
+**Why each state's rule won.** PA: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); MA: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); WY: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); VT: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); OH: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); NC: `top_down_share`, closest-coverage fallback (no rule inside 75-85%); MI: `top_down_share`, closest-coverage fallback (no rule inside 75-85%); OR: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); WA: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%); ME: `last_3_mean`, closest-coverage fallback (no rule inside 75-85%).
 <!-- /generated: baseline_rule_table -->
 
 **How often the baseline range caught the real total.**
@@ -341,7 +344,7 @@ The baseline carries each county's recent permits forward with a simple rule.
 - **Written rule:** when the carried yearly level is outside the nowcast's low-high range, the baseline card shows a warning and the five-year baseline at the nowcast's pace, as a named alternative beside the headline, never in its place (`docs/modules/baseline.md`, "Baseline card"). The last column of the nowcast table says where that rule fires today.
 
 <!-- generated: baseline_reconciliation -->
-*Generated from `assumptions/calibration/baseline_reconciliation.yaml` (command `visionhousing baseline-card`, settings `assumptions/baseline_card.yaml`). Units: Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey) (columns `est_1_units`, `est_2_units`, `est_3-4_units`, `est_5+_units`). Data release: 2025 annual files (final), posted 2026-05-14 (Last-Modified date of the state annual file). Information cutoff: 2026-11-30. Projected years: 2027-2031; gap year: 2026 (no full-year count; the rule's yearly level is carried through it).*
+*Generated from `assumptions/calibration/baseline_reconciliation.yaml` (command `visionhousing baseline-card`, settings `assumptions/baseline_card.yaml`). Units: Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey) (columns `est_1_units`, `est_2_units`, `est_3-4_units`, `est_5+_units`). Data release: 2025 annual files (final), posted 2026-05-14 (Last-Modified date of the state annual file). Information cutoff: 2026-12-02. Projected years: 2027-2031; gap year: 2026 (no full-year count; the rule's yearly level is carried through it).*
 
 | State | 2021 | 2022 | 2023 | 2024 | 2025 | Shipped rule | Level years | State check |
 |---|---|---|---|---|---|---|---|---|
@@ -352,6 +355,9 @@ The baseline carries each county's recent permits forward with a simple rule.
 | OH | 30,418 | 30,843 | 27,318 | 31,411 | 33,640 | `last_3_mean` | 2023-2025 | **153,948** = state component = 5 x mean of 2023-2025 state units = 5 x (27,318 + 31,411 + 33,640) / 3 = 153,948 units (rule last_3_mean, state series only; county shares do not change the sum) |
 | NC | 94,874 | 94,118 | 98,853 | 95,163 | 86,167 | `top_down_share` | 2021-2025 | **469,175** = state component = 5 x mean of 2021-2025 state units = 5 x (94,874 + 94,118 + 98,853 + 95,163 + 86,167) / 5 = 469,175 units (rule top_down_share, state series only; county shares do not change the sum) |
 | MI | 21,732 | 21,780 | 20,592 | 21,750 | 23,075 | `top_down_share` | 2021-2025 | **108,929** = state component = 5 x mean of 2021-2025 state units = 5 x (21,732 + 21,780 + 20,592 + 21,750 + 23,075) / 5 = 108,929 units (rule top_down_share, state series only; county shares do not change the sum); baseline middle in the saved run: **108,462**, does NOT match (467 homes below the state check) |
+| OR | 21,916 | 20,321 | 17,697 | 14,621 | 14,839 | `last_3_mean` | 2023-2025 | **78,595** = state component = 5 x mean of 2023-2025 state units = 5 x (17,697 + 14,621 + 14,839) / 3 = 78,595 units (rule last_3_mean, state series only; county shares do not change the sum); baseline middle in the saved run: **77,835**, does NOT match (760 homes below the state check) |
+| WA | 56,941 | 49,030 | 37,097 | 37,778 | 34,913 | `last_3_mean` | 2023-2025 | **182,980** = state component = 5 x mean of 2023-2025 state units = 5 x (37,097 + 37,778 + 34,913) / 3 = 182,980 units (rule last_3_mean, state series only; county shares do not change the sum) |
+| ME | 6,530 | 7,094 | 6,183 | 6,034 | 6,979 | `last_3_mean` | 2023-2025 | **31,993** = state component = 5 x mean of 2023-2025 state units = 5 x (6,183 + 6,034 + 6,979) / 3 = 31,993 units (rule last_3_mean, state series only; county shares do not change the sum); baseline middle in the saved run: **31,438**, does NOT match (555 homes below the state check) |
 
 **Window sensitivity `baseline_pa_window_2022_2025`** (PA, record only): 5 x (28,149 + 25,320 + 24,810 + 25,709) / 4 = 5 x 25,997 = 129,985 units; difference from the shipped state component 126,398 = 3,587 units (2.8%). Disclosed historical-window sensitivity. Named after the spike was seen, so not pre-registered. Not a replacement baseline; never subtracted from any reform or package result.
 
@@ -366,6 +372,9 @@ The baseline carries each county's recent permits forward with a simple rule.
 | OH | 26,441 | 30,891-32,347 | 31,245 | 30,790 | **warning: 2026 running above the carried level**; at the nowcast level `baseline_at_nowcast_level_2026`: 156,225 (154,455-161,735), +1.5% against the shipped |
 | NC | 77,471 | 88,950-95,153 | 92,463 | 93,835 | inside the range: no warning |
 | MI | 18,667 | 21,067-22,718 | 21,593 | 21,786 | inside the range: no warning |
+| OR | 11,807 | 13,811-14,551 | 14,285 | 15,719 | **warning: 2026 running below the carried level**; at the nowcast level `baseline_at_nowcast_level_2026`: 71,425 (69,055-72,755), -9.1% against the shipped |
+| WA | 31,367 | 35,924-38,844 | 37,115 | 36,596 | inside the range: no warning |
+| ME | 6,053 | 6,761-7,307 | 7,090 | 6,399 | **warning: 2026 running above the carried level**; at the nowcast level `baseline_at_nowcast_level_2026`: 35,450 (33,805-36,535), +10.8% against the shipped |
 
 *Check `baseline_nowcast_check_2026`: when the carried yearly level is outside the nowcast low-high range, the baseline card shows a warning and the five-year baseline at the nowcast's pace (the horizon times the nowcast middle; ends at its low and high). That sensitivity is a named alternative on the card: never the headline and never subtracted from a reform.*
 <!-- /generated: baseline_reconciliation -->
@@ -432,7 +441,7 @@ The five benchmark presets stay exactly as the Handbook defines them. Beside the
 **Pennsylvania, default run** (Vermont: section 3.4; year-by-year split: appendix E). Each reform's range is its likely range; the middle is P50:
 
 <!-- generated: headline_table_pa -->
-*Generated from the default runs saved in `web/public/data/PA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-11-30.*
+*Generated from the default runs saved in `web/public/data/PA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-12-02.*
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
@@ -444,7 +453,7 @@ The five benchmark presets stay exactly as the Handbook defines them. Beside the
 | Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.1% to 7.6% (middle 4.4%) | 1,870 to 9,310 (middle 4,640) |
 | Pennsylvania HB 2186: one ADU by right on any residential lot | 1,980 to 9,090 (middle 4,600) | 1.7% to 10.5% (middle 4.2%) | 1,980 to 9,090 (middle 4,600) |
 | Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 1,950 to 8,890 (middle 4,490) | 1.7% to 10.3% (middle 4.1%) | 1,950 to 8,890 (middle 4,490) |
-| All five together | 7,810 to 20,000 (middle 13,100) | 7.5% to 19.8% (middle 12.1%) | - |
+| All five together | 7,790 to 19,900 (middle 13,000) | 7.5% to 19.7% (middle 12.0%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 

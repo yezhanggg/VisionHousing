@@ -338,3 +338,16 @@ def test_no_major_stops_reads_as_a_data_gap_not_a_measured_zero():
     assert "not a measured zero" in note
     assert _no_major_stops_note(stops.assign(major=[1, 0, 0, 0, 0])) == ""
     assert _no_major_stops_note(stops.drop(columns="major")) == ""
+
+
+@pytest.mark.parametrize("with_adu", [True, False])
+def test_package_years_add_up_to_the_five_year_package_with_tod_over_middle(ctx, with_adu):
+    """The TOD-over-missing-middle removal reaches the package's years too (per draw)."""
+    reforms = {"missing_middle": {}, "tod": {"distance": 0.75}}
+    if with_adu:
+        reforms["adu"] = {}
+    res = compute(ctx, reforms, CHEAP_ALL, seed=11, draws=DRAWS)
+    removed = np.asarray(res.package.tod_overlap_draws)
+    assert removed.max() > 0  # the rule is in play
+    years = np.asarray(res.package_annual.state_draws).sum(axis=1)
+    assert np.allclose(years, np.asarray(res.package.state_draws), atol=1e-6)

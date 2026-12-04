@@ -124,7 +124,7 @@ def test_coverage_without_weights_reports_residents_only():
         (_rule("x", "by_right", adu_detached=True, adu_owner_occupancy=False,
                adopted_on=None, reviewed_on=None), "unknown"),  # no date known: not in force
         (_rule("x", "by_right", adu_detached=True, adu_owner_occupancy=False,
-               reviewed_on="2026-12-01"), "unknown"),  # adoption alone is not effectiveness
+               reviewed_on="2026-12-03"), "unknown"),  # adoption alone is not effectiveness
         (_rule("x", "by_right", adu_detached=True, adu_owner_occupancy=False,
                adopted_on=None), "already_permitted"),  # seen in force on 2026-11-01
         (_rule("x", "by_right", adu_detached=True, adu_owner_occupancy=False,

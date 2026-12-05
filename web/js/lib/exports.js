@@ -44,19 +44,29 @@ async function save(url, name) {
 }
 
 /** Download the engine's CSV of a scenario. */
+/** The line shown while an export is being made (a package run takes longest). */
+export function preparing(sc, what) {
+  return (sc?.reforms || []).length > 1
+    ? `Preparing ${what} for all the reforms together… this can take a minute.`
+    : `Preparing ${what}…`;
+}
+
 export async function downloadCsv(sc) {
   const url = await api.exportUrl("csv", sc);
   if (!url) return showToast(why(sc), 3600);
-  showToast("Downloading the table");
+  // A package's file is made on request and can take a while: say so until the save starts.
+  showToast(preparing(sc, "the table"), 60000);
   await save(url, downloadName("csv", sc, BENCHMARK_IDS));
+  showToast("Downloading the table");
 }
 
 /** Save the engine's brief of a scenario (a print-ready page). */
 export async function openBrief(sc) {
   const url = await api.exportUrl("html", sc);
   if (!url) return showToast(why(sc), 3600);
+  showToast(preparing(sc, "the full record"), 60000);
   await save(url, downloadName("html", sc, BENCHMARK_IDS));
-  showToast("Brief saved: open it and print to PDF", 3200);
+  showToast("Full record saved: open it and print to PDF", 3200);
 }
 
 /** Open the two-page hearing brief of a scenario in a new tab, or say why it cannot open. */

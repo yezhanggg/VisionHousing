@@ -39,7 +39,7 @@ classes:
 outside:
   id: outside
   word: "Outside this bill"
-  meaning: "The bill does not reach this place, so today's rules stay."
+  meaning: "The bill does not reach this place, so current law stays."
 
 # The county's map answer: the class holding the largest share of its
 # denominator. Ties go to the first class in this order (unresolved first, so

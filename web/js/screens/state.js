@@ -1,20 +1,10 @@
 /**
  * Mode 1, State (home). The map shades each county by the homes the scenario adds there.
- *   left panel   "Scenario": state picker, reform switches, Back to baseline, All five reforms,
- *                and under them the folded "Variants · More scenarios" group, never the
- *                headline (the state's bills, shown as what-ifs that did not pass, and the
- *                extra scenarios of ui/extras.js), the folded "Score a bill" section
- *                (ui/bill-score.js: live app only, an AI proposes levers from a bill, a script
- *                checks each quote, the reader confirms, the engine runs them), then the folded
- *                Current law note
- *                (ui/current-law.js). A switch that
- *                reaches the same lots as a reform that is on is greyed out with its reason
- *                (the back end refuses that package); "All five reforms" stays the benchmarks.
- *                On the static site the panel says up front what it holds ("On this site: one
- *                reform, or all five"). A switch whose press would make a mix the export did
- *                not save (`useUnsaved`) shows no warning while the saved mix is on: only when it
- *                is focused or pressed does it grey and give the reason, as its hint, and the
- *                press does nothing.
+ *   left panel   the shared left panel (ui/controls.js): 1 Reforms (the five switches, each
+ *                with its middle estimate here), 2 State, 3 Show ("The answer" is this
+ *                screen; "Year by year" is this screen with the Projection layer on), Map,
+ *                More (Current law, the state's bills and variants, Score a bill). This
+ *                screen adds no settings of its own.
  *   right panel  "Results". Its header holds Expand / Collapse, Present (the story), the Share
  *                and export menu and "County table", with a loading bar while the engine runs.
  *                A scored bill's card (ui/bill-score.js) heads the results, and the folded AI
@@ -45,171 +35,48 @@
  * Data: POST /run (the scenario, with its explanation) and the map reply the shell loaded
  * (GET /states/{st}/map). Every number is the engine's text.
  */
-import { BENCHMARK_IDS, BILL_STATUS, reformById, reformsFor } from "../content/reforms.js";
+import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
-import { canShow, IS_STATIC, LOCAL_LINE, rankingStability } from "../lib/api.js";
-import { learn, numberOf, useRun } from "../lib/data.js";
+import { IS_STATIC, rankingStability } from "../lib/api.js";
+import { learn, numberOf, runningText, useRun } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import {
-  attention,
-  backToBaseline,
   callAttention,
   defaultReform,
   hrefFor,
   panelWide,
-  prefs,
   scenario,
-  setPref,
   setReforms,
   toggleReform,
   updateScenario,
 } from "../state/store.js";
 import { BaselineCard, HearingButton, ScopeNote } from "../ui/baseline-card.js";
-import { Empty, RangeBar, scaleOf, Status, Switch } from "../ui/bits.js";
+import { Empty, RangeBar, scaleOf, Status } from "../ui/bits.js";
 import { BriefFold } from "../ui/brief.js";
 import { HBars } from "../ui/charts.js";
 import { CountyPanel } from "../ui/county-panel.js";
 import { CountyTable } from "../ui/county-table.js";
 import { DecisionView } from "../ui/decision.js";
-import { CurrentLawNote } from "../ui/current-law.js";
 import { EvidenceChip } from "../ui/spine.js";
 import { COMPARISONS_WAIT, useComparison } from "../ui/comparisons.js";
 import { Gap } from "../ui/gap.js";
 import { HiddenRange, hiddenView, PackageNotes, PartialLabel, statusView } from "../ui/tod-status.js";
 import { Dock, ResultActions } from "../ui/dock.js";
-import { StateChooser } from "../ui/state-chooser.js";
 import { ExpandHint, OneLine, PreviewCard, TopCounties } from "../ui/preview.js";
 import { Icon } from "../ui/icons.js";
 import { Ticker, useHeightMorph } from "../ui/motion.js";
 import { panelProps, Tabs } from "../ui/panel.js";
 import { Explain, Num, Term } from "../ui/popover.js";
 import { Rankings } from "../ui/rankings.js";
-import { ExtraSwitches, OutsideCount, overlapReason, useCatalog } from "../ui/extras.js";
-import { BillCard, BillScore } from "../ui/bill-score.js";
+import { OutsideCount, useCatalog } from "../ui/extras.js";
+import { BillCard } from "../ui/bill-score.js";
 import { AiBrief } from "../ui/ai-brief.js";
 
 const TERMS = { baseline: "baseline", added: "unit", pct_change: "range" };
 
-export const STATIC_MIXES_NOTE = `On this site: one reform, or all five. Other mixes: ${LOCAL_LINE}`;
-const NOT_SAVED = LOCAL_LINE;
-
-/** The reforms a press on `id` would leave on (the same rule as `toggleReform` in state/store.js). */
-function afterToggle(reforms, id) {
-  if (reforms.includes(id)) return reforms.filter((r) => r !== id);
-  const family = reformById(id)?.family;
-  return [...reforms.filter((r) => reformById(r)?.family !== family), id];
-}
-
-/**
- * Static site only: the switches whose press would leave a mix this export did not save (a
- * set of reform ids). Nothing is greyed while the scenario in view is itself not saved (for
- * example a link with changed assumptions), so the reader can always find a way back.
- */
-function useUnsaved(sc, ids) {
-  const [blocked, setBlocked] = useState(new Set());
-  const key = `${sc.state}|${sc.reforms.join(",")}|${JSON.stringify(sc.overrides)}|${sc.preset || "central"}|${ids.join(",")}`;
-  useEffect(() => {
-    if (!IS_STATIC) return undefined;
-    let live = true;
-    (async () => {
-      const now = await canShow(sc);
-      const out = new Set();
-      if (now) {
-        const checks = await Promise.all(ids.map((id) => canShow({ ...sc, reforms: afterToggle(sc.reforms, id) })));
-        ids.forEach((id, i) => !checks[i] && out.add(id));
-      }
-      if (live) setBlocked(out);
-    })();
-    return () => {
-      live = false;
-    };
-  }, [key]);
-  return blocked;
-}
-
-/**
- * "More scenarios": one closed fold under the benchmark switches, holding the state's bills
- * (Pennsylvania) and the extra scenarios (ui/extras.js). It opens by itself when one of them is
- * on, so a scenario never hides what it has switched on.
- */
-function MoreScenarios({ sc, bills, catalog, row }) {
-  const n = bills.length + catalog.extras.length;
-  if (!n) return null;
-  const anyOn = [...bills, ...catalog.extras].some((x) => sc.reforms.includes(x.id));
-  return html`<details class="extra-group more-scenarios spine-variants" data-testid="extra-scenarios" open=${anyOn}>
-    <summary><span>Variants · More scenarios</span><span class="limit-count">${n}</span><span class="spine-fold-tag">never the headline</span></summary>
-    ${bills.length > 0 &&
-    html`<div class="group" role="group" aria-labelledby="reforms-label-bills">
-      <p class="field-label" id="reforms-label-bills">Pennsylvania bills: ${BILL_STATUS}; what-ifs</p>
-      <div class="switches is-compact">${bills.map(row)}</div>
-    </div>`}
-    <${ExtraSwitches} sc=${sc} catalog=${catalog} />
-  </details>`;
-}
-
-/**
- * The left panel's content on State and Compare (the state chooser sits above it, at the top
- * of the panel): the five benchmark switches as compact rows (name and one short line; the
- * whole description is the row's tooltip), the two quick buttons on the group's title line,
- * then the closed "More scenarios" fold.
- */
-export function ScenarioBody() {
-  const sc = scenario.value;
-  const offered = reformsFor(sc.state);
-  const catalog = useCatalog(sc.state);
-  const bench = offered.filter((r) => r.group === "benchmark");
-  const bills = offered.filter((r) => r.group === "bill");
-  const allFive = BENCHMARK_IDS.every((id) => sc.reforms.includes(id)) && sc.reforms.length === BENCHMARK_IDS.length;
-  const card = useRef(null);
-  const unsaved = useUnsaved(sc, offered.map((r) => r.id));
-  // The switch focused or pressed (static site): only it shows the "not saved" hint.
-  const [touched, setTouched] = useState("");
-  const press = (id) => (unsaved.has(id) ? setTouched(id) : toggleReform(id));
-  // "Choose in Scenario" (the results' prompt): open the panel, flash it, focus its first switch.
-  const ask = attention.value;
-  useEffect(() => {
-    if (ask.id !== "scenario") return undefined;
-    if (prefs.value.leftMin) setPref({ leftMin: false });
-    const t = setTimeout(() => {
-      const el = card.current;
-      if (!el) return;
-      el.classList.remove("is-flash");
-      void el.offsetWidth;
-      el.classList.add("is-flash");
-      el.querySelector(".switch")?.focus();
-    }, 80);
-    return () => clearTimeout(t);
-  }, [ask.n]);
-  const row = (r) => html`<div key=${r.id} data-unsaved=${IS_STATIC ? String(unsaved.has(r.id)) : undefined}
-      onFocusCapture=${() => setTouched(r.id)} onBlurCapture=${() => setTouched((t) => (t === r.id ? "" : t))}>
-    <${Switch} on=${sc.reforms.includes(r.id)} label=${r.name} caption=${r.hint || r.line} tip=${r.line}
-    id=${r.id} onToggle=${() => press(r.id)}
-    reason=${(sc.reforms.includes(r.id) ? "" : overlapReason(catalog.blockers(r.id, sc.reforms))) || (unsaved.has(r.id) && touched === r.id ? NOT_SAVED : "")} /></div>`;
-  return html`<div class="scenario-body" ref=${card}>
-    ${IS_STATIC && html`<p class="static-mixes" data-testid="static-mixes">${STATIC_MIXES_NOTE}</p>`}
-    <div class="group" role="group" aria-labelledby="reforms-label-0">
-      <div class="group-head">
-        <p class="field-label" id="reforms-label-0">Benchmark reforms</p>
-        <span class="group-quick">
-          <button type="button" class="btn btn-ghost btn-xs" aria-label="All five reforms" title="Switch on all five benchmark reforms"
-            onClick=${() => setReforms([...BENCHMARK_IDS])} disabled=${allFive}>All five</button>
-          <button type="button" class="btn btn-ghost btn-xs" aria-label="Back to baseline" title="Switch every reform off (current law)"
-            onClick=${backToBaseline} disabled=${sc.reforms.length === 0 && Object.keys(sc.overrides).length === 0}>
-            <${Icon} name="reset" size=${13} /><span>Baseline</span></button>
-        </span>
-      </div>
-      <div class="switches is-compact">${bench.map(row)}</div>
-    </div>
-    <${MoreScenarios} sc=${sc} bills=${bills} catalog=${catalog} row=${row} />
-    <${BillScore} />
-    <${CurrentLawNote} state=${sc.state} />
-  </div>`;
-}
-
-/** The folded Scenario box's key words: "Baseline", "1 reform on", "3 reforms on". */
-export function reformsOnWords(n) {
-  return n ? `${n} ${n === 1 ? "reform" : "reforms"} on` : "Baseline";
-}
+// The scenario switches moved to the shared left panel (ui/controls.js); kept here by name for
+// the modules and tests that import them from this screen.
+export { reformsOnWords, STATIC_MIXES_NOTE } from "../ui/controls.js";
 
 /** The reform the map's prompt suggests: the first benchmark. */
 function suggestion() {
@@ -350,7 +217,7 @@ function ResultsTab({ run: given, sc, map, held = false }) {
   const lead = items.find((x) => x.key === "added") || items.find((x) => x.key === "baseline");
   const hidden = sc.reforms.length === 1 ? hiddenView(run.data, sc.reforms[0]) : null;
   return html`${!run.data || run.error
-      ? html`<${Status} state=${run} what="the results" lines=${4}>Running the engine… A large state can take a minute.<//>`
+      ? html`<${Status} state=${run} what="the results" lines=${4}>${runningText(sc)}<//>`
       : null}
     ${run.data && !e && html`<p class="status-line is-error">The engine sent numbers but no explanation (${run.data.explanation_status}).</p>`}
     ${hidden && html`<${HiddenRange} view=${hidden} />`}
@@ -358,7 +225,7 @@ function ResultsTab({ run: given, sc, map, held = false }) {
     html`<div class="lead">
       <p class="lead-label">${lead.key === "added" ? "Homes added, likely range" : "Baseline homes, middle estimate"}</p>
       <p class="lead-number"><${Ticker} text=${lead.key === "added" ? `${lead.shown.p10} to ${lead.shown.p90}` : lead.shown.p50} live=${true} /></p>
-      ${lead.key === "added" && html`<${EvidenceChip} map=${map} />`}
+      ${lead.key === "added" && html`<${EvidenceChip} map=${map} reforms=${sc.reforms} />`}
     </div>`}
     ${run.data && sc.reforms.length > 1 && html`<${PackageNotes} run=${run.data} />`}
     ${run.data && sc.reforms.map((id) => html`<${PartialLabel} key=${`partial-${id}`} view=${statusView(run.data, id)} named=${sc.reforms.length > 1} />`)}
@@ -505,7 +372,7 @@ function StatePreview({ run, map, sc, onPick }) {
   // so the top counties never push the others down under the reader (no load shift).
   const held = sc.reforms.length > 0 && Boolean(map?.loading) && !map?.data;
   if (!run.data || run.error || held) {
-    return html`<${Status} state=${held && run.data && !run.error ? { ...run, data: null, loading: true } : run} what="the results" lines=${3}>Running the engine… A large state can take a minute.<//>`;
+    return html`<${Status} state=${held && run.data && !run.error ? { ...run, data: null, loading: true } : run} what="the results" lines=${3}>${runningText(sc)}<//>`;
   }
   if (!e) return html`<p class="status-line is-error">The engine sent numbers but no explanation (${run.data.explanation_status}).</p>`;
   const items = e.headline?.numbers || [];
@@ -526,7 +393,7 @@ function StatePreview({ run, map, sc, onPick }) {
   return html`<div class="pv">
     ${hidden
       ? html`<${HiddenRange} view=${hidden} />`
-      : added && html`<${PreviewCard} label="Homes added, likely range" text=${`${added.p10} to ${added.p90}`} sub=${`middle ${added.p50}`} live=${true} testid="pv-lead"><${EvidenceChip} map=${map} /><//>`}
+      : added && html`<${PreviewCard} label="Homes added, likely range" text=${`${added.p10} to ${added.p90}`} sub=${`middle ${added.p50}`} live=${true} testid="pv-lead"><${EvidenceChip} map=${map} reforms=${sc.reforms} /><//>`}
     ${!hidden && pct && html`<${PreviewCard} label="Change vs baseline" text=${`${pct.p10} to ${pct.p90}`} sub=${`middle ${pct.p50}`} testid="pv-change" />`}
     <${TopCounties} map=${map.data} onPick=${onPick} />
     <${OneLine} label="Why" text=${hidden ? hidden.text : e.headline?.sentence?.text} testid="pv-why" />
@@ -570,11 +437,7 @@ export function StateMode({ map, picked, pick, close, table, setTable, toggleTab
   // results; the AI draft of the brief (ui/ai-brief.js) sits below them, beside the fixed-rule
   // brief. Both are absent when the assistant setting is off.
   if (!picked && !table) right = html`<${BillCard} sc=${sc} />${right}<${AiBrief} sc=${sc} />`;
-  return html`<${Dock} side="left" mode="state" title="Scenario" icon="sliders"
-      sub=${sc.reforms.length ? onWords : "Pick a state and switch reforms on."}
-      chip=${reformsOnWords(sc.reforms.length)} lead=${html`<${StateChooser} state=${sc.state} />`}>
-      <${ScenarioBody} />
-    <//>
+  return html`<${Dock} side="left" mode="state" title="Scenario" label=${onWords} />
     <${Dock} side="right" mode=${picked ? "county" : table ? "table" : "state"} title="Results" icon="chart"
       sub=${`${stateName(sc.state)} · ${e?.span || "five years"}`} chip=${chip}
       busy=${run.loading || map.loading} actions=${html`<${ResultActions} table=${{ open: table, onToggle: toggleTable, ready: Boolean(map.data) }} />`}>

@@ -12,11 +12,12 @@
  *     "Expand" / "Collapse" button in its header switches; the choice lasts for this browser
  *     tab. Each screen decides what each form holds (screens/*.js). The width itself is CSS
  *     (`--rw` in css/shell.css); the map's free area follows through `mapInsets`.
- *   - The left dock starts with the tool's screen switch and the tour (ui/topbar.js
- *     `ToolNav`; on a phone the shell shows it once, at the top of the sheet) and the county
- *     search (`FindSlot`), then the screen's own controls (the state and the reforms first),
- *     then the shell's "Map" section (what the map colours the counties by, ui/map-shows.js
- *     `MapSection`, folded by default), on every screen: the shell hands both down.
+ *   - The left dock is the same panel on every screen of the tool (ui/controls.js `Controls`):
+ *     1 Reforms, 2 State (with the county search, `FindSlot`), 3 Show (what to see: the
+ *     screens), then the screen's own controls (the dock's children, "Settings for this
+ *     view"), the shell's "Map" section (ui/map-shows.js `MapSection`, folded by default; the
+ *     shell hands both down), More, and a foot with the run's frozen-at date and id and the
+ *     tour. Its title is always "Scenario" and its line says the state and the scenario.
  *   - "Present" (ui/story.js) plays the story inside the right dock: while `storyOpen` is set
  *     the story takes the place of the dock's results; Esc or x brings them back.
  *   - The right dock ends with "Next question" (ui/spine.js `NextQuestion`): a link to the
@@ -27,14 +28,15 @@
  * With reduced motion every change is instant.
  */
 import { createContext, html, useContext, useEffect, useLayoutEffect, useRef } from "../lib/html.js";
-import { panelWide, prefs, setPanelWide, setPref, storyOpen } from "../state/store.js";
+import { panelWide, prefs, scenario, setPanelWide, setPref, storyOpen } from "../state/store.js";
 import { useMedia } from "./bits.js";
 import { Icon } from "./icons.js";
-import { ToolNav } from "./topbar.js";
+import { Controls, reformsOnWords } from "./controls.js";
+import { stateName } from "../content/states.js";
 import { PresentButton, Story } from "./story.js";
 import { ScenarioActions } from "./actions.js";
 import { reducedMotion, SPRING, Ticker } from "./motion.js";
-import { NextQuestion } from "./spine.js";
+import { NextQuestion, scenarioWords } from "./spine.js";
 
 /** The shell's "Map" section, handed to every left dock (ui/shell.js provides it). */
 export const MapSectionSlot = createContext(null);
@@ -147,8 +149,16 @@ function useMorph(ref, key) {
  * the key number shown in its folded box (the engine's text); `actions` sit in its header.
  * `mode` is the screen it belongs to, so a new screen's content slides in.
  */
-export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions = null, busy = false, mode = "", children, label = "", lead = null }) {
+export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions = null, busy = false, mode = "", children, label = "", ownTitle = "" }) {
   const phone = useMedia("(max-width: 767px)");
+  // The left dock is one panel on every screen: its title, line and folded key are the scenario's.
+  if (side === "left") {
+    const sc = scenario.value;
+    title = "Scenario";
+    icon = "sliders";
+    sub = `${stateName(sc.state)} · ${scenarioWords(sc.reforms)}`;
+    chip = reformsOnWords(sc.reforms.length);
+  }
   const key = side === "left" ? "leftMin" : "rightMin";
   const min = !phone && prefs.value[key];
   const ref = useRef(null);
@@ -195,12 +205,14 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       </button>`}
       <span class=${`load-bar ${busy ? "is-on" : ""}`} aria-hidden="true"><span></span></span>
     </header>
-    <div class=${`dock-body ${side === "right" && storyOpen.value ? "has-story" : ""}`} id=${`${id}-body`} key=${mode}>
-      ${side === "left" && !phone && html`<${ToolNav} />`}${side === "left" && lead}${side === "left" && find}
-      ${side === "right" && !storyOpen.value && yearCard}
-      ${side === "right" && storyOpen.value ? html`<${Story} />` : children}
-      ${side === "right" && !storyOpen.value && html`<${NextQuestion} />`}
-      ${side === "left" && mapSection}
-    </div>
+    ${side === "left"
+      ? html`<div class="dock-body" id=${`${id}-body`} key="controls">
+          <${Controls} own=${children} ownTitle=${ownTitle} find=${find} mapSection=${mapSection} mode=${mode} />
+        </div>`
+      : html`<div class=${`dock-body ${storyOpen.value ? "has-story" : ""}`} id=${`${id}-body`} key=${mode}>
+          ${!storyOpen.value && yearCard}
+          ${storyOpen.value ? html`<${Story} />` : children}
+          ${!storyOpen.value && html`<${NextQuestion} />`}
+        </div>`}
   </section>`;
 }

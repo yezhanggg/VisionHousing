@@ -284,7 +284,7 @@ def test_five_minute_path_in_twelve_clicks(browser, switch_url):
     expect(page.locator("main.intro")).to_be_visible()
     # 1. Open the tool.
     click(page.get_by_role("link", name="Open the tool").first)
-    expect(page.locator(".tool-nav")).to_be_visible()
+    expect(page.locator(".show-nav")).to_be_visible()
     expect(page).to_have_url(re.compile(r"s=TL"))  # the only state this export holds
     # 2. The five proposals: press the first.
     chooser = page.get_by_test_id("five-chooser")
@@ -299,7 +299,7 @@ def test_five_minute_path_in_twelve_clicks(browser, switch_url):
     expect(base).to_contain_text(head["baseline"]["p50"])
     expect(page.get_by_test_id("decision-view")).to_be_visible()
     # 3. The Reform screen (the decision of this reform alone) and 4. its law map.
-    click(page.locator(".tool-nav").get_by_role("link", name="Reform"))
+    click(page.locator(".show-nav").get_by_role("link", name="How it works"))
     expect(page.get_by_test_id("decision-view")).to_be_visible(timeout=30000)
     click(page.get_by_test_id("law-mode"))
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=30000)

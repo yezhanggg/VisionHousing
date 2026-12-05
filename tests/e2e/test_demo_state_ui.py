@@ -87,8 +87,8 @@ def test_unknown_service_area_shows_as_unknown(browser, sites):
     context, page, watch = open_route(
         browser, base, f"#/place/{UNKNOWN_TRACT}", DESKTOP, query=f"v=1&s={STATE}"
     )
-    expect(page.locator("#dock-left-title")).not_to_have_text(
-        "What is this place like?", timeout=30000
+    expect(page.locator("#ctl-own")).not_to_have_text(
+        "One place: people, homes, permits and transit", timeout=30000
     )
     body = page.locator("main#main")
     expect(body).to_contain_text(facts["sewer_unknown"]["label"], timeout=30000)

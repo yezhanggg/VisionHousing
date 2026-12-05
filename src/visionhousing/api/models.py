@@ -187,7 +187,7 @@ class RunRequest(_Scenario):
         preset: ``low`` / ``central`` / ``high``: the baseline housing cycle.
         market: Package option ``choice`` or ``choice+capacity`` (``engine.market``):
             the package under project choice (and the shared capacity limit),
-            reported beside today's package in ``market``. Omitted: today's rules only.
+            reported beside today's package in ``market``. Omitted: current law only.
         capacity_screen: ``true`` also reports every reform and the package screened
             for practical capacity (sewer, flood zone, steep slope; ``engine.capacity``)
             in ``capacity``. Omitted or ``false``: today's numbers only.

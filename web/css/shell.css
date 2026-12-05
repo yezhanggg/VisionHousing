@@ -1308,10 +1308,8 @@ button.hbar-btn:hover .hbar-fill {
   .key-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .mode-state .dock-right,
-  .mode-compare .dock-right {
-    order: -1;
-  }
+  /* The sheet reads as the wide screen does: the controls (1 Reforms, each with its middle
+     estimate, 2 State, 3 Show) first, then the results. */
   .hud-chat,
   .hud-controls,
   .hud-keycol {
@@ -3073,11 +3071,6 @@ button.hbar-btn:hover .hbar-fill {
   margin: 0 0 4px;
 }
 
-/* The screen switch: a little tighter. */
-.dock-left .tool-nav {
-  padding-bottom: 10px;
-}
-
 @media (min-width: 768px) {
   .dock-left .dock-head {
     padding-top: 14px;
@@ -3089,13 +3082,6 @@ button.hbar-btn:hover .hbar-fill {
 }
 
 @media (min-width: 768px) {
-  .dock-left .tool-tour {
-    width: 34px;
-    height: 34px;
-  }
-  .dock-left .tool-tab {
-    min-height: 30px;
-  }
   .dock-left .panel-find .map-find-input {
     min-height: 36px;
   }

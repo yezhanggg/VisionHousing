@@ -120,6 +120,19 @@ function switchTo(layer, { measure, opening }) {
   }
 }
 
+/**
+ * The left panel's "Show" rows (ui/controls.js): "Year by year" switches the Projection layer
+ * on, as picking it in this section does; every other row switches it off (the rows are one
+ * choice).
+ */
+export function showYears(on) {
+  if (on) {
+    if (!yearView.peek().on) switchTo("years", { measure: mapMeasure.peek(), opening: mapMeasure.peek() });
+  } else if (yearView.peek().on) {
+    yearView.value = { ...yearView.peek(), on: false };
+  }
+}
+
 /** County names by geoid from the map reply (for the context layer's hover card), kept per reply. */
 const namesOf = new WeakMap();
 function countyNames(map) {

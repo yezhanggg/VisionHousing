@@ -1060,8 +1060,10 @@ def _baseline_signal(
         )
     else:
         sentence = (
-            f"In {cases} past start years, the state's likely range caught the real five-year "
-            f"total {round(coverage * cases)} times (a range aims for about 8 in 10)."
+            f"Hold-out test of the state range (each start year scored without seeing it): "
+            f"in {cases} past start years, the state's likely range caught the real five-year "
+            f"total {round(coverage * cases)} times (a range aims for about 8 in 10). This is "
+            "a different test from the overlapping-window count beside the baseline."
         )
     if source == "pennsylvania_prior":
         sentence += (

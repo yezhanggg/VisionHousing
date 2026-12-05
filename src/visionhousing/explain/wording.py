@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from typing import Any
 
 __all__ = [
     "REFORM_PHRASES",
@@ -114,7 +115,7 @@ STEP_MEANINGS: tuple[tuple[str, str], ...] = (
     (
         "added units authorized",
         "Permits the reform adds: what is left after taking out permits that would have "
-        "been issued anyway, on the same sites or elsewhere. The headline.",
+        "been issued anyway, on the same sites or elsewhere.",
     ),
     (
         "net added homes after demolition",
@@ -159,9 +160,9 @@ STEP_MEANINGS: tuple[tuple[str, str], ...] = (
     ),
     (
         "added units from the fee cut, central values, at the full",
-        "Extra homes from the fee cut if builders responded in full in every year.",
+        "Homes added by the fee cut if builders responded in full in every year.",
     ),
-    ("added units from the fee cut", "Extra homes from the fee cut, at central values."),
+    ("added units from the fee cut", "Homes added by the fee cut, at central values."),
     ("transit-rich tracts", "Neighbourhoods with frequent transit nearby."),
     (
         "spaces required per unit",
@@ -176,11 +177,11 @@ STEP_MEANINGS: tuple[tuple[str, str], ...] = (
     ("parking saving per unit", "The saving on each new home from building fewer spaces."),
     (
         "added units from the parking cost saving",
-        "Extra homes because each home costs less to build, at central values.",
+        "Homes added because each home costs less to build, at central values.",
     ),
     (
         "added units from site yield",
-        "Extra homes because land once kept for parking can hold homes, at central values.",
+        "Homes added because land once kept for parking can hold homes, at central values.",
     ),
     (
         "added units from parking reform, central values, at the full",
@@ -265,19 +266,40 @@ ADU_MEASUREMENT = "of which some may not appear in permit statistics"
 """Said wherever ADU homes added are shown: permit statistics do not count ADUs
 consistently (some towns permit them as alterations, not as new homes)."""
 
-FREQUENCY_LEAD = "In eight of ten simulated futures"
-"""Frequency wording of a P10-P90 range: eight in ten draws fall between P10 and P90."""
+FREQUENCY_LEAD = "In eight of ten of the model's simulated runs"
+"""Frequency wording of a P10-P90 range: eight in ten draws fall between P10 and P90.
+
+It says "the model's simulated runs", not "futures": it is a share of model draws, not a
+measured chance (past ranges did not always catch eight in ten real totals)."""
+
+COUNTED_STEP = "ADUs counted in the headline"
+"""Start of the ADU funnel step that holds the headline on a narrower permit scope."""
 
 
-def added_label(keys: Sequence[str] | str, base: str = "Homes added") -> str:
+def counted_scope(result: Any, keys: Sequence[str] | str) -> bool:
+    """True when every ADU reform in ``keys`` counts only what the permit survey counts.
+
+    Such a headline (detached ADUs by default) has its own funnel step
+    (:data:`COUNTED_STEP`), so the permit-statistics caveat does not apply to it.
+    """
+    keys = [keys] if isinstance(keys, str) else list(keys)
+    adu = [k for k in keys if k in ADU_FAMILY and k in result.reforms]
+    return bool(adu) and all(
+        any(step_label(s.name).startswith(COUNTED_STEP) for s in result.reforms[k].steps)
+        for k in adu
+    )
+
+
+def added_label(keys: Sequence[str] | str, base: str = "Homes added", counted: bool = False) -> str:
     """The label for homes added; ADU reforms carry the permit-statistics caveat.
 
     ``added_label("adu")`` -> ``Homes added, of which some may not appear in
     permit statistics``; a package with an ADU reform says the ADUs among them may not.
+    ``counted=True`` (the headline counts only what the permit survey counts) drops it.
     """
     keys = [keys] if isinstance(keys, str) else list(keys)
     adu = [k for k in keys if k in ADU_FAMILY]
-    if not adu:
+    if not adu or counted:
         return base
     if len(keys) == 1:
         return f"{base}, {ADU_MEASUREMENT}"

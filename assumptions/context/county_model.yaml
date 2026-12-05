@@ -368,7 +368,7 @@ words:
     about_as_accurate: "about as accurate as the shipped rule"
     less_accurate: "less accurate than the shipped rule"
   verdict_sentence: "Tested on earlier years, {model} is {verdict}: its typical miss was {err}, against {err_r0} for the shipped rule."
-  coverage_sentence: "The likely ranges of {model} caught {covered} of {cases} past county windows ({pct}), {band_word}; the target band is {lo} to {hi}. The windows overlap, so they hold about {independent} independent five-year {periods}."
+  coverage_sentence: "County projection check (every county and start year pooled, not the state range): the likely ranges of {model} caught {covered} of {cases} past county windows ({pct}), {band_word}; the target band is {lo} to {hi}. The windows overlap, so they hold about {independent} independent five-year {periods}."
   band_text: "The target band is {lo} to {hi} of past windows caught."
   shipped_rule_note: "The shipped rule row takes its middle from the baseline's fallback rule (the mean of the last three years) and its range from this test's own method. It tests that middle; it does not test the shipped baseline's own ranges."
   period_words: [period, periods]

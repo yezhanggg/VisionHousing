@@ -18,6 +18,7 @@ import { confidenceSignals } from "../lib/api.js";
 import { html, useId } from "../lib/html.js";
 import { About } from "./charts.js";
 import { CardFrame, GradeChip, useCard } from "./cards-common.js";
+import { chipNote } from "./spine.js";
 
 /** Tone (and ladder step, 0–3) of each grade word the API sends; an unknown word gets none. */
 const BASELINE_TONE = { "back-tested": ["strong", 3], borrowed: ["mid", 2], limited: ["weak", 1] };
@@ -69,6 +70,8 @@ export function ConfidencePanel({ state, reform = "", h = 2 }) {
   return html`<${CardFrame} id="confidence" title="How sure: two separate signals" h=${h} state=${st}
       what="the confidence signals" className="ec-confidence"
       line=${d ? `${stateName(state)}: how the baseline has done, and how much evidence each reform has. One never raises or lowers the other.` : ""}>
+    ${chipNote.value && html`<p class="ec-chip-note" data-testid="chip-note"><strong>${chipNote.value.text}</strong>${chipNote.value.sentence ? ` — ${chipNote.value.sentence}` : ""}
+      The chip grades the counties in this run; the rows below grade the research record for each reform type.</p>`}
     ${d &&
     html`<div class="ec-two">
         <section class="ec-signal" aria-labelledby=${`${uid}-base`}>

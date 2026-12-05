@@ -74,7 +74,7 @@ records:
     label: "baseline BPS-compatible authorizations"
     text: >-
       New privately owned units authorized in the Census Building Permits
-      Survey universe under current rules, 2027-2031: the formal baseline.
+      Survey universe under current law, 2027-2031: the formal baseline.
     flags: >-
       The survey covers places that issue building permits; a place with no
       permit requirement is outside it. The Census Bureau imputes figures for
@@ -256,7 +256,7 @@ hold_constant:
     Interest rates, construction costs, rents, home values and household
     incomes are held at the levels in the ledger and the data packs for the
     whole window (2027-2031). The baseline repeats recent permit trends under
-    today's rules; it does not predict a recession or a boom. Only the ranges
+    current law; it does not predict a recession or a boom. Only the ranges
     of the ledger entries and the baseline's back-tested range carry
     uncertainty about them.
   assumption_ids:

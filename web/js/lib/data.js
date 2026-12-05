@@ -66,11 +66,28 @@ export function useJson(key, load, keep = "") {
   return shown;
 }
 
+/**
+ * What a kept reply must share with the new one: the state and the set of reforms switched on.
+ * Moving a dial keeps the old numbers rolling to the new ones; switching a reform on or off (or
+ * ADU to "All five") drops them at once, so one scenario's range never sits under another's
+ * label while the engine runs. The screens show their "Running..." line meanwhile.
+ */
+export function runKeep(sc) {
+  return `${sc.state}|${[...(sc.reforms || [])].sort().join(",")}`;
+}
+
 /** The run of a scenario: `POST /run` with its explanation (and, if asked, the top drivers). */
 export function useRun(sc, { drivers = false, explain = true, skip = false } = {}) {
   const body = runBody(sc, { explain, drivers });
   const key = skip ? "" : `run:${JSON.stringify(body)}`;
-  return useJson(key, () => api.run(body), sc.state);
+  return useJson(key, () => api.run(body), runKeep(sc));
+}
+
+/** The line shown while a run is pending: names a package run, which takes longest. */
+export function runningText(sc) {
+  const n = (sc?.reforms || []).length;
+  if (n > 1) return `Running ${n === 5 ? "all five reforms" : `${n} reforms`} together… This can take a minute.`;
+  return "Running the engine… A large state can take a minute.";
 }
 
 /** The county map of a scenario. */

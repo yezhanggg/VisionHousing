@@ -1,7 +1,8 @@
 /**
  * Mode 2, Reform: one reform at a time, run alone against the baseline. The map shades the
  * counties by what this reform alone adds.
- *   left panel   the controls: the reform picker, "Add to scenario", the funnel stage
+ *   left panel   the shared left panel (ui/controls.js; "How it works" is marked under Show),
+ *                with this screen's own part, "How it works: <reform>, alone": the reform picker, "Add to scenario", the funnel stage
  *                stepper for the map (ui/map-funnel.js) and the assumptions (Range / Low /
  *                Central / High / Custom).
  *                What the map shows is picked in the panel's "Map" section (ui/map-shows.js).
@@ -33,7 +34,6 @@
  * GET /states/ST/comparisons?part=dials for the policy dial (static: only when exported).
  */
 import { BENCHMARK_IDS, EXTRA_IDS, reformById, reformsFor } from "../content/reforms.js";
-import { stateName } from "../content/states.js";
 import { api, IS_STATIC, LOCAL_ONLY } from "../lib/api.js";
 import { learn, numberOf, useJson, useRun } from "../lib/data.js";
 import { withUnit } from "../lib/format.js";
@@ -485,7 +485,7 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
   const lawOn = lawView.value.on && LAW_REFORMS.includes(id);
   const actions = html`<${ResultActions} table=${reform ? { open: table, onToggle: toggleTable, ready: Boolean(map.data) || lawView.value.on } : null} />`;
   if (!reform) {
-    return html`<${Dock} side="left" mode="reform" title="We do not know that reform" icon="funnel" sub="Pick one of the reforms below.">
+    return html`<${Dock} side="left" mode="reform" title="Scenario" ownTitle="We do not know that reform: pick one below">
         <${ReformPicker} current="" state=${sc.state} catalog=${catalog} />
       <//>
       <${Dock} side="right" mode="reform" title="Details" icon="chart" actions=${actions}>
@@ -497,11 +497,9 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
   // refuses that package); the button says why instead.
   const why = on ? "" : overlapReason(catalog.blockers(reform.id, sc.reforms));
   const best = withDrivers.data || run.data;
-  const added = numberOf(best, `reform_results.${reform.id}.added`);
   const row = map.data?.counties.find((c) => c.fips === picked);
-  return html`<${Dock} side="left" mode=${`reform-${reform.id}`} title=${reform.name} icon="funnel"
-      sub=${`${stateName(sc.state)} · alone vs the baseline`}
-      chip=${hiddenView(best, reform.id)?.hidden_word || (added?.shown ? `${added.shown.p10} to ${added.shown.p90}` : reform.short)} busy=${run.loading}>
+  return html`<${Dock} side="left" mode=${`reform-${reform.id}`} title="Scenario" busy=${run.loading}
+      ownTitle=${`How it works: ${reform.short || reform.name}, alone`}>
       <${ReformPicker} current=${reform.id} state=${sc.state} catalog=${catalog} />
       <p class="page-lead">${(reform.group === "extra" && catalog.description(reform.id)) || reform.line}</p>
       <button type="button" class=${`btn btn-xs ${on || why ? "btn-quiet" : "btn-primary"}`}

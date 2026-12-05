@@ -219,7 +219,7 @@ variants:
   tod_ma_3a_q_scaled:
     reform: tod
     title: "TOD with q x existing 3A capacity subtracted (Massachusetts 3A)"
-    question: "If land already zoned by right under Section 3A were treated like base-zoning land, subtracting only q x the existing modeled capacity (q = tod.baseline_replacement_probability, the chance a site would be rebuilt at today's rules anyway) instead of all of it, how many homes would TOD add?"
+    question: "If land already zoned by right under Section 3A were treated like base-zoning land, subtracting only q x the existing modeled capacity (q = tod.baseline_replacement_probability, the chance a site would be rebuilt under current law anyway) instead of all of it, how many homes would TOD add?"
     overrides: {}
     options:
       existing_3a_subtract: q_scaled

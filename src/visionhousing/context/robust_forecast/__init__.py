@@ -1,4 +1,4 @@
-"""Research checks for a pre-registered study of the no-change baseline (never part of an estimate).
+"""Research checks for a pre-registered study of the baseline (never part of an estimate).
 
 Plain-language summary
 ----------------------

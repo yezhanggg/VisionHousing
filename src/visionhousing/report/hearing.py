@@ -224,7 +224,7 @@ def _shown_range(n: Mapping[str, Any] | None) -> tuple[str, str]:
 def _scenario_title(run: Mapping[str, Any], key: str) -> str:
     results = run.get("reform_results") or {}
     if key == "baseline":
-        return "Today's rules (the baseline only)"
+        return "Current law (the baseline only)"
     if key == "package":
         return "All five benchmark reforms together"
     titles = [str((results.get(k) or {}).get("title") or k) for k in run.get("reforms") or []]
@@ -355,7 +355,7 @@ def _cost_blocks(
     if not reforms:
         return [
             {
-                "title": "Today's rules",
+                "title": "Current law",
                 "lines": ["No reform, so no public cost and no change in fee revenue."],
                 "rows": [],
             }
@@ -569,12 +569,12 @@ def hearing_doc(
     if key == "baseline":
         question = (
             f"How many homes would {name} likely authorize by building permit over {span} "
-            "under today's rules?"
+            "under current law?"
         )
     else:
         question = (
             f"Over {span}, how many more homes would {name} likely authorize by building "
-            f"permit with {title[0].lower() + title[1:]}, compared with today's rules?"
+            f"permit with {title[0].lower() + title[1:]}, compared with current law?"
         )
     head = e.get("headline") or {}
     # The transit status (api.status_view): a reform whose statewide range is hidden shows

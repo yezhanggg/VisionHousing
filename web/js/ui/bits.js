@@ -121,9 +121,11 @@ export function Card({ title, id, sub, action, className = "", children }) {
  * out (`aria-disabled`, still focusable so the reason is read out) and the reason shows under
  * the caption; pressing it does nothing.
  */
-export function Switch({ on, label, caption, onToggle, id, reason = "", tip = "" }) {
+export function Switch({ on, label, caption, onToggle, id, reason = "", tip = "", value = null, valueTip = "" }) {
   const rid = reason && id ? `switch-why-${id}` : undefined;
-  return html`<button type="button" class=${`switch ${on ? "is-on" : ""} ${reason ? "is-blocked" : ""}`}
+  // `value` (optional): a short figure at the row's end (the left panel's middle estimates).
+  // When given (even empty) its slot is always drawn, so the row never changes width as it loads.
+  return html`<button type="button" class=${`switch ${on ? "is-on" : ""} ${reason ? "is-blocked" : ""} ${value !== null ? "has-value" : ""}`}
       aria-pressed=${on ? "true" : "false"} aria-disabled=${reason ? "true" : undefined} aria-describedby=${rid}
       title=${tip || undefined} onClick=${reason ? undefined : onToggle} data-reform=${id}>
     <span class="switch-text">
@@ -131,6 +133,7 @@ export function Switch({ on, label, caption, onToggle, id, reason = "", tip = ""
       ${caption && html`<span class="switch-caption">${caption}</span>`}
       ${reason && html`<span class="switch-why" id=${rid}>${reason}</span>`}
     </span>
+    ${value !== null && html`<span class="switch-value" title=${valueTip || undefined} data-testid="switch-value">${value}</span>`}
     <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
   </button>`;
 }

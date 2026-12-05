@@ -77,3 +77,9 @@ td.grade { font-size: 26px; font-weight: 680; color: var(--accent-strong); }
   border: 1px solid var(--line); border-radius: 8px; }
 .shot figcaption { font-size: 15px; color: var(--text-muted); margin-top: 3px; }
 .shots-note { font-size: 14px; margin: 8px 0 0; }
+/* Five years, county by county: three small maps side by side, one fixed key. */
+.proj3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.proj3 figure { margin: 0; } .proj3 .map { max-height: 200px; width: 100%; }
+.proj3 figcaption { font-size: 17px; text-align: center; color: var(--text-quiet); }
+.cols2 { columns: 2; column-gap: 24px; }
+.thin td { white-space: nowrap; padding: 1px 6px; font-size: 16px; } .thin th { font-size: 15px; padding: 2px 6px; } .thin .note { font-size: 15px; } .thin li { font-size: 16px; }

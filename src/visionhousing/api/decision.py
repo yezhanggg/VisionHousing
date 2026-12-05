@@ -513,7 +513,7 @@ def decision_view(
     custom = len(result.overrides or {})
     question = {
         "window": "2027\u20132031",
-        "measure": "additional homes authorized by building permits",
+        "measure": "homes added, authorized by building permits",
         "as_of": as_of,
         # What the as-of date tests (engine.outcome.AS_OF_TESTS_WORDS), shown beside it.
         "as_of_tests_text": tests_text,

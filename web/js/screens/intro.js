@@ -51,6 +51,8 @@ const HERO = {
   title: "See what a housing reform would build",
   /* The title as it comes in, one line at a time (the words of `title`, in order). */
   lines: ["See what a housing", "reform would build"],
+  /* The purpose sentence, under the title. */
+  purpose: "How many more homes a state housing reform would likely get permitted over five years, compared with current law, as a likely range.",
   open: "Open the tool",
   tour: "Take the tour",
 };
@@ -202,6 +204,7 @@ function Hero({ onOpen, onLeave, onTour }) {
       <h1 class="intro-title" id="intro-title" aria-label=${HERO.title}>
         ${HERO.lines.map((line, i) => html`<span class="intro-line" style=${`--l:${i}`} aria-hidden="true">${line}</span>`)}
       </h1>
+      <p class="intro-purpose intro-in" style="--i:1" data-testid="intro-purpose">${HERO.purpose}</p>
       <div class="intro-actions intro-in" style="--i:1">
         <${OpenLink} onOpen=${onOpen} onLeave=${onLeave} />
         ${onTour &&

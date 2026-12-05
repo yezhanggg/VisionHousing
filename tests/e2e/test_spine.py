@@ -2,12 +2,12 @@
 
 In a real browser on Testland it checks that:
 
-- every tool screen (State, Reform, Compare, Place) and the Methods page shows the strip:
-  state · scenario · "frozen at <as-of>" · run id, and the five answers as steps with the
-  screen's own step marked (aria-current="step"); the as-of date and the run id are the run
-  reply's own (no number is made in the browser);
+- no tool screen (State, Reform, Compare, Place) has a strip over the map: the left panel
+  names the state and the scenario (its line), marks the screen in view under "Show", and its
+  foot carries "frozen at <as-of>" and the run id; the as-of date and the run id are the run
+  reply's own (no number is made in the browser); the Methods page keeps its strip;
 - each screen's right panel ends with "Next question", which goes to the screen that owns
-  the next answer (State -> Place -> Reform -> Methods);
+  the next answer (State -> Place -> Reform -> Methods), named as the Show rows name them;
 - the headline number carries one evidence-grade chip whose words are the map reply's
   coverage words, and it opens the Methods page on its Evidence grade part;
 - the Methods page lists its parts in the order of answer 4: evidence grade, back-test, what
@@ -16,7 +16,7 @@ In a real browser on Testland it checks that:
   bills as what-ifs that did not pass) and one closed Variants section, "never the headline";
 - Place: the Background drawer, "Background facts (not in the estimate)", is closed by
   default, and no tour step points into it;
-- on a phone the strip keeps one line (the marked step only).
+- on a phone there is no strip either; the sheet's panel carries the same foot.
 """
 
 from __future__ import annotations
@@ -30,46 +30,44 @@ from test_shell import DESKTOP, PHONE, api, open_route, wait_results
 base_url = shell.base_url
 browser = shell.browser
 
+# Each tool screen and the left panel's Show row it marks.
 SCREENS = {
     "state": "answer",
-    "reform": "where-why",
-    "compare": "how-sure",
-    "#/place/99001": "where-why",
+    "#/reform/adu": "how",
+    "compare": "compare",
+    "#/place/99001": "place",
 }
-ORDER = ["question", "answer", "where-why", "how-sure", "use"]
 
 
-def strip_checks(page, current: str) -> None:
-    strip = page.get_by_test_id("spine-strip")
-    expect(strip).to_be_visible(timeout=60000)
-    # The state's display name (Testland carries its "(synthetic)" tag everywhere).
-    expect(strip.locator(".spine-state")).to_have_text("Testland (synthetic)")
-    steps = strip.locator(".spine-step")
-    expect(steps).to_have_count(5)
-    assert [s.get_attribute("data-step") for s in steps.all()] == ORDER
-    expect(strip.locator('[aria-current="step"]')).to_have_count(1)
-    expect(strip.locator(f'.spine-step[data-step="{current}"] a')).to_have_attribute(
-        "aria-current", "step"
-    )
+def panel_checks(page, current: str) -> None:
+    left = page.locator('[data-zone="left"]')
+    expect(left.get_by_test_id("show-nav")).to_be_visible(timeout=60000)
+    expect(page.get_by_test_id("spine-strip")).to_have_count(0)
+    # The panel's line: the state's display name and the scenario.
+    expect(left.locator(".dock-sub")).to_have_text(re.compile(r"^Testland \(synthetic\) · "))
+    expect(left.locator('.show-row[aria-current="page"]')).to_have_count(1)
+    expect(left.locator('.show-row[aria-current="page"]')).to_have_attribute("data-show", current)
 
 
-def test_strip_on_every_tool_screen(browser, base_url):
+def test_no_strip_the_panel_names_the_view(browser, base_url):
     for route, current in SCREENS.items():
         context, page, watch = open_route(browser, base_url, route, DESKTOP, query="v=1&s=TL&r=adu")
-        strip_checks(page, current)
+        panel_checks(page, current)
         assert watch.problems == []
         context.close()
 
 
-def test_strip_meta_is_the_run_reply(browser, base_url):
+def test_panel_foot_is_the_run_reply(browser, base_url):
     run = api(base_url, "run", {"state": "TL", "reforms": ["adu"], "overrides": {}, "seed": 0})
     context, page, _watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
-    strip = page.get_by_test_id("spine-strip")
+    foot = page.locator('[data-zone="left"]').get_by_test_id("provenance")
     as_of = run.get("as_of") or run["contract"]["as_of"]
-    expect(strip.get_by_test_id("spine-asof")).to_have_text(f"frozen at {as_of}")
-    expect(strip.get_by_test_id("spine-run")).to_contain_text("TL/adu")
-    expect(strip.get_by_test_id("spine-scenario")).to_have_text(re.compile("ADU|accessory", re.I))
+    expect(foot.get_by_test_id("spine-asof")).to_have_text(f"frozen at {as_of}")
+    expect(foot.get_by_test_id("spine-run")).to_contain_text("TL/adu")
+    expect(page.locator('[data-zone="left"] .dock-sub')).to_have_text(
+        re.compile("ADU|accessory", re.I)
+    )
     context.close()
 
 
@@ -88,7 +86,7 @@ def test_next_question_walks_the_answers(browser, base_url):
     expect(page).to_have_url(re.compile(r"#/method"))
     # The Methods page has its own Next question (the hidden tool keeps its panels mounted).
     method_next = page.get_by_test_id("method-page").get_by_test_id("next-question")
-    expect(method_next).to_contain_text("Use it")
+    expect(method_next).to_contain_text("share and export")
     assert watch.problems == []
     context.close()
 
@@ -176,14 +174,9 @@ def test_place_background_drawer_is_closed_and_off_the_tour(browser, base_url):
     context.close()
 
 
-def test_strip_is_one_line_on_a_phone(browser, base_url):
+def test_no_strip_on_a_phone(browser, base_url):
     context, page, _watch = open_route(browser, base_url, "state", PHONE, query="v=1&s=TL&r=adu")
-    strip = page.get_by_test_id("spine-strip")
-    expect(strip).to_be_visible(timeout=60000)
-    visible = [s for s in strip.locator(".spine-step").all() if s.is_visible()]
-    assert len(visible) == 1 and visible[0].get_attribute("data-step") == "answer"
-    box = strip.bounding_box()
-    # One line: the marked step is a 44 px touch target, as every phone control is.
-    assert box["height"] <= 52, box
+    expect(page.locator(".hud-sheet").get_by_test_id("provenance")).to_be_attached(timeout=60000)
+    expect(page.get_by_test_id("spine-strip")).to_have_count(0)
     shell.no_sideways_scroll(page, PHONE["width"])
     context.close()

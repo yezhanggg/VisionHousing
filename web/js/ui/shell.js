@@ -5,19 +5,21 @@
  *          ┌──── the top menu bar (ui/topbar.js, over everything) ────┐
  *   ┌ left panel  ┬   (top menu bar, in the row)     ┬ right panel ┐
  *   │ (controls:  │                                   │ (results:   │
- *   │  screens,   │             the map               │  Preview or │
- *   │  search,    │                           legend │  Expanded,  │
- *   │  scenario,  │                        camera row │  or story)  │
- *   │  Map)       │                                   │             │
+ *   │  reforms,   │             the map               │  Preview or │
+ *   │  state,     │                           legend │  Expanded,  │
+ *   │  show, Map, │                        camera row │  or story)  │
+ *   │  More)      │                                   │             │
  *   ├ chat ───────┴───────────────────────────────────┴─────────────┘
  *
  * The zones are one CSS grid (`.hud`, css/shell.css): three columns (left, middle, right)
  * under the site's top menu bar (ui/topbar.js, mounted once in main.js: Home, Tool and
  * Methods & GitHub). The left column holds the left panel and,
- * under it, the question box (ui/ask.js). The left panel holds every control: at its top the
- * screen switch and the county search (`FindSlot`), then the screen's own controls (the state
- * and the reforms first), then the folded "Map" section (what the map colours the counties
- * by, ui/map-shows.js `MapSection`, handed to every left dock through `MapSectionSlot`). The right
+ * under it, the question box (ui/ask.js). The left panel holds every control, the same panel
+ * on every screen (ui/controls.js): 1 Reforms, 2 State with the county search (`FindSlot`),
+ * 3 Show (which screen: The answer, Compare reforms, How it works, One place, Year by year),
+ * the screen's own controls, the folded "Map" section (what the map colours the counties by,
+ * ui/map-shows.js `MapSection`, handed to every left dock through `MapSectionSlot`), the
+ * folded More, and a foot with the run's frozen-at date and id and the tour. The right
  * column holds the right panel, which holds every result: Preview (a narrow column of summary
  * cards, the default) or Expanded (wide, the full detail in columns), switched by the
  * "Expand" button in its header (`panelWide`, ui/dock.js). Its header also holds the buttons
@@ -57,17 +59,17 @@
  * instead of the counties, "Find my district" takes the county search's place, the legend
  * shows the district classes, and a picked district takes the right panel
  * (ui/district-panel.js) while the mode's own right panel waits, hidden. On a phone the two
- * panels become one bottom sheet (the "Map" section is in it, with the other controls); the
- * screen switch (State, Reform, Compare, Place) sits once at the top of the sheet, always in
- * view; the legend with the camera row and the chat box sit in a row above the sheet and hide
+ * panels become one bottom sheet (the "Map" section is in it, with the other controls, in the
+ * same order as on a wide screen); the legend with the camera row and the chat box sit in a
+ * row above the sheet and hide
  * while it is pulled up; Expand pulls the sheet up to full height; the top menu bar (short
  * labels) stays at the top of the screen.
  *
  * The guided tour (ui/tour.js) is mounted here, once, while `tourOpen` is true; on a phone it
  * pulls the sheet up first. The story (ui/story.js) plays inside the right panel (ui/dock.js)
- * while `storyOpen` is set; on a phone the sheet comes up for it. The spine strip (ui/spine.js:
- * state · scenario · frozen at · run id, and the five answers with this screen's one marked) is
- * the first line of the map's top area on every tool screen. On the State screen a first-visit note at the top of the map offers the tour (`TourOffer`) until this browser has seen the tour; it never starts by itself.
+ * while `storyOpen` is set; on a phone the sheet comes up for it. Nothing sits over the top of
+ * the map but the site bar: the state, the scenario, the frozen-at date and the run id are in
+ * the left panel (its line and its foot). On the State screen a first-visit note at the top of the map offers the tour (`TourOffer`) until this browser has seen the tour; it never starts by itself.
  */
 import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
@@ -88,10 +90,8 @@ import { focusClass, hoveredCounty, hoverPoint, mapMeasure, measurePicked, useHo
 import { ProjectionHatch, ProjectionHoverLines, ProjectionKey, projectionClasses, TimeBar, useProjection, YearCard, yearOf } from "./projection.js";
 import { CameraStack, LAYER_WORDS, layerOf, MapSection, UNITS } from "./map-shows.js";
 import { FindSlot, MapSectionSlot, YearCardSlot } from "./dock.js";
-import { ToolNav } from "./topbar.js";
 import { StaticNote } from "./static-note.js";
 import { markTourSeen, Tour, tourSeen } from "./tour.js";
-import { SpineStrip } from "./spine.js";
 import { LAW_REFORMS, LawKey, lawClasses, lawView, useLawChanges } from "./law-changes.js";
 
 /** The scenario the map shades in each mode. */
@@ -144,7 +144,8 @@ function placeBar(box, on) {
 
 /**
  * Measure the zones and write the map's free area (`mapInsets`): from the left edge to the
- * left column's right side, and so on. Runs when any zone changes size.
+ * left column's right side, and so on, with the window's size. Runs when any zone or the
+ * window changes size.
  */
 function useInsets(hud) {
   useEffect(() => {
@@ -176,7 +177,9 @@ function useInsets(hud) {
       const barBottom = bar && bar.height ? bar.bottom : 0;
       if (phone) {
         const low = laid(".hud-sheet");
-        mapInsets.value = { top: barBottom ? Math.round(barBottom) : 56, bottom: low ? Math.round(H - low.top) : Math.round(H * 0.4), left: 0, right: 0 };
+        const was = mapInsets.peek();
+        const next = { top: barBottom ? Math.round(barBottom) : 56, bottom: low ? Math.round(H - low.top) : Math.round(H * 0.4), left: 0, right: 0, w: W, h: H };
+        if (!was || Object.keys(next).some((k) => Math.abs(next[k] - (was[k] ?? -99)) > 2)) mapInsets.value = next;
         return;
       }
       const left = [laid('[data-zone="left"]')].filter(Boolean);
@@ -199,9 +202,14 @@ function useInsets(hud) {
         right: rbox ? Math.round(W - rbox.left) : 0,
         top: Math.round(barBottom),
         bottom: folded && cam ? Math.round(H - cam.top) : 0,
+        // The window's own size too: a resize (or a browser zoom) with the panels unchanged
+        // still changes the free area, so the map fits the state again (the map's `mapInsets`
+        // effect; never after the reader has moved the map by hand).
+        w: W,
+        h: H,
       };
       const was = mapInsets.peek();
-      if (!was || Object.keys(next).some((k) => Math.abs(next[k] - was[k]) > 2)) mapInsets.value = next;
+      if (!was || Object.keys(next).some((k) => Math.abs(next[k] - (was[k] ?? -99)) > 2)) mapInsets.value = next;
     };
     const ask = () => {
       if (!raf) raf = requestAnimationFrame(measure);
@@ -732,7 +740,6 @@ export function Shell({ modes, hidden = false }) {
     <main id=${hidden ? undefined : "main"} tabindex="-1" class=${`hud ${sheet ? "sheet-up" : ""} ${districtOpen ? "has-district" : ""}`} ref=${hud}
         data-entered=${entered ? "" : undefined}>
       <div class="hud-top">
-        ${!hidden && html`<${SpineStrip} name=${name} />`}
         <${StaticNote} />
         ${name === "state" && !hidden && html`<${TourOffer} />`}
       </div>
@@ -742,7 +749,6 @@ export function Shell({ modes, hidden = false }) {
           <span class="sheet-grip" aria-hidden="true"></span>
           <span>${sheet ? "Back to the map" : "Open the controls and results"}</span>
         </button>`}
-        ${phone && html`<div class="sheet-nav"><${ToolNav} /></div>`}
         ${districtOpen && html`<${DistrictPanel} sc=${mapSc} />`}
         <${YearCardSlot.Provider} value=${yearsOn ? html`<${YearCard} p=${proj} picked=${selected} />` : null}>
         <${MapSectionSlot.Provider} value=${mapSection}>

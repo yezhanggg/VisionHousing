@@ -619,7 +619,7 @@ class ScheduleRow:
         current_law: Status under the current-law convention (enacted changes
             take effect on their own dates; used with and without the reform).
         current_record: The record behind it.
-        frozen: Status if today's rules held throughout (the separately
+        frozen: Status if current law froze on the freeze date (the separately
             named comparison).
         frozen_record: The record behind it.
         differs: True when the two use different records on this date.

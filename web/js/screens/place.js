@@ -1,6 +1,7 @@
 /**
  * Mode "Place": a plain profile of one county (or one census tract) for market research.
- *   left panel   the controls: search a county, pick a tract, open the state context
+ *   left panel   the shared left panel (ui/controls.js; "One place" is marked under Show),
+ *                with this screen's own part: search a county, pick a tract, open the state context
  *   right panel  the results. Preview (the default, narrow): the place in brief, a compact
  *                grid of key figures, one tile per section (its first fact, the profile's own
  *                text). Expanded (wide, in columns): the same brief, then the state context,
@@ -28,7 +29,6 @@
  * the state and the place; "Print / save PDF" prints the page with the print rules in app.css.
  */
 import printCss from "../../css/place-print.css?url";
-import { stateName } from "../content/states.js";
 import { api, IS_STATIC, LOCAL_LINE } from "../lib/api.js";
 import { html, useEffect, useState } from "../lib/html.js";
 import { navigate, panelWide, route, scenario, setPanelWide } from "../state/store.js";
@@ -379,7 +379,6 @@ export function PlaceMode() {
   const list = useJson(`counties/${state}`, () => api.places(state, { level: "county", limit: 500 }));
   const prof = useJson(geoid ? `profile/${state}/${geoid}` : "", () => api.profile(state, geoid));
   const profile = prof.data;
-  const people = profile?.sections?.find((s) => s.key === "people")?.facts?.[0];
   // The state context (background facts, ui/context-card.js): open on its own when no place
   // is picked; behind one button on a place's profile.
   const [ctxOpen, setCtxOpen] = useState(false);
@@ -402,11 +401,8 @@ export function PlaceMode() {
       setTimeout(() => window.print(), 300);
     }}>
       <${Icon} name="print" size=${15} /><span class="btn-label">Print / save PDF</span></button>`} />`;
-  return html`<${Dock} side="left" mode="place" title=${profile ? profile.name : "What is this place like?"} icon="pin"
-      sub=${profile
-        ? `${profile.level === "tract" ? "Census tract" : "County"} ${profile.geoid} · ${stateName(state)}`
-        : `People, homes, permits and transit · ${stateName(state)}`}
-      chip=${profile ? (people ? `${people.text} ${people.label.toLowerCase()}` : profile.geoid) : "Search"} busy=${prof.loading}>
+  return html`<${Dock} side="left" mode="place" title="Scenario" busy=${prof.loading}
+      ownTitle=${profile ? `One place: ${profile.name}` : "One place: people, homes, permits and transit"}>
       <div class="place-tools">
         ${list.error
           ? html`<${Empty} kind=${IS_STATIC ? "not_built" : "unknown"} title="Place search is not available">${list.error}.${IS_STATIC

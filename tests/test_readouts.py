@@ -248,11 +248,17 @@ def test_frequency_wording_uses_the_engine_percentiles(result, explained):
     assert explained["headline"]["frequency"]["text"].startswith(w.FREQUENCY_LEAD)
 
 
-def test_adu_wording_carries_the_permit_caveat(explained):
-    assert w.ADU_MEASUREMENT in explained["readouts"]["adu"]["frequency"]["text"]
-    assert w.ADU_MEASUREMENT in explained["readouts"]["adu"]["added_label"]["text"]
+def test_adu_wording_carries_the_permit_caveat_only_off_the_counted_scope(result, explained):
+    # The default headline counts detached ADUs only (what the permit survey counts), so it
+    # does not say "some may not appear in permit statistics" (that would contradict itself).
+    assert w.counted_scope(result, "adu")
+    assert w.ADU_MEASUREMENT not in explained["readouts"]["adu"]["frequency"]["text"]
+    assert w.ADU_MEASUREMENT not in explained["readouts"]["adu"]["added_label"]["text"]
     assert w.ADU_MEASUREMENT not in explained["readouts"]["fees"]["frequency"]["text"]
-    assert "permit statistics" in explained["headline"]["numbers"][1]["label"]["text"]
+    assert "permit statistics" not in explained["headline"]["numbers"][1]["label"]["text"]
+    # Off that scope (every work type) the caveat stays.
+    assert w.added_label("adu") == f"Homes added, {w.ADU_MEASUREMENT}"
+    assert w.added_label("adu", counted=True) == "Homes added"
 
 
 def test_paired_sentence_and_agenda(explained):

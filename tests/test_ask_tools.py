@@ -213,7 +213,7 @@ def test_package_and_baseline_keys(registry, call, settings):
     assert pkg["run"]["run_id"] == run_id(run, "package")
     base = _ask(registry, call, settings, "get_reform_result", {"reform": "baseline"})
     assert base["run"]["run_id"].startswith("TL/baseline/")
-    assert any("baseline under today's rules" in h for h in base["how_to_answer"])
+    assert any("baseline under current law" in h for h in base["how_to_answer"])
 
 
 def test_county_result_is_the_county_address(registry, call, settings):

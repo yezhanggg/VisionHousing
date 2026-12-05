@@ -331,7 +331,7 @@ def headline(result: Any) -> dict[str, Any]:
 
         Over {span}, {state} would likely permit between {p10} and {p90} more
         homes ({pct_p10}-{pct_p90}%) with {reforms}, on top of a baseline of
-        {b_p10}-{b_p90} homes expected under today's rules.
+        {b_p10}-{b_p90} homes expected under current law.
 
     Args:
         result: An engine result.
@@ -347,8 +347,12 @@ def headline(result: Any) -> dict[str, Any]:
     keys = list(result.package.reforms) if result.package is not None else []
     from visionhousing.baseline.reliability import range_tag
 
-    words = "Baseline: homes permitted under today's rules"
+    words = "Baseline: homes permitted under current law"
     tag = range_tag(b.formula)
+    if tag and tag.startswith("range (") and BACKTEST_WHAT not in tag:
+        # Several back-tests exist (state windows, state hold-out, pooled counties);
+        # the label names which one this count is.
+        tag = f"range ({BACKTEST_WHAT}, {tag[len('range (') :]}"
     # A real state's baseline range says how often ranges like it caught past totals.
     b_label = (
         _label("baseline", "formula", f"{words}, {tag}", source=b.formula) if tag else _plain(words)
@@ -357,7 +361,7 @@ def headline(result: Any) -> dict[str, Any]:
     if not keys:
         text = (
             f"Over {years}, {state} would likely permit between {b_lo.shown} and "
-            f"{b_hi.shown} homes under today's rules."
+            f"{b_hi.shown} homes under current law."
         )
         return {
             "sentence": Text(text, (*span_cites, b_lo, b_hi)).to_dict(),
@@ -377,14 +381,14 @@ def headline(result: Any) -> dict[str, Any]:
         text = (
             f"Over {years}, {state} would likely permit few or no more homes with "
             f"{reforms}, on top of a baseline of {b_lo.shown}\u2013{b_hi.shown} homes "
-            "expected under today's rules."
+            "expected under current law."
         )
         cites = (*span_cites, *reform_cites, b_lo, b_hi)
     else:
         text = (
             f"Over {years}, {state} would likely permit between {lo.shown} and {hi.shown} "
             f"more homes ({pct_lo.shown}\u2013{pct_hi.shown}%) with {reforms}, on top of a "
-            f"baseline of {b_lo.shown}\u2013{b_hi.shown} homes expected under today's rules."
+            f"baseline of {b_lo.shown}\u2013{b_hi.shown} homes expected under current law."
         )
         cites = (*span_cites, lo, hi, pct_lo, pct_hi, *reform_cites, b_lo, b_hi)
     numbers.append(
@@ -393,7 +397,11 @@ def headline(result: Any) -> dict[str, Any]:
             **_range_item(
                 "package.combined",
                 p.combined,
-                _plain(w.added_label(keys, "Homes added by the reforms")),
+                _plain(
+                    w.added_label(
+                        keys, "Homes added by the reforms", counted=w.counted_scope(result, keys)
+                    )
+                ),
             ),
         }
     )
@@ -657,6 +665,35 @@ def verdicts(result: Any) -> dict[str, dict[str, Any]]:
 # ---------------------------------------------------------------- funnels
 
 
+BACKTEST_WHAT = "state baseline back-test"
+"""Names the back-test behind the count in the baseline's range label."""
+
+HEADLINE_NOTE = "This row is the headline."
+"""Words added to the meaning of the funnel row that equals the reform's headline."""
+
+
+def _mark_headline(steps: list[dict[str, Any]], added: Any) -> None:
+    """Flag the funnel row whose likely range is the reform's headline range.
+
+    "Equals" allows float rounding noise (relative 1e-9). A reader quotes the
+    last number in a funnel, so the row that equals the
+    headline (same P10, P50 and P90 as ``added``) says so in its meaning, and
+    every other row carries ``headline: False``. Rows are never reordered.
+    """
+    want = (added.p10, added.p50, added.p90)
+    hit = None
+    for i, s in enumerate(steps):
+        s["headline"] = False
+        got = (s.get("p10"), s.get("p50"), s.get("p90"))
+        if None not in got and all(
+            math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9) for a, b in zip(got, want, strict=True)
+        ):
+            hit = i
+    if hit is not None:
+        steps[hit]["headline"] = True
+        steps[hit]["meaning"] = _plain(f"{steps[hit]['meaning']['text']} {HEADLINE_NOTE}")
+
+
 def funnel(result: Any, key: str) -> dict[str, Any]:
     """One reform's steps, for the funnel table and chart.
 
@@ -710,6 +747,7 @@ def funnel(result: Any, key: str) -> dict[str, Any]:
                 "tier": o.added.tier,
             }
         )
+    _mark_headline(steps, o.added)
     scope = w.step_scope(o.steps[0].name) if o.steps else ""
     return {
         "key": key,

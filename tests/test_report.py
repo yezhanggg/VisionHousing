@@ -72,8 +72,7 @@ def test_golden_brief_opening_on_testland(blocks, result, explained):
     c, pc = result.package.combined, result.package.pct_change
     a, ap = result.reforms["adu"].added, result.reforms["adu"].pct_change
     assert (
-        "| Homes added by the reforms, of which some ADUs may not appear in permit statistics "
-        f"| {count(c.p10)} to {count(c.p90)} | {count(c.p50)} |"
+        f"| Homes added by the reforms | {count(c.p10)} to {count(c.p90)} | {count(c.p50)} |"
     ) in lines
     assert (
         f"| Change from the baseline | {num(pc.p10)}% to {num(pc.p90)}% | {num(pc.p50)}% |"
@@ -291,7 +290,7 @@ def test_cli_baseline_only_and_bad_input(tmp_path: Path, capsys):
     args = ["report", "--state", "TL", "--reforms", "none", "--out", str(out), "--date", "none"]
     assert cli.main(args) == 0
     text = out.read_text(encoding="utf-8")
-    assert "homes under today's rules." in text and "Run date" not in text
+    assert "homes under current law." in text and "Run date" not in text
     bad = ["report", "--state", "TL", "--reforms", "nonsense", "--out", str(out)]
     assert cli.main(bad) == 1
     assert "nonsense" in capsys.readouterr().err
@@ -303,3 +302,43 @@ def test_write_report_default_name(tmp_path: Path, result):
     paths = write_report(result, "md", tmp_path / "x" / "b.md", run_date=None)
     assert paths == [tmp_path / "x" / "b.md"]
     assert uncited("plain", []) == []
+
+
+# ---------------------------------------------------------------- funnel ends on the headline
+
+
+def test_brief_funnel_last_row_is_the_headline_scope(result, explained, blocks):
+    """The last range row of each reform's funnel equals that reform's headline range.
+
+    A reader quotes the last number in a funnel. It must be the same quantity and
+    scope as the headline, and it is the one row whose meaning says so.
+    """
+    for k, o in result.reforms.items():
+        steps = explained["funnels"][k]["steps"]
+        ranged = [s for s in steps if s.get("p10") is not None]
+        assert ranged, k
+        last = ranged[-1]
+        want = (o.added.p10, o.added.p50, o.added.p90)
+        got = (last["p10"], last["p50"], last["p90"])
+        assert got == pytest.approx(want, rel=1e-9), k
+        assert last["headline"] is True, k
+        assert [s for s in steps if s["headline"]] == [last], k
+        assert last["meaning"]["text"].endswith("This row is the headline."), k
+    md = to_markdown(blocks)
+    for k, o in result.reforms.items():
+        mid = count(o.added.p50)
+        assert mid in md, (k, mid)
+
+
+def test_brief_marks_lot_counts_as_lots(blocks):
+    md = to_markdown(blocks)
+    import re
+
+    assert re.search(r"[\d,]+ lots to [\d,]+ lots", md), "lot counts carry the word lots"
+
+
+def test_brief_header_carries_the_frozen_date_and_run_marks(result, blocks):
+    md = to_markdown(blocks)
+    line = next(b for b in blocks if b["type"] == "stamp_line")["text"]
+    assert f"frozen at {result.as_of}" in line and "/seed-0/" in line
+    assert line in md

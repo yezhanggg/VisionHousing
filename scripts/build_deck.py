@@ -592,8 +592,22 @@ def _reform_title(run: dict[str, Any] | None, key: str) -> str:
     return rr.get("title") or key
 
 
+ANSWERS = ("The question", "The answer", "Where and why", "How sure", "Use it")
+"""The five answers, in the order every screen, export and document gives them."""
+
+
+def kick(n: int, extra: str = "") -> str:
+    """A slide's kicker: the answer it belongs to (``2 · The answer``), plus an optional tail."""
+    return f"{n} · {ANSWERS[n - 1]}" + (f" ({extra})" if extra else "")
+
+
 def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
-    """Add every slide, in order. ``screens`` is the folder of tool pictures, if any."""
+    """Add every slide, in the five-answer order. ``screens`` is the folder of tool pictures.
+
+    1 The question (slides 4-7), 2 The answer (8-15), 3 Where and why (16-19), 4 How sure
+    (20-25), 5 Use it (26-29), between a title, the user and the five-answer map at the front
+    and the credits at the end: 30 slides, the cap.
+    """
     st = data.state
     name = _state_name(data)
     base_got = data.run("baseline")
@@ -605,20 +619,20 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
     # 1. Title
     deck.add(
         "VisionHousing",
-        "If the state changed the rules, how many more homes would be permitted?",
-        '<p class="lead">An open-source tool that gives a likely range for the extra homes a '
-        "state housing reform would bring over five years, shows what drives it, and says "
-        "what it cannot tell you.</p>"
-        '<p class="sub">Every number traceable. No AI in the estimate. Apache-2.0.</p>',
+        "How many more homes would a rule change get permitted?",
+        '<p class="lead">VisionHousing tells a state housing analyst how many more homes a rule '
+        "change would likely get permitted over five years, where, why, how sure we are, and "
+        "what would change that answer.</p>"
+        '<p class="sub">Open source. Every number traceable. Apache-2.0.</p>',
         kind="title",
     )
 
-    # 2. Problem and user
+    # 2. The user
     deck.add(
-        "The problem",
-        "State analysts must answer a hard question quickly",
+        "The user",
+        "A state analyst must answer a hard question quickly",
         '<div class="two"><div>'
-        "<h3>The question</h3>"
+        "<h3>The question they bring</h3>"
         + _ul(
             [
                 "A bill would allow backyard homes, small apartment buildings or fewer parking "
@@ -626,7 +640,7 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
                 "Answers today are single numbers with no reasons, or studies of one city.",
             ]
         )
-        + "</div><div><h3>The user</h3>"
+        + "</div><div><h3>What they must defend</h3>"
         + _ul(
             [
                 "A state policy analyst or legislative staffer, not a modeller.",
@@ -637,17 +651,47 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
         + "</div></div>",
     )
 
-    # 3. Two questions
+    # 3. One record, five answers
+    deck.use(base_got)
+    answer_rows = [
+        (
+            "Which rule, which state, what is counted (homes authorized by building permits, "
+            f"{span_years}), what current law already allows, and the date the law and data "
+            "were frozen",
+            "State screen, left panel",
+        ),
+        (
+            "Homes added: the likely range, the middle, the share of the baseline, and each year",
+            "State or Reform screen, first line of the right panel",
+        ),
+        (
+            "Which counties gain, the step that stops most homes, and the input that moves the "
+            "answer most",
+            "Map and Place screen (where); Reform screen, funnel and drivers (why)",
+        ),
+        (
+            "The evidence grade, how often past ranges caught the real result, what is team "
+            "judgement, and which input could flip the order of the reforms",
+            "The grade chip beside each headline range; the Methods page",
+        ),
+        (
+            "A brief, a hearing brief, a CSV table, slides and a share link, all from the same "
+            "dated run",
+            "Share and export, on every screen",
+        ),
+    ]
     deck.add(
-        "What the tool does",
-        "It answers two questions",
-        '<div class="two"><div class="card"><h3>1. What if the state changed the rules?</h3>'
-        "<p>Five benchmark reforms, alone or together. A likely range of the extra homes "
-        "permitted over five years, against a no-change baseline, by state, county and "
-        "district.</p></div>"
-        '<div class="card"><h3>2. What is this place like today?</h3>'
-        "<p>For any county or census tract: people, homes and prices, jobs, what is being "
-        "built, zoning, water and sewer, flood risk. One printable page.</p></div></div>",
+        "One record, five answers",
+        "Every screen gives the same five answers",
+        '<div class="tight"><table><tr><th>Answer</th><th>What you learn</th>'
+        "<th>Where it lives in the tool</th></tr>"
+        + "".join(
+            f"<tr><td><b>{i + 1} · {esc(ANSWERS[i])}</b></td>"
+            f"<td>{esc(a)}</td><td>{esc(b)}</td></tr>"
+            for i, (a, b) in enumerate(answer_rows)
+        )
+        + '</table><p class="note">Every surface reads one dated run. This deck follows the '
+        "same order.</p></div>",
     )
 
     # 4. Outcome
@@ -657,7 +701,7 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
     deck.use(base_got)
     vint = permits.get("vintage", "")
     deck.add(
-        "The outcome",
+        kick(1),
         "We count homes authorized by building permits over five years",
         '<div class="two"><div>'
         f'<p class="big">{deck.n(span_years, "five-year window", base_got, "explanation.span")}'
@@ -666,6 +710,8 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
             [
                 "Outcome: housing units authorized by building permits, summed over five years.",
                 "Source: the Census Bureau's Building Permits Survey, every county, every year.",
+                "ADUs: the headline counts what the permit survey counts; other scopes are "
+                "shown beside it, never as the headline.",
             ]
         )
         + "</div><div><h3>Why permits</h3>"
@@ -685,7 +731,37 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
         + "</div></div>",
     )
 
-    # 5. Data
+    # 5. Current law and the bills that did not pass
+    _law_slide(data, deck, st, runs)
+
+    # 6. The five reforms, as the Challenge defines them
+    titles = {
+        k: (
+            (((runs[k].value if runs[k] else {}) or {}).get("reform_results") or {}).get(k) or {}
+        ).get("title", k)
+        for k in BENCHMARKS
+    }
+    for k in BENCHMARKS:
+        deck.use(runs[k])
+    deck.add(
+        kick(1),
+        "Five reforms, exactly as the Challenge defines them",
+        '<ol class="steps">'
+        f"<li><b>{esc(titles['adu'])}.</b> An ADU on lots with a single-family home; detached "
+        "and semi-detached ADUs allowed; no extra parking.</li>"
+        f"<li><b>{esc(titles['missing_middle'])}.</b> Small buildings of several homes on lots now "
+        "limited to a single home; low-rise.</li>"
+        f"<li><b>{esc(titles['tod'])}.</b> More height or floor area near major transit stops; "
+        "the stop and the distance are defined and justified.</li>"
+        f"<li><b>{esc(titles['parking'])}.</b> Residential parking minimums removed; we say what "
+        "parking builders still provide.</li>"
+        f"<li><b>{esc(titles['fees'])}.</b> The Challenge's fee cut across every fee "
+        "category, from its assumed fee total per home.</li></ol>"
+        '<p class="note">Each reform has one headline. Variants (other scopes, take-up fitted '
+        "to real places) sit under each answer, one click away, never as the headline.</p>",
+    )
+
+    # 7. Data
     states = data.live("GET", "/states") or data.saved("states.json")
     sv = deck.use(states) or {}
     st_names = [s.get("name", s.get("code")) for s in sv.get("states", [])]
@@ -707,11 +783,11 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
         if c
     )
     deck.add(
-        "Data",
+        kick(1),
         "Public data only, fetched by one script",
         '<div class="two"><div>'
         "<h3>States the same code runs</h3>"
-        + _ul(st_names or ["-"])
+        + _ul(st_names or ["-"], "bullets cols2")
         + '<p class="note">Testland is a small synthetic state for the tests; it needs no '
         "download.</p></div><div>"
         f'<h3>{esc(name)}: sources by data tier</h3><ul class="bullets">{tier_html}</ul>'
@@ -728,26 +804,7 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
         "(SHA-256); none is stored in the repository.</p></div></div>",
     )
 
-    # 6. Method in four steps
-    draws = (base_run or {}).get("draws")
-    deck.use(base_got)
-    deck.add(
-        "Method",
-        "Four steps, each one simple enough to check",
-        '<ol class="steps">'
-        "<li><b>Baseline, back-tested.</b> Carry forward recent permits by county. The rule "
-        "won a contest on past years, judged by a test fixed in advance.</li>"
-        "<li><b>A funnel per reform.</b> Lots allowed, lots that fit, projects that pay, owners "
-        "who build. Each step is a number you can open.</li>"
-        "<li><b>Paired Monte Carlo.</b> "
-        + (deck.n(f"{draws:,}", "draws per run", base_got, "draws") if draws else "Many")
-        + " simulated futures. Baseline and reform share each future, so the reform's effect "
-        "is measured like for like.</li>"
-        "<li><b>Ranges.</b> We report P10 to P90: eight in ten simulated futures fall inside. "
-        "Never one number.</li></ol>",
-    )
-
-    # 7. Baseline and the contest
+    # 8. Baseline and the contest
     val = data.either([f"{st}/validation.json"], f"/validation?state={st}")
     vv = deck.use(val) or {}
     b = (base_run or {}).get("baseline")
@@ -774,7 +831,7 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
         if i in card_rows
     )
     deck.add(
-        "The baseline",
+        kick(2),
         f"With no reform, {name} would likely permit",
         '<div class="two"><div>'
         f'<p class="big">{deck.n(span(b), "baseline range", base_got, "baseline")}</p>'
@@ -789,34 +846,6 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
         f"<th>Range caught the real total</th></tr>{rows}</table>"
         '<p class="note">Typical miss = median |log(actual / projected)|. A P10-P90 range aims '
         "to catch about 8 in 10.</p></div></div>",
-    )
-
-    # 8. Honest back-test by place
-    bp = vv.get("by_place") or {}
-    pick = [
-        g
-        for g in bp.get("groups", [])
-        if g.get("dimension") in ("named", "size_class") and g.get("group") != "rest of the state"
-    ]
-    chart = bars(
-        [
-            (
-                g["group"] if g["dimension"] == "named" else g["group"].capitalize() + " counties",
-                g["coverage"],
-                f"{g.get('caught_text', '')} · {g.get('error_text', '')}",
-            )
-            for g in pick
-            if g.get("coverage") is not None
-        ],
-        target=0.8,
-    )
-    for g in pick:
-        deck.n(g.get("caught_text", ""), f"back-test coverage, {g['group']}", val)
-    deck.add(
-        "Honest back-test",
-        "Where the baseline has missed, we say so by name",
-        f'<div class="chart-wide">{chart}</div>'
-        + (f'<p class="callout">{esc(bp["limits"])}</p>' if bp.get("limits") else ""),
     )
 
     # 9. Overview of the five reforms
@@ -844,103 +873,401 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
             if lead:
                 leads.append((title, lead))
     deck.add(
-        "Results at a glance",
-        f"Extra homes permitted in {name}, {span_years}",
+        kick(2),
+        f"Homes added by each reform in {name}, {span_years}",
         f'<div class="chart-wide">{range_chart(over_rows)}</div>'
         '<p class="note">Bar = likely range (P10 to P90); tick = middle (P50). In brackets: the '
         f"same as a share of the baseline.{_leads_html(leads)}</p>",
     )
 
-    # 9b. Old against new (the restatement table)
+    # 10-14. One slide per reform
+    alt = data.either([f"{st}/alternatives.json"], f"/states/{st}/alternatives")
+    for k in BENCHMARKS:
+        _reform_slide(data, deck, k, runs[k], span_years, alt)
+
+    # 15. Package and interactions
+    pk = runs["package"]
+    pv_ = deck.use(pk)
+    steps_w = ((pv_ or {}).get("explanation") or {}).get("waterfall") or {}
+    rows_p = []
+    for s in steps_w.get("steps", []):
+        rec = {"p10": s.get("p10"), "p50": s.get("p50"), "p90": s.get("p90")}
+        rows_p.append((s["label"]["text"], rec, deck.n(span(rec), s["label"]["text"], pk)))
+    deck.add(
+        kick(2),
+        "Reforms do not simply add up",
+        (
+            f'<div class="chart-wide">{_chart_of(rows_p)}</div>' + _ul(_limits(pv_, "package", 2))
+            if rows_p
+            else _pending_box("The package run appears here once it is exported.")
+        ),
+    )
+
+    # 16. Where: all five together, county by county
+    mp = data.saved(f"{st}/maps/package.json")
+    ol = data.saved(f"{st}/outlines.json")
+    mv, ov = deck.use(mp), deck.use(ol)
+    dist = data.live("GET", f"/states/{st}/districts")
+    dv = deck.use(dist) if dist else None
+    if mv and ov:
+        classes, edges = quintile_classes(
+            {c["fips"]: (c.get("change") or {}).get("p50") for c in mv.get("counties", [])}
+        )
+        top = sorted(mv["counties"], key=lambda c: -(c.get("added") or {}).get("p50", 0))[:5]
+        legend = "".join(
+            f'<li><span class="sw m-q{i + 1}"></span>{esc(pct(lo))} to {esc(pct(hi))}</li>'
+            for i, (lo, hi) in enumerate(edges)
+        )
+        top_rows = "".join(
+            f"<li>{esc(c['name'])}: {deck.n(span(c['added']), 'county added', mp)}</li>"
+            for c in top
+        )
+        dist_line = (
+            f'<p class="note">{deck.n(str(dv.get("district_count")), "districts", dist)} '
+            "state House districts each get a one-page brief, built from county weights.</p>"
+            if dv
+            else ""
+        )
+        where_body = (
+            f'<div class="two map-two"><div>{county_map(ov, classes)}'
+            f'<ul class="legend">{legend}</ul></div><div>'
+            f'<h3>Most added homes (likely range)</h3><ul class="bullets">{top_rows}</ul>'
+            '<p class="note">Shading: added homes as a share of the county\'s own baseline '
+            "(middle estimate), in five equal-count groups of counties.</p>"
+            f"{dist_line}</div></div>"
+        )
+    else:
+        where_body = _pending_box("The county map appears here once it is exported.")
+    deck.add(kick(3), "All five together, county by county", where_body)
+
+    # 17. Five years, county by county (the projection export)
+    _projection_slide(data, deck, st, ov)
+
+    # 18. Why: the step that stops most homes, and the input that moves it
+    _why_slide(data, deck, st, runs)
+
+    # 19. Cost per added home (fees) and what-ifs
+    _cost_slide(data, deck, st, runs)
+
+    # 20. Evidence grades
+    _grades_slide(data, deck, st)
+
+    # 21. Honest back-test by place
+    bp = vv.get("by_place") or {}
+    pick = [
+        g
+        for g in bp.get("groups", [])
+        if g.get("dimension") in ("named", "size_class") and g.get("group") != "rest of the state"
+    ]
+    chart = bars(
+        [
+            (
+                g["group"] if g["dimension"] == "named" else g["group"].capitalize() + " counties",
+                g["coverage"],
+                f"{g.get('caught_text', '')} · {g.get('error_text', '')}",
+            )
+            for g in pick
+            if g.get("coverage") is not None
+        ],
+        target=0.8,
+    )
+    deck.use(val)
+    for g in pick:
+        deck.n(g.get("caught_text", ""), f"back-test coverage, {g['group']}", val)
+    deck.add(
+        kick(4),
+        "Where the baseline has missed, we say so by name",
+        f'<div class="chart-wide">{chart}</div>'
+        + (f'<p class="callout">{esc(bp["limits"])}</p>' if bp.get("limits") else ""),
+    )
+
+    # 22. Validation and the national county model (one slide)
+    _validation_slide(data, deck, st)
+
+    # 23. ADUs or fees first? The near tie
+    _near_tie_slide(data, deck, st)
+
+    # 24. Sparse data
+    _sparse_slide(data, deck, runs, name)
+
+    # 25. Limits
+    deck.use(base_got)
+    deck.add(
+        kick(4),
+        "What these estimates cannot tell you",
+        _ul(_limits(base_run, "general", 6) or ["-"], "bullets big-bullets"),
+    )
+
+    # 26. Usability: share and export
+    deck.add(kick(5), "Share and export: one run, five outputs", _usability_body(screens))
+
+    # 27. Transparency and replicability
+    _working_slide(data, deck, st, runs)
+
+    # 28. Old against new (the restatement table)
     _restatement_slide(data, deck, st, {**runs, "baseline": base_got})
 
-    # 10-14. One slide per reform
-    for k in BENCHMARKS:
-        g = runs[k]
-        rv = deck.use(g)
-        if not rv:
-            deck.add("Reform", k, _pending_box("No saved run for this reform yet."))
-            continue
-        rr = rv["reform_results"][k]
-        e = rv.get("explanation") or {}
-        verdict = ((e.get("verdicts") or {}).get(k) or {}).get("word", "")
-        drv = (e.get("drivers") or {}).get(k) or {}
-        items = drv.get("items", [])[:3]
-        top = items[0]["text"]["text"] if items else ""
-        for x in items:
-            deck.n(
-                f"{homes(x['total_low'])} / {homes(x['total_high'])}", f"driver {x['parameter']}", g
-            )
-        lim = _limits(rv, k, 2)
-        head = (rr.get("accounting") or {}).get("headline") or {}
-        comp = ((rr.get("accounting") or {}).get("records") or {}).get("comparable")
-        scope_html = ""
-        if head.get("scope") and head.get("is_comparable") is False and comp:
-            scope_html = (
-                f'<p class="note">The headline counts {esc(head["scope"])}. Census-comparable '
-                f"(survey definition): {deck.n(span(comp), f'comparable {k}', g)} (middle "
-                f"{deck.n(homes(comp.get('p50')), f'comparable middle {k}', g)}).</p>"
-            )
-        deck.add(
-            f"Reform {BENCHMARKS.index(k) + 1} of 5",
-            rr["title"] + (f": {verdict}" if verdict else ""),
-            '<div class="two"><div>'
-            f'<p class="big">{deck.n(span(rr["added"]), f"added homes {k}", g, "added")}</p>'
-            f'<p class="stat-label">more homes, {esc(span_years)} (middle '
-            f"{deck.n(homes(rr['added'].get('p50')), f'middle {k}', g)}); "
-            f"{deck.n(span(rr.get('pct_change'), pct), f'share of baseline {k}', g)}"
-            " of the baseline</p>"
-            + scope_html
-            + f"<h3>Top driver</h3><p>{deck.n(top, f'top driver {k}', g)}</p>"
-            "<h3>What it cannot tell you</h3>"
-            + _ul(lim)
-            + "</div><div><h3>Sensitivity: added homes as each input moves low to high</h3>"
-            + tornado(items, drv.get("central_total"))
-            + '<p class="note">Each input moves alone from its low to its high value '
-            "(Assumption Ledger); the others stay central. Tick = all inputs central.</p>"
-            "</div></div>",
-        )
+    # 29. Next
+    deck.add(
+        kick(5),
+        "Where the tool goes from here",
+        _ul(
+            [
+                "Read more local ordinances, so fewer counties rely on the statewide share.",
+                "Add states: a new state is a new data pack and the same code.",
+                "Track real permits after reforms pass, and score our ranges against them.",
+                "Approval timing: model how faster permits move homes into the window.",
+            ],
+            "bullets big-bullets",
+        ),
+    )
 
-    # 15. Pennsylvania bills (only where saved)
+    # 30. Credits
+    deck.add(
+        "Thank you",
+        "VisionHousing",
+        '<p class="lead">Built for the Housing Data and Technology Innovation Challenge.</p>'
+        '<p class="sub">Team lead: Ye Zhang. Public data from the U.S. Census Bureau, HUD, '
+        "state agencies and local governments; see DATA_PROVENANCE.md. Code under Apache-2.0.</p>",
+        kind="title",
+    )
+
+
+def _law_slide(data: Data, deck: Deck, st: str, runs: dict[str, Got | None]) -> None:
+    """Current law (the law timeline) and the bills scored as what-ifs, with their status.
+
+    A bill's status line is the law record's own text (``ST/implementation.json``,
+    ``line``), so a bill that did not pass says so in the record's words.
+    """
+    imp = data.either([f"{st}/implementation.json"], f"/implementation/{st}")
+    iv = deck.use(imp) or {}
+    status = {r.get("provision_id"): r for r in iv.get("rows", [])}
+    in_force = [r for r in iv.get("rows", []) if r.get("level") != "state"][:3]
+    lines = [f"{r.get('citation', '')}: {r.get('line', '')}" for r in in_force]
+    for t in lines:
+        deck.n(t, "law timeline row", imp)
     bills = [(k, data.run(k)) for k in ("pa_hb2186", "pa_sb1346")]
     bills = [(k, g) for k, g in bills if g]
+    right = ""
     if bills:
-        adu = runs["adu"]
         rows_b = []
+        adu = runs["adu"]
         if adu:
             rec = deck.use(adu)["reform_results"]["adu"]["added"]
             rows_b.append(("ADU benchmark", rec, deck.n(span(rec), "ADU added", adu)))
+        items = []
         for k, g in bills:
             rr = deck.use(g)["reform_results"][k]
-            rows_b.append((rr["title"].split(":")[0], rr["added"], deck.n(span(rr["added"]), k, g)))
+            label = rr["title"].split(":")[0]
+            rows_b.append((label, rr["added"], deck.n(span(rr["added"]), k, g)))
+            row = status.get(k) or {}
+            word = row.get("line") or "Did not pass"
+            items.append(f"<li><b>{esc(rr['title'])}</b>. {deck.n(word, f'{k} status', imp)}</li>")
         bg = data.saved(f"{st}/adu-budget-grid.json")
-        budget_html = budget_note((deck.use(bg) or {}).get("view") or {}, deck, bg)
-        deck.add(
-            "Real bills",
-            "The same engine scores bills now before the legislature",
+        right = (
+            "<h3>Bills scored as what-ifs</h3>"
             f'<div class="chart-wide">{_chart_of(rows_b)}</div>'
-            + _ul([_reform_title(g.value, k) for k, g in bills])
-            + '<p class="note">A pending bill never changes the baseline; it is scored only in '
-            "its own run.</p>" + budget_html,
+            f'<ul class="bullets">{"".join(items)}</ul>'
+            '<p class="note">A bill that is not law never changes the baseline; it is scored '
+            "only in its own run, as if it passed as written.</p>"
+            + budget_note((deck.use(bg) or {}).get("view") or {}, deck, bg)
         )
+    deck.add(
+        kick(1),
+        "Current law: what is already allowed, and since when",
+        '<div class="two tight"><div><h3>Local rules read, with their status</h3>'
+        + (_ul(lines) if lines else _pending_box("Timeline not in this build."))
+        + "<p>Local rules read from ordinances switch the funnel to the real legal status. "
+        'Where no rule is read, the status is unknown, not "no rule".</p></div><div>'
+        + (right or _pending_box("No bill runs in this build."))
+        + "</div></div>",
+    )
 
-    # 16. Package and interactions
-    pk = runs["package"]
-    pv_ = deck.use(pk)
-    if pv_:
-        steps = ((pv_.get("explanation") or {}).get("waterfall") or {}).get("steps", [])
-        rows_p = []
-        for s in steps:
-            rec = {"p10": s.get("p10"), "p50": s.get("p50"), "p90": s.get("p90")}
-            rows_p.append((s["label"]["text"], rec, deck.n(span(rec), s["label"]["text"], pk)))
-        notes = _limits(pv_, "package", 2)
-        deck.add(
-            "Reforms together",
-            "Reforms do not simply add up",
-            f'<div class="chart-wide">{_chart_of(rows_p)}</div>' + _ul(notes),
+
+def _reform_slide(
+    data: Data, deck: Deck, k: str, g: Got | None, span_years: str, alt: Got | None
+) -> None:
+    """One reform in five short parts: answer, why, how sure (drivers), limits, variants."""
+    kicker = kick(2, f"reform {BENCHMARKS.index(k) + 1} of 5")
+    rv = deck.use(g)
+    if not rv:
+        deck.add(kicker, k, _pending_box("No saved run for this reform yet."))
+        return
+    rr = rv["reform_results"][k]
+    e = rv.get("explanation") or {}
+    verdict = ((e.get("verdicts") or {}).get(k) or {}).get("word", "")
+    drv = (e.get("drivers") or {}).get(k) or {}
+    items = drv.get("items", [])[:3]
+    top = items[0]["text"]["text"] if items else ""
+    for x in items:
+        deck.n(f"{homes(x['total_low'])} / {homes(x['total_high'])}", f"driver {x['parameter']}", g)
+    lim = _limits(rv, k, 2)
+    head = (rr.get("accounting") or {}).get("headline") or {}
+    comp = ((rr.get("accounting") or {}).get("records") or {}).get("comparable")
+    scope_html = ""
+    if head.get("scope") and head.get("is_comparable") is False and comp:
+        scope_html = (
+            f'<p class="note">The headline counts {esc(head["scope"])}. Census-comparable '
+            f"(survey definition): {deck.n(span(comp), f'comparable {k}', g)} (middle "
+            f"{deck.n(homes(comp.get('p50')), f'comparable middle {k}', g)}).</p>"
         )
+    part = (((deck.use(alt) if alt else None) or {}).get("reforms") or {}).get(k)
+    variants = ""
+    if part:
+        s = part["summary"]
+        variants = (
+            f'<p class="note"><b>Variants:</b> {deck.n(s["count_text"], f"{k} alternatives", alt)}'
+            f". {deck.n(s['widest_text'], f'{k} widest swing', alt)}.</p>"
+        )
+    deck.add(
+        kicker,
+        rr["title"] + (f": {verdict}" if verdict else ""),
+        '<div class="two"><div>'
+        f'<p class="big">{deck.n(span(rr["added"]), f"added homes {k}", g, "added")}</p>'
+        f'<p class="stat-label">more homes, {esc(span_years)} (middle '
+        f"{deck.n(homes(rr['added'].get('p50')), f'middle {k}', g)}); "
+        f"{deck.n(span(rr.get('pct_change'), pct), f'share of baseline {k}', g)}"
+        " of the baseline</p>"
+        + scope_html
+        + f"<h3>Top driver</h3><p>{deck.n(top, f'top driver {k}', g)}</p>"
+        "<h3>What it cannot tell you</h3>"
+        + _ul(lim)
+        + "</div><div><h3>Sensitivity: added homes as each input moves low to high</h3>"
+        + tornado(items, drv.get("central_total"))
+        + '<p class="note">Each input moves alone from its low to its high value '
+        "(Assumption Ledger); the others stay central. Tick = all inputs central.</p>"
+        + variants
+        + "</div></div>",
+    )
 
-    # 17. Cost per added home (fees) and what-ifs
+
+def _projection_slide(data: Data, deck: Deck, st: str, outlines: Any) -> None:
+    """Five years, county by county: the projection export's map at three years.
+
+    Three small maps (first, middle and last year) of the homes all five reforms add so far,
+    per 1,000 homes, in the export's own fixed classes, above the statewide year-by-year
+    line. Every number and class is the export's (``ST/projection/package.json``); without
+    it the slide shows the deck's usual pending box.
+    """
+    idx = data.saved(f"{st}/projection/index.json")
+    got = data.saved(f"{st}/projection/package.json")
+    title = "Five years, county by county"
+    pv = deck.use(got) if got else None
+    deck.use(idx)
+    if not pv or not outlines:
+        deck.add(kick(3), title, _pending_box("Appears once the projection export exists."))
+        return
+    years = list(pv.get("years") or [])
+    added = (pv.get("series") or {}).get("added") or {}
+    cum = added.get("cumulative") or {}
+    fips = list(pv.get("counties") or [])
+    picks = [i for i in (0, len(years) // 2, len(years) - 1) if 0 <= i < len(years)]
+    labels = {c["id"]: c["label"] for c in (pv.get("classes") or {}).get("per_1000", [])}
+    maps = []
+    for i in picks:
+        classes = {f: (cum.get("class") or [])[j][i] for j, f in enumerate(fips)}
+        maps.append(
+            f"<figure>{county_map(outlines, classes)}<figcaption>"
+            f"{deck.n(str(years[i]), 'projection year', got, 'years')}</figcaption></figure>"
+        )
+    legend = "".join(
+        f'<li><span class="sw m-{esc(cid)}"></span>{esc(lab)}</li>' for cid, lab in labels.items()
+    )
+    state_rows = ((added.get("state") or {}).get("year")) or []
+    base_rows = (((pv.get("series") or {}).get("baseline") or {}).get("state") or {}).get(
+        "year"
+    ) or []
+    base_by = {r["year"]: r for r in base_rows}
+    line_rows = "".join(
+        f"<tr><td>{deck.n(str(r['year']), 'projection year', got)}</td>"
+        f"<td>{deck.n(_shown_range(base_by.get(r['year'])), 'baseline year range', got)}</td>"
+        f"<td>{deck.n(_shown_range(r), 'added year range', got, 'series.added.state.year')}"
+        "</td></tr>"
+        for r in state_rows
+    )
+    total = ((added.get("state") or {}).get("cumulative") or [{}])[-1]
+    deck.add(
+        kick(3),
+        title,
+        '<div class="tight"><div class="proj3">' + "".join(maps) + "</div>"
+        f'<ul class="legend">{legend}</ul>'
+        f'<p class="note">Shading: homes all five reforms add so far, per 1,000 homes '
+        f"(middle estimate), the same fixed classes in every year. Five-year total: "
+        f"{deck.n((total.get('shown') or {}).get('range', '-'), 'added cumulative range', got)}"
+        ".</p>"
+        "<table><tr><th>Year</th><th>Baseline, statewide</th><th>Added by all five</th></tr>"
+        f"{line_rows}</table>"
+        '<p class="note">The baseline keeps today\'s pace; the change you see is the reform '
+        "ramping up.</p></div>",
+    )
+
+
+def _shown_range(row: dict[str, Any] | None) -> str:
+    """The export's own shown likely range of one year row (``shown.range``), or ``-``."""
+    return str(((row or {}).get("shown") or {}).get("range") or "-")
+
+
+def _why_slide(data: Data, deck: Deck, st: str, runs: dict[str, Got | None]) -> None:
+    """The funnel of the reform that leads the ranking, and the inputs behind its spread.
+
+    The lead is the first reform in the saved ranking's order (``ST/comparisons/ranking.json``);
+    the funnel steps and the uncertainty shares are that run's own records.
+    """
+    rk = data.saved(f"{st}/comparisons/ranking.json")
+    rkv = ((deck.use(rk) if rk else None) or {}).get("ranking") or {}
+    order = ((rkv.get("benchmark") or {}).get("order")) or list(BENCHMARKS)
+    lead = order[0] if order and order[0] in BENCHMARKS else BENCHMARKS[0]
+    g = runs[lead]
+    rv = deck.use(g) or {}
+    e = rv.get("explanation") or {}
+    fun = ((e.get("funnels") or {}).get(lead) or {}).get("steps") or []
+    title = ((rv.get("reform_results") or {}).get(lead) or {}).get("title", lead)
+    steps = []
+    for s in fun[:6]:
+        shown = s.get("shown") or {}
+        val = shown.get("value") or shown.get("range") or shown.get("p50") or ""
+        if not val:
+            continue
+        steps.append(
+            f"<li><b>{esc(s['label']['text'])}:</b> "
+            f"{deck.n(val, f'funnel {lead} step', g, s.get('ref', ''))}</li>"
+        )
+    nar = ((e.get("narrowing") or {}).get(lead) or {}).get("items") or []
+    nar_rows = [
+        (
+            x["label"],
+            x["share"],
+            deck.n(rec_share(x["share"]), f"variance share {x['parameter']}", g),
+        )
+        for x in nar[:4]
+        if x.get("share") is not None
+    ]
+    draws = (rv.get("draws")) or None
+    deck.add(
+        kick(3),
+        "Why: the step that stops most homes, and the input that moves it",
+        '<div class="two tight"><div>'
+        f"<h3>{esc(title)}: the funnel, step by step</h3>"
+        + (f'<ol class="steps">{"".join(steps)}</ol>' if steps else _pending_box("No funnel."))
+        + '<p class="note">Method: a back-tested baseline; a funnel per reform; paired Monte '
+        "Carlo ("
+        + (deck.n(f"{draws:,}", "draws per run", g, "draws") if draws else "many")
+        + " futures shared by baseline and reform); ranges P10 to P90.</p></div><div>"
+        "<h3>Where the spread comes from</h3>"
+        + (
+            '<ul class="bullets">'
+            + "".join(f"<li>{esc(lab)}: <b>{t}</b></li>" for lab, _, t in nar_rows)
+            + "</ul>"
+            if nar_rows
+            else _pending_box("Appears once the run is exported.")
+        )
+        + '<p class="note">Share of the spread that would go away if that input were known '
+        "exactly, from the same draws.</p></div></div>",
+    )
+
+
+def _cost_slide(data: Data, deck: Deck, st: str, runs: dict[str, Got | None]) -> None:
+    """Cost per added home (fees) and the what-if dials."""
     fg = runs["fees"]
     fv = deck.use(fg) or {}
     ro = ((fv.get("reform_results") or {}).get("fees") or {}).get("readouts") or {}
@@ -1002,91 +1329,30 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
             )
             + _pending_box("Dial results appear here once they are exported.")
         )
-    deck.add("Cost and what-ifs", "A fee cut has a price per extra home", body + "</div></div>")
+    deck.add(kick(3), "A fee cut has a price per extra home", body + "</div></div>")
 
-    # 18. Where
-    mp = data.saved(f"{st}/maps/package.json")
-    ol = data.saved(f"{st}/outlines.json")
-    mv, ov = deck.use(mp), deck.use(ol)
-    dist = data.live("GET", f"/states/{st}/districts")
-    dv = deck.use(dist) if dist else None
-    if mv and ov:
-        classes, edges = quintile_classes(
-            {c["fips"]: (c.get("change") or {}).get("p50") for c in mv.get("counties", [])}
+
+GRADE_NAMES = {
+    "baseline": "Baseline",
+    "adu": "ADUs",
+    "missing_middle": "Missing middle",
+    "tod": "Transit-oriented density",
+    "parking": "Parking",
+    "fees": "Fees",
+}
+
+
+def _grades_slide(data: Data, deck: Deck, st: str) -> None:
+    """One evidence grade beside every number, and how much rests on team judgement."""
+    grades = []
+    for k in ("baseline", *BENCHMARKS):
+        g = data.either(
+            [f"{st}/grades/{k}.json"], f"/grades/{st}?r={k}" if k != "baseline" else f"/grades/{st}"
         )
-        top = sorted(mv["counties"], key=lambda c: -(c.get("added") or {}).get("p50", 0))[:5]
-        legend = "".join(
-            f'<li><span class="sw m-q{i + 1}"></span>{esc(pct(lo))} to {esc(pct(hi))}</li>'
-            for i, (lo, hi) in enumerate(edges)
-        )
-        top_rows = "".join(
-            f"<li>{esc(c['name'])}: {deck.n(span(c['added']), 'county added', mp)}</li>"
-            for c in top
-        )
-        dist_line = (
-            f'<p class="note">{deck.n(str(dv.get("district_count")), "districts", dist)} '
-            "state House districts each get a one-page brief, built from county weights.</p>"
-            if dv
-            else ""
-        )
-        deck.add(
-            "Where",
-            "All five reforms together, county by county",
-            f'<div class="two map-two"><div>{county_map(ov, classes)}'
-            f'<ul class="legend">{legend}</ul></div><div>'
-            f'<h3>Most added homes (likely range)</h3><ul class="bullets">{top_rows}</ul>'
-            '<p class="note">Shading: added homes as a share of the county\'s own baseline '
-            "(middle estimate), in five equal-count groups of counties.</p>"
-            f"{dist_line}</div></div>",
-        )
-
-    # 19. Local law layer and timeline
-    imp = data.either([f"{st}/implementation.json"], f"/implementation/{st}")
-    iv = deck.use(imp) or {}
-    evs = data.either(["evidence-states.json"], "/evidence/states")
-    ev = deck.use(evs) or {}
-    lines = [f"{r.get('citation', '')}: {r.get('line', '')}" for r in iv.get("rows", [])[:5]]
-    for t in lines:
-        deck.n(t, "law timeline row", imp)
-    summ = ev.get("summary") or {}
-    deck.add(
-        "Local law and timing",
-        "Which rules are in force, and since when",
-        '<div class="two"><div><h3>The law timeline</h3>'
-        + (_ul(lines) if lines else _pending_box("Timeline not in this build."))
-        + "</div><div><h3>Reform records across states</h3>"
-        + (
-            f'<p class="big-sm">{deck.n(str(summ.get("records")), "policy records", evs)}</p>'
-            '<p class="stat-label">records ('
-            f"{deck.n(str(summ.get('verified')), 'verified records', evs)} verified) in "
-            f"{deck.n(str(summ.get('states_with_records')), 'states with records', evs)} states</p>"
-            if summ
-            else _pending_box("Cross-state records not in this build.")
-        )
-        + "<p>Local rules read from ordinances switch the funnel to the real legal status. "
-        'Where no rule is read, the status is unknown, not "no rule".</p></div></div>',
-    )
-
-    # 19b. Alternatives at a glance
-    _alternatives_slide(data, deck, st)
-
-    # 20. Sparse data
-    _sparse_slide(data, deck, runs, name)
-
-    # 21. Validation
-    _validation_slide(data, deck, st)
-
-    # 21b. The national county model, a check beside the baseline
-    _county_model_slide(data, deck)
-
-    # 22. Transparency
-    adu = runs["adu"]
-    av = deck.use(adu) or {}
-    formula = (
-        ((av.get("reform_results") or {}).get("adu") or {}).get("added", {}).get("formula", "")
-    )
-    rep = data.live("GET", f"/reproduce?id={st}:adu:reform_results.adu.added")
-    rv_ = deck.use(rep) if rep else None
+        gv = deck.use(g) if g else None
+        one = ((gv or {}).get("grades") or {}).get(k)
+        if one:
+            grades.append((k, deck.n(one["grade"], f"grade {k}", g)))
     led = data.either([f"{st}/ledger.json"], f"/ledger?state={st}")
     lv = deck.use(led) or {}
     kinds: dict[str, int] = {}
@@ -1095,34 +1361,91 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
     kind_line = ", ".join(
         f"{deck.n(str(v), f'ledger {k}', led)} {esc(k)}" for k, v in sorted(kinds.items())
     )
+    left = (
+        "<table>"
+        + "".join(
+            f'<tr><td>{esc(GRADE_NAMES[k])}</td><td class="grade">{g}</td></tr>' for k, g in grades
+        )
+        + "</table>"
+        if grades
+        else _pending_box("Evidence grades appear here once they are exported.")
+    )
+    deck.add(
+        kick(4),
+        "One evidence grade beside every number",
+        f'<div class="two"><div><h3>Grades, {esc(st)}</h3>{left}</div><div>'
+        "<h3>What a grade means</h3>"
+        "<p>Good, Partial or Thin: how much evidence stands behind a number (sources, "
+        "back-test, law read, calibration, outside studies). It is not a probability.</p>"
+        "<h3>What is team judgement</h3>"
+        f"<p>{deck.n(str(lv.get('count', '-')), 'ledger parameters', led)} parameters in the "
+        f"Assumption Ledger, each with a low, central and high value and its kind: {kind_line}."
+        "</p></div></div>",
+    )
+
+
+def _near_tie_slide(data: Data, deck: Deck, st: str) -> None:
+    """ADUs or fees first? The engine's own near-tie sentence and the switch point.
+
+    Both sentences are the saved ranking's (``ST/comparisons/ranking.json``): the pair
+    sentence (share of paired draws and its Monte Carlo standard error) and the first flip
+    point (the input value where the order switches). Nothing is typed here.
+    """
+    got = data.saved(f"{st}/comparisons/ranking.json")
+    rv = ((deck.use(got) if got else None) or {}).get("ranking") or {}
+    pair = next(
+        (p for p in rv.get("pairs") or [] if {p.get("higher"), p.get("lower")} == {"adu", "fees"}),
+        None,
+    )
+    flips = [
+        f
+        for f in rv.get("flip_points") or []
+        if {f.get("leader"), f.get("other")} == {"adu", "fees"}
+    ]
+    if not pair:
+        deck.add(
+            kick(4),
+            "ADUs or fees first?",
+            _pending_box("Appears once the ranking export exists."),
+        )
+        return
+    tie = pair.get("text", "").startswith("Too close to call")
+    flip_html = "".join(
+        "<li>"
+        + deck.n(f["text"], f"switch point {f['parameter']}", got, "ranking.flip_points")
+        + "</li>"
+        for f in flips[:3]
+    )
+    deck.add(
+        kick(4),
+        "ADUs or fees first? Too close to call" if tie else "ADUs or fees first?",
+        f'<p class="callout">{deck.n(pair["text"], "ADU vs fees pair", got, "ranking.pairs")}</p>'
+        '<div class="two tight"><div><h3>The input that decides it</h3>'
+        + (f'<ul class="bullets">{flip_html}</ul>' if flip_html else "<p>-</p>")
+        + "</div><div><h3>How often the order moves</h3>"
+        f"<p>{deck.n(rv.get('headline', ''), 'ranking headline', got, 'ranking.headline')}</p>"
+        '<p class="note">Read the two reforms as a tie at the middle: pick between them on '
+        "the input above, not on the middle estimate.</p></div></div>",
+    )
+
+
+def _working_slide(data: Data, deck: Deck, st: str, runs: dict[str, Got | None]) -> None:
+    """Every number shows its working, from one command (transparency and replicability)."""
+    adu = runs["adu"]
+    av = deck.use(adu) or {}
+    formula = (
+        ((av.get("reform_results") or {}).get("adu") or {}).get("added", {}).get("formula", "")
+    )
+    rep = data.live("GET", f"/reproduce?id={st}:adu:reform_results.adu.added")
+    rv_ = deck.use(rep) if rep else None
     cmd = (rv_ or {}).get("command") or ""
-    short_formula = formula[:330] + ("..." if len(formula) > 330 else "")
+    short_formula = formula[:260] + ("..." if len(formula) > 260 else "")
     stamp = ((av.get("explanation") or {}).get("stamp")) or {}
     receipt = cmd or (
         f"seed {stamp.get('seed')}, {stamp.get('draws')} draws; "
         f"code {str(stamp.get('code', ''))[:8]}, data {str(stamp.get('data', ''))[:8]}, "
         f"assumptions {str(stamp.get('assumptions', ''))[:8]}"
     )
-    deck.add(
-        "Transparency",
-        "Every number shows its working",
-        '<div class="two"><div><h3>One number, opened</h3>'
-        f'<p class="formula">{deck.n(short_formula, "ADU formula", adu)}</p>'
-        "<h3>Reproduce receipt</h3>"
-        f'<p class="formula">{deck.n(receipt, "reproduce command", rep or adu)}</p>'
-        "</div><div><h3>Assumptions ledger</h3>"
-        f"<p>{deck.n(str(lv.get('count', '-')), 'ledger parameters', led)} parameters, each with a "
-        f"low, central and high value, a source or a stated judgement: {kind_line}.</p>"
-        "<h3>No AI in the estimate</h3><p>Every sentence with a number is written by a rule "
-        "from the engine's records. An optional AI chat, off without a key, only quotes those "
-        "records. An AI coding assistant wrote code under the team's review; both are "
-        "disclosed.</p></div></div>",
-    )
-
-    # 23. Usability
-    deck.add("Usability", "Five screens, one map, plain words", _usability_body(screens))
-
-    # 24. Replicability
     targets = _make_targets()
     sbom = ROOT / "sbom" / "visionhousing.cdx.json"
     comp = None
@@ -1133,62 +1456,32 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
     wf = sorted(p.name for p in (ROOT / ".github" / "workflows").glob("*.yml"))
     deck._src.append("Makefile")
     deck.add(
-        "Replicability",
-        "One command from a clean machine",
-        '<div class="two"><div><table class="cmds">'
+        kick(5),
+        "Every number shows its working, from one command",
+        '<div class="two tight"><div><h3>One number, opened</h3>'
+        f'<p class="formula">{deck.n(short_formula, "ADU formula", adu)}</p>'
+        "<h3>Reproduce receipt</h3>"
+        f'<p class="formula">{deck.n(receipt, "reproduce command", rep or adu)}</p>'
+        "<p>No AI in the estimate: every sentence with a number is written by a rule from the "
+        "engine's records. AI tools used to build it are disclosed.</p>"
+        '</div><div><table class="cmds">'
         + "".join(
             f"<tr><td><code>make {esc(t)}</code></td><td>{esc(d)}</td></tr>" for t, d in targets
         )
-        + "</table></div><div>"
+        + "</table>"
         + _ul(
             [
                 "Continuous integration on every push: " + ", ".join(wf) + ".",
-                "Dependabot and CodeQL; secret scanning with push protection.",
                 (
                     f"Software bill of materials: "
                     f"{html.unescape(deck.n(str(comp), 'SBOM components', sbom_got))} "
-                    "components (CycloneDX)."
+                    "components (CycloneDX). Permissive licences only."
                     if comp
-                    else "Software bill of materials (CycloneDX)."
+                    else "Software bill of materials (CycloneDX). Permissive licences only."
                 ),
-                "Permissive licences only, checked by the licence audit. Apache-2.0.",
-                "Assumptions live in assumptions/, never in code. A new state is a new data pack.",
             ]
         )
         + "</div></div>",
-    )
-
-    # 25. Limits
-    deck.use(base_got)
-    deck.add(
-        "Limits",
-        "What these estimates cannot tell you",
-        _ul(_limits(base_run, "general", 6) or ["-"], "bullets big-bullets"),
-    )
-
-    # 26. Next
-    deck.add(
-        "What's next",
-        "Where the tool goes from here",
-        _ul(
-            [
-                "Read more local ordinances, so fewer counties rely on the statewide share.",
-                "Add states: a new state is a new data pack and the same code.",
-                "Track real permits after reforms pass, and score our ranges against them.",
-                "Approval timing: model how faster permits move homes into the window.",
-            ],
-            "bullets big-bullets",
-        ),
-    )
-
-    # 27. Credits
-    deck.add(
-        "Thank you",
-        "VisionHousing",
-        '<p class="lead">Built for the Housing Data and Technology Innovation Challenge.</p>'
-        '<p class="sub">Team lead: Ye Zhang. Public data from the U.S. Census Bureau, HUD, '
-        "state agencies and local governments; see DATA_PROVENANCE.md. Code under Apache-2.0.</p>",
-        kind="title",
     )
 
 
@@ -1339,7 +1632,7 @@ def _restatement_slide(data: Data, deck: Deck, st: str, runs: dict[str, Got | No
     table = (deck.use(got) or {}).get("states", {}).get(st) if got else None
     if not table:
         deck.add(
-            "Restatement",
+            kick(5),
             "What changed since the first edition",
             _pending_box("The restatement table has no rows for this state."),
         )
@@ -1399,7 +1692,7 @@ def _restatement_slide(data: Data, deck: Deck, st: str, runs: dict[str, Got | No
     if differ:
         deck._pending = True
     deck.add(
-        "Restatement",
+        kick(5),
         "What changed since the first edition",
         "<table><tr><th>Homes, middle (likely range)</th><th>First edition</th>"
         f"<th>This edition</th><th>Causes</th></tr>{''.join(body_rows)}</table>"
@@ -1469,42 +1762,6 @@ def _what_ifs(cv: dict[str, Any], deck: Deck, got: Got) -> str:
         f'<ul class="bullets">{"".join(rows)}</ul>'
         + (f'<p class="note">{deck.n(sentence, "dial step sentence", got)}</p>' if sentence else "")
     )
-
-
-def _alternatives_slide(data: Data, deck: Deck, st: str) -> None:
-    """One summary slide: each reform's headline, how many alternatives, the widest swing.
-
-    Every line is the server's own text (``api.alternatives``: saved ``ST/alternatives.json``
-    or the live ``GET /states/ST/alternatives``); nothing is worked out here.
-    """
-    got = data.either([f"{st}/alternatives.json"], f"/states/{st}/alternatives")
-    av = deck.use(got) or {}
-    rows = []
-    for key in BENCHMARKS:
-        part = (av.get("reforms") or {}).get(key)
-        if not part:
-            continue
-        s = part["summary"]
-        rows.append(
-            f"<tr><td>{esc(part['title'])}</td>"
-            f"<td>{deck.n(s['headline'], f'{key} headline', got, f'reforms.{key}.summary')}</td>"
-            f"<td>{deck.n(s['count_text'], f'{key} alternatives', got)}</td>"
-            f"<td>{deck.n(s['widest_text'], f'{key} widest swing', got)}</td></tr>"
-        )
-    body = (
-        '<div class="tight"><table><tr><th>Reform</th><th>Headline, middle (likely range)</th>'
-        "<th>Alternatives</th><th>Widest swing (paired, middle)</th></tr>"
-        + "".join(rows)
-        + "</table>"
-        '<p class="note">One headline per reform. Every named alternative (named variants, the '
-        "capacity screen, project choice, the Census-comparable scope) sits one click away in the "
-        "tool, run on the same draws; the swing is the alternative minus the benchmark, draw by "
-        "draw. A row fitted to real places (ADU take-up as California's permits show it) is an "
-        "upper reference: never the headline, never the widest swing.</p></div>"
-        if rows
-        else _pending_box("The alternatives table is not in this build yet.")
-    )
-    deck.add("Alternatives", "One headline per reform, every alternative one click away", body)
 
 
 def _thin_states(data: Data, shown: tuple[str, ...]) -> list[tuple[str, str]]:
@@ -1589,10 +1846,7 @@ def _sparse_slide(data: Data, deck: Deck, runs: dict[str, Got | None], name: str
     names = {st: _state_label(data, st) for st in shown}
     defaults = [names[st] for st, kind in thin if kind == "defaults" and st in names]
     rights = [names[st] for st, kind in thin if kind == "rights" and st in names]
-    bullets = [
-        "Missing local inputs fall back to state, then national values, and the range widens. "
-        "Every number shows its data tier.",
-    ]
+    bullets: list[str] = []
     if defaults:
         bullets.append(
             _and(defaults) + (" run" if len(defaults) > 1 else " runs") + " on national default "
@@ -1603,21 +1857,19 @@ def _sparse_slide(data: Data, deck: Deck, runs: dict[str, Got | None], name: str
             _and(rights) + ": state ADU and parking laws enacted in 2026 are part of the "
             "baseline, so those reforms count only what goes beyond them."
         )
-    bullets.append(
-        "Where too few bus stops have measured service, the statewide transit range is not "
-        "shown, and the tool says why."
-    )
     deck.add(
-        "Thin data",
+        kick(4),
         "The same code runs where data is thin",
         # Seven states make a long table: the compact type keeps the slide on its page.
-        '<div class="tight">'
+        '<div class="tight thin">'
         "<table><tr><th>State</th><th>Baseline homes</th><th>All five reforms add</th>"
         f"<th>Share of baseline</th></tr>{table}</table>"
+        '<div class="two"><div>'
         + _ul(bullets)
+        + "</div><div>"
         + "".join(f'<p class="note">{esc(label)}: {t}</p>' for label, t in tod_notes)
         + _ablation(data, deck)
-        + "</div>",
+        + "</div></div></div>",
     )
 
 
@@ -1635,7 +1887,7 @@ def _ablation(data: Data, deck: Deck) -> str:
         r["sentence"]
         for k, r in (tier0.get("reforms") or {}).items()
         if k in ("adu", "fees") and r.get("sentence")
-    ]
+    ][:1]
     if not lines:
         return _pending_box(
             "Data ablation (the main state re-run with its local data removed) appears here "
@@ -1647,7 +1899,7 @@ def _ablation(data: Data, deck: Deck) -> str:
 
 
 def _validation_slide(data: Data, deck: Deck, st: str) -> None:
-    """California check, outside studies, plausibility and evidence grades."""
+    """California check, outside studies, plausibility, and the national county model."""
     evg = data.either(["evidence.json"], "/evidence")
     ev = deck.use(evg) or {}
     by_reform: dict[str, int] = {}
@@ -1657,15 +1909,6 @@ def _validation_slide(data: Data, deck: Deck, st: str) -> None:
     plv = deck.use(pl) if pl else None
     val = data.either([f"{st}/validation.json"], f"/validation?state={st}")
     vv = deck.use(val) if val else None
-    grades = []
-    for k in ("baseline", *BENCHMARKS):
-        g = data.either(
-            [f"{st}/grades/{k}.json"], f"/grades/{st}?r={k}" if k != "baseline" else f"/grades/{st}"
-        )
-        gv = deck.use(g) if g else None
-        one = ((gv or {}).get("grades") or {}).get(k)
-        if one:
-            grades.append((k, deck.n(one["grade"], f"grade {k}", g)))
     left = (
         f"<p>{deck.n(str(ev.get('count', '-')), 'outside studies', evg)} before-and-after "
         "records from other places (California, Seattle, Portland, Minneapolis, Buffalo and "
@@ -1689,32 +1932,16 @@ def _validation_slide(data: Data, deck: Deck, st: str) -> None:
         left += (
             f"<h3>Back-test of the state range</h3><p>{deck.n(s, 'state range back-test', val)}</p>"
         )
-    names = {
-        "baseline": "Baseline",
-        "adu": "ADUs",
-        "missing_middle": "Missing middle",
-        "tod": "Transit-oriented density",
-        "parking": "Parking",
-        "fees": "Fees",
-    }
-    right = (
-        "<h3>Evidence grades</h3><table>"
-        + "".join(f'<tr><td>{esc(names[k])}</td><td class="grade">{g}</td></tr>' for k, g in grades)
-        + '</table><p class="note">A grade says how much evidence stands behind a number '
-        "(sources, back-test, law read, calibration, outside studies). It is not a "
-        "probability.</p>"
-        if grades
-        else _pending_box("Evidence grades appear here once they are exported.")
-    )
+    right = _county_model_html(data, deck)
     deck.add(
-        "Validation",
-        "Checked against the past and against other places",
-        f'<div class="two"><div>{left}</div><div>{right}</div></div>',
+        kick(4),
+        "Checked against the past, other places, and a second model",
+        f'<div class="two tight"><div>{left}</div><div>{right}</div></div>',
     )
 
 
-def _county_model_slide(data: Data, deck: Deck) -> None:
-    """The national county model beside each baseline, and how it did on past years.
+def _county_model_html(data: Data, deck: Deck) -> str:
+    """The national county model beside each baseline: its verdict and the side-by-side table.
 
     Every number is the saved reply's (``US/county_model.json``). The lead sentence comes
     from the same sentence builder the documents use (``scripts/gen_docs_tables.py``), so the
@@ -1722,14 +1949,10 @@ def _county_model_slide(data: Data, deck: Deck) -> None:
     """
     got = data.saved("US/county_model.json")
     cm = deck.use(got) if got else None
-    title = "A second opinion on the baseline"
     if not isinstance(cm, dict) or cm.get("status") != "ok":
-        deck.add(
-            "County model",
-            title,
-            _pending_box("The national county model appears here once it is built."),
+        return "<h3>A second model</h3>" + _pending_box(
+            "The national county model appears here once it is built."
         )
-        return
     import gen_docs_tables as gdt  # the documents' own sentence builder
 
     s = gdt._cm_sentences(ROOT, cm)
@@ -1745,6 +1968,7 @@ def _county_model_slide(data: Data, deck: Deck) -> None:
             else '<td colspan="2">not compared</td></tr>'
         )
         for b in beside
+        if b["state"] == data.state
     )
     compared = [b for b in beside if b.get("county_model")]
     outside = [names.get(b["state"], b["state"]) for b in compared if not b["middle_inside"]]
@@ -1754,60 +1978,14 @@ def _county_model_slide(data: Data, deck: Deck) -> None:
         if outside
         else "Every county-model middle is inside the shipped range."
     )
-    for b in beside:
-        if not b.get("county_model"):
-            why = " ".join(b.get("sentences") or []).strip()
-            beside_note += f" {names.get(b['state'], b['state'])}: {why}"
-    rr = cm["scores"]["rows"]
-    idx = range(len(rr["model"]))
-    labels = {m["id"]: gdt._cm_name(m["label"]) for m in cm["models"]}
-    tests = "".join(
-        f"<tr><td>{esc(labels.get(rr['model'][i], rr['model'][i]))}</td>"
-        f"<td>{deck.n(gdt._cm_pct(rr['coverage'][i]), f'{rr["model"][i]} coverage', got)}</td>"
-        f"<td>{deck.n(gdt._cm_pct(rr['typical_miss'][i]), f'{rr["model"][i]} miss', got)}</td>"
-        "</tr>"
-        for i in idx
-        if rr["holdout"][i] == "out_of_time"
-    )
-    lo, hi = (gdt._cm_pct(b) for b in cm["scores"]["band"])
     years = "-".join(str(y) for y in cm["edition"]["target_years"])
-    periods = gdt._cm_and(sorted({str(int(x)) for x in rr["independent"]}))
-    under = all(rr["band"][i] == "under" for i in idx if rr["holdout"][i] in gdt._CM_MAIN)
-    named = cm.get("named_model") or "poisson"
-    groups = [h["id"] for h in cm["holdouts"] if h["id"] not in gdt._CM_MAIN]
-    by = {(rr["holdout"][i], rr["model"][i]): i for i in idx}
-    regions = ", ".join(
-        f"{gdt._cm_name(h['label'])} "
-        + deck.n(gdt._cm_pct(rr["coverage"][by[(h["id"], named)]]), f"{h['id']} coverage", got)
-        for h in cm["holdouts"]
-        if h["id"] in groups
-    )
-    worse = all(
-        rr["middle_error"][by[(g, named)]] > rr["middle_error"][by[(g, "shipped_rule")]]
-        for g in groups
-    )
-    right_note = (
-        ("Every model is under the band, the shipped rule included. " if under else "")
-        + f"The windows overlap: about {deck.n(periods, 'independent periods', got)} independent "
-        "five-year periods, all in the recovery after the housing crash. "
-        f"Regions held out whole ({esc(labels.get(named, named))}): {regions}"
-        + ("; its middle missed by more than the shipped rule's in each." if worse else ".")
-    )
-    deck.add(
-        "County model",
-        title,
-        '<p class="callout">'
-        + deck.n(s["verdict"], "county model verdict", got)
-        + " It is a check beside the baseline and never changes an estimate.</p>"
-        f'<div class="two tight"><div><h3>Beside the shipped baseline, homes {years}</h3>'
-        "<table><tr><th>State</th><th>Shipped</th><th>County model</th>"
-        f"<th>Its middle</th></tr>{rows}</table>"
+    return (
+        "<h3>A second model: the national county model</h3>"
+        f'<p class="note">{deck.n(s["verdict"], "county model verdict", got)} It is a check '
+        "beside the baseline and never changes an estimate.</p>"
+        f"<table><tr><th>{esc(names.get(data.state, data.state))}, homes {esc(years)}</th>"
+        f"<th>Shipped</th><th>County model</th><th>Its middle</th></tr>{rows}</table>"
         f'<p class="note">{esc(beside_note)}</p>'
-        "</div><div><h3>Tested on earlier years</h3>"
-        f"<table><tr><th>Model</th><th>Caught (band {esc(lo)} to {esc(hi)})</th>"
-        f"<th>Typical miss</th></tr>{tests}</table>"
-        f'<p class="note">{right_note}</p>'
-        "</div></div>",
     )
 
 

@@ -64,10 +64,16 @@ def _fmt(value: float, unit: str, sig: int) -> str:
     return num(value, sig)
 
 
+COUNT_WORDS = ("lots",)
+"""Units written after a funnel figure so a count of lots is never read as homes."""
+
+
 def _range_cells(item: Mapping[str, Any], sig: int = TABLE_SIG) -> list[dict[str, Any]]:
     """Cells "low - high" and "middle" for a range item, or the value."""
     ref, unit = item["ref"], item.get("unit", "units")
     pct = "%" if unit == "% of baseline" else ""
+    if unit in COUNT_WORDS:
+        pct = f" {unit}"
     if item.get("p10") is None:
         v = Cite(ref, "value", item["value"], item["shown"]["value"])
         return [_t(DASH), _t(f"{v.shown} (central value)", (v,))]
@@ -402,6 +408,18 @@ def brief_blocks(result: Any, e: Mapping[str, Any], *, run_date: str | None) -> 
         _block("title", text=title_text),
         _block("banner", text=_t(" ".join(banner))),
     ]
+    as_of = getattr(result, "as_of", None)
+    if as_of:
+        # The strip line every screen carries: state, scenario, frozen-at date, run marks.
+        scen = ", ".join(st["reforms"]) if st["reforms"] else "baseline"
+        marks = ".".join(str(st[k])[:12] for k in ("code", "data", "assumptions"))
+        blocks.append(
+            _block(
+                "stamp_line",
+                text=f"{st['state_name']} · {scen} · frozen at {as_of} · run {marks}"
+                f"/seed-{st['seed']}/draws-{st['draws']}",
+            )
+        )
     blocks += _summary(e)
     if result.reforms:
         blocks += _reforms_table(result, e)

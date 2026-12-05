@@ -202,7 +202,7 @@ def _golden_headline(explained):
         f"{num(a['p90'])} more homes ({num(p['p10'])}\u2013{num(p['p90'])}%) with accessory "
         "dwelling units (ADUs) allowed, development fees cut in half and parking minimums "
         f"removed, on top of a baseline of {num(b['p10'])}\u2013{num(b['p90'])} homes "
-        "expected under today's rules."
+        "expected under current law."
     )
 
 
@@ -334,7 +334,7 @@ def test_three_numbers_are_the_engine_ranges(result, explained):
 def test_baseline_only_sentence():
     e = explain(run("TL", [], seed=0))
     assert e["headline"]["sentence"]["text"].startswith("Over 2027\u20132031, Testland would")
-    assert "under today's rules." in e["headline"]["sentence"]["text"]
+    assert "under current law." in e["headline"]["sentence"]["text"]
     assert e["verdicts"] == {} and e["waterfall"] is None
 
 
@@ -530,3 +530,12 @@ def test_wording_helpers():
     )
     assert w.step_label("eligible lots (adu: sf_detached)") == "eligible lots"
     assert w.step_scope("eligible lots (adu: sf_detached)") == "adu: sf_detached"
+
+
+def test_baseline_range_label_names_its_back_test():
+    """The baseline count says which back-test it is (state windows, not hold-out or county)."""
+    from visionhousing.explain.payload import BACKTEST_WHAT
+
+    for text in ("range (caught 8 of 8 overlapping past windows, about 2 independent)",):
+        out = f"range ({BACKTEST_WHAT}, {text[len('range (') :]}"
+        assert out.startswith("range (state baseline back-test, caught 8 of 8")

@@ -114,7 +114,7 @@ def open_not_measured(browser, base: str, route: str, query: str):
     page = context.new_page()
     watch = shell.Watch(page, base)
     page.goto(f"{base}{shell.ROUTES.get(route, route)}?{query}")
-    expect(page.locator(".tool-nav")).to_be_visible()
+    expect(page.locator(".show-nav")).to_be_visible()
     expect(page.locator("main#main")).to_be_visible()
     if route == "state":
         expect(page.locator(".map-canvas canvas")).to_have_count(1, timeout=15000)

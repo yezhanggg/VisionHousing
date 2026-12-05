@@ -45,7 +45,7 @@ The funnel, one step after another:
    today's floor area anyway with chance ``q``
    (``tod.baseline_replacement_probability``); those permits are in the
    baseline, so they are subtracted. With ``q = 1`` only floor area above what
-   today's rules allow counts.
+   current law allows counts.
 
    **Land a state already zones by right (Massachusetts Section 3A).** On the
    feasible part of that land, ``F3 = D3 x p``, the capacity counted is the

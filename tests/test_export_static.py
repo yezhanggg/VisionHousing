@@ -748,7 +748,7 @@ def test_api_js_reads_the_saved_readouts(exported, client):
     assert got["texts"] == fees["readout_texts"]
     assert got["sentences"] == live["explanation"]["readouts"]["fees"]
     assert got["narrowing"] == live["explanation"]["narrowing"]["fees"]
-    assert got["frequency"]["text"].startswith("In eight of ten simulated futures")
+    assert got["frequency"]["text"].startswith("In eight of ten of the model's simulated runs")
     assert (
         got["county"]["revenue_given_up"] == fees["readout_counties"]["revenue_given_up"]["99001"]
     )

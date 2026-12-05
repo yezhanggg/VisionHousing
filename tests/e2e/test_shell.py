@@ -90,12 +90,14 @@ ROUTES = {
     "method": "#/method",
     "slides": "#/slides",
 }
-TABS = ["State", "Reform", "Compare", "Place"]
+# The left panel's "Show" rows (ui/controls.js SHOW_ROWS), in order.
+TABS = ["The answer", "Compare reforms", "How it works", "One place", "Year by year"]
+SCREEN_ROW = {"state": "answer", "reform": "how", "compare": "compare", "place": "place"}
 BUTTONS = ["Share and export"]
 MENU_ITEMS = [
     "Share link",
     "Open slides",
-    "Brief (PDF)",
+    "Full record (HTML)",
     "Slides (PDF)",
     "Table (CSV)",
     "Hearing brief (PDF)",
@@ -301,7 +303,9 @@ def wait_screen(page: Page, route: str) -> None:
         expect(page.locator("#report-card tbody tr").first).to_be_visible(timeout=30000)
         expect(page.locator(".status-line[role=status]")).to_have_count(0, timeout=30000)
     elif "place" in route:
-        expect(page.locator("#dock-left-title")).not_to_have_text("What is this place like?")
+        expect(page.locator("#ctl-own")).not_to_have_text(
+            "One place: people, homes, permits and transit"
+        )
     else:
         wait_results(page)
 
@@ -315,7 +319,7 @@ def open_route(
     page.goto(f"{base}{ROUTES.get(route, route)}?{query}")
     expect(page.locator(".site-bar")).to_be_visible()
     if route not in ("slides", "method"):
-        expect(page.locator(".tool-nav")).to_be_attached()
+        expect(page.locator(".show-nav")).to_be_attached()
     expect(page.locator("main#main")).to_be_visible()
     if route == "state":
         expect(page.locator(".map-canvas canvas")).to_have_count(1, timeout=15000)
@@ -397,20 +401,21 @@ def no_overlaps(page: Page, skip: tuple[str, ...] = ()) -> list[str]:
 @pytest.mark.parametrize("route", list(ROUTES))
 def test_route_loads_cleanly_on_desktop(browser, base_url, route):
     context, page, watch = open_route(browser, base_url, route, DESKTOP)
-    # The site's top menu bar is on every page; the screen switch is at the top of the left
-    # panel (the slides view covers the tool).
+    # The site's top menu bar is on every page; the screens are the left panel's "Show" rows
+    # (the slides view covers the tool).
     expect(page.locator(".site-bar")).to_be_visible()
     if route not in ("slides", "method"):
-        tabs = page.get_by_role("navigation", name="Screens").get_by_role("link")
+        tabs = page.get_by_role("navigation", name="Show").locator(".show-label")
         expect(tabs).to_have_text(TABS)
     if route != "method":
         where = ".dock-right .scenario-actions" if route != "slides" else ".scenario-actions"
         actions = page.locator(where).first
         for label in BUTTONS:
             expect(actions.get_by_role("button", name=label)).to_be_visible()
-    current = dict(zip(["state", "reform", "compare", "place"], TABS, strict=True))
-    if route in current:
-        expect(page.locator('.tool-tab[aria-current="page"]')).to_have_text(current[route])
+    if route in SCREEN_ROW:
+        expect(page.locator('.show-row[aria-current="page"]')).to_have_attribute(
+            "data-show", SCREEN_ROW[route]
+        )
     if route == "method":
         # Methods & GitHub is a plain page: no map, no panels; the bar marks it.
         expect(page.get_by_test_id("method-page")).to_be_visible()
@@ -489,8 +494,8 @@ def test_route_loads_cleanly_on_phone(browser, base_url, route):
         actions = page.locator(".dock-right .scenario-actions")
         for label in BUTTONS:
             expect(actions.get_by_role("button", name=label)).to_be_visible()
-        nav = page.get_by_role("navigation", name="Screens")
-        expect(nav.get_by_role("link")).to_have_text(TABS)
+        nav = page.get_by_role("navigation", name="Show")
+        expect(nav.locator(".show-label")).to_have_text(TABS)
     assert watch.problems == []
     context.close()
 
@@ -505,9 +510,9 @@ def test_top_bar_is_keyboard_reachable_in_order(browser, base_url):
         "(document.activeElement.getAttribute('aria-label')"
         " || document.activeElement.innerText).trim()"
     )
-    # Skip link, the top menu bar's links (the page in view is not a link), the five steps of
-    # the strip under the bar, then the left panel's four screens (the map comes after).
-    for _ in range(20):
+    # Skip link, the top menu bar's links (the page in view is not a link), then the left
+    # panel: 1 Reforms, 2 State, then its five Show rows (the map comes after).
+    for _ in range(28):
         page.keyboard.press("Tab")
         seen.append(page.evaluate(name))
     bar = ["Home", "Methods & GitHub"]
@@ -520,7 +525,7 @@ def test_top_bar_is_keyboard_reachable_in_order(browser, base_url):
     later = [s for s in seen[len(order) :] if s in BUTTONS]
     assert later[: len(BUTTONS)] == BUTTONS, seen
     # A focused screen link shows a visible focus ring (a 2 px violet outline).
-    page.locator(".tool-nav").get_by_role("link", name="Reform", exact=True).focus()
+    page.locator(".show-nav").get_by_role("link", name="How it works", exact=True).focus()
     ring = page.evaluate("getComputedStyle(document.activeElement).outlineStyle")
     assert ring and ring != "none"
     page.keyboard.press("Enter")
@@ -558,7 +563,7 @@ def test_keyboard_only_path(browser, base_url):
     for _ in range(80):
         page.keyboard.press("Shift+Tab")
         here = "document.activeElement"
-        if page.evaluate(f"{here}.matches('.tool-tab') && {here}.innerText === 'Compare'"):
+        if page.evaluate(f"{here}.matches('.show-row[data-show=compare]')"):
             break
     page.keyboard.press("Enter")
     expect(page).to_have_url(re.compile(r"#/compare\?"))
@@ -895,7 +900,7 @@ def test_export_menu_works_by_keyboard(browser, base_url):
     # The brief, by pointer.
     page.keyboard.press("Enter")
     with page.expect_download() as down:
-        items.nth(MENU_ITEMS.index("Brief (PDF)")).click()
+        items.nth(MENU_ITEMS.index("Full record (HTML)")).click()
     assert "<html" in Path(down.value.path()).read_text(encoding="utf-8").lower()
     # Tab leaves the menu and closes it.
     page.keyboard.press("Enter")
@@ -986,7 +991,8 @@ def test_reform_switch_writes_the_scenario_to_the_address(browser, base_url):
     expect(switch).to_have_attribute("aria-pressed", "true")
     expect(page).to_have_url(re.compile(r"r=adu,parking,fees$"))
     # A Pennsylvania bill reaches the same lots as the ADU reform, so it replaces it. The bills
-    # wait in the left panel's closed "More scenarios" fold.
+    # wait in the left panel's closed "More scenarios" fold, inside the closed More.
+    page.get_by_test_id("ctl-more").locator("summary").first.click()
     page.get_by_test_id("extra-scenarios").locator("summary").click()
     page.get_by_role("button", name=re.compile("^PA House Bill 2186")).click()
     expect(page).to_have_url(re.compile(r"r=parking,fees,pa_hb2186$"))
@@ -1006,7 +1012,7 @@ def test_old_share_links_still_open(browser, base_url):
     watch = Watch(page, base_url)
     page.goto(f"{base_url}#/reform/middle?v=1&s=TL&r=middle")
     expect(page).to_have_url(re.compile(r"#/reform/missing_middle\?v=1&s=TL&r=missing_middle$"))
-    expect(page.locator("#dock-left-title")).to_have_text("Missing middle")
+    expect(page.locator("#ctl-own")).to_contain_text("Missing middle")
     wait_results(page)
     assert watch.problems == []
     context.close()
@@ -1079,8 +1085,8 @@ def test_scenario_codec_keeps_good_input_and_drops_bad_input():
 
 def check_place(page: Page) -> None:
     """A Testland county profile, then one of its tracts, then the county search."""
-    title = page.locator("#dock-left-title")
-    expect(title).not_to_have_text("What is this place like?", timeout=15000)
+    title = page.locator("#ctl-own")
+    expect(title).not_to_have_text("One place: people, homes, permits and transit", timeout=15000)
     expect(page.locator(".place-card").first).to_be_visible()
     expect(page.locator(".place-sources li").first).to_be_visible()
     expect(page.locator("link[data-screen=place]")).to_have_attribute("href", re.compile(r"\.css$"))
@@ -1299,10 +1305,10 @@ def test_bare_address_shows_the_intro_and_opens_the_tool(browser, base_url):
     page = context.new_page()
     page.goto(base_url)
     expect(page.locator("main.intro")).to_be_visible()
-    expect(page.locator(".tool-nav")).to_have_count(0)
+    expect(page.locator(".show-nav")).to_have_count(0)
     page.get_by_role("link", name="Open the tool").first.click()
     expect(page).to_have_url(re.compile(r"#/state\?"))
-    expect(page.locator(".tool-nav")).to_be_visible()
+    expect(page.locator(".show-nav")).to_be_visible()
     # A deep link skips the intro.
     page.goto(f"{base_url}#/compare?v=1&s=TL")
     expect(page.locator("main.intro")).to_have_count(0)
@@ -1310,7 +1316,7 @@ def test_bare_address_shows_the_intro_and_opens_the_tool(browser, base_url):
     expect(page.locator(".brand")).to_have_count(0)
     page.locator(".site-bar").get_by_role("link", name="Home").click()
     expect(page.locator("main.intro")).to_be_visible()
-    expect(page.locator(".tool-nav")).to_have_count(0)
+    expect(page.locator(".show-nav")).to_have_count(0)
     context.close()
 
 
@@ -1318,7 +1324,7 @@ def test_method_lives_on_the_home_page(browser, base_url):
     """No Method tab; the bar and Why and limits link to the Methods & GitHub screen."""
     context, page, watch = open_route(browser, base_url, "state", DESKTOP)
     wait_results(page)
-    nav = page.get_by_role("navigation", name="Screens")
+    nav = page.get_by_role("navigation", name="Show")
     expect(nav.get_by_role("link", name="Method & data")).to_have_count(0)
     # The top menu bar links Method & data to its own screen.
     expect(page.locator('.site-link[data-page="method"]')).to_have_attribute(
@@ -1435,7 +1441,7 @@ def test_panels_fold_resize_and_the_map_stays(browser, base_url):
     page.keyboard.press("Escape")
     # Changing mode keeps the same map canvas (it is never drawn again from scratch).
     page.locator(".map-canvas canvas").evaluate("el => { el.dataset.kept = 'yes'; }")
-    for name in ["Reform", "Compare", "Place", "State"]:
+    for name in ["How it works", "Compare reforms", "One place", "The answer"]:
         page.get_by_role("link", name=name, exact=True).click()
         expect(page.locator(".map-canvas canvas")).to_have_attribute("data-kept", "yes")
     assert watch.problems == []
@@ -2037,9 +2043,11 @@ SMALL_TARGETS_JS = """() => [...document.querySelectorAll(
     return `${el.className} "${words}" ${r.width | 0}x${r.height | 0}`; })"""
 
 SWITCHER_FITS_JS = """() => {
-  const nav = document.querySelector('.tool-tabs').getBoundingClientRect();
-  return [...document.querySelectorAll('.tool-tabs .tool-tab')].filter((t) => {
-    const r = t.getBoundingClientRect(); return r.left < nav.left - 1 || r.right > nav.right + 1; })
+  const nav = document.querySelector('.show-nav').getBoundingClientRect();
+  return [...document.querySelectorAll('.show-nav .show-row')].filter((t) => {
+    const r = t.getBoundingClientRect();
+    const label = t.querySelector('.show-label').getBoundingClientRect();
+    return r.left < nav.left - 1 || r.right > nav.right + 1 || label.right > r.right + 1; })
   .map((t) => t.innerText); }"""
 
 SHEET_ZONE_JS = """() => { const s = document.querySelector('.hud-sheet').getBoundingClientRect();

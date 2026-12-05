@@ -368,7 +368,7 @@ parameters:
     status: sourced
 
   parking.required_spaces_per_unit_multifamily:
-    label: "Parking spaces required per apartment under current rules"
+    label: "Parking spaces required per apartment under current law"
     unit: "spaces/unit"
     central: 1.5
     low: 1.0
@@ -3260,7 +3260,7 @@ parameters:
     kind: judgement
     source: []
     rationale: >-
-      The homes today's rules allow on a site are in the baseline only if the
+      The homes current law allows on a site are in the baseline only if the
       site would have been redeveloped in the window anyway. The authorizations
       subtracted from the reform's on a redeveloped site are this chance x the
       apartments today's floor area allows there. Sites near stations do turn

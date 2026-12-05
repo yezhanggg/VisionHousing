@@ -107,7 +107,7 @@ def slides(result: Any, explanation: Mapping[str, Any]) -> list[dict[str, Any]]:
     if "added" in numbers:
         big = _big(numbers["added"], "More homes permitted with the reforms")
     else:
-        big = _big(numbers["baseline"], "Homes permitted under today's rules")
+        big = _big(numbers["baseline"], "Homes permitted under current law")
     items = [numbers["baseline"]]
     if result.total is not None and keys:
         t = result.total
@@ -180,7 +180,14 @@ def slides(result: Any, explanation: Mapping[str, Any]) -> list[dict[str, Any]]:
                 "reform",
                 title,
                 kicker,
-                _big(added, w.added_label(k, "More homes permitted, this reform alone")),
+                _big(
+                    added,
+                    w.added_label(
+                        k,
+                        "More homes permitted, this reform alone",
+                        counted=w.counted_scope(result, k),
+                    ),
+                ),
                 chart,
                 body,
                 explanation,
@@ -213,7 +220,14 @@ def slides(result: Any, explanation: Mapping[str, Any]) -> list[dict[str, Any]]:
                     "drivers",
                     title.to_dict(),
                     kicker,
-                    _big(added, w.added_label(k, "More homes permitted, this reform alone")),
+                    _big(
+                        added,
+                        w.added_label(
+                            k,
+                            "More homes permitted, this reform alone",
+                            counted=w.counted_scope(result, k),
+                        ),
+                    ),
                     chart,
                     [d["lead"], *(i["text"] for i in d["items"][:3])],
                     explanation,

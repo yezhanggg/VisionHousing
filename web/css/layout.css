@@ -336,14 +336,6 @@
 
 /* ---------- Phone ---------- */
 @media (max-width: 767px) {
-  /* The screen switch, once, at the top of the sheet: always in view. */
-  .sheet-nav {
-    flex: none;
-    padding: 0 12px 8px;
-  }
-  .sheet-nav .tool-nav {
-    padding-bottom: 8px;
-  }
   /* The panels are parts of the sheet: no card inside the sheet. */
   .hud .dock {
     border: 0;

@@ -102,6 +102,22 @@ Only missing middle can overlap today: when ADUs and missing middle are both on,
 
 The ADU and missing-middle reforms report each step as a range. The fee and parking reforms work one central-value chain and sample the whole chain separately, so their steps are central values and the funnel adds a last row with the likely range. What each step means is written in `wording.py` (no figures).
 
+### Which funnel row is the headline
+
+A reader quotes the last number in a funnel. `funnel()` flags the one row whose likely range
+equals the reform's headline range (`headline: true`) and adds "This row is the headline." to
+its meaning. For ADUs that is the "ADUs counted in the headline" row (detached ADUs by
+default), not the row of every added ADU above it. The brief writes "lots" after lot counts,
+so a count of lots is never read as homes. `tests/test_report.py` checks that the last range
+row of each funnel equals the headline.
+
+### Which back-test a count comes from
+
+Three different checks report "caught N of M": the state baseline's overlapping five-year
+windows (the label beside the baseline says "state baseline back-test"), the hold-out test of
+the state range (Methods, "Hold-out test of the state range"), and the county projection check
+(every county and start year pooled). Each sentence names its test; none is typed by hand.
+
 ## Slides (`slides.py`)
 
 An ordered list, the same JSON the web `#/slides` route draws:

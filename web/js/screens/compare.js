@@ -1,7 +1,7 @@
 /**
  * Mode 3, Compare. The map shades the counties by all five reforms together.
- *   left panel   the controls: the scenario's state picker and reform switches (the same
- *                `ScenarioBody` as on State). The reforms switched on are marked in the bars.
+ *   left panel   the shared left panel (ui/controls.js; "Compare reforms" is marked under
+ *                Show). The reforms switched on are marked in the bars.
  *   right panel  the results: "Which reform does the most?". Header: Expand / Collapse,
  *                Present (the story), Share and export. Preview (the default, narrow): all
  *                five together (likely range), every reform alone as likely-range bars on one
@@ -36,7 +36,7 @@
  * GET /states/ST/comparisons?part=interactions and ?part=ranking (static: only when exported).
  */
 import { GapMark } from "../ui/gap.js";
-import { BENCHMARK_IDS, REFORMS, reformById, reformsFor } from "../content/reforms.js";
+import { BENCHMARK_IDS, BILL_STATUS, REFORMS, reformById, reformsFor } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { learn, numberOf, useRun } from "../lib/data.js";
 import { downloadCsv } from "../lib/exports.js";
@@ -47,8 +47,6 @@ import { Card, RangeBar, scaleOf, Status } from "../ui/bits.js";
 import { CountyPanel } from "../ui/county-panel.js";
 import { Dock, ResultActions } from "../ui/dock.js";
 import { ExpandHint, OneLine } from "../ui/preview.js";
-import { reformsOnWords, ScenarioBody } from "./state.js";
-import { StateChooser } from "../ui/state-chooser.js";
 import { Ticker } from "../ui/motion.js";
 import { Icon } from "../ui/icons.js";
 import { Num, Term } from "../ui/popover.js";
@@ -103,7 +101,7 @@ function Bars({ rows, current }) {
         </li>`;
       }
       return html`<li class=${`bar-row stagger ${current.includes(r.key) ? "is-on" : ""}`} data-key=${r.key} style=${`--i: ${i}`}>
-        <span class="bar-label">${name}${r.view?.partial && html` <span class="tod-badge" title=${r.view.label} data-testid="tod-compare-partial">${r.view.badge}</span>`}</span>
+        <span class="bar-label">${name}${reformById(r.key)?.group === "bill" && html` <span class="tod-badge" data-testid="bill-status">${BILL_STATUS}</span>`}${r.view?.partial && html` <span class="tod-badge" title=${r.view.label} data-testid="tod-compare-partial">${r.view.badge}</span>`}</span>
         <${RangeBar} label=${name} n=${r.added} lo=${lo} hi=${hi} />
         <${Num} of=${`${name}: homes added`} n=${r.added} text=${r.added.shown.p50} />
       </li>`;
@@ -204,7 +202,7 @@ function openRanking(state) {
  * headline permit scope; the other ADU scopes are one press away. Every word with a number is
  * the server's text (`pairs[].text`, `pairs[].by_scope.<scope>.text`).
  */
-export function PairLine({ state, run, canOpen = true }) {
+export function PairLine({ state, run, canOpen = true, compact = false }) {
   const st = useComparison(state, "ranking");
   const [scope, setScope] = useState("");
   const rank = st.data?.ranking;
@@ -226,6 +224,18 @@ export function PairLine({ state, run, canOpen = true }) {
   const shown = others.find(([s]) => s === scope);
   const text = shown ? shown[1].text : pair.text;
   const flips = reversals(rank, pair);
+  if (compact) {
+    // The folded Compare panel: the verdict, whether it is settled, and the first thing that
+    // would reverse it, without the scope buttons ("Show the full detail" has those).
+    return html`<section class="pair-box is-compact" data-testid="pair-line" data-compact="true"
+        data-higher=${pair.higher} data-lower=${pair.lower} aria-label="How often the leading reform adds more">
+      <p class="pair-line" data-testid="pair-line-text" aria-live="polite">${pair.text}</p>
+      ${pair.near_tie === true &&
+      html`<p class="pair-note" data-testid="pair-not-settled">Their likely ranges overlap, so the order between these two is not settled.</p>`}
+      ${flips.length > 0 &&
+      html`<p class="pair-note" data-testid="pair-flip-first"><span class="pair-sub">What would reverse it:</span> ${flips[0].text}</p>`}
+    </section>`;
+  }
   return html`<section class="pair-box" data-testid="pair-line" data-higher=${pair.higher} data-lower=${pair.lower}
       data-scope=${shown ? shown[0] : rank.scope || ""} aria-label="How often the leading reform adds more">
     <p class="pair-line" data-testid="pair-line-text" aria-live="polite">${text}</p>
@@ -289,11 +299,7 @@ export function CompareMode({ map, mapScenario, picked, close }) {
   const lead = total &&
     html`<div class="lead"><p class="lead-label">All five together, likely range</p>
       <p class="lead-number"><${Ticker} text=${`${total.shown.p10} to ${total.shown.p90}`} /></p></div>`;
-  return html`<${Dock} side="left" mode="compare" title="Scenario" icon="sliders"
-      sub="Reforms on here are marked in the bars"
-      chip=${reformsOnWords(sc.reforms.length)} lead=${html`<${StateChooser} state=${sc.state} />`}>
-      <${ScenarioBody} />
-    <//>
+  return html`<${Dock} side="left" mode="compare" title="Scenario" />
     <${Dock} side="right" mode=${picked ? "county" : panelWide.value ? "compare" : "compare-preview"}
       title=${picked ? "County" : "Which reform does the most?"} icon="compare"
       sub=${picked ? "All five reforms together" : `${stateName(sc.state)} · each alone, then all five`}
@@ -304,6 +310,7 @@ export function CompareMode({ map, mapScenario, picked, close }) {
       html`<div class="pv">
         ${lead}
         ${which}
+        <${PairLine} state=${sc.state} run=${run.data} canOpen=${false} compact=${true} />
         <${OneLine} label="Why" text=${run.data.explanation?.headline?.sentence?.text} testid="compare-sentence" />
         <${OneLine} label="Limits" text=${run.data.explanation?.limits?.general?.items?.[0]?.text} testid="pv-limits" />
         <${ExpandHint} />
@@ -320,7 +327,8 @@ export function CompareMode({ map, mapScenario, picked, close }) {
             the mark is the middle (P50). Every bar uses the same scale.</p>
           <${PackageNotes} run=${run.data} />
           <${Card} id="package" title="How the package adds up"
-              sub=${html`Reforms that open the same lots <${Term} id="overlap">overlap<//>; one reform's savings can help another.`}>
+              sub=${html`Reforms that open the same lots <${Term} id="overlap">overlap<//>; one reform's savings can help another.
+                These steps are averages over the modeled draws, so their total is not the middle estimate above: quote the likely range and its middle.`}>
             <${Waterfall} run=${run.data} />
           <//>
           <${Card} id="table" title="Table"

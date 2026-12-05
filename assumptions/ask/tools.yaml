@@ -27,7 +27,7 @@ tools:
     order: 20
     description: >-
       The likely range (P10 to P90, with the middle P50) of homes a reform adds over the
-      five-year period (each fact's "period"), authorized by building permits, on top of the no-change baseline; the change
+      five-year period (each fact's "period"), authorized by building permits, on top of the baseline; the change
       from the baseline in percent; the headline sentence; the effect word. Reads the same run
       the result screen reads, with the assumptions on screen. Use first for any "how many
       homes" question. reform: a reform id from list_states_and_reforms, "package" (all five
@@ -43,7 +43,7 @@ tools:
   get_baseline:
     order: 30
     description: >-
-      The no-change baseline: its likely range of homes permitted over the five-year period
+      The baseline: its likely range of homes permitted over the five-year period
       (each fact's "period"; state, or one county), homes permitted in the last three years, which projection rule it uses and its
       typical miss on past years. Use for questions about the baseline, past permits or how
       well the baseline did before.
@@ -487,7 +487,7 @@ words:
   law_changes_missing: What the reform changes statewide is not available now.
   # how_to_answer lines
   range_rule: Give the range as P10 to P90 with the middle, the unit and the period, in the shown words. Never a middle value alone.
-  baseline_only: This is the baseline under today's rules, not a reform.
+  baseline_only: This is the baseline under current law, not a reform.
   not_measured: "{title} is not measured statewide: {text} Do not give it as a statewide number."
   county_level: These are county numbers from the same run as the state result.
   compare_rule: Say which reform adds more only with the share of draws the tool gives. Never subtract one range from another.

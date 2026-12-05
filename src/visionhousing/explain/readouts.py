@@ -81,7 +81,7 @@ def frequency_text(
         ref: The record's id.
         record: The record (P10 / P90 in homes).
         subject: What does it, for example "this reform adds" or "Pennsylvania permits".
-        tail: Words after "homes" (for example the ADU caveat or "under today's rules").
+        tail: Words after "homes" (for example the ADU caveat or "under current law").
         more: Write "more homes".
 
     Returns:
@@ -103,11 +103,9 @@ def headline_frequency(result: Any) -> dict:
     state = w.state_name(result.state)
     keys = list(result.package.reforms) if result.package is not None else []
     if not keys:
-        return frequency_text(
-            "baseline", result.baseline, f"{state} permits", "under today's rules"
-        )
+        return frequency_text("baseline", result.baseline, f"{state} permits", "under current law")
     caveat = ""
-    if any(k in w.ADU_FAMILY for k in keys):
+    if any(k in w.ADU_FAMILY for k in keys) and not w.counted_scope(result, keys):
         caveat = (
             w.ADU_MEASUREMENT
             if len(keys) == 1
@@ -394,11 +392,12 @@ def reform_readouts(result: Any, key: str) -> dict[str, Any]:
         "share_of_baseline", "cost": {"framing", "texts", "state_fees", "targeted"}}``.
     """
     o = result.reforms[key]
-    caveat = w.ADU_MEASUREMENT if key in w.ADU_FAMILY else ""
+    counted = w.counted_scope(result, key)
+    caveat = w.ADU_MEASUREMENT if key in w.ADU_FAMILY and not counted else ""
     out: dict[str, Any] = {
         "key": key,
         "title": o.title,
-        "added_label": _plain(w.added_label(key)),
+        "added_label": _plain(w.added_label(key, counted=counted)),
         "frequency": frequency_text(
             f"reform_results.{key}.added", o.added, "this reform adds", caveat
         ),

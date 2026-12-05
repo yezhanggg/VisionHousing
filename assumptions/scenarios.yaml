@@ -62,7 +62,7 @@ scenarios:
     handbook_text: >-
       Housing production under the current regulatory and economic environment,
       with no policy changes.
-    description: "Today's rules and economics, projected from recent building permits."
+    description: "Current law and economics, projected from recent building permits."
     reforms: []
     source: [*handbook]
 
@@ -174,7 +174,7 @@ scenarios:
     description: >-
       Every municipality under the Municipalities Planning Code must permit at
       least one ADU for each single-family detached home. The Code does not reach
-      Philadelphia or Pittsburgh, so both keep today's rules. An ADU may not be
+      Philadelphia or Pittsburgh, so both keep current law. An ADU may not be
       treated as a new use for utility connection fees.
     reforms: [adu]
     building_types: [sf_detached]

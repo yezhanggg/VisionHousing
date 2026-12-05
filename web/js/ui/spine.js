@@ -1,14 +1,15 @@
 /**
  * The product spine on screen: one question, five answers (nopush/plans/PRODUCT_SPINE.md §2).
  *
- *   SpineStrip    a thin strip under the top bar on every tool screen:
+ *   SpineStrip    a thin strip at the top of the Methods & GitHub page (the tool's screens
+ *                 carry the same facts in the left panel instead: its line, and its foot, ui/controls.js):
  *                 `State · scenario · frozen at <as-of> · run <id>` and the five answers as
  *                 steps (Question, Answer, Where and why, How sure, Use it), the step this
  *                 screen owns marked (`aria-current="step"`). Each step is a link to the screen
  *                 that owns it; "Use it" opens the right panel's Share and export menu. On a
  *                 phone the strip keeps one line: the state, the scenario and the marked step.
  *   NextQuestion  the "Next question" link at the end of each screen's right panel: the screen
- *                 that owns the next answer.
+ *                 that owns the next answer, named as the left panel's "Show" rows name it.
  *   EvidenceChip  the one evidence-grade chip beside a headline number. It reads the map
  *                 reply's `decision.coverage` (the engine's coverage counts per class word,
  *                 assumptions/decision.yaml: Good / Partial / Thin) and, when the payload names
@@ -64,14 +65,14 @@ function ownerHref(id) {
 export function nextOf(name) {
   switch (name) {
     case "state":
-      return { label: "Where do the homes go?", answer: "Where and why", href: hrefFor("place") };
+      return { label: "where do the homes go?", answer: "One place", href: hrefFor("place") };
     case "place":
-      return { label: "Why this many?", answer: "Where and why", href: hrefFor("reform", defaultReform()) };
+      return { label: "why this many?", answer: "How it works", href: hrefFor("reform", defaultReform()) };
     case "reform":
     case "compare":
-      return { label: "How sure are we?", answer: "How sure", href: hrefFor("method"), jump: "confidence" };
+      return { label: "how sure are we?", answer: "Methods", href: hrefFor("method"), jump: "confidence" };
     case "method":
-      return { label: "Use it: share and export", answer: "Use it", href: hrefFor("state") };
+      return { label: "share and export", answer: "The answer", href: hrefFor("state") };
     default:
       return null;
   }
@@ -79,6 +80,12 @@ export function nextOf(name) {
 
 /** A part of the Methods page to open on arrival (set by the chip and the Next link). */
 export const methodJump = signal("");
+
+/**
+ * The grade chip last pressed ({text, sentence}), so the Methods Evidence grade part can open
+ * with the chip's own word and the server's sentence about it.
+ */
+export const chipNote = signal(null);
 
 /** The scenario's words: "Baseline (current law)", one reform's name, "All five reforms", "3 reforms". */
 export function scenarioWords(reforms) {
@@ -154,15 +161,27 @@ export function NextQuestion({ name = route.value.name }) {
  * The evidence grade beside a headline number. `map` is the map hook ({data}) or reply of the
  * same scenario. Nothing shows when the reply has no coverage block (the baseline alone).
  */
-export function EvidenceChip({ map }) {
+export function EvidenceChip({ map, reforms = null }) {
   const reply = map?.data !== undefined ? map.data : map;
   const cov = reply?.decision?.coverage;
+  // A package (all five) has no one grade of its own: the chip says so and opens the Methods
+  // part where each reform's grade is listed, so every headline carries a grade chip.
+  if (!cov && (reforms?.length || 0) > 1 && reply) {
+    return html`<a class="grade-chip" href=${hrefFor("method")} data-testid="grade-chip" data-package="true"
+        title="Each reform has its own evidence grade; a package is only as sure as its weakest part."
+        onClick=${() => (methodJump.value = "confidence")}>
+      <span class="grade-chip-dot" aria-hidden="true"></span>Evidence grade: see each reform
+    </a>`;
+  }
   if (!cov) return null;
   const grade = cov.grade?.word || cov.grade || "";
   const counts = (cov.counts || []).map((c) => `${c.word} ${c.count}`).join(" · ");
   const text = grade ? `Evidence grade: ${grade}` : `Evidence grade: ${counts} counties`;
   return html`<a class="grade-chip" href=${hrefFor("method")} data-testid="grade-chip"
-      title=${cov.sentence || ""} onClick=${() => (methodJump.value = "confidence")}>
+      title=${cov.sentence || ""} onClick=${() => {
+        chipNote.value = { text, sentence: cov.sentence || "" };
+        methodJump.value = "confidence";
+      }}>
     <span class="grade-chip-dot" aria-hidden="true"></span>${text}
   </a>`;
 }

@@ -1,35 +1,37 @@
 /**
- * The state chooser, at the top of the left panel on State and Compare (ui/dock.js `lead`).
- * It replaces the old drop-down list of states.
+ * The state chooser, in section "2 State" of the left panel (ui/controls.js).
  *
- *   STATE
- *   ┌ the US as squares ───────┐ (Massachusetts)            every covered state as a pill,
- *   │ one square per state,    │ (Michigan  thin data)      with its tag; the pills flow
- *   │ covered states coloured, │ (North Carolina  thin data) beside the squares, then under
- *   │ the others grey          │ (Ohio  thin data)          them; the state in view is the
- *   └──────────────────────────┘                            dark pill and the dark square
- *   (Pennsylvania) (Vermont) (Wyoming)
- *   a "thin data" state in view: its note, one line under the pills
+ *   ┌ the US as squares ───────┐  ┌ wheel ────────────────┐
+ *   │ one square per state,    │  │   Maine     thin data │
+ *   │ covered states coloured, │  │   Massachusetts       │
+ *   │ the others grey; the     │  │ ▌ Michigan  thin data │  ← the band: the state in view
+ *   │ state in view dark       │  │   North Carolina      │
+ *   └──────────────────────────┘  │   Ohio      thin data │
+ *                                 └───────────────────────┘
+ *   a "thin data" state in view: its note, one line under them
  *
  * - The covered states are exactly the server's state list (GET /api/v1/states, or
- *   states.json on the static site), so a state that is added there (Oregon, Washington,
- *   Maine when they are merged) appears here by itself: coloured on the tiles and as a pill.
- *   A state on the list with no tile (Testland, the demo state) is a pill only.
- * - The tiles are a drawing aid for the pointer: each covered square is pressable and named
- *   in its tooltip; the grey ones do nothing. The pills are the control for the keyboard and
- *   for screen readers: one group, one Tab stop (Left / Right / Up / Down / Home / End move
- *   between pills, Enter or Space picks one), each pill says its name, its tag and whether it is
- *   the state in view (aria-pressed).
- * - On a phone the tiles are left out (too small to press); the pills stay.
+ *   states.json on the static site), so a state added there appears here by itself: coloured on
+ *   the tiles and as a wheel row. A state with no tile (Testland, the demo state) is a row only,
+ *   at the end of the wheel ("Testland (demo)").
+ * - The wheel is a short list that scrolls and snaps one row at a time; the row in the band is
+ *   the state in view. Scrolling picks the state in the band only once the scrolling has stopped
+ *   for a moment (a short pause after the last scroll, a shorter one after `scrollend`), so
+ *   turning the wheel past five states starts one run, not five. A press on a row brings it to the band and picks it at once. The keyboard: one Tab
+ *   stop (a listbox); Up / Down move one row, Home / End to the ends, each picked after the same
+ *   short pause; Enter picks the row in the band at once.
+ * - The tiles are a drawing aid for the pointer: each covered square is pressable and named in
+ *   its tooltip; the grey ones do nothing. A tile press turns the wheel to that state.
+ * - On a phone (or a panel too narrow for both) the tiles are left out; the wheel stays.
  *
- * The tile layout is a plain grid placement (columns and rows, roughly where each state
- * sits), not a map drawn from data: no outline, number or measure is read or shown here.
+ * The tile layout is a plain grid placement (columns and rows, roughly where each state sits),
+ * not a map drawn from data: no outline, number or measure is read or shown here.
  */
 import "../../css/state-chooser.css";
 import { TESTLAND, THIN, stateName } from "../content/states.js";
 import { api } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
-import { html, useRef } from "../lib/html.js";
+import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { updateScenario } from "../state/store.js";
 
 /** Each state's square: [code, column, row] on an 11 x 8 grid (Alaska and Hawaii at the left). */
@@ -44,37 +46,127 @@ export const TILES = [
   ["HI", 0, 7], ["TX", 3, 7], ["FL", 8, 7],
 ];
 
-/** A covered state's name and tag words, as the pills and tiles show them. */
+/** One wheel row's height in px (css/state-chooser.css `--sc-row`; taller on a phone, so it is
+ * read from the drawn row), and the rows in view. */
+export const ROW = 28;
+const rowH = (el) => el?.querySelector(".sc-row")?.offsetHeight || ROW;
+export const ROWS_IN_VIEW = 5;
+/** The pause after the last scroll or key before the state in the band is picked (ms), and
+ * after the scroll's own end (`scrollend`). */
+export const SETTLE_MS = 300;
+export const SETTLE_END_MS = 180;
+
+/** A covered state's name and tag words, as the rows and tiles show them. */
 function entryOf(s) {
-  const name = s.code === TESTLAND[0] ? TESTLAND[1] : stateName(s.code);
-  const tag = s.thin ? THIN.tag : s.synthetic ? "synthetic" : "";
-  return { code: s.code, name: s.code === TESTLAND[0] ? "Testland" : name, full: name, tag, thin: Boolean(s.thin) };
+  const testland = s.code === TESTLAND[0];
+  const full = testland ? TESTLAND[1] : stateName(s.code);
+  const name = testland ? "Testland (demo)" : full;
+  return { code: s.code, name, full, tag: s.thin ? THIN.tag : "", thin: Boolean(s.thin), demo: Boolean(testland || s.synthetic) };
 }
+
+/** The wheel's order: the real states by name, then the demo states. */
+function ordered(list) {
+  return [...list].sort((a, b) => Number(a.demo) - Number(b.demo) || a.name.localeCompare(b.name));
+}
+
+const clampTo = (n, i) => Math.min(n - 1, Math.max(0, i));
 
 export function StateChooser({ state }) {
   const list = useJson("states", () => api.states());
   const got = list.data?.states || [];
   const covered = got.map(entryOf);
   // The state in the address is always offered, even if the list has not come (or lacks it).
-  const all = covered.some((s) => s.code === state) ? covered : [...covered, { code: state, name: stateName(state), full: stateName(state), tag: "", thin: false }];
-  const sorted = [...all].sort((a, b) => a.name.localeCompare(b.name));
+  const all = covered.some((s) => s.code === state)
+    ? covered
+    : [...covered, { code: state, name: stateName(state), full: stateName(state), tag: "", thin: false, demo: false }];
+  const rows = ordered(all);
   const byCode = Object.fromEntries(all.map((s) => [s.code, s]));
   const now = byCode[state];
-  const pills = useRef(null);
-  const pick = (code) => code !== state && updateScenario({ state: code });
-  // Roving focus: one Tab stop for the group; arrows move between the pills.
-  const at = Math.max(0, sorted.findIndex((s) => s.code === state));
+  const at = Math.max(0, rows.findIndex((s) => s.code === state));
+  const wheel = useRef(null);
+  // The row in the band while the wheel turns (before it is picked).
+  const [band, setBand] = useState(at);
+  const timer = useRef(0);
+  const settle = useRef(null);
+  const live = useRef({ rows, state });
+  live.current = { rows, state };
+  const pick = (code) => code && code !== live.current.state && updateScenario({ state: code });
+  const rowAt = (el) => clampTo(live.current.rows.length, Math.round(el.scrollTop / rowH(el)));
+
+  // Turn the wheel to row `i` (smoothly unless `instant`), without picking.
+  const turnTo = (i, instant = false) => {
+    const el = wheel.current;
+    if (!el) return;
+    const top = i * rowH(el);
+    if (Math.abs(el.scrollTop - top) < 1) return;
+    if (instant || !el.scrollTo) el.scrollTop = top;
+    else el.scrollTo({ top, behavior: "smooth" });
+  };
+  // The state in view changed (a tile, a link, Back): the wheel follows, and nothing is picked.
+  useLayoutEffect(() => {
+    clearTimeout(timer.current);
+    setBand(at);
+    const el = wheel.current;
+    turnTo(at, !el?.dataset.ready);
+    if (el && rows.length > 1) el.dataset.ready = "1";
+  }, [state, rows.length]);
+  // Pick the row in the band once the wheel has stopped.
+  settle.current = () => {
+    clearTimeout(timer.current);
+    const el = wheel.current;
+    if (!el) return;
+    const i = rowAt(el);
+    setBand(i);
+    pick(live.current.rows[i]?.code);
+  };
+  useEffect(() => {
+    const el = wheel.current;
+    if (!el) return undefined;
+    const onScroll = () => {
+      if (!el.dataset.ready) return;
+      setBand(rowAt(el));
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => settle.current(), SETTLE_MS);
+    };
+    // A mouse wheel turns in ticks, and each tick's scroll ends on its own: the end of one
+    // tick is not the end of the turn, so it only shortens the wait (never picks at once).
+    const onEnd = () => {
+      if (!el.dataset.ready) return;
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => settle.current(), SETTLE_END_MS);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    el.addEventListener("scrollend", onEnd);
+    return () => {
+      clearTimeout(timer.current);
+      el.removeEventListener("scroll", onScroll);
+      el.removeEventListener("scrollend", onEnd);
+    };
+  }, []);
   const onKey = (e) => {
-    const items = [...(pills.current?.querySelectorAll(".sc-pill") || [])];
-    const i = items.indexOf(document.activeElement);
-    if (i < 0) return;
-    const go = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      settle.current();
+      return;
+    }
+    const go = { ArrowDown: band + 1, ArrowUp: band - 1, Home: 0, End: rows.length - 1, PageDown: band + ROWS_IN_VIEW, PageUp: band - ROWS_IN_VIEW }[e.key];
     if (go === undefined) return;
     e.preventDefault();
-    items[(go + items.length) % items.length]?.focus();
+    const i = clampTo(rows.length, go);
+    setBand(i);
+    turnTo(i);
+    // Picked after the pause even where the turn makes no scroll event (reduced motion, no move).
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => settle.current(), SETTLE_MS + 200);
   };
-  return html`<section class="state-chooser" aria-labelledby="sc-title" data-testid="state-chooser">
-    <h3 class="sc-title field-label" id="sc-title">State</h3>
+  const press = (i) => {
+    clearTimeout(timer.current);
+    setBand(i);
+    turnTo(i);
+    pick(rows[i].code);
+  };
+  const optId = (code) => `sc-opt-${code}`;
+  return html`<div class="state-chooser" data-testid="state-chooser">
     <div class="sc-flow">
       <div class="sc-tiles" aria-hidden="true" data-testid="state-tiles">
         ${TILES.map(([code, col, row]) => {
@@ -86,15 +178,20 @@ export function StateChooser({ state }) {
             : html`<span class="sc-tile" style=${style} data-code=${code} title=${`${stateName(code)}: not covered in this edition`}></span>`;
         })}
       </div>
-      <div class="sc-pills" role="group" aria-label="Pick a state" ref=${pills} onKeyDown=${onKey}>
-        ${sorted.map((s, i) => html`<button type="button" class=${`sc-pill ${s.code === state ? "is-now" : ""}`} data-code=${s.code}
-            aria-pressed=${s.code === state ? "true" : "false"} tabindex=${i === at ? "0" : "-1"}
-            title=${s.thin ? THIN.note : s.full} onClick=${() => pick(s.code)}>
-          <span class="sc-pill-name">${s.name}</span>${s.tag && html`<span class="sc-pill-tag">${s.tag}</span>`}
-        </button>`)}
+      <div class="sc-wheel-box">
+        <div class="sc-band" aria-hidden="true"></div>
+        <ul class="sc-wheel" ref=${wheel} role="listbox" tabindex="0" aria-label="Pick a state"
+            aria-activedescendant=${rows[band] ? optId(rows[band].code) : undefined} data-testid="state-wheel" onKeyDown=${onKey}>
+          ${rows.map((s, i) => html`<li key=${s.code} id=${optId(s.code)} role="option"
+              class=${`sc-row ${s.code === state ? "is-now" : ""} ${i === band ? "is-band" : ""}`}
+              data-code=${s.code} aria-selected=${s.code === state ? "true" : "false"} title=${s.thin ? THIN.note : s.full}
+              onClick=${() => press(i)}>
+            <span class="sc-row-name">${s.name}</span>${s.tag && html`<span class="sc-row-tag">${s.tag}</span>`}
+          </li>`)}
+        </ul>
       </div>
     </div>
     <p class="visually-hidden" aria-live="polite" data-testid="state-now">State in view: ${now?.full || stateName(state)}</p>
     ${now?.thin && html`<p class="sc-note field-thin" data-testid="thin-note">${THIN.note}</p>`}
-  </section>`;
+  </div>`;
 }

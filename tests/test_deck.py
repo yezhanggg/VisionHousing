@@ -356,7 +356,7 @@ def test_validation_slide_uses_the_screens_back_test_record(site, built):
     root, _ = site
     out, _ = built
     page = (out / bd.HTML_NAME).read_text(encoding="utf-8")
-    slide = _slide(page, "Checked against the past and against other places")
+    slide = _slide(page, "Checked against the past, other places, and a second model")
     val = bd.read_file(root / "data" / "TL" / "validation.json")
     saved = bd.state_range_backtest(val)
     if saved:

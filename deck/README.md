@@ -12,7 +12,8 @@ from, in `numbers.json`.
 | `deck.css` | The slide styles; colours and type come from `web/css/tokens.css` |
 | `screens/` | Six pictures of the tool (1920 x 1080 JPEG, each under 400 KB) for the Usability slide |
 
-The words live in `scripts/build_deck.py`, one block per slide, in order.
+The words live in `scripts/build_deck.py`, one block per slide, in order. The slides follow the tool's five answers (1 The question, 2 The answer, 3 Where and why,
+4 How sure, 5 Use it); each slide's kicker names its answer.
 
 Numbers on the slides follow the tool's one display rule: three significant figures for homes,
 dollars and percents of the baseline, homes written whole (the same writer the screens and the

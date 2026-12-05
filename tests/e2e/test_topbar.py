@@ -151,12 +151,15 @@ def test_screen_switch_and_tour_sit_in_the_left_panel(browser, base_url):
     page = context.new_page()
     watch = Watch(page, base_url)
     page.goto(f"{base_url}#/reform/adu?v=1&s=TL")
-    nav = page.locator('[data-zone="left"] .tool-nav')
-    expect(nav.get_by_role("link")).to_have_text(["State", "Reform", "Compare", "Place"])
-    expect(nav.locator('[aria-current="page"]')).to_have_text("Reform")
-    # The bar no longer lists the screens.
-    expect(page.locator(".site-bar").get_by_role("link", name="Compare")).to_have_count(0)
-    nav.get_by_role("link", name="Compare").click()
+    nav = page.locator('[data-zone="left"] .show-nav')
+    expect(nav.locator(".show-label")).to_have_text(
+        ["The answer", "Compare reforms", "How it works", "One place", "Year by year"]
+    )
+    expect(nav.locator('[aria-current="page"]')).to_have_attribute("data-show", "how")
+    # The bar does not list the screens, and nothing sits over the top of the map (no strip).
+    expect(page.locator(".site-bar").get_by_role("link", name="Compare reforms")).to_have_count(0)
+    expect(page.get_by_test_id("spine-strip")).to_have_count(0)
+    nav.get_by_role("link", name="Compare reforms").click()
     expect(page).to_have_url(re.compile(r"#/compare\?"))
     page.locator('[data-zone="left"] .tour-btn').click()
     expect(page).to_have_url(re.compile(r"#/state\?"))
@@ -201,19 +204,19 @@ def test_tab_goes_from_skip_link_to_the_bar_then_the_screens(browser, base_url):
     context.add_init_script("localStorage.setItem('vh.tour.seen.v1', '1')")  # no tour offer
     page = context.new_page()
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
-    expect(page.locator(".tool-nav")).to_be_visible(timeout=30000)
+    expect(page.locator(".show-nav")).to_be_visible(timeout=30000)
     page.locator(".skip-link").focus()
     seen = []
-    # The bar, the five steps of the strip under it, then the left panel.
-    for _ in range(14):
+    # The bar, then the left panel: 1 Reforms, 2 State, 3 Show.
+    for _ in range(24):
         page.keyboard.press("Tab")
         seen.append(
             page.evaluate(
-                "document.activeElement.dataset.page || document.activeElement.dataset.screen || ''"
+                "document.activeElement.dataset.page || document.activeElement.dataset.show || ''"
             )
         )
     assert seen[:2] == ["home", "method"], seen
-    # Then the strip's steps (no page or screen data), then the left panel (its fold button,
-    # then the screen switch).
-    assert [x for x in seen[2:] if x] == ["state", "reform", "compare", "place"], seen
+    # Then the left panel: its fold button, the reforms, the state wheel, the search, then the
+    # five Show rows in order.
+    assert [x for x in seen[2:] if x][:5] == ["answer", "compare", "how", "place", "years"], seen
     context.close()

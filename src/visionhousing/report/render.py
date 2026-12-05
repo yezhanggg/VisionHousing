@@ -70,6 +70,8 @@ def to_markdown(blocks: Sequence[Mapping[str, Any]]) -> str:
             out += [f"# {b['text']['text']}", ""]
         elif kind == "banner":
             out += [f"> **{b['text']['text']}**", ""]
+        elif kind == "stamp_line":
+            out += [f"_{b['text']}_", ""]
         elif kind == "heading":
             out += ["#" * b["level"] + " " + b["text"]["text"], ""]
         elif kind == "paragraph":
@@ -278,6 +280,8 @@ def to_html(blocks: Sequence[Mapping[str, Any]]) -> str:
             body.append(f"<h1>{escape(b['text']['text'])}</h1>")
         elif kind == "banner":
             body.append(f'<p class="banner">{escape(b["text"]["text"])}</p>')
+        elif kind == "stamp_line":
+            body.append(f'<p class="stamp-line">{escape(b["text"])}</p>')
         elif kind == "heading":
             level = int(b["level"])
             body.append(f"<h{level}>{escape(b['text']['text'])}</h{level}>")

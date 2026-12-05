@@ -38,9 +38,10 @@ const EDGE = 12;
 export const TOUR_STEPS = [
   {
     id: "question",
-    selector: ['[data-zone="left"] .switch', '[data-zone="left"]'],
+    selector: ['[data-zone="left"] [data-testid="ctl-reforms"]', '[data-zone="left"] .switch', '[data-zone="left"]'],
+    phoneSelector: ['[data-zone="left"] [data-testid="ctl-reforms"] .switch', '[data-zone="left"] .switch', '[data-zone="left"]'],
     title: "1. The question",
-    body: "Pick a state and switch a reform on. This panel says what is counted (homes permitted over five years), what current law already allows, and the date the law and data were frozen.",
+    body: "Switch a reform on (1 Reforms), then turn the wheel to a state (2 State). Each row shows what that reform alone adds there. Homes permitted over five years are counted; More says what current law already allows, and the panel's foot gives the date the law and data were frozen.",
   },
   {
     id: "answer",
@@ -53,13 +54,13 @@ export const TOUR_STEPS = [
     selector: ['[data-zone="layers"] .ms-summary', '[data-zone="layers"]', ".hud-legend"],
     phoneSelector: ['[data-zone="layers"] .map-section-title', '[data-zone="layers"]', ".hud-legend"],
     title: "3. Where and why",
-    body: "The map shows which counties gain; press a county for its numbers. For why, open the Reform screen: the funnel names the step that stops most homes, and the drivers show which input moves the answer most.",
+    body: "The map shows which counties gain; press a county for its numbers. For why, pick How it works under Show: the funnel names the step that stops most homes, and the drivers show which input moves the answer most.",
   },
   {
     id: "how-sure",
     selector: ['[data-zone="right"] .grade-chip', '[data-zone="right"] .explain-btn', '[data-zone="right"] .num-btn'],
     title: "4. How sure",
-    body: "Each number carries an evidence grade. Press it, or any underlined number, to see the formula, the sources, what is team judgement, and how often past ranges caught the real result. Compare says when two reforms are too close to call.",
+    body: "Each number carries an evidence grade. Press it, or any underlined number, to see the formula, the sources, what is team judgement, and how often past ranges caught the real result. Compare reforms (under Show) says when two reforms are too close to call.",
   },
   {
     id: "use",

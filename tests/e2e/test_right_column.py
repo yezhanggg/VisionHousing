@@ -281,27 +281,31 @@ def test_left_panel_glitches_stay_fixed(browser, base_url):
     expect(page.locator(".map-legend .key-step").first).to_be_visible(timeout=60000)
     expect(page.locator(".hud[data-entered]")).to_have_count(1, timeout=5000)
     left = '[data-zone="left"]'
-    nav = page.locator(f"{left} .tool-nav")
+    nav = page.locator(f"{left} .show-nav")
     before = nav.bounding_box()
     # 1. A screen switch keeps the panels still: no entrance replay, no fade, the switch stays.
     start_sampling(page, left)
-    page.locator(f'{left} .tool-tab[data-screen="compare"]').click()
+    page.locator(f'{left} .show-row[data-show="compare"]').click()
     got = samples(page)
     assert got and all(s["o"] == 1 for s in got), got
     assert all("slide-from-left" not in s["anims"] for s in got), got
     assert all(abs(s["x"] - 16) <= 1 for s in got), got
-    expect(page.locator(f'{left} .tool-tab[aria-current="page"]')).to_have_text("Compare")
+    expect(page.locator(f'{left} .show-row[aria-current="page"] .show-label')).to_have_text(
+        "Compare reforms"
+    )
     after = nav.bounding_box()
     assert abs(after["y"] - before["y"]) <= 1 and abs(after["x"] - before["x"]) <= 1, (
         before,
         after,
     )
     # The pressed tab keeps the focus (the new panel's tab).
-    focused = page.evaluate("document.activeElement && document.activeElement.dataset.screen")
+    focused = page.evaluate("document.activeElement && document.activeElement.dataset.show")
     assert focused == "compare", focused
     # The panel's one-line header keeps one height on both screens.
-    page.locator(f'{left} .tool-tab[data-screen="state"]').click()
-    expect(page.locator(f'{left} .tool-tab[aria-current="page"]')).to_have_text("State")
+    page.locator(f'{left} .show-row[data-show="answer"]').click()
+    expect(page.locator(f'{left} .show-row[aria-current="page"] .show-label')).to_have_text(
+        "The answer"
+    )
     assert abs(nav.bounding_box()["y"] - before["y"]) <= 1
     # 2. Fold: the glide starts from the panel's real size (no jump at the start).
     full = page.locator(left).evaluate("el => [el.offsetWidth, el.offsetHeight]")

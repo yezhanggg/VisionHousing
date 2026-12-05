@@ -779,3 +779,12 @@ body.is-intro {
 .intro-section {
   scroll-margin-top: calc(var(--site-bar-space) + 16px);
 }
+
+/* The purpose sentence under the hero title. */
+.intro-purpose {
+  max-width: 40rem;
+  margin: 0.75rem 0 0;
+  font-size: 1.05rem;
+  line-height: 1.45;
+  color: var(--muted, inherit);
+}

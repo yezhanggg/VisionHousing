@@ -50,7 +50,7 @@ twelve clicks. Esc closes anything that opens on top.
 3. Press any **underlined number**. The panel shows its formula, inputs, assumptions and
    sources. Press Esc.
 4. Press the **Why and limits** tab: what drives the result and what the model cannot tell you.
-5. Press **Place** in the screen switch at the top of the left panel.
+5. Press **One place** under **3 Show** in the left panel.
 6. Click a **county** on the map. Its profile opens on the right.
 7. Press **Background facts (not in the estimate)** (left panel). The Background drawer opens
    at the end of the right panel (the panel widens to show it); none of its facts feeds the
@@ -64,8 +64,9 @@ twelve clicks. Esc closes anything that opens on top.
 12. then **Share link**. The link reopens the same state, reforms and place, with your changed
     assumptions. It does not keep the map layer or the open tab: pick those again.
 
-Next: **Reform** for one reform's decision view and its Alternatives, **Compare** for the five
-side by side, **Method & data** for the sources and the Assumption Ledger.
+Next: **How it works** (under Show) for one reform's decision view and its Alternatives,
+**Compare reforms** for the five side by side, **Methods & GitHub** for the sources and the
+Assumption Ledger.
 
 ## The five answers
 
@@ -76,28 +77,28 @@ The tool gives the answer in five parts, in the same order and with the same wor
 
 | # | Answer | Where it lives |
 |---|---|---|
-| 1 | **Question**: which rule, which state, what is counted, what current law already allows, the frozen-at date | State (left panel); the **Current law card** on Reform |
+| 1 | **Question**: which rule, which state, what is counted, what current law already allows, the frozen-at date | the left panel (1 Reforms, 2 State, **More** for current law, the foot for the date); the **Current law card** on How it works |
 | 2 | **Answer**: homes added, as a likely range and a middle, against the baseline | State and Reform (right panel, first line) |
 | 3 | **Where and why**: which counties gain; the funnel step that binds; the top driver | Place (where), Reform's Funnel and Why tabs (why) |
 | 4 | **How sure**: the evidence grade, the back-test, what is judgement, what would flip it | the **grade chip** beside each headline number, and Methods |
 | 5 | **Use it**: brief, table, slides, link, all from the same dated run | **Share and export** in every right panel |
 
-- **The strip.** Under the menu bar, every tool screen (and the Methods page) shows one thin
-  line: the state · the scenario · "frozen at" the law and data date · the run id (the same id
-  the exports and the Ask box print). Next to it, the five answers as steps; the one this
-  screen owns is marked. Each step goes to the screen that owns it; **Use it** opens Share and
-  export. On a phone the strip keeps one line: the state, the scenario and the marked step.
-- **Next question.** Each right panel ends with a **Next question** link to the screen that
-  owns the next answer: State → Place (where) → Reform (why) → Methods (how sure) → back to
-  the tool to use it. Compare leads to Methods.
+- **Which run.** The left panel's line under its title names the state and the scenario; its
+  foot gives "frozen at" the law and data date and the run id (the same id the exports and
+  the Ask box print). Nothing sits over the top of the map. The Methods page keeps one thin
+  strip with the same facts and the five answers as steps.
+- **Next question.** Each right panel ends with a **Next question** link to the view that
+  owns the next answer, named as the Show rows name it: The answer → One place (where) → How
+  it works (why) → Methods (how sure) → back to The answer to use it. Compare reforms leads to
+  Methods.
 - **The grade chip.** Beside each headline number (the likely range on State and Reform, and
   the Decision view's answer) one chip reads "Evidence grade" with the engine's coverage words
   (Good, Partial, Thin, with the number of counties in each). Press it for the Methods page's
   Evidence grade part.
 - **Variants, never the headline.** Alternatives, **How much reform?**, **Budget and target**
   (ADU) and an extra scenario's records sit in one closed **Variants** section under the
-  answer on Reform. On State, the bills and the extra scenarios sit in the closed
-  **Variants · More scenarios** fold.
+  answer on How it works. In the left panel, the bills and the extra scenarios sit in the
+  closed **Variants · More scenarios** fold inside **More**.
 - **Background.** Sun and shade, migration, the patterns and the rest of the state context sit
   in the Place screen's closed **Background drawer**, "Background facts (not in the estimate)":
   off the default path and off the tour.
@@ -121,14 +122,23 @@ always show (on a phone in short: Home, Tool, Methods). Under
 it, one map fills the screen and stays put; everything else floats over it in fixed places, so
 nothing covers anything else. **Every control is on the left; every result is on the right.**
 
-- **Left panel (controls):** at its top the screen switch, **State**, **Reform**, **Compare**,
-  **Place**, and the tour button (▶). The map stays when the screen changes; only the two side
-  panels change. Under it **Find a county** (press **/** to jump there; type a county name, or
-  its first letters, and press Enter to open the first county that matches; with no match it
-  says "No county matches"). Then the screen's own controls: the state and the reform switches
-  first (or the reform picker and its assumptions, or the place search). Last comes the **Map**
-  section, folded: its title line says what the map shows; press it to open the one control
-  that picks what the map shades (it stays open while this tab is open).
+- **Left panel (controls):** the same panel on every screen, read top to bottom.
+  **1 Reforms**: the five benchmark switches; each row shows what that reform alone adds in
+  the state in view (its middle estimate), with **All five** and **Clear** on the title line.
+  **2 State**: the US as small squares beside a short wheel of the covered states; turn the
+  wheel (or press a row or a square) and the state in the band is picked once the wheel
+  stops; with the keyboard, Up and Down turn it and Enter picks at once. Under it **Find a
+  county** (press **/** to jump there; type a county name, or its first letters, and press
+  Enter to open the first county that matches; with no match it says "No county matches").
+  **3 Show**: what the map and the results show: **The answer** (the state's total and its
+  counties), **Compare reforms**, **How it works** (the funnel and the assumptions of the first
+  reform on), **One place** (a county's profile) and **Year by year** (the answer on the map,
+  2027 to 2031). The map stays when the view changes. Then the view's own settings, where it
+  has some (How it works: the reform picker and its assumptions; One place: the place search).
+  Then the **Map** section, folded: its title line says what the map shows; press it to open
+  the one control that picks what the map shades (it stays open while this tab is open). Then
+  **More**, folded: Current law, the state's bills and the variants, Score a bill. The foot
+  gives the frozen-at date, the run id and **Tour**.
   **Colour the counties by** lists every layer: **Homes added** (the default), **What the law
   changes** (on the Reform screen; see below), **Evidence coverage**, **Projection**,
   **Funnel stage** (Reform screen, reforms that work tract by tract), **Districts** (where the
@@ -203,14 +213,15 @@ map. Until the model is fitted, the section says it is not in this build.
 
 On a phone the panels become one sheet at the bottom; tap "Open the controls and results" or
 drag the handle up to pull it up, and drag it down (or tap "Back to the map") to lower it. The
-screen switch (State, Reform, Compare, Place) is always at the top of the sheet. **Expand** pulls
+sheet reads as the wide screen does: the left panel (1 Reforms, 2 State, 3 Show) first, then
+the results. **Expand** pulls
 it up to full height. The legend with its map buttons, and the question box, sit just above the
 sheet and step aside while it is up. The menu bar shows short names: Home, Tool, Methods.
 
 With a keyboard, Tab moves through the screen in reading order: the menu bar, the left panel
-(the screen switch, the search, the controls, the Map section), the map, the right panel,
-the legend, the map buttons and the question box. After a screen switch the pressed tab keeps
-the focus. On the map, Left and Right
+(the reforms, the state wheel, the search, the Show rows, the view's settings, the Map section,
+More), the map, the right panel, the legend, the map buttons and the question box. After a
+view change the pressed Show row keeps the focus. On the map, Left and Right
 step through the counties from the most homes added down, and Enter opens the one named.
 
 ## Ask about this run
@@ -323,6 +334,7 @@ and what it cannot tell you: [the Score a bill method page](methods/bill_score.m
 
 ### AI draft of the brief and story (live app, optional)
 
+The card appears only when the server has an AI key; without one it is not shown at all.
 Below the results on the State screen, the folded **AI draft** card writes a short draft of the
 hearing brief and a short story for the scenario on screen. Press **Write an AI draft**. The
 server runs the scenario through the engine, an AI model writes the draft from the fixed-rule
@@ -335,14 +347,14 @@ the brief. [How it works](methods/ai_brief.md).
 ## Take the tour
 
 A short guided tour walks a first-time reader through the five answers in five steps:
-**1. The question** (the scenario panel: what is counted, current law, the frozen-at date),
+**1. The question** (the left panel: the reforms and the state, what is counted, current law, the frozen-at date),
 **2. The answer** (homes added, a likely range and a middle, against the baseline),
-**3. Where and why** (the map, then the Reform screen's funnel and drivers),
+**3. Where and why** (the map, then How it works: the funnel and drivers),
 **4. How sure** (the grade chip, or any underlined number) and **5. Use it** (Share and export).
 The Background drawer is not on it. Each step darkens the screen except for the part it
 explains and puts a small card beside it, never on top of it.
 
-- **Start it** with "Take the tour" in the Scenario panel's header (State mode), or on the
+- **Start it** with **Tour** in the left panel's foot, or on the
   introduction page. If no reform is on, the tour switches on accessory dwelling units first, so
   the range and the drivers have something to show.
 - **First visit:** the State screen shows a small note at the top of the map, "New here? A
@@ -917,7 +929,7 @@ that state's comparisons were saved with the site.
 
 The **Share and export** menu offers these exports, for the scenario named at its top:
 
-- **Brief (PDF):** saves the engine's print-ready brief as a page; open it and print to PDF.
+- **Full record (HTML):** saves the engine's full brief, every number with its source, as a page; open it and print to PDF. The **Hearing brief** is the short two-page brief.
 - **Slides (PDF):** opens the slides and the print dialog.
 - **Table (CSV):** every state and county result of the current scenario with its range.
 - **Hearing brief (PDF):** two pages for a hearing memo, opened in a new tab to print: the

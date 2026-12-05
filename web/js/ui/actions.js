@@ -15,7 +15,7 @@
  *
  *   `ScenarioActions`  the one "Share and export" menu button. Its items, in order:
  *                      Share link (copies the address) · Open slides (a link to the Slides
- *                      view) · Brief (PDF) · Slides (PDF) · Table (CSV) · Hearing brief (PDF).
+ *                      view) · Full record (HTML) · Slides (PDF) · Table (CSV) · Hearing brief (PDF).
  *                      `compact` draws a small button for a panel header;
  *                      `slides={false}` leaves "Open slides" out (the Slides view itself).
  *   `viewScenario()`   the scenario on screen, as above
@@ -86,7 +86,8 @@ export function scenarioWords(sc) {
 
 /** The four exports. Each is made from the current scenario's engine run. */
 export const EXPORTS = [
-  { id: "brief", label: "Brief (PDF)", hint: "Print-ready page", ready: true },
+  // The download is an HTML page (print it to PDF); the Hearing brief is the short brief.
+  { id: "brief", label: "Full record (HTML)", hint: "Every number with its source; print to PDF", ready: true },
   { id: "slides", label: "Slides (PDF)", hint: "One slide per page", ready: true },
   { id: "csv", label: "Table (CSV)", hint: "Every result with its range", ready: true },
   { id: "hearing", label: "Hearing brief (PDF)", hint: "Two pages: question, range, baseline, limits", ready: true },

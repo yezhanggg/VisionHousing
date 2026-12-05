@@ -239,13 +239,13 @@ def test_state_picker_tags_thin_states(browser, base_url, tmp_path):
     )
     page.goto(f"{base_url}#/state?v=1&s=TL")
     shell.wait_results(page)
-    # The state chooser (ui/state-chooser.js): one pill per listed state, with its tag.
+    # The state chooser (ui/state-chooser.js): one wheel row per listed state, with its tag.
     picker = page.get_by_test_id("state-chooser")
-    expect(picker.locator(".sc-pill")).to_have_count(len(states))
+    expect(picker.locator(".sc-row")).to_have_count(len(states))
     for s in states:
-        tags = picker.locator(f'.sc-pill[data-code="{s["code"]}"] .sc-pill-tag').all_inner_texts()
+        tags = picker.locator(f'.sc-row[data-code="{s["code"]}"] .sc-row-tag').all_inner_texts()
         assert (tags == ["thin data"]) is (s["code"] in thin), (s, tags)
-    expect(picker.locator('.sc-pill[data-code="TL"]')).to_have_attribute("aria-pressed", "true")
+    expect(picker.locator('.sc-row[data-code="TL"]')).to_have_attribute("aria-selected", "true")
     expect(page.get_by_test_id("thin-note")).to_have_count(0)  # Testland is not thin
     shot(page, "state-picker-thin")
     assert watch.problems == []

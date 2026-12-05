@@ -90,8 +90,8 @@ def settle_screen(page: Page, name: str) -> None:
             page.locator('[data-zone="right"] .lead, [data-zone="right"] .pv-card').first
         ).to_be_visible(timeout=60000)
     elif name == "place":
-        expect(page.locator("#dock-left-title")).not_to_have_text(
-            "What is this place like?", timeout=30000
+        expect(page.locator("#ctl-own")).not_to_have_text(
+            "One place: people, homes, permits and transit", timeout=30000
         )
     else:
         expect(page.locator('[data-zone="right"] .sentence').first).to_be_visible(timeout=30000)
@@ -129,17 +129,22 @@ def test_controls_left_results_right_on_every_screen(browser, base_url):
                 expect(head.get_by_test_id("present-button")).to_be_visible()
             if name in ("state", "reform"):
                 expect(head.get_by_test_id("county-table-button")).to_be_visible()
-            # The screen switch and the tour sit at the top of the left panel.
-            expect(left.locator(".tool-nav").get_by_role("link")).to_have_text(
-                ["State", "Reform", "Compare", "Place"]
+            # The screens are the left panel's Show rows; the tour sits in its foot.
+            expect(left.locator(".show-nav .show-label")).to_have_text(
+                ["The answer", "Compare reforms", "How it works", "One place", "Year by year"]
             )
+            expect(left.locator(".ctl-foot .tour-btn")).to_be_attached()
             shoot(page, f"layout-{name}-{'expanded' if form else 'preview'}")
             assert watch.problems == [], (name, form, watch.problems)
             context.close()
 
 
 def test_left_panel_order_search_first_map_folded(browser, base_url):
-    """Screen switch, search, state and reforms, then the folded Map section, on every screen."""
+    """The same panel on every screen.
+
+    Order: 1 Reforms, 2 State (the chooser, then the search), 3 Show, the screen's own
+    settings, then the folded Map section.
+    """
     for name, route in SCREENS.items():
         context, page, watch = open_page(browser, base_url, route)
         settle_screen(page, name)
@@ -153,18 +158,23 @@ def test_left_panel_order_search_first_map_folded(browser, base_url):
             """(el) => {
               const y = (sel) => { const n = el.querySelector(sel);
                 return n ? Math.round(n.getBoundingClientRect().top) : null; };
-              return { nav: y('.tool-nav'), find: y('input[type=search]'),
-                state: y('[data-testid=state-chooser]'), switches: y('.switch, .pill'),
-                map: y('.map-section') };
+              return { nav: y('.show-nav'), find: y('input[type=search]'),
+                state: y('[data-testid=state-chooser]'),
+                switches: y('[data-testid=ctl-reforms] .switch'),
+                own: y('[data-testid=ctl-own]'), map: y('.map-section') };
             }"""
         )
-        assert tops["nav"] < tops["find"] < tops["map"], (name, tops)
-        if name in ("state", "compare"):
-            # The state chooser sits at the top of the panel, under the screen switch.
-            assert tops["nav"] < tops["state"] < tops["find"] < tops["switches"] < tops["map"], (
-                name,
-                tops,
-            )
+        # On One place the search is the place search, in that view's own settings.
+        find_at = "own" if name == "place" else "nav"
+        assert tops["switches"] < tops["state"] < tops["nav"] < tops["map"], (name, tops)
+        assert (
+            (tops["find"] < tops["nav"]) if find_at == "nav" else (tops["own"] <= tops["find"])
+        ), (
+            name,
+            tops,
+        )
+        if tops["own"] is not None:
+            assert tops["nav"] < tops["own"] < tops["map"], (name, tops)
         # The Map section is folded: its title line says what the map shows.
         fold = left.get_by_test_id("map-fold")
         expect(fold).not_to_have_attribute("open", "")
@@ -600,22 +610,28 @@ def test_expand_refits_the_picked_place(browser, base_url):
     context.close()
 
 
-def test_phone_screen_switch_always_at_the_top_of_the_sheet(browser, base_url):
+def test_phone_sheet_reads_like_the_wide_panel(browser, base_url):
+    """On a phone the sheet holds the same panel, in the same order.
+
+    Order: 1 Reforms, 2 State, 3 Show, above the results, with one Show nav on the page.
+    """
     for name in ("state", "reform", "compare", "place"):
         context, page, watch = open_page(
             browser, base_url, SCREENS[name], viewport=PHONE, is_mobile=True, has_touch=True
         )
-        nav = page.locator(".sheet-nav .tool-nav")
-        expect(nav).to_be_visible(timeout=30000)
-        expect(nav.get_by_role("link")).to_have_text(["State", "Reform", "Compare", "Place"])
-        # In view in the closed sheet, above both panels, and only once on the page.
-        nb = nav.bounding_box()
-        assert nb["y"] + nb["height"] <= PHONE["height"], nb
-        expect(page.locator(".tool-nav")).to_have_count(1)
-        for side in ("left", "right"):
-            dock = page.locator(f'[data-zone="{side}"]').bounding_box()
-            if dock:
-                assert dock["y"] >= nb["y"] + nb["height"] - 1, (name, side, dock, nb)
+        nav = page.locator(".hud-sheet .show-nav")
+        expect(nav).to_be_attached(timeout=30000)
+        expect(nav.locator(".show-label")).to_have_text(
+            ["The answer", "Compare reforms", "How it works", "One place", "Year by year"]
+        )
+        expect(page.locator(".show-nav")).to_have_count(1)
+        # The reforms are the first thing in the sheet; the controls come before the results.
+        reforms = page.locator('.hud-sheet [data-testid="ctl-reforms"]').bounding_box()
+        assert reforms and reforms["y"] < PHONE["height"], (name, reforms)
+        left = page.locator('[data-zone="left"]').bounding_box()
+        right = page.locator('[data-zone="right"]').bounding_box()
+        if left and right:
+            assert left["y"] < right["y"], (name, left, right)
         no_sideways_scroll(page, PHONE["width"])
         assert watch.problems == [], (name, watch.problems)
         context.close()

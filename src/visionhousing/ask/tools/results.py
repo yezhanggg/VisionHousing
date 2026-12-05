@@ -270,7 +270,7 @@ def compare_reforms(args: dict[str, Any], tc: ToolContext) -> dict[str, Any]:
 
 
 def get_baseline(args: dict[str, Any], tc: ToolContext) -> dict[str, Any]:
-    """The no-change baseline: its likely range, recent permits and how it did on past years."""
+    """The baseline: its likely range, recent permits and how it did on past years."""
     state = args["state"]
     row, failed = c.state_row(tc, state)
     if failed is not None:

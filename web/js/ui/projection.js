@@ -516,9 +516,24 @@ function TimeBarOn({ p }) {
  */
 function topOf(p, year) {
   const { file, key } = sourceOf(p);
-  const r = file?.ranks?.[key]?.[countKey(p)]?.[p.set.unit] || file?.ranks?.[key]?.[countKey(p)]?.per_1000;
+  const own = file?.ranks?.[key]?.[countKey(p)]?.[p.set.unit];
+  const r = own || file?.ranks?.[key]?.[countKey(p)]?.per_1000;
+  const basis = own ? p.set.unit : "per_1000";
   const h = p.index.years.indexOf(year);
-  return (r?.top?.[h] || []).slice(0, 3).map((fips, n) => ({ fips, c: cellOf(p, fips, year), rank: r.shown?.top?.[h]?.[n] || "" }));
+  const rows = (r?.top?.[h] || []).slice(0, 3).map((fips, n) => ({ fips, c: cellOf(p, fips, year), rank: r.shown?.top?.[h]?.[n] || "" }));
+  rows.basis = basis;
+  return rows;
+}
+
+/**
+ * The heading of the top-county list. It names the ranking basis, because the list can be
+ * ranked per 1,000 residents while the figure beside each name is a count of homes (the
+ * statewide headline ranks counties by homes).
+ */
+export function topHeading(basis) {
+  return basis === "per_1000"
+    ? "Top counties, ranked by homes per 1,000 residents (figure: homes)"
+    : "Top counties, ranked by homes";
 }
 
 /**
@@ -530,8 +545,10 @@ export function YearCard({ p, picked = "" }) {
   const year = yearOf(p);
   const kind = kindOf(p, year);
   const thin = thinCounties(p);
-  const thinLine = thin.length > 0 && html`<p class="card-sub proj-thin" data-testid="proj-thin">
-    <span class="proj-swatch is-thin" aria-hidden="true"></span>${WORDS.thin}: ${thin.map((c) => c.name).join(", ")}</p>`;
+  // A long list of hatched counties folds behind its count, so the card stays short.
+  const thinLine = thin.length > 0 && html`<details class="card-sub proj-thin" data-testid="proj-thin">
+    <summary><span class="proj-swatch is-thin" aria-hidden="true"></span>${WORDS.thin}: ${thin.length} ${thin.length === 1 ? "county" : "counties"} (list)</summary>
+    ${thin.map((c) => c.name).join(", ")}</details>`;
   let body;
   if (kind === "history") {
     const r = (p.history?.state_past || []).find((x) => x.year === year);
@@ -565,8 +582,9 @@ export function YearCard({ p, picked = "" }) {
     const lead = p.set.show === "added" ? "Homes added" : "Homes permitted";
     body = html`<p class="proj-big" data-testid="proj-state">${lead} ${p.set.count === "cum" ? "so far" : "this year"}: ${st?.shown?.p50 || "—"}
       ${st && html` <span class="proj-range-text">(likely ${st.shown.range})</span>`}</p>
-      ${p.set.count === "cum" && s?.cumulative_formula && html`<p class="card-sub">${s.cumulative_formula}.</p>`}
-      ${top.length > 0 && html`<div class="proj-top"><h4 class="proj-h">Top counties</h4>
+      ${p.set.count === "cum" && s?.cumulative_formula && html`<details class="proj-how"><summary class="card-sub">How this is computed</summary>
+        <p class="card-sub">${s.cumulative_formula}.</p></details>`}
+      ${top.length > 0 && html`<div class="proj-top"><h4 class="proj-h" data-testid="proj-top-basis" data-basis=${top.basis}>${topHeading(top.basis)}</h4>
         <ol data-testid="proj-top">${top.map((r) => html`<li key=${r.fips}><span>${countyName(p, r.fips)}</span> <span class="num">${r.c?.units}</span>${r.rank ? html` <span class="card-sub">· ${r.rank}</span>` : ""}</li>`)}</ol></div>`}
       <p class="card-sub" data-testid="proj-flat">${file?.note}</p>`;
   }

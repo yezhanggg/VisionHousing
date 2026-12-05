@@ -90,7 +90,7 @@ def test_tour_opens_from_the_button_and_steps_by_keyboard(browser, base_url):
         assert apart(o, z), (z, o)
     shoot(page, "desktop-tour-offer")
 
-    button = page.locator('[data-zone="left"] .tool-nav').get_by_role(
+    button = page.locator('[data-zone="left"] .ctl-foot').get_by_role(
         "button", name="Take the tour"
     )
     button.focus()
@@ -109,7 +109,11 @@ def test_tour_opens_from_the_button_and_steps_by_keyboard(browser, base_url):
     expect(page.locator(".tour")).to_have_count(0)
     expect(button).to_be_focused()
     assert page.evaluate(f"localStorage.getItem('{KEY}')") == "1"
-    # Seen: the offer does not come back.
+    # Seen: the offer does not come back. (Reload once the left panel's middles have come, so
+    # no request is cut short.)
+    expect(page.locator("[data-testid=ctl-reforms] .switch-value").first).not_to_have_text(
+        "", timeout=120000
+    )
     page.reload()
     wait_results(page)
     page.wait_for_timeout(300)
@@ -141,9 +145,9 @@ def test_first_visit_offer_shows_once(browser, base_url):
     expect(offer).to_be_visible()
     expect(offer).to_have_count(1)
     # Other modes do not offer it.
-    page.locator(".tool-nav").get_by_role("link", name="Compare", exact=True).click()
+    page.locator(".show-nav").get_by_role("link", name="Compare reforms", exact=True).click()
     expect(offer).to_have_count(0)
-    page.locator(".tool-nav").get_by_role("link", name="State", exact=True).click()
+    page.locator(".show-nav").get_by_role("link", name="The answer", exact=True).click()
     expect(offer).to_be_visible()
     offer.get_by_role("button", name="Not now").click()
     expect(offer).to_have_count(0)

@@ -323,7 +323,7 @@ RANKINGS = {
         ("change", "change", "% of baseline", "Homes added as a share of the county's baseline"),
     ),
     False: (
-        ("baseline", "baseline", "Baseline homes", "Homes permitted under today's rules"),
+        ("baseline", "baseline", "Baseline homes", "Homes permitted under current law"),
         (
             "baseline_per_1000",
             "baseline_per_1000",

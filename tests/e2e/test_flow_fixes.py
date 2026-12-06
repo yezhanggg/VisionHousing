@@ -59,6 +59,11 @@ def test_package_headline_has_a_grade_chip(browser, base_url):
 def test_folded_compare_shows_the_pair_verdict(browser, base_url):
     rank = api(base_url, "states/TL/comparisons?part=ranking")["ranking"]
     context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query=MANY)
+    # Browser contexts open with the right panel Expanded (tests/e2e/conftest.py); fold it to
+    # the Preview a reader sees first, with the same toggle the reader presses.
+    expect(page.locator(".dock-right")).to_have_attribute("data-form", "expanded", timeout=30000)
+    page.get_by_test_id("panel-expand").click()
+    expect(page.locator(".dock-right")).to_have_attribute("data-form", "preview", timeout=30000)
     box = page.locator("[data-testid=pair-line][data-compact=true]")
     expect(box).to_be_visible(timeout=240000)
     pairs = rank.get("pairs") or []

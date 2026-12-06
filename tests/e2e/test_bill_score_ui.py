@@ -112,7 +112,17 @@ def server(tmp_path_factory):
     thread.join(timeout=10)
 
 
+def open_more(page):
+    """Score a bill sits in the left panel's More fold (closed while no variant is on)."""
+    more = page.get_by_test_id("ctl-more")
+    expect(more).to_be_attached(timeout=20000)
+    if more.get_attribute("open") is None:
+        more.locator("summary").first.click()
+    expect(more).to_have_attribute("open", "")
+
+
 def open_section(page):
+    open_more(page)
     section = page.get_by_test_id("bill-score")
     section.locator("summary").click()
     expect(section.get_by_text("A script checks every quoted passage")).to_be_visible(timeout=20000)
@@ -258,6 +268,7 @@ def test_static_site_says_live_app_only(browser, static_url):
     expect(page.locator("main#main")).to_be_visible()
     section = page.get_by_test_id("bill-score")
     expect(section.locator("summary")).to_contain_text("Live app only")
+    open_more(page)
     section.locator("summary").click()
     expect(page.get_by_test_id("bill-live-only")).to_contain_text("Live app only")
     page.wait_for_timeout(300)

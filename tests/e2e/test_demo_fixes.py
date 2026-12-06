@@ -211,6 +211,10 @@ def test_funnel_card_stacks_in_the_narrow_panel(browser, base_url):
     steps = page.locator("[data-zone=right] #funnel .funnel-step")
     expect(steps.first).to_be_visible(timeout=60000)
     steps.first.scroll_into_view_if_needed()
+    # Measure once the page has settled: a late answer (the left panel's ranking) can still
+    # move the layout by a pixel or two between two measurements.
+    page.wait_for_load_state("networkidle")
+    page.wait_for_timeout(300)
     card = page.locator("[data-zone=right] #funnel").bounding_box()
     for step in steps.all():
         text = step.locator(".funnel-text").bounding_box()

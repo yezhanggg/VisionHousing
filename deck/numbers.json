@@ -1,263 +1,270 @@
 {
  "state": "PA",
- "built": "2026-12-03",
+ "built": "2026-12-05",
  "slides": [
   {
    "n": 1,
-   "title": "If the state changed the rules, how many more homes would be permitted?",
+   "title": "How many more homes would a rule change get permitted?",
    "sources": [],
    "pending_export": false
   },
   {
    "n": 2,
-   "title": "State analysts must answer a hard question quickly",
+   "title": "A state analyst must answer a hard question quickly",
    "sources": [],
    "pending_export": false
   },
   {
    "n": 3,
-   "title": "It answers two questions",
-   "sources": [],
+   "title": "Every screen gives the same five answers",
+   "sources": [
+    "web/public/data/PA/runs/baseline.json (saved 2026-12-05)"
+   ],
    "pending_export": false
   },
   {
    "n": 4,
    "title": "We count homes authorized by building permits over five years",
    "sources": [
-    "web/public/data/PA/report-card.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/baseline.json (saved 2026-12-02)"
+    "web/public/data/PA/report-card.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/baseline.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 5,
-   "title": "Public data only, fetched by one script",
+   "title": "Current law: what is already allowed, and since when",
    "sources": [
-    "GET /api/v1/states (live, 2026-12-03)",
-    "web/public/data/PA/provenance.json (saved 2026-12-02)",
-    "web/public/data/PA/report-card.json (saved 2026-12-02)"
+    "web/public/data/PA/implementation.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/pa_hb2186.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/pa_sb1346.json (saved 2026-12-05)",
+    "web/public/data/PA/adu-budget-grid.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 6,
-   "title": "Four steps, each one simple enough to check",
+   "title": "Five reforms, exactly as the Challenge defines them",
    "sources": [
-    "web/public/data/PA/runs/baseline.json (saved 2026-12-02)"
+    "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/missing_middle.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/tod.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/parking.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/fees.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 7,
-   "title": "With no reform, Pennsylvania would likely permit",
+   "title": "Public data only, fetched by one script",
    "sources": [
-    "web/public/data/PA/validation.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/baseline.json (saved 2026-12-02)",
-    "web/public/data/PA/baseline-card.json (saved 2026-12-02)"
+    "GET /api/v1/states (live, 2026-12-05)",
+    "web/public/data/PA/provenance.json (saved 2026-12-05)",
+    "web/public/data/PA/report-card.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 8,
-   "title": "Where the baseline has missed, we say so by name",
+   "title": "With no reform, Pennsylvania would likely permit",
    "sources": [
-    "web/public/data/PA/validation.json (saved 2026-12-02)"
+    "web/public/data/PA/validation.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/baseline.json (saved 2026-12-05)",
+    "web/public/data/PA/baseline-card.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 9,
-   "title": "Extra homes permitted in Pennsylvania, 2027\u20132031",
+   "title": "Homes added by each reform in Pennsylvania, 2027\u20132031",
    "sources": [
-    "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/missing_middle.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/tod.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/parking.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/package.json (saved 2026-12-02)"
+    "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/missing_middle.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/tod.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/parking.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/package.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 10,
-   "title": "What changed since the first edition",
+   "title": "Accessory dwelling units: Adds some",
    "sources": [
-    "docs/restatement_2026-12.json (published 2026-11-26)",
-    "web/public/data/PA/runs/baseline.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/missing_middle.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/tod.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/parking.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/package.json (saved 2026-12-02)"
+    "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
+    "web/public/data/PA/alternatives.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 11,
-   "title": "Accessory dwelling units: Adds some",
+   "title": "Missing middle: Little effect",
    "sources": [
-    "web/public/data/PA/runs/adu.json (saved 2026-12-02)"
+    "web/public/data/PA/runs/missing_middle.json (saved 2026-12-05)",
+    "web/public/data/PA/alternatives.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 12,
-   "title": "Missing middle: Little effect",
+   "title": "Transit-oriented density: Little effect",
    "sources": [
-    "web/public/data/PA/runs/missing_middle.json (saved 2026-12-02)"
+    "web/public/data/PA/runs/tod.json (saved 2026-12-05)",
+    "web/public/data/PA/alternatives.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 13,
-   "title": "Transit-oriented density: Little effect",
+   "title": "Parking requirement reduction: Adds some",
    "sources": [
-    "web/public/data/PA/runs/tod.json (saved 2026-12-02)"
+    "web/public/data/PA/runs/parking.json (saved 2026-12-05)",
+    "web/public/data/PA/alternatives.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 14,
-   "title": "Parking requirement reduction: Adds some",
+   "title": "Development fee reduction: Adds some",
    "sources": [
-    "web/public/data/PA/runs/parking.json (saved 2026-12-02)"
+    "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+    "web/public/data/PA/alternatives.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 15,
-   "title": "Development fee reduction: Adds some",
+   "title": "Reforms do not simply add up",
    "sources": [
-    "web/public/data/PA/runs/fees.json (saved 2026-12-02)"
+    "web/public/data/PA/runs/package.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 16,
-   "title": "The same engine scores bills now before the legislature",
+   "title": "All five together, county by county",
    "sources": [
-    "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/pa_hb2186.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/pa_sb1346.json (saved 2026-12-02)",
-    "web/public/data/PA/adu-budget-grid.json (saved 2026-12-02)"
+    "web/public/data/PA/maps/package.json (saved 2026-12-05)",
+    "web/public/data/PA/outlines.json (saved 2026-12-05)",
+    "GET /api/v1/states/PA/districts (live, 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 17,
-   "title": "Reforms do not simply add up",
+   "title": "Five years, county by county",
    "sources": [
-    "web/public/data/PA/runs/package.json (saved 2026-12-02)"
+    "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+    "web/public/data/PA/projection/index.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 18,
-   "title": "A fee cut has a price per extra home",
+   "title": "Why: the step that stops most homes, and the input that moves it",
    "sources": [
-    "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
-    "web/public/data/PA/comparisons/dials.json (saved 2026-12-02) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-02)"
+    "web/public/data/PA/comparisons/ranking.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/fees.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 19,
-   "title": "All five reforms together, county by county",
+   "title": "A fee cut has a price per extra home",
    "sources": [
-    "web/public/data/PA/maps/package.json (saved 2026-12-02)",
-    "web/public/data/PA/outlines.json (saved 2026-12-02)",
-    "GET /api/v1/states/PA/districts (live, 2026-12-03)"
+    "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+    "web/public/data/PA/comparisons/dials.json (saved 2026-12-05) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 20,
-   "title": "Which rules are in force, and since when",
+   "title": "One evidence grade beside every number",
    "sources": [
-    "web/public/data/PA/implementation.json (saved 2026-12-02)",
-    "GET /api/v1/evidence/states (live, 2026-12-03)"
+    "web/public/data/PA/grades/baseline.json (saved 2026-12-05)",
+    "web/public/data/PA/grades/adu.json (saved 2026-12-05)",
+    "web/public/data/PA/grades/missing_middle.json (saved 2026-12-05)",
+    "web/public/data/PA/grades/tod.json (saved 2026-12-05)",
+    "web/public/data/PA/grades/parking.json (saved 2026-12-05)",
+    "web/public/data/PA/grades/fees.json (saved 2026-12-05)",
+    "web/public/data/PA/ledger.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 21,
-   "title": "One headline per reform, every alternative one click away",
+   "title": "Where the baseline has missed, we say so by name",
    "sources": [
-    "web/public/data/PA/alternatives.json (saved 2026-12-02)"
+    "web/public/data/PA/validation.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 22,
-   "title": "The same code runs where data is thin",
+   "title": "Checked against the past, other places, and a second model",
    "sources": [
-    "web/public/data/PA/runs/package.json (saved 2026-12-02)",
-    "web/public/data/PA/runs/baseline.json (saved 2026-12-02)",
-    "web/public/data/VT/runs/package.json (saved 2026-12-02)",
-    "web/public/data/VT/runs/baseline.json (saved 2026-12-02)",
-    "web/public/data/ME/runs/package.json (saved 2026-12-03)",
-    "web/public/data/ME/runs/baseline.json (saved 2026-12-03)",
-    "web/public/data/MI/runs/package.json (saved 2026-12-02)",
-    "web/public/data/MI/runs/baseline.json (saved 2026-12-02)",
-    "web/public/data/NC/runs/package.json (saved 2026-12-02)",
-    "web/public/data/NC/runs/baseline.json (saved 2026-12-02)",
-    "web/public/data/OH/runs/package.json (saved 2026-12-02)",
-    "web/public/data/OH/runs/baseline.json (saved 2026-12-02)",
-    "web/public/data/OR/runs/package.json (saved 2026-12-02)",
-    "web/public/data/OR/runs/baseline.json (saved 2026-12-02)",
-    "web/public/data/WA/runs/package.json (saved 2026-12-03)",
-    "web/public/data/WA/runs/baseline.json (saved 2026-12-03)",
-    "web/public/data/WY/runs/package.json (saved 2026-12-02)",
-    "web/public/data/WY/runs/baseline.json (saved 2026-12-02)",
-    "web/public/data/PA/comparisons/dials.json (saved 2026-12-02) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-02)"
-   ],
-   "pending_export": false
-  },
-  {
-   "n": 23,
-   "title": "Checked against the past and against other places",
-   "sources": [
-    "web/public/data/evidence.json (saved 2026-12-03)",
-    "web/public/data/PA/plausibility.json (saved 2026-12-02)",
-    "web/public/data/PA/validation.json (saved 2026-12-02)",
-    "web/public/data/PA/grades/baseline.json (saved 2026-12-02)",
-    "web/public/data/PA/grades/adu.json (saved 2026-12-02)",
-    "web/public/data/PA/grades/missing_middle.json (saved 2026-12-02)",
-    "web/public/data/PA/grades/tod.json (saved 2026-12-02)",
-    "web/public/data/PA/grades/parking.json (saved 2026-12-02)",
-    "web/public/data/PA/grades/fees.json (saved 2026-12-02)"
-   ],
-   "pending_export": false
-  },
-  {
-   "n": 24,
-   "title": "A second opinion on the baseline",
-   "sources": [
+    "web/public/data/evidence.json (saved 2026-12-05)",
+    "web/public/data/PA/plausibility.json (saved 2026-12-05)",
+    "web/public/data/PA/validation.json (saved 2026-12-05)",
     "web/public/data/US/county_model.json (saved 2026-12-02)"
    ],
    "pending_export": false
   },
   {
-   "n": 25,
-   "title": "Every number shows its working",
+   "n": 23,
+   "title": "ADUs or fees first? Too close to call",
    "sources": [
-    "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
-    "GET /api/v1/reproduce (live, 2026-12-03)",
-    "web/public/data/PA/ledger.json (saved 2026-12-02)"
+    "web/public/data/PA/comparisons/ranking.json (saved 2026-12-05)"
+   ],
+   "pending_export": false
+  },
+  {
+   "n": 24,
+   "title": "The same code runs where data is thin",
+   "sources": [
+    "web/public/data/PA/runs/package.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/baseline.json (saved 2026-12-05)",
+    "web/public/data/VT/runs/package.json (saved 2026-12-05)",
+    "web/public/data/VT/runs/baseline.json (saved 2026-12-05)",
+    "web/public/data/ME/runs/package.json (saved 2026-12-05)",
+    "web/public/data/ME/runs/baseline.json (saved 2026-12-05)",
+    "web/public/data/MI/runs/package.json (saved 2026-12-05)",
+    "web/public/data/MI/runs/baseline.json (saved 2026-12-05)",
+    "web/public/data/NC/runs/package.json (saved 2026-12-05)",
+    "web/public/data/NC/runs/baseline.json (saved 2026-12-05)",
+    "web/public/data/OH/runs/package.json (saved 2026-12-05)",
+    "web/public/data/OH/runs/baseline.json (saved 2026-12-05)",
+    "web/public/data/OR/runs/package.json (saved 2026-12-05)",
+    "web/public/data/OR/runs/baseline.json (saved 2026-12-05)",
+    "web/public/data/WA/runs/package.json (saved 2026-12-05)",
+    "web/public/data/WA/runs/baseline.json (saved 2026-12-05)",
+    "web/public/data/WY/runs/package.json (saved 2026-12-05)",
+    "web/public/data/WY/runs/baseline.json (saved 2026-12-05)",
+    "web/public/data/PA/comparisons/dials.json (saved 2026-12-05) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-05)"
+   ],
+   "pending_export": false
+  },
+  {
+   "n": 25,
+   "title": "What these estimates cannot tell you",
+   "sources": [
+    "web/public/data/PA/runs/baseline.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
   {
    "n": 26,
-   "title": "Five screens, one map, plain words",
+   "title": "Share and export: one run, five outputs",
    "sources": [],
    "pending_export": false
   },
   {
    "n": 27,
-   "title": "One command from a clean machine",
+   "title": "Every number shows its working, from one command",
    "sources": [
+    "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
+    "GET /api/v1/reproduce (live, 2026-12-05)",
     "Makefile",
     "sbom/visionhousing.cdx.json"
    ],
@@ -265,9 +272,16 @@
   },
   {
    "n": 28,
-   "title": "What these estimates cannot tell you",
+   "title": "What changed since the first edition",
    "sources": [
-    "web/public/data/PA/runs/baseline.json (saved 2026-12-02)"
+    "docs/restatement_2026-12.json (published 2026-11-26)",
+    "web/public/data/PA/runs/baseline.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/missing_middle.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/tod.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/parking.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+    "web/public/data/PA/runs/package.json (saved 2026-12-05)"
    ],
    "pending_export": false
   },
@@ -289,1491 +303,1400 @@
    "slide": 4,
    "shown": "2027\u20132031",
    "what": "five-year window",
-   "source": "web/public/data/PA/runs/baseline.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/baseline.json (saved 2026-12-05)",
    "ref": "explanation.span"
   },
   {
    "slide": 4,
    "shown": "bps_county_annual: 1990-2025 annual files (the 2025 file is the latest published)",
    "what": "permit vintage",
-   "source": "web/public/data/PA/report-card.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/report-card.json (saved 2026-12-05)",
    "ref": ""
   },
   {
    "slide": 5,
+   "shown": "Schuylkill County Zoning Ordinance, Ordinance No. 2010-1: Legally effective \u00b7 local guidance not recorded \u00b7 permit results not yet published",
+   "what": "law timeline row",
+   "source": "web/public/data/PA/implementation.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 5,
+   "shown": "City of Allentown Ordinance No. 16166 (Zoning Ordinance, Chapter 660): Legally effective \u00b7 local guidance not recorded \u00b7 permit results not yet published",
+   "what": "law timeline row",
+   "source": "web/public/data/PA/implementation.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 5,
+   "shown": "City of Harrisburg Zoning Code \u00a7 7-305 use table (accessory dwelling unit), as amended (city copy of July 19, 2021): Legally effective \u00b7 local guidance not recorded \u00b7 permit results not yet published",
+   "what": "law timeline row",
+   "source": "web/public/data/PA/implementation.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 5,
+   "shown": "1,970 to 9,030",
+   "what": "ADU added",
+   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 5,
+   "shown": "1,980 to 9,090",
+   "what": "pa_hb2186",
+   "source": "web/public/data/PA/runs/pa_hb2186.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 5,
+   "shown": "Did not pass (the session ended before it was enacted; not law)",
+   "what": "pa_hb2186 status",
+   "source": "web/public/data/PA/implementation.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 5,
+   "shown": "1,950 to 8,890",
+   "what": "pa_sb1346",
+   "source": "web/public/data/PA/runs/pa_sb1346.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 5,
+   "shown": "Did not pass (the session ended before it was enacted; not law)",
+   "what": "pa_sb1346 status",
+   "source": "web/public/data/PA/implementation.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 5,
+   "shown": "424 to 813",
+   "what": "capped program own addition with law",
+   "source": "web/public/data/PA/adu-budget-grid.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 5,
+   "shown": "1,950 to 8,800",
+   "what": "law change alone added",
+   "source": "web/public/data/PA/adu-budget-grid.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 5,
+   "shown": "$100,000,000",
+   "what": "budget appropriation",
+   "source": "web/public/data/PA/adu-budget-grid.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 5,
+   "shown": "$40,000",
+   "what": "budget award",
+   "source": "web/public/data/PA/adu-budget-grid.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 5,
+   "shown": "118 to 706",
+   "what": "capped program added",
+   "source": "web/public/data/PA/adu-budget-grid.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 5,
+   "shown": "2,480 to 9,470",
+   "what": "capped program with law added",
+   "source": "web/public/data/PA/adu-budget-grid.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 7,
    "shown": "46",
    "what": "PA sources at this tier",
-   "source": "web/public/data/PA/provenance.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/provenance.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 5,
+   "slide": 7,
    "shown": "3",
    "what": "PA sources at this tier",
-   "source": "web/public/data/PA/provenance.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/provenance.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 5,
+   "slide": 7,
    "shown": "26",
    "what": "PA sources at this tier",
-   "source": "web/public/data/PA/provenance.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/provenance.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 5,
+   "slide": 7,
    "shown": "9",
    "what": "inputs used",
-   "source": "web/public/data/PA/report-card.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/report-card.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 5,
+   "slide": 7,
    "shown": "5",
    "what": "inputs assumed",
-   "source": "web/public/data/PA/report-card.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/report-card.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 5,
+   "slide": 7,
    "shown": "0",
    "what": "inputs missing",
-   "source": "web/public/data/PA/report-card.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/report-card.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 6,
-   "shown": "2,000",
-   "what": "draws per run",
-   "source": "web/public/data/PA/runs/baseline.json (saved 2026-12-02)",
-   "ref": "draws"
-  },
-  {
-   "slide": 7,
+   "slide": 8,
    "shown": "1,394",
    "what": "back-test cases",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "0.31",
    "what": "typical miss",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "62%",
    "what": "range caught",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "1,394",
    "what": "back-test cases",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "0.32",
    "what": "typical miss",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "60%",
    "what": "range caught",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "1,395",
    "what": "back-test cases",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "0.32",
    "what": "typical miss",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "59%",
    "what": "range caught",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "1,395",
    "what": "back-test cases",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "0.33",
    "what": "typical miss",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "59%",
    "what": "range caught",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "1,395",
    "what": "back-test cases",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "0.34",
    "what": "typical miss",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "58%",
    "what": "range caught",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "Shipped rule on the state's own yearly totals: 126,398 homes; matches the baseline middle value 126,398.",
    "what": "baseline card: reconciliation",
-   "source": "web/public/data/PA/baseline-card.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/baseline-card.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "25,225 to 32,954 homes, middle 25,885, from 21,217 permits in January\u2013October (file st2610y.txt, posted 2026-11-25); the baseline carries 25,280 a year through the gap. No estimate uses the nowcast.",
    "what": "baseline card: baseline_bridge_nowcast_2026",
-   "source": "web/public/data/PA/baseline-card.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/baseline-card.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "55,900 to 154,000",
    "what": "baseline range",
-   "source": "web/public/data/PA/runs/baseline.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/baseline.json (saved 2026-12-05)",
    "ref": "baseline"
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "126,000",
    "what": "baseline middle",
-   "source": "web/public/data/PA/runs/baseline.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/baseline.json (saved 2026-12-05)",
    "ref": "baseline.p50"
   },
   {
-   "slide": 7,
+   "slide": 8,
    "shown": "7",
    "what": "rules in the contest",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 8,
-   "shown": "198 of 336 (59%)",
-   "what": "back-test coverage, small",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 8,
-   "shown": "208 of 330 (63%)",
-   "what": "back-test coverage, medium",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 8,
-   "shown": "208 of 330 (63%)",
-   "what": "back-test coverage, large",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 8,
-   "shown": "2 of 15 (13%)",
-   "what": "back-test coverage, Philadelphia",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 8,
-   "shown": "9 of 15 (60%)",
-   "what": "back-test coverage, Allegheny",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
    "slide": 9,
    "shown": "1,970 to 9,030  (1.69% to 10.4%)",
    "what": "added homes, adu",
-   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
    "ref": "added"
   },
   {
    "slide": 9,
    "shown": "119 to 1,890  (0.101% to 1.97%)",
    "what": "added homes, missing_middle",
-   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-05)",
    "ref": "added"
   },
   {
    "slide": 9,
    "shown": "4 to 1,470  (0.00341% to 1.43%)",
    "what": "added homes, tod",
-   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-05)",
    "ref": "added"
   },
   {
    "slide": 9,
    "shown": "595 to 2,530  (0.703% to 1.95%)",
    "what": "added homes, parking",
-   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-05)",
    "ref": "added"
   },
   {
    "slide": 9,
    "shown": "1,870 to 9,310  (2.07% to 7.58%)",
    "what": "added homes, fees",
-   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
    "ref": "added"
   },
   {
    "slide": 9,
    "shown": "7,790 to 19,900  (7.46% to 19.7%)",
    "what": "added homes, package",
-   "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/package.json (saved 2026-12-05)",
    "ref": "added"
   },
   {
    "slide": 10,
-   "shown": "152,000 (71,400 to 192,000)",
-   "what": "baseline first edition",
-   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "126,000 (55,900 to 154,000)",
-   "what": "baseline this edition",
-   "source": "web/public/data/PA/runs/baseline.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "8,010 (3,480 to 15,700)",
-   "what": "adu first edition",
-   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "4,570 (1,970 to 9,030)",
-   "what": "adu this edition",
-   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "560 (119 to 1,890)",
-   "what": "missing_middle first edition",
-   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "560 (119 to 1,890)",
-   "what": "missing_middle this edition",
-   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "367 (4 to 1,720)",
-   "what": "tod first edition",
-   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "319 (4 to 1,470)",
-   "what": "tod this edition",
-   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "2,630 (1,230 to 5,050)",
-   "what": "parking first edition",
-   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "1,320 (595 to 2,530)",
-   "what": "parking this edition",
-   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "6,430 (2,670 to 13,000)",
-   "what": "fees first edition",
-   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "4,640 (1,870 to 9,310)",
-   "what": "fees this edition",
-   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "20,500 (12,400 to 31,300)",
-   "what": "package first edition",
-   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "13,000 (7,790 to 19,900)",
-   "what": "package this edition",
-   "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 10,
-   "shown": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 51% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-   "what": "leading pair sentence",
-   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
-   "ref": ""
-  },
-  {
-   "slide": 11,
    "shown": "1,500 / 12,500",
    "what": "driver adu.takeup_feasible_annual",
-   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 11,
+   "slide": 10,
    "shown": "9,700 / 2,630",
    "what": "driver adu.hard_cost_per_sqft",
-   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 11,
+   "slide": 10,
    "shown": "3,460 / 8,910",
    "what": "driver adu.nonfinancial_share",
-   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 11,
+   "slide": 10,
+   "shown": "20 built, 0 not built",
+   "what": "adu alternatives",
+   "source": "web/public/data/PA/alternatives.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 10,
+   "shown": "Widest swing among the team-judgement rows: ADUs with predictable approval and financing access (old uncapped variant: no appropriation limit), +4,080 at the middle",
+   "what": "adu widest swing",
+   "source": "web/public/data/PA/alternatives.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 10,
    "shown": "1,970 to 9,030",
    "what": "added homes adu",
-   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
    "ref": "added"
   },
   {
-   "slide": 11,
+   "slide": 10,
    "shown": "4,570",
    "what": "middle adu",
-   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 11,
+   "slide": 10,
    "shown": "1.69% to 10.4%",
    "what": "share of baseline adu",
-   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 10,
+   "shown": "Share of feasible lots that add an ADU each year: about 1,500 homes at its low value (0.3% a year), about 12,500 at its high value (2.5% a year).",
+   "what": "top driver adu",
+   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
    "ref": ""
   },
   {
    "slide": 11,
-   "shown": "Share of feasible lots that add an ADU each year: about 1,500 homes at its low value (0.3% a year), about 12,500 at its high value (2.5% a year).",
-   "what": "top driver adu",
-   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 12,
    "shown": "97 / 1,950",
    "what": "driver missing_middle.redevelopment_hazard_annual",
-   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 12,
+   "slide": 11,
    "shown": "1,480 / 139",
    "what": "driver missing_middle.cap_rate",
-   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 12,
+   "slide": 11,
    "shown": "200 / 1,480",
    "what": "driver missing_middle.new_unit_rent_premium",
-   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 12,
+   "slide": 11,
+   "shown": "5 built, 0 not built",
+   "what": "missing_middle alternatives",
+   "source": "web/public/data/PA/alternatives.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 11,
+   "shown": "Widest swing among the team-judgement rows: Project choice on shared lots (five-reform package), +1,510 at the middle",
+   "what": "missing_middle widest swing",
+   "source": "web/public/data/PA/alternatives.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 11,
    "shown": "119 to 1,890",
    "what": "added homes missing_middle",
-   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-05)",
    "ref": "added"
   },
   {
-   "slide": 12,
+   "slide": 11,
    "shown": "560",
    "what": "middle missing_middle",
-   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 12,
+   "slide": 11,
    "shown": "0.101% to 1.97%",
    "what": "share of baseline missing_middle",
-   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 11,
+   "shown": "Share of feasible lots redeveloped each year: about 97 homes at its low value (0.05% a year), about 1,950 at its high value (1% a year).",
+   "what": "top driver missing_middle",
+   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-05)",
    "ref": ""
   },
   {
    "slide": 12,
-   "shown": "Share of feasible lots redeveloped each year: about 97 homes at its low value (0.05% a year), about 1,950 at its high value (1% a year).",
-   "what": "top driver missing_middle",
-   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 13,
    "shown": "1,400 / 0.991",
    "what": "driver multifamily.cap_rate",
-   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 13,
+   "slide": 12,
    "shown": "1,290 / 4",
    "what": "driver multifamily.hard_cost_per_sqft",
-   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 13,
+   "slide": 12,
    "shown": "1,350 / 148",
    "what": "driver multifamily.unit_size_sqft",
-   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 13,
+   "slide": 12,
+   "shown": "8 built, 0 not built",
+   "what": "tod alternatives",
+   "source": "web/public/data/PA/alternatives.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 12,
+   "shown": "Widest swing among the team-judgement rows: TOD with a 3-4 storey walk-up prototype, +886 at the middle",
+   "what": "tod widest swing",
+   "source": "web/public/data/PA/alternatives.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 12,
    "shown": "4 to 1,470",
    "what": "added homes tod",
-   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-05)",
    "ref": "added"
   },
   {
-   "slide": 13,
+   "slide": 12,
    "shown": "319",
    "what": "middle tod",
-   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 13,
+   "slide": 12,
    "shown": "0.00341% to 1.43%",
    "what": "share of baseline tod",
-   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 12,
+   "shown": "Capitalisation rate used to value a finished mid-rise building: about 1,400 homes at its low value (4.5% a year), about 0.991 at its high value (7% a year).",
+   "what": "top driver tod",
+   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-05)",
    "ref": ""
   },
   {
    "slide": 13,
-   "shown": "Capitalisation rate used to value a finished mid-rise building: about 1,400 homes at its low value (4.5% a year), about 0.991 at its high value (7% a year).",
-   "what": "top driver tod",
-   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 14,
    "shown": "726 / 2,220",
    "what": "driver supply.elasticity_medium_run",
-   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 14,
+   "slide": 13,
    "shown": "877 / 2,270",
    "what": "driver parking.site_yield_gain",
-   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 14,
+   "slide": 13,
    "shown": "814 / 2,040",
    "what": "driver supply.saving_passthrough_k",
-   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 14,
+   "slide": 13,
+   "shown": "12 built, 0 not built",
+   "what": "parking alternatives",
+   "source": "web/public/data/PA/alternatives.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 13,
+   "shown": "Widest swing among the team-judgement rows: Parking: builders keep every space (no response), \u22121,320 at the middle",
+   "what": "parking widest swing",
+   "source": "web/public/data/PA/alternatives.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 13,
    "shown": "595 to 2,530",
    "what": "added homes parking",
-   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-05)",
    "ref": "added"
   },
   {
-   "slide": 14,
+   "slide": 13,
    "shown": "1,320",
    "what": "middle parking",
-   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 14,
+   "slide": 13,
    "shown": "0.703% to 1.95%",
    "what": "share of baseline parking",
-   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 13,
+   "shown": "Medium-run supply response to a change in profit per unit: about 726 homes at its low value (\u00d70.3), about 2,220 at its high value (\u00d72).",
+   "what": "top driver parking",
+   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-05)",
    "ref": ""
   },
   {
    "slide": 14,
-   "shown": "Medium-run supply response to a change in profit per unit: about 726 homes at its low value (\u00d70.3), about 2,220 at its high value (\u00d72).",
-   "what": "top driver parking",
-   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 15,
    "shown": "545 / 10,900",
    "what": "driver fees.passthrough_k",
-   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 15,
+   "slide": 14,
    "shown": "1,640 / 10,900",
    "what": "driver supply.elasticity_medium_run",
-   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 15,
+   "slide": 14,
    "shown": "2,410 / 6,620",
    "what": "driver engine.baseline_cycle_position",
-   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 15,
+   "slide": 14,
+   "shown": "9 built, 0 not built",
+   "what": "fees alternatives",
+   "source": "web/public/data/PA/alternatives.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 14,
+   "shown": "Widest swing among the team-judgement rows: Fees deferred to occupancy instead of cut, \u22123,770 at the middle",
+   "what": "fees widest swing",
+   "source": "web/public/data/PA/alternatives.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 14,
    "shown": "1,870 to 9,310",
    "what": "added homes fees",
-   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
    "ref": "added"
   },
   {
-   "slide": 15,
+   "slide": 14,
    "shown": "4,640",
    "what": "middle fees",
-   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 15,
+   "slide": 14,
    "shown": "2.07% to 7.58%",
    "what": "share of baseline fees",
-   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 14,
+   "shown": "Share of a fee cut that reaches the decision to build: about 545 homes at its low value (5%), about 10,900 at its high value (100%).",
+   "what": "top driver fees",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
    "ref": ""
   },
   {
    "slide": 15,
-   "shown": "Share of a fee cut that reaches the decision to build: about 545 homes at its low value (5%), about 10,900 at its high value (100%).",
-   "what": "top driver fees",
-   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 16,
-   "shown": "1,970 to 9,030",
-   "what": "ADU added",
-   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 16,
-   "shown": "1,980 to 9,090",
-   "what": "pa_hb2186",
-   "source": "web/public/data/PA/runs/pa_hb2186.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 16,
-   "shown": "1,950 to 8,890",
-   "what": "pa_sb1346",
-   "source": "web/public/data/PA/runs/pa_sb1346.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 16,
-   "shown": "424 to 813",
-   "what": "capped program own addition with law",
-   "source": "web/public/data/PA/adu-budget-grid.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 16,
-   "shown": "1,950 to 8,800",
-   "what": "law change alone added",
-   "source": "web/public/data/PA/adu-budget-grid.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 16,
-   "shown": "$100,000,000",
-   "what": "budget appropriation",
-   "source": "web/public/data/PA/adu-budget-grid.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 16,
-   "shown": "$40,000",
-   "what": "budget award",
-   "source": "web/public/data/PA/adu-budget-grid.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 16,
-   "shown": "118 to 706",
-   "what": "capped program added",
-   "source": "web/public/data/PA/adu-budget-grid.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 16,
-   "shown": "2,480 to 9,470",
-   "what": "capped program with law added",
-   "source": "web/public/data/PA/adu-budget-grid.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 17,
    "shown": "7,630 to 19,600",
    "what": "Each reform alone, added up",
-   "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/package.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 17,
+   "slide": 15,
    "shown": "4 to 129",
    "what": "Minus lots counted twice",
-   "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/package.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 17,
+   "slide": 15,
    "shown": "108 to 616",
    "what": "Plus savings that feed another reform",
-   "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 15,
+   "shown": "7,790 to 19,900",
+   "what": "All reforms together",
+   "source": "web/public/data/PA/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 16,
+   "shown": "1,160 to 3,040",
+   "what": "county added",
+   "source": "web/public/data/PA/maps/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 16,
+   "shown": "957 to 2,970",
+   "what": "county added",
+   "source": "web/public/data/PA/maps/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 16,
+   "shown": "743 to 1,990",
+   "what": "county added",
+   "source": "web/public/data/PA/maps/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 16,
+   "shown": "469 to 1,320",
+   "what": "county added",
+   "source": "web/public/data/PA/maps/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 16,
+   "shown": "400 to 1,330",
+   "what": "county added",
+   "source": "web/public/data/PA/maps/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 16,
+   "shown": "203",
+   "what": "districts",
+   "source": "GET /api/v1/states/PA/districts (live, 2026-12-05)",
    "ref": ""
   },
   {
    "slide": 17,
-   "shown": "7,790 to 19,900",
-   "what": "All reforms together",
-   "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
+   "shown": "2027",
+   "what": "projection year",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": "years"
+  },
+  {
+   "slide": 17,
+   "shown": "2029",
+   "what": "projection year",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": "years"
+  },
+  {
+   "slide": 17,
+   "shown": "2031",
+   "what": "projection year",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": "years"
+  },
+  {
+   "slide": 17,
+   "shown": "2027",
+   "what": "projection year",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 17,
+   "shown": "11,200 units to 30,700 units",
+   "what": "baseline year range",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 17,
+   "shown": "809 units to 2,300 units",
+   "what": "added year range",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": "series.added.state.year"
+  },
+  {
+   "slide": 17,
+   "shown": "2028",
+   "what": "projection year",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 17,
+   "shown": "11,200 units to 30,700 units",
+   "what": "baseline year range",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 17,
+   "shown": "1,420 units to 3,770 units",
+   "what": "added year range",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": "series.added.state.year"
+  },
+  {
+   "slide": 17,
+   "shown": "2029",
+   "what": "projection year",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 17,
+   "shown": "11,200 units to 30,700 units",
+   "what": "baseline year range",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 17,
+   "shown": "1,750 units to 4,520 units",
+   "what": "added year range",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": "series.added.state.year"
+  },
+  {
+   "slide": 17,
+   "shown": "2030",
+   "what": "projection year",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 17,
+   "shown": "11,200 units to 30,700 units",
+   "what": "baseline year range",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 17,
+   "shown": "1,880 units to 4,730 units",
+   "what": "added year range",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": "series.added.state.year"
+  },
+  {
+   "slide": 17,
+   "shown": "2031",
+   "what": "projection year",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 17,
+   "shown": "11,200 units to 30,700 units",
+   "what": "baseline year range",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 17,
+   "shown": "1,890 units to 4,760 units",
+   "what": "added year range",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
+   "ref": "series.added.state.year"
+  },
+  {
+   "slide": 17,
+   "shown": "7,790 units to 19,900 units",
+   "what": "added cumulative range",
+   "source": "web/public/data/PA/projection/package.json (saved 2026-12-05)",
    "ref": ""
   },
   {
    "slide": 18,
+   "shown": "$25,000/unit",
+   "what": "funnel fees step",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+   "ref": "reform_results.fees.steps.0"
+  },
+  {
+   "slide": 18,
+   "shown": "126,000 units",
+   "what": "funnel fees step",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+   "ref": "reform_results.fees.steps.1"
+  },
+  {
+   "slide": 18,
+   "shown": "$261,000/unit",
+   "what": "funnel fees step",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+   "ref": "reform_results.fees.steps.2"
+  },
+  {
+   "slide": 18,
+   "shown": "9.58%",
+   "what": "funnel fees step",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+   "ref": "reform_results.fees.steps.3"
+  },
+  {
+   "slide": 18,
+   "shown": "\u00d71",
+   "what": "funnel fees step",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+   "ref": "reform_results.fees.steps.4"
+  },
+  {
+   "slide": 18,
+   "shown": "50%",
+   "what": "funnel fees step",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+   "ref": "reform_results.fees.steps.5"
+  },
+  {
+   "slide": 18,
+   "shown": "31%",
+   "what": "variance share fees.passthrough_k",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 18,
+   "shown": "29.3%",
+   "what": "variance share engine.baseline_cycle_position",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 18,
+   "shown": "24.5%",
+   "what": "variance share supply.elasticity_medium_run",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 18,
+   "shown": "1.46%",
+   "what": "variance share supply.new_construction_value_premium",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 18,
+   "shown": "2,000",
+   "what": "draws per run",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+   "ref": "draws"
+  },
+  {
+   "slide": 19,
    "shown": "$321,000 to $1.1 million",
    "what": "cost per added home",
-   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
    "ref": "readouts.cost_per_added"
   },
   {
-   "slide": 18,
+   "slide": 19,
    "shown": "$1.31 billion to $3.61 billion",
    "what": "revenue given up",
-   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 18,
+   "slide": 19,
    "shown": "2.26% to 7.8%",
    "what": "share to added homes",
-   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 18,
+   "slide": 19,
    "shown": "934 to 4,650",
    "what": "dial level",
-   "source": "web/public/data/PA/comparisons/dials.json (saved 2026-12-02) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/comparisons/dials.json (saved 2026-12-05) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 18,
+   "slide": 19,
    "shown": "1,870 to 9,310",
    "what": "dial level",
-   "source": "web/public/data/PA/comparisons/dials.json (saved 2026-12-02) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/comparisons/dials.json (saved 2026-12-05) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 18,
+   "slide": 19,
    "shown": "2,800 to 14,000",
    "what": "dial level",
-   "source": "web/public/data/PA/comparisons/dials.json (saved 2026-12-02) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/comparisons/dials.json (saved 2026-12-05) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 18,
+   "slide": 19,
    "shown": "3,740 to 18,600",
    "what": "dial level",
-   "source": "web/public/data/PA/comparisons/dials.json (saved 2026-12-02) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/comparisons/dials.json (saved 2026-12-05) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 18,
+   "slide": 19,
    "shown": "Cut to every development fee category: from 25% cut to fees waived (100% cut), each step adds about 2,318 homes statewide over 2027-2031 (middle of the paired first-to-last difference per step; single steps range from 2,318 to 2,318).",
    "what": "dial step sentence",
-   "source": "web/public/data/PA/comparisons/dials.json (saved 2026-12-02) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 19,
-   "shown": "1,160 to 3,040",
-   "what": "county added",
-   "source": "web/public/data/PA/maps/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 19,
-   "shown": "957 to 2,970",
-   "what": "county added",
-   "source": "web/public/data/PA/maps/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 19,
-   "shown": "743 to 1,990",
-   "what": "county added",
-   "source": "web/public/data/PA/maps/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 19,
-   "shown": "469 to 1,320",
-   "what": "county added",
-   "source": "web/public/data/PA/maps/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 19,
-   "shown": "400 to 1,330",
-   "what": "county added",
-   "source": "web/public/data/PA/maps/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 19,
-   "shown": "203",
-   "what": "districts",
-   "source": "GET /api/v1/states/PA/districts (live, 2026-12-03)",
+   "source": "web/public/data/PA/comparisons/dials.json (saved 2026-12-05) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
    "slide": 20,
-   "shown": "HB 2186 (2025-2026), Printer's No. 3373: Did not pass (the session ended before it was enacted; not law)",
-   "what": "law timeline row",
-   "source": "web/public/data/PA/implementation.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 20,
-   "shown": "SB 1346 (2025-2026), Printer's No. 1747: Did not pass (the session ended before it was enacted; not law)",
-   "what": "law timeline row",
-   "source": "web/public/data/PA/implementation.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 20,
-   "shown": "Schuylkill County Zoning Ordinance, Ordinance No. 2010-1: Legally effective \u00b7 local guidance not recorded \u00b7 permit results not yet published",
-   "what": "law timeline row",
-   "source": "web/public/data/PA/implementation.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 20,
-   "shown": "City of Allentown Ordinance No. 16166 (Zoning Ordinance, Chapter 660): Legally effective \u00b7 local guidance not recorded \u00b7 permit results not yet published",
-   "what": "law timeline row",
-   "source": "web/public/data/PA/implementation.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 20,
-   "shown": "City of Harrisburg Zoning Code \u00a7 7-305 use table (accessory dwelling unit), as amended (city copy of July 19, 2021): Legally effective \u00b7 local guidance not recorded \u00b7 permit results not yet published",
-   "what": "law timeline row",
-   "source": "web/public/data/PA/implementation.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 20,
-   "shown": "215",
-   "what": "policy records",
-   "source": "GET /api/v1/evidence/states (live, 2026-12-03)",
-   "ref": ""
-  },
-  {
-   "slide": 20,
-   "shown": "201",
-   "what": "verified records",
-   "source": "GET /api/v1/evidence/states (live, 2026-12-03)",
-   "ref": ""
-  },
-  {
-   "slide": 20,
-   "shown": "38",
-   "what": "states with records",
-   "source": "GET /api/v1/evidence/states (live, 2026-12-03)",
-   "ref": ""
-  },
-  {
-   "slide": 21,
-   "shown": "4,570 (1,970 to 9,030)",
-   "what": "adu headline",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": "reforms.adu.summary"
-  },
-  {
-   "slide": 21,
-   "shown": "20 built, 0 not built",
-   "what": "adu alternatives",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 21,
-   "shown": "Widest swing among the team-judgement rows: ADUs with predictable approval and financing access (old uncapped variant: no appropriation limit), +4,080 at the middle",
-   "what": "adu widest swing",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 21,
-   "shown": "560 (119 to 1,890)",
-   "what": "missing_middle headline",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": "reforms.missing_middle.summary"
-  },
-  {
-   "slide": 21,
-   "shown": "5 built, 0 not built",
-   "what": "missing_middle alternatives",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 21,
-   "shown": "Widest swing among the team-judgement rows: Project choice on shared lots (five-reform package), +1,510 at the middle",
-   "what": "missing_middle widest swing",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 21,
-   "shown": "319 (4 to 1,470)",
-   "what": "tod headline",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": "reforms.tod.summary"
-  },
-  {
-   "slide": 21,
-   "shown": "8 built, 0 not built",
-   "what": "tod alternatives",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 21,
-   "shown": "Widest swing among the team-judgement rows: TOD with a 3-4 storey walk-up prototype, +886 at the middle",
-   "what": "tod widest swing",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 21,
-   "shown": "1,320 (595 to 2,530)",
-   "what": "parking headline",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": "reforms.parking.summary"
-  },
-  {
-   "slide": 21,
-   "shown": "12 built, 0 not built",
-   "what": "parking alternatives",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 21,
-   "shown": "Widest swing among the team-judgement rows: Parking: builders keep every space (no response), \u22121,320 at the middle",
-   "what": "parking widest swing",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 21,
-   "shown": "4,640 (1,870 to 9,310)",
-   "what": "fees headline",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": "reforms.fees.summary"
-  },
-  {
-   "slide": 21,
-   "shown": "9 built, 0 not built",
-   "what": "fees alternatives",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 21,
-   "shown": "Widest swing among the team-judgement rows: Fees deferred to occupancy instead of cut, \u22123,770 at the middle",
-   "what": "fees widest swing",
-   "source": "web/public/data/PA/alternatives.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "55,900 to 154,000",
-   "what": "PA baseline",
-   "source": "web/public/data/PA/runs/baseline.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "7,790 to 19,900",
-   "what": "PA package",
-   "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "7.46% to 19.7%",
-   "what": "PA package share",
-   "source": "web/public/data/PA/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "5,480 to 17,700",
-   "what": "VT baseline",
-   "source": "web/public/data/VT/runs/baseline.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "340 to 1,200",
-   "what": "VT package",
-   "source": "web/public/data/VT/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "3.58% to 9.66%",
-   "what": "VT package share",
-   "source": "web/public/data/VT/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "The package total counts transit-oriented density by its measured contribution only (partial footprint: 232 of 1,965 bus stops (11.8%) from 1 of 10 agencies have measured service); it is not measured statewide.",
-   "what": "ME TOD status",
-   "source": "web/public/data/ME/runs/package.json (saved 2026-12-03)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "10,600 to 44,500",
-   "what": "ME baseline",
-   "source": "web/public/data/ME/runs/baseline.json (saved 2026-12-03)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "579 to 2,590",
-   "what": "ME package",
-   "source": "web/public/data/ME/runs/package.json (saved 2026-12-03)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "2.77% to 8.35%",
-   "what": "ME package share",
-   "source": "web/public/data/ME/runs/package.json (saved 2026-12-03)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "28,900 to 193,000",
-   "what": "MI baseline",
-   "source": "web/public/data/MI/runs/baseline.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "5,580 to 18,400",
-   "what": "MI package",
-   "source": "web/public/data/MI/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "6.13% to 25%",
-   "what": "MI package share",
-   "source": "web/public/data/MI/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "201,000 to 648,000",
-   "what": "NC baseline",
-   "source": "web/public/data/NC/runs/baseline.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "10,100 to 36,700",
-   "what": "NC package",
-   "source": "web/public/data/NC/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "2.8% to 8.08%",
-   "what": "NC package share",
-   "source": "web/public/data/NC/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "62,200 to 206,000",
-   "what": "OH baseline",
-   "source": "web/public/data/OH/runs/baseline.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "7,660 to 22,400",
-   "what": "OH package",
-   "source": "web/public/data/OH/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "6.2% to 16.5%",
-   "what": "OH package share",
-   "source": "web/public/data/OH/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "29,000 to 139,000",
-   "what": "OR baseline",
-   "source": "web/public/data/OR/runs/baseline.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "2,040 to 7,400",
-   "what": "OR package",
-   "source": "web/public/data/OR/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "3.27% to 9.55%",
-   "what": "OR package share",
-   "source": "web/public/data/OR/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "89,800 to 289,000",
-   "what": "WA baseline",
-   "source": "web/public/data/WA/runs/baseline.json (saved 2026-12-03)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "6,660 to 19,200",
-   "what": "WA package",
-   "source": "web/public/data/WA/runs/package.json (saved 2026-12-03)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "4.16% to 11.1%",
-   "what": "WA package share",
-   "source": "web/public/data/WA/runs/package.json (saved 2026-12-03)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "4,860 to 17,800",
-   "what": "WY baseline",
-   "source": "web/public/data/WY/runs/baseline.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "349 to 1,110",
-   "what": "WY package",
-   "source": "web/public/data/WY/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "3.74% to 10.6%",
-   "what": "WY package share",
-   "source": "web/public/data/WY/runs/package.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "With national data only, the Accessory dwelling units middle estimate moves up by 4.3% and the likely range is 1.06 times as wide as with full data.",
-   "what": "ablation sentence",
-   "source": "web/public/data/PA/comparisons/dials.json (saved 2026-12-02) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 22,
-   "shown": "With national data only, the Development fee reduction middle estimate does not move and the likely range is 1.00 times as wide as with full data.",
-   "what": "ablation sentence",
-   "source": "web/public/data/PA/comparisons/dials.json (saved 2026-12-02) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 23,
    "shown": "B",
    "what": "grade baseline",
-   "source": "web/public/data/PA/grades/baseline.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/grades/baseline.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 23,
+   "slide": 20,
    "shown": "B",
    "what": "grade adu",
-   "source": "web/public/data/PA/grades/adu.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/grades/adu.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 23,
+   "slide": 20,
    "shown": "B",
    "what": "grade missing_middle",
-   "source": "web/public/data/PA/grades/missing_middle.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/grades/missing_middle.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 23,
+   "slide": 20,
    "shown": "C",
    "what": "grade tod",
-   "source": "web/public/data/PA/grades/tod.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/grades/tod.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 23,
+   "slide": 20,
    "shown": "C",
    "what": "grade parking",
-   "source": "web/public/data/PA/grades/parking.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/grades/parking.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 23,
+   "slide": 20,
    "shown": "C",
    "what": "grade fees",
-   "source": "web/public/data/PA/grades/fees.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/grades/fees.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 23,
+   "slide": 20,
+   "shown": "9",
+   "what": "ledger benchmark",
+   "source": "web/public/data/PA/ledger.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 20,
+   "shown": "2",
+   "what": "ledger calibrated",
+   "source": "web/public/data/PA/ledger.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 20,
+   "shown": "298",
+   "what": "ledger judgement",
+   "source": "web/public/data/PA/ledger.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 20,
+   "shown": "14",
+   "what": "ledger sourced",
+   "source": "web/public/data/PA/ledger.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 20,
+   "shown": "323",
+   "what": "ledger parameters",
+   "source": "web/public/data/PA/ledger.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 21,
+   "shown": "198 of 336 (59%)",
+   "what": "back-test coverage, small",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 21,
+   "shown": "208 of 330 (63%)",
+   "what": "back-test coverage, medium",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 21,
+   "shown": "208 of 330 (63%)",
+   "what": "back-test coverage, large",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 21,
+   "shown": "2 of 15 (13%)",
+   "what": "back-test coverage, Philadelphia",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 21,
+   "shown": "9 of 15 (60%)",
+   "what": "back-test coverage, Allegheny",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 22,
    "shown": "21",
    "what": "outside studies",
-   "source": "web/public/data/evidence.json (saved 2026-12-03)",
+   "source": "web/public/data/evidence.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 23,
+   "slide": 22,
    "shown": "0.12 to 0.54",
    "what": "ADU rate",
-   "source": "web/public/data/PA/plausibility.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/plausibility.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 23,
+   "slide": 22,
    "shown": "1.1 to 11",
    "what": "observed",
-   "source": "web/public/data/PA/plausibility.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/plausibility.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 23,
+   "slide": 22,
    "shown": "In past years, ranges like this caught the real five-year total in 8 of 8 cases (out of time); the cases overlap, so they hold about 2 independent five-year periods.",
    "what": "state range back-test",
-   "source": "web/public/data/PA/validation.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/validation.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 24,
-   "shown": "29,900 to 115,000",
-   "what": "MA shipped baseline",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "34,900 to 134,000",
-   "what": "MA county model",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "28,900 to 193,000",
-   "what": "MI shipped baseline",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "62,000 to 235,000",
-   "what": "MI county model",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "201,000 to 648,000",
-   "what": "NC shipped baseline",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "62,200 to 206,000",
-   "what": "OH shipped baseline",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "79,300 to 299,000",
-   "what": "OH county model",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
+   "slide": 22,
    "shown": "55,900 to 154,000",
    "what": "PA shipped baseline",
    "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
    "ref": ""
   },
   {
-   "slide": 24,
+   "slide": 22,
    "shown": "73,500 to 280,000",
    "what": "PA county model",
    "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
    "ref": ""
   },
   {
-   "slide": 24,
-   "shown": "5,480 to 17,700",
-   "what": "VT shipped baseline",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "5,430 to 20,300",
-   "what": "VT county model",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "4,860 to 17,800",
-   "what": "WY shipped baseline",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "3,770 to 14,300",
-   "what": "WY county model",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "74%",
-   "what": "poisson coverage",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "61%",
-   "what": "poisson miss",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "63%",
-   "what": "trees coverage",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "64%",
-   "what": "trees miss",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "74%",
-   "what": "shipped_rule coverage",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "47%",
-   "what": "shipped_rule miss",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "74%",
-   "what": "national_mean coverage",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "111%",
-   "what": "national_mean miss",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "83%",
-   "what": "midwest coverage",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "64%",
-   "what": "sun_belt coverage",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "82%",
-   "what": "rust_belt coverage",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
-   "shown": "2",
-   "what": "independent periods",
-   "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
-   "ref": ""
-  },
-  {
-   "slide": 24,
+   "slide": 22,
    "shown": "Tested on earlier years, both fitted models (a Poisson model and a boosted tree model) are less accurate than the shipped rule: their typical miss was 61% and 64%, against 47% for the shipped rule, over 29,120 past five-year windows of 2,912 counties.",
    "what": "county model verdict",
    "source": "web/public/data/US/county_model.json (saved 2026-12-02)",
    "ref": ""
   },
   {
-   "slide": 25,
-   "shown": "9",
-   "what": "ledger benchmark",
-   "source": "web/public/data/PA/ledger.json (saved 2026-12-02)",
+   "slide": 23,
+   "shown": "Development fee reduction adds more at the central value of Share of eligible lots where an ADU is already effectively legal (15%); Accessory dwelling units adds more if it is below about 14%.",
+   "what": "switch point adu.already_legal_share",
+   "source": "web/public/data/PA/comparisons/ranking.json (saved 2026-12-05)",
+   "ref": "ranking.flip_points"
+  },
+  {
+   "slide": 23,
+   "shown": "Development fee reduction adds more at the central value of Share of a fee cut that reaches the decision to build (50%); Accessory dwelling units adds more if it is below about 47%.",
+   "what": "switch point fees.passthrough_k",
+   "source": "web/public/data/PA/comparisons/ranking.json (saved 2026-12-05)",
+   "ref": "ranking.flip_points"
+  },
+  {
+   "slide": 23,
+   "shown": "Development fee reduction adds more at the central value of First-year permit response to the fee cut as a share of the full yearly response (50%); Accessory dwelling units adds more if it is below about 46%.",
+   "what": "switch point fees.ramp_first_year_share",
+   "source": "web/public/data/PA/comparisons/ranking.json (saved 2026-12-05)",
+   "ref": "ranking.flip_points"
+  },
+  {
+   "slide": 23,
+   "shown": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 51% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+   "what": "ADU vs fees pair",
+   "source": "web/public/data/PA/comparisons/ranking.json (saved 2026-12-05)",
+   "ref": "ranking.pairs"
+  },
+  {
+   "slide": 23,
+   "shown": "The order of the reforms by middle estimate changed in 19 of 34 cases (56%) when one key input moved to the end of its range.",
+   "what": "ranking headline",
+   "source": "web/public/data/PA/comparisons/ranking.json (saved 2026-12-05)",
+   "ref": "ranking.headline"
+  },
+  {
+   "slide": 24,
+   "shown": "55,900 to 154,000",
+   "what": "PA baseline",
+   "source": "web/public/data/PA/runs/baseline.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 25,
-   "shown": "2",
-   "what": "ledger calibrated",
-   "source": "web/public/data/PA/ledger.json (saved 2026-12-02)",
+   "slide": 24,
+   "shown": "7,790 to 19,900",
+   "what": "PA package",
+   "source": "web/public/data/PA/runs/package.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 25,
-   "shown": "298",
-   "what": "ledger judgement",
-   "source": "web/public/data/PA/ledger.json (saved 2026-12-02)",
+   "slide": 24,
+   "shown": "7.46% to 19.7%",
+   "what": "PA package share",
+   "source": "web/public/data/PA/runs/package.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 25,
-   "shown": "14",
-   "what": "ledger sourced",
-   "source": "web/public/data/PA/ledger.json (saved 2026-12-02)",
+   "slide": 24,
+   "shown": "5,480 to 17,700",
+   "what": "VT baseline",
+   "source": "web/public/data/VT/runs/baseline.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 25,
-   "shown": "P10, P50, P90 of 2,000 seeded draws of the sum over counties of added units per tract, summed to the county in each draw; per draw: the sum over tracts of added units authorized x the tract's share of ADUs of the work types the headline counts (new_standalone; detached share = lots with room of each kind x share built detached f...",
+   "slide": 24,
+   "shown": "340 to 1,200",
+   "what": "VT package",
+   "source": "web/public/data/VT/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "3.58% to 9.66%",
+   "what": "VT package share",
+   "source": "web/public/data/VT/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "The package total counts transit-oriented density by its measured contribution only (partial footprint: 232 of 1,965 bus stops (11.8%) from 1 of 10 agencies have measured service); it is not measured statewide.",
+   "what": "ME TOD status",
+   "source": "web/public/data/ME/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "10,600 to 44,500",
+   "what": "ME baseline",
+   "source": "web/public/data/ME/runs/baseline.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "579 to 2,590",
+   "what": "ME package",
+   "source": "web/public/data/ME/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "2.77% to 8.35%",
+   "what": "ME package share",
+   "source": "web/public/data/ME/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "28,900 to 193,000",
+   "what": "MI baseline",
+   "source": "web/public/data/MI/runs/baseline.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "5,580 to 18,400",
+   "what": "MI package",
+   "source": "web/public/data/MI/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "6.13% to 25%",
+   "what": "MI package share",
+   "source": "web/public/data/MI/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "201,000 to 648,000",
+   "what": "NC baseline",
+   "source": "web/public/data/NC/runs/baseline.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "10,100 to 36,700",
+   "what": "NC package",
+   "source": "web/public/data/NC/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "2.8% to 8.08%",
+   "what": "NC package share",
+   "source": "web/public/data/NC/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "62,200 to 206,000",
+   "what": "OH baseline",
+   "source": "web/public/data/OH/runs/baseline.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "7,660 to 22,400",
+   "what": "OH package",
+   "source": "web/public/data/OH/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "6.2% to 16.5%",
+   "what": "OH package share",
+   "source": "web/public/data/OH/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "29,000 to 139,000",
+   "what": "OR baseline",
+   "source": "web/public/data/OR/runs/baseline.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "2,040 to 7,400",
+   "what": "OR package",
+   "source": "web/public/data/OR/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "3.27% to 9.55%",
+   "what": "OR package share",
+   "source": "web/public/data/OR/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "89,800 to 289,000",
+   "what": "WA baseline",
+   "source": "web/public/data/WA/runs/baseline.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "6,660 to 19,200",
+   "what": "WA package",
+   "source": "web/public/data/WA/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "4.16% to 11.1%",
+   "what": "WA package share",
+   "source": "web/public/data/WA/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "4,860 to 17,800",
+   "what": "WY baseline",
+   "source": "web/public/data/WY/runs/baseline.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "349 to 1,110",
+   "what": "WY package",
+   "source": "web/public/data/WY/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "3.74% to 10.6%",
+   "what": "WY package share",
+   "source": "web/public/data/WY/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 24,
+   "shown": "With national data only, the Accessory dwelling units middle estimate moves up by 4.3% and the likely range is 1.06 times as wide as with full data.",
+   "what": "ablation sentence",
+   "source": "web/public/data/PA/comparisons/dials.json (saved 2026-12-05) + web/public/data/PA/comparisons/ablation.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 27,
+   "shown": "P10, P50, P90 of 2,000 seeded draws of the sum over counties of added units per tract, summed to the county in each draw; per draw: the sum over tracts of added units authorized x the tract's share of ADUs of the work types the headline counts (new_standalone;...",
    "what": "ADU formula",
-   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-02)",
+   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
    "ref": ""
   },
   {
-   "slide": 25,
+   "slide": 27,
    "shown": "uv run visionhousing report --state PA --reforms adu --seed 0 --draws 2000 --format json",
    "what": "reproduce command",
-   "source": "GET /api/v1/reproduce (live, 2026-12-03)",
-   "ref": ""
-  },
-  {
-   "slide": 25,
-   "shown": "323",
-   "what": "ledger parameters",
-   "source": "web/public/data/PA/ledger.json (saved 2026-12-02)",
+   "source": "GET /api/v1/reproduce (live, 2026-12-05)",
    "ref": ""
   },
   {
@@ -1781,6 +1704,111 @@
    "shown": "126",
    "what": "SBOM components",
    "source": "sbom/visionhousing.cdx.json",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "152,000 (71,400 to 192,000)",
+   "what": "baseline first edition",
+   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "126,000 (55,900 to 154,000)",
+   "what": "baseline this edition",
+   "source": "web/public/data/PA/runs/baseline.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "8,010 (3,480 to 15,700)",
+   "what": "adu first edition",
+   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "4,570 (1,970 to 9,030)",
+   "what": "adu this edition",
+   "source": "web/public/data/PA/runs/adu.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "560 (119 to 1,890)",
+   "what": "missing_middle first edition",
+   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "560 (119 to 1,890)",
+   "what": "missing_middle this edition",
+   "source": "web/public/data/PA/runs/missing_middle.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "367 (4 to 1,720)",
+   "what": "tod first edition",
+   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "319 (4 to 1,470)",
+   "what": "tod this edition",
+   "source": "web/public/data/PA/runs/tod.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "2,630 (1,230 to 5,050)",
+   "what": "parking first edition",
+   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "1,320 (595 to 2,530)",
+   "what": "parking this edition",
+   "source": "web/public/data/PA/runs/parking.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "6,430 (2,670 to 13,000)",
+   "what": "fees first edition",
+   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "4,640 (1,870 to 9,310)",
+   "what": "fees this edition",
+   "source": "web/public/data/PA/runs/fees.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "20,500 (12,400 to 31,300)",
+   "what": "package first edition",
+   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "13,000 (7,790 to 19,900)",
+   "what": "package this edition",
+   "source": "web/public/data/PA/runs/package.json (saved 2026-12-05)",
+   "ref": ""
+  },
+  {
+   "slide": 28,
+   "shown": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 51% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+   "what": "leading pair sentence",
+   "source": "docs/restatement_2026-12.json (published 2026-11-26)",
    "ref": ""
   }
  ]

@@ -202,7 +202,9 @@ def test_find_my_district_by_keyboard(browser, base_url):
     # By number.
     target = lower["districts"][4]
     box.type(target["id"])
-    expect(page.get_by_role("listbox")).to_be_visible()
+    # The district list, by name: the left panel's state wheel is a listbox too.
+    found = page.get_by_role("listbox", name="Matching districts")
+    expect(found).to_be_visible()
     expect(box).to_have_attribute("aria-expanded", "true")
     page.keyboard.press("Enter")
     expect(page.locator("#district-dock-title")).to_have_text(target["name"])
@@ -229,11 +231,9 @@ def test_find_my_district_by_keyboard(browser, base_url):
     # Nothing matches: the list says so.
     page.keyboard.press("/")
     box.type("zzz")
-    expect(page.get_by_role("listbox").get_by_role("option")).to_have_text(
-        re.compile("No house district matches")
-    )
+    expect(found.get_by_role("option")).to_have_text(re.compile("No house district matches"))
     page.keyboard.press("Escape")
-    expect(page.get_by_role("listbox")).to_have_count(0)
+    expect(found).to_have_count(0)
     assert watch.problems == []
     context.close()
 

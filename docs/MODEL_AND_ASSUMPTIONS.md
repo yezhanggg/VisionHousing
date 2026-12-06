@@ -127,7 +127,7 @@ The entries below are the benchmark choices above and the inputs that move the r
 | status | sourced | 24 |
 | all | entries | 323 |
 
-*Ledger fingerprint `0c6d03ed6b6f`.*
+*Ledger fingerprint `f310a84aa1c2`.*
 <!-- /generated: ledger_summary -->
 
 **How the judgement ranges were set.** Each judgement range is set wide on purpose: wide enough to include the values in the published evidence the team found (`assumptions/evidence.yaml`, [`docs/methods/evidence.md`](methods/evidence.md)), and wider still where there is little evidence. Take-up rates are checked against places that passed similar reforms and published permit counts, and against observed ADU rates in California (appendix F.2). The share of a cost saving that reaches the decision to build is set from the literature on who keeps a fee or cost saving. These ranges are then swung one at a time in the sensitivity analysis, so a reader can see which ones matter (section 6).

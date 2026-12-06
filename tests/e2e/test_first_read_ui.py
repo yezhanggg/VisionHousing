@@ -228,9 +228,10 @@ def test_intro_is_plain_sections_at_every_width(browser, base_url):
         drawing = intro.locator(".intro-hero svg:not(.intro-arrow), .intro-hero-card")
         expect(drawing).to_have_count(0)
         expect(intro.locator(".intro-mark, .wr-svg")).to_have_count(0)
-        # Only the title and the buttons: no other line on the first screen.
+        # Title, the one purpose sentence, the buttons: no other line on the first screen.
         expect(page.get_by_test_id("intro-promise")).to_have_count(0)
-        expect(intro.locator(".intro-hero p")).to_have_count(0)
+        expect(intro.get_by_test_id("intro-purpose")).to_have_count(1)
+        expect(intro.locator(".intro-hero p:not(.intro-purpose)")).to_have_count(0)
         expect(page.get_by_role("link", name="Open the tool")).to_have_count(2)
         expect(page.get_by_role("button", name="Take the tour")).to_be_visible()
         expect(intro.locator(".intro-board .intro-figs")).to_be_visible(timeout=30000)

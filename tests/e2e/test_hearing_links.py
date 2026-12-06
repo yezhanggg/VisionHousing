@@ -81,6 +81,9 @@ def test_baseline_card_rows_equal_the_api(browser, base_url):
     want = [r["text"] for r in CARD["view"]["rows"]]
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
     answer_with_card(page)
+    # The left panel's own requests (the ranking for the reform middles, runs) may still be
+    # in flight; a reload would cut them off and Watch would list them as failed.
+    page.wait_for_load_state("networkidle")
     page.reload()
     wait_results(page)
     card = page.get_by_test_id("baseline-card")

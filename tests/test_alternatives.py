@@ -198,23 +198,35 @@ def test_hearing_brief_appendix(table):
 
 
 def test_deck_summary_slide_reads_the_saved_table(tmp_path, table):
+    """Each reform slide's Variants note is read from the saved alternatives table."""
     import build_deck as bd
 
     folder = tmp_path / "TL"
     folder.mkdir()
     alt.write_static(table, folder)
-    deck = bd.Deck()
-    bd._alternatives_slide(bd.Data(tmp_path, "TL"), deck, "TL")
-    slide = deck.slides[-1]
-    assert slide.kicker == "Alternatives"
-    for key, part in table["reforms"].items():
-        s = part["summary"]
+    data = bd.Data(tmp_path, "TL")
+    saved = data.either(["TL/alternatives.json"], "/states/TL/alternatives")
+    assert saved is not None
+    keys = [k for k in table["reforms"] if k in bd.BENCHMARKS]
+    assert keys
+    for key in keys:
+        rec = {"p10": 1.0, "p50": 2.0, "p90": 3.0}
+        run = bd.Got({"reform_results": {key: {"title": key, "added": rec}}}, f"run {key}")
+        deck = bd.Deck()
+        bd._reform_slide(data, deck, key, run, "2026-2030", saved)
+        slide = deck.slides[-1]
+        s = table["reforms"][key]["summary"]
+        assert "<b>Variants:</b>" in slide.body, key
         assert bd.esc(s["count_text"]) in slide.body, key
         assert bd.esc(s["widest_text"]) in slide.body, key
-    assert all(n.source for n in deck.numbers)
+        assert saved.source in slide.sources, key
+        assert all(n.source for n in deck.numbers)
     empty = bd.Deck()
-    bd._alternatives_slide(bd.Data(tmp_path / "none", "TL"), empty, "TL")
-    assert "not in this build" in empty.slides[-1].body
+    none = bd.Data(tmp_path / "none", "TL").either(["TL/alternatives.json"], "/x")
+    assert none is None
+    run = bd.Got({"reform_results": {keys[0]: {"title": keys[0], "added": rec}}}, "run")
+    bd._reform_slide(data, empty, keys[0], run, "2026-2030", none)
+    assert "Variants" not in empty.slides[-1].body
 
 
 def test_old_uncapped_variants_say_so_in_their_titles():

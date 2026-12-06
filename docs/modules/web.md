@@ -143,9 +143,9 @@ limits and the folder as it is now:
 
 | Part | Limit | Now |
 |---|---|---|
-| Whole folder, uncompressed | 192 MB | 159.16 MB |
-| Whole folder, each file gzip-compressed (level 6) | 30 MB | 25.37 MB |
-| Massachusetts folder, uncompressed | no budget of its own | 11.32 MB |
+| Whole folder, uncompressed | 192 MB | 159.17 MB |
+| Whole folder, each file gzip-compressed (level 6) | 30 MB | 25.38 MB |
+| Massachusetts folder, uncompressed | no budget of its own | 11.33 MB |
 | Maine folder, uncompressed | 24 MB (its own budget) | 7.35 MB |
 | Michigan folder, uncompressed | 24 MB (its own budget) | 20.63 MB |
 | North Carolina folder, uncompressed | 24 MB (its own budget) | 24.27 MB |

@@ -51,11 +51,21 @@ def reforms_in_link(page) -> list[str]:
     return [r for r in pairs.get("r", "").split(",") if r]
 
 
+def open_more(page):
+    """The extras sit in the left panel's More fold (closed while no variant is on)."""
+    more = page.get_by_test_id("ctl-more")
+    expect(more).to_be_attached(timeout=20000)
+    if more.get_attribute("open") is None:
+        more.locator("summary").first.click()
+    expect(more).to_have_attribute("open", "")
+    return more.get_by_test_id("extra-scenarios")
+
+
 def test_extras_are_listed_under_the_benchmarks(browser, base_url):
     extras = extras_of(base_url)
     assert len(extras) == 5
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL")
-    group = page.get_by_test_id("extra-scenarios")
+    group = open_more(page)
     expect(group).to_be_visible()
     expect(group).not_to_have_attribute("open", "")  # folded while no extra is on
     # The group comes after the last benchmark switch in the panel.
@@ -84,7 +94,7 @@ def test_an_extra_runs_alone_and_greys_out_its_benchmark(browser, base_url):
     added = next(x for x in reply["explanation"]["headline"]["numbers"] if x["key"] == "added")
     title = next(r["title"] for r in extras_of(base_url) if r["key"] == FEE_EXTRA)
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL")
-    group = page.get_by_test_id("extra-scenarios")
+    group = open_more(page)
     group.locator("summary").click()
     group.locator(f'.switch[data-reform="{FEE_EXTRA}"]').click()
     expect(page.locator(".lead-number").first).to_have_text(
@@ -123,7 +133,9 @@ def test_adaptive_reuse_shows_its_homes_outside_the_permit_count(browser, base_u
     expect(box.locator(".outside-name")).to_have_text(rec["name"])
     expect(box.locator(".num-btn")).to_have_text(f"{rec['shown']['p10']} to {rec['shown']['p90']}")
     expect(page.get_by_test_id("extra-records").locator(".records-row")).to_have_count(len(records))
-    expect(page.get_by_test_id("extra-scenarios")).to_have_attribute("open", "")
+    # The Reform screen's own extras fold (the view's settings), not the closed More fold.
+    own = page.get_by_test_id("ctl-own").get_by_test_id("extra-scenarios")
+    expect(own).to_have_attribute("open", "")
     shot(page, "adaptive-reuse-outside", box)
     assert watch.problems == []
     context.close()
@@ -133,7 +145,7 @@ def test_static_site_says_an_unexported_extra_needs_the_local_app(browser, stati
     index = static_file(static_url, "TL/index.json")
     saved = set(index.get("runs", [])) | set(index.get("extra_runs", []))
     context, page, watch = open_route(browser, static_url, "state", DESKTOP, query="v=1&s=TL")
-    group = page.get_by_test_id("extra-scenarios")
+    group = open_more(page)
     group.locator("summary").click()
     switches = group.locator(".extra-switches .switch")
     expect(switches).to_have_count(5)

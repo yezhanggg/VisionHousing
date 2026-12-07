@@ -109,7 +109,7 @@ Use the state's two-letter code for the other states (`STATE=VT`, `MA`, `WY`, `O
 | `make site` | under a minute | after `make setup`; no download |
 | `make data STATE=PA` | tens of minutes the first time | depends on your connection and the publishers' servers; files already downloaded are reused, so a second run works offline |
 | `make warm STATE=PA` | 30–40 minutes (Massachusetts about 10, Vermont and Wyoming a few) | without it, the first visit to each comparison, switch-range, alternatives, read-next and budget card in `make app` waits for that card to be worked out (one to three minutes each for Pennsylvania); the card waits and asks again by itself. Any later change to the code or to `assumptions/` makes the kept results stale |
-| `make test` | about 2 hours on a laptop (unit tests about 45 minutes, browser checks about an hour) | offline, on the synthetic states; the unit tests run first, then the browser checks (`make test-unit` and `make test-browser` run one half). CI splits each half into shards that run side by side |
+| `make test` | about 2½ hours on a laptop (unit tests about 50 minutes, browser checks about 1½ hours) | offline, on the synthetic states; the unit tests run first, then the browser checks (`make test-unit` and `make test-browser` run one half). CI splits each half into shards that run side by side |
 | `make verify` | a little longer than `make test` | every check, listed below |
 
 **Disk.** For Pennsylvania the downloads kept on disk come to about 100 MB, and the finished pack in `data/packs/PA/` to about 10 MB. Some national files are downloaded whole and deleted once the state's rows are taken, so leave at least 2 GB free. The installed tools take about 400 MB more (`.venv/` and `web/node_modules/`).

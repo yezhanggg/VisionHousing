@@ -33,6 +33,7 @@ import { api } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { updateScenario } from "../state/store.js";
+import { reducedMotion } from "./motion.js";
 
 /** Each state's square: [code, column, row] on an 11 x 8 grid (Alaska and Hawaii at the left). */
 export const TILES = [
@@ -95,19 +96,26 @@ export function StateChooser({ state, words = "" }) {
   // The row in the band while the wheel turns (before it is picked).
   const [band, setBand] = useState(at);
   const timer = useRef(0);
+  // The row a turn by key, press or link is heading to (null while the reader turns the wheel by
+  // hand). Until the wheel is there, that row stays in the band and is the one the pause picks:
+  // a scroll still running from an earlier turn, or a turn the browser drops (one pressed before
+  // the turn before it has drawn), never moves the band or picks the row the wheel stopped on.
+  const aim = useRef(null);
   const settle = useRef(null);
   const live = useRef({ rows, state });
   live.current = { rows, state };
   const pick = (code) => code && code !== live.current.state && updateScenario({ state: code });
   const rowAt = (el) => clampTo(live.current.rows.length, Math.round(el.scrollTop / rowH(el)));
 
-  // Turn the wheel to row `i` (smoothly unless `instant`), without picking.
+  // Turn the wheel to row `i` (smoothly unless `instant` or reduced motion), without picking.
+  // A turn back to the row the wheel still shows replaces a turn in flight, never is skipped.
   const turnTo = (i, instant = false) => {
     const el = wheel.current;
     if (!el) return;
     const top = i * rowH(el);
-    if (Math.abs(el.scrollTop - top) < 1) return;
-    if (instant || !el.scrollTo) el.scrollTop = top;
+    if (aim.current === null && Math.abs(el.scrollTop - top) < 1) return;
+    aim.current = instant ? null : i;
+    if (instant || reducedMotion() || !el.scrollTo) el.scrollTop = top;
     else el.scrollTo({ top, behavior: "smooth" });
   };
   // The state in view changed (a tile, a link, Back): the wheel follows, and nothing is picked.
@@ -118,37 +126,50 @@ export function StateChooser({ state, words = "" }) {
     turnTo(at, !el?.dataset.ready);
     if (el && rows.length > 1) el.dataset.ready = "1";
   }, [state, rows.length]);
-  // Pick the row in the band once the wheel has stopped.
+  // Pick the row in the band once the wheel has stopped: the row a turn was heading to (the
+  // wheel is brought there if the turn fell short), else the row the wheel shows.
   settle.current = () => {
     clearTimeout(timer.current);
     const el = wheel.current;
     if (!el) return;
-    const i = rowAt(el);
+    const i = aim.current ?? rowAt(el);
+    if (rowAt(el) !== i) el.scrollTop = i * rowH(el);
     setBand(i);
     pick(live.current.rows[i]?.code);
+    // The turn is over: the next scroll is the reader's.
+    aim.current = null;
   };
   useEffect(() => {
     const el = wheel.current;
     if (!el) return undefined;
     const onScroll = () => {
       if (!el.dataset.ready) return;
-      setBand(rowAt(el));
+      setBand(aim.current ?? rowAt(el));
       clearTimeout(timer.current);
       timer.current = setTimeout(() => settle.current(), SETTLE_MS);
     };
     // A mouse wheel turns in ticks, and each tick's scroll ends on its own: the end of one
     // tick is not the end of the turn, so it only shortens the wait (never picks at once).
+    // A turn's own end clears its row only once the wheel is there.
     const onEnd = () => {
+      if (aim.current === rowAt(el)) aim.current = null;
       if (!el.dataset.ready) return;
       clearTimeout(timer.current);
       timer.current = setTimeout(() => settle.current(), SETTLE_END_MS);
     };
+    // A hand on the wheel (mouse wheel, touch, press) takes over from any turn in flight.
+    const byHand = () => {
+      aim.current = null;
+    };
+    const hands = ["wheel", "touchstart", "pointerdown"];
     el.addEventListener("scroll", onScroll, { passive: true });
     el.addEventListener("scrollend", onEnd);
+    for (const h of hands) el.addEventListener(h, byHand, { passive: true });
     return () => {
       clearTimeout(timer.current);
       el.removeEventListener("scroll", onScroll);
       el.removeEventListener("scrollend", onEnd);
+      for (const h of hands) el.removeEventListener(h, byHand);
     };
   }, []);
   const onKey = (e) => {

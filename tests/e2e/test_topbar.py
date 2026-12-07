@@ -68,6 +68,14 @@ def test_bar_on_every_page_marks_the_page_in_view(browser, base_url):
         )
         assert abs(box["h"] - 54) <= 1 and abs(box["y"] - 16) <= 1, box
         assert abs(box["x"] + box["w"] / 2 - DESKTOP["width"] / 2) <= 2, box
+        if route.startswith("#/place/"):
+            # The Place screen adds its print stylesheet while it is open and removes it on
+            # leaving; a link removed mid-load cancels its request. Let it finish loading
+            # before the next page, so a failed request still means a real failure.
+            page.wait_for_function(
+                "() => { const l = document.querySelector('link[data-screen=\"place\"]');"
+                " return !!(l && l.sheet); }"
+            )
     # The links go where they say.
     page.goto(f"{base_url}#/compare?v=1&s=TL")
     bar = page.locator(".site-bar")

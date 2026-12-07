@@ -44,19 +44,34 @@ export function PreviewCard({ label, text, sub = "", testid = "", live = false, 
   </section>`;
 }
 
-/** The top counties by homes added (middle estimate), with the map reply's likely-range text. */
-export function TopCounties({ map, onPick, n = 3 }) {
+/**
+ * The top counties by homes added (middle estimate), with the map reply's likely-range text.
+ * `plain`: rows as text, not buttons (the wide panel's Results tab, beside its Counties tab).
+ */
+export function TopCounties({ map, onPick, n = 3, plain = false }) {
   const rows = (map?.counties || []).filter((c) => c.added?.shown);
   if (!(map?.reforms?.length > 0) || !rows.length) return null;
+  // A reform alone that is not measured statewide (tod-status.js notMeasuredMap): no county
+  // has a figure, so none is ranked; the card says so in the view's word.
+  if (map.not_measured) {
+    return html`<section class="pv-card" data-testid="pv-top-counties" data-hidden="true">
+      <p class="pv-label">Top counties</p>
+      <p class="pv-value" data-testid="pv-counties-not-measured">${map.not_measured.word}</p>
+      <p class="pv-sub">No county is ranked: ${map.not_measured.title} has no figure where it is not measured.</p>
+    </section>`;
+  }
   const top = [...rows].sort((a, b) => (b.added.p50 ?? -1) - (a.added.p50 ?? -1)).slice(0, n);
   return html`<section class="pv-card" data-testid="pv-top-counties">
     <p class="pv-label">Top counties</p>
     <ol class="pv-list">
       ${top.map((c) => html`<li key=${c.fips}>
-        <button type="button" class="pv-row" onClick=${() => onPick?.(c.fips)}>
-          <span class="pv-row-name">${c.name}</span>
-          <span class="pv-row-value">${c.added.shown.p10} to ${c.added.shown.p90}</span>
-        </button>
+        ${plain
+          ? html`<span class="pv-row"><span class="pv-row-name">${c.name}</span>
+              <span class="pv-row-value">${c.added.shown.p10} to ${c.added.shown.p90}</span></span>`
+          : html`<button type="button" class="pv-row" onClick=${() => onPick?.(c.fips)}>
+              <span class="pv-row-name">${c.name}</span>
+              <span class="pv-row-value">${c.added.shown.p10} to ${c.added.shown.p90}</span>
+            </button>`}
       </li>`)}
     </ol>
   </section>`;
@@ -73,7 +88,7 @@ export function OneLine({ label, text, testid = "" }) {
   const [first, rest] = splitFirst(text);
   const long = Boolean(rest) || first.length > 150;
   return html`<section class=${`pv-line ${open ? "is-open" : ""}`} data-testid=${testid || undefined}>
-    <p class="pv-label">${label}</p>
+    ${label && html`<p class="pv-label">${label}</p>`}
     <p class="pv-text"><span class="pv-first">${first}</span>${rest && html` <span class="pv-rest" hidden=${!open}>${rest}</span>`}</p>
     ${long && html`<button type="button" class="pv-toggle" aria-expanded=${open ? "true" : "false"} onClick=${() => setOpen(!open)}>
       ${open ? "Less" : "More"}</button>`}

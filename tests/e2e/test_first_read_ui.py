@@ -51,7 +51,7 @@ browser = shell.browser
 OUT = Path(os.environ.get("VH_SHOTS") or SHOTS)
 BENCHMARKS = ("adu", "missing_middle", "tod", "parking", "fees")
 ALL_FIVE = f"v=1&s=TL&r={','.join(BENCHMARKS)}"
-NOT_SAVED = "Runs in the local app only"  # the switch's reason line (LOCAL_LINE)
+NOT_SAVED = "Other mixes run only in the local app"  # the static-mixes line (ui/controls.js)
 # The benchmark switches' reason lines (an extra scenario's switch says the same words).
 BENCH_WHY = ", ".join(f'.switch[data-reform="{r}"] .switch-why' for r in BENCHMARKS)
 UNCAPPED = ("adu_financing_access", "adu_both")
@@ -67,13 +67,16 @@ def shot(page, name: str) -> None:
 # ---------------------------------------------------------------- State switches (static)
 
 
-def test_static_all_five_shows_no_unsaved_warning_until_a_switch_is_touched(browser, static_url):
+def test_static_all_five_greys_the_switches_from_the_start_with_one_plain_reason(
+    browser, static_url
+):
     context, page, watch = open_route(browser, static_url, "state", DESKTOP, query=ALL_FIVE)
     wait_results(page)
     left = page.locator('[data-zone="left"]')
-    expect(left.get_by_test_id("static-mixes")).to_contain_text(
-        "On this site: one reform, or all five"
-    )
+    note = left.get_by_test_id("static-mixes")
+    expect(note).to_contain_text("On this site: one reform, or all five")
+    expect(note).to_contain_text(NOT_SAVED)
+    note_id = note.get_attribute("id")
     # The saved-mix check has run: each benchmark switch knows its press leaves the saved set.
     fees = left.locator('.switch[data-reform="fees"]')
     expect(left.locator('[data-unsaved="true"] .switch[data-reform="fees"]')).to_have_count(
@@ -82,29 +85,24 @@ def test_static_all_five_shows_no_unsaved_warning_until_a_switch_is_touched(brow
     expect(left.locator('[data-unsaved="true"]')).to_have_count(
         left.locator("[data-unsaved]").count()
     )
-    # Nothing reads as an error while the saved mix is on.
-    expect(left.locator(BENCH_WHY, has_text=NOT_SAVED)).to_have_count(0)
-    # (A bill that reaches the same lots as a reform that is on stays greyed with its own reason.)
+    # Greyed from the start (not only once focused), each one still on, and its reason is the
+    # one line above the switches: no line is added under a row, so nothing moves.
     for r in BENCHMARKS:
-        expect(left.locator(f'.switch[data-reform="{r}"]')).not_to_have_class(
-            re.compile("is-blocked")
-        )
-    expect(fees).not_to_have_attribute("aria-disabled", "true")
-    shot(page, "static-all-five-quiet")
-    # Focused: the switch says what its press would do, and only that switch.
-    fees.focus()
-    expect(fees.locator(".switch-why")).to_contain_text(NOT_SAVED)
-    expect(fees).to_have_attribute("aria-disabled", "true")
-    expect(left.locator(BENCH_WHY, has_text=NOT_SAVED)).to_have_count(1)
-    shot(page, "static-all-five-hint")
+        sw = left.locator(f'.switch[data-reform="{r}"]')
+        expect(sw).to_have_class(re.compile("is-blocked"))
+        expect(sw).to_have_attribute("aria-disabled", "true")
+        expect(sw).to_have_attribute("aria-pressed", "true")
+        assert note_id in (sw.get_attribute("aria-describedby") or "").split()
+    expect(left.locator(BENCH_WHY)).to_have_count(0)
+    shot(page, "static-all-five-greyed")
     # Pressed: nothing changes (all five stay on).
     fees.click(force=True)
     expect(fees).to_have_attribute("aria-pressed", "true")
     expect(left.locator('.switch[aria-pressed="true"]')).to_have_count(5)
-    # Focus moves on: the hint goes with it.
-    left.locator('.switch[data-reform="adu"]').focus()
-    expect(fees.locator(".switch-why")).to_have_count(0)
-    expect(left.locator(BENCH_WHY, has_text=NOT_SAVED)).to_have_count(1)
+    # Focus changes nothing either.
+    fees.focus()
+    expect(fees).to_have_attribute("aria-disabled", "true")
+    expect(left.locator(BENCH_WHY)).to_have_count(0)
     assert watch.problems == []
     context.close()
 

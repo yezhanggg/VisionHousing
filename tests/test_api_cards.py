@@ -9,6 +9,7 @@ pending bills shown as pending and superseded versions kept as history.
 
 from __future__ import annotations
 
+import re
 from datetime import date
 
 import numpy as np
@@ -373,7 +374,7 @@ def test_state_law_card_says_how_far_the_state_search_reached():
         return out["search_scope"]
 
     words = scope("OH", "39")
-    assert "codes.ohio.gov" in words and "not searched as a whole" in words
+    assert re.search(r"\bcodes\.ohio\.gov\b", words) and "not searched as a whole" in words
     assert not any(ch.isdigit() for ch in words.replace("codes.ohio.gov", ""))
     assert scope("MI", "26") is None and scope("NC", "37") is None and scope("PA", "42") is None
 

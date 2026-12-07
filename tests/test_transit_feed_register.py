@@ -212,7 +212,7 @@ def _robots_paragraph() -> str:
 
 def test_the_robots_paragraph_names_every_recorded_exception_and_counts_them():
     hosts = _robots_exception_hosts()
-    assert "github.com" in hosts  # the deprecated LANTA feed, read from a /raw/ address
+    assert {"github.com"} <= hosts  # the deprecated LANTA feed, read from a /raw/ address
     para = _robots_paragraph()
     for host in hosts:
         assert f"`{host}`" in para, host
@@ -221,5 +221,5 @@ def test_the_robots_paragraph_names_every_recorded_exception_and_counts_them():
 
 def test_code_host_addresses_are_the_publishers_own_files_not_mirrors():
     para = " ".join(_robots_paragraph().split())
-    assert "raw.githubusercontent.com" in para and "releases" in para
+    assert re.search(r"\braw\.githubusercontent\.com\b", para) and "releases" in para
     assert "none of these three code-host files is a mirror" in para.lower()

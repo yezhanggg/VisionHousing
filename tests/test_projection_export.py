@@ -308,7 +308,7 @@ def test_pair_classes_follow_both_shares_and_mirror(package):
 
 
 def test_nc_projection_room_is_a_named_setting_for_nc_only():
-    assert state_budget_for("NC") == state_budget_for("OH") == state_budget_for("MI") == 24
+    assert state_budget_for("NC") == state_budget_for("OH") == state_budget_for("MI") == 25
     assert projection_extra_for("NC") == 0.5
     for code in ("OH", "MI", "PA", "MA", "VT", "WY", "TL"):
         assert projection_extra_for(code) == 0.0, code

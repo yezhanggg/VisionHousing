@@ -48,12 +48,14 @@ import numpy as np
 import pandas as pd
 
 __all__ = [
+    "ESTIMATE_TABLE",
     "NOTE_PREFIXES",
     "REACH_PARAM",
     "SOURCE_IDS",
     "StateAduRight",
     "StateRightsTablesMissingError",
     "adu_rule",
+    "estimate_column",
     "parking_reach",
     "place_inputs",
     "rights_sentence",
@@ -113,10 +115,18 @@ SOURCE_IDS = (
 )
 """Sources of the ADU rule: the session law, and the 2020 place and block files."""
 
+ESTIMATE_TABLE = "places_state_estimate"
+"""Pack table of state population estimates (``data.sources.state_estimates``), read only
+by a named variant's option ``population_count``; the benchmark never reads it."""
+
+ESTIMATE_COLUMN = "population_estimate"
+"""Column a variant's state estimate is joined into on ``places_2020``."""
+
 _TABLES = {
     "tract_places": {"tract": str, "county": str, "place": str},
     "places_2020": {"place": str, "counties": str},
     "counties": {"geoid": str},
+    ESTIMATE_TABLE: {"geoid": str},
 }
 
 
@@ -151,10 +161,62 @@ def _as_of() -> Any:
     return knowledge_date(resolve_as_of(None))
 
 
+def estimate_column(
+    state: Any, places: pd.DataFrame, count_id: str, geography: str = "place"
+) -> tuple[pd.DataFrame, list[str]]:
+    """``places`` with the state estimate ``count_id`` joined in as ``population_estimate``.
+
+    A place with no estimate keeps its 2020 count there; their names are returned so the
+    run can say so. The estimate rows come from the pack table ``places_state_estimate``
+    (built by ``python -m visionhousing.data.sources.state_estimates``).
+
+    Raises:
+        StateRightsTablesMissingError: the pack has no rows of that estimate.
+    """
+    table = _table(state, ESTIMATE_TABLE)
+    rows = None
+    if table is not None:
+        rows = table.loc[(table["count_id"].astype(str) == count_id)
+                         & (table["geography"].astype(str) == geography)]  # fmt: skip
+    if rows is None or rows.empty:
+        raise StateRightsTablesMissingError(
+            f"{state.state}: the population count {count_id!r} is asked for, but the pack has "
+            f"no {ESTIMATE_TABLE} rows of it. Build them with `python -m "
+            "visionhousing.data.sources.state_estimates`."
+        )
+    rows = rows.loc[rows["geoid"].notna() & (rows["geoid"].astype(str) != "")]
+    est = pd.Series(
+        pd.to_numeric(rows["population"], errors="coerce").to_numpy(float),
+        index=rows["geoid"].astype(str).str.zfill(5),
+    )
+    out = places.copy()
+    key = out["place"].astype(str).str.zfill(5)
+    base = pd.to_numeric(out["population_2020"], errors="coerce").fillna(0.0)
+    out[ESTIMATE_COLUMN] = key.map(est).fillna(base)
+    inc = out["place_type"].astype(str) == "incorporated"
+    missing = [str(n) for n in out.loc[inc & ~key.isin(est.index), "name"]]
+    return out, missing
+
+
+def _variant_rule(block: Mapping[str, Any], population_count: str) -> dict[str, Any]:
+    """The ADU city rule a ``population_count`` option names in the state's block."""
+    variants = (block.get("adu") or {}).get("city_population_rule_variants") or {}
+    if population_count not in variants:
+        raise ValueError(
+            f"population_count {population_count!r} is not a city-population rule of this "
+            f"state's ADU law (known: {sorted(variants) or 'none'})"
+        )
+    return dict(variants[population_count])
+
+
 def place_inputs(
-    state: Any, block: Mapping[str, Any]
+    state: Any, block: Mapping[str, Any], population_count: str | None = None
 ) -> tuple[pd.DataFrame, dict[str, str]] | None:
-    """The covered cities and the coastal-area counties, or ``None`` without the pack tables."""
+    """The covered cities and the coastal-area counties, or ``None`` without the pack tables.
+
+    ``population_count`` (a named variant's option) tests the city size on the state
+    estimate its rule names instead of the 2020 Census count.
+    """
     from visionhousing.law.state_rights import coastal_counties, covered_places
 
     places = _table(state, "places_2020")
@@ -163,6 +225,10 @@ def place_inputs(
         counties = getattr(state, "counties", None)
     if places is None or counties is None:
         return None
+    if population_count:
+        rule = _variant_rule(block, population_count)
+        places, _missing = estimate_column(state, places, str(rule["count"]))
+        return covered_places(places, rule, ESTIMATE_COLUMN), coastal_counties(block, counties)
     rule = (block.get("adu") or {}).get("city_population_rule") or {}
     return covered_places(places, rule), coastal_counties(block, counties)
 
@@ -241,6 +307,7 @@ def adu_rule(
     rights: Mapping[str, Any] | None = None,
     records: Any = None,
     as_of: Any = "run",
+    population_count: str | None = None,
 ) -> StateAduRight | None:
     """The state ADU right as a per-tract already-legal rule, or ``None`` (the benchmark range).
 
@@ -248,13 +315,24 @@ def adu_rule(
     read day of the window's first year, or the ledger has no reach entry (then the
     run notes nothing and equals the benchmark).
 
+    ``population_count`` (option of the named variant ``nc_adu_certified_population``)
+    tests the 50,000 rule on the state estimate the block's
+    ``city_population_rule_variants`` names; ``None`` (the benchmark) uses the 2020 count.
+
     Raises:
+        ValueError: ``population_count`` is given but the state's block does not name it.
         StateRightsTablesMissingError: the right is in force but the pack has no place
             tables, so the covered cities cannot be found (run ``tract-crosswalks``).
     """
     from visionhousing.law.state_rights import application, covered_share, right_in_force
 
     block = application(state.state, rights)
+    if population_count and (block is None or not block.get("adu")):
+        raise ValueError(
+            f"population_count {population_count!r}: {state.state} has no state ADU law block"
+        )
+    if population_count:
+        _variant_rule(block, population_count)  # an unknown option stops here
     if block is None or not block.get("adu") or REACH_PARAM not in ledger:
         return None
     when = _as_of() if as_of == "run" else as_of
@@ -263,7 +341,7 @@ def adu_rule(
                                 as_of=when)  # fmt: skip
     if terms is None:
         return None
-    inputs = place_inputs(state, block)
+    inputs = place_inputs(state, block, population_count)
     tract_places = _table(state, "tract_places")
     if inputs is None or tract_places is None:
         missing = sorted(
@@ -281,7 +359,11 @@ def adu_rule(
     homes = _homes(tracts)
     det = homes["units_1_detached"]
     det_share = float((share * det).sum() / det.sum()) if det.sum() > 0 else 0.0
-    rule = block["adu"].get("city_population_rule") or {}
+    rule = (
+        _variant_rule(block, population_count)
+        if population_count
+        else block["adu"].get("city_population_rule") or {}
+    )
     tp = tract_places.assign(county=tract_places["county"].astype(str).str.zfill(5),
                              place=tract_places["place"].astype(str).str.zfill(5))  # fmt: skip
     homes_out = pd.to_numeric(tp["housing_units_2020"], errors="coerce").fillna(0) > 0
@@ -291,14 +373,22 @@ def adu_rule(
     n = len(inland)
     cities = "city" if n == 1 else "cities"
     county_word = "county" if len(coastal) == 1 else "counties"
+    count_words = "in the 2020 Census"
+    extra_sources: tuple[str, ...] = ()
+    if population_count:
+        count_words = str(rule.get("words") or f"on the estimate {rule.get('count')}")
+        if rule.get("source_id"):
+            extra_sources = (str(rule["source_id"]),)
     sentences = [
         f"{NOTE_PREFIXES[0]}: from {year}, one ADU per single-family detached home is already "
         f"legal in {n} {cities}, so the benchmark counts only ADUs beyond that right.",
         f"The law: {_citation(state.state, rid, records)}.",
         f"The right applies in {n} {cities} ({_names(inland)}): incorporated places of at least "
-        f"{int(rule.get('min', 0)):,} people in the 2020 Census, outside the {len(coastal)} "
+        f"{int(rule.get('min', 0)):,} people {count_words}, outside the {len(coastal)} "
         f"coastal-area {county_word}.",
     ]
+    if population_count and rule.get("note"):
+        sentences.append(" ".join(str(rule["note"]).split()))
     if left:
         sentences.append(
             f"{left} more such {'city lies' if left == 1 else 'cities lie'} wholly in the "
@@ -317,6 +407,7 @@ def adu_rule(
         building_types=tuple(building_types),
         version=rid,
         notes=(note,),
+        source_ids=(*SOURCE_IDS, *extra_sources),
     )
 
 

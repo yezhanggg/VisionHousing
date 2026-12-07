@@ -22,6 +22,11 @@
 #                       (`scope`: an id of headline_scope in outcome.yaml),
 #                       paired with the headline per draw; left out when it
 #                       is the headline's own scope. `id` names the row.
+#   kind: package_option  this reform's part of the five-reform package with a
+#                       package run option on (`option`, e.g. {fee_into_tod: true}):
+#                       the reform alone plus the interactions that rerun it, paired
+#                       per draw with the reform alone. `id`, `title`, `reason` name it.
+#                       The benchmark package keeps the option off.
 #   kind: planned       an alternative that is not built; `absent` says why.
 #   basis: fitted       (with a variant row) the row swaps in a take-up range fitted
 #                       to real places and is tagged with kinds.fitted.tag; every
@@ -142,6 +147,8 @@ reforms:
         states: [PA]
       - variant: adu_readings_by_municipality
         states: [PA, VT]
+      - variant: nc_adu_certified_population
+        states: [NC]
       - kind: planned
         id: wy_adu_local
         title: "ADUs in Wyoming: Laramie's local ADU rule in place of the default"
@@ -162,6 +169,10 @@ reforms:
       - variant: missing_middle_prototype_choice
       - variant: vt_missing_middle_town_bylaws
         states: [VT]
+      - variant: wa_missing_middle_ofm_population
+        states: [WA]
+      - variant: sf_only_state_floor
+        states: [ME, OR, VT, WA]
       - kind: comparable
   tod:
     rows:
@@ -169,6 +180,14 @@ reforms:
         states: [MA]
       - variant: tod_ma_3a_q_scaled
         states: [MA]
+      - kind: package_option
+        id: tod_fee_into_proforma
+        option: {fee_into_tod: true}
+        title: "Fee cut reaching the TOD building's pro forma (five-reform package)"
+        reason: >-
+          In the five-reform package, the fee cut times its pass-through share also
+          lowers the mid-rise's fees, so more station sites pencil; the benchmark
+          package keeps this off.
   parking:
     rows:
       - variant: parking_verified_minimums
@@ -181,6 +200,12 @@ reforms:
       - variant: parking_voluntary_floor
       - variant: parking_baseline_window_pa_2022_2025
         states: [PA]
+      - variant: wa_parking_ofm_population
+        states: [WA]
+      - variant: vt_parking_cap
+        states: [VT]
+      - variant: parking_cap_in_reach
+        states: [ME, OR, WA]
   fees:
     rows:
       - variant: fees_funded_backfill

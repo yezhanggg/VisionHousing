@@ -54,7 +54,35 @@ def test_hidden_rows_write_no_range():
     row = alt.paired_row(np.arange(10.0), np.zeros(10), hidden=True)
     assert row["added"]["range"] == "not shown"
     assert row["diff"]["range"] == "not shown"
-    assert row["added"]["mid"]
+    # Not measured: no figure in the text either (Q17/Q31), only the word.
+    assert row["added"]["mid"] == row["diff"]["mid"] == "Not measured"
+
+
+def test_not_measured_summary_and_hearing_rows_hold_no_figure():
+    """A hidden benchmark (the transit status rule) gives "Not measured", never "middle 0"."""
+    b = np.zeros(10)
+    head = alt._summary(b, hidden=True)
+    row = {"id": "r1", "title": "A row", "status": "built", "basis": "judgement",
+           **alt.paired_row(np.arange(10.0), b, hidden=True)}  # fmt: skip
+    s = alt._reform_summary("Transit-oriented density", head, [row], True)
+    assert s["headline"] == "Not measured"
+    assert s["widest"] is None
+    assert s["widest_text"] == "Not measured statewide, so no swing is named"
+    view = {"headline": {**head, "hidden": True, "what": "added units"}, "rows": [row],
+            "summary": s, "statuses": {"built": "Built"}}  # fmt: skip
+    brief = alt.hearing_rows(view)
+    assert brief["headline"].startswith("Benchmark: Not measured;")
+    assert brief["rows"] == [["A row", "Not measured", "Not measured", "Built"]]
+    # An older table whose summary text still says "middle 0" is read by its flag.
+    old = {**view, "summary": {**s, "headline": "Measured contribution only: middle 0"}}
+    assert "middle 0" not in json.dumps(alt.hearing_rows(old))
+    # Shown (measured, even as zero): the figures as before.
+    shown = alt._reform_summary("t", alt._summary(b), [], False)
+    assert shown["headline"] == "0 (measured)"
+    some = alt._summary(np.arange(10.0))
+    assert (
+        alt._reform_summary("t", some, [], False)["headline"] == f"{some['mid']} ({some['range']})"
+    )
 
 
 def test_variant_rows_match_their_own_runs(ctx, table):

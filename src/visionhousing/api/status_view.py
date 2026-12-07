@@ -17,8 +17,12 @@ written here on the server so that every screen says the same words:
 - ``shown``: whether the statewide range and percent change may be shown at all;
 - ``partial``: whether some bus stops were not measured (the range, when shown, is then
   labelled ``label``, the completeness label);
-- ``measured``: when the range is hidden, the measured contribution (the middle of the
-  measured part's draws, the engine's own shown text) and the words to show it with;
+- ``measured``: when the range is hidden, one plain line on the measured part only: what was
+  measured (bus stops and agencies with measured service) and what it adds there ("no homes
+  added there" when its middle is zero; else the engine's own shown middle). Never a bare
+  figure: a not-measured reform shows "Not measured" where a number would be, and this line
+  is the only secondary line (Q17/Q31). A measured zero (``shown`` true, as in Vermont and
+  Wyoming) is a range like any other and gets no ``measured`` block;
 - ``text``: one sentence for the question box and the hearing brief;
 - ``package_note``: when the run holds the package, the note that the package total counts
   this reform by its measured contribution only;
@@ -47,12 +51,15 @@ __all__ = [
     "STAGE_TEXT",
     "VALUE_TEXT",
     "VIEW_VERSION",
+    "measured_line",
     "status_views",
     "view_of",
 ]
 
-VIEW_VERSION = 1
-"""Version of the view layout (bumped when a field changes meaning)."""
+VIEW_VERSION = 2
+"""Version of the view layout (bumped when a field changes meaning). 2: ``measured.text`` is
+the plain measured-part line (:func:`measured_line`) and ``measured.p50`` is gone; a screen
+reading a version-1 view (an older export) shows no measured figure at all."""
 
 NOT_MEASURED = "Not measured"
 """The one label for a statewide value with no defensible bound: the engine's own mark
@@ -136,6 +143,33 @@ def _row(raw: Mapping[str, Any], stages: list[str]) -> dict[str, Any]:
     }
 
 
+def _count(row: Mapping[str, Any], key: str) -> int | None:
+    v = row.get(key)
+    return int(v) if isinstance(v, int | float) and not isinstance(v, bool) else None
+
+
+def measured_line(state: Mapping[str, Any], added: Mapping[str, Any], middle: str) -> str:
+    """The one plain line on a hidden reform's measured part.
+
+    "Measured part only (232 of 1,965 bus stops, 1 of 10 agencies): no homes added there", or
+    "...: middle 40 units added there" when the measured part's middle is not zero. The counts
+    come from the state's ladder row (``bus_stops_measured`` of ``bus_stops``,
+    ``agencies_measured`` of ``agencies``); a count the row lacks is left out.
+    """
+    parts = []
+    bm, b = _count(state, "bus_stops_measured"), _count(state, "bus_stops")
+    if bm is not None and b is not None:
+        parts.append(f"{bm:,} of {b:,} bus stops")
+    am, a = _count(state, "agencies_measured"), _count(state, "agencies")
+    if am is not None and a is not None:
+        parts.append(f"{am:,} of {a:,} {'agency' if a == 1 else 'agencies'}")
+    scope = f" ({', '.join(parts)})" if parts else ""
+    p50 = added.get("p50")
+    zero = isinstance(p50, int | float) and not isinstance(p50, bool) and float(p50) == 0.0
+    what = "no homes added there" if zero or not middle else f"middle {middle} added there"
+    return f"Measured part only{scope}: {what}"
+
+
 def _walk_note(outcome: Mapping[str, Any]) -> str | None:
     """The engine's no-walkshed note of a reform result, word for word, or ``None``."""
     from visionhousing.engine.adapters import NO_WALKSHED_LEAD
@@ -176,18 +210,18 @@ def view_of(reply: Mapping[str, Any], key: str) -> dict[str, Any] | None:
         )
         headline = ""
     else:
+        line = measured_line(state, _obj(outcome.get("added")), added["p50"])
         measured = {
             "ref": ref,
-            "label": "Measured contribution only",
-            "p50": added["p50"],
-            "text": f"Measured contribution only: middle {added['p50']}",
+            "label": "Measured part only",
+            "text": line,
             "help": "Homes near stops whose service was measured; stops not measured add "
             "nothing here, which is not a zero.",
         }
         headline = f"{NOT_MEASURED} statewide. {label}."
         text = (
             f"{title}: not measured statewide, so no statewide range is shown. {label}. "
-            f"Measured contribution only: middle {added['p50']}. {rule} "
+            f"{line}. {rule} "
             "A feed that is only discovered adds no homes."
         )
         package = _obj(reply.get("package"))

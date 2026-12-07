@@ -206,8 +206,8 @@ records:
     applies_to: 'Phase 1 (Ord. 22-1, adopted 2022-01-19): smaller homes, looser ADU rules, multiple residential
       buildings per lot'
   - date: 2023-11-26
-    applies_to: 'Phase 2 (Ord. 23-43): duplexes, triplexes and fourplexes allowed in more places; cluster,
-      townhouse and ADU options'
+    applies_to: 'Phase 2 (Ord. 23-43): up to 4 principal homes per lot in H1 and 5 in H2, and up to 6 with
+      affordability or three-bedroom bonuses; cluster, townhouse and ADU options'
   geographic_scope: Citywide residential districts
   exclusions: []
   implementation_status: locally_implemented
@@ -225,6 +225,9 @@ records:
   - Request described this as a 2024 action; the city page shows Phase 2 adopted October 2023 and effective
     November 2023, with no 2024 action listed
   - District-by-district unit counts not given on the page read
+  - The study is named for 1-4 units, but the adopted Phase 2 table (Table 66.231) allows up to 6 homes
+    per lot with bonuses; buildings of 5 or 6 homes fall in the permit survey's 5+ class, outside the
+    2-4 unit outcome
   retrieved: 2026-11-24
   verified: true
   verification_note: 'stpaul.gov 1-4 unit housing study page: Ord. 22-1 adopted 2022-01-19 effective 2022-03-05;

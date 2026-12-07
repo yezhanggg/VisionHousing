@@ -25,7 +25,9 @@
  * box's body is the assistant's chat panel instead (ui/ask-chat.js), with a "Fixed-rule
  * answers" switch back to this body (which then offers "Use the AI assistant"). When it is off
  * (no model key, an older server, or the static site, which never asks), this box is exactly
- * as described above. The fixed-rule answers never use a model.
+ * as described above. The fixed-rule answers never use a model. On the hosted site, when its
+ * assistant is off or an ask fails, this body comes back with one line saying so and answers
+ * the question that failed (ui/ask-chat.js `fallback`).
  *
  * Accessibility: the box opens with its toggle button (closed by default; whether it is open is
  * this browser's preference) and then puts focus in its text box; Escape inside the box closes
@@ -42,7 +44,7 @@ import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.
 import { prefs, route, scenario, setPref } from "../state/store.js";
 import { viewScenario } from "./actions.js";
 import { Icon } from "./icons.js";
-import { ChatBody, useAssistantOn } from "./ask-chat.js";
+import { ChatBody, fallback, useAssistantOn } from "./ask-chat.js";
 import "../../css/ask.css";
 
 /** Anything the build cannot read becomes "not in this run" for the resolver. */
@@ -339,6 +341,13 @@ export function AskBox({ county = "" }) {
       if (n === asked.current) setBusy(false);
     }
   };
+  // Hosted site: a failed AI ask comes back here; the fixed rules answer the same question.
+  const waiting = fallback.value.question;
+  useEffect(() => {
+    if (chat || !waiting) return;
+    fallback.value = { ...fallback.value, question: "" };
+    ask(waiting);
+  }, [chat, waiting]);
   // Stop: the answer being read is dropped (its lookups finish unseen); the question comes back.
   const stop = () => {
     asked.current += 1;
@@ -375,6 +384,7 @@ export function AskBox({ county = "" }) {
     ${chat
       ? html`<${ChatBody} open=${open} inputRef=${input} context=${() => contextOf(county)} onFixed=${() => pickFixed(true)} />`
       : html`<div class="chat-body ask-body" id="chat-body" hidden=${!open}>
+      ${fallback.value.notice && html`<p class="ask-fallback" role="note" data-testid="ask-fallback">${fallback.value.notice}</p>`}
       <div class="ask-thread" ref=${thread}>
         ${shown && html`<p class="ask-q" ref=${bubble} data-testid="ask-question"><span class="visually-hidden">You asked: </span>${shown}</p>`}
         ${shown && html`<${Steps} key=${asked.current} steps=${steps} busy=${busy} />`}

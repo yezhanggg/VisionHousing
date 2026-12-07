@@ -1,0 +1,274 @@
+/*
+ * The Results tab as a live infographic (ui/infographics.js): the headline's range bar, the
+ * bars of each reform alone, the package steps, the gross and net strip, the year columns,
+ * the evidence slot, the pending skeleton and the tab crossfade.
+ *
+ * Only transform and opacity move; durations and curves are tokens (css/tokens.css, and the
+ * three below); under reduced motion every token is 0 and everything shows its final state.
+ */
+:root {
+  /* One package step builds after another (left to right). */
+  --dur-build: 240ms;
+  /* Year columns rise one after another. */
+  --dur-year-stagger: 80ms;
+  /* The room kept for the evidence strip. */
+  --evidence-slot-h: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-build: 0ms;
+    --dur-year-stagger: 0ms;
+  }
+}
+
+/* ---------- Headline: the band and mark grow out of the middle mark (useGrow) ---------- */
+.range-grow {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.range-grow > .range-band.is-tf {
+  animation: none;
+}
+
+/* A new range glides to its place with the panel spring (the headline's morph). */
+.ig-head .range-band.is-tf,
+.ig-head .range-mid.is-tf {
+  transition:
+    transform var(--dur-panel) var(--spring-panel),
+    background var(--dur) var(--ease-out);
+}
+
+.ig-head .range {
+  margin: 6px 0 4px;
+}
+
+.ig-mid {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ig-chip {
+  display: block;
+  animation: ig-fade var(--dur-fade-in) var(--ease-out) var(--dur) backwards;
+}
+
+@keyframes ig-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Pending: the running line over the headline's skeleton ---------- */
+.ig-pending {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- Each reform alone: bars grow 60 ms apart; a kept bar glides from its old width ---------- */
+.ig-bars {
+  --stagger: var(--dur-stagger);
+}
+
+.ig-row.is-kept .hbar-fill {
+  animation: ig-from var(--dur-panel) var(--spring-panel) backwards;
+}
+
+@keyframes ig-from {
+  from {
+    transform: scaleX(var(--w0, 0));
+  }
+}
+
+.hbar-track.is-hatched {
+  background: repeating-linear-gradient(-45deg, var(--surface-3) 0 4px, var(--surface-2) 4px 8px);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ig-row.is-hidden .hbar-value {
+  color: var(--text-quiet);
+}
+
+/* ---------- Package steps: four blocks build left to right ---------- */
+.ig-step-draw {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+  gap: 8px;
+  height: 72px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ig-step-col {
+  position: relative;
+  overflow: hidden;
+}
+
+/* The slot is the block's box: raised by its base (--b) and stretched to its size (--h). */
+.ig-step-slot {
+  position: absolute;
+  inset: 0;
+  transform-origin: bottom center;
+  transform: translateY(calc(var(--b, 0) * -100%)) scaleY(var(--h, 0));
+  transition: transform var(--dur-panel) var(--spring-panel);
+}
+
+.ig-step-bar {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: var(--seq-4);
+  transform-origin: bottom center;
+  animation: ig-build var(--dur-build) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--dur-build));
+}
+
+.ig-step-col.is-minus .ig-step-bar {
+  transform-origin: top center;
+  background: repeating-linear-gradient(-45deg, var(--line-strong) 0 3px, var(--surface-3) 3px 6px);
+}
+
+.ig-step-col.is-plus .ig-step-bar {
+  background: var(--accent);
+}
+
+.ig-step-col.is-total .ig-step-bar {
+  background: var(--seq-6);
+}
+
+@keyframes ig-build {
+  from {
+    scale: 1 0;
+  }
+}
+
+.ig-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ig-step {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "sign label range"
+    ". . mean";
+  column-gap: 8px;
+  align-items: baseline;
+  padding: 3px 0;
+  font-size: var(--text-sm);
+  animation: ig-fade var(--dur-build) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--dur-build));
+}
+
+.ig-step.is-total {
+  font-weight: var(--weight-medium);
+  border-top: 1px solid var(--line);
+}
+
+.ig-step-sign {
+  grid-area: sign;
+  color: var(--text-quiet);
+  text-align: center;
+}
+
+.ig-step-label {
+  grid-area: label;
+  min-width: 0;
+}
+
+.ig-step-range {
+  grid-area: range;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ig-step-mean {
+  grid-area: mean;
+  font-size: var(--text-xs);
+  color: var(--text-quiet);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ig-step-note {
+  margin-top: 6px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* ---------- Gross and net: three bars on one scale, the removed homes hatched ---------- */
+.ig-gross .hbar-fill {
+  animation-duration: var(--dur-bar);
+}
+
+.ig-gn.is-removed .hbar-fill {
+  background: repeating-linear-gradient(-45deg, var(--line-strong) 0 3px, var(--surface-3) 3px 6px);
+}
+
+.ig-gn .hbar-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+
+.ig-gn-range {
+  font-size: 11px;
+  color: var(--text-quiet);
+}
+
+/* ---------- Year by year: columns rise 80 ms apart ---------- */
+.ig-years {
+  --stagger: var(--dur-year-stagger);
+}
+
+/* ---------- Evidence slot: its room is kept before the strip lands ---------- */
+.ig-evidence {
+  min-height: var(--evidence-slot-h);
+}
+
+/* ---------- Tabs: the old panel's copy fades over the new one ---------- */
+.dock .results-tabs {
+  position: relative;
+}
+
+.results-tabs > .ig-ghost {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  pointer-events: none;
+  animation: none;
+}
+
+.ig-ghost,
+.ig-ghost * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Phone: the step words wrap under their label; nothing scrolls sideways. */
+@media (max-width: 420px) {
+  .ig-step {
+    grid-template-columns: 14px minmax(0, 1fr);
+    grid-template-areas:
+      "sign label"
+      ". range"
+      ". mean";
+  }
+  .ig-step-range,
+  .ig-step-mean {
+    text-align: left;
+    white-space: normal;
+  }
+}

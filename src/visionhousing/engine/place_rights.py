@@ -131,6 +131,7 @@ class Coverage:
     places: tuple[str, ...]
     groups: tuple[str, ...]
     sources: tuple[str, ...]
+    count: Mapping[str, Any] | None = None
 
     @property
     def mean(self) -> np.ndarray:
@@ -143,8 +144,31 @@ class Coverage:
         return tuple(y for y, r in zip(self.years, self.records, strict=True) if r)
 
 
-def _rows(state: Any) -> pd.DataFrame | None:
-    from visionhousing.law.place_rights import place_rows
+def count_rule(app: Mapping[str, Any] | None, population_count: str | None) -> dict[str, Any]:
+    """The block's settings for a ``population_count`` option (``{}`` for the benchmark).
+
+    Raises:
+        ValueError: the option names no count of the state's block.
+    """
+    if not population_count:
+        return {}
+    variants = (app or {}).get("population_count_variants") or {}
+    if population_count not in variants:
+        raise ValueError(
+            f"population_count {population_count!r} is not a population count of this state's "
+            f"law block (known: {sorted(variants) or 'none'})"
+        )
+    return dict(variants[population_count])
+
+
+def _rows(state: Any, population_count: str | None = None) -> pd.DataFrame | None:
+    """Tract pieces with what the place groups test.
+
+    With ``population_count`` (a named variant's option) the place sizes are the state
+    estimate the block names.
+    """
+    from visionhousing.engine.state_rights import estimate_column
+    from visionhousing.law.place_rights import application, place_rows
 
     tp, places = _table(state, "tract_places"), _table(state, "places_2020")
     counties = _table(state, "counties")
@@ -152,14 +176,37 @@ def _rows(state: Any) -> pd.DataFrame | None:
         counties = getattr(state, "counties", None)
     if tp is None or places is None or counties is None:
         return None
-    key = ("place_rights", "rows")
+    rule = count_rule(application(state.state), population_count)
+    key = ("place_rights", "rows", *((str(rule["count"]),) if rule else ()))
     derived = getattr(state, "derived", None)
     if derived is not None and key in derived:
         return derived[key]
-    rows = place_rows(tp, places, counties)
+    estimate = None
+    if rule:
+        joined, _missing = estimate_column(state, places, str(rule["count"]))
+        estimate = dict(
+            zip(
+                joined["place"].astype(str).str.zfill(5),
+                joined["population_estimate"].astype(float),
+                strict=True,
+            )
+        )
+    rows = place_rows(tp, places, counties, estimate)
     if derived is not None:
         derived[key] = rows
     return rows
+
+
+def _count_words(app: Mapping[str, Any], rule: Mapping[str, Any]) -> str:
+    """How the place groups were found, for the run notes."""
+    if rule:
+        words = f"found by script from {rule.get('words') or rule.get('count')}."
+        note = " ".join(str(rule.get("note") or "").split())
+        return f"{words} {note}".strip()
+    return (
+        "found by script from the 2020 Census counts. "
+        + str(app.get("statute_count") or "").strip()
+    )
 
 
 def _record_sources(state: str, ids: Sequence[str], records: Any) -> set[str]:
@@ -196,8 +243,12 @@ def coverage(
     rights: Mapping[str, Any] | None = None,
     records: Any = None,
     as_of: Any = "run",
+    population_count: str | None = None,
 ) -> Coverage | None:
     """Where part ``key`` of the state's block reaches in each window year, or ``None``.
+
+    ``population_count`` (a named variant's option): place sizes from the state
+    estimate the block's ``population_count_variants`` names.
 
     ``None`` when the state has no block or part, or the part's provision is in force
     in no window year (known by the knowledge date ``as_of``).
@@ -216,6 +267,7 @@ def coverage(
     )
 
     app, part = _part(state, key, rights)
+    rule = count_rule(app, population_count)
     if part is None:
         return None
     years = _years(ledger)
@@ -234,7 +286,7 @@ def coverage(
     sources = _record_sources(state.state, ids, records)
     areas = list(part.get("areas") or ())
     if uses_place_tables(part):
-        rows = _rows(state)
+        rows = _rows(state, population_count)
         if rows is None:
             raise StateRightsTablesMissingError(
                 f"{state.state}: a state {key} right is in force in the window ({ids[-1]}), but "
@@ -258,6 +310,8 @@ def coverage(
         names = _place_names(state, reached)
         places = names
         sources |= set(PLACE_SOURCES)
+        if rule.get("source_id"):
+            sources.add(str(rule["source_id"]))
     for a in areas:
         for g in a.get("groups") or ():
             if g == "statewide":
@@ -277,6 +331,7 @@ def coverage(
         places=places,
         groups=tuple(dict.fromkeys(used)),
         sources=tuple(sorted(sources)),
+        count=rule or None,
     )
 
 
@@ -310,8 +365,8 @@ def _common_notes(app: Mapping[str, Any], cov: Coverage, records: Any, state: st
     ]
     if cov.places:
         out.append(
-            f"Places reached ({len(cov.places)}): {_names(cov.places)}; found by script from "
-            "the 2020 Census counts. " + str(app.get("statute_count") or "").strip()
+            f"Places reached ({len(cov.places)}): {_names(cov.places)}; "
+            + _count_words(app, cov.count or {})
         )
     out += [str(s) for s in app.get("stand_ins") or ()]
     return out
@@ -462,15 +517,21 @@ def parking_reach(
     rights: Mapping[str, Any] | None = None,
     records: Any = None,
     as_of: Any = "run",
+    population_count: str | None = None,
 ) -> tuple[np.ndarray | None, tuple[str, ...]]:
-    """County factors ``1 - q x (homes-weighted reached share)``, or ``(None, ())``."""
+    """County factors ``1 - q x (homes-weighted reached share)``, or ``(None, ())``.
+
+    ``population_count``: a named variant's state estimate for the place sizes.
+    """
     app, part = _part(state, "parking", rights)
+    count_rule(app, population_count)  # an unknown option stops here
     if part is None:
         return None, ()
     q_id = str((part.get("delivered") or {}).get("param", ""))
     if not q_id or q_id not in ledger:
         return None, ()
-    cov = coverage(state, "parking", ledger, rights=rights, records=records, as_of=as_of)
+    cov = coverage(state, "parking", ledger, rights=rights, records=records, as_of=as_of,
+                   population_count=population_count)  # fmt: skip
     if cov is None:
         return None, ()
     q = float(ledger[q_id].central)
@@ -561,8 +622,12 @@ def middle_floor(
     rights: Mapping[str, Any] | None = None,
     records: Any = None,
     as_of: Any = "run",
+    population_count: str | None = None,
 ) -> tuple[Any, tuple[str, ...]]:
-    """The dated floor for the missing-middle funnel, and notes; ``(None, ())`` without one."""
+    """The dated floor for the missing-middle funnel, and notes; ``(None, ())`` without one.
+
+    ``population_count``: a named variant's state estimate for the place sizes.
+    """
     from visionhousing.law import place_rights as lp
     from visionhousing.law.place_rights import part_years, term
     from visionhousing.law.rights import MiddleFloorSchedule
@@ -570,6 +635,7 @@ def middle_floor(
 
     rights = lp.load_rights() if rights is None else rights
     app, part = _part(state, "missing_middle", rights)
+    rule = count_rule(app, population_count)
     if part is None:
         return None, ()
     years = _years(ledger)
@@ -654,9 +720,12 @@ def middle_floor(
             "as a vacant lot. " + COUNTED_NOWHERE
         )
         return floor, (" ".join(notes),)
+    if rule.get("source_id"):
+        srcs = set(srcs) | {str(rule["source_id"])}
     return _place_floor(
-        state, app, part, ledger, years, ids, f_ids, freeze_on, srcs, rights, records
-    )
+        state, app, part, ledger, years, ids, f_ids, freeze_on, srcs, rights, records,
+        population_count,
+    )  # fmt: skip
 
 
 def _place_floor(
@@ -671,6 +740,7 @@ def _place_floor(
     srcs: set[str],
     rights: Mapping[str, Any],
     records: Any,
+    population_count: str | None = None,
 ) -> tuple[Any, tuple[str, ...]]:
     """Oregon and Washington: one class (one home), and each level's reached places."""
     from visionhousing.law.place_rights import area_masks, read_dates, term, tract_shares
@@ -678,7 +748,7 @@ def _place_floor(
     from visionhousing.scenarios.missing_middle import LocalLevel, MiddleFloor
 
     provision = str(part["provision"])
-    rows = _rows(state)
+    rows = _rows(state, population_count)
     if rows is None:
         raise StateRightsTablesMissingError(
             f"{state.state}: a state middle-housing right is in force in the window, but the pack "
@@ -782,8 +852,8 @@ def _place_floor(
         + "; ".join(
             f"{lv['name']} {max(u[0])} homes" for lv, u in zip(levels, lv_units, strict=True)
         )
-        + f". Places reached ({len(cov_places)}): {_names(cov_places)}; found by script from the "
-        "2020 Census counts. " + str(app.get("statute_count") or "").strip()
+        + f". Places reached ({len(cov_places)}): {_names(cov_places)}; "
+        + _count_words(app, count_rule(app, population_count))
     )
     notes += [str(s) for s in app.get("stand_ins") or ()]
     notes.append(COUNTED_NOWHERE)

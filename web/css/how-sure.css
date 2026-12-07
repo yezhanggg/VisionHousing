@@ -1,0 +1,31 @@
+/*
+ * The right panel's entry under "4 How sure" (js/ui/how-sure.js `HowSureLink`): one plain
+ * link to the Methods page's "How sure" card. Static: it never changes size. A hover changes
+ * colour only (no motion, so nothing to turn off for reduced motion).
+ */
+.hs-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.hs-link:hover {
+  text-decoration: underline;
+}
+
+.hs-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (max-width: 767px) {
+  .hs-link {
+    min-height: 44px;
+  }
+}

@@ -172,7 +172,10 @@ def _county_word(name: str) -> str:
 
 
 def place_rows(
-    tract_places: pd.DataFrame, places: pd.DataFrame, counties: pd.DataFrame
+    tract_places: pd.DataFrame,
+    places: pd.DataFrame,
+    counties: pd.DataFrame,
+    place_population: Mapping[str, float] | None = None,
 ) -> pd.DataFrame:
     """One row per tract piece, with what the place-group rules test.
 
@@ -180,10 +183,20 @@ def place_rows(
     piece), ``incorporated``, ``place_pop`` (2020 count; 0 outside incorporated
     places), ``county_pop`` (2020 count), ``county_name`` (without " County"),
     ``county_top_place_pop`` (2020 count of the county's largest incorporated place).
+
+    ``place_population`` (a named variant's state estimate, place code to count)
+    replaces the 2020 count of each place it names in ``place_pop`` and
+    ``county_top_place_pop``; a place it does not name keeps its 2020 count. The
+    homes and county counts stay the 2020 ones.
     """
+    pop = pd.to_numeric(places["population_2020"], errors="coerce").fillna(0.0)
+    code = places["place"].astype(str).str.zfill(5)
+    if place_population is not None:
+        est = {str(k).zfill(5): float(v) for k, v in place_population.items()}
+        pop = code.map(est).fillna(pop).astype(float)
     pl = places.assign(
-        place=places["place"].astype(str).str.zfill(5),
-        pop=pd.to_numeric(places["population_2020"], errors="coerce").fillna(0.0),
+        place=code,
+        pop=pop,
         inc=places["place_type"].astype(str) == INCORPORATED,
     )
     inc_pop = pl.loc[pl["inc"]].set_index("place")["pop"]

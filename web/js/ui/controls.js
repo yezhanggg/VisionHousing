@@ -25,7 +25,7 @@
  */
 import "../../css/controls.css";
 import { BENCHMARK_IDS, BILL_STATUS, reformById, reformsFor } from "../content/reforms.js";
-import { asOf, canShow, IS_STATIC, LOCAL_LINE, rankingStability } from "../lib/api.js";
+import { asOf, canShow, IS_STATIC, rankingStability } from "../lib/api.js";
 import { BENCHMARKS, presetOf, runId, runKey } from "../lib/answers.js";
 import { shortRun } from "../lib/ask-links.js";
 import { useRun } from "../lib/data.js";
@@ -50,11 +50,18 @@ import { ExtraSwitches, overlapReason, useCatalog } from "./extras.js";
 import { Icon } from "./icons.js";
 import { showYears } from "./map-shows.js";
 import { yearView } from "./map-state.js";
+import { EvidencePortal } from "./evidence-legend.js";
 import { StateChooser } from "./state-chooser.js";
 import { openTour, tabHref } from "./topbar.js";
 
-export const STATIC_MIXES_NOTE = `On this site: one reform, or all five. Other mixes: ${LOCAL_LINE}`;
-const NOT_SAVED = LOCAL_LINE;
+/**
+ * Static site: what it holds, in plain words. The line is on screen from the start, and every
+ * switch whose press would make a mix this site does not hold is greyed out with this line as
+ * its reason (`aria-describedby` on `STATIC_MIXES_ID`), so the reason never appears only on
+ * focus and nothing changes under a screen reader.
+ */
+export const STATIC_MIXES_NOTE = "On this site: one reform, or all five. Other mixes run only in the local app, so their switches are greyed here.";
+const STATIC_MIXES_ID = "static-mixes-why";
 
 /** The folded panel's key words: "Baseline", "1 reform on", "3 reforms on". */
 export function reformsOnWords(n) {
@@ -103,10 +110,15 @@ function useMiddles(state) {
   const st = useComparison(state, "ranking");
   const r = rankingStability(st.data);
   const ranges = r?.benchmark?.ranges || {};
-  const notMeasured = new Set((r?.not_measured || []).map((m) => (typeof m === "string" ? m : m?.key || m?.reform)));
+  const notMeasured = new Map((r?.not_measured || []).map((m) => (typeof m === "string" ? [m, null] : [m?.key || m?.reform, m])));
   const out = {};
   for (const id of BENCHMARK_IDS) {
-    if (notMeasured.has(id)) out[id] = { text: "n/a", title: "Not measured statewide in this state" };
+    // Not measured statewide (transit status): the hatched chip, never a numeral; the server's
+    // status text is its tooltip. The switch itself stays switchable.
+    if (notMeasured.has(id)) {
+      const m = notMeasured.get(id);
+      out[id] = { text: html`<span class="not-measured" data-testid="not-measured">Not measured</span>`, title: m?.text || m?.reason || m?.label || "" };
+    }
     else if (ranges[id]?.shown?.p50) {
       const mid = ranges[id].shown.p50;
       out[id] = {
@@ -133,8 +145,7 @@ function ReformSwitches({ sc, catalog, unsaved }) {
   const allFive = BENCHMARK_IDS.every((id) => sc.reforms.includes(id)) && sc.reforms.length === BENCHMARK_IDS.length;
   const middles = useMiddles(sc.state);
   const card = useRef(null);
-  const [touched, setTouched] = useState("");
-  const press = (id) => (unsaved.has(id) ? setTouched(id) : toggleReform(id));
+  const press = (id) => !unsaved.has(id) && toggleReform(id);
   // "Choose in Scenario" (the results' prompt): open the panel, flash the reforms, focus the first switch.
   const ask = attention.value;
   useEffect(() => {
@@ -150,11 +161,11 @@ function ReformSwitches({ sc, catalog, unsaved }) {
     }, 80);
     return () => clearTimeout(t);
   }, [ask.n]);
-  const row = (r) => html`<div key=${r.id} data-unsaved=${IS_STATIC ? String(unsaved.has(r.id)) : undefined}
-      onFocusCapture=${() => setTouched(r.id)} onBlurCapture=${() => setTouched((t) => (t === r.id ? "" : t))}>
+  const row = (r) => html`<div key=${r.id} data-unsaved=${IS_STATIC ? String(unsaved.has(r.id)) : undefined}>
     <${Switch} on=${sc.reforms.includes(r.id)} label=${r.name} caption=${r.hint || r.line} tip=${r.line}
       id=${r.id} onToggle=${() => press(r.id)} value=${middles[r.id]?.text || ""} valueTip=${middles[r.id]?.title || ""}
-      reason=${(sc.reforms.includes(r.id) ? "" : overlapReason(catalog.blockers(r.id, sc.reforms))) || (unsaved.has(r.id) && touched === r.id ? NOT_SAVED : "")} />
+      reason=${(sc.reforms.includes(r.id) ? "" : overlapReason(catalog.blockers(r.id, sc.reforms))) || ""}
+      reasonId=${unsaved.has(r.id) ? STATIC_MIXES_ID : ""} />
   </div>`;
   return html`<section class="ctl-sec ctl-reforms scenario-body" ref=${card} aria-labelledby="ctl-reforms" data-testid="ctl-reforms">
     <${Head} n="1" id="ctl-reforms" quick=${html`
@@ -163,7 +174,7 @@ function ReformSwitches({ sc, catalog, unsaved }) {
       <button type="button" class="btn btn-ghost btn-xs" aria-label="Back to baseline" title="Switch every reform off (current law)"
         onClick=${backToBaseline} disabled=${sc.reforms.length === 0 && Object.keys(sc.overrides).length === 0}>
         <${Icon} name="reset" size=${13} /><span>Clear</span></button>`}>Reforms<//>
-    ${IS_STATIC && html`<p class="static-mixes" data-testid="static-mixes">${STATIC_MIXES_NOTE}</p>`}
+    ${IS_STATIC && html`<p class="static-mixes" id=${STATIC_MIXES_ID} data-testid="static-mixes">${STATIC_MIXES_NOTE}</p>`}
     <p class="ctl-hint">Homes added 2027–2031, each alone (middle estimate)</p>
     <div class="switches is-compact" role="group" aria-labelledby="ctl-reforms">${bench.map(row)}</div>
   </section>`;
@@ -177,7 +188,8 @@ function MoreScenarios({ sc, bills, catalog, unsaved }) {
   const row = (r) => html`<div key=${r.id} data-unsaved=${IS_STATIC ? String(unsaved.has(r.id)) : undefined}>
     <${Switch} on=${sc.reforms.includes(r.id)} label=${r.name} caption=${r.hint || r.line} tip=${r.line}
       id=${r.id} onToggle=${() => !unsaved.has(r.id) && toggleReform(r.id)}
-      reason=${(sc.reforms.includes(r.id) ? "" : overlapReason(catalog.blockers(r.id, sc.reforms))) || ""} />
+      reason=${(sc.reforms.includes(r.id) ? "" : overlapReason(catalog.blockers(r.id, sc.reforms))) || ""}
+      reasonId=${unsaved.has(r.id) ? STATIC_MIXES_ID : ""} />
   </div>`;
   return html`<details class="extra-group more-scenarios spine-variants" data-testid="extra-scenarios" open=${anyOn}>
     <summary><span>Variants · More scenarios</span><span class="limit-count">${n}</span><span class="spine-fold-tag">never the headline</span></summary>
@@ -271,11 +283,15 @@ function shownScenario(name, param, sc) {
   return sc;
 }
 
-/** The foot: frozen at <as-of> · run <id> (the run the screen reads), and the tour. */
-function Foot({ sc }) {
+/** The run the screen reads (the same request the right panel makes; nothing runs twice). */
+function useShownRun(sc) {
   const r = route.value;
   const shown = shownScenario(r.name, r.param, sc);
-  const run = useRun(shown, { skip: r.name === "reform" && !shown.reforms.length });
+  return { shown, run: useRun(shown, { skip: r.name === "reform" && !shown.reforms.length }) };
+}
+
+/** The foot: frozen at <as-of> · run <id> (the run the screen reads), and the tour. */
+function Foot({ shown, run }) {
   const data = run.data;
   const when = data ? asOf(data) : null;
   const id = data?.hashes ? runId(data, runKey(shown.reforms, shown.overrides || {}, BENCHMARKS, presetOf(shown))) : "";
@@ -299,11 +315,14 @@ export function Controls({ own = null, ownTitle = "", find = null, mapSection = 
   const sc = scenario.value;
   const catalog = useCatalog(sc.state);
   const unsaved = useUnsaved(sc, reformsFor(sc.state).map((r) => r.id));
+  const { shown, run } = useShownRun(sc);
+  // The run's own evidence words for this state (older exports: none).
+  const baseWords = run.data?.state === sc.state ? run.data?.evidence?.baseline?.range_words || "" : "";
   return html`<div class="controls" data-testid="controls">
     <${ReformSwitches} sc=${sc} catalog=${catalog} unsaved=${unsaved} />
     <section class="ctl-sec ctl-state" aria-labelledby="ctl-state">
       <${Head} n="2" id="ctl-state">State<//>
-      <${StateChooser} state=${sc.state} />
+      <${StateChooser} state=${sc.state} words=${baseWords} />
       ${find}
     </section>
     <${ShowNav} sc=${sc} />
@@ -313,6 +332,7 @@ export function Controls({ own = null, ownTitle = "", find = null, mapSection = 
     </section>`}
     ${mapSection}
     <${MoreFold} sc=${sc} catalog=${catalog} unsaved=${unsaved} />
-    <${Foot} sc=${sc} />
+    <${Foot} shown=${shown} run=${run} />
+    <${EvidencePortal} run=${run.data} reforms=${shown.reforms} />
   </div>`;
 }

@@ -49,6 +49,15 @@ variants:
       adu.utility_connection_fee: adu.utility_connection_fee_full
     options: {}
 
+  adu_cost_all_in:
+    reform: adu
+    title: "ADUs with the owner-survey cost read as all-in (no design or permit cost added on top)"
+    question: "If the $250 per sq ft owner-survey figure already includes design, labour, materials and permits, as the survey says, how many ADUs does the benchmark add?"
+    overrides:
+      adu.soft_cost_share: adu.allin_soft_cost_share
+      adu.permit_fee: adu.allin_permit_fee
+    options: {}
+
   missing_middle_prototype_choice:
     reform: missing_middle
     title: "Missing middle: builder picks the most profitable prototype on each lot"
@@ -453,6 +462,70 @@ variants:
     overrides:
       adu.takeup_feasible_annual: adu.takeup_feasible_annual_ca_fit
     options: {}
+
+  # State population estimates for a state law's city-size test (register
+  # EV1-NC-014, EV1-WA-048, EV1-WA-007). Off in the benchmark, which keeps the
+  # 2020 Census count. The places are found by script from the pack table
+  # places_state_estimate; settings in assumptions/law/statutory_rights.yaml.
+  nc_adu_certified_population:
+    reform: adu
+    title: "ADUs in North Carolina: city size from the state-certified estimate"
+    question: "If the 50,000 test of the state ADU law uses the state-certified population (as G.S. 160D-202(a) allows) instead of the 2020 Census, how many ADUs does the benchmark add?"
+    overrides: {}
+    options:
+      population_count: nc_certified
+
+  wa_missing_middle_ofm_population:
+    reform: missing_middle
+    title: "Missing middle in Washington: city size from OFM estimates"
+    question: "If city size uses the Office of Financial Management estimates the statute names, instead of the 2020 Census, how many homes does the reform add?"
+    overrides: {}
+    options:
+      population_count: wa_ofm
+
+  wa_parking_ofm_population:
+    reform: parking
+    title: "Parking in Washington: city size from OFM estimates"
+    question: "If city size uses the Office of Financial Management estimates the statute names, instead of the 2020 Census, how many homes does the reform add?"
+    overrides: {}
+    options:
+      population_count: wa_ofm
+
+  # Off in the benchmark. In Maine, Vermont, Oregon and Washington a state law
+  # already allows 2 to 4 homes on lots it covers, and the benchmark counts only
+  # bigger buildings there; it still keeps only the statewide single-family-only
+  # share of lots first. A lot whose town allows two homes, up to the floor, has
+  # the same "already allowed" as a one-home lot under the floor. This variant
+  # uses, on covered lots only, the share of lots whose local zoning allows no
+  # more than the floor. States with no floor in force: no change.
+  sf_only_state_floor:
+    reform: missing_middle
+    title: "Missing middle under a state floor: lots at or below the floor"
+    question: "Where a state law already allows 2 to 4 homes on a lot, if every lot whose town allows no more than that counts (not only lots in single-family-only zones), how many homes does the reform add? Lots the state law does not cover keep the statewide single-family-only share."
+    overrides: {}
+    options:
+      sf_only_share: state_floor
+
+  # State caps on parking minimums (24 V.S.A. § 4414(4); OAR 660-012-0440;
+  # RCW 35.21.994; 30-A M.R.S. § 4364-F). Off in the benchmark, which keeps the
+  # statewide default minimum (and, in Oregon, Washington and Maine, the fixed
+  # delivered share). Settings in assumptions/law/statutory_rights.yaml
+  # (vt_parking_cap; the parking.cap entries of or/wa/me_application).
+  vt_parking_cap:
+    reform: parking
+    title: "Parking in Vermont: the state cap on town minimums"
+    question: "Vermont has barred towns since July 2024 from requiring more than 1 space per home where municipal sewer and water serve, and 1.5 elsewhere. If the old minimum the reform removes is capped there, how many homes does removing it add?"
+    overrides: {}
+    options:
+      state_caps: vt_4414
+
+  parking_cap_in_reach:
+    reform: parking
+    title: "Parking where a state law caps minimums: the cap in place of a fixed share"
+    question: "In the places an Oregon, Washington or Maine parking law reaches, if the old minimum is capped at the law's own number in every draw (instead of taking a fixed share of the effect as already delivered), how many homes does removing minimums add?"
+    overrides: {}
+    options:
+      state_caps: in_reach
 
 # Settings of the TOD zero decomposition (the `decompose` option of the TOD reform):
 # which variant is the cheaper prototype and which wider coverage is tested, on the

@@ -36,9 +36,10 @@
 #     placeholder for bills that pass).
 #   - 2025 SF0040 "Zoning protest petition-amendments": postponed indefinitely
 #     in the Senate (2025-03-06).
-#   - 2024 interim working draft "Accessory residential units-permits" (county
-#     permits within 90 days, no owner-occupancy rule): not introduced as a bill
-#     in the 2025 session (the 2025 subject index lists no ADU bill).
+#   - Working draft 24LSO-0280 "Accessory residential units-permits" (2023
+#     interim, for the 2024 session): ADU permits within 90 days from cities,
+#     towns and counties, no owner-occupancy or added-parking rule. Not
+#     introduced (no ADU bill in the 2024, 2025 or 2026 bill lists).
 #   - 2025 HB0088 "Multi-family dwelling single stairwell exits": did not get a
 #     vote for introduction (2025-02-03).
 #   - 2025 HB0056 "Cities and towns notice for zoning changes": not considered
@@ -158,8 +159,10 @@ provisions:
     url: https://wyoleg.gov/statutes/compress/title15.pdf
     summary_own_words: >-
       No Wyoming statute sets, caps or forbids residential parking minimums,
-      and none sets a framework for development impact fees; both are local
-      choices where they exist.
+      and none names an "impact fee". Three statutes (W.S. 15-7-602, 16-1-108
+      and 41-10-113) let a water or sewer system charge a one-time connection
+      or system investment fee sized to a proportionate share of its
+      infrastructure cost; other development fees are local choices.
     benchmark_gap: >-
       The parking and fee benchmarks would be new at state level.
 

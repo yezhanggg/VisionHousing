@@ -21,6 +21,20 @@ function reformOf(ref) {
 }
 
 /**
+ * A chart row's label in the glossary's plain words. The engine names the baseline's row with
+ * its back-test record ("Baseline: homes permitted under current law, range (state baseline
+ * back-test, caught 8 of 8 overlapping past windows, about 2 independent)"); on a slide or a
+ * story page the row reads "Baseline: homes permitted under current law, likely range". The
+ * back-test record stays on the How sure section and the Methods page. Only words are taken
+ * away; no number is added or changed.
+ */
+export function plainLabel(label) {
+  const text = label?.text || "";
+  const m = /^(Baseline: [^,(]+), range \(.*\)$/.exec(text);
+  return m ? { ...label, text: `${m[1]}, likely range` } : label;
+}
+
+/**
  * The deck as plain slides: {kind, kicker, title, big, chart, body[], sources[]}.
  * A reform whose statewide range is hidden (the run's `status_views`, transit status) shows
  * the server's status words in place of its range: its own slide's big number becomes the
@@ -34,7 +48,10 @@ export function deckOf(run) {
   return (run?.explanation?.slides || []).map((s) => {
     const off = hidden(reformOf(s.big?.ref));
     const chart = s.chart?.type === "interval" && Array.isArray(s.chart.items)
-      ? { ...s.chart, items: s.chart.items.filter((it) => !hidden(reformOf(it.ref))) }
+      ? {
+          ...s.chart,
+          items: s.chart.items.filter((it) => !hidden(reformOf(it.ref))).map((it) => ({ ...it, label: plainLabel(it.label) })),
+        }
       : s.chart || null;
     const dropped = (s.chart?.items || []).map((it) => hidden(reformOf(it.ref))).filter(Boolean);
     const body = (s.body || []).map((b) => b.text);
@@ -43,7 +60,7 @@ export function deckOf(run) {
       kicker: s.kicker?.text || "",
       title: s.title?.text || "",
       big: off
-        ? { label: off.hidden_word, text: off.measured.text, middle: off.label }
+        ? { label: off.hidden_word, text: (off.version >= 2 && off.measured?.text) || off.not_shown, middle: off.label }
         : s.big
           ? { label: s.big.label?.text || "", text: s.big.text?.text || "", middle: s.big.middle?.text || "" }
           : null,

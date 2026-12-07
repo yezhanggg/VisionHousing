@@ -35,6 +35,12 @@ VISIONHOUSING_ASSISTANT=off visionhousing serve            # server with no assi
 cd web && VISIONHOUSING_ASSISTANT=off npm run build:static # static site with no chat
 ```
 
+The hosted site has two more switches, both inside "on": `hosted_ask:` in
+`assumptions/static_site.yaml` (or `VISIONHOUSING_HOSTED_ASK`) decides whether the static build
+asks the site's `/api/ask` function at all, and `ASK_LIVE=off` in the host's environment turns
+that function off without a new build. With the assistant off, neither matters: the static build
+never asks. See [the hosted site](ask.md#the-hosted-site-apiask).
+
 `1`/`0`, `yes`/`no` and `true`/`false` also work. Any other word stops the server or the build
 with a plain error, so a typo never leaves the assistant on by mistake.
 
@@ -44,6 +50,8 @@ with a plain error, so a typo never leaves the assistant on by mistake.
 | --- | --- | --- |
 | Server | `src/visionhousing/ask/switch.py`, checked at the top of `register` in `src/visionhousing/ask/routes.py` | the variable, then the file |
 | Web build | `web/vite.config.js` (`assistantSetting`) sets `VITE_ASSISTANT` | the same two places |
+| Hosted function | `api/ask.py`, `src/visionhousing/ask/hosted.py` | the variable, then the file, then `ASK_LIVE` |
+| Web build (hosted) | `web/vite.config.js` (`hostedAskSetting`) sets `VITE_ASK_HOSTED` for a static build with the assistant on | `VISIONHOUSING_HOSTED_ASK`, then `hosted_ask:` |
 | Page | `web/js/lib/api.js` (`ASSISTANT_OFF`), `web/js/ui/ask-chat.js` (`useAssistantOn`) | `VITE_ASSISTANT` |
 
 ## Fingerprints

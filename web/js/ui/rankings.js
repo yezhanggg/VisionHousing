@@ -46,6 +46,8 @@ export function Rankings({ map, onPick }) {
       <button type="button" class="seg" aria-pressed=${end === "top" ? "true" : "false"} onClick=${() => setEnd("top")}>Top ${SHOW}</button>
       <button type="button" class="seg" aria-pressed=${end === "bottom" ? "true" : "false"} onClick=${() => setEnd("bottom")}>Bottom ${SHOW}</button>
     </div>`}
+    ${list.rows[0]?.value?.not_measured &&
+    html`<p class="card-sub" data-testid="rankings-not-measured">${map.data.not_measured?.title}: ${list.rows[0].value.shown.p50} in every county, so no county is ranked (${map.data.not_measured?.label}).</p>`}
     <p class="card-sub">${list.title}. ${few ? `All ${list.count} counties.` : `${end === "top" ? "Highest" : "Lowest"} ${SHOW} of ${list.count}.`}${" "}
       Bars show the middle estimate; the words give the likely range. Press a county to centre it.</p>
     <div ref=${box} onMouseLeave=${() => (hoveredCounty.value = "")}>

@@ -119,6 +119,11 @@ RULE_KEYS = (
 class NotDeclaredError(ContextError):
     """No declared pairs, or the declared pairs no longer match their fingerprint."""
 
+    def __init__(self, message: str) -> None:
+        """Keep the plain one-line message (a file name and what is wrong) for the reply."""
+        super().__init__(message)
+        self.message = message
+
 
 def load_settings(path: Path | str | None = None) -> dict[str, Any]:
     """Read ``assumptions/context/patterns.yaml``, with the declared rule's settings over it.
@@ -574,8 +579,8 @@ def state_patterns(
     except NotDeclaredError as err:
         return {
             "status": "not_declared",
-            "message": s.get("not_declared", str(err)),
-            "detail": str(err),
+            "message": s.get("not_declared", err.message),
+            "detail": err.message,
             "feeds_model": False,
             "pairs": [],
         }

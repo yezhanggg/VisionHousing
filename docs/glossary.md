@@ -9,7 +9,7 @@ Plain definitions of the terms used in the tool and the documents.
 | **FAR** | Floor area ratio. Total floor area of a building divided by the area of its lot. A FAR of 2 on a 5,000 sq ft lot allows 10,000 sq ft of floor space. |
 | **Pro forma** | A simple budget for a building project: what it costs to build and what it earns. If earnings cover costs and a normal return, the project "pencils out". |
 | **Break-even** | The rent or home value at which a project just pays for itself. |
-| **Baseline** | What happens under today's rules and economics, with no reform. Each reform is measured against it. |
+| **Baseline** | What the model expects over the next five years if current law and economics stay the same, with no reform. Each reform is measured against it. |
 | **P10, P50, P90** | Points in the range of results over the model's draws. P50 is the middle value. One draw in ten is below P10 and one in ten is above P90. This describes the model's draws, not a promise about the real world. How often past baseline ranges caught the real total is shown with each baseline (it was lower than eight in ten for county ranges). |
 | **Likely range** | The span from P10 to P90 of a reform's added homes. The tool reports ranges, not single numbers. The baseline's range is not called likely, because past ranges like it caught the real total less often than eight in ten. |
 | **Middle value (P50)** | The middle of the draws. Read it with its range, never alone. |
@@ -23,6 +23,10 @@ Plain definitions of the terms used in the tool and the documents.
 | **State right in the baseline** | An enacted state law that already does part of what a reform asks, with a start date in the five years. It holds with or without the reform, so it is in the no-reform baseline, and the reform counts only what goes beyond it (North Carolina's 2026 ADU and parking laws). |
 | **Feasible share** | The share of a tract's homes or lots where a project pays off, from the pro forma. A tract can be 38% feasible. It is a share, not a yes or no. |
 | **Permits** | Building permits. Official approval to build. The tool's outcome is housing units authorized by building permits, as counted by the Census Bureau's Building Permits Survey. |
+| **Units authorized by permits (authorized)** | New housing units that local governments approve through building permits: the outcome the tool measures and every headline counts. Authorized means approved to build, not finished. |
+| **Homes permitted** | All the new units a reform gets authorized by building permits, before counting any existing homes torn down to build them. The same figure as the reform's headline. |
+| **Net of homes removed (after homes removed)** | What a reform adds to the stock of homes once the existing homes demolished to make room are taken off. Shown beside the headline for missing middle and transit-oriented density, never in its place. |
+| **Homes removed** | Existing homes demolished on the lots or land a reform redevelops. Drawn hatched, apart from the homes added. |
 | **Census tract** | A small statistical area, usually with 1,200 to 8,000 people. The model computes by tract. |
 | **Major transit stop** | A rail or other fixed-guideway station, or a bus stop with at least 64 weekday departures. |
 | **Assumption ledger** | The single file (`assumptions/parameters.yaml`) that holds every number the model needs but cannot read from data, with its range and source. |
@@ -41,7 +45,11 @@ Plain definitions of the terms used in the tool and the documents.
 | **Permit survey scope** | What the Census Bureau's Building Permits Survey counts: new housing units. The baseline and every headline use this scope. |
 | **Work type** | How a permit classes the work: a new building, an addition or a conversion. Some ADUs are additions or conversions, which the permit survey may not count. |
 | **As-of date** | The date the law and data are read on. A law counts only if it is in force on that date. |
-| **Not measured** | A value the tool could not measure. It shows no number, is never counted as zero, and is left out of rankings and shares. |
+| **Not measured** | A value the tool could not measure in this state. It shows no number, is never counted as zero, and is left out of rankings and shares. On screen it reads "Not measured" (a hatched mark), or "n/a" on a reform's row in the left panel. Different from **Measured: none**, which means measured, and zero. It is also one of the six evidence labels. |
+| **Evidence label (evidence class)** | What an input or a result rests on in a state, one of six: **Local evidence** (measured or read for this state), **Official law** (set by an enacted state statute or rule, read from its official text), **Transferred data** (measured elsewhere and borrowed, or a national default range), **Judgement** (team judgement, with a deliberately wide range, waiting for evidence), **Not measured** (no range is shown; never zero) and **Set by the Challenge** (the Challenge Handbook's definition of the benchmark reform). Given by fixed rules in `assumptions/evidence_classes.yaml`. Separate from the evidence grade. |
+| **Evidence grade** | How much evidence backs a headline number: Good, Partial or Thin for each county's coverage, and the outside evidence for each reform type. The chip beside a headline range shows it. |
+| **Back-tested range** | The tag on the baseline's range: ranges built this way were checked against past permit totals, out of time. |
+| **Simulation range** | The tag on a reform's range: "simulation range, not checked against past reforms". It spreads the ledger's likely ranges given the baseline; nobody has checked it against what past reforms produced. It is still called a likely range. |
 | **Funnel** | The steps from eligible lots to homes counted: eligible, with room, feasible, built, net added, counted in the headline. |
 | **Binding constraint** | The funnel step that stops most of the homes. |
 | **Nowcast** | An estimate of the current year from the months published so far. Shown beside the baseline; no estimate uses it. |

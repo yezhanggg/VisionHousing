@@ -36,6 +36,7 @@ import gzip
 import io
 import json
 import math
+import os
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -51,7 +52,7 @@ from visionhousing.context.schema import (
     load_settings,
 )
 from visionhousing.ledger.loader import ROOT
-from visionhousing.paths import state_code
+from visionhousing.paths import UnsafePathError, state_code
 
 __all__ = [
     "DATA_ROOT",
@@ -113,8 +114,14 @@ def context_root(state: str | None = None) -> Path:
 def state_dir(state: str, root: Path | str | None = None) -> Path:
     """``<root>/<ST>``, with the state code checked (outside input never builds a raw path)."""
     code = US if str(state).upper() == US else state_code(state)
-    base = Path(root) if root is not None else context_root(code)
-    return base / code
+    base = os.path.normpath(os.fspath(root if root is not None else context_root(code)))
+    folder = os.path.normpath(os.path.join(base, code))
+    # The code is two capital letters, so the folder is always one level below the root;
+    # the check makes that visible to readers and scanners alike.
+    inside = "" if base == os.curdir else os.path.join(base, "")
+    if not folder.startswith(inside):
+        raise UnsafePathError(f"the context folder for {code} leads outside its root")
+    return Path(folder)
 
 
 def fmt_number(value: Any, integer: bool = False) -> str:

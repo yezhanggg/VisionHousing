@@ -1,8 +1,11 @@
-# Testing a richer baseline: the ground rules (draft)
+# Testing a richer baseline: the ground rules and the results
 
-**Status: draft. Research only. Nothing here changes an estimate.** The tool's
-baseline stays as it is. This note sets out how a challenger to it would be
-tested, and what was checked before any model was fitted. The code is in
+**Status: research only. Nothing here changes an estimate.** The tool's
+baseline stays as it is. This note sets out how a challenger to it is
+tested, and what was checked before any model was fitted. Steps 1-5 are the
+rules of the first study (Pennsylvania and Vermont); no challenger passed it.
+A second study, with its own registered rules, compared candidates on the
+counties of every state; its results are in the last section. The code is in
 `src/visionhousing/context/robust_forecast/` (state context layer, outside the
 engine's code fingerprint; the engine never imports it).
 
@@ -16,7 +19,7 @@ or results in thinner-data states worse.
 
 A better forecast of all permits is not evidence about what a reform adds. The
 reform estimates have their own evidence; this study is only about the
-no-change baseline.
+baseline.
 
 ## Step 1: freeze what is being compared against
 
@@ -100,14 +103,149 @@ share from both, and nothing is counted twice.
 
 ## Limits
 
-- The past test years hold about four separate five-year periods, all after the
-  late-2000s crash; a coverage verdict on so few periods is weak, and the rules
-  say so.
+- The past test years hold only a few separate five-year periods, all after the
+  late-2000s crash, and the second study's test side holds one; a coverage
+  verdict on so few periods is weak, and the rules say so.
 - Most past origins were already looked at by earlier tests in this tool. Results
   on them are retrospective evidence; a prospective record of the 2027-2031
   forecast is the only truly unseen test.
 - Many richer inputs exist on disk only in today's version, so they cannot enter
   a fair historical test until past versions are fetched.
+
+## The second study: counties in every state
+
+**Question.** On counties and years held out from fitting, does any candidate
+predict the five-year total of homes authorized by permit better than the rule
+the tool ships, without worse likely ranges? The rules (candidates, splits,
+error measures and a nine-part pass test) were registered with a fingerprint
+and a time before any fit. No result of this study changes the tool by itself.
+
+**Candidates.** Rules: the mean of the last three years (`last_3_mean`, the
+first comparator), the mean of the last five years, a damped trend, and a
+top-down rule (the state total of the three-year mean, split by each county's
+share of the last ten years). Learned models: a Poisson count model with a
+penalty, shallow boosted trees, and a random forest. All three learned models
+were written for the study with NumPy only, so no new dependency was added.
+The second comparator is the shipped rule itself, replayed at each past date
+with only the data known then. It exists for the ten shipped states only.
+
+**Splits.** An origin is the last year of permits a forecast may read; it
+covers the five years from two years later. Origins 1994-2009 only train,
+2010-2012 choose settings, 2013-2016 are left out so that no five-year window
+sits on both sides, and 2017-2019 are the test, scored once after every
+setting was frozen. A model may learn only from origins whose whole window
+was published by the test date. In the main test, whole states are held out
+in five groups, so a county is never on both sides; a second design splits by
+time only. Likely ranges come from each candidate's own past errors by county
+size, 2,000 draws, seed 0; state ranges are taken after counties are summed
+inside each draw. The shipped rule cannot choose a rule at origins before 2005
+(the permit record starts in 1990 and its rule contest needs ten years of
+history), so in the comparison with it every candidate's past errors start
+in 2005.
+
+**Results, main test, origins 2017-2019 (permit years 2019-2025, one
+independent five-year period).** "Error" is the median of |log(1 + middle) -
+log(1 + actual)|. "Bias" is the mean of log(1 + middle) - log(1 + actual);
+below zero means too low. "Interval score" is the 80% interval score in units
+(lower is better). "Coverage" is the share of actual totals inside P10-P90.
+R² is 1 minus the squared error over the variance around the pooled mean, on
+the log(1 + units) scale and, for counties, also in units.
+
+Counties, all states (n = 8,943 county-origins):
+
+| Candidate | Error | Bias | Interval score (units) | Coverage | R² log | R² units |
+|---|---|---|---|---|---|---|
+| Last 3 years (comparator) | 0.392 | -0.256 | 4,204 | 0.714 | 0.882 | 0.901 |
+| Last 5 years | 0.418 | -0.243 | 6,007 | 0.564 | 0.885 | 0.882 |
+| Damped trend | 0.379 | -0.225 | 4,179 | 0.821 | 0.870 | 0.914 |
+| Top-down share | 0.390 | -0.053 | 4,408 | 0.762 | 0.893 | 0.891 |
+| Poisson model | 0.400 | +0.368 | 5,063 | 0.691 | 0.852 | 0.898 |
+| Boosted trees | 0.427 | -0.144 | 8,246 | 0.579 | 0.898 | 0.538 |
+| Random forest | 0.447 | -0.202 | 7,981 | 0.582 | 0.891 | 0.538 |
+
+States (n = 150 state-origins):
+
+| Candidate | Error | Bias | Interval score (units) | Coverage | R² log |
+|---|---|---|---|---|---|
+| Last 3 years (comparator) | 0.184 | -0.145 | 163,621 | 0.860 | 0.963 |
+| Last 5 years | 0.231 | -0.183 | 350,024 | 0.393 | 0.944 |
+| Damped trend | 0.146 | -0.092 | 164,870 | 1.000 | 0.974 |
+| Top-down share | 0.184 | -0.145 | 151,994 | 0.900 | 0.963 |
+| Poisson model | 0.146 | +0.044 | 281,371 | 0.540 | 0.964 |
+| Boosted trees | 0.228 | -0.119 | 471,421 | 0.540 | 0.909 |
+| Random forest | 0.208 | -0.229 | 456,603 | 0.500 | 0.902 |
+
+The ten shipped states (counties n = 1,422; states n = 30; past errors from
+2005):
+
+| Candidate | County error | County interval score (units) | County coverage | State error | State coverage |
+|---|---|---|---|---|---|
+| Shipped rule (comparator) | 0.333 | 4,642 | 0.604 | 0.245 | 0.767 |
+| Last 3 years | 0.316 | 4,222 | 0.732 | 0.237 | 0.933 |
+| Last 5 years | 0.343 | 5,678 | 0.501 | 0.255 | 0.367 |
+| Damped trend | 0.299 | 4,757 | 0.864 | 0.194 | 1.000 |
+| Top-down share | 0.290 | 4,390 | 0.814 | 0.237 | 0.933 |
+| Poisson model | 0.310 | 4,946 | 0.722 | 0.164 | 0.600 |
+| Boosted trees | 0.363 | 7,502 | 0.570 | 0.235 | 0.500 |
+| Random forest | 0.397 | 7,040 | 0.558 | 0.318 | 0.467 |
+
+R² says nothing about whether likely ranges are calibrated. It measures only
+how well the middle follows differences between places in this sample; in
+units it is driven by the largest counties. Coverage here comes from one
+independent period, so no claim of 80% calibration is made: thousands of
+county rows in one period are not thousands of independent checks. A narrower
+range counts as better only when its interval score is lower and its coverage
+is not further from 80%.
+
+**Pass test.** Each candidate had to hold all nine parts against both
+comparators (18 parts): county error at least 5% lower; a state-clustered
+bootstrap of that gain above zero; interval score not higher (county and
+state); county coverage and state coverage each no further from 80%; state
+total error not higher; and no shipped state's county error, no shipped
+state's total error and no size class's county error more than 10% worse. **No candidate passed.** Parts held: top-down share 11, damped trend 10 (9 under another way of
+drawing the bootstrap states),
+Poisson model 4, last five years, boosted trees and random forest 0. The
+results were recomputed twice from the saved predictions by separate code;
+both runs reproduced every scorecard figure and the outcome.
+
+What the tables do and do not show:
+
+- On the ten shipped states, four candidates have a lower county error than the
+  shipped rule (top-down share 0.290, damped trend 0.299, Poisson model 0.310,
+  last three years 0.316, against 0.333). So "rules beat learned models" is
+  not true there: the Poisson model is ahead of the shipped rule on that
+  measure. The three of them that are candidates still fail other parts (the
+  three-year mean is the other comparator).
+- The damped trend has the lowest county error on all states, but that is
+  3% below the three-year mean, not 5%; its state interval score is higher;
+  its state ranges caught every actual total (coverage 1.000, further from 80%
+  than the comparator); and some shipped states' totals are much worse. Its bootstrap part against the shipped
+  rule sits on zero: it holds or fails depending on how the random states are
+  drawn, which the rules did not fix. The outcome is the same either way.
+- The top-down share is less than 1% better than the three-year mean on
+  county error. Against the shipped rule it fails state coverage and the
+  shipped-state check (one state's county error is 57% above the shipped
+  rule's).
+- The learned models were not better on this test. The random forest has the
+  highest county error of all seven candidates (0.447 against 0.392).
+
+**Why the shipped rule stays.** The pass test was fixed before the test
+years were read, and every candidate fails at least one part. Picking a
+candidate that wins on one measure after seeing the results would be choosing
+by hindsight. So the honest result is that the tool keeps its shipped rule.
+
+**Already examined.** Every validation and test origin here had been scored
+before by earlier checks in this tool (the shipped rule on its ten states, the
+three-year mean for every state, and a Poisson model, boosted trees and the
+shipped rule on about 2,900 counties). The random forest had not been fitted
+to these rows, but its inputs, settings and comparators were chosen after
+those results were seen. So these are retrospective results. The only unseen
+test is the record of each candidate's 2027-2031 likely range, written with
+its file hash before any 2026 data was read; it is first checked once the
+2031 permit file is published.
+
+The study's scripts and full scorecard are research records kept outside the
+tool's code; the tool does not need them to run.
 
 Tests: `tests/test_robust_forecast_permits.py`, `tests/test_robust_forecast_splits.py`,
 `tests/test_robust_forecast_accounting.py` (made-up data; run offline).

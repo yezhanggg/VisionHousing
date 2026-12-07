@@ -7,6 +7,10 @@ service's address and every sentence the assistant is given live in two files:
 ``assumptions/ask/settings.yaml`` and ``assumptions/ask/prompt.yaml``. This module reads them
 into one :class:`AskSettings` object. Nothing here is a number about housing.
 
+The hosted site's assistant (:mod:`visionhousing.ask.hosted`) reads the same two files and
+changes only the values under ``hosted:`` in ``settings.yaml`` (its model id, fewer rounds,
+shorter replies, tighter limits): :func:`load_hosted_settings`.
+
 The model id can be switched without editing a file: the ``VISIONHOUSING_ASK_MODEL``
 environment variable, when set, replaces the id in ``settings.yaml``. The key is not a
 setting: it is read from the environment at call time only (:mod:`visionhousing.ask.client`).
@@ -23,7 +27,15 @@ import yaml
 
 from visionhousing.ledger.loader import ROOT
 
-__all__ = ["ASK_DIR", "MODEL_ENV", "AskSettings", "SettingsError", "load_settings"]
+__all__ = [
+    "ASK_DIR",
+    "MODEL_ENV",
+    "AskSettings",
+    "HostedLimits",
+    "SettingsError",
+    "load_hosted_settings",
+    "load_settings",
+]
 
 ASK_DIR = ROOT / "assumptions" / "ask"
 """Where the assistant's settings, prompt and tool descriptions live."""
@@ -144,3 +156,49 @@ def load_settings(folder: Path | str | None = None) -> AskSettings:
         messages={str(k): str(v) for k, v in messages.items()},
         folder=root,
     )
+
+
+@dataclass(frozen=True)
+class HostedLimits:
+    """The hosted function's own values that the server has no use for."""
+
+    max_body_bytes: int
+    data_cache_bytes: int
+
+
+_HOSTED_CHANGES = {
+    "max_rounds": "hosted.max_rounds",
+    "max_output_tokens": "hosted.max_output_tokens",
+    "asks_per_window": "hosted.asks_per_window",
+    "window_seconds": "hosted.window_seconds",
+    "daily_model_requests": "hosted.daily_model_requests",
+    "max_concurrent_asks": "hosted.max_concurrent_asks",
+}
+"""Settings the ``hosted:`` block replaces, each a whole number of at least 1."""
+
+
+def load_hosted_settings(folder: Path | str | None = None) -> tuple[AskSettings, HostedLimits]:
+    """The settings for the hosted site's assistant: :func:`load_settings` with ``hosted:``.
+
+    The instructions, tools, words and request checks stay exactly those of the server; only
+    the model id, the round and token limits, the timeout, the retries and the counters
+    change. ``VISIONHOUSING_ASK_MODEL``, when set, still replaces the model id.
+
+    Raises:
+        SettingsError: The ``hosted:`` block is missing a value or has one of the wrong kind.
+    """
+    base = load_settings(folder)
+    s = _read(base.folder / "settings.yaml")
+    changes: dict[str, Any] = {name: _positive(s, key) for name, key in _HOSTED_CHANGES.items()}
+    changes["window_seconds"] = float(changes["window_seconds"])
+    changes["model"] = os.environ.get(MODEL_ENV, "").strip() or _get(s, "hosted.model_id", str)
+    changes["timeout_seconds"] = float(_get(s, "hosted.timeout_seconds", (int, float)))
+    retries = _get(s, "hosted.retries", int)
+    if retries < 0:
+        raise SettingsError("setting hosted.retries must be 0 or more")
+    changes["retries"] = retries
+    limits = HostedLimits(
+        max_body_bytes=_positive(s, "hosted.max_body_bytes"),
+        data_cache_bytes=_positive(s, "hosted.data_cache_mb") * 2**20,
+    )
+    return base.with_changes(**changes), limits

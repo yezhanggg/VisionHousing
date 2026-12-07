@@ -67,7 +67,7 @@ entries:
         unit: "permits per year"
         period: "2020"
         source: seattle_2024
-        note: "First full year after the reform."
+        note: "First full year after the reform. The 2021 report printed 513 for this year (and 285 for 2019); the 2024 report revised the series."
       - measure: "ADUs permitted"
         value: 762
         unit: "permits per year"
@@ -161,7 +161,7 @@ entries:
         unit: "units"
         period: "2025"
         source: mass_release
-        note: "In 217 communities; the release calls it an initial snapshot."
+        note: "In 217 communities; the release calls it an initial snapshot. The tracker's August 2026 data file sums 2025 approvals to 1,230 (69 towns gave only a mid-year report)."
       - measure: "ADUs approved (building permits issued)"
         value: 2084
         unit: "units"
@@ -533,6 +533,53 @@ entries:
       A population threshold like this one would leave many small Pennsylvania
       boroughs and townships out. No statewide count of ADU permits since 2018 was
       found on an official page, so this entry has no outcome.
+    used_for: [evidence_card]
+
+  ev.adu.maine_2025:
+    place: "Maine (statewide)"
+    reform: adu
+    entry_type: cross_section
+    date_of_change: 2025
+    what_changed: >-
+      Not a reform record: the state's first statewide count of homes permitted and
+      finished in 2025, with ADUs as their own building type, from a survey of
+      municipalities plus Census data for places that did not answer.
+    findings:
+      - measure: "ADUs permitted, municipalities in the state survey"
+        value: 516
+        unit: "units"
+        period: "2025"
+        source: me_moca_2025
+        note: "182 surveyed jurisdictions. Census data used for 210 other jurisdictions do not separate ADUs, so this is a floor."
+      - measure: "Homes permitted, all building types, statewide"
+        value: 7499
+        unit: "units"
+        period: "2025"
+        source: me_moca_2025
+        note: "500 jurisdictions: state survey, the Land Use Planning Commission and Census data."
+      - measure: "ADUs issued a certificate of occupancy (or equivalent)"
+        value: 253
+        unit: "units"
+        period: "2025"
+        source: me_moca_2025
+        note: "128 municipalities reported finished homes; 3,264 homes in all."
+    sources:
+      - id: me_moca_2025
+        citation: >-
+          Maine Office of Community Affairs, Housing Opportunity Program (prepared by
+          the Greater Portland Council of Governments), "2025 Statewide Housing Data
+          Collection Results Summary"
+        url: https://mobile.maine.gov/moca/sites/maine.gov.moca/files/2025%20Statewide%20Housing%20Data%20Collection%20Results%20Summary%20FINAL.pdf  # secret-scan: allow (public web address)
+        accessed: 2026-12-05
+        locator: "Table 'Building permits by building type and data source' and footnotes 8-9 (PDF page 9); table 'Certificates of occupancy by building type' (PDF page 15)"
+        verification: primary_document
+    verification: primary_document
+    comparability: >-
+      The first year of the series, so it shows a level, not a ramp. Maine's ADU law
+      (30-A M.R.S. section 4364-B) applies in its organized municipalities. Survey
+      answers were incomplete in this pilot year and ADUs are not counted where
+      Census data fill in, so the ADU count is a floor. The ADU form (inside,
+      attached or detached) is not split.
     used_for: [evidence_card]
 
   # ================================================================= missing middle (benchmark 2)
@@ -1145,6 +1192,72 @@ entries:
       $50,000 per unit is far above what most Pennsylvania towns can charge as impact
       fees. Tapping and connection fees set under other laws, and park fees in lieu
       under the code's subdivision article, were not reviewed here.
+    used_for: [evidence_card]
+
+  ev.fees.portland_sdc_exemption_2025:
+    place: "Portland, Oregon (city)"
+    reform: fees
+    entry_type: outcome
+    date_of_change: 2025-08-15
+    what_changed: >-
+      Ordinance 192082 (passed as amended on July 16, 2025) exempts most new homes
+      from system development charges for permits issued from August 15, 2025 to
+      September 30, 2028. The city put those charges at about $20,000 per new home,
+      from $15,000 to $35,000.
+    before:
+      - measure: "Homes permitted in the month"
+        value: 111
+        unit: "units"
+        period: "2024-10"
+        source: pdx_sdc_report_2026_01
+    after:
+      - measure: "Homes permitted in the month"
+        value: 153
+        unit: "units"
+        period: "2025-10"
+        source: pdx_sdc_report_2026_01
+        note: "The report also counts 49 homes approved in 2024 or earlier that were issued after the exemption began."
+      - measure: "Apartment homes enrolled in the exemption that had reached permit issuance"
+        value: 520
+        unit: "units"
+        period: "2025-08-15 to 2026-08-14"
+        source: pdx_sdc_report_2026_10
+        note: "Out of over 1,200 enrolled apartment homes in 75 buildings; the city says larger projects take longer through design and permitting."
+    sources:
+      - id: pdx_ordinance_192082
+        citation: >-
+          Portland City Council, Ordinance 192082, "Amend System Development Charge
+          Exemptions Code to add a temporary exemption for residential housing
+          projects", with its Impact Statement
+        url: https://www.portland.gov/council/documents/ordinance/temporary-sdc-exemption-housing
+        accessed: 2026-12-05
+        locator: "Section 1 findings; Impact Statement, financial and budgetary impacts"
+        verification: primary_document
+      - id: pdx_sdc_report_2026_01
+        citation: >-
+          City of Portland, Office of the City Administrator, "Report: Temporary SDC
+          Exemptions for New Housing Units, Aug. 15, 2025 through Jan. 15, 2026"
+          (memo to City Council)
+        url: https://www.portland.gov/ppd/documents/report-temporary-sdc-exemptions-housing-aug-15-2025-through-jan-15-2026/download  # secret-scan: allow (public web address)
+        accessed: 2026-12-05
+        locator: "'Housing Unit Production Over Time', pages 3-4"
+        verification: primary_document
+      - id: pdx_sdc_report_2026_10
+        citation: >-
+          City of Portland, Office of the City Administrator, "Temporary SDC Exemptions
+          for New Housing Units - 1 Year Report" (memo to City Council, October 6,
+          2026)
+        url: https://www.portland.gov/ppd/documents/temporary-sdc-exemptions-new-housing-units-1-year-report/download
+        accessed: 2026-12-05
+        locator: "'Unit Types and Characteristics', page 3; 'Summary and Next Steps', pages 9-10"
+        verification: primary_document
+    verification: primary_document
+    comparability: >-
+      A full, temporary exemption from one fee type, not a cut in all fees, in a city
+      whose apartment permits had fallen sharply since 2021. The counts have no
+      comparison group, and the city says more time is needed to know how many homes
+      the exemption caused. ADUs are left out of the counts. A later case to watch,
+      not a measure of how much of a fee cut reaches the decision to build.
     used_for: [evidence_card]
 
 # ================================================================= owners (profile benchmarks)

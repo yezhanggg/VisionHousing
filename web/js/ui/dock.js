@@ -24,11 +24,18 @@
  *     screen that owns the next of the five answers.
  *   - On a phone the docks are parts of one bottom sheet (ui/shell.js), so they never fold;
  *     Expand there pulls the sheet up to full height.
+ *   - The answer in one line (`ResultSummary`): state · scenario · likely range · middle, the
+ *     same engine text as the screen's headline (the same run, so no second request). In the
+ *     right panel it stays at the top while the results scroll (sticky; it takes no room and
+ *     only shows once the panel has scrolled, so nothing moves). On a phone it heads the
+ *     sheet as a 72 px results peek above the controls; a press scrolls to the results.
  *
  * With reduced motion every change is instant.
  */
-import { createContext, html, useContext, useEffect, useLayoutEffect, useRef } from "../lib/html.js";
-import { panelWide, prefs, scenario, setPanelWide, setPref, storyOpen } from "../state/store.js";
+import { createContext, html, useContext, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
+import { panelWide, prefs, route, scenario, setPanelWide, setPref, storyOpen } from "../state/store.js";
+import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
+import { useRun } from "../lib/data.js";
 import { useMedia } from "./bits.js";
 import { Icon } from "./icons.js";
 import { Controls, reformsOnWords } from "./controls.js";
@@ -53,6 +60,102 @@ export const FindSlot = createContext(null);
  * panel while that layer is on; null otherwise. The shell provides it.
  */
 export const YearCardSlot = createContext(null);
+
+/**
+ * The scenario the right panel's headline is for: Reform shows the reform alone, Compare all
+ * five together, the other screens the scenario (the same keys the screens load).
+ */
+function headlineScenario(sc) {
+  const r = route.value;
+  if (r.name === "reform") return { state: sc.state, reforms: reformById(r.param) ? [r.param] : [], overrides: sc.overrides, preset: sc.preset };
+  if (r.name === "compare") return { state: sc.state, reforms: [...BENCHMARK_IDS], overrides: sc.overrides, preset: sc.preset };
+  return sc;
+}
+
+/** The headline's texts from a run reply: {range, middle}, or null. Engine text only. */
+function headlineTexts(data, reforms = []) {
+  // One reform whose statewide range is not shown (transit status): its word, never a figure.
+  const view = reforms.length === 1 ? data?.status_views?.[reforms[0]] : null;
+  if (view && view.shown === false) return { range: view.not_shown || view.hidden_word, middle: "", word: "" };
+  const items = data?.explanation?.headline?.numbers || [];
+  const lead = items.find((x) => x.key === "added");
+  if (lead?.shown) return { range: `${lead.shown.p10} to ${lead.shown.p90}`, middle: lead.shown.p50, word: "middle" };
+  const base = items.find((x) => x.key === "baseline");
+  if (base?.shown) return { range: base.shown.p50, middle: `${base.shown.p10} to ${base.shown.p90}`, word: "likely" };
+  return null;
+}
+
+/**
+ * The answer in one line. `peek` draws it as the phone sheet's results peek (a button that
+ * scrolls to the results); otherwise it is the right panel's sticky summary, shown once the
+ * panel has scrolled past its top (`stuck`). Decorative twin of the headline: hidden from
+ * screen readers, which read the headline itself.
+ */
+export function ResultSummary({ peek = false }) {
+  const sc = scenario.value;
+  const shown = headlineScenario(sc);
+  const run = useRun(shown, { skip: route.value.name === "reform" && !shown.reforms.length });
+  const t = headlineTexts(run.data, shown.reforms);
+  const where = `${stateName(sc.state)} · ${scenarioWords(shown.reforms)}`;
+  const body = html`<span class="rs-where">${where}</span>
+    ${t
+      ? html`<span class="rs-range" data-testid="summary-range"><${Ticker} text=${t.range} /></span>
+        ${t.middle && html`<span class="rs-mid">${t.word} <${Ticker} text=${t.middle} /></span>`}`
+      : html`<span class="rs-mid">${run.loading ? "Running…" : "No result yet"}</span>`}`;
+  if (peek) {
+    const toResults = () => document.querySelector('[data-zone="right"]')?.scrollIntoView({ block: "start", behavior: "smooth" });
+    return html`<button type="button" class="rs-peek" data-testid="results-peek" onClick=${toResults}
+        aria-label=${t ? `Results: ${where}, ${t.range}${t.middle ? `, ${t.word} ${t.middle}` : ""}. Go to the results` : "Go to the results"}>
+      <span class="rs-peek-text" aria-hidden="true">${body}</span>
+    </button>`;
+  }
+  return html`<div class="rs-bar" data-testid="results-summary" aria-hidden="true">${body}</div>`;
+}
+
+/**
+ * The sticky summary's switch: true once the panel's results have scrolled past their top
+ * (the panel body's own scroll, or the phone sheet's), false again near their end.
+ */
+function useStuck(ref) {
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    const body = el?.parentElement;
+    if (!body) return undefined;
+    let raf = 0;
+    const scrollerOf = (n) => {
+      for (let x = n; x && x !== document.body; x = x.parentElement) {
+        const o = getComputedStyle(x).overflowY;
+        if ((o === "auto" || o === "scroll") && x.scrollHeight > x.clientHeight) return x;
+      }
+      return null;
+    };
+    const check = () => {
+      raf = 0;
+      const sc = scrollerOf(body);
+      if (!sc) return setStuck(false);
+      const top = sc === body ? 0 : body.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+      const y = sc.scrollTop;
+      setStuck(y > top + 24 && y < top + body.scrollHeight - 80);
+    };
+    const onScroll = (e) => {
+      if (!raf && e.target instanceof Element && e.target.contains(el)) raf = requestAnimationFrame(check);
+    };
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener("scroll", onScroll, { capture: true });
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+  return stuck;
+}
+
+/** The right panel's sticky line: no height of its own, so it never pushes the results. */
+function StickySummary() {
+  const ref = useRef(null);
+  const stuck = useStuck(ref);
+  return html`<div class=${`rs-sticky ${stuck ? "is-stuck" : ""}`} ref=${ref}><${ResultSummary} /></div>`;
+}
 
 /** The right dock's Expand / Collapse button (Preview <-> Expanded). */
 export function WideToggle() {
@@ -191,6 +294,7 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
   }
   return html`<section class=${`dock dock-${side} ${busy ? "is-busy" : ""} ${wide ? "is-wide" : ""}`} data-zone=${side} ref=${ref}
       aria-labelledby=${`${id}-title`} data-form=${side === "right" ? (wide ? "expanded" : "preview") : undefined}>
+    ${side === "left" && phone && html`<${ResultSummary} peek=${true} />`}
     <header class="dock-head">
       <span class="dock-icon" aria-hidden="true"><${Icon} name=${icon} size=${16} /></span>
       <div class="dock-titles">
@@ -210,6 +314,7 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
           <${Controls} own=${children} ownTitle=${ownTitle} find=${find} mapSection=${mapSection} mode=${mode} />
         </div>`
       : html`<div class=${`dock-body ${storyOpen.value ? "has-story" : ""}`} id=${`${id}-body`} key=${mode}>
+          ${!storyOpen.value && html`<${StickySummary} />`}
           ${!storyOpen.value && yearCard}
           ${storyOpen.value ? html`<${Story} />` : children}
           ${!storyOpen.value && html`<${NextQuestion} />`}

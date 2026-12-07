@@ -49,7 +49,9 @@ records:
   - A home with an ADU gets the same review as one without. Converting an existing detached nonresidential
     building to an ADU cannot face stricter rules.
   - The statute page has one combined history note, so it does not show which act changed each subdivision.
-    The section was first added in 2003. No ADU size cap appears in (1)(E).
+    The section was first added in 2003. No ADU size cap appears in (1)(E), but the definition in 24 V.S.A.
+    § 4303(38) protects a unit only if the property has sufficient wastewater capacity and the unit is no
+    larger than 30 percent of the home's habitable floor area or 900 square feet, whichever is greater.
   retrieved: 2026-11-24
   verified: true
   verification_note: legislature.vermont.gov statute page shows the current (1)(D)-(F) text, the version
@@ -128,7 +130,7 @@ records:
   url: https://legislature.vermont.gov/Documents/2024/Docs/ACTS/ACT181/ACT181%20Act%20Summary.pdf
   session: 2023-2024 biennium, 2024 adjourned session
   bill: H.687
-  enacted_date: null
+  enacted_date: 2024-06-17
   effective_dates:
   - date: 2024-06-17
     applies_to: First of several effective dates
@@ -157,7 +159,7 @@ records:
     no count of approved areas. Whether any area is practically usable was not confirmed.
   - Act 181 also made zoning changes on density, parking and appeals, which were not itemized here.
   - The bill status page shows delivery to the Secretary of State on 2024-06-25 but not the date it became
-    law, so enacted_date is left null even though the act is in force.
+    law; the act itself gives June 17, 2024 (passed over the Governor's veto), which enacted_date uses.
   retrieved: 2026-11-24
   verified: true
   verification_note: Act 181 summary PDF (Legislative Counsel) shows the Tier system and 'multiple effective
@@ -255,18 +257,24 @@ records:
   - date: 2023-06-05
     applies_to: Sec. 46 (lead inspectors), on passage
   - date: 2023-07-01
-    applies_to: Most of the act, and Sec. 2 subdivision 24 V.S.A. § 4412(1)(D)
+    applies_to: Most of the act, including Sec. 2 (24 V.S.A. § 4412). Duplexes became an allowed use (a
+      permitted use only from 2026-07-01, Act 179 of 2026)
   - date: 2023-09-01
     applies_to: Sec. 3 (24 V.S.A. § 4413, limits on regulating shelters and similar uses)
-  - date: 2024-12-01
-    applies_to: Secs. 1 (24 V.S.A. § 4414) and 2 (24 V.S.A. § 4412), other than § 4412(1)(D)
-  geographic_scope: All municipalities with bylaws. Duplexes wherever single-family homes are allowed;
-    up to four units and at least five units per acre in residential districts served by municipal sewer
-    and water.
+  - date: 2024-07-01
+    applies_to: Sec. 1 (24 V.S.A. § 4414), as Sec. 47 was amended by Act 81 of 2023 Sec. 10 and Act 181
+      of 2024 Sec. 56 (the enacted Sec. 47 said December 1, 2024; the amended Sec. 47(1) no longer names
+      Sec. 2)
+  geographic_scope: All municipalities with bylaws. As enacted, duplexes an allowed use (not a permitted
+    use) in any district that allows year-round residential development, with the same dimensional standards
+    as a single-unit dwelling; up to four units a permitted use in residential districts served by municipal
+    sewer and water, unless the district requires more than four units. Act 181 of 2024 Sec. 52 (from
+    2024-06-17) added the no-extra-land and same-size-lot terms; duplexes became a permitted use and the
+    more-than-four-units exception was struck only by Act 179 of 2026 Sec. 9, from 2026-07-01.
   exclusions:
   - Towns may define which areas count as served by municipal sewer and water
-  - 'Parking: up to 1.5 spaces per unit may be required for multiunit homes in areas without sewer and
-    water if other parking is not sufficient'
+  - 'Parking: up to 1.5 spaces per unit may be required for duplexes and multiunit dwellings in areas not
+    served by sewer and water and in areas more than one-quarter mile from public parking (24 V.S.A. § 4414(4))'
   - The Act 250 threshold relief (25 units in designated centres) was temporary, sunsetting 2026-07-01
   implementation_status: legally_effective
   litigation:

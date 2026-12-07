@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pandas as pd
 import pytest
@@ -82,7 +83,8 @@ def test_each_new_state_file_is_complete_and_cites_registered_sources(state):
     assert any(s in registry for s in fetched)
     # no document is read from the Ohio code site (robots.txt disallows every agent)
     for d in data["documents"]:
-        if "codes.ohio.gov" in d["url"]:
+        host = urlsplit(d["url"]).hostname or ""
+        if host == "codes.ohio.gov" or host.endswith(".codes.ohio.gov"):
             assert d["access"] == "link_only", d["doc_id"]
 
 

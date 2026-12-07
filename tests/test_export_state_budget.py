@@ -36,8 +36,8 @@ def test_folder_limits_are_the_wider_seven_state_limits():
 
 
 def test_the_new_states_budget_is_a_setting():
-    """24 MiB for Ohio, North Carolina and Michigan, read from assumptions/static_site.yaml."""
-    assert es.state_budget_for("NC") == es.state_budget_for("oh") == es.state_budget_for("MI") == 24
+    """25 MiB for Ohio, North Carolina and Michigan, read from assumptions/static_site.yaml."""
+    assert es.state_budget_for("NC") == es.state_budget_for("oh") == es.state_budget_for("MI") == 25
     for code in ("PA", "VT", "MA", "WY", "TL"):
         assert es.state_budget_for(code) is None, code
 

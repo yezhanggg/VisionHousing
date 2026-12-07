@@ -37,12 +37,12 @@ import { BENCHMARK_IDS, EXTRA_IDS, reformById, reformsFor } from "../content/ref
 import { api, IS_STATIC, LOCAL_ONLY } from "../lib/api.js";
 import { learn, numberOf, useJson, useRun } from "../lib/data.js";
 import { withUnit } from "../lib/format.js";
-import { html, useEffect, useState } from "../lib/html.js";
+import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { hrefFor, panelWide, prefs, route, scenario, setPref, toggleReform, updateScenario } from "../state/store.js";
 import { Card, Empty, RangeBar, scaleOf, Status } from "../ui/bits.js";
 import { BriefFold } from "../ui/brief.js";
 import { About } from "../ui/charts.js";
-import { BindingCard, DecisionView, HowSure, LeverFlag, Narrowing } from "../ui/decision.js";
+import { BindingCard, decisionOf, DecisionView, HowSure, LeverFlag, Narrowing } from "../ui/decision.js";
 import { LeverCard } from "../ui/lever.js";
 import { PlausibilityCard } from "../ui/plausibility.js";
 import { CountyPanel } from "../ui/county-panel.js";
@@ -50,9 +50,11 @@ import { CountyTable } from "../ui/county-table.js";
 import { Icon } from "../ui/icons.js";
 import { Dock, ResultActions } from "../ui/dock.js";
 import { ExpandHint, OneLine, PreviewCard, TopCounties } from "../ui/preview.js";
-import { Ticker } from "../ui/motion.js";
-import { MapFunnelSteps, previewStage, stageOfRow, stagesOf, useFunnelPreview, useTractFunnel } from "../ui/map-funnel.js";
-import { panelProps, Tabs } from "../ui/panel.js";
+import { dur, play, Ticker } from "../ui/motion.js";
+import { MapFunnelSteps, previewStage, stageOfRow, stagesOf, unitWord, useFunnelPreview, useTractFunnel } from "../ui/map-funnel.js";
+import "../../css/funnel.css";
+import { PanelHead, panelProps, Tabs, UnitLine } from "../ui/panel.js";
+import { HowSureLink } from "../ui/how-sure.js";
 import { Explain, Num, Term } from "../ui/popover.js";
 import { PolicyDial } from "../ui/dials.js";
 import { ComparisonFold } from "../ui/comparisons.js";
@@ -62,7 +64,7 @@ import { CurrentLawCard } from "../ui/current-law.js";
 import { EvidenceChip, SpineFold } from "../ui/spine.js";
 import { budgetOpen } from "../ui/budget-target.js";
 import { CycleChoice } from "../ui/cycle.js";
-import { HiddenRange, hiddenView, PartialLabel, statusView } from "../ui/tod-status.js";
+import { HiddenRange, hiddenView, measuredLine, PartialLabel, statusView, viewText } from "../ui/tod-status.js";
 import { AlternativesButton } from "../ui/alternatives.js";
 
 const CHOICES = [
@@ -103,10 +105,10 @@ function Headline({ run, id, map = null }) {
     return html`<${Card} id="headline" title="What it adds, alone"
         sub=${html`Against the <${Term} id="baseline">baseline<//>, over ${e?.span || "the next five years"}.`}>
       <${HiddenRange} view=${hidden} />
-      <p class="sentence" data-testid="tod-status-text">${hidden.text}</p>
+      <p class="sentence" data-testid="tod-status-text">${viewText(hidden)}</p>
       <dl class="reform-numbers">
-        <div><dt>Homes added</dt><dd><${Num} of="Homes added, measured contribution" n=${added && { ...added, shown: hidden.measured.text }}
-          size="lg" text=${hidden.measured.text} /></dd></div>
+        <div><dt>Homes added</dt><dd><strong>${hidden.not_shown}</strong>
+          ${measuredLine(hidden) && html`<span class="headline-sub">${measuredLine(hidden)}</span>`}</dd></div>
         <div><dt>Change from baseline</dt><dd><strong>${hidden.not_shown}</strong></dd></div>
       </dl>
     <//>`;
@@ -134,17 +136,88 @@ function Headline({ run, id, map = null }) {
   <//>`;
 }
 
-function Funnel({ run, id, sc }) {
+/**
+ * The funnel row the engine names as the binding constraint: the decision block's binding
+ * stage ends at a step ("to_label", or "step" for a one-lever reform), matched by the step's
+ * own name in the run (the name without its scope in brackets). -1 when none matches.
+ */
+function bindingRow(run, id, steps, binding) {
+  const want = String(binding?.to_label || binding?.step || "").toLowerCase();
+  if (!want) return -1;
+  const raw = run?.reform_results?.[id]?.steps || [];
+  return steps.findIndex((s) => {
+    const k = Number(String(s.ref || "").split(".steps.")[1]);
+    const name = Number.isInteger(k) ? raw[k]?.name?.split(" (")[0] : "";
+    return String(name || s.label?.text || "").toLowerCase() === want;
+  });
+}
+
+/**
+ * Flash an element once (opacity, `--dur-flash`) when `key` changes, after `delay` ms and only
+ * once it is in view (a hidden tab flashes when it opens). Reduced motion: nothing runs.
+ */
+function useFlash(ref, key, delay = 0) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !key) return undefined;
+    let anim = null;
+    const go = () => {
+      anim = play(el, [{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }],
+        { duration: dur("--dur-flash", 600), delay, easing: "ease-in-out" }, "opacity");
+    };
+    if (typeof IntersectionObserver === "undefined") {
+      go();
+      return () => anim?.cancel();
+    }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((x) => x.isIntersecting)) {
+        io.disconnect();
+        go();
+      }
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      anim?.cancel();
+    };
+  }, [key]);
+}
+
+/** The decorative flash layer of the binding row. */
+function FlashLayer({ flashKey, delay }) {
+  const ref = useRef(null);
+  useFlash(ref, flashKey, delay);
+  return html`<span class="funnel-flash" ref=${ref} aria-hidden="true"></span>`;
+}
+
+function Funnel({ run, id, sc, map = null }) {
   const f = run.data?.explanation?.funnels?.[id];
   const steps = f?.steps || [];
   // Pointing at a row previews its stage on the map (the other rows dim).
   const stages = stagesOf(useTractFunnel(sc.state, id, sc.overrides).data, id).length;
   const preview = useFunnelPreview(id);
-  // Bars compare steps of the same unit only (lots with lots, homes with homes).
+  // Bars compare steps of the same unit only (lots with lots, homes with homes); the first
+  // bar of each unit says which scale it is on.
   const scales = {};
   for (const u of new Set(steps.map((x) => x.unit))) {
     scales[u] = scaleOf(steps.filter((x) => x.unit === u && x.kind === "range"));
   }
+  const firstOfUnit = {};
+  steps.forEach((x, i) => {
+    if (x.kind === "range" && !(x.unit in firstOfUnit)) firstOfUnit[x.unit] = i;
+  });
+  const units = Object.keys(firstOfUnit).sort((a, b) => firstOfUnit[a] - firstOfUnit[b]);
+  const scaleNote = (u) => {
+    const at = units.indexOf(u);
+    if (at < 0 || units.length < 2) return null;
+    return at === 0
+      ? html`<p class="funnel-scale" data-testid="funnel-scale">Scale: ${unitWord(u)}</p>`
+      : html`<p class="funnel-scale is-switch" data-testid="funnel-scale">Scale changes: now ${unitWord(u)}, not ${unitWord(units[at - 1])}.</p>`;
+  };
+  const binding = decisionOf(map, id)?.binding?.binding || null;
+  const bound = bindingRow(run.data, id, steps, binding);
+  // The flash starts once the bars have built (the last one's delay and its own length).
+  const built = dur("--dur-funnel-stagger", 90) * Math.min(steps.length, 8) + dur("--dur-slow", 320);
   return html`<${Card} id="funnel" title="From eligible sites to homes built"
       sub=${html`Each step keeps part of the one before. See <${Term} id="funnel">funnel<//>.`}>
     ${!run.data && html`<${Status} state=${run} what="the funnel" />`}
@@ -158,15 +231,25 @@ function Funnel({ run, id, sc }) {
         const text = step.shown?.p10 !== undefined ? `${step.shown.p10} to ${step.shown.p90}` : step.shown?.value;
         const stage = stageOfRow(i, stages);
         const lit = preview >= 0 && stage === preview;
-        return html`<li class=${`funnel-step ${lit ? "is-preview" : ""}`} style=${`--i: ${i}`}
+        const isBinding = i === bound;
+        const head = step.headline === true;
+        return html`<li class=${`funnel-step ${lit ? "is-preview" : ""} ${isBinding ? "is-binding" : ""} ${head ? "is-headline" : ""}`}
+            style=${`--i: ${i}`} data-ref=${step.ref} data-unit=${step.unit}
             onMouseEnter=${() => stages && previewStage(id, stage)} onFocusIn=${() => stages && previewStage(id, stage)}
             onFocusOut=${() => previewStage(id, -1)}>
+          ${isBinding && html`<${FlashLayer} flashKey=${`${sc.state}:${id}:${i}`} delay=${built} />`}
           <span class="funnel-num" aria-hidden="true">${i + 1}</span>
           <div class="funnel-text">
             <p class="funnel-label">${step.label.text}</p>
             <p class="funnel-help">${step.meaning.text}</p>
+            ${(head || isBinding) &&
+            html`<p class="funnel-tags">
+              ${head && html`<span class="funnel-tag is-headline" data-testid="funnel-headline-mark">Headline</span>`}
+              ${isBinding && html`<span class="funnel-tag is-binding" data-testid="funnel-binding-mark" title=${binding.sentence}>Binding constraint: ${binding.name}</span>`}
+            </p>`}
           </div>
           <div class="funnel-value">
+            ${step.kind === "range" && firstOfUnit[step.unit] === i && scaleNote(step.unit)}
             <${Num} of=${step.label.text} n=${{ ...n, shown: step.shown }} text=${text} />
             ${step.kind === "range" &&
             html`<${RangeBar} label=${step.label.text} n=${step} lo=${scales[step.unit][0]} hi=${scales[step.unit][1]} />`}
@@ -207,7 +290,9 @@ function Drivers({ run, id }) {
             onMouseEnter=${() => setHot(i)} onFocus=${() => setHot(i)} onBlur=${() => setHot(-1)}>
           <p class="tornado-label">${x.rank}. ${x.label}</p>
           <div class="tornado-bar" role="img" aria-label=${x.text.text}>
-            <span class="tornado-band is-tf" style=${`--l: ${pc(a)}; --w: ${Math.max(1.5, pc(b) - pc(a))}`}></span>
+            <span class="tornado-grow" aria-hidden="true" style=${`--c: ${pc(d.central_total)}`}>
+              <span class="tornado-band is-tf" style=${`--l: ${pc(a)}; --w: ${Math.max(1.5, pc(b) - pc(a))}`}></span>
+            </span>
             <span class="tornado-mid is-tf" style=${`--x: ${pc(d.central_total)}`}></span>
           </div>
           <p class="tornado-ends"><span>At its low value: ${cited(x, "total_low")} homes</span><span>At its high value: ${cited(x, "total_high")} homes</span></p>
@@ -431,7 +516,7 @@ function SideTabs({ run, withDrivers, best, id, map, lawOn = false }) {
       <${Variants} run=${best} id=${id} hidden=${hidden} />
     </div>
     <div ...${panelProps("reform-side", "funnel", tab)}>
-      <${Funnel} run=${bestRun} id=${id} sc=${sc} />
+      <${Funnel} run=${bestRun} id=${id} sc=${sc} map=${map} />
       <${BindingCard} map=${map} id=${id} />
     </div>
     <div ...${panelProps("reform-side", "why", tab)}>
@@ -458,15 +543,22 @@ function ReformPreview({ run, best, id, map, onPick }) {
   const hidden = hiddenView(best, id);
   const verdict = e?.verdicts?.[id];
   const limit = e?.limits?.reforms?.[id]?.items?.[0]?.text || e?.limits?.general?.items?.[0]?.text || "";
+  const lead = (e?.headline?.numbers || []).find((x) => x.key === "added");
   return html`<div class="pv">
+    <${PanelHead} of="answer" />
     ${hidden
       ? html`<${HiddenRange} view=${hidden} />`
-      : added && html`<${PreviewCard} label="Homes added alone, likely range" text=${`${added.p10} to ${added.p90}`} sub=${`middle ${added.p50}`} live=${true} testid="pv-lead"><${EvidenceChip} map=${map} /><//>`}
+      : added && html`<${PreviewCard} label="Homes added alone, likely range" text=${`${added.p10} to ${added.p90}`} sub=${`middle ${added.p50}`} live=${true} testid="pv-lead">
+          <${UnitLine} label=${lead?.label?.text} span=${e?.span} /><${EvidenceChip} map=${map} /><//>`}
     ${!hidden && pct && html`<${PreviewCard} label="Change vs baseline" text=${`${pct.p10} to ${pct.p90}`} sub=${`middle ${pct.p50}`} testid="pv-change" />`}
     ${verdict && !hidden && html`<${PreviewCard} label="Verdict" text=${verdict.word} sub=${verdict.why.text} testid="pv-verdict" />`}
+    ${map.data?.counties?.length > 0 && html`<${PanelHead} of="where" />`}
     <${TopCounties} map=${map.data} onPick=${onPick} />
-    <${OneLine} label="Why" text=${hidden ? hidden.text : e?.headline?.sentence?.text} testid="pv-why" />
+    <${PanelHead} of="why" />
+    <${OneLine} label="" text=${hidden ? hidden.text : e?.headline?.sentence?.text} testid="pv-why" />
+    <${PanelHead} of="sure" />
     <${OneLine} label="Limits" text=${limit} testid="pv-limits" />
+    <${HowSureLink} />
     <${ExpandHint} />
   </div>`;
 }

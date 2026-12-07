@@ -1,0 +1,170 @@
+/*
+ * The evidence classes (ui/evidence-legend.js): one mark per class, a shape and a colour
+ * (Okabe-Ito hues, darkened to at least 3:1 on every surface), the legend, the right panel's
+ * evidence strip and the Methods ledger's class column.
+ */
+:root {
+  --ev-local: #007a5a;
+  --ev-law: #0062a0;
+  --ev-transferred: #b25e00;
+  --ev-judgement: #a3407c;
+  --ev-not-measured: var(--line-strong);
+  --ev-challenge: #3f3a35;
+}
+
+.ev-mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.ev-mark .ev-hollow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.ev-mark[data-class="local_evidence"] { color: var(--ev-local); }
+.ev-mark[data-class="official_law"] { color: var(--ev-law); }
+.ev-mark[data-class="transferred"] { color: var(--ev-transferred); }
+.ev-mark[data-class="judgement"] { color: var(--ev-judgement); }
+.ev-mark[data-class="not_measured"] { color: var(--ev-not-measured); }
+.ev-mark[data-class="challenge_setting"] { color: var(--ev-challenge); }
+
+/* ---------- Legend ---------- */
+.ev-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.ev-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-xs);
+}
+
+button.ev-item {
+  cursor: pointer;
+}
+
+button.ev-item[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ev-n {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+}
+
+.ev-legend-line {
+  margin: 0 0 var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* ---------- Right panel strip (fills the 36 px evidence slot) ---------- */
+.ev-strip {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.ev-rows {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ev-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+.ev-row-name {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+
+.ev-chips,
+.ev-top {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ev-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.ev-chip:hover {
+  border-color: var(--line-strong);
+}
+
+.ev-top-head {
+  color: var(--text-quiet);
+}
+
+.ev-top-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ev-kind {
+  margin: 0;
+  color: var(--text-quiet);
+  font-size: var(--text-xs);
+}
+
+/* ---------- Methods ledger: class column ---------- */
+.ev-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .ev-chip,
+  button.ev-item {
+    min-height: 44px;
+  }
+}
+
+/* The Methods page: the kind of the baseline's range under its back-test signal. */
+.ec-range-kind {
+  margin: var(--space-1) 0 0;
+  color: var(--text-quiet);
+  font-size: var(--text-xs);
+}

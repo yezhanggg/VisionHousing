@@ -10,3 +10,28 @@ repository.
 
 Data used by the tool is fetched at run time from its official public source
 and is not redistributed in this repository.
+
+Data notices
+------------
+
+The published results (web/public/data) include per-stop counts of scheduled
+transit departures derived from agency schedule feeds. Where an agency's
+licence asks derived data to carry a notice, it is given here; each feed's
+terms are listed in DATA_PROVENANCE.md.
+
+Pittsburgh Regional Transit (licence:
+https://www.rideprt.org/policies/developer-license-agreement/):
+Reproduced with permission granted by Pittsburgh Regional Transit (PRT). The information has been provided by means of a nonexclusive, limited, and revocable license granted by PRT. PRT does not guarantee the accuracy, adequacy, completeness, or usefulness of any information. PRT provides this information "as is" without warranty of any kind, express or implied, including, but not limited to, warranties of merchantability or fitness for a particular purpose and assumes no responsibility for anyone's use of the information.
+
+Erie Metropolitan Transit Authority (licence:
+https://ride-the-e.com/developerlicenseagreement/):
+Reproduced with permission granted by Erie Metropolitan Transit Authority (EMTA). The information has been provided by means of a nonexclusive, limited, and revocable license granted by EMTA. EMTA does not guarantee the accuracy, adequacy, completeness, or usefulness of any information. EMTA provides this information "as is" without warranty of any kind, express or implied, including, but not limited to, warranties of merchantability or fitness for a particular purpose and assumes no responsibility for anyone's use of the information.
+
+Salem Area Mass Transit District: Reproduced with permission granted by the
+Salem Area Mass Transit District.
+
+King County Metro: Transit scheduling, geographic, and real-time data provided
+by permission of King County.
+
+Greater Cleveland Regional Transit Authority: schedule data provided by the
+Greater Cleveland Regional Transit Authority.

@@ -83,3 +83,29 @@ td.grade { font-size: 26px; font-weight: 680; color: var(--accent-strong); }
 .proj3 figcaption { font-size: 17px; text-align: center; color: var(--text-quiet); }
 .cols2 { columns: 2; column-gap: 24px; }
 .thin td { white-space: nowrap; padding: 1px 6px; font-size: 16px; } .thin th { font-size: 15px; padding: 2px 6px; } .thin .note { font-size: 15px; } .thin li { font-size: 16px; }
+/* Next slide: six groups of two steps, three groups a column, at the note size. */
+.next h3 { font-size: 20px; margin: 4px 0 2px; }
+.next li { font-size: 18px; line-height: 1.3; margin: 2px 0; }
+.next .next-group { margin-bottom: 8px; }
+.foot .stamp { display: block; }
+/* Back-test slide: the two labelled lines side by side, a shorter chart. */
+.rel { gap: 32px; } .rel .note { margin: 0; }
+.chart-short .chart { max-height: 230px; width: auto; max-width: 100%; }
+/* Validation slide: the left column at the note size. */
+.val p { font-size: 17px; line-height: 1.35; margin: 4px 0; } .val h3 { margin-top: 8px; }
+/* Reform slides: the footer holds the frozen date and hashes too, so the drivers sit closer. */
+.tornado .t-row { margin-bottom: 6px; }
+.two > div > :last-child { margin-bottom: 0; }
+.notes { display: none; }
+/* Interface slide: the desktop panels, the phone, and a short text column. */
+.ui-shots { display: grid; grid-template-columns: 624px 196px 1fr; gap: 20px; margin-top: -8px; }
+.ui-shot { margin: 0; } .ui-shot img { width: 100%; display: block; border: 1px solid var(--line); border-radius: 8px; }
+.ui-shot figcaption { font-size: 14px; color: var(--text-muted); margin-top: 4px; line-height: 1.3; }
+.ui-shots h3 { font-size: 19px; margin-top: 0; } .ui-shots li { font-size: 16px; line-height: 1.32; margin: 4px 0; }
+.ui-shots .note { font-size: 13px; line-height: 1.35; }
+/* User block above the five-answers table. */
+.user { gap: 32px; margin-bottom: 6px; } .user h3 { margin: 0 0 2px; }
+/* Model comparison slide: two dense columns at the note size. */
+.study p { font-size: 17px; line-height: 1.35; margin: 4px 0 8px; } .study .callout { font-size: 17px; padding: 8px 14px; }
+.study h3 { margin-top: 6px; }
+.addup h3 { margin: 4px 0 2px; } .addup .note { font-size: 16px; line-height: 1.35; margin: 0; }

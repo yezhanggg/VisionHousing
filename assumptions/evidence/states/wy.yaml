@@ -10,7 +10,10 @@
 # 2025 and 2026 sessions and the full text of every act enacted in those years
 # (wyoleg.gov, 2026-11-26) found no statewide ADU, missing-middle,
 # transit-oriented density, parking-minimum or development-fee reform; see
-# assumptions/law/states/wy.yaml. The records below are the one enacted act
+# assumptions/law/states/wy.yaml. No statute names an "impact fee"; three
+# (W.S. 15-7-602, 16-1-108 and 41-10-113) let a water or sewer system charge a
+# one-time connection or system investment fee sized to a proportionate share of
+# its infrastructure cost. The records below are the one enacted act
 # that bears on permitting and the one fee bill that did not pass.
 
 version: 1
@@ -96,7 +99,8 @@ records:
   identification: not_applicable
   caveats:
   - Would have capped such fees at the lesser of a nexus study's percentage or 4% of construction cost,
-    with the first 3,000 sq ft of a single-family home exempt. Last action 2025-02-10, no committee report
+    leaving out of that cost the part for the first 3,000 sq ft of a single-family home or the first 1,750
+    sq ft of a multi-family home. Last action 2025-02-10, no committee report
     before the cutoff; not law.
   retrieved: 2026-11-26
   verified: true

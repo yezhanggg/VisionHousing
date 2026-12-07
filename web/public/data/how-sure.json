@@ -1,0 +1,61 @@
+{
+ "generator": "scripts/gen_how_sure.py",
+ "made_from": {
+  "assumptions/evidence_classes.yaml": "7c6226ebd424d11890ad8857a8e373cde59858d251017cd9eb08f2586a9fcbf6",
+  "docs/evidence/register.csv": "b7ec81c8f2494adbde136ab888d0bec7829f556d751cdb61f2d5cc370b1ace63",
+  "docs/methods/evidence_register.md": "d062b6d1d64b6ec764d0143b12a34b8b5a9941ee37b797954da9ea5d99e66e6c",
+  "docs/methods/robust_forecast_study.md": "05f1fb7e89573d0c550041769af14b6bc0e28e66bb31cd84721cf4759a59e2f0"
+ },
+ "range_kinds": {
+  "back_tested_range": {
+   "no_count_words": "No back-test count for this state yet.",
+   "tag": "back-tested range",
+   "words": "Not called a likely range: ranges built this way were checked against past permit totals, out of time, and the words say how often past ranges like it caught the real total."
+  },
+  "simulation_range": {
+   "tag": "simulation range, not checked against past reforms",
+   "words": "A likely range, simulated given the baseline: it spreads the ledger's likely ranges, and has not been checked against what past reforms produced."
+  }
+ },
+ "register": {
+  "confirmed": 755,
+  "doc": "docs/methods/evidence_register.md",
+  "file": "docs/evidence/register.csv",
+  "not_yet_confirmed": 79,
+  "read_on": [
+   "2026-12-05",
+   "2026-12-06"
+  ],
+  "reviewers": 2,
+  "rows": 979,
+  "unavailable": 145
+ },
+ "schema": "how_sure.v1",
+ "studies": {
+  "baseline_rule_stays": true,
+  "doc": "docs/methods/robust_forecast_study.md",
+  "first": {
+   "passed": false,
+   "places": "Pennsylvania and Vermont",
+   "text": "no challenger passed it"
+  },
+  "r2_words": "R² says nothing about whether likely ranges are calibrated.",
+  "second": {
+   "county_cases": 8943,
+   "independent_periods": 1,
+   "passed": false,
+   "permit_years": [
+    2019,
+    2025
+   ],
+   "rechecks": 2,
+   "rechecks_all_reproduced": true,
+   "test_origins": [
+    2017,
+    2019
+   ],
+   "text": "No candidate passed"
+  },
+  "status": "research only"
+ }
+}

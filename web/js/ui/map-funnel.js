@@ -33,6 +33,7 @@ import { dialView, mainMap, mapFunnel, view3d, yearView } from "./map-state.js";
 import { reducedMotion, Ticker } from "./motion.js";
 import { Tabs } from "./panel.js";
 import { LAW_REFORMS, lawView } from "./law-changes.js";
+import "../../css/funnel.css";
 
 const PLAY_MS = 1100;
 const EACH_MS = 560;
@@ -62,7 +63,8 @@ function maxByUnit(steps, level, pick = null) {
   return out;
 }
 
-const unitWord = (u) => UNIT_WORDS[u] || u;
+/** The word for a stage unit in a sentence ("units" are homes). */
+export const unitWord = (u) => UNIT_WORDS[u] || u;
 /** How many step selectors show each reform (two can: the Reform panel and a county panel). */
 const users = new Map();
 
@@ -368,7 +370,7 @@ function TractFunnelCard({ reply, reform, hot, step }) {
         const w = maxes[s.unit] ? (100 * (v || 0)) / maxes[s.unit] : 0;
         return html`<li class=${j === step ? "is-on" : ""}>
           <span class="mini-funnel-label">${s.words}</span>
-          <span class="mini-funnel-bar"><span style=${`width: ${Math.max(1, w).toFixed(1)}%`}></span></span>
+          <span class="mini-funnel-bar"><span class="is-tf" style=${`--s: ${(Math.max(1, w) / 100).toFixed(3)}`}></span></span>
           <span class="mini-funnel-value">${plain(v)} ${unitWord(s.unit)}</span>
         </li>`;
       })}

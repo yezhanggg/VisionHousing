@@ -43,7 +43,6 @@ nothing, so neither address exists and the page shows only the fixed-rule questi
 from __future__ import annotations
 
 import logging
-import re
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -56,6 +55,8 @@ from visionhousing.ask.client import AnthropicClient, ModelClient, ModelError, h
 from visionhousing.ask.limits import DailyCap, LimitError, RateLimiter
 from visionhousing.ask.loop import run_ask
 from visionhousing.ask.prompt import context_text, system_blocks
+from visionhousing.ask.request import check_context, check_messages
+from visionhousing.ask.request import state_row as _state_row
 from visionhousing.ask.settings import AskSettings, load_settings
 from visionhousing.ask.switch import assistant_on
 from visionhousing.ask.tools.registry import ToolContext, ToolRegistry, load_registry
@@ -63,16 +64,6 @@ from visionhousing.ask.tools.registry import ToolContext, ToolRegistry, load_reg
 __all__ = ["AskState", "check_context", "check_messages", "register", "use_model", "use_settings"]
 
 LOG = logging.getLogger("visionhousing.ask")
-
-REFORM = re.compile(r"[a-z0-9_]{1,40}")
-STATE = re.compile(r"[A-Za-z]{2}")
-PARAM = re.compile(r"[a-z0-9_]{0,32}")
-COUNTY = re.compile(r"(?:\d{5})?")
-OVERRIDE_KEY = re.compile(r"[a-z][a-z0-9_]*(?:\.[a-z0-9_]+){0,3}")
-OVERRIDE_VALUE = re.compile(r"[lch]|-?\d{1,9}(?:\.\d{1,6})?")
-KEY_CHARS, VALUE_CHARS = 64, 16
-"""Override shapes: the same as the web app's address reader (``web/js/state/codec.js``)."""
-ROLES = ("user", "assistant")
 
 
 @dataclass
@@ -120,102 +111,6 @@ def use_settings(app: Any, settings: AskSettings) -> None:
     model, registry = app.state.ask.model, app.state.ask.registry
     app.state.ask = AskState.from_settings(settings)
     app.state.ask.model, app.state.ask.registry = model, registry
-
-
-def check_messages(messages: Any, settings: AskSettings) -> list[dict[str, str]]:
-    """The checked turns; raises ``ValueError`` with a plain reason."""
-    if not isinstance(messages, list) or not messages:
-        raise ValueError("messages must be a list of 1 or more turns")
-    if len(messages) > settings.max_past_turns + 1:
-        raise ValueError(f"at most {settings.max_past_turns} earlier turns may be sent")
-    turns = []
-    for m in messages:
-        if (
-            not isinstance(m, dict)
-            or m.get("role") not in ROLES
-            or not isinstance(m.get("text"), str)
-        ):
-            raise ValueError("each turn needs a role (user or assistant) and a text")
-        text = m["text"].strip()
-        limit = settings.max_question_chars if m["role"] == "user" else settings.max_answer_chars
-        if not text or len(m["text"]) > limit:
-            raise ValueError(f"a {m['role']} turn must be text of 1 to {limit} characters")
-        turns.append({"role": m["role"], "text": text})
-    if turns[-1]["role"] != "user":
-        raise ValueError("the last turn must be the question (role user)")
-    while turns[0]["role"] != "user":  # the model's conversation starts with the person
-        turns.pop(0)
-    return turns
-
-
-def _override_ok(key: Any, value: Any) -> bool:
-    if not isinstance(key, str) or len(key) > KEY_CHARS or not OVERRIDE_KEY.fullmatch(key):
-        return False
-    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
-        return False
-    text = str(value)
-    return len(text) <= VALUE_CHARS and bool(OVERRIDE_VALUE.fullmatch(text))
-
-
-def check_context(context: Any, routes: tuple[str, ...] = ()) -> dict[str, Any]:
-    """The screen context, checked by shape; ``ValueError`` if malformed.
-
-    The checks of ``POST /answer`` (state, reforms, preset, override count), plus shapes,
-    because this context reaches the model provider: ``route`` one of ``routes`` (when
-    given), ``param`` a reform id or place code, ``county`` five digits or empty, override
-    keys ledger ids and values ``l``/``c``/``h`` or a short number.
-    """
-    from visionhousing.api.answers import PRESETS
-
-    context = {} if context is None else context
-    if not isinstance(context, dict):
-        raise ValueError("context must be an object")
-    reforms = context.get("reforms") or []
-    overrides = context.get("overrides") or {}
-    if (
-        not isinstance(reforms, list) or len(reforms) > 8
-        or not all(isinstance(r, str) and REFORM.fullmatch(r) for r in reforms)
-        or not isinstance(overrides, dict) or len(overrides) > 40
-        or not STATE.fullmatch(str(context.get("state") or "TL"))
-    ):  # fmt: skip
-        raise ValueError("context has a malformed state, reform or override")
-    preset = str(context.get("preset") or "central")
-    if preset not in PRESETS:
-        raise ValueError("context preset must be low, central or high")
-    if not all(_override_ok(k, v) for k, v in overrides.items()):
-        raise ValueError("context overrides must be ledger ids with l, c, h or a short number")
-    route = str(context.get("route") or "state")
-    if routes and route not in routes:
-        raise ValueError("context route must be one of the app's screens")
-    param = str(context.get("param") or "")
-    if not (PARAM.fullmatch(param) or re.fullmatch(r"\d{5}|\d{11}", param)):
-        raise ValueError("context param must be a reform id or a place code")
-    county = str(context.get("county") or "")
-    if not COUNTY.fullmatch(county):
-        raise ValueError("context county must be a five-digit code or empty")
-    return {
-        "state": str(context.get("state") or "TL").upper(),
-        "reforms": reforms,
-        "overrides": {k: str(v) for k, v in overrides.items()},
-        "preset": preset,
-        "route": route,
-        "param": param,
-        "county": county,
-    }
-
-
-def _state_row(tc: ToolContext) -> tuple[str, bool]:
-    """The state's name and thin-data flag, read from the app's own state list."""
-    code = str(tc.context.get("state") or "TL")
-    try:
-        status, body = tc.get("/states")
-    except Exception:
-        return code, False
-    rows = (body or {}).get("states", []) if isinstance(body, dict) else []
-    for row in rows if status == 200 else []:
-        if isinstance(row, dict) and row.get("code") == code:
-            return str(row.get("name") or code), bool(row.get("thin"))
-    return code, False
 
 
 def register(

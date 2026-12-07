@@ -181,15 +181,19 @@ def coastal_counties(block: Mapping[str, Any], counties: pd.DataFrame) -> dict[s
     return {by_name[n]: n for n in names}
 
 
-def covered_places(places: pd.DataFrame, rule: Mapping[str, Any]) -> pd.DataFrame:
-    """Incorporated places whose 2020 count is at least ``rule["min"]``, largest first."""
-    pop = pd.to_numeric(places["population_2020"], errors="coerce").fillna(0)
+def covered_places(
+    places: pd.DataFrame, rule: Mapping[str, Any], column: str = "population_2020"
+) -> pd.DataFrame:
+    """Incorporated places whose count is at least ``rule["min"]``, largest first.
+
+    ``column`` names the count tested: the 2020 Census count (the benchmark), or the
+    state estimate a named variant joins in (``population_estimate``).
+    """
+    pop = pd.to_numeric(places[column], errors="coerce").fillna(0)
     keep = (places["place_type"].astype(str) == INCORPORATED) & (pop >= float(rule["min"]))
     out = places.loc[keep].copy()
     out["place"] = out["place"].astype(str).str.zfill(5)
-    return out.assign(population_2020=pop[keep].astype(int)).sort_values(
-        "population_2020", ascending=False
-    )
+    return out.assign(**{column: pop[keep].astype(int)}).sort_values(column, ascending=False)
 
 
 def covered_share(

@@ -1,0 +1,142 @@
+# Evidence classes: what each ledger entry and each result rests on, state by state.
+#
+# Every entry of the Assumption Ledger gets exactly one class in each state, by
+# the rules below, read in order: the first rule that matches wins. The rules
+# use only fields that already exist (the entry's `kind`, the state calibration
+# files, the calibration-transfer file and the state-law application blocks), so
+# the class is never typed by hand for one entry. The code that reads this file
+# (visionhousing.ledger.evidence_class) holds no state code and no number.
+#
+# Words and rules only: no number in this file changes a result. The run reply
+# and the ledger export carry the class id and its words; the screens show them.
+#
+# Read by visionhousing.ledger.evidence_class; see docs/modules/evidence_class.md.
+
+version: 1
+id: evidence_classes_2026_12
+
+# The six classes. `label` is the short public name; `meaning` is one sentence.
+classes:
+  local_evidence:
+    label: "Local evidence"
+    meaning: "Measured or read for this state."
+  official_law:
+    label: "Official law"
+    meaning: >-
+      Set by an enacted state statute or rule, read from its official text; the
+      share of lots it reaches may still rest on team judgement.
+  transferred:
+    label: "Transferred data"
+    meaning: "Measured elsewhere and borrowed, or a national default range."
+  judgement:
+    label: "Judgement"
+    meaning: "Team judgement, with a deliberately wide range, waiting for evidence."
+  not_measured:
+    label: "Not measured"
+    meaning: "Not measured in this state, so no range is shown; this is never the same as zero."
+  challenge_setting:
+    label: "Set by the Challenge"
+    meaning: "Set by the Challenge Handbook's definition of the benchmark reform."
+
+# What kind of range a headline number is. A reform's range is a "likely
+# range", tagged "simulation range, not checked against past reforms". The
+# baseline's range is not called likely: it carries its back-test coverage
+# instead (how often past ranges like it caught the real total, N of M).
+range_kinds:
+  back_tested_range:
+    tag: "back-tested range"
+    words: >-
+      Not called a likely range: ranges built this way were checked against past
+      permit totals, out of time, and the words say how often past ranges like it
+      caught the real total.
+    no_count_words: "No back-test count for this state yet."
+  simulation_range:
+    tag: "simulation range, not checked against past reforms"
+    words: >-
+      A likely range, simulated given the baseline: it spreads the ledger's
+      likely ranges, and has not been checked against what past reforms produced.
+
+# What the run reply lists for each reform: the class of its top tornado inputs.
+export:
+  top_inputs: 3
+
+# Where the facts the rules test are read (paths under assumptions/).
+facts:
+  # State calibration files: a file with top-level `state` and `parameter`
+  # replaces that ledger entry's range for that state.
+  calibration_globs:
+    - "calibration/adu_legal_share*.yaml"
+    - "calibration/already_legal_*.yaml"
+  # Calibrations that are a reading of state law rather than a local measurement.
+  calibrations_read_from_law:
+    - already_legal_ma_2026_11   # M.G.L. c. 40A, sections 1A and 3: one ADU as of right
+    - already_legal_vt_2026_11   # 24 V.S.A. section 4412(1)(E): towns must allow one ADU
+  # Borrowed ranges: each rule names the states it was measured in.
+  transfer_file: "transfer.yaml"
+  # State-law application blocks: every top-level block whose name ends with
+  # the suffix lists its `states`; each ledger id named inside it is read there.
+  law_file: "law/statutory_rights.yaml"
+  law_block_suffix: "_application"
+  # Ledger ids an application block names that are not a reading of the law:
+  # an id every state also reads for its own reasons, or a map stand-in.
+  law_block_not_law_ids:
+    - adu.conditions_exposure_share       # read with verified local rules in any state
+    - adu.ma_boston_share_of_suffolk_lots # a map stand-in when the city table is missing
+  # Sourced entries measured inside one state's borders (from the citation):
+  # local evidence there, transferred anywhere else.
+  sourced_measured_in:
+    adu.evidence_massachusetts_first_year: [MA]   # Massachusetts permits, first year
+    adu.rent_ratio_1br: [PA]                       # ACS table B25031, Pennsylvania county rows
+    supply.evidence_saiz_philadelphia: [PA]        # Saiz (2010) Table VI, Philadelphia metro
+    supply.evidence_saiz_pittsburgh: [PA]          # Saiz (2010) Table VI, Pittsburgh metro
+
+# Tornado inputs that are not ledger entries, with their class and why.
+non_ledger_inputs:
+  engine.baseline_cycle_position:
+    class: local_evidence
+    why: >-
+      The baseline's own likely range, built from this state's county permit
+      history; its row swings the baseline from its low to its high end.
+
+# Ledger rules, in priority order. Each `when` names one test:
+#   kind: [..]               the entry's kind is one of these
+#   state_calibration: true  a state calibration file replaces the entry here
+#   law_block: true          a state-law application block for this state names it
+#   transfer_measured: true  a transfer rule says the range was measured here
+#   transfer_borrowed: true  a transfer rule widens the range here (borrowed)
+#   sourced_here: true       `sourced_measured_in` lists this state for the entry
+# A rule may give `law_class` for a state calibration read from law.
+rules:
+  - id: challenge_benchmark
+    when: {kind: [benchmark]}
+    class: challenge_setting
+  - id: state_calibration
+    when: {state_calibration: true}
+    class: local_evidence
+    law_class: official_law
+  - id: state_law_block
+    when: {law_block: true}
+    class: official_law
+  - id: measured_here
+    when: {transfer_measured: true}
+    class: local_evidence
+  - id: borrowed_and_widened
+    when: {transfer_borrowed: true}
+    class: transferred
+  - id: sourced_here
+    when: {sourced_here: true}
+    class: local_evidence
+  - id: sourced_elsewhere
+    when: {kind: [sourced, calibrated]}
+    class: transferred
+  - id: team_judgement
+    when: {kind: [judgement]}
+    class: judgement
+
+# Result rules: a reform result whose range is not shown (the engine's own
+# `shown` flag, or its status view) is "not measured"; otherwise it has no
+# single class and carries its mix of input classes.
+result_rules:
+  - id: result_not_shown
+    when: {shown: false}
+    class: not_measured

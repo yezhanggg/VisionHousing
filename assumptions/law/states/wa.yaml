@@ -428,8 +428,9 @@ non_benchmark_enacted:
       GMA cities of 30,000 or more and non-rural GMA counties may not exclude
       homes from commercial or mixed-use zones (with exceptions such as
       industrial zones, refinery buffers, historic landmarks and some tax
-      increment areas) and may not require ground-floor commercial space for
-      housing. The state rule binds places that have not adopted it by 18
+      increment areas) and may not require ground-floor commercial or mixed
+      use in more than 40% of that acreage (none at all for publicly subsidized
+      affordable housing). The state rule binds places that have not adopted it by 18
       months after 2026-06-11 (computed: 2027-12-11).
     evidence:
       - {locator: "RCW 36.70A combined text offset 490800", quote: "is prohibited from excluding residential uses in areas zoned for commercial or mixed-use development"}

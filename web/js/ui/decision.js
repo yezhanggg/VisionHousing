@@ -49,7 +49,7 @@ import { shareLink, viewScenario } from "./actions.js";
 import { RangeBar, scaleOf } from "./bits.js";
 import { About, HBars, StackBar, StepChart, YearBars } from "./charts.js";
 import { Icon } from "./icons.js";
-import { HiddenRange, hiddenView, PartialLabel, statusView } from "./tod-status.js";
+import { HiddenRange, hiddenView, measuredLine, PartialLabel, statusView } from "./tod-status.js";
 import { Ticker } from "./motion.js";
 import { EvidenceChip } from "./spine.js";
 
@@ -168,7 +168,7 @@ export function DecisionView({ run, map, id, onTab = null, compact = false, use 
           <p>${q.definition.text}</p>${q.definition.handbook_text && html`<p>Benchmark: ${q.definition.handbook_text}</p>`}<//>`}
       <//>
       ${hidden
-        ? html`<${Step} n=${2} title="Answer" testid="answer" line=${hidden.measured?.text}>
+        ? html`<${Step} n=${2} title="Answer" testid="answer" line=${measuredLine(hidden) || hidden.not_shown}>
           <${HiddenRange} view=${hidden} testid="tod-hidden-decision" />
         <//>`
         : html`<${Step} n=${2} title="Answer" testid="answer"
@@ -185,7 +185,7 @@ export function DecisionView({ run, map, id, onTab = null, compact = false, use 
       <//>`}
       <${Step} n=${3} title="Where and why" testid="where"
         line=${html`${d?.state_law && html`<span class="decision-fact" data-testid="decision-state-law">${d.state_law}</span> `}
-          ${d?.top_county && html`<span class="decision-fact">Most in <strong>${d.top_county.name}</strong>: ${d.top_county.added.shown.p50}.</span> `}
+          ${d?.top_county && !hidden && html`<span class="decision-fact">Most in <strong>${d.top_county.name}</strong>: ${d.top_county.added.shown.p50}.</span> `}
           ${b && html`<span class="decision-fact">Binding constraint: <strong>${b.name}</strong> (${b.actor_word.toLowerCase()})${b.lost_text ? `, ${b.lost_text} lost` : ""}.</span> `}
           ${(top || nar?.items?.[0]) && html`<span class="decision-fact">Top driver: ${top ? top.label : nar.items[0].label}.</span>`}`}>
         ${d?.coverage &&

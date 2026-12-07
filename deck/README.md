@@ -10,7 +10,7 @@ from, in `numbers.json`.
 | `VisionHousing_deck.html` | The same slides as one web page (open it to review) |
 | `numbers.json` | Every number on every slide, and its source file or address |
 | `deck.css` | The slide styles; colours and type come from `web/css/tokens.css` |
-| `screens/` | Six pictures of the tool (1920 x 1080 JPEG, each under 400 KB) for the Usability slide |
+| `screens/` | Pictures of the tool: the redesigned desktop panels and the phone layout for the interface slide, and six 1920 x 1080 views (JPEG, each under 400 KB) it falls back to |
 
 The words live in `scripts/build_deck.py`, one block per slide, in order. The slides follow the tool's five answers (1 The question, 2 The answer, 3 Where and why,
 4 How sure, 5 Use it); each slide's kicker names its answer.
@@ -19,6 +19,25 @@ Numbers on the slides follow the tool's one display rule: three significant figu
 dollars and percents of the baseline, homes written whole (the same writer the screens and the
 brief use, in `src/visionhousing/explain/numbers.py`). Shares of draws and of back-test cases
 keep whole percents.
+
+Two slides read published documents. "How we checked the evidence" counts the rows of the
+public evidence register (`docs/evidence/register.csv`): facts confirmed by two independent
+reviewers, the corrected readings, what is not yet confirmed and what could not be read, and
+the confirmed rows by kind of source, each kind kept apart. The model-comparison slide reads
+the second study's section of `docs/methods/robust_forecast_study.md`: the pass test, the test
+origins and permit years, the number of independent periods, the county and state n, the
+outcome and the county table. R² is not shown; the page's own statement that it says nothing
+about calibration is quoted instead. Without either document the slide shows a pending note.
+
+The slides that say which of ADUs and fees adds more carry a speaker note (hidden in the
+HTML, listed in `numbers.json` as `notes`): the line follows the saved runs and changes if a
+correction to the ADU construction cost under review is adopted.
+
+Each reform slide's footer carries the date the run's law and data were frozen (the run's
+`as_of`), its seed and draws, and the first eight characters of its code, data and
+assumptions hashes. A reform the run marks as not shown (for example transit-oriented density
+in a state where too few stops have measured service) prints "Not measured", never a range of
+zeros. The back-test lines say which check they are: the state range or the county ranges.
 
 One slide sets the first edition against this one, row by row, with the named causes. It reads
 `docs/restatement_2026-12.json`. The new column is taken from the export's own records and
@@ -50,8 +69,11 @@ Take them again after the final export:
 uv run python scripts/build_deck.py --screens --api http://127.0.0.1:8000
 ```
 
-Without all six pictures the Usability slide falls back to short text cards.
+The interface slide shows `screens/interface-desktop.png` and `screens/interface-phone.png`
+(the tool at a desktop width and at a phone width, results showing); retake them by hand after
+an interface change. Without both it shows the six views, and without those short text cards.
 
 A slide whose numbers come from a saved run made before the final export says so in its
 footer. The build stops if the deck has more than 30 slides or the PDF more than 30 pages.
-The test `tests/test_deck.py` builds the deck from Testland, offline.
+The test `tests/test_deck.py` builds the deck from Testland, offline, and also from the saved
+Pennsylvania files in `web/public/data/` (skipped when they are absent).

@@ -184,8 +184,9 @@ sources:
     expected_size: 5334194
     parser: prices.read_hpi_county
     limits: >-
-      Repeat-sales index built from mortgages bought or guaranteed by Fannie Mae and
-      Freddie Mac; thin in rural counties, where years can be missing. Published as a
+      All-transactions index (repeat sales and refinance appraisals) of single-family
+      homes with mortgages bought or guaranteed by Fannie Mae and Freddie Mac; FHFA calls
+      it developmental and may revise past values; thin in rural counties, where years can be missing. Published as a
       spreadsheet (read with the standard library's zip and XML tools).
     tier: 0
     access: file
@@ -499,6 +500,33 @@ sources:
       assumptions/calibration/already_legal_vt.yaml.
     checked_on: 2026-11-23
 
+  - id: vt_24_vsa_4414
+    name: Vermont Statutes, Title 24, section 4414 (zoning; permissible types of regulations), subdivision (4) parking
+    publisher: Vermont General Assembly
+    url_pattern: https://legislature.vermont.gov/statutes/section/24/117/04414
+    vintage: Section as published on legislature.vermont.gov, read 2026-12-06 (subdivision (4) in force since July 1, 2024, 2023 No. 47 Sec. 1)
+    geography: [state]
+    licence: Public legislative record
+    terms_url: https://legislature.vermont.gov/statutes/
+    parser: legislation.statute_text
+    limits: >-
+      The statute caps what a town may require; it does not say what towns
+      have adopted. "Served by municipal sewer and water" is defined by the
+      statute, not mapped; the model's served share is a likely range. The
+      text on the website is unofficial.
+    tier: 0
+    access: page
+    cleaning: >-
+      Read by hand. Only the citation, the two caps (1 space per home where
+      municipal sewer and water serve; 1.5 for duplexes and multiunit dwellings
+      elsewhere) and a short quote are kept, in
+      assumptions/law/statutory_rights.yaml (vt_parking_cap). Used only by the
+      named variant vt_parking_cap.
+    notes: >-
+      robots.txt of legislature.vermont.gov read first; its crawl delay was
+      respected (one page).
+    checked_on: 2026-12-06
+
   - id: bps_state_annual
     name: Building Permits Survey, state annual files
     publisher: U.S. Census Bureau
@@ -678,8 +706,14 @@ sources:
     vintage: The schedule current when fetched; the representative date is recorded per feed
     geography: [point]
     licence: >-
-      Each agency's own open-data terms (for example SEPTA and Pittsburgh Regional Transit
-      developer terms). Massachusetts: MBTA and regional transit authority schedules are
+      Each agency's own open-data terms. Pennsylvania: SEPTA's developer licence
+      (https://www3.septa.org/developer/) allows use, reproduction and redistribution; its
+      page asks users to agree by a click, while the build fetches the feed files directly,
+      so the project follows the licence's terms as published. Pittsburgh Regional Transit's
+      Developer License Agreement
+      (https://www.rideprt.org/policies/developer-license-agreement/) allows use,
+      reproduction and redistribution, and every derived version must carry this notice:
+      "Reproduced with permission granted by Pittsburgh Regional Transit (PRT). The information has been provided by means of a nonexclusive, limited, and revocable license granted by PRT. PRT does not guarantee the accuracy, adequacy, completeness, or usefulness of any information. PRT provides this information "as is" without warranty of any kind, express or implied, including, but not limited to, warranties of merchantability or fitness for a particular purpose and assumes no responsibility for anyone's use of the information." Massachusetts: MBTA and regional transit authority schedules are
       provided by MassDOT under its Developers License Agreement (use and redistribution
       allowed; MassDOT acknowledged as the provider; no endorsement implied). Wyoming:
       START Bus (Town of Jackson) and Cheyenne Transit Program feeds are published at
@@ -3281,3 +3315,54 @@ sources:
     notes: >-
       Not re-checked: the address and its robots file were not read by script for this
       registry, so no checked_on is given. Read once, outside the product.
+
+  - id: nc_osbm_certified_estimates
+    name: North Carolina certified municipal population estimates, Vintage 2025
+    publisher: North Carolina Office of State Budget and Management, State Demographer
+    url_pattern: https://demography.osbm.nc.gov/explore/assets/2025-certified-population-estimates/
+    vintage: "2025 (July 1, 2025 certified estimates; 2020 Census base)"
+    geography: [place]
+    licence: Public record of the State of North Carolina (no licence terms stated on the page)
+    terms_url: https://demography.osbm.nc.gov/explore/assets/2025-certified-population-estimates/
+    parser: state_estimates.parse_nc_certified
+    limits: >-
+      Read only by the named variant nc_adu_certified_population, never by the
+      benchmark. The 2025 vintage stands in for every window year (later vintages are
+      not published). Municipal parts are summed over counties; names are matched to
+      the 2020 Census places of the pack.
+    tier: 2
+    access: page
+    cleaning: >-
+      The site blocks scripted downloads, so the CSV export is saved by hand and checked
+      against its sha256 (state_estimates.EXPECTED_SHA256) before it is read. Municipal
+      rows only; parts summed; written to the pack table places_state_estimate.
+    checked_on: 2026-12-05
+    notes: >-
+      Robots and scripted access: the site refuses scripted downloads, so no fetcher is
+      wired into make data; the file is the copy saved by hand on 2026-12-05.
+
+  - id: wa_ofm_april1_population
+    name: Washington April 1 population of cities, towns and counties (OFM), 2026
+    publisher: Washington State Office of Financial Management, Forecasting and Research Division
+    url_pattern: https://ofm.wa.gov/wp-content/uploads/sites/default/files/public/dataresearch/pop/april1/ofm_april1_population_final.xlsx
+    vintage: "April 1, 2026 estimates (2020 Census column kept for checks)"
+    geography: [place, county]
+    licence: Public record of the State of Washington (no licence terms stated on the page)
+    terms_url: https://ofm.wa.gov/washington-data-research/population-demographics/population-estimates/april-1-official-population-estimates
+    parser: state_estimates.parse_wa_ofm
+    limits: >-
+      Read only by the named variants wa_missing_middle_ofm_population and
+      wa_parking_ofm_population, never by the benchmark. The 2026 estimate stands in for
+      every window year. Only the city counts are used; county counts keep the 2020
+      Census.
+    tier: 2
+    access: file
+    cleaning: >-
+      Read from the copy saved on 2026-12-05 and checked against its sha256 before it is
+      read. Sheet Population: city and town rows (Filter 4,
+      "(part)" rows summed) and county rows (Filter 1), the latest year column; read
+      with the standard library; written to the pack table places_state_estimate.
+    checked_on: 2026-12-05
+    notes: >-
+      Robots rules of ofm.wa.gov not checked by this lane; no fetcher is wired into make
+      data yet: the table builder reads the copy the state-law evidence review saved.

@@ -435,3 +435,81 @@ def test_tod_decomposition_keeps_user_overrides_and_reads_its_settings(ctx, monk
     _run(ctx, {"tod": {"decompose": True}})
     low = ctx.ledger["tod.lowrise_storeys"].central
     assert sorted({s for s, _ in seen}) == sorted({ctx.ledger["tod.upzoned_storeys"].central, low})
+
+
+# ---------------------------------------------------------------- population counts, TOD fee (T0a)
+
+
+def _with_estimate_table(rows):
+    ctx = load_context("TL")
+    ctx.derived[("state_rights", "places_state_estimate")] = pd.DataFrame(rows)
+    return ctx
+
+
+def _same_headlines(a, b):
+    assert np.array_equal(a.baseline_draws, b.baseline_draws)
+    for k in a.reforms:
+        np.testing.assert_array_equal(a.reforms[k].state_draws, b.reforms[k].state_draws)
+    np.testing.assert_array_equal(a.package.state_draws, b.package.state_draws)
+
+
+_EST = {"geography": ["place"], "geoid": ["10000"], "name": ["Bayport"],
+        "population": [99999], "count_id": ["nc_osbm_certified_2025"]}  # fmt: skip
+
+
+def test_nc_adu_certified_population_leaves_benchmark_unchanged():
+    keys = ["adu", "missing_middle", "tod", "parking", "fees"]
+    bare = run("TL", keys, draws=DRAWS, context=load_context("TL"), use_cache=False)
+    with_table = run("TL", keys, draws=DRAWS, context=_with_estimate_table(_EST), use_cache=False)
+    _same_headlines(bare, with_table)
+    assert "nc_adu_certified_population" in load_variants()
+
+
+def test_wa_ofm_population_variants_leave_benchmark_unchanged():
+    est = {**_EST, "count_id": ["wa_ofm_april1_2026"]}
+    keys = ["missing_middle", "parking"]
+    bare = run("TL", keys, draws=DRAWS, context=load_context("TL"), use_cache=False)
+    with_table = run("TL", keys, draws=DRAWS, context=_with_estimate_table(est), use_cache=False)
+    _same_headlines(bare, with_table)
+    known = load_variants()
+    assert {"wa_missing_middle_ofm_population", "wa_parking_ofm_population"} <= set(known)
+
+
+def test_package_fee_into_tod_leaves_benchmark_unchanged():
+    keys = ["adu", "missing_middle", "tod", "parking", "fees"]
+    ctx = load_context("TL")
+    plain = run("TL", keys, draws=DRAWS, context=ctx, use_cache=False)
+    off = run("TL", keys, draws=DRAWS, context=ctx, use_cache=False, fee_into_tod=False)
+    _same_headlines(plain, off)
+    assert set(plain.package.interaction_draws_by_name) == set(
+        off.package.interaction_draws_by_name
+    )
+
+
+def test_sf_only_state_floor_leaves_benchmark_unchanged():
+    # Testland has no state floor: the variant's ledger entry and code are present and the
+    # benchmark run is the same draw for draw (the floor cases: tests/test_sf_only_state_floor.py).
+    keys = ["missing_middle"]
+    ctx = load_context("TL")
+    bare = run("TL", keys, draws=DRAWS, context=ctx, use_cache=False)
+    off = run(
+        "TL",
+        {"missing_middle": {"sf_only_share": "statewide"}},
+        draws=DRAWS,
+        context=ctx,
+        use_cache=False,
+    )
+    _same_headlines(bare, off)
+    assert "sf_only_state_floor" in load_variants()
+
+
+def test_parking_state_cap_variants_leave_benchmark_unchanged():
+    ctx = load_context("TL")
+    bare = run("TL", ["parking"], draws=DRAWS, context=ctx, use_cache=False)
+    off = run("TL", {"parking": {"state_caps": "none"}}, draws=DRAWS, context=ctx, use_cache=False)
+    _same_headlines(bare, off)
+    # Testland has no state parking cap: both variants equal the benchmark draw for draw
+    for name in ("vt_parking_cap", "parking_cap_in_reach"):
+        on = run("TL", {"parking": {"variant": name}}, draws=DRAWS, context=ctx, use_cache=False)
+        _same_headlines(bare, on)
+    assert {"vt_parking_cap", "parking_cap_in_reach"} <= set(load_variants())

@@ -563,8 +563,10 @@ nowcast  = units in Jan..m of 2026 / s      (low, middle, high: highest, median,
 
 A year-to-date count is never treated as a full year. Monthly and annual files
 differ in reporting and imputation; `s` absorbs that difference as well as the
-season. The history files are as posted now, so this is a revised-data
-exercise. If no monthly file was posted by the cutoff, the nowcast is recorded
+season. The history files are as posted now. The Census Bureau does not
+revise annual or sub-state monthly files after release (except unplanned
+corrections), so they are close to what was known at the time; whether any
+posted file was ever replaced cannot be told. If no monthly file was posted by the cutoff, the nowcast is recorded
 as unavailable. No estimate reads the nowcast.
 
 **Nowcast check (`baseline_nowcast_check_2026`, a written rule).** When the

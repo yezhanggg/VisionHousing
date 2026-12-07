@@ -27,6 +27,15 @@ export const IS_STATIC = DATA_MODE === "static";
  * and shows no chat or other model-backed extra; the fixed-rule question box stays.
  */
 export const ASSISTANT_OFF = ENV.VITE_ASSISTANT === "off";
+/**
+ * The hosted assistant (VITE_ASK_HOSTED, set by vite.config.js for a static build with the
+ * assistant on and `hosted_ask: "on"`): the static site's Ask box asks the site's own `/api/ask`
+ * function (api/ask.py) instead of a back end. Same address as the page, so the page's
+ * `connect-src 'self'` holds. False in every other build.
+ */
+export const ASK_HOSTED = IS_STATIC && !ASSISTANT_OFF && ENV.VITE_ASK_HOSTED === "on";
+/** Where the hosted assistant answers (GET: status, POST: one ask). */
+const HOSTED_ASK_URL = `${(ENV.BASE_URL || "/").replace(/\/+$/, "")}/api/ask`;
 /** Where the live back end answers. */
 export const API_BASE = (ENV.VITE_API_BASE || "/api/v1").replace(/\/+$/, "");
 /** Where the static files are. */
@@ -150,8 +159,8 @@ async function file(path, missing = LOCAL_ONLY) {
   if (!reply.ok) throw new Error(`the data file failed to load (${reply.status})`);
   const value = await reply.json();
   // A screen file marked "$shared" refers to its state's shared pool (ST/pool.json).
-  if (value && value.$shared) return unpack(value, await sharedPool(path.split("/")[0]));
-  return unpack(value);
+  if (value && value.$shared) return unpackInSlices(value, await sharedPool(path.split("/")[0]));
+  return unpackInSlices(value);
 }
 
 const pools = {};
@@ -231,6 +240,50 @@ function resolver(local, shared) {
 export function unpack(value, shared = null) {
   if (!value || value.$packed !== 1 || !Array.isArray(value.$pool)) return value;
   return resolver(value.$pool, shared)(value.$data);
+}
+
+/** How long one slice of unpacking may hold the page (ms) before it lets the page draw. */
+const SLICE_MS = 8;
+/** How deep the sliced walk goes before it unpacks a block in one go. */
+const SLICE_DEPTH = 4;
+
+/** Let the page draw and handle input, then carry on (a macrotask, not a microtask). */
+function breathe() {
+  if (globalThis.scheduler?.yield) return globalThis.scheduler.yield();
+  return new Promise((done) => setTimeout(done, 0));
+}
+
+/**
+ * `unpack`, done a slice at a time: the first levels of the file are walked one block after
+ * another, and the walk stops every `SLICE_MS` to let the page draw, so a large run file
+ * (all five reforms together) never holds a phone's main thread for long while the scenario
+ * change is moving on screen. The result is the same as `unpack` (exported for tests).
+ */
+export async function unpackInSlices(value, shared = null) {
+  if (!value || value.$packed !== 1 || !Array.isArray(value.$pool)) return value;
+  const walk = resolver(value.$pool, shared);
+  let start = performance.now();
+  const plain = (node) => {
+    if (!node || typeof node !== "object") return false;
+    if (Array.isArray(node)) return true;
+    const keys = Object.keys(node);
+    if (keys.length === 1 && (keys[0] === "$p" || keys[0] === "$s")) return false;
+    return !(keys.length === 2 && "$c" in node && "$v" in node);
+  };
+  const step = async (node, depth) => {
+    if (depth >= SLICE_DEPTH || !plain(node)) return walk(node);
+    const arr = Array.isArray(node);
+    const out = arr ? [] : {};
+    for (const k of arr ? node.keys() : Object.keys(node)) {
+      if (performance.now() - start > SLICE_MS) {
+        await breathe();
+        start = performance.now();
+      }
+      out[k] = await step(node[k], depth + 1);
+    }
+    return out;
+  };
+  return step(value.$data, 0);
 }
 
 const code = (st) => String(st || "").toUpperCase();
@@ -814,14 +867,16 @@ export function resetApiCache() {
 
 /**
  * Whether the optional Ask assistant is on (GET /ask/status): `{available, model, reason}`.
- * The static site has no server, so it never asks and the answer is always "off". Any failure
- * (an older server, no network) also means "off": the fixed-rule question box stays.
+ * The static site has no server, so it never asks and the answer is always "off", unless the
+ * build has the hosted assistant (ASK_HOSTED): then it asks GET /api/ask. Any failure (an
+ * older server, no function, no network) also means "off": the fixed-rule question box stays.
  */
 export async function askStatus() {
   if (ASSISTANT_OFF) return { available: false, model: "", reason: "off" };
-  if (IS_STATIC) return { available: false, model: "", reason: "static" };
+  if (IS_STATIC && !ASK_HOSTED) return { available: false, model: "", reason: "static" };
   try {
-    const reply = await fetch(`${API_BASE}/ask/status`, { headers: { accept: "application/json" } });
+    const url = ASK_HOSTED ? HOSTED_ASK_URL : `${API_BASE}/ask/status`;
+    const reply = await fetch(url, { headers: { accept: "application/json" } });
     const body = reply.ok ? await reply.json() : null;
     return { available: body?.available === true, model: String(body?.model || ""), reason: body?.reason ?? null };
   } catch {
@@ -830,14 +885,15 @@ export async function askStatus() {
 }
 
 /**
- * One ask to the assistant (POST /ask, body `{messages, context}`). Resolves to
+ * One ask to the assistant (POST /ask, or the hosted POST /api/ask; body `{messages, context}`).
+ * Resolves to
  * `{ok: true, reply}` or `{ok: false, status, error, message, retryAfter}`; it throws only when
  * `signal` aborts it. A network failure is `{ok: false, status: 0, error: "network"}`.
  */
 export async function askChat(body, signal) {
   let reply;
   try {
-    reply = await fetch(`${API_BASE}/ask`, {
+    reply = await fetch(ASK_HOSTED ? HOSTED_ASK_URL : `${API_BASE}/ask`, {
       method: "POST",
       headers: { accept: "application/json", "content-type": "application/json" },
       body: JSON.stringify(body),
@@ -899,6 +955,17 @@ export async function countyModel({ county = "" } = {}) {
     if (err instanceof LocalOnlyError) return none;
     throw err;
   }
+}
+
+/**
+ * The facts behind the Methods page's "How sure" card that are not one state's own: the
+ * baseline studies, the evidence register's counts and the kinds of range (`how-sure.json`,
+ * written by scripts/gen_how_sure.py from the saved public files). The same file in both
+ * modes: the live app serves the built site's data folder too.
+ */
+export const HOW_SURE_MISSING = "The summary of the studies and the evidence register is not in this build.";
+export function howSure() {
+  return file("how-sure.json", HOW_SURE_MISSING);
 }
 
 /**

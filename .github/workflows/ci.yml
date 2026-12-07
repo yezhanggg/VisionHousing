@@ -1,13 +1,19 @@
 name: CI
 
-# Every push and pull request runs four jobs in parallel:
+# Every push and pull request runs four jobs in parallel, then one summary job:
 #   checks  - lint, licence audit, secret scan, generated-document check, SBOM check
 #   tests   - the offline test suite on the built-in synthetic state (Testland),
 #             installed WITHOUT the optional "geo" extra to prove it is optional
 #   web     - npm ci, npm audit (high or critical fails), both Vite builds
 #   e2e     - the browser checks (Playwright + Chromium) against the real app
+#   all-passed - one result for the whole run: fails unless every job above passed
 # Together, "tests" and "e2e" run exactly what `make test` runs. No job needs
 # fetched data, a key or a secret.
+#
+# "tests" and "e2e" are each split into shards that run side by side: every shard runs the
+# same make target with VH_CI_SHARD=i/n and keeps its own part of the collected tests
+# (tests/ci_shard.py: each test in exactly one shard, balanced by measured times in
+# tests/ci_durations.json). Each shard saves a JUnit report, used to refresh those times.
 
 on:
   push:
@@ -19,7 +25,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push cancels an older run on a branch, but every run on main finishes,
+  # so each merge gets its own verdict.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   checks:
@@ -48,9 +56,13 @@ jobs:
         run: make sbom-check
 
   tests:
-    name: make test (Testland, default groups only)
+    name: make test-unit (Testland, default groups only) ${{ matrix.shard }}/6
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -61,8 +73,19 @@ jobs:
           enable-cache: true
       - name: Install the locked packages (default groups)
         run: uv sync --locked
-      - name: Offline tests (browser checks run in the e2e job)
+      - name: Offline tests, this shard (browser checks run in the e2e job)
         run: make test-unit
+        env:
+          VH_CI_SHARD: ${{ matrix.shard }}/6
+          PYTEST_ADDOPTS: --junitxml=junit/unit-${{ matrix.shard }}.xml -o junit_family=xunit1
+      - name: Save the shard's test times
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-unit-${{ matrix.shard }}
+          path: junit/
+          retention-days: 14
+          if-no-files-found: ignore
 
   web:
     name: Web packages, audit and builds
@@ -91,9 +114,13 @@ jobs:
         working-directory: web
 
   e2e:
-    name: End-to-end browser checks
+    name: End-to-end browser checks ${{ matrix.shard }}/12
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -114,5 +141,30 @@ jobs:
         working-directory: web
       - name: Install the Playwright browser (Chromium and its system libraries)
         run: uv run --locked playwright install --with-deps chromium
-      - name: Browser checks
+      - name: Browser checks, this shard
         run: make test-browser
+        env:
+          VH_CI_SHARD: ${{ matrix.shard }}/12
+          PYTEST_ADDOPTS: --junitxml=junit/e2e-${{ matrix.shard }}.xml -o junit_family=xunit1
+      - name: Save the shard's test times
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-e2e-${{ matrix.shard }}
+          path: junit/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  all-passed:
+    name: CI passed (every job and every shard)
+    needs: [checks, tests, web, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every job above succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done

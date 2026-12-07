@@ -166,7 +166,11 @@ def backtest_cases(
         for place in np.flatnonzero(complete):
             p, a = float(projected[place]), float(actual[place])
             rows.append((int(place), int(origin), p, a, a / p if p > 0 else np.nan))
-    return pd.DataFrame(rows, columns=["place", "origin", "projected", "actual", "ratio"])
+    # Typed columns even with no row (too short a history for any origin): an empty
+    # frame would otherwise hold plain objects, which the finite tests cannot read.
+    return pd.DataFrame(rows, columns=["place", "origin", "projected", "actual", "ratio"]).astype(
+        {"place": int, "origin": int, "projected": float, "actual": float, "ratio": float}
+    )
 
 
 def size_classes(

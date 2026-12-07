@@ -115,8 +115,12 @@ def npm() -> str:
     return found
 
 
-def vite_build(script: str, out: Path) -> Path:
-    """Build web/ with an npm script into ``out`` (never touches web/dist)."""
+def vite_build(script: str, out: Path, env: dict[str, str] | None = None) -> Path:
+    """Build web/ with an npm script into ``out`` (never touches web/dist).
+
+    Static builds leave the hosted assistant (``/api/ask``) out unless ``env`` turns it on:
+    the plain file server here has no such function.
+    """
     subprocess.run(  # noqa: S603 (fixed command, no shell)
         [npm(), "run", script, "--", "--outDir", str(out), "--emptyOutDir", "--logLevel", "warn"],
         cwd=WEB,
@@ -127,6 +131,8 @@ def vite_build(script: str, out: Path) -> Path:
             **os.environ,
             "VITE_DATA_MODE": "static" if script.endswith("static") else "",
             "VITE_BASEMAP": "off",
+            "VISIONHOUSING_HOSTED_ASK": "off",
+            **(env or {}),
         },
     )
     assert (out / "index.html").is_file()
@@ -182,6 +188,11 @@ def static_url(tmp_path_factory) -> Iterator[str]:
     # The build copies whatever web/public/data holds (a real state export can be
     # 25 MB+); clear it so Testland is measured against the size limit on its own.
     shutil.rmtree(dist / "data", ignore_errors=True)
+    # The Methods page's "How sure" card reads the site-wide how-sure.json (not one state's
+    # export; every build carries it from web/public/data), so it goes back in.
+    (dist / "data").mkdir()
+    if (WEB / "public" / "data" / "how-sure.json").is_file():
+        shutil.copy2(WEB / "public" / "data" / "how-sure.json", dist / "data" / "how-sure.json")
     # As the command line exports: tract pages keep their static sections only.
     export_static(
         "TL", dist / "data", packs_dir=tmp_path_factory.mktemp("packs"), draws=100,
@@ -960,7 +971,8 @@ def test_share_menu_fits_a_phone(browser, base_url):
 def test_glossary_and_explain_popovers_work_by_keyboard(browser, base_url):
     context, page, watch = open_route(browser, base_url, "state", DESKTOP)
     wait_results(page)
-    term = page.locator(".dock-right .term").first
+    # The baseline's glossary word (the headline's unit line holds another term before it).
+    term = page.locator(".dock-right .term", has_text="Baseline").first
     term.focus()
     page.keyboard.press("Enter")
     dialog = page.get_by_role("dialog")

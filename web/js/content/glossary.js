@@ -11,6 +11,18 @@ export const GLOSSARY = {
     term: "Units authorized by permits",
     text: "New housing units that local governments approve through building permits. This is the outcome the tool measures.",
   },
+  permitted: {
+    term: "Homes permitted",
+    text: "All the new units a reform gets authorized by building permits, before counting any existing homes torn down to build them.",
+  },
+  after_removed: {
+    term: "After homes removed",
+    text: "What a reform adds to the stock of homes once the existing homes demolished to make room are taken into account.",
+  },
+  removed: {
+    term: "Homes removed",
+    text: "Existing homes demolished on the lots or land a reform redevelops. Drawn hatched, apart from the homes added.",
+  },
   baseline: {
     term: "Baseline",
     text: "What the model expects over the next five years if current law and economics stay the same.",

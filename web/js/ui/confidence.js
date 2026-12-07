@@ -15,6 +15,7 @@
  */
 import { stateName } from "../content/states.js";
 import { confidenceSignals } from "../lib/api.js";
+import { useRun } from "../lib/data.js";
 import { html, useId } from "../lib/html.js";
 import { About } from "./charts.js";
 import { CardFrame, GradeChip, useCard } from "./cards-common.js";
@@ -46,6 +47,10 @@ function count(n, one, many = `${one}s`) {
  */
 export function ConfidencePanel({ state, reform = "", h = 2 }) {
   const st = useCard(() => confidenceSignals(state), [state]);
+  // The kind of the baseline's likely range, in the run's own words (evidence.baseline):
+  // the baseline run of this state, the lightest run there is.
+  const base = useRun({ state, reforms: [], overrides: {} });
+  const kind = base.data?.state === state ? base.data?.evidence?.baseline : null;
   const uid = useId(); // heading ids unique per card instance
   // The two signals' headings sit one level below the card's own title.
   const Sub = `h${Math.min(6, Math.max(2, h) + 1)}`;
@@ -81,6 +86,7 @@ export function ConfidencePanel({ state, reform = "", h = 2 }) {
             <${GradeChip} text=${bp.grade} tone=${bTone} />
           </p>
           <p class="ec-signal-text">${bp.sentence}</p>
+          ${kind?.range_tag && html`<p class="ec-range-kind" data-testid="baseline-range-kind">${kind.range_tag}${kind.range_words ? ` · ${kind.range_words}` : ""}</p>`}
         </section>
         <section class="ec-signal" aria-labelledby=${`${uid}-ev`}>
           <${Sub} class="ec-signal-title" id=${`${uid}-ev`}>Reform evidence<//>

@@ -176,7 +176,7 @@ def wait_view(page) -> None:
 def test_the_fixture_is_not_measured_and_has_an_unknown_county(base_url):
     v = view_of(base_url, ["tod"])
     assert v["shown"] is False and v["partial"] is True
-    assert v["measured"]["text"].startswith("Measured contribution only")
+    assert v["measured"]["text"].startswith("Measured part only (")  # plain words, no bare figure
     kinds = {g: {c["kind"] for c in r["cells"]} for g, r in v["counties"].items()}
     assert "unknown" in kinds["99003"]
     assert "not_reached" in kinds["99007"]
@@ -276,11 +276,14 @@ def test_not_measured_compare_hides_the_tod_range(browser, base_url):
     bar = page.locator(".bar-row[data-key=tod]")
     expect(bar).to_have_attribute("data-hidden", "true")
     expect(bar.locator(".range")).to_have_count(0)
-    expect(bar).to_contain_text(v["measured"]["text"])
+    # Not measured is never a figure: no measured contribution beside the label either.
+    expect(bar).to_contain_text(v["hidden_word"])
+    expect(bar).not_to_contain_text(v["measured"]["text"])
     row = page.locator("tr[data-key=tod]")
     expect(row).to_contain_text(v["not_shown"])
     expect(row).to_contain_text(v["label"])
     assert not RANGE.search(row.inner_text())
+    expect(row).not_to_contain_text(v["measured"]["text"])
     shot(page, "nm-compare")
     assert watch.problems == []
     close(context)

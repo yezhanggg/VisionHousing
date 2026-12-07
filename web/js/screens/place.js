@@ -43,6 +43,7 @@ import { Icon } from "../ui/icons.js";
 import { reducedMotion } from "../ui/motion.js";
 import { ExpandHint } from "../ui/preview.js";
 import { SpineFold } from "../ui/spine.js";
+import { PanelHead } from "../ui/panel.js";
 import "../../css/baseline-card.css";
 
 const MAX_MATCHES = 8;
@@ -423,13 +424,15 @@ export function PlaceMode() {
           <${ContextPanel} state=${state} level="state" names=${names} /><//>` : html`<${ExpandHint} />`}`}
       ${prof.loading && html`<p class="place-hint" role="status">Loading the profile…</p>`}
       ${prof.error && html`<${Empty} kind="unknown" title="No profile for this place">${prof.error}<//>`}
-      ${profile && html`<p class="card-sub">Compared with the state (a tract: with its county). Tap a [number] for its source.</p>
+      ${profile && html`<${PanelHead} of="where" />
+        <p class="card-sub">Compared with the state (a tract: with its county). Tap a [number] for its source.</p>
         <${Brief} profile=${profile} />`}
       ${profile && !wide && html`<${ExpandHint} />`}
       ${profile && wide && html`<${Profile} profile=${profile} state=${state} />`}
       ${profile && wide && (() => {
         const on = scenario.value.reforms.filter((k) => BENCHMARK_IDS.includes(k));
         return html`${(on.length ? on : BENCHMARK_IDS).map((k) => html`<${ImplementationRows} key=${k} state=${state} geoid=${geoid.slice(0, 5)} reform=${k} h=${3} />`)}
+          <${PanelHead} of="sure" />
           <${ConfidencePanel} state=${state} h=${3} />`;
       })()}
       ${profile && wide && html`<${Background} open=${ctxOpen} onToggle=${setCtxOpen}>

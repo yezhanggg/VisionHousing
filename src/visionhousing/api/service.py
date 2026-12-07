@@ -438,8 +438,14 @@ def ledger_entries(
     used_by: str | None = None,
     kind: str | None = None,
     status: str | None = None,
+    state: str | None = None,
 ) -> dict[str, Any]:
-    """Return the Assumption Ledger, optionally filtered by a search and fields."""
+    """Return the Assumption Ledger, optionally filtered by a search and fields.
+
+    Each row carries its evidence class in ``state`` (``ledger.evidence_class``).
+    """
+    from visionhousing.ledger.evidence_class import label_ledger_rows
+
     q = q.strip().lower()
     rows = []
     for pid, param in ledger.items():
@@ -458,7 +464,7 @@ def ledger_entries(
         "count": len(rows),
         "hash": ledger.hash(),
         "version": ledger.version,
-        "parameters": rows,
+        "parameters": label_ledger_rows(rows, ledger, state),
     }
 
 

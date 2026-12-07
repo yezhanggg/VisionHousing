@@ -685,7 +685,7 @@ def flows_view(
     try:
         side = open_state(state, root)
     except ContextNotBuiltError as err:
-        return {"status": "not_built", "message": str(err)}
+        return {"status": "not_built", "message": err.message}  # the plain build hint only
     rows = side.rows("flows")
     built = {r["indicator"] for r in rows}
     ident = next((i for i in view["indicators"] if i in built), None)

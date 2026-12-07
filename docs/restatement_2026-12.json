@@ -22,7 +22,7 @@
       "p90": 17656.00432385164,
       "unit": "units"
      },
-     "new_run_id": "VT/baseline/4238acd21134.619e1571731d.e3a5cddd8fda/seed-0/draws-2000",
+     "new_run_id": "VT/baseline/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "12,243 (5,110 to 17,665) units",
@@ -71,7 +71,7 @@
       "p90": 222.03754088485596,
       "unit": "units"
      },
-     "new_run_id": "VT/adu/4238acd21134.619e1571731d.e3a5cddd8fda/seed-0/draws-2000",
+     "new_run_id": "VT/adu/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.912 (0.336 to 2.48) % of baseline",
      "reproduced": "173.44 (69.09 to 371.46) units",
@@ -120,7 +120,7 @@
       "p90": 16.863675146257105,
       "unit": "units"
      },
-     "new_run_id": "VT/missing_middle/4238acd21134.619e1571731d.e3a5cddd8fda/seed-0/draws-2000",
+     "new_run_id": "VT/missing_middle/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.039 (0.00927 to 0.179) % of baseline",
      "reproduced": "4.36 (1.17 to 16.86) units",
@@ -147,7 +147,7 @@
       "p90": 0.0,
       "unit": "units"
      },
-     "new_run_id": "VT/tod/4238acd21134.619e1571731d.e3a5cddd8fda/seed-0/draws-2000",
+     "new_run_id": "VT/tod/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0 (0 to 0) % of baseline",
      "reproduced": "0 (0 to 0) units",
@@ -174,7 +174,7 @@
       "p90": 143.39888800637746,
       "unit": "units"
      },
-     "new_run_id": "VT/parking/4238acd21134.619e1571731d.e3a5cddd8fda/seed-0/draws-2000",
+     "new_run_id": "VT/parking/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.638 (0.365 to 1.02) % of baseline",
      "reproduced": "67.57 (27.47 to 138.7) units",
@@ -224,7 +224,7 @@
       "p90": 916.5047737649136,
       "unit": "units"
      },
-     "new_run_id": "VT/fees/4238acd21134.619e1571731d.e3a5cddd8fda/seed-0/draws-2000",
+     "new_run_id": "VT/fees/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.07 (1.94 to 7.12) % of baseline",
      "reproduced": "432.99 (163.35 to 912.19) units",
@@ -274,7 +274,7 @@
       "p90": 1204.9710230998332,
       "unit": "units"
      },
-     "new_run_id": "VT/package/4238acd21134.619e1571731d.e3a5cddd8fda/seed-0/draws-2000",
+     "new_run_id": "VT/package/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "6.13 (3.58 to 9.66) % of baseline",
      "reproduced": "743.08 (386.69 to 1,314) units",
@@ -596,6 +596,18 @@
      "cause_basis": "new row"
     },
     {
+     "family": "adu",
+     "id": "adu_cost_all_in",
+     "title": "ADUs with the owner-survey cost read as all-in (no design or permit cost added on top)",
+     "old": "not published",
+     "new": "151 (58 to 337)",
+     "old_diff": "",
+     "new_diff": "+45 (+15 to +125)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
+    },
+    {
      "family": "missing_middle",
      "id": "missing_middle_prototype_choice",
      "title": "Missing middle: builder picks the most profitable prototype on each lot",
@@ -686,6 +698,18 @@
      "cause_basis": "text"
     },
     {
+     "family": "missing_middle",
+     "id": "sf_only_state_floor",
+     "title": "Missing middle under a state floor: lots at or below the floor",
+     "old": "not published",
+     "new": "6 (2 to 22)",
+     "old_diff": "",
+     "new_diff": "+1 (+0.276 to +5)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
+    },
+    {
      "family": "tod",
      "id": "tod_network_half_mile",
      "title": "TOD within a 1/2-mile walk (peak frequent-bus rule)",
@@ -757,8 +781,11 @@
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "baseline rule re-selected on the shipped range",
+      "variants paired by rank with the benchmark"
+     ],
+     "cause_basis": "can reach"
     },
     {
      "family": "tod",
@@ -786,6 +813,18 @@
      "status": "built",
      "causes": [],
      "cause_basis": ""
+    },
+    {
+     "family": "tod",
+     "id": "tod_fee_into_proforma",
+     "title": "Fee cut reaching the TOD building's pro forma (five-reform package)",
+     "old": "not published",
+     "new": "0 (0 to 0)",
+     "old_diff": "",
+     "new_diff": "0 (0 to 0)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
     },
     {
      "family": "parking",
@@ -952,6 +991,18 @@
       "baseline rule re-selected on the shipped range"
      ],
      "cause_basis": "measured"
+    },
+    {
+     "family": "parking",
+     "id": "vt_parking_cap",
+     "title": "Parking in Vermont: the state cap on town minimums",
+     "old": "not published",
+     "new": "54 (23 to 108)",
+     "old_diff": "",
+     "new_diff": "\u221216 (\u221237 to \u22126)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
     },
     {
      "family": "fees",
@@ -1296,7 +1347,7 @@
       "p90": 114793.10370242962,
       "unit": "units"
      },
-     "new_run_id": "MA/baseline/4238acd21134.956beb84a763.09ec63ef037b/seed-0/draws-2000",
+     "new_run_id": "MA/baseline/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "66,715 (30,812 to 114,793) units",
@@ -1345,7 +1396,7 @@
       "p90": 3008.7933514549445,
       "unit": "units"
      },
-     "new_run_id": "MA/adu/4238acd21134.956beb84a763.09ec63ef037b/seed-0/draws-2000",
+     "new_run_id": "MA/adu/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "2.16 (0.725 to 6.17) % of baseline",
      "reproduced": "2,365 (913.9 to 4,977) units",
@@ -1394,7 +1445,7 @@
       "p90": 2612.6160254569695,
       "unit": "units"
      },
-     "new_run_id": "MA/missing_middle/4238acd21134.956beb84a763.09ec63ef037b/seed-0/draws-2000",
+     "new_run_id": "MA/missing_middle/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.996 (0.121 to 4.81) % of baseline",
      "reproduced": "656.21 (77.97 to 2,613) units",
@@ -1421,7 +1472,7 @@
       "p90": 3891.7291329056434,
       "unit": "units"
      },
-     "new_run_id": "MA/tod/4238acd21134.956beb84a763.09ec63ef037b/seed-0/draws-2000",
+     "new_run_id": "MA/tod/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.86 (0.00519 to 6.37) % of baseline",
      "reproduced": "1,155 (3.5 to 3,903) units",
@@ -1470,7 +1521,7 @@
       "p90": 2516.3075388228426,
       "unit": "units"
      },
-     "new_run_id": "MA/parking/4238acd21134.956beb84a763.09ec63ef037b/seed-0/draws-2000",
+     "new_run_id": "MA/parking/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.82 (1.07 to 2.89) % of baseline",
      "reproduced": "1,105 (463.37 to 2,367) units",
@@ -1541,7 +1592,7 @@
       "p90": 4182.109726765307,
       "unit": "units"
      },
-     "new_run_id": "MA/fees/4238acd21134.956beb84a763.09ec63ef037b/seed-0/draws-2000",
+     "new_run_id": "MA/fees/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "3.01 (1.44 to 5.29) % of baseline",
      "reproduced": "1,860 (727.66 to 4,182) units",
@@ -1591,7 +1642,7 @@
       "p90": 12664.822195455095,
       "unit": "units"
      },
-     "new_run_id": "MA/package/4238acd21134.956beb84a763.09ec63ef037b/seed-0/draws-2000",
+     "new_run_id": "MA/package/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "11.71 (7.02 to 20.76) % of baseline",
      "reproduced": "8,867 (5,030 to 14,232) units",
@@ -1937,6 +1988,18 @@
      "cause_basis": "new row"
     },
     {
+     "family": "adu",
+     "id": "adu_cost_all_in",
+     "title": "ADUs with the owner-survey cost read as all-in (no design or permit cost added on top)",
+     "old": "not published",
+     "new": "2,130 (899 to 4,250)",
+     "old_diff": "",
+     "new_diff": "+702 (+339 to +1,320)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
+    },
+    {
      "family": "missing_middle",
      "id": "missing_middle_prototype_choice",
      "title": "Missing middle: builder picks the most profitable prototype on each lot",
@@ -2143,6 +2206,18 @@
       "baseline rule re-selected on the shipped range"
      ],
      "cause_basis": "measured"
+    },
+    {
+     "family": "tod",
+     "id": "tod_fee_into_proforma",
+     "title": "Fee cut reaching the TOD building's pro forma (five-reform package)",
+     "old": "not published",
+     "new": "1,380 (35 to 4,300)",
+     "old_diff": "",
+     "new_diff": "+179 (+4 to +538)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
     },
     {
      "family": "parking",
@@ -2657,7 +2732,7 @@
       "p90": 17764.09804952815,
       "unit": "units"
      },
-     "new_run_id": "WY/baseline/4238acd21134.f4c342a3f682.19f3092d47d5/seed-0/draws-2000",
+     "new_run_id": "WY/baseline/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "10,090 (4,934 to 17,764) units",
@@ -2706,7 +2781,7 @@
       "p90": 415.07697176851906,
       "unit": "units"
      },
-     "new_run_id": "WY/adu/4238acd21134.f4c342a3f682.19f3092d47d5/seed-0/draws-2000",
+     "new_run_id": "WY/adu/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "2.07 (0.788 to 5.63) % of baseline",
      "reproduced": "361.86 (158.23 to 699.21) units",
@@ -2755,7 +2830,7 @@
       "p90": 27.42181885889125,
       "unit": "units"
      },
-     "new_run_id": "WY/missing_middle/4238acd21134.f4c342a3f682.19f3092d47d5/seed-0/draws-2000",
+     "new_run_id": "WY/missing_middle/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.0363 (0 to 0.309) % of baseline",
      "reproduced": "3.67 (0 to 27.42) units",
@@ -2782,7 +2857,7 @@
       "p90": 0.0,
       "unit": "units"
      },
-     "new_run_id": "WY/tod/4238acd21134.f4c342a3f682.19f3092d47d5/seed-0/draws-2000",
+     "new_run_id": "WY/tod/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0 (0 to 0) % of baseline",
      "reproduced": "0 (0 to 0) units",
@@ -2816,7 +2891,7 @@
       "p90": 50.80986566311645,
       "unit": "units"
      },
-     "new_run_id": "WY/parking/4238acd21134.f4c342a3f682.19f3092d47d5/seed-0/draws-2000",
+     "new_run_id": "WY/parking/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.237 (0.125 to 0.385) % of baseline",
      "reproduced": "17.49 (6.88 to 39.7) units",
@@ -2866,7 +2941,7 @@
       "p90": 755.1703776411531,
       "unit": "units"
      },
-     "new_run_id": "WY/fees/4238acd21134.f4c342a3f682.19f3092d47d5/seed-0/draws-2000",
+     "new_run_id": "WY/fees/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "3.54 (1.68 to 6.12) % of baseline",
      "reproduced": "338.05 (134.29 to 755.17) units",
@@ -2916,7 +2991,7 @@
       "p90": 1109.027891848487,
       "unit": "units"
      },
-     "new_run_id": "WY/package/4238acd21134.f4c342a3f682.19f3092d47d5/seed-0/draws-2000",
+     "new_run_id": "WY/package/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "6.51 (3.74 to 10.63) % of baseline",
      "reproduced": "804.32 (449.53 to 1,326) units",
@@ -3255,6 +3330,18 @@
      "cause_basis": "new row"
     },
     {
+     "family": "adu",
+     "id": "adu_cost_all_in",
+     "title": "ADUs with the owner-survey cost read as all-in (no design or permit cost added on top)",
+     "old": "not published",
+     "new": "274 (118 to 539)",
+     "old_diff": "",
+     "new_diff": "+58 (+22 to +145)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
+    },
+    {
      "family": "missing_middle",
      "id": "missing_middle_prototype_choice",
      "title": "Missing middle: builder picks the most profitable prototype on each lot",
@@ -3404,9 +3491,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "range text, no record changed"
+      "newly paired transit schedules"
      ],
-     "cause_basis": "text"
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -3418,9 +3505,9 @@
      "new_diff": "0 (0 to 0)",
      "status": "built",
      "causes": [
-      "range text, no record changed"
+      "newly paired transit schedules"
      ],
-     "cause_basis": "text"
+     "cause_basis": "measured"
     },
     {
      "family": "tod",
@@ -3435,6 +3522,18 @@
       "range text, no record changed"
      ],
      "cause_basis": "text"
+    },
+    {
+     "family": "tod",
+     "id": "tod_fee_into_proforma",
+     "title": "Fee cut reaching the TOD building's pro forma (five-reform package)",
+     "old": "not published",
+     "new": "0 (0 to 0)",
+     "old_diff": "",
+     "new_diff": "0 (0 to 0)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
     },
     {
      "family": "parking",
@@ -3945,7 +4044,7 @@
       "p90": 153627.6516948085,
       "unit": "units"
      },
-     "new_run_id": "PA/baseline/4238acd21134.0b4417142c7e.c976cf420744/seed-0/draws-2000",
+     "new_run_id": "PA/baseline/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "151,882 (71,363 to 192,239) units",
@@ -3994,7 +4093,7 @@
       "p90": 9030.306205850944,
       "unit": "units"
      },
-     "new_run_id": "PA/adu/4238acd21134.0b4417142c7e.c976cf420744/seed-0/draws-2000",
+     "new_run_id": "PA/adu/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.18 (1.69 to 10.41) % of baseline",
      "reproduced": "8,011 (3,481 to 15,671) units",
@@ -4043,7 +4142,7 @@
       "p90": 1885.6141338843352,
       "unit": "units"
      },
-     "new_run_id": "PA/missing_middle/4238acd21134.0b4417142c7e.c976cf420744/seed-0/draws-2000",
+     "new_run_id": "PA/missing_middle/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.525 (0.101 to 1.97) % of baseline",
      "reproduced": "560.12 (118.52 to 1,886) units",
@@ -4070,7 +4169,7 @@
       "p90": 1465.7005362235682,
       "unit": "units"
      },
-     "new_run_id": "PA/tod/4238acd21134.0b4417142c7e.c976cf420744/seed-0/draws-2000",
+     "new_run_id": "PA/tod/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.307 (0.00341 to 1.43) % of baseline",
      "reproduced": "367.18 (3.96 to 1,721) units",
@@ -4119,7 +4218,7 @@
       "p90": 2528.076326084507,
       "unit": "units"
      },
-     "new_run_id": "PA/parking/4238acd21134.0b4417142c7e.c976cf420744/seed-0/draws-2000",
+     "new_run_id": "PA/parking/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.2 (0.703 to 1.95) % of baseline",
      "reproduced": "2,156 (1,002 to 4,164) units",
@@ -4190,7 +4289,7 @@
       "p90": 9305.013414177482,
       "unit": "units"
      },
-     "new_run_id": "PA/fees/4238acd21134.0b4417142c7e.c976cf420744/seed-0/draws-2000",
+     "new_run_id": "PA/fees/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.37 (2.07 to 7.58) % of baseline",
      "reproduced": "5,772 (2,408 to 11,570) units",
@@ -4240,7 +4339,7 @@
       "p90": 19947.32702486972,
       "unit": "units"
      },
-     "new_run_id": "PA/package/4238acd21134.0b4417142c7e.c976cf420744/seed-0/draws-2000",
+     "new_run_id": "PA/package/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "12.05 (7.46 to 19.75) % of baseline",
      "reproduced": "19,081 (11,529 to 29,142) units",
@@ -4614,6 +4713,18 @@
      "cause_basis": "new row"
     },
     {
+     "family": "adu",
+     "id": "adu_cost_all_in",
+     "title": "ADUs with the owner-survey cost read as all-in (no design or permit cost added on top)",
+     "old": "not published",
+     "new": "6,580 (2,840 to 12,900)",
+     "old_diff": "",
+     "new_diff": "+1,890 (+776 to +4,170)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
+    },
+    {
      "family": "missing_middle",
      "id": "missing_middle_prototype_choice",
      "title": "Missing middle: builder picks the most profitable prototype on each lot",
@@ -4792,6 +4903,18 @@
       "baseline rule re-selected on the shipped range"
      ],
      "cause_basis": "measured"
+    },
+    {
+     "family": "tod",
+     "id": "tod_fee_into_proforma",
+     "title": "Fee cut reaching the TOD building's pro forma (five-reform package)",
+     "old": "not published",
+     "new": "399 (69 to 1,690)",
+     "old_diff": "",
+     "new_diff": "+63 (+3 to +259)",
+     "status": "built",
+     "causes": [],
+     "cause_basis": "new row"
     },
     {
      "family": "parking",

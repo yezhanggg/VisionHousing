@@ -83,7 +83,11 @@ export function CountyTable({ map, onOpen, selected }) {
                 ${cov && first && covCell(r)}
                 <td class="num"><${Num} of=${`${r.name}: baseline homes`} n=${r.baseline && { ...r.baseline, ...ids.baseline }}
                   text=${r.baseline && `${r.baseline.shown.p10} to ${r.baseline.shown.p90}`} /></td>
-                ${any &&
+                ${any && r.added?.not_measured &&
+                html`<td class="num"><${Gap} kind="unknown" word=${false} testid="table-not-measured">${r.added.shown.p50}<//></td>
+                  <td class="num"><${Gap} kind="unknown" word=${false}>${r.added.shown.p50}<//></td>
+                  <td class="num"><${Gap} kind="unknown" word=${false}>${r.added.shown.p50}<//></td>`}
+                ${any && !r.added?.not_measured &&
                 html`<td class="num"><${Num} of=${`${r.name}: homes added`} n=${r.added && { ...r.added, ...ids.added }}
                     text=${r.added && `${r.added.shown.p10} to ${r.added.shown.p90}`} /></td>
                   <td class="num"><${Num} of=${`${r.name}: homes added per 1,000 existing homes`} n=${r.per_1000 && { ...r.per_1000, ...ids.added }}
@@ -92,7 +96,9 @@ export function CountyTable({ map, onOpen, selected }) {
                     ? html`<span class="no-base" title=${r.no_base.rule}>${r.no_base.text}</span>`
                     : html`<${Num} of=${`${r.name}: change from baseline`} n=${r.change && { ...r.change, ...ids.change }}
                     text=${r.change?.shown.p50} />`}</td>`}
-                <td>${r.class === "nodata" || r.class === "none"
+                <td>${r.added?.not_measured
+                  ? html`<${Gap} kind="unknown" word=${false} testid="table-gap">${r.added.shown.p50}<//>`
+                  : r.class === "nodata" || r.class === "none"
                   ? html`<${Gap} kind=${r.class === "none" ? "none_picked" : "unknown"} testid="table-gap">${words[r.class]}<//>`
                   : html`<span class="class-chip"><span class="key-swatch" style=${`background: var(${CLASS_COLOURS[r.class]})`}></span>${words[r.class]}</span>`}</td>
                 ${cov && !first && covCell(r)}

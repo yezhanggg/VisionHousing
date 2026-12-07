@@ -74,8 +74,9 @@
 import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { api } from "../lib/api.js";
-import { useJson, useMap } from "../lib/data.js";
+import { useJson, useMap, useRun } from "../lib/data.js";
 import { html, useEffect, useId, useLayoutEffect, useRef, useState } from "../lib/html.js";
+import { useMemo } from "preact/hooks";
 import { navigate, panelWide, prefs, route, scenario, setPanelWide, startTour, storyOpen, tourOpen } from "../state/store.js";
 import { RangeBar, scaleOf, useMedia } from "./bits.js";
 import { AskBox } from "./ask.js";
@@ -91,6 +92,7 @@ import { ProjectionHatch, ProjectionHoverLines, ProjectionKey, projectionClasses
 import { CameraStack, LAYER_WORDS, layerOf, MapSection, UNITS } from "./map-shows.js";
 import { FindSlot, MapSectionSlot, YearCardSlot } from "./dock.js";
 import { StaticNote } from "./static-note.js";
+import { mapNotMeasured } from "./tod-status.js";
 import { markTourSeen, Tour, tourSeen } from "./tour.js";
 import { LAW_REFORMS, LawKey, lawClasses, lawView, useLawChanges } from "./law-changes.js";
 
@@ -309,9 +311,11 @@ function HoverCard({ map, measure = "change", proj = null }) {
         : any && word && html`<span class="map-hover-class"><span class="key-swatch" style=${`background: var(${CLASS_COLOURS[row.class]})`}></span>${word}</span>`}
       ${proj && html`<${ProjectionHoverLines} p=${proj} fips=${hot} />`}
       ${measure === "per_1000" && row.per_1000?.shown && html`<span class="map-hover-value">Per 1,000 homes: ${row.per_1000.shown.p50}</span>`}
-      ${n?.shown && html`<span class="map-hover-value">${any ? "Homes added" : "Baseline homes"}: ${n.shown.p10} to ${n.shown.p90}</span>`}
+      ${n?.not_measured
+        ? html`<span class="map-hover-value" data-testid="hover-not-measured">Homes added: ${n.shown.p50}</span>`
+        : n?.shown && html`<span class="map-hover-value">${any ? "Homes added" : "Baseline homes"}: ${n.shown.p10} to ${n.shown.p90}</span>`}
       ${any && row.no_base && html`<span class="map-hover-value">${row.no_base.text}</span>`}
-      ${n?.shown && html`<span class="map-hover-bar"><${RangeBar} label=${row.name} n=${n} lo=${lo} hi=${hi} /></span>`}
+      ${n?.shown && !n.not_measured && html`<span class="map-hover-bar"><${RangeBar} label=${row.name} n=${n} lo=${lo} hi=${hi} /></span>`}
       <span class="map-hover-hint">Click to centre the county</span>
     </div>`}
   </div>`;
@@ -578,7 +582,16 @@ export function Shell({ modes, hidden = false }) {
   const sheetDrag = useSheetDrag(hud, sheet, setSheet);
 
   const mapSc = mapScenario(name, r.param, sc);
-  const map = useMap(mapSc);
+  const given = useMap(mapSc);
+  // One reform on that its run says is not measured in this state (`status_views.<key>.shown`
+  // false): every county is hatched "Not measured" and reads it in the key, the hover card and
+  // the lists, never shaded or ranked by its zeros (Q17/Q31). The run is the one the screen
+  // already asks for (same request, cached); with no reform or several, none is asked here.
+  const one = name !== "method" && (mapSc.reforms?.length || 0) === 1;
+  const mapRun = useRun(mapSc, { skip: !one });
+  const masked = useMemo(() => (one && given.data ? mapNotMeasured(given.data, mapRun.data, mapSc.reforms) : given.data),
+    [one, given.data, mapRun.data]);
+  const map = useMemo(() => (masked === given.data ? given : { ...given, data: masked }), [given, masked]);
   const outlines = useJson(`outlines:${sc.state}`, () => api.outlines(sc.state));
   // (The back-test error shading below is kept for a mode that asks for it; the Methods &
   // GitHub page is a plain document now, screens/method.js, and does not mount the shell.)
@@ -645,6 +658,21 @@ export function Shell({ modes, hidden = false }) {
   useEffect(() => {
     storyOpen.value = null;
   }, [name, r.param]);
+  // Keyboard focus that moves into the closed sheet (a phone, or a window zoomed to 200 %)
+  // pulls the sheet up, so the control in focus and what it changes are on screen. Only a
+  // keyboard focus (:focus-visible) does it; a tap goes through the handle, and the handle
+  // itself stays a plain open / close button.
+  useEffect(() => {
+    const box = hud.current;
+    if (!phone || sheet || !box) return undefined;
+    const onFocus = (e) => {
+      const t = e.target;
+      if (!t?.closest?.(".hud-sheet") || t.closest(".sheet-handle")) return;
+      if (t.matches?.(":focus-visible")) setSheet(true);
+    };
+    box.addEventListener("focusin", onFocus);
+    return () => box.removeEventListener("focusin", onFocus);
+  }, [phone, sheet]);
   // Expand on a phone pulls the sheet up to full height; Collapse lets it back down.
   const wide = panelWide.value;
   const wideSeen = useRef(wide);

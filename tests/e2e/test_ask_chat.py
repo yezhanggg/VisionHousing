@@ -8,7 +8,11 @@ answers, each error) or by the real server with the scripted fake model
 Checked:
 
 - off (no key on the server): the box is the fixed-rule box, unchanged ("Fixed answers", its own
-  privacy line, no assistant switch); the static site never asks for the status at all;
+  privacy line, no assistant switch); a static site built without the hosted assistant never
+  asks for the status at all;
+- the hosted site (a static build with ``VISIONHOUSING_HOSTED_ASK=on``, its ``/api/ask``
+  function mocked): an answer comes from ``/api/ask`` and says it is an AI answer; when the
+  function is off, missing or fails, the fixed-rule box answers with a one-line notice;
 - on: an answer is plain text (HTML in it shows as text), its screens and sources are chips
   built from the tool steps, the request carries the view (state, reforms, screen) and the
   earlier turns, "Explain more" sends the history, the not-legal-advice line shows once,
@@ -703,4 +707,123 @@ def test_fixed_box_stop_does_not_ask_again(browser, server, how):
     for route in runs:
         with contextlib.suppress(Exception):  # the page dropped it already
             route.abort()
+    context.close()
+
+
+# ------------------------------------------------------------------ the hosted site (/api/ask)
+
+HOSTED_OFF_LINE = "AI answers are off on this site right now; these answers use fixed rules."
+HOSTED_FAILED_LINE = "The AI assistant could not answer, so this answer uses fixed rules."
+
+
+@pytest.fixture(scope="module")
+def hosted_url(tmp_path_factory):
+    """The static build with the hosted assistant on, plus an exported Testland (no engine).
+
+    The plain file server has no /api/ask: each test answers it in the browser (or leaves it
+    unanswered, which is a 404 like a site without the function).
+    """
+    import functools
+    import shutil
+    from http.server import ThreadingHTTPServer
+
+    from visionhousing.export_static import export_static
+
+    dist = vite_build(
+        "build:static",
+        tmp_path_factory.mktemp("dist-hosted"),
+        env={"VISIONHOUSING_HOSTED_ASK": "on", "VISIONHOUSING_ASSISTANT": "on"},
+    )
+    shutil.rmtree(dist / "data", ignore_errors=True)
+    export_static(
+        "TL", dist / "data", packs_dir=tmp_path_factory.mktemp("packs-hosted"), draws=100,
+        tract_sections="static",
+    )  # fmt: skip
+    handler = functools.partial(shell.QuietHandler, directory=str(dist))
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{srv.server_address[1]}/"
+    srv.shutdown()
+    srv.server_close()
+
+
+class HostedMock(Mock):
+    """Answers the hosted function: GET /api/ask (status) and POST /api/ask (one ask)."""
+
+    def install(self, context) -> None:
+        context.route(re.compile(r".*/api/ask$"), self._route)
+
+    def _route(self, route) -> None:
+        if route.request.method == "GET":
+            self._status(route)
+        else:
+            self._ask(route)
+
+
+def _hosted_problems(watch: Watch) -> list[str]:
+    expected = ("the server responded with a status of", "/api/ask")
+    return [p for p in watch.problems if not any(e in p for e in expected)]
+
+
+def test_hosted_answer_comes_from_the_function_and_says_ai(browser, hosted_url):
+    mock = HostedMock()
+    context, page, watch = open_page(browser, hosted_url, mock=mock)
+    asked: list[str] = []
+    page.on("request", lambda r: "/ask" in r.url and asked.append(r.url))
+    open_box(page)
+    expect(page.locator(".ask .ask-badge-ai")).to_be_visible()
+    ask(page, "How many homes would ADUs add?")
+    expect(answers(page)).to_have_count(1, timeout=15000)
+    expect(page.get_by_test_id("ask-chat-ai").first).to_contain_text("AI answer")
+    assert mock.status_calls == 1 and len(mock.bodies) == 1
+    assert mock.bodies[0]["context"]["state"] == "TL"
+    assert asked and all(u.endswith("/api/ask") for u in asked)  # never /api/v1/ask
+    expect(page.get_by_test_id("ask-fallback")).to_have_count(0)
+    assert _hosted_problems(watch) == []
+    context.close()
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        (429, {"error": "rate_limited", "message": "Too many questions."}, {"Retry-After": "60"}),
+        (429, {"error": "daily_cap", "message": "Today's limit."}, {"Retry-After": "600"}),
+        (503, {"error": "ask_unavailable", "message": "Off."}, {}),
+        (503, {"error": "ask_failed", "message": "Failed."}, {}),
+        "abort",
+    ],
+)
+def test_hosted_failure_falls_back_to_fixed_rules(browser, hosted_url, failure):
+    mock = HostedMock(replies=[failure])
+    context, page, watch = open_page(browser, hosted_url, mock=mock)
+    open_box(page)
+    ask(page, "How many homes would ADUs add?")
+    notice = page.get_by_test_id("ask-fallback")
+    expect(notice).to_have_text(HOSTED_FAILED_LINE, timeout=15000)
+    expect(page.get_by_test_id("ask-chat")).to_have_count(0)
+    expect(page.locator(".ask .ask-badge")).to_have_text("Fixed answers")
+    # The fixed rules answer the question that failed, in the page.
+    expect(page.get_by_test_id("ask-question")).to_have_text(
+        re.compile("How many homes would ADUs add")
+    )
+    expect(page.get_by_test_id("ask-answer")).to_be_visible(timeout=60000)
+    assert len(mock.bodies) == 1  # no second try at the function
+    assert [p for p in _hosted_problems(watch) if "net::ERR_FAILED" not in p] == []
+    context.close()
+
+
+@pytest.mark.parametrize("status", ["off", "missing"])
+def test_hosted_off_or_missing_shows_fixed_rules_with_a_notice(browser, hosted_url, status):
+    off = {"available": False, "model": "claude-sonnet-5-5", "reason": "off"}
+    mock = HostedMock(status=off) if status == "off" else None
+    context, page, watch = open_page(browser, hosted_url, mock=mock)
+    open_box(page)
+    expect(page.get_by_test_id("ask-fallback")).to_have_text(HOSTED_OFF_LINE)
+    expect(page.get_by_test_id("ask-chat")).to_have_count(0)
+    expect(page.locator(".ask .ask-badge")).to_have_text("Fixed answers")
+    ask(page, "How many homes would ADUs add?")
+    expect(page.get_by_test_id("ask-answer")).to_be_visible(timeout=60000)
+    assert mock is None or mock.bodies == []
+    assert _hosted_problems(watch) == []
     context.close()

@@ -129,6 +129,17 @@ inside such a town (share by 2020 housing units) "already allowed" becomes
 state floor. With no entries (the benchmark) nothing changes, draw for draw.
 Record ``floor_town_bylaw_share`` gives the share of eligible lots reached.
 
+Lots at or below the floor (variant ``sf_only_state_floor``). Step 1 keeps only
+the share ``s`` of lots whose zoning allows one home. Under a state floor a lot
+whose town allows two homes, up to the floor, has the same "already allowed" as
+a one-home lot (the floor), so it gains the same from the reform. With
+``floor.at_floor_share`` set, on lots the floor covers (current law allows more
+than one home there that year) the share ``c`` of lots whose local zoning allows
+no more than the floor (``missing_middle.floor_states_local_at_floor_share``)
+replaces ``s``; lots the floor does not cover keep ``s``. Missing middle only
+(starter-home lots keep ``s``). ``None`` (the benchmark): nothing changes, draw
+for draw.
+
 Files and purity
 ----------------
 :func:`missing_middle_funnel` is pure: tables and ledger in, result out. Its
@@ -249,6 +260,9 @@ LOT_SOURCE = "tiger_2020_tabblock"
 
 LOT_PARAM = "adu.lot_proxy_adjustment"
 ZONED_PARAM = "missing_middle.sf_only_zoned_share"
+AT_FLOOR_PARAM = "missing_middle.floor_states_local_at_floor_share"
+"""Variant ``sf_only_state_floor``: share of single-family lots, where a state floor
+covers them, whose local zoning allows no more homes than the floor."""
 OVERLAP_PARAM = "missing_middle.adu_lot_overlap_share"
 FIT_PARAM = "missing_middle.fit_share"
 PROXY_PARAMS = ("missing_middle.min_lot_sqft", "missing_middle.lot_proxy_net_share")
@@ -353,6 +367,17 @@ FLOOR_EXPRESSIONS = {
 }
 """Stage formulas that change when a dated state floor applies (``floor``)."""
 
+AT_FLOOR_NAME = "eligible single-family lots (state floor: lots at or below the floor)"
+"""Name of the eligible stage under variant ``sf_only_state_floor``."""
+
+AT_FLOOR_EXPRESSION = (
+    "single-family homes x lot correction x single-family-only share x (1 + (c / s - 1) x "
+    "covered share), c = share of lots at or below the state floor where the floor covers "
+    "them, s = single-family-only share, covered share = the tract's lots where the state "
+    "floor in force allows more than one home (averaged over the years)"
+)
+"""Eligible-stage formula under variant ``sf_only_state_floor``."""
+
 
 @dataclass(frozen=True)
 class MiddleFloor:
@@ -371,6 +396,12 @@ class MiddleFloor:
         words: Record names and formulas in place of Vermont's (keys of
             :data:`FLOOR_WORDS`), for a state whose floor is read another way
             (:mod:`visionhousing.engine.place_rights`). ``None``: Vermont's words.
+        at_floor_share: Variant ``sf_only_state_floor`` only: ledger id of the share
+            of single-family lots, where the floor covers them, whose local zoning
+            allows no more homes than the floor (:data:`AT_FLOOR_PARAM`). On those
+            lots it replaces ``missing_middle.sf_only_zoned_share``; elsewhere the
+            statewide share stays. ``None`` (the benchmark): every lot keeps the
+            statewide share.
 
     A schedule with no ``service_params`` has one service class: every lot is
     "unserved" (the served share is 0), so only its comparator and the
@@ -382,6 +413,7 @@ class MiddleFloor:
     source_ids: tuple[str, ...] = ()
     local: tuple[LocalLevel, ...] = ()
     words: Mapping[str, str] | None = None
+    at_floor_share: str | None = None
 
     def word(self, key: str, **fill: str) -> str:
         """The record words for ``key``: this floor's own, else Vermont's (filled in)."""
@@ -911,6 +943,9 @@ def missing_middle_funnel(
             mix method only): only building sizes above what is already
             allowed count, net of the already-allowed design where it also
             pencils. ``None``: no state floor (every state but Vermont).
+            With ``floor.at_floor_share`` (variant ``sf_only_state_floor``) covered
+            lots use the share at or below the floor in place of the statewide
+            single-family-only share (see "Lots at or below the floor").
 
     Returns:
         A :class:`MiddleResult`.
@@ -935,7 +970,11 @@ def missing_middle_funnel(
     floor_ids = tuple(floor.schedule.service_params.values()) if floor is not None else ()
     for pid in floor_ids:
         ledger[pid]  # raises a clear LedgerError if missing
-    sampled = [*ids, *(PROTOTYPE_IDS if has_protos else ()), *floor_ids]
+    lift_id = floor.at_floor_share if floor is not None else None
+    lift_ids = (str(lift_id),) if lift_id else ()
+    for pid in lift_ids:
+        ledger[pid]  # raises a clear LedgerError if missing
+    sampled = [*ids, *(PROTOTYPE_IDS if has_protos else ()), *floor_ids, *lift_ids]
     if rivals is not None and rivals.conventional:
         sampled.append(CONVENTIONAL_SIZE)
     v = sample(ledger, n=draws, seed=seed, ids=sampled)
@@ -946,9 +985,22 @@ def missing_middle_funnel(
     years = tuple(range(first_year, first_year + horizon))
     counties = tracts["county"].astype(str).to_numpy()
 
+    ramp = ramp_sum(
+        v["missing_middle.ramp_first_year_share"],
+        v["missing_middle.ramp_years_to_full"],
+        horizon,
+        v.get(DELAY_PARAM, 0.0),
+    )
+
     # 1. Eligible lots.
     homes = sum(np.clip(_column(tracts, HOME_COLUMNS[t]), 0, None) for t in scope.building_types)
     eligible = homes[None, :] * col[LOT_PARAM] * col[ZONED_PARAM]
+    lift = None
+    if floor is not None and lift_ids:
+        # Variant sf_only_state_floor: where the floor covers a lot, the share of lots
+        # at or below the floor replaces the statewide single-family-only share.
+        lift = _floor_lift(floor, col, lift_ids[0], year_shares(ramp), n_tracts)
+        eligible = eligible * lift["factor"]
     if adu_lots is not None:
         used = np.asarray(adu_lots, dtype=float)
         if used.shape not in ((n_tracts,), (draws, n_tracts)):
@@ -963,16 +1015,10 @@ def missing_middle_funnel(
     weights = _mix_weights(v, ledger)
     rent = _new_unit_rent(tracts, col)
     p_by_type, rlv = _feasible_shares(tracts, col, rent, draws)
-    ramp = ramp_sum(
-        v["missing_middle.ramp_first_year_share"],
-        v["missing_middle.ramp_years_to_full"],
-        horizon,
-        v.get(DELAY_PARAM, 0.0),
-    )
     raw_by_type = {k: fit_lots * weights[k][:, None] * p_by_type[k] for k in TYPOLOGIES}
     floor_view = None
     if floor is not None:
-        floor_view = _floor_view(floor, col, p_by_type, year_shares(ramp), n_tracts)
+        floor_view = _floor_view(floor, col, p_by_type, year_shares(ramp), n_tracts, lift=lift)
         legal = floor_view["current"][0]
         feasible_by_type = {k: raw_by_type[k] * legal[k] for k in TYPOLOGIES}
     else:
@@ -1092,6 +1138,10 @@ def missing_middle_funnel(
     expressions = PROTOTYPE_EXPRESSIONS if method == "prototypes" else None
     if floor is not None:
         expressions = FLOOR_EXPRESSIONS
+    labels = None
+    if lift is not None:
+        expressions = {**(expressions or {}), "eligible": AT_FLOOR_EXPRESSION}
+        labels = {"eligible": AT_FLOOR_NAME}
     extra_ids: tuple[str, ...] = PROTOTYPE_IDS if method == "prototypes" else ()
     if choice is not None:
         expressions = {**PROTOTYPE_EXPRESSIONS, **CHOICE_EXPRESSIONS}
@@ -1108,6 +1158,8 @@ def missing_middle_funnel(
         extra_ids=extra_ids,
         floor_ids=floor_ids,
         floor_sources=floor.source_ids if floor is not None else (),
+        lift_ids=lift_ids if lift is not None else (),
+        labels=labels,
     )
     if floor is not None and floor_view is not None and frozen_authorized is not None:
         records.update(
@@ -1215,12 +1267,82 @@ def _comparator(
     return tuple(None if m is None else max(int(m), int(t)) for m, t in pairs)
 
 
+def _served_share(floor: MiddleFloor, col: Mapping[str, np.ndarray], n_tracts: int) -> np.ndarray:
+    """Per draw and tract, the share of lots in the served class.
+
+    ``(1, tracts)`` zeros for a schedule with one service class.
+    """
+    sched = floor.schedule
+    sewer = np.clip(np.nan_to_num(np.asarray(floor.sewer_share, dtype=float)), 0.0, 1.0)
+    if sewer.shape != (n_tracts,):
+        raise ValueError(f"floor sewer_share must have shape ({n_tracts},)")
+    if sched.service_params:
+        pa, pb = (
+            sched.service_params[k]
+            for k in ("water_share_in_sewer_area", "served_share_no_sewer_record")
+        )
+        return np.clip(sewer[None, :] * col[pa] + (1.0 - sewer[None, :]) * col[pb], 0.0, 1.0)
+    return np.zeros((1, n_tracts))  # one service class: every lot "unserved"
+
+
+def _floor_lift(
+    floor: MiddleFloor,
+    col: Mapping[str, np.ndarray],
+    lift_id: str,
+    year_share: np.ndarray,
+    n_tracts: int,
+) -> dict[str, np.ndarray]:
+    """Variant ``sf_only_state_floor``: how much the eligible lots grow, per draw and tract.
+
+    A lot is *covered* in a year when the floor in force there (current law) allows more
+    than one home (comparator above 1). On covered lots the share at or below the floor
+    ``c`` (``lift_id``) replaces the statewide single-family-only share ``s``; elsewhere
+    ``s`` stays. With ``cover`` the covered share of a tract's lots (averaged over the
+    years by year share, mixed over service classes and place entries as the floor view
+    mixes them), eligible lots become ``E x (1 + (c / s - 1) x cover)``.
+
+    Returns ``ratio`` (``c / s``, draws x 1), ``factor`` (the growth of eligible lots,
+    draws x tracts) and ``town`` (share of the grown eligible lots in place entries).
+    """
+    s = np.asarray(col[ZONED_PARAM], dtype=float)
+    c = np.asarray(col[lift_id], dtype=float)
+    ratio = np.where(s > 0, c / np.where(s > 0, s, 1.0), 1.0)
+    served = _served_share(floor, col, n_tracts)
+    ys = np.asarray(year_share, dtype=float)
+    sched = floor.schedule
+
+    def covered(level: LocalLevel | None) -> np.ndarray:
+        parts = []
+        for cls in ("served", "unserved"):
+            comp = _comparator(sched, cls, False, level)
+            cov = np.zeros((ys.shape[0], 1))
+            for i, m in enumerate(comp):
+                if m is not None and int(m) > 1:
+                    cov = cov + ys[:, i : i + 1]
+            parts.append(cov)
+        return served * parts[0] + (1.0 - served) * parts[1]
+
+    cover = covered(None)
+    town_lots = np.zeros_like(cover)
+    if floor.local:
+        shares = [np.clip(np.asarray(lv.share, dtype=float), 0.0, 1.0) for lv in floor.local]
+        rest = np.clip(1.0 - sum(shares), 0.0, 1.0)[None, :]
+        cover = cover * rest
+        for lv, w in zip(floor.local, shares, strict=True):
+            part = covered(lv) * w[None, :]
+            cover = cover + part
+            town_lots = town_lots + w[None, :] + (ratio - 1.0) * part
+    factor = 1.0 + (ratio - 1.0) * cover
+    return {"ratio": ratio, "factor": factor, "town": town_lots / factor}
+
+
 def _floor_view(
     floor: MiddleFloor,
     col: Mapping[str, np.ndarray],
     p_by_type: Mapping[int, np.ndarray],
     year_share: np.ndarray,
     n_tracts: int,
+    lift: Mapping[str, np.ndarray] | None = None,
 ) -> dict[str, Any]:
     """Newly-allowed shares ``n_k`` and existing-alternative units, current law and frozen.
 
@@ -1233,19 +1355,14 @@ def _floor_view(
     ``alt_lots`` holds the matching share of the lots (the same sum without the
     ``m``): on those lots the counterfactual builds the ``m``-unit design and
     demolishes the existing house; on the rest it keeps the ``q x r`` rebuild.
+
+    ``lift`` (variant ``sf_only_state_floor``, :func:`_floor_lift`): on covered lots
+    (comparator above 1) each year's term is weighted by ``c / s``, and every term is
+    divided by the growth of eligible lots, so the shares stay shares of the grown
+    eligible lots. The freeze view uses the freeze-date comparator for "covered".
     """
     sched = floor.schedule
-    sewer = np.clip(np.nan_to_num(np.asarray(floor.sewer_share, dtype=float)), 0.0, 1.0)
-    if sewer.shape != (n_tracts,):
-        raise ValueError(f"floor sewer_share must have shape ({n_tracts},)")
-    if sched.service_params:
-        pa, pb = (
-            sched.service_params[k]
-            for k in ("water_share_in_sewer_area", "served_share_no_sewer_record")
-        )
-        served = np.clip(sewer[None, :] * col[pa] + (1.0 - sewer[None, :]) * col[pb], 0.0, 1.0)
-    else:  # one service class: every lot "unserved"
-        served = np.zeros((1, n_tracts))
+    served = _served_share(floor, col, n_tracts)
     ys = np.asarray(year_share, dtype=float)
     if ys.shape[1] != len(sched.years):
         raise ValueError("floor schedule years do not match the funnel's years")
@@ -1268,15 +1385,18 @@ def _floor_view(
                 for i, m in enumerate(comp):
                     if k <= int(m):
                         continue
-                    lk = lk + ys[:, i : i + 1]
+                    y = ys[:, i : i + 1]
+                    if lift is not None and int(m) > 1:
+                        y = y * lift["ratio"]
+                    lk = lk + y
                     if int(m) in p_by_type:
                         pk, pm = p_by_type[k], p_by_type[int(m)]
                         with np.errstate(divide="ignore", invalid="ignore"):
                             both = np.where(
                                 pk > 0, np.minimum(pm, pk) / np.where(pk > 0, pk, 1.0), 0.0
                             )
-                        ak = ak + ys[:, i : i + 1] * float(m) * both
-                        sk = sk + ys[:, i : i + 1] * both
+                        ak = ak + y * float(m) * both
+                        sk = sk + y * both
                 parts_l.append(lk)
                 parts_a.append(ak)
                 parts_s.append(sk)
@@ -1309,6 +1429,11 @@ def _floor_view(
         if floor.local
         else np.zeros(n_tracts)
     )
+    if lift is not None:
+        g = lift["factor"]
+        cur = tuple({k: part[k] / g for k in TYPOLOGIES} for part in cur)
+        frz = tuple({k: part[k] / g for k in TYPOLOGIES} for part in frz)
+        town_share = lift["town"] if floor.local else town_share
     return {
         "current": cur[:2],
         "frozen": frz[:2],
@@ -1401,7 +1526,8 @@ def _floor_records(
     }
     if floor.local:
         with np.errstate(divide="ignore", invalid="ignore"):
-            town = (eligible * view["town_share"][None, :]).sum(axis=1)
+            ts = np.asarray(view["town_share"], dtype=float)
+            town = (eligible * (ts if ts.ndim == 2 else ts[None, :])).sum(axis=1)
             town = np.where(elig > 0, town / np.where(elig > 0, elig, 1), 0.0)
         names = ", ".join(f"{lv.name} ({max(lv.current)})" for lv in floor.local)
         out["floor_town_bylaw_share"] = rec.from_draws(
@@ -1656,9 +1782,13 @@ def _state_records(
     extra_ids: Sequence[str] = (),
     floor_ids: Sequence[str] = (),
     floor_sources: Sequence[str] = (),
+    lift_ids: Sequence[str] = (),
+    labels: Mapping[str, str] | None = None,
 ) -> dict[str, Record]:
     horizon = len(years)
     stage_ids = _stage_ids(fit_source, with_overlap)
+    if lift_ids:
+        stage_ids = {k: sorted({*v, *lift_ids}) for k, v in stage_ids.items()}
     if extra_ids:
         later = ("fit", "feasible", "redeveloped", "units", "authorized", "net")
         stage_ids = {k: sorted({*v, *extra_ids}) if k in later else v for k, v in stage_ids.items()}
@@ -1678,8 +1808,9 @@ def _state_records(
             data_sources += list(floor_sources)
         inputs = [rec.from_parameter(pid, ledger[pid]) for pid in stage_ids[stage] if pid in ledger]
         expression = (expressions or {}).get(stage) or _expression(stage, years)
+        label = (labels or {}).get(stage) or _label(stage, years)
         out[stage] = rec.from_draws(
-            f"{_label(stage, years)} ({scope.name}: {types})",
+            f"{label} ({scope.name}: {types})",
             stages[stage].sum(axis=1),
             STAGE_UNITS[stage],
             expression=f"the sum over tracts of {expression}",

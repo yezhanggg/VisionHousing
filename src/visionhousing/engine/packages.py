@@ -90,6 +90,7 @@ __all__ = [
     "LOT_FAMILIES",
     "PARKING_KEPT_ID",
     "PASSTHROUGH_FAMILIES",
+    "TOD_FEE_FAMILY",
     "TOD_WINS_OVER_MIDDLE",
     "TodPackage",
     "changes_nothing",
@@ -124,6 +125,13 @@ An ADU owner already owns the lot, so the whole cut reaches the pro forma."""
 NO_CUT_VIEWS = ("deferral",)
 """Fee-reform views that cut no fee (the fee is paid later, not lowered)."""
 
+TOD_FEE_FAMILY = "tod"
+"""Family that takes the fee cut only under the package run option ``fee_into_tod``
+(variant spec ``package_fee_into_tod``; off in the benchmark package, so "All five
+together" does not move). The TOD builder buys its site, so, as for missing middle,
+the cut reaches the mid-rise pro forma's fee line times the fee reform's ``k``; no
+parking change is passed (the TOD pro forma already has reduced parking)."""
+
 
 def partner_ledger(
     run_context: RunContext, draws: Draws, key: str, options: Mapping[str, Any]
@@ -153,6 +161,8 @@ def interaction_options(
     run_context: RunContext,
     draws: Draws,
     options: Mapping[str, Mapping[str, Any]] | None = None,
+    *,
+    fee_into_tod: bool = False,
 ) -> dict[str, dict[str, Any]]:
     """Return the package changes one reform needs, by interaction name.
 
@@ -167,6 +177,8 @@ def interaction_options(
         run_context: The run context.
         draws: The run's draws (seed, number of draws, the user's overrides).
         options: Reform key to its options in the package (default: none).
+        fee_into_tod: Package run option (default off, the benchmark): the fee cut
+            also reaches the TOD pro forma's fee line (``fees -> tod``), times ``k``.
 
     Returns:
         Interaction name (for example ``"fees -> adu"``) to the adapter options
@@ -174,7 +186,8 @@ def interaction_options(
         shape ``(draws,)``. Empty when none apply.
     """
     family = get_reform(key).family
-    if family not in LOT_FAMILIES:
+    tod_fee = bool(fee_into_tod) and family == TOD_FEE_FAMILY
+    if family not in LOT_FAMILIES and not tod_fee:
         return {}
     opts = options or {}
     partners: dict[str, str] = {}
@@ -190,11 +203,12 @@ def interaction_options(
             cut = np.zeros(n)
         else:
             ledger = partner_ledger(run_context, draws, pk, popts)
-            ids = [FEE_CUT_ID, *([FEE_K_ID] if family in PASSTHROUGH_FAMILIES else [])]
+            passes = family in PASSTHROUGH_FAMILIES or tod_fee
+            ids = [FEE_CUT_ID, *([FEE_K_ID] if passes else [])]
             d = sample(ledger, n=n, seed=seed, ids=ids)
             cut = np.clip(np.prod([d[i] for i in ids], axis=0), 0.0, 1.0)
         out[f"fees -> {key}"] = {OPTION_FEE_CUT: cut}
-    if "parking" in partners:
+    if "parking" in partners and not tod_fee:
         pk = partners["parking"]
         popts = expand_options("parking", opts.get(pk) or {})
         ledger = partner_ledger(run_context, draws, pk, popts)

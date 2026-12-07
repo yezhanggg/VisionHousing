@@ -8,7 +8,9 @@ Tests: `tests/test_bps.py` (offline, on recorded samples), `tests/test_bps_reald
 
 The model's outcome is housing units authorized by building permits. The Census
 Bureau's Building Permits Survey (BPS) publishes these counts every year for every
-county and state. This module downloads the annual files for 1990 to 2025, reads
+county and state. It covers only places that issue building or zoning permits; homes
+built where no permit is needed are outside it (in Pennsylvania 99% or more of
+people live in permit-issuing places). This module downloads the annual files for 1990 to 2025, reads
 them, and returns one tidy table: one row per place, year and structure type.
 
 ## Terms used
@@ -18,7 +20,7 @@ them, and returns one tidy table: one row per place, year and structure type.
 | Units authorized | Homes that a local permit office allowed to be built that year. Not homes started or finished. |
 | Structure type | How many units the building has: 1, 2, 3-4, or 5 or more. |
 | Reported | The figures permit offices sent in. |
-| Imputed | The Bureau's estimate for offices that did not report. The published total ("estimate") = reported + imputed. |
+| Imputed | The Bureau's estimate for offices that did not report, and for missing items of offices that reported only some. Some non-reporting offices are filled from the Survey of Construction or other data, and those count as reported. The published total ("estimate") = reported + imputed. |
 | FIPS code | The federal code of a place: 2 digits for a state (Pennsylvania = 42), 3 more for a county (Adams = 42001). |
 
 ## Inputs

@@ -9,6 +9,9 @@ unchanged: its checksum is taken before the first test and compared after the
 last. A test that downloads must pass ``manifest=None`` or a temporary path.
 There is no check when the file is absent (a clean checkout) or when the
 session ran a ``realdata`` test (those may download real files and log them).
+
+CI splits a run into shards with ``VH_CI_SHARD=i/n`` (``tests/ci_shard.py``); unset, every
+collected test runs.
 """
 
 from __future__ import annotations
@@ -18,6 +21,8 @@ from pathlib import Path
 
 import pytest
 
+from tests import ci_shard
+
 REAL_MANIFEST = Path(__file__).resolve().parents[1] / "data" / "manifest.json"
 
 
@@ -26,6 +31,12 @@ def _checksum(path: Path) -> str | None:
     if not path.is_file():
         return None
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_collection_modifyitems(config, items):
+    """After the -m selection: keep only this CI shard's tests when VH_CI_SHARD is set."""
+    ci_shard.apply(config, items)
 
 
 @pytest.fixture(autouse=True)

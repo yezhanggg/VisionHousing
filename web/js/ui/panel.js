@@ -6,7 +6,8 @@
  * Home / End) move between tabs and show each one at once. Each tab names its panel with
  * `aria-controls`; `panelProps` gives a panel the matching id, role and label.
  *
- * A white pill glides to the tab that is on, and the panel that opens slides in from the side
+ * A white pill glides to the tab that is on (transform only: its width is set at once and its
+ * old width plays as a horizontal scale), and the panel that opens slides in from the side
  * of the tab that was pressed (`data-dir` on the row's group; CSS plays it, and reduced
  * motion turns it off).
  *
@@ -25,10 +26,47 @@
  *     "is-docked"); the card puts it in its rendered `class`, so a re-render (a new county
  *     picked with the keyboard, say) never drops them and leaves the card off its county.
  * A light highlight also follows the pointer along a tab row, under the tab it is over.
+ *
+ * The right panel reads in the left panel's order and style:
+ *   - `PanelHead` is a section title in the left panel's title style (a small grey number,
+ *     then the name): 1 The answer, 2 Where, 3 Why, 4 How sure (`ANSWER_HEADS`).
+ *   - `UnitLine` says what a headline number counts: the record's own label, the span of
+ *     years, and the measure (the glossary's term, its definition on focus and hover).
  */
 import { effect, signal, useSignal } from "@preact/signals";
+import { GLOSSARY } from "../content/glossary.js";
 import { html, useEffect, useLayoutEffect, useRef } from "../lib/html.js";
-import { reducedMotion } from "./motion.js";
+import { dur, play, reducedMotion, SPRING } from "./motion.js";
+import { Term } from "./popover.js";
+
+/** The right panel's sections, in order (the left panel numbers its own 1 to 3 the same way). */
+export const ANSWER_HEADS = {
+  answer: { n: "1", label: "The answer" },
+  where: { n: "2", label: "Where" },
+  why: { n: "3", label: "Why" },
+  sure: { n: "4", label: "How sure" },
+};
+
+/** A right-panel section title: `of` is a key of ANSWER_HEADS. */
+export function PanelHead({ of, children = null }) {
+  const h = ANSWER_HEADS[of];
+  if (!h) return null;
+  return html`<h3 class="ctl-title rp-head" data-answer=${of}>
+    <span class="ctl-n" aria-hidden="true">${h.n}</span><span>${h.label}</span>${children}
+  </h3>`;
+}
+
+/**
+ * What a headline number counts: "Homes added by the reforms · 2027–2031 · Units authorized
+ * by permits". `label` is the record's label text, `span` the run's span; both are the engine's.
+ */
+export function UnitLine({ label = "", span = "" }) {
+  const measure = GLOSSARY.permits?.term;
+  if (!label && !span) return null;
+  return html`<p class="unit-line" data-testid="unit-line">
+    ${label && html`<span>${label}</span>`}${span && html`<span>${span}</span>`}${measure && html`<span><${Term} id="permits">${measure}<//></span>`}
+  </p>`;
+}
 
 /** Light the row of the county pointed at: `is-hot` moves from the previous row to the next. */
 export function useHotRows(ref) {
@@ -186,9 +224,25 @@ export function Tabs({ group, label, tabs, current, onChange }) {
     const now = tabs.findIndex((t) => t.id === current);
     box.parentElement?.setAttribute("data-dir", now < before ? "back" : "fwd");
     last.current = current;
-    pill.current.classList.toggle("is-instant", !placed.current || reducedMotion());
-    pill.current.style.width = `${el.offsetWidth}px`;
-    pill.current.style.transform = `translateX(${el.offsetLeft}px)`;
+    const p = pill.current;
+    const instant = !placed.current || reducedMotion();
+    const from = { x: p._x ?? el.offsetLeft, w: p._w || el.offsetWidth };
+    p.classList.add("is-instant");
+    p.style.width = `${el.offsetWidth}px`;
+    p.style.transform = `translateX(${el.offsetLeft}px)`;
+    p._x = el.offsetLeft;
+    p._w = el.offsetWidth;
+    // Glide by transform only: from the old place and width (as a scale) to the new.
+    if (!instant && (from.x !== el.offsetLeft || from.w !== el.offsetWidth)) {
+      play(
+        p,
+        [
+          { transform: `translateX(${from.x}px) scaleX(${from.w / (el.offsetWidth || 1)})` },
+          { transform: `translateX(${el.offsetLeft}px) scaleX(1)` },
+        ],
+        { duration: dur("--dur-tab", 320), easing: SPRING.panel },
+      );
+    }
     placed.current = Boolean(el.offsetWidth);
   };
   useLayoutEffect(place, [current]);

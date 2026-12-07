@@ -174,8 +174,9 @@ scenarios:
     description: >-
       Every municipality under the Municipalities Planning Code must permit at
       least one ADU for each single-family detached home. The Code does not reach
-      Philadelphia or Pittsburgh, so both keep current law. An ADU may not be
-      treated as a new use for utility connection fees.
+      Philadelphia or Pittsburgh, so both keep current law. An ADU added to an
+      existing home may not be treated as a new use for utility connection fees
+      (an ADU built with a new single-family home on the same lot may be).
     reforms: [adu]
     building_types: [sf_detached]
     excluded_places:
@@ -188,7 +189,7 @@ scenarios:
     source: [*sb1346, *sb1346_text, *mpc_scope]
     notes:
       - "Section 603.2(a): at least one ADU for each single-family detached dwelling unit."
-      - "Section 603.2(k): an ADU is not a new residential use for connection fees or capacity charges."
+      - "Section 603.2(k): an ADU is not a new residential use for connection fees or capacity charges, unless it was built with a new single-family home on the same lot. The modelled ADU is always added to an existing home, so the fee override is 0 for every modelled ADU."
       - "Not law. Laid on the table on Nov 17, 2026; re-check after the session ends on Nov 30, 2026."
 
   # ---------------------------------------------------------------- extra scenarios

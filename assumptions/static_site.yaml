@@ -37,9 +37,13 @@ tract_profiles:
 # every step, `visionhousing export-static` exits with status 3. The six states added
 # in county form have one; the first four states have none (only the folder limits).
 # Read by src/visionhousing/export_static.py (state_budget_for); --state-budget-mb
-# overrides it for one export.
+# overrides it for one export. Raised from 24 to 25 on 2026-12-06: after the variant
+# port North Carolina's full export (context cards and law-change read-next bounds
+# included) is about 24.6 MB, over 24 MB plus its projection room, so the exporter had
+# dropped those files. The other five states are well under 24 MB; the folder-wide
+# limits are unchanged.
 state_budget:
-  mb: 24
+  mb: 25
   for: [OH, NC, MI, OR, WA, ME]
   # Extra room for the projection map's files only (ST/projection/), per state, in MB on
   # top of the state budget. It counts only bytes the projection files actually use, so no
@@ -59,6 +63,16 @@ state_budget:
 # "on" is the setting the product has always had (the chat still needs a model key to show).
 # Read by: src/visionhousing/ask/switch.py (server) and web/vite.config.js (web build).
 assistant: "on"
+
+# The hosted assistant: "on" lets the static site's Ask box ask the site's own /api/ask
+# function (api/ask.py, run by the host beside the static files; visionhousing.ask.hosted).
+# It answers only from the run files this site serves, with the limits under hosted: in
+# assumptions/ask/settings.yaml. It needs the assistant on (above) and ANTHROPIC_API_KEY in the
+# host's server-side environment; ASK_LIVE=off there turns it off without a new build. When it
+# is off, unreachable or fails, the page shows the fixed-rule answers with a one-line notice.
+# "off" builds the static page without it. VISIONHOUSING_HOSTED_ASK (on/off) wins over this key.
+# Read by: web/vite.config.js (static build only).
+hosted_ask: "on"
 
 # The projection map's files (ST/projection/*.json; src/visionhousing/api/projection.py).
 # Every state saves one file per saved scenario, the paired differences of the five

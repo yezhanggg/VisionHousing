@@ -124,22 +124,28 @@ def test_vermont_schedule_reads_each_year_from_its_dated_version(vt):
     assert vt.newly_legal(3, "unknown") == (None,) * 5
     # the reform's single-family-only districts require no multiunit buildings, so the 2028
     # exception does not reach them: current law and "freeze today's rules" agree
-    assert vt.frozen == vt.current and vt.history == {"served": 4, "unserved": 2, "unknown": None}
+    # the history is the pre-2026 text: four units with water and sewer, but the duplex was only
+    # "an allowed" use (no right by right), so unserved lots held one home
+    assert vt.frozen == vt.current and vt.history == {"served": 4, "unserved": 1, "unknown": None}
+    assert vt.comparator("unserved") == (2,) * 5  # the rights in force are the larger
     assert (
         vt.newly_legal(5, "served") == (True,) * 5 and vt.newly_legal(4, "served") == (False,) * 5
     )
     assert middle_floor_schedule("PA", YEARS) is None
 
 
-def test_the_2028_exception_never_counts_rights_the_history_already_holds():
+def test_the_2028_exception_counts_against_the_pre_2026_history():
     rights = load_rights()
     app = dict(rights["missing_middle_application"])
     app["district"] = {**app["district"], "required_min_units": 6}  # requires > 4 units
     sched = middle_floor_schedule("VT", YEARS, rights={**rights, "missing_middle_application": app})
     # current law: the four-unit right lapses from January 1, 2028; frozen keeps it
     assert sched.current["served"] == (4, 2, 2, 2, 2) and sched.frozen["served"] == (4,) * 5
-    # ...but the permits since mid-2023 already reflect four units, so the comparator stays 4
-    assert sched.comparator("served") == (4,) * 5 == sched.comparator("served", frozen=True)
+    # the pre-2026 text (the history) carried the same exception, so in such a district the
+    # permits since mid-2023 reflect no four-unit right either: the comparator follows the law
+    assert sched.history["served"] == 1
+    assert sched.comparator("served") == (4, 2, 2, 2, 2)
+    assert sched.comparator("served", frozen=True) == (4,) * 5
 
 
 # --------------------------------------------------------------------------- the funnel

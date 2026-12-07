@@ -110,8 +110,10 @@ provisions:
     summary_own_words: >-
       An accessory dwelling unit is a self-contained home with its own sleeping,
       cooking and sanitary space on the same lot as a principal dwelling, with a
-      separate entrance, no larger than half the principal dwelling's gross
-      floor area or 900 square feet, whichever is smaller. A town may add size
+      separate entrance (directly or through a shared hall that meets the
+      building code), no larger than half the principal dwelling's gross floor
+      area or 900 square feet, whichever is smaller, and subject to otherwise
+      applicable dimensional and parking requirements. A town may add size
       limits and limit short-term rentals, but may not unreasonably restrict
       creating or renting an ADU that is not a short-term rental.
   - provision_id: ma_40a_3_adu
@@ -128,7 +130,8 @@ provisions:
       Title 5 septic rules (310 CMR 15.000), site plan review, setbacks, bulk
       and height, and limits on short-term rental. No owner-occupancy
       requirement. At most one added parking space may be required, and none
-      within 0.5 miles of a commuter rail, subway, ferry or bus station. A
+      within 0.5 miles of a commuter rail station, subway station, ferry
+      terminal or bus station. A
       second ADU needs a special permit.
     benchmark_gap: >-
       The benchmark allows a detached or semi-detached ADU of at least 600 sq ft
@@ -150,8 +153,8 @@ provisions:
       40A) must have at least one zoning district of reasonable size where
       multi-family housing is allowed as of right, without age limits and
       suitable for families: a minimum gross density of 15 units per acre and,
-      where applicable, within 0.5 miles of a commuter rail, subway or ferry
-      station or bus station. A community that fails to comply loses
+      where applicable, within 0.5 miles of a commuter rail station, subway
+      station, ferry terminal or bus station. A community that fails to comply loses
       eligibility for named state grant programs (Housing Choice, Local
       Capital Projects, MassWorks, HousingWorks). HLC sets the compliance
       guidelines (now the regulations 760 CMR 72).

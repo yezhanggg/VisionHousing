@@ -3,7 +3,9 @@
  * no panels, edge to edge with the tool's side gutter: a title, one line, the contents as a
  * row of pills, then a grid of cards (3 columns wide, 2 on a tablet, 1 on a phone). "Code on
  * GitHub" (the repository and each full document, new tab) comes first, then how the numbers
- * are made (one key number; the bars behind "Details"), then one card per part, in the order
+ * are made (one key number; the bars behind "Details"), then "How sure" (ui/how-sure.js: the
+ * baseline back-test, the richer forecasts tried, the facts behind the inputs and the kind of a
+ * reform's range, one short row each, read from the saved files), then one card per part, in the order
  * of answer 4, "How sure" (`SECTIONS`): evidence grade (the confidence signals) → back-test
  * (validation, the baseline rule contest, error by kind of place, the baseline card) → what is
  * judgement (the Assumption Ledger, take-up beside the record, the data report card) → what
@@ -16,8 +18,8 @@
  * The in-page contents list uses buttons that scroll, not "#" links, because the address
  * hash holds the route and the scenario.
  *
- * Data: GET /report-card, /provenance, /ledger and /validation for the state, and the export
- * links of the current scenario;
+ * Data: GET /report-card, /provenance, /ledger and /validation for the state, the export
+ * links of the current scenario, and the site's `how-sure.json` (lib/api.js `howSure`);
  * GET /states/ST/comparisons?part=ablation and ?part=matrix once the folded section opens.
  * The validation reply's `by_place` part carries the back-test broken down by kind of place,
  * each county's median signed error with its map class, and the sentences written from them;
@@ -31,7 +33,7 @@ import "../../css/method-page.css";
 import { Gap } from "../ui/gap.js";
 import { glossaryList } from "../content/glossary.js";
 import { stateName } from "../content/states.js";
-import { api, API_BASE, baselineContest, contestView, baselineStress, baselineSurges, DATA_BASE, IS_STATIC } from "../lib/api.js";
+import { api, API_BASE, baselineContest, contestView, baselineStress, baselineSurges, DATA_BASE, howSure, IS_STATIC } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { downloadCsv, openBrief } from "../lib/exports.js";
 import { percent, plain, shortHash, withUnit } from "../lib/format.js";
@@ -49,9 +51,10 @@ export function shareText(v) {
   const one = `${(x * 100).toFixed(1)}%`;
   return one === "100.0%" ? "99.9%" : one === "0.0%" ? "0.1%" : one;
 }
-import { html, useEffect, useState } from "../lib/html.js";
+import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { scenario } from "../state/store.js";
 import { ConfidencePanel } from "../ui/confidence.js";
+import { classCounts, classWords, EvidenceLegend, EvidenceMark, ledgerClass } from "../ui/evidence-legend.js";
 import { Card, Empty, Status } from "../ui/bits.js";
 import { About, HBars, RangeMini } from "../ui/charts.js";
 import { GITHUB_HREF } from "../ui/topbar.js";
@@ -63,6 +66,7 @@ import { BaselineCard } from "../ui/baseline-card.js";
 import { CountyModelCard } from "../ui/county-model-card.js";
 import { TakeupCard } from "../ui/takeup-card.js";
 import { methodJump, NextQuestion, SpineStrip } from "../ui/spine.js";
+import { HOW_SURE_ID, HowSureCard } from "../ui/how-sure.js";
 
 /**
  * The parts of the Methods & GitHub page, in the order of answer 4, "How sure"
@@ -215,19 +219,31 @@ export function Ledger({ state, query: given = null }) {
     return () => clearTimeout(t);
   }, [query]);
   const led = useJson(`ledger:${state}:${q}`, () => api.ledger({ q, state }));
-  const rows = led.data?.parameters || [];
+  // The whole state ledger (the same request when nothing is searched): its class counts.
+  const whole = useJson(`ledger:${state}:`, () => api.ledger({ q: "", state }));
+  const all = whole.data?.parameters || [];
+  const counts = classCounts(all);
+  const words = classWords(all);
+  const cls = counts ? ledgerClass.value : "";
+  const found = led.data?.parameters || [];
+  const rows = cls ? found.filter((p) => p.evidence_class === cls) : found;
   return html`<${Card} id="ledger" title="Assumption Ledger"
       sub="Every assumption, with its low, central and high value, source and reason.">
     ${given === null && html`<${SearchBox} label="Search the ledger" value=${query} max=${100} onInput=${setQuery} />`}
-    ${led.data && html`<p class="card-sub" role="status">${led.data.count} of ${led.data.total} assumptions · ledger ${shortHash(led.data.hash)}</p>`}
+    ${counts &&
+    html`<div class="ev-ledger-head" data-testid="ledger-classes">
+      <p class="ev-legend-line">What each assumption rests on in ${stateName(state)} (press one to filter)</p>
+      <${EvidenceLegend} words=${words} counts=${counts} active=${cls} onPick=${(c) => (ledgerClass.value = c)} testid="ledger-legend" />
+    </div>`}
+    ${led.data && html`<p class="card-sub" role="status">${cls ? rows.length : led.data.count} of ${led.data.total} assumptions${cls ? ` · ${words[cls].label}` : ""} · ledger ${shortHash(led.data.hash)}</p>`}
     <${Status} state=${led} what="the ledger" />
-    ${led.data && rows.length === 0 && html`<${Empty} kind="not_applicable">No assumption matches "${q}".<//>`}
+    ${led.data && rows.length === 0 && html`<${Empty} kind="not_applicable">No assumption matches${q ? ` "${q}"` : ""}${cls ? ` in ${words[cls].label}` : ""}.<//>`}
     ${rows.length > 0 &&
     html`<div class="table-wrap table-tall">
       <table class="table table-wrapcells">
         <caption class="visually-hidden">Assumption Ledger entries</caption>
         <thead><tr><th scope="col">Assumption</th><th scope="col" class="num">Low</th><th scope="col" class="num">Central</th>
-          <th scope="col" class="num">High</th><th scope="col">Status</th><th scope="col">Source and reason</th></tr></thead>
+          <th scope="col" class="num">High</th>${counts && html`<th scope="col">Evidence</th>`}<th scope="col">Status</th><th scope="col">Source and reason</th></tr></thead>
         <tbody>
           ${rows.slice(0, 200).map(
             (p) => html`<tr>
@@ -235,6 +251,8 @@ export function Ledger({ state, query: given = null }) {
               <td class="num">${withUnit(p.low, p.unit)}</td>
               <td class="num">${withUnit(p.central, p.unit)}</td>
               <td class="num">${withUnit(p.high, p.unit)}</td>
+              ${counts && html`<td data-class=${p.evidence_class || ""} data-testid="ledger-class"><span class="ev-cell" title=${p.evidence_words?.meaning || undefined}>
+                <${EvidenceMark} cls=${p.evidence_class} />${p.evidence_words?.label || ""}</span></td>`}
               <td><span class="tag">${p.status}</span></td>
               <td>${(p.source || []).map((s, i) => [i > 0 ? "; " : "", sourceLink(s.url, s.citation)])}${p.rationale ? ` ${p.rationale}` : ""}</td>
             </tr>`,
@@ -562,10 +580,21 @@ function Part({ sec, open, children }) {
  * baseline rule's back-test miss as one key number; the bars behind "Details"), then one card
  * per part (`SECTIONS`). Each card is a heading, one line and up to three bullets; the full part
  * (tables, long text, source lists) is behind its closed "Details" fold.
+ *
+ * "How sure" needs two replies (the state's validation and how-sure.json). It and every card
+ * after it (and "Next question") are drawn once both have answered, in one go, so the card
+ * never grows and pushes the page while the reader looks (layout shift). From then on they
+ * stay drawn (a state change refreshes them in place). A jump that arrives before that
+ * (a grade chip, the right panel's "How sure" link) waits for them.
  */
 export function MethodPage() {
   const state = scenario.value.state;
   const val = useJson(`validation:${state}`, () => api.validation(state));
+  const hs = useJson("how-sure", howSure);
+  const drawn = useRef(false);
+  if (!val.loading && !hs.loading) drawn.current = true;
+  const ready = drawn.current;
+  const [pending, setPending] = useState("");
   const v = val.data;
   const view = contestView(v);
   const [all, setAll] = useState(detailsKept);
@@ -583,10 +612,15 @@ export function MethodPage() {
     const to = methodJump.peek();
     if (to) {
       methodJump.value = "";
-      requestAnimationFrame(() => jump(to));
+      setPending(to);
     }
     return () => document.body.classList.remove("is-method-page");
   }, []);
+  useEffect(() => {
+    if (!pending || !ready) return;
+    setPending("");
+    requestAnimationFrame(() => jump(pending));
+  }, [pending, ready]);
   const toggleAll = () => {
     const on = !all;
     keepDetails(on);
@@ -623,6 +657,7 @@ export function MethodPage() {
       <ul>
         <li><button type="button" class="toc-link" onClick=${() => jump("code-card")}>Code on GitHub</button></li>
         <li><button type="button" class="toc-link" onClick=${() => jump("method-brief")}>How the numbers are made</button></li>
+        <li><button type="button" class="toc-link" onClick=${() => jump(HOW_SURE_ID)}>How sure</button></li>
         ${SECTIONS.map((sec) => html`<li key=${sec.id}><button type="button" class="toc-link" onClick=${() => jump(sec.id)}>${sec.label}</button></li>`)}
         <li><button type="button" class="toc-link toc-all" aria-pressed=${all ? "true" : "false"} data-testid="mp-open-all"
           onClick=${toggleAll}>${all ? "Close all details" : "Open all details"}</button></li>
@@ -648,8 +683,9 @@ export function MethodPage() {
           </div>
         </details>`}
       </section>
-      ${SECTIONS.map((sec) => html`<${Part} key=${sec.id} sec=${sec} open=${all}>${parts[sec.id]}<//>`)}
+      ${ready && html`<${HowSureCard} validation=${val} file=${hs} onJump=${jump} />`}
+      ${ready && SECTIONS.map((sec) => html`<${Part} key=${sec.id} sec=${sec} open=${all}>${parts[sec.id]}<//>`)}
     </div>
-    <${NextQuestion} name="method" />
+    ${ready && html`<${NextQuestion} name="method" />`}
   </main>`;
 }

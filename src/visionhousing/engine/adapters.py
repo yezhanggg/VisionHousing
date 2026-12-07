@@ -168,6 +168,13 @@ OPTION_READINGS_STATE = "readings_state"
 OPTION_LOCAL_RIGHTS = "local_rights"
 """Missing-middle option: ``none`` (benchmark) or ``town_bylaws`` (variant
 ``vt_missing_middle_town_bylaws``, :func:`engine.law_floor.middle_floor_for`)."""
+OPTION_SF_ONLY = "sf_only_share"
+"""Missing-middle option: ``statewide`` (benchmark: every lot keeps
+``missing_middle.sf_only_zoned_share``) or ``state_floor`` (variant
+``sf_only_state_floor``: where a state floor covers a lot, the share of lots at or
+below the floor, ``missing_middle.floor_states_local_at_floor_share``, replaces it;
+:class:`scenarios.missing_middle.MiddleFloor` ``at_floor_share``)."""
+SF_ONLY_CHOICES = ("statewide", "state_floor")
 OPTION_WINDOW = "baseline_window"
 """Fee and parking option: re-run under a named baseline-window sensitivity
 (``assumptions/cost_reforms.yaml``, ``baseline_windows``)."""
@@ -179,6 +186,20 @@ OPTION_LOT_DETAIL = "lot_detail"
 """ADU option (project choice, ``engine.market``): keep the per-lot shares; no stage changes."""
 OPTION_RIVALS = "rivals"
 """Missing-middle option (project choice): a ``MiddleRivals``; the lot goes to the best use."""
+OPTION_POPULATION = "population_count"
+"""ADU, missing-middle and parking option (named variants only): the state population
+estimate a state law's city-size test uses instead of the 2020 Census count
+(``nc_certified``, ``wa_ofm``; the names are keys of the state's block in
+``assumptions/law/statutory_rights.yaml``). Absent in the benchmark."""
+OPTION_STATE_CAPS = "state_caps"
+"""Parking option (named variants only): ``none`` (the benchmark), ``in_reach`` (variant
+``parking_cap_in_reach``: in the places an Oregon, Washington or Maine parking law
+reaches, the drawn old minimum is capped at the law's own number, in place of the
+fixed delivered share) or ``vt_4414`` (variant ``vt_parking_cap``: Vermont's
+24 V.S.A. § 4414(4) caps on every lot), :mod:`visionhousing.engine.parking_caps`."""
+OPTION_CAP_READING = "cap_reading"
+"""Parking option with ``state_caps``: ``scale`` (default) or ``binding``
+(:data:`visionhousing.scenarios.parking.CAP_READINGS`)."""
 OPTION_FEE_CUT = "package_fee_cut_share"
 OPTION_PARKING_KEPT = "package_parking_share_still_built"
 OPTION_LEDGER = "ledger_overrides"
@@ -253,6 +274,10 @@ def reform_ledger(
 PACKAGE_LINES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "adu": (ADU_FEE_IDS, (ADU_PARKING_ID,)),
     "missing_middle": (MIDDLE_FEE_IDS, MIDDLE_PARKING_IDS),
+    # Read only under the package run option ``fee_into_tod`` (off in the benchmark
+    # package): ``engine.packages.interaction_options`` passes TOD a fee cut only then.
+    # No parking line: the TOD pro forma already builds reduced parking.
+    "tod": (("fees.fee_total_per_unit",), ()),
 }
 """Reform family to (fee lines, parking lines) of its pro forma that a package scales."""
 
@@ -457,6 +482,11 @@ def _adu_legal_rule(
         from visionhousing.engine.state_rights import adu_rule
 
         types = tuple(getattr(scope, "building_types", ("sf_detached",)))
+        count = options.get(OPTION_POPULATION)
+        if count:
+            # A named variant (nc_adu_certified_population): the state ADU law's city
+            # test on the state estimate. Only a state whose block names it accepts it.
+            return adu_rule(state, ledger, types, population_count=str(count))
         rule = adu_rule(state, ledger, types)
         return rule if rule is not None else place_rights.adu_rule(state, ledger, types)
     if which in ZONE_LEGAL_OPTIONS:
@@ -741,9 +771,20 @@ def parking_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any
     # State law that already bars parking minimums (North Carolina from 2027) holds in
     # every parking run: its county factor multiplies any read-local-law reach. Oregon,
     # Washington and Maine cap minimums by state law (engine.place_rights) the same way.
-    state_reach, state_notes = parking_reach(state, counties, ledger)
-    if state_reach is None:
+    count = options.get(OPTION_POPULATION)
+    if count:
+        # A named variant (wa_parking_ofm_population): place sizes from the state estimate.
+        state_reach, state_notes = place_rights.parking_reach(
+            state, counties, ledger, population_count=str(count)
+        )
+    else:
+        state_reach, state_notes = parking_reach(state, counties, ledger)
+    nc_style = state_reach is not None and not count
+    if state_reach is None and not count:
         state_reach, state_notes = place_rights.parking_reach(state, counties, ledger)
+    caps, state_reach, state_notes = _state_caps(
+        context, ledger, flags, counties, options, state_reach, state_notes, nc_style
+    )
     local_notes: tuple[str, ...] = ()
     if which == "local_readings":
         mix, local_notes = _local_minimums(
@@ -769,6 +810,7 @@ def parking_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any
         response=str(options.get("response", "share")),
         min_share_kept=float(options.get(OPTION_MIN_KEPT, 0.0)),
         minimums=mix,
+        caps=caps,
     )
     title = state.scenarios["parking"].title
     # A state law already in force (North Carolina's parking law) is said first.
@@ -784,6 +826,47 @@ def parking_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any
         if c in out.geoids
     }
     return replace(out, county_notes=county_notes)
+
+
+def _state_caps(
+    context: RunContext,
+    ledger: Ledger,
+    flags: pd.Series,
+    counties: tuple[str, ...],
+    options: Mapping[str, Any],
+    state_reach: np.ndarray | None,
+    state_notes: tuple[str, ...],
+    nc_style: bool,
+) -> tuple[Any, np.ndarray | None, tuple[str, ...]]:
+    """State caps on the old minimum (option ``state_caps``); the benchmark returns no caps.
+
+    ``in_reach`` drops the place-rights reach factor of Oregon, Washington and
+    Maine (the fixed delivered share) and caps the drawn minimum there instead;
+    a state-rights reach (North Carolina's no-minimum law) is kept as it is.
+    """
+    from visionhousing.engine.parking_caps import CAP_CHOICES, in_reach_caps, vt_caps
+
+    choice = str(options.get(OPTION_STATE_CAPS, "none"))
+    if choice not in CAP_CHOICES:
+        raise ValueError(f"parking option {OPTION_STATE_CAPS} must be one of {CAP_CHOICES}, "
+                         f"got {choice!r}")  # fmt: skip
+    if choice == "none":
+        return None, state_reach, state_notes
+    reading = str(options.get(OPTION_CAP_READING, "scale"))
+    state = context.state
+    if choice == "vt_4414":
+        caps, notes = vt_caps(state, counties, ledger, flags, reading=reading)
+        return caps, state_reach, (*state_notes, *notes)
+    if nc_style:
+        return None, state_reach, state_notes
+    count = options.get(OPTION_POPULATION)
+    caps, notes = in_reach_caps(
+        state, counties, ledger, flags, reading=reading,
+        population_count=str(count) if count else None,
+    )  # fmt: skip
+    if caps is None:
+        return None, state_reach, state_notes
+    return caps, None, notes
 
 
 _MIN_TABLES = {
@@ -988,6 +1071,36 @@ def _parking_reach(state: Any, counties: pd.Index) -> np.ndarray | None:
     return np.array([factors.get(str(c), 1.0) for c in counties], dtype=float)
 
 
+def _sf_only_floor(
+    floor: Any, options: Mapping[str, Any], state: str
+) -> tuple[Any, tuple[str, ...]]:
+    """Apply option ``sf_only_share`` to a missing-middle floor (variant ``sf_only_state_floor``).
+
+    ``statewide`` (or absent, the benchmark) returns the floor unchanged. ``state_floor``
+    sets the floor's ``at_floor_share``; a state with no floor in force (or a method the
+    floor does not apply to) is left as it is, with a note.
+    """
+    choice = str(options.get(OPTION_SF_ONLY) or "statewide")
+    if choice not in SF_ONLY_CHOICES:
+        raise ValueError(f"sf_only_share must be one of {SF_ONLY_CHOICES}, got {choice!r}")
+    if choice == "statewide":
+        return floor, ()
+    if floor is None:
+        return None, (
+            f"Single-family-only share: no state middle-housing floor applies in {state} in "
+            "this run, so every lot keeps the statewide share (the variant changes nothing).",
+        )
+    from visionhousing.scenarios.missing_middle import AT_FLOOR_PARAM
+
+    return replace(floor, at_floor_share=AT_FLOOR_PARAM), (
+        "Single-family-only share (variant): where the state floor covers a lot (it allows "
+        f"more than one home there that year), {AT_FLOOR_PARAM} (lots whose local zoning "
+        "allows no more homes than the floor) replaces missing_middle.sf_only_zoned_share; "
+        "lots the floor does not cover keep the statewide share. Towns allowing more than "
+        "the floor stay out, as in the benchmark.",
+    )
+
+
 def _middle_adapter(scenario_id: str):
     def adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -> ReformResult:
         state = context.state
@@ -1004,7 +1117,14 @@ def _middle_adapter(scenario_id: str):
             # Oregon, Washington and Maine: their state floors (engine.place_rights).
             from visionhousing.engine import place_rights
 
-            floor, floor_notes = place_rights.middle_floor(state, ledger, method)
+            # A named variant (wa_missing_middle_ofm_population) passes the population
+            # count its state law names (option population_count).
+            count = options.get(OPTION_POPULATION)
+            floor, floor_notes = place_rights.middle_floor(
+                state, ledger, method, population_count=str(count) if count else None
+            )
+        floor, lift_notes = _sf_only_floor(floor, options, state.state)
+        floor_notes = (*floor_notes, *lift_notes)
         res = missing_middle_funnel(
             state.tracts,
             ledger,
@@ -1223,7 +1343,6 @@ def _tod_straight_tracts(context: RunContext, ledger: Ledger) -> pd.DataFrame:
     return context.cache[key]
 
 
-@register("tod", "Transit-oriented density", family="tod")
 def tod_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -> ReformResult:
     """Benchmark reform 3 (transit-oriented density) through ``scenarios.tod.tod_funnel``.
 
@@ -1375,6 +1494,12 @@ def tod_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -
         status=status,
         **_site_arrays(res, TOD_STOCK),
     )
+
+
+# Registered through ``package_scaled``: without per-draw package shares in the options
+# (every run but a package with the run option ``fee_into_tod``) the adapter runs exactly
+# as before; with them, the fee cut reaches the mid-rise pro forma's fee line.
+register("tod", "Transit-oriented density", family="tod")(package_scaled("tod", tod_adapter))
 
 
 def has_walksheds(state: Any) -> bool:

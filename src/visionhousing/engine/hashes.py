@@ -150,6 +150,7 @@ ASSUMPTION_FILES: dict[str, tuple[str, str]] = {
     "limits.yaml": (WORDS, "limit sentences"),
     "plausibility.yaml": (WORDS, "plausibility study settings and card text"),
     "evidence.yaml": (WORDS, "evidence records for grades and views"),
+    "evidence_classes.yaml": (WORDS, "evidence class rules and words, added to finished replies"),
     "intake.yaml": (WORDS, "pack build: intake manifest"),
     "ma_intake.yaml": (WORDS, "pack build: Massachusetts hand-saved files"),
     "hazards.yaml": (WORDS, "pack build and place profiles"),

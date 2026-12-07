@@ -1,0 +1,204 @@
+/*
+ * Motion: the shared moves of the interface (ui/motion.js) and the chart transitions when a
+ * scenario changes (ui/charts.js).
+ *
+ * Rules: only transform, opacity and SVG stroke properties move; durations and curves are the
+ * tokens of css/tokens.css; at most 8 stagger steps, and rows after the twelfth do not move;
+ * with reduced motion every token is 0 and everything here shows its final state at once.
+ * A number is never moved through values: its text is the engine's from the first frame.
+ *
+ * The chart rules are written one class deeper than the base chart rules (css/shell.css), so
+ * they apply wherever this file sits in the bundle.
+ */
+
+/* ---------- Grow: a bar scales in from its anchor (useGrow's CSS twin) ---------- */
+.grow-x {
+  transform-origin: calc(var(--origin, 0) * 100%) center;
+  animation: grow-x var(--dur-bar) var(--spring-panel) backwards;
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- Stagger: children one after another (ui/motion.js stagger). The list class is
+   `stagger-list`: `.stagger` (css/shell.css) already marks a single item that rises in. ---------- */
+.stagger-list > * {
+  animation: stagger-list-in var(--dur-panel) var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * var(--dur-stagger));
+}
+
+.stagger-list > :nth-child(n + 13) {
+  animation: none;
+}
+
+@keyframes stagger-list-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ---------- Crossfade: the old copy sits over the new content (useCrossfade) ---------- */
+.xfade {
+  position: relative;
+}
+
+.xfade > .xfade-old {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  margin: 0;
+  pointer-events: none;
+}
+
+.xfade-old,
+.xfade-old * {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---------- Skeleton: grey bars of the final height, one light passing over (Skeleton) ---------- */
+.mskel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.mskel-line {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--surface-3);
+}
+
+.mskel-line:nth-child(3n + 2) {
+  width: 82%;
+}
+
+.mskel-line:last-child:not(:first-child) {
+  width: 56%;
+}
+
+.mskel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0) 0%, rgb(255 255 255 / 0.55) 50%, rgb(255 255 255 / 0) 100%);
+  transform: translateX(-100%);
+  animation: mskel-pass var(--dur-shimmer) linear infinite;
+}
+
+@keyframes mskel-pass {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* ---------- Charts: a new scenario moves the marks, it does not redraw them ---------- */
+
+/* Count bars: the fill rescales (420 ms, panel spring); rows after the twelfth do not move. */
+.chart-hbars .hbar-fill {
+  transition: transform var(--dur-panel) var(--spring-panel);
+  animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
+}
+
+.chart-hbars .hbar:nth-child(n + 13) .hbar-fill,
+.chart-hbars .hbar:nth-child(n + 13) .hbar-cmp {
+  animation: none;
+  transition: none;
+}
+
+/* The comparison mark is placed by transform (a share of the track, `cqi`), so it can glide. */
+.chart-hbars .hbar-track {
+  container-type: inline-size;
+}
+
+.chart-hbars .hbar-cmp {
+  left: 0;
+  transform: translateX(calc(var(--xn, 0) * 1cqi));
+  transition: transform var(--dur-panel) var(--spring-panel);
+}
+
+/* Year columns: the P50 fill rescales one column after another (40 ms); the whisker is placed by
+   transform (raised by P10, stretched to P90) so it glides with the fill. */
+.chart-years .year-fill {
+  transition: transform var(--dur-bar) var(--spring-fold) calc(min(var(--i, 0), 8) * var(--stagger));
+  animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
+}
+
+.chart-years .year-whisker {
+  bottom: 0;
+  height: 100%;
+  transform-origin: bottom center;
+  transform: translateY(calc(var(--lo, 0) * -100%)) scaleY(calc(var(--hi, 0) - var(--lo, 0)));
+  transition: transform var(--dur-bar) var(--spring-fold) calc(min(var(--i, 0), 8) * var(--stagger));
+}
+
+/* Donut: each arc's length and turn glide to the new shares (520 ms). */
+.chart-donut .donut-arc {
+  transition:
+    stroke-dasharray var(--dur-bar) var(--spring-fold),
+    transform var(--dur-bar) var(--spring-fold),
+    stroke-width var(--dur) var(--spring-tab),
+    opacity var(--dur) var(--ease-out);
+  animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
+}
+
+/* Sparkline: a new line draws itself again (520 ms); its end dot comes in as it finishes. */
+.chart-spark .spark-line {
+  animation-duration: var(--dur-bar);
+}
+
+.chart-spark .spark-dot {
+  animation: m-fade-in var(--dur-fade-in) var(--ease-out) backwards;
+  animation-delay: calc(var(--dur-bar) - var(--dur-fade-in));
+}
+
+@keyframes m-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Small range bar: band and mark are placed by transform in the 100-wide drawing, so they glide. */
+svg.range-mini .rm-band,
+svg.range-mini .rm-mid {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transition: transform var(--dur-panel) var(--spring-panel);
+}
+
+svg.range-mini .rm-band {
+  transform: translateX(calc(var(--l, 0) * 1px)) scaleX(calc(var(--w, 0) / 100));
+}
+
+svg.range-mini .rm-mid {
+  transform: translateX(calc(var(--x, 0) * 1px));
+}
+
+/* ---------- Less motion: the final state at once ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .grow-x,
+  .stagger-list > *,
+  .mskel::after,
+  .chart-spark .spark-dot {
+    animation: none;
+  }
+  .mskel::after {
+    display: none;
+  }
+  .chart-hbars .hbar-fill,
+  .chart-hbars .hbar-cmp,
+  .chart-years .year-fill,
+  .chart-years .year-whisker,
+  .chart-donut .donut-arc,
+  svg.range-mini .rm-band,
+  svg.range-mini .rm-mid {
+    transition: none;
+  }
+}

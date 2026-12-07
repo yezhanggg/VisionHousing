@@ -143,18 +143,18 @@ limits and the folder as it is now:
 
 | Part | Limit | Now |
 |---|---|---|
-| Whole folder, uncompressed | 192 MB | 159.17 MB |
-| Whole folder, each file gzip-compressed (level 6) | 30 MB | 25.38 MB |
-| Massachusetts folder, uncompressed | no budget of its own | 11.33 MB |
-| Maine folder, uncompressed | 24 MB (its own budget) | 7.35 MB |
-| Michigan folder, uncompressed | 24 MB (its own budget) | 20.63 MB |
-| North Carolina folder, uncompressed | 24 MB (its own budget) | 24.27 MB |
-| Ohio folder, uncompressed | 24 MB (its own budget) | 21.67 MB |
-| Oregon folder, uncompressed | 24 MB (its own budget) | 11.89 MB |
-| Pennsylvania folder, uncompressed | no budget of its own | 31.84 MB |
-| Vermont folder, uncompressed | no budget of its own | 6.97 MB |
-| Washington folder, uncompressed | 24 MB (its own budget) | 13.35 MB |
-| Wyoming folder, uncompressed | no budget of its own | 8.59 MB |
+| Whole folder, uncompressed | 192 MB | 161.46 MB |
+| Whole folder, each file gzip-compressed (level 6) | 30 MB | 25.59 MB |
+| Massachusetts folder, uncompressed | no budget of its own | 11.47 MB |
+| Maine folder, uncompressed | 25 MB (its own budget) | 7.50 MB |
+| Michigan folder, uncompressed | 25 MB (its own budget) | 20.92 MB |
+| North Carolina folder, uncompressed | 25 MB (its own budget) | 24.59 MB |
+| Ohio folder, uncompressed | 25 MB (its own budget) | 21.96 MB |
+| Oregon folder, uncompressed | 25 MB (its own budget) | 12.08 MB |
+| Pennsylvania folder, uncompressed | no budget of its own | 32.10 MB |
+| Vermont folder, uncompressed | no budget of its own | 7.12 MB |
+| Washington folder, uncompressed | 25 MB (its own budget) | 13.55 MB |
+| Wyoming folder, uncompressed | no budget of its own | 8.75 MB |
 <!-- /generated: static_budget -->
 
 - **Compressed** (each file gzip-compressed, level 6, added up). Git stores every file
@@ -270,7 +270,11 @@ framework none, install `cd web && npm ci`, build `cd web && npm run build:stati
 `web/dist`. It sends the same safety headers as FastAPI (Content Security Policy, nosniff, no
 referrer, no framing, same-origin isolation, permissions policy), long caching for the
 fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` only pins Node
-(22.12 or newer) for the host.
+(22.12 or newer) for the host. It also declares one Python function, `api/ask.py` at `/api/ask`:
+the hosted Ask assistant (see [the Ask module note](ask.md#the-hosted-site-apiask)). It reads only
+the site's own saved files, keeps its limits per running copy, and is turned off with
+`ASK_LIVE=off` in the host's environment, or by building with `hosted_ask: "off"`; the page then
+shows the fixed-rule answers.
 
 ## Files
 
@@ -282,11 +286,11 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `public/data/` | The static-site export (committed; see above). Copied into `dist/data/` by the build |
 | `css/tokens.css` | Design tokens: colours (warm off-white page, near-black text, one violet accent, warm-grey plain panels, the page wash), type (DM Sans and Newsreader), scale, spacing, radius (panels 32 px, pills), soft violet-grey shadows, violet focus ring, motion. The map's data colours are unchanged |
 | `css/fonts.css`, `fonts/` | The two self-hosted web fonts (Newsreader for headlines, DM Sans for the rest; SIL Open Font License 1.1, `fonts/OFL-*.txt`), Latin only, weights 400 to 700, built by `scripts/fetch_fonts.py` from Google Fonts' own repository; `font-display: optional` and measured fallbacks, so loading them moves nothing |
-| `css/theme.css` | The site's look in one place: text and headline fonts with their letter spacing (one headline weight on every page), full-pill buttons, the big rounded panels |
+| `css/theme.css` | The site's look in one place: text and headline fonts with their letter spacing (one headline weight on every page), full-pill buttons, the big rounded panels. Also the right panel's shared layer: the section titles (`.rp-head`), the unit line, the sticky summary and phone peek, the shared `.not-measured` chip (hatched grey), and one focus ring rule for every control (`:focus-visible`, 2 px violet outline, 2 px gap) |
 | `css/layout.css` | Loaded last: the left panel's order and its bottom fade, the county search field in the left panel, the folded "Map" section, the panel headers kept clear of the top menu bar (`--bar-clear`), the compact legend with its "i", rounded inputs, the Place key-figure tiles, and the phone sheet (the left panel first, then the results; no inner card border) |
 | `css/topbar.css` | The top menu bar (see "Top menu bar" below) |
 | `js/ui/controls.js`, `css/controls.css` | The left panel, the same on every tool screen (`Controls`, mounted by the left `Dock`): **1 Reforms** (the five benchmark switches; each row shows the reform's middle estimate alone in the state in view, the ranking check's own text, `useMiddles`; "All five" and "Clear" on the title line; the static site's `useUnsaved`), **2 State** (the state chooser, then the county search), **3 Show** (`SHOW_ROWS`: The answer, Compare reforms, How it works, One place, Year by year; links to the same routes as before, "Year by year" is the State screen with the Projection layer on, `showYears` in `map-shows.js`; the pressed row keeps the focus across the screen change), the screen's own settings (the left `Dock`'s children, under `ownTitle`), the shell's "Map" section, the folded **More** (Current law, the bills and extra scenarios, Score a bill), and the foot (frozen at · run id, the same as the exports print, and the tour) |
-| `css/story.css`, `js/ui/story.js` | The story: "Present" in the right panel's header opens the engine's slide deck as tall pages, one at a time (see "The right panel: Preview, Expanded and the story" below) |
+| `css/story.css`, `js/ui/story.js` | The story: "Present" in the right panel's header opens the engine's slide deck as tall pages, one at a time (see "The right panel: Preview, Expanded and the story" below). A page slides in 24 px from the side of travel (`--dur-slow`, `SPRING.panel`), the progress segment fills by `scaleX`, a touch drag follows the finger and snaps past 40 px; a page seen before shows its final state; a new deck starts at page 1; a stamp line under each page (`data-testid=story-stamp`) |
 | `js/ui/preview.js` | The right panel's Preview cards: `PreviewCard`, `TopCounties`, `OneLine`, `ExpandHint` |
 | `css/app.css` | Cards, popovers, the screens' parts, tables, phone rules |
 | `css/shell.css` | The shell's zones (one grid), the floating panels and their boxes, the right panel's Preview and Expanded widths and columns, the legend with the camera row under it, chat box, charts, rankings, the phone sheet |
@@ -296,7 +300,7 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `js/main.js` | Imports the stylesheets, mounts the intro page (bare address), the shell (every mode) or the slides view |
 | `js/ui/context-layer.js` | The "Sunny yard" context layer on the Place map: reads the state context reply into `contextView`, its legend (`ContextKey`, drawn by `MapLegend`) and hover card (`ContextHover`, drawn by `MapView`). See "Sunny yard" below |
 | `js/ui/shell.js` | The shell: the map that stays mounted, the zones, the free area it tells the map (`mapInsets`), the hover card, the county search handed to every left panel under the state chooser (`FindSlot`: "Find a county", `/` to jump there; Place has its own search there), the "Map" section handed to every left panel, folded, under the screen's own controls (`MapSectionSlot`) and the camera row under the legend (`ui/map-shows.js`), the right column (results, then the legend, then the camera row; `useKeyColumn`), the panels started at the top menu bar's own top edge on a wide screen, in Preview and Expanded, with a panel header that reaches under the bar keeping its words clear of it (`placeBar`, `--bar-clear`), picking a county (centred; Esc closes), Left / Right stepping through the counties by rank while the map has focus, the phone sheet, the guided tour (mounted while `tourOpen` is true; on a phone it pulls the sheet up first), and the first-visit tour offer (`TourOffer`: a small note at the top of the map on State, shown until `tourSeen()`; "Not now" sets the same flag; it never starts the tour by itself). Desktop grid: the left panel runs down to the question box. The right column stacks the results panel, then the legend (as wide as the panel; `useKeyColumn` measures it and sets `--keycol-h`, so the panel ends above it, open, folded or Expanded), then the camera row, all flush with the 16 px right gutter (css/shell.css "The right column"). The map's free area ends at the right column's left edge (`useInsets`); a picked county is fitted into the free area too, so it stays in view when the right panel expands. Tab order: the left panel, the map, the right panel, the legend, the camera row. A screen change keeps the pressed Show row focused (ui/controls.js) and does not replay the panels' entrance (`data-entered`). The map's free area (`mapInsets`) carries the window's size too, so a resize or a browser zoom fits the state again (unless the reader has moved the map by hand). From 768 to 1099 px the key takes the phone's compact form. "Find a county" opens, on Enter, the county whose name is the text, else the first that starts with it, else the first that contains it, and says "No county matches" in a polite status otherwise |
-| `js/ui/dock.js` | A side panel ("dock"): header, scrolling body, fold into a box (icon, title, key number) with a size morph. The left dock is the shared left panel (`Controls` in ui/controls.js; its title is always "Scenario" and its line names the state and the scenario); the right dock's header is one row (`ResultActions`): Present (primary), then a group of Expand / Collapse (`WideToggle`, `panelWide` in `store.js`, kept for the browser tab), `TableButton` ("County table", State and Reform) and any screen button (Place's Print), then the Share and export menu last; in the narrow Preview a container query drops the group's labels to icons with tooltips. The fold glide starts from the panel's real box (`useMorph`). |
+| `js/ui/dock.js` | A side panel ("dock"): header, scrolling body, fold into a box (icon, title, key number) with a size morph. The left dock is the shared left panel (`Controls` in ui/controls.js; its title is always "Scenario" and its line names the state and the scenario); the right dock's header is one row (`ResultActions`): Present (primary), then a group of Expand / Collapse (`WideToggle`, `panelWide` in `store.js`, kept for the browser tab), `TableButton` ("County table", State and Reform) and any screen button (Place's Print), then the Share and export menu last; in the narrow Preview a container query drops the group's labels to icons with tooltips. The fold glide starts from the panel's real box (`useMorph`). `ResultSummary`: state · scenario · likely range · middle, the engine text of the same run the screen reads (same cache key, no second request), through `Ticker`; in the right panel a zero-height sticky line (it takes no room, so nothing shifts) shown once the body has scrolled (in Expanded the sticky tab row moves under it); on a phone it heads the sheet as a 72 px results peek above the controls, and a press scrolls to the results. |
 | `js/ui/state-chooser.js`, `css/state-chooser.css` | The state chooser in the left panel's "2 State": the US as squares (`TILES`, a plain grid placement, no data drawn) with the covered states coloured from the server's state list, beside a wheel (a listbox, one Tab stop): five rows in view, snapping one row at a time, the row in the band is the state in view; scrolling picks it only after a pause (`SETTLE_MS` after the last scroll, `SETTLE_END_MS` after `scrollend`), so a turn starts one run; a row or square press picks at once; Up / Down / Home / End turn it, Enter picks; real states by name, the demo state last ("Testland (demo)"), "thin data" as a tag; on a phone (or a panel narrower than 300 px) the wheel only, 40 px rows |
 | `css/legend.css` | The legend (`MapLegend` in `ui/map.js`): title "Legend" and its "i", one layer line, the classes as rows (swatch, word, range: the map reply's own labels), the special classes under a hairline; pending rows mirror the real rows so nothing shifts on load |
 | `js/ui/charts.js` | Hand-written SVG charts: donut, bars, 100% stack, small range bar, sparkline, rank words, a step chart ("share of modeled draws with at least N", with each share's Monte Carlo standard error) and year columns with a likely-range whisker; each a figure with a spoken summary and a table twin. A chart's source line and method words sit behind "(i) About this chart" (`About`, a native disclosure). `ProfileChart` draws a place profile's `charts` entries |
@@ -319,7 +323,7 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `js/ui/law-changes.js` | "What this law changes" on the Reform screen (see "What this law changes" below): the `LawToggle` button (test id `law-toggle`; mounted in the Current law card, and the same layer is also in the "Map" section), the legend with the four answers and the value switch, the county card, the table twin, the "Read next" list and the "This rule changed here" form; `lawView` signal (on, `units` or `capacity`); fetches `law-changes` (live) or `data/ST/law_changes/KEY.json` (static) |
 | `css/law-changes.css` | Its styles (colour tokens only; the swatches use the same tokens as the map classes) |
 | `js/ui/topbar.js` | The top menu bar on every page (`SiteBar`: Home, Tool, Methods & GitHub), `tabHref` and `openTour` (the left panel's Show rows and Tour use them). See "Top menu bar" below |
-| `js/lib/api.js` | The one data client: live back end or static files. `askStatus()` and `askChat(body, signal)` reach the Ask assistant's two addresses in the live build only; the static build sends no request and reports the assistant off. A run that passes the back end's time limit (504) is asked for again a few times; a full run queue (503 `busy`) is asked again after the wait its `Retry-After` names (at most 5 s, four times) |
+| `js/lib/api.js` | The one data client: live back end or static files. `askStatus()` and `askChat(body, signal)` reach the Ask assistant's two addresses in the live build. A static build sends no request and reports the assistant off, unless it was built with the hosted assistant on (`ASK_HOSTED`: `VITE_ASK_HOSTED=on`, set by `vite.config.js` only for a static build with the assistant on and `hosted_ask: "on"` in `assumptions/static_site.yaml`); then it asks the site's own `/api/ask` (GET for the status, POST for a question), and any failure (switched off, over a limit, a network error) hands the question back to the fixed-rule answers with one line saying so (`fallback` in `js/ui/ask-chat.js`). A run that passes the back end's time limit (504) is asked for again a few times; a full run queue (503 `busy`) is asked again after the wait its `Retry-After` names (at most 5 s, four times) |
 | `js/lib/data.js` | `useJson` / `useRun` / `useMap` hooks (with a small reply cache), `numberOf` (a run's "explain this number" payload) and the sources/assumptions lookups the Explain panel reads |
 | `js/lib/exports.js` | CSV and brief downloads of the current scenario (made by the engine) |
 | `js/lib/format.js` | Rounds raw API values that carry no text form (ledger, evidence, backtest) for display; never derives a number |
@@ -331,14 +335,18 @@ fingerprinted `assets/`, and revalidation for `data/`. The root `package.json` o
 | `js/ui/districts-layer.js` | The district layer (see "The district view" below): `useDistrictsAvailable` (whether the "Map" section offers Districts), the stand-alone "Districts" button (not mounted), the House / Senate switch and key, the 2D fill and caveat hatch, the 3D district columns, the hover card and "Find my district" |
 | `js/ui/district-panel.js` | The district panel and its one-page printed brief (`css/district-brief.css`, `css/district-print-page.css`) |
 | `js/ui/county-panel.js` | The county panel: its numbers, "Past accuracy" and "Local rules read" (`notes` of the county reply), each reform alone, the SVG tract map and tract table |
-| `js/ui/panel.js` | Tabs for the side panels (arrow keys move between tabs; a pill glides to the tab that is on), `hoveredCounty` (the county pointed at on the map or in a list), `hoverPoint` (where the hover card sits; `useHoverFollow` moves the card there and returns its placement classes, which the card renders in its `class` so a re-render never drops them), `focusClass` (the class picked in the legend) and `mapMeasure` (what the map shades) |
+| `js/ui/panel.js` | `PanelHead` (a right-panel section title in the left panel's title style: a small grey number, then the name; `ANSWER_HEADS`: 1 The answer, 2 Where, 3 Why, 4 How sure), `UnitLine` (under a headline: the record's label · the run's span · the glossary term "Units authorized by permits", its definition on focus and hover), tabs for the side panels (arrow keys move between tabs; a pill glides to the tab that is on, by transform only), `hoveredCounty` (the county pointed at on the map or in a list), `hoverPoint` (where the hover card sits; `useHoverFollow` moves the card there and returns its placement classes, which the card renders in its `class` so a re-render never drops them), `focusClass` (the class picked in the legend) and `mapMeasure` (what the map shades) |
 | `js/ui/actions.js` | The scenario's actions in one "Share and export" menu (`ShareMenu`, a WAI-ARIA menu button: Enter, Space or Down opens on the first item, Up on the last; arrows, Home / End move; Esc closes and returns focus; Tab leaves; it names the scenario it exports): Share link, Open slides (a real link; left out in the Slides view), Brief, Slides, Table, Hearing brief. On a phone the button and every item are 44 px targets. All of them, the decision view's "Use it" step and the question box use `viewScenario()`: the reform shown alone on Reform, the five benchmarks on Compare, the address's scenario elsewhere. Downloads are saved as `visionhousing-ST-<reforms>-seed0.<ext>` |
-| `js/ui/motion.js` | Rolling digits from the old engine text to the new (`Ticker`), a fade-in of the final text (`countUp`; it never shows in-between values), the entry reveal (`useReveal`), height glides and short exits for panels; the text is always the engine's exact text; off with reduced motion |
+| `js/ui/motion.js` | Rolling digits from the old engine text to the new (`Ticker`), a fade-in of the final text (`countUp`; it never shows in-between values), the entry reveal (`useReveal`), height glides (`useHeightMorph`: it pins min-height in its keyframes and keeps the old height while the element is `aria-busy`) and short exits for panels; `useGrow` (scale from an origin, once), `useMorph`, `stagger` / `Stagger`, `useCrossfade`, `Skeleton({lines, height})`, `dur(name)` (reads a duration token) and `play()` (one Web Animation within the budgets below: at most `MAX_RUNNING` = 12 at once, none with reduced motion or a hidden tab, `will-change` only while running; `STAGGER_STEPS` caps a stagger at 8 steps). The text is always the engine's exact text; off with reduced motion |
+| `css/motion.css` | Loaded by `@import` at the top of `tokens.css`: `.grow-x`, `.stagger-list > *` (the stagger container; `.stagger` is a single item that rises in), `.xfade`, `.mskel` (skeleton), the chart transitions (bars by transform, year columns 40 ms apart, donut and sparkline 520 ms, range bars), the 12-row and 8-step caps and the reduced-motion block |
+| `js/ui/infographics.js`, `css/infographics.css` | The State Results tab's parts, top to bottom: `Headline` (range and middle through `Ticker`, the range bar growing from its P50 mark, the evidence chip fading in after), `PendingHead` (a skeleton of the headline's last height and the running line), `ReformBars` (each reform alone, 60 ms apart; kept bars glide from their old widths; "Not measured" and a hatched empty bar for a hidden reform, never a 0), `PackageSteps` (the engine's waterfall steps, 240 ms each), `GrossNet` (for a reform whose run has homes removed above zero: "Homes permitted", "After homes removed", "Homes removed" (hatched), the glossary's short words, the record's long name as the tooltip and the table row name), `YearColumns` (the package year by year, two or more reforms, 80 ms apart), `EvidenceSlot` (`data-slot="evidence"`, its height kept for the evidence strip) and `useTabFade` (a tab change cross-fades). Tokens `--dur-build`, `--dur-year-stagger`, `--evidence-slot-h` (0 ms under reduced motion) |
+| `css/compare.css` | The Compare screen's parts: the bars (a reform not measured statewide listed apart, `is-apart`), the pair's split bar (the share of paired draws, filled by `useGrow`, a tick at 50%, the engine's `share_text` as its only number), the two ranges on one scale (`PairRanges`) and the flip points (`FlipPoints`) |
+| `css/funnel.css` | The Reform funnel and tornado motion (`screens/reform.js`) and the map funnel's mini bars: bars build top to bottom (`--dur-funnel-stagger` 90 ms, at most 8 steps), the binding row's one flash (`--dur-flash` 600 ms), tornado bands growing from the centre tick (`--dur-tornado-stagger` 50 ms); all 0 under reduced motion; phone bars 28 px tall |
 | `js/ui/spine.js` | The product spine on screen (see "The five answers on screen" below): `SpineStrip` (on the Methods page only: state · scenario · "frozen at" · run id, and the five answers with this page's step marked), `NextQuestion` (the last line of every right panel), `EvidenceChip` (the one evidence-grade chip beside a headline number, from the map reply's `decision.coverage`), `SpineFold` (the closed Variants and Background sections) and `methodJump` (the Methods part to open on arrival). Styles in `css/spine.css` |
 | `js/ui/current-law.js` | The Current law card (answer 1): `CurrentLawCard` on Reform's Decision tab regroups `LawToggle` and `ReadNext` (ui/law-changes.js), `StatusTable` (ui/tod-status.js), `ImplementationRows` (ui/implementation.js) and the state's bills as "did not pass (session ended 30 Nov 2026)" what-ifs (`BILL_STATUS` in content/reforms.js); `CurrentLawNote` is the short closed form in State's left panel |
 | `scripts/word-check.mjs` | The word check: reads every web/js file (not the county shapes, not answers.json) and fails on a word the glossary retires (`RETIRED` in content/glossary.js) or a "Soon" placeholder. Run by `tests/test_word_check.py` and `make docs` |
 | `js/ui/tour.js` | The guided tour (`Tour({steps, onClose})`, mounted once by `shell.js` while the `tourOpen` signal is true; styles, and the first-visit offer's, in `css/tour.css`): a veil with a spotlight cut out around one element per step (found by CSS selector, with fallbacks and an optional text match), a short card placed on the first side where it fits without covering that element, Back / Next / Skip, Enter or Right for next, Left for back, Esc to close, focus kept inside the card and given back on close. A step whose element is not on screen shows its card in the middle. No animation with reduced motion. Closing remembers "seen" in localStorage (`vh.tour.seen.v1`, inside try/catch; `tourSeen()`, `forgetTour()`). `TOUR_STEPS` is the default path, the five answers: `question` (the scenario panel), `answer` (the headline range), `where-why` (the Map section; the Reform screen for why), `how-sure` (the grade chip first, then Explain or an underlined number), `use` (the Share and export button). The Background drawer is not on it. The words hold no numbers |
-| `js/ui/slide-face.js` | One slide's face, shared by the Slides view and the live Brief preview |
+| `js/ui/slide-face.js` | One slide's face, shared by the Slides view, the story and the live Brief preview. `stampFor(run, sc)`, `stampText` ("Frozen <as of> · Code … · Data … · Assumptions …"), `stampLine` (scenario and state · stampText · Run <short id>), and `useEntry` (the big range fades and rises, each chart band grows from its middle mark, sentences fade in `--dur-line` apart, at most 5; all through `play()`; a slide seen before is not replayed) |
 | `js/ui/tod-status.js` | The transit status of a TOD run, as the server writes it in the run reply's `status_views` (`api/status_view.py`; see "Transit status" below): `statusView` / `hiddenView` / `partialView`, `HiddenRange` (in place of a hidden statewide range: the hidden word, the measured contribution, the completeness label), `PartialLabel` (beside a shown but partial range), `PackageNotes` (under a package total), `WalkNote` (the no-walkshed note), `Ladder` (one area's ladder: discovered, legal, coverage, headway, peak headway, feasible) and `StatusTable` (the Reform screen's card: the state's ladder and every county as a compact table); styles in `css/tod-status.css` |
 | `js/ui/brief.js` | The brief preview (`BriefPreview`) and its fold (`BriefFold`, "Preview the slides of this view", drawn when opened): the scenario's slides as small live cards that open the Slides view. It sits at the end of Results (State) and under the decision view's "Use it" step (Reform) |
 | `js/ui/dials.js`, `js/ui/comparisons.js` | The policy dial and the four comparison cards, with the folded section that loads them on demand (see "Policy dials and comparisons"); styles in `css/comparisons.css` |
@@ -486,8 +494,8 @@ so Back works as people expect. **Share link** copies the address, which is the 
   closes them and returns focus.
 - Keyboard: every control is reachable with Tab and has a visible focus ring. Tab follows the
   screen, not the page source: the top menu bar, the left panel (the reforms, the state wheel,
-  the search, the Show rows, the view's settings, the "Map" section, More), the map (its ring is drawn inside the canvas), the legend,
-  the camera row, the right panel, then the question box;
+  the search, the Show rows, the view's settings, the "Map" section, More), the map (its ring is drawn inside the canvas), the
+  Projection time bar when it shows, the right panel, the legend, the camera row, then the question box (`ZONES` in `shell.js`);
   Shift+Tab goes back the same way (`useZoneTab` in `shell.js`; phones keep the page order).
   On the map, Left / Right step through the counties by rank and a hidden status line names the
   county and its likely range (the engine's text); Enter opens it. The Share and export menu moves
@@ -516,6 +524,34 @@ so Back works as people expect. **Share link** copies the address, which is the 
   from their side; tab panels slide in from the side of the tab pressed. While a reply loads,
   grey skeleton bars hold its place under a line that says what is loading; while a newer run is
   on its way, the old numbers stay, faded, with a thin loading bar in the panel header.
+- **Motion rules** (every interface part follows them; the browser tests check them):
+  - A number is never animated through values the engine did not send. The element's text is
+    the engine's final text from the first frame. Changed digits may roll from the previous
+    engine text to the new one with `Ticker`; a first appearance fades and rises. Nothing counts
+    up.
+  - Durations and curves come from the tokens in `css/tokens.css` (`--dur-fast`, `--dur`,
+    `--dur-slow`, `--dur-tab`, `--dur-panel`, `--dur-fold`, `--dur-exit`, `--dur-bar`, the
+    stagger, fade-in and shimmer tokens, `--ease`, `--ease-out`) and from `SPRING.panel`,
+    `SPRING.fold`, `SPRING.out` in `js/ui/motion.js`. A part that needs a new duration adds a
+    token (as `css/infographics.css`, `css/funnel.css` and `css/slides.css` do); every duration
+    token is 0 under reduced motion.
+  - Only `transform`, `opacity` and SVG stroke properties animate. Height changes only through
+    `useHeightMorph`. Never `width`, `left`, `top` or `margin`.
+  - No layout shift: at most 0.02 cumulative layout shift during a scenario change. Skeletons
+    keep the height of what will land (96 px in the panels, the phone peek 72 px, the evidence
+    slot its own height).
+  - Budgets: at most 12 elements animate at once; a stagger stops after 8 steps; nothing
+    animates while the tab is hidden; `will-change` only while animating (`play()` enforces
+    all four).
+  - Reduced motion (`prefers-reduced-motion: reduce`): every helper shows the final state at
+    once, animation and transition delays are zero too, and no animation is left running 100 ms
+    after a scenario change.
+  - Phone (390 x 844, 4x CPU throttle): no long task over 100 ms starts within 50 ms of an
+    animation start (the static site unpacks a saved run in slices for this,
+    `unpackInSlices` in `js/lib/api.js`); tap targets stay 44 px or more.
+  - Accessibility: `aria-live="polite"` only on the headline; decorative layers are
+    `aria-hidden`; focus never moves because something animated; every chart keeps its table
+    twin.
 - The map (`js/ui/map.js`): the key floats at the top, never at the bottom, and the state is
   fitted under it. Pointing raises a county (white glow, accent outline) and shows a hover card
   by the pointer (or on the county's middle when a list row is pointed at). Clicking ripples a
@@ -528,9 +564,8 @@ so Back works as people expect. **Share link** copies the address, which is the 
 The State screen's **Results** card and the Reform screen's side column are tabbed panels
 (`js/ui/panel.js`; Left / Right / Home / End move between tabs). The Results card folds away with
 its arrow button (remembered in this browser). Its header stays fixed above the scrolling tabs.
-The Results tab starts with quick switches (one pill per reform, short names) so reforms can be
-added and dropped without leaving the numbers; each verdict opens to say why, with a link to that
-reform's funnel and drivers. With no reform on, Results lists the five benchmarks as five rows
+The reforms are switched in the left panel's **1 Reforms**; in the Results tab each verdict
+opens to say why, with a link to that reform's funnel and drivers. With no reform on, Results lists the five benchmarks as five rows
 (`FiveChooser` in `screens/state.js`), each with its likely range alone from the server's ranking
 check (`comparisons?part=ranking`, `ranking.benchmark.ranges`, the records the Compare screen's
 ranking card shows); one press switches it on; a reform not measured statewide says so with the
@@ -542,7 +577,7 @@ dropped, only regrouped):
 | Tab | State screen | Reform screen |
 |---|---|---|
 | Decision | — | The decision view (its step 5 "Use it" ends with the folded brief preview), then "How sure" (paired readouts and the cost row) |
-| Results | The sentence; with one reform on, the decision view; the three headline ranges and the verdicts; at the end the folded brief preview | (the left column) |
+| Results | In the four numbered parts: 1 The answer (the headline with its range bar, unit line and grade chip, the sentence, each reform alone as bars, how the package adds up, homes permitted and after homes removed, the package by year); 2 Where (the top three counties); 3 Why (with one reform on, the decision view); 4 How sure (the evidence slot, the key figures, the baseline card, the verdicts); at the end the folded brief preview | (the left column) |
 | Counties | The ten counties that gain most (middle estimate), with range bars. Pointing at a row outlines the county on the map; pointing at the map lights the row and names the county over the map | — |
 | Why and limits | Drivers: a reform alone, its top drivers (asks for the drivers run when opened); several, how the package adds up, with links. Then what the model cannot tell you, in folding groups | The sensitivity tornado (pointing at a driver dims the others), "What would narrow the range", then what the model cannot tell you |
 | Assumptions | — | The ledger entries with Low / Central / High / Custom |
@@ -561,7 +596,12 @@ shows the same slides as text in one column. Printing (or **Share and export →
 slide per 13.333 × 7.5 inch page. The slides are the engine's own deck for the current scenario
 (`explanation.slides` of `POST /run`): summary, one per reform, top drivers (a reform alone; the
 view asks for the drivers then), the package waterfall and the limits. Every footer carries the
-run's code, data and assumption fingerprints and the disclaimer.
+full stamp line (`stampLine` in `js/ui/slide-face.js`: scenario and state, the frozen-at date,
+the code, data and assumption fingerprints, the short run id; it may wrap to two lines, the
+counter stays on one) and the disclaimer. A slide change cross-fades with a 12 px move in the
+direction of travel (`--dur-slow`; the leaving slide is kept drawn with `is-leaving`); the entry
+(`useEntry`) plays once per slide. Print forces the final state (no transform, no animation),
+and so does reduced motion.
 
 ## The map
 
@@ -753,6 +793,20 @@ The right panel holds every result and has two forms (`panelWide` in `store.js`;
   columns. The map's free area follows through `mapInsets`. On a phone Expand pulls the sheet
   up to full height.
 
+Both forms read in the left panel's order and style: numbered section titles (`PanelHead`)
+**1 The answer**, **2 Where**, **3 Why**, **4 How sure**. State has all four (Preview and the
+Expanded Results tab; in Results the evidence slot sits under "How sure", after the year
+columns), Reform has all four in Preview (its Expanded Decision tab keeps the decision view's
+own five steps), Compare has The answer, Why and How sure, and Place has Where (the profile) and,
+Expanded, How sure. Under the State and Reform headline range a `UnitLine` says what it counts.
+A sticky summary (`ResultSummary` in `js/ui/dock.js`) keeps state · scenario · likely range ·
+middle at the top once the results have scrolled. The Expanded State Results tab adds, for a
+reform whose run has homes removed above zero (missing middle and transit-oriented density),
+the gross and net strip (`GrossNet`): homes permitted (the headline's own record), after homes
+removed (`gross_net.net_stock`) and homes removed (`gross_net.removed`, hatched); the strip is
+left out for a hidden reform. A load error ends with what to do next ("Reload the page, or
+pick another state or reform on the left.", `Status` in `js/ui/bits.js`).
+
 The header also holds the buttons that act on the results: **Present**, **Share and export**
 and, on State and Reform, **County table**. **Present** plays the story (`js/ui/story.js`) inside the right panel, in place of the results,
 so the map stays in view beside it: thin bars at the top for progress, and the engine's own
@@ -761,7 +815,12 @@ layout, set as readable text sized to the panel's width: a narrow tall page in P
 panel in Expanded), so no number is new. The page scrolls on its own between the pinned top
 (progress bars, one page counter, close) and the pinned foot (one footer line, Back and Next),
 so no row runs into the next part. A click or tap on the right half, Right or Space goes on; the
-left half or Left goes back; a swipe does either on a touch screen; it never moves on by itself. Esc or x
+left half or Left goes back; a swipe does either on a touch screen (the page follows the finger
+and snaps on past 40 px, or glides back); it never moves on by itself. A page slides in from the
+side of travel and its progress segment fills; the first visit to a page plays its entry
+(`useEntry`), a page seen before shows its final state, and a new scenario starts the deck at
+page 1. Under each page a stamp line (`stampLine`): scenario and state · "Frozen" and the as-of
+date · the code, data and assumptions fingerprints · "Run" and the short run id. Esc or x
 brings the results back and gives focus back to Present. The last page offers **Open the full
 slides** and **Download the brief**. With reduced motion pages change with no transition. On a
 phone the story is a full-height sheet under the top menu bar, set as plain 16 px text, with
@@ -811,6 +870,16 @@ note. The map draws the Unknown hatch over counties whose class is `nodata` or
 `law_unresolved` (layer `gap-hatch`, a pattern drawn from the colour tokens; the canvas carries
 `data-gap-counties` for the browser checks). The server-written hearing brief does not use it
 yet (a request after the restatement).
+
+**Not measured is never a zero.** A reform whose statewide range is hidden (the run's status
+view has `shown: false`, for example transit-oriented density where fewer than half the bus
+stops have measured service) shows no number anywhere: the left panel's reform row reads "n/a"
+with "Not measured statewide in this state" as its tooltip (`useMiddles` in
+`js/ui/controls.js`); `ReformBars` shows "Not measured" with a hatched, empty bar; Compare puts
+the unknown mark and the status view's label in a chip (`data-testid="not-measured-label"`),
+gives its measured contribution only where there is one, lists it apart after the measured
+reforms otherwise, and writes the label as its verdict. The shared hatched chip style is
+`.not-measured` in `css/theme.css`.
 
 A county whose baseline is 0 (its middle estimate, or at least half its draws) has no share to
 show: the API puts it in the class `no_base` ("No baseline", the lightest ramp colour, listed in

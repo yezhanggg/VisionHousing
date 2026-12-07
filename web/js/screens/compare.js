@@ -41,17 +41,18 @@ import { stateName } from "../content/states.js";
 import { learn, numberOf, useRun } from "../lib/data.js";
 import { downloadCsv } from "../lib/exports.js";
 import "../../css/compare.css";
-import { html, useEffect, useState } from "../lib/html.js";
+import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { panelWide, scenario } from "../state/store.js";
 import { Card, RangeBar, scaleOf, Status } from "../ui/bits.js";
 import { CountyPanel } from "../ui/county-panel.js";
 import { Dock, ResultActions } from "../ui/dock.js";
 import { ExpandHint, OneLine } from "../ui/preview.js";
-import { Ticker } from "../ui/motion.js";
+import { Ticker, useGrow } from "../ui/motion.js";
 import { Icon } from "../ui/icons.js";
 import { Num, Term } from "../ui/popover.js";
 import { ComparisonFold, InteractionWaterfall, RankingStability, useComparison } from "../ui/comparisons.js";
 import { BudgetFold } from "../ui/budget-target.js";
+import { PanelHead } from "../ui/panel.js";
 import { PackageNotes, statusView } from "../ui/tod-status.js";
 
 const BILL_IDS = REFORMS.filter((r) => r.group === "bill").map((r) => r.id);
@@ -82,13 +83,15 @@ function rowOf(run, key) {
   return added ? { key, added, pct, verdict, view, hidden, nm } : null;
 }
 
-function Bars({ rows, current }) {
+function Bars({ rows: all, current }) {
+  // A reform not measured statewide is listed apart, after the measured ones, never ranked.
+  const rows = [...all.filter((r) => !(r.nm && !r.hidden)), ...all.filter((r) => r.nm && !r.hidden)];
   const [lo, hi] = scaleOf(rows.filter((r) => !r.hidden && !r.nm).map((r) => r.added));
   return html`<ul class="bars">
     ${rows.map((r, i) => {
       const name = reformById(r.key)?.name || r.key;
       if (r.nm && !r.hidden) {
-        return html`<li class=${`bar-row stagger ${current.includes(r.key) ? "is-on" : ""}`} data-key=${r.key} data-hidden="true" style=${`--i: ${i}`}>
+        return html`<li class=${`bar-row stagger is-apart ${current.includes(r.key) ? "is-on" : ""}`} data-key=${r.key} data-hidden="true" style=${`--i: ${i}`}>
           <span class="bar-label">${name} <span class="tod-badge" title=${r.nm.text} data-testid="not-measured-label" data-gap="unknown"><${GapMark} kind="unknown" /> ${r.nm.label}</span></span>
           <span class="headline-sub">${r.nm.text}</span>
         </li>`;
@@ -96,8 +99,7 @@ function Bars({ rows, current }) {
       if (r.hidden) {
         return html`<li class=${`bar-row stagger ${current.includes(r.key) ? "is-on" : ""}`} data-key=${r.key} data-hidden="true" style=${`--i: ${i}`}>
           <span class="bar-label">${name}${r.nm && html` <span class="tod-badge" title=${r.nm.text} data-testid="not-measured-label" data-gap="unknown"><${GapMark} kind="unknown" /> ${r.nm.label}</span>`}</span>
-          <span class="tod-badge" data-testid="tod-compare-hidden">${r.hidden.hidden_word}</span>
-          <${Num} of=${`${name}: homes added, measured contribution`} n=${{ ...r.added, shown: r.hidden.measured.text }} text=${r.hidden.measured.text} />
+          <span class="tod-badge" data-testid="tod-compare-hidden" title=${r.hidden.label || undefined}>${r.hidden.hidden_word}</span>
         </li>`;
       }
       return html`<li class=${`bar-row stagger ${current.includes(r.key) ? "is-on" : ""}`} data-key=${r.key} style=${`--i: ${i}`}>
@@ -197,6 +199,60 @@ function openRanking(state) {
 }
 
 /**
+ * The share of paired draws in which the leader adds more, as a split bar: the leader's part
+ * fills to the engine's share (`--dur-bar`) with a tick at one half. The engine's sentence is
+ * the bar's text twin beneath it; the only number on the bar is the engine's `share_text`.
+ */
+function SplitBar({ share, shareText, pairKey, higher, lower }) {
+  const ref = useRef(null);
+  useGrow(ref, pairKey);
+  if (!Number.isFinite(share)) return null;
+  const s = Math.min(1, Math.max(0, share));
+  return html`<div class="pair-split" data-testid="pair-split" aria-hidden="true">
+    <div class="pair-split-track">
+      <span class="pair-split-grow" ref=${ref}><span class="pair-split-fill" style=${`--s: ${s.toFixed(4)}`}></span></span>
+      <span class="pair-split-half"></span>
+    </div>
+    <p class="pair-split-ends"><span><strong>${higher}</strong>${shareText && html` <span data-testid="pair-share-text">${shareText}</span>`}</span>
+      <span>${lower}</span></p>
+  </div>`;
+}
+
+/**
+ * The two reforms of the pair as likely-range bars on one scale. Keyed by place (first,
+ * second), so when the pair changes the bands slide to their new positions.
+ */
+function PairRanges({ run, pair }) {
+  const rows = [pair.higher, pair.lower].map((k) => ({ k, n: numberOf(run, `reform_results.${k}.added`) }));
+  if (rows.some((r) => !r.n?.shown)) return null;
+  const [lo, hi] = scaleOf(rows.map((r) => r.n));
+  return html`<ul class="pair-ranges" data-testid="pair-ranges">
+    ${rows.map(({ k, n }, i) => {
+      const name = reformById(k)?.name || k;
+      return html`<li key=${`slot-${i}`} class="pair-range" data-key=${k}>
+        <span class="pair-range-name">${name}</span>
+        <${RangeBar} label=${name} n=${n} lo=${lo} hi=${hi} />
+        <span class="pair-range-text"><${Ticker} text=${`${n.shown.p10} to ${n.shown.p90}`} /></span>
+      </li>`;
+    })}
+  </ul>`;
+}
+
+/** Flip points of the pair (the ranking part's `flip_points`), each a marked line with the engine's words. */
+function FlipPoints({ rank, pair }) {
+  const pts = (rank?.flip_points || []).filter(
+    (f) => (f.leader === pair.higher && f.other === pair.lower) || (f.leader === pair.lower && f.other === pair.higher),
+  );
+  if (!pts.length) return null;
+  return html`<div class="pair-flip-box">
+    <p class="pair-sub">Where the order flips</p>
+    <ul class="pair-flip-points" data-testid="pair-flip-points">
+      ${pts.slice(0, 4).map((f, i) => html`<li key=${`${f.parameter}:${f.end}`} class="pair-flip-point stagger" style=${`--i: ${i}`}>${f.text}</li>`)}
+    </ul>
+  </div>`;
+}
+
+/**
  * One plain line for the leading pair, from the server's paired win-share records: the share
  * of modeled draws in which the leader adds more, with its Monte Carlo standard error, on the
  * headline permit scope; the other ADU scopes are one press away. Every word with a number is
@@ -229,6 +285,8 @@ export function PairLine({ state, run, canOpen = true, compact = false }) {
     // would reverse it, without the scope buttons ("Show the full detail" has those).
     return html`<section class="pair-box is-compact" data-testid="pair-line" data-compact="true"
         data-higher=${pair.higher} data-lower=${pair.lower} aria-label="How often the leading reform adds more">
+      <${SplitBar} share=${pair.share_draws_higher_adds_more} shareText=${pair.share_text} pairKey=${`${pair.higher}:${pair.lower}`}
+        higher=${reformById(pair.higher)?.short || pair.higher} lower=${reformById(pair.lower)?.short || pair.lower} />
       <p class="pair-line" data-testid="pair-line-text" aria-live="polite">${pair.text}</p>
       ${pair.near_tie === true &&
       html`<p class="pair-note" data-testid="pair-not-settled">Their likely ranges overlap, so the order between these two is not settled.</p>`}
@@ -238,6 +296,10 @@ export function PairLine({ state, run, canOpen = true, compact = false }) {
   }
   return html`<section class="pair-box" data-testid="pair-line" data-higher=${pair.higher} data-lower=${pair.lower}
       data-scope=${shown ? shown[0] : rank.scope || ""} aria-label="How often the leading reform adds more">
+    <${PairRanges} run=${run} pair=${pair} />
+    <${SplitBar} share=${shown ? shown[1].share_draws_higher_adds_more : pair.share_draws_higher_adds_more}
+      shareText=${shown ? shown[1].share_text : pair.share_text} pairKey=${`${pair.higher}:${pair.lower}`}
+      higher=${reformById(pair.higher)?.short || pair.higher} lower=${reformById(pair.lower)?.short || pair.lower} />
     <p class="pair-line" data-testid="pair-line-text" aria-live="polite">${text}</p>
     ${(shown ? shown[1].near_tie : pair.near_tie) === true &&
     html`<p class="pair-note" data-testid="pair-not-settled">Their likely ranges overlap, so the order between these two is not settled.</p>`}
@@ -265,6 +327,7 @@ export function PairLine({ state, run, canOpen = true, compact = false }) {
       ${flips.length
         ? html`<ul class="pair-flips" data-testid="pair-flips">${flips.slice(0, 3).map((f) => html`<li key=${f.key}>${f.text}</li>`)}</ul>`
         : html`<p class="pair-note" data-testid="pair-flips-none">No tested input, moved alone to either end of its range, swaps these two.</p>`}
+      <${FlipPoints} rank=${rank} pair=${pair} />
       ${canOpen &&
       html`<button type="button" class="btn btn-quiet btn-xs" data-testid="pair-open-ranking" onClick=${() => openRanking(state)}>
         Open the ranking test</button>`}
@@ -308,10 +371,13 @@ export function CompareMode({ map, mapScenario, picked, close }) {
       ${!picked && html`<${Status} state=${run} what="the comparison">Running all five reforms… A large state can take a few minutes.<//>`}
       ${!picked && !panelWide.value && run.data &&
       html`<div class="pv">
+        <${PanelHead} of="answer" />
         ${lead}
         ${which}
         <${PairLine} state=${sc.state} run=${run.data} canOpen=${false} compact=${true} />
-        <${OneLine} label="Why" text=${run.data.explanation?.headline?.sentence?.text} testid="compare-sentence" />
+        <${PanelHead} of="why" />
+        <${OneLine} label="" text=${run.data.explanation?.headline?.sentence?.text} testid="compare-sentence" />
+        <${PanelHead} of="sure" />
         <${OneLine} label="Limits" text=${run.data.explanation?.limits?.general?.items?.[0]?.text} testid="pv-limits" />
         <${ExpandHint} />
       </div>`}
@@ -319,9 +385,11 @@ export function CompareMode({ map, mapScenario, picked, close }) {
         ? html`<${CountyPanel} key=${picked} sc=${mapScenario} fips=${picked} row=${row} ids=${map.data?.ids}
             run=${run.data} onClose=${close} />`
         : run.data && panelWide.value &&
-          html`${lead}
+          html`<${PanelHead} of="answer" />
+          ${lead}
           ${which}
           <${PairLine} state=${sc.state} run=${run.data} canOpen=${!picked} />
+          <${PanelHead} of="why" />
           <p class="sentence compare-sentence" data-testid="compare-sentence">${run.data.explanation?.headline?.sentence?.text}</p>
           <p class="card-sub">Each bar is against the <${Term} id="baseline">baseline<//>: the bar runs from P10 to P90 and
             the mark is the middle (P50). Every bar uses the same scale.</p>
@@ -355,7 +423,7 @@ export function CompareMode({ map, mapScenario, picked, close }) {
                       return html`<tr data-key=${r.key} data-hidden="true">
                         <th scope="row">${name}<span class="headline-sub">${r.hidden.label}</span></th>
                         <td class="num">${r.hidden.not_shown}</td>
-                        <td class="num"><${Num} of=${`${name}: measured contribution`} n=${{ ...r.added, shown: r.hidden.measured.text }} text=${r.hidden.measured.text} /></td>
+                        <td class="num">${r.hidden.not_shown}</td>
                         <td class="num">${r.hidden.not_shown}</td>
                         <td class="num">${r.hidden.not_shown}</td>
                         <td data-testid=${r.nm ? "not-measured-verdict" : null}>${r.nm ? r.nm.label : r.hidden.hidden_word}</td>
@@ -375,6 +443,7 @@ export function CompareMode({ map, mapScenario, picked, close }) {
             </div>
             <p class="card-sub">The CSV holds every state and county record of the five-reform run, each stamped with the code, data and assumption fingerprints.</p>
           <//>
+          <${PanelHead} of="sure" />
           <${ComparisonFold} id="cmp-more" title="More comparisons"
               sub="How the reforms add up (last in vs alone), and whether their order holds. Computed when opened; the first time can take about a minute.">
             <${InteractionWaterfall} state=${sc.state} h=${3}

@@ -71,7 +71,7 @@ limits:
       - "Effects on street parking and on neighbours."
       - "Whether land freed from parking becomes homes or something else."
       - "Savings on townhouses, which the permit data count together with detached homes."
-      - "An upper bound on the saving: the benchmark assumes every minimum binds, so builders are taken to have built exactly the required spaces before the reform. Where they already built fewer, or would build as many anyway, the real gain is smaller."
+      - "An upper bound for the building types modeled (apartments and two- to four-unit buildings): the benchmark assumes every minimum binds, so builders are taken to have built exactly the required spaces before the reform. Where they already built fewer, or would build as many anyway, the real gain is smaller. One-unit townhouses are left out. Lenders' response is not measured."
 
   fees:
     title: "Development fee reduction"

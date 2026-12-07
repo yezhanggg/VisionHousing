@@ -60,6 +60,7 @@ How the packages fit together, the rules every module keeps, and how to extend t
 | Note | Code | What it covers |
 |---|---|---|
 | [Assumption Ledger](ledger.md) | `src/visionhousing/ledger/` | Loads and checks `assumptions/parameters.yaml` and `assumptions/scenarios.yaml`, applies overrides and draws values from ranges |
+| [Evidence classes](evidence_class.md) | `src/visionhousing/ledger/evidence_class.py`, `assumptions/evidence_classes.yaml` | What each ledger entry and reform result rests on in a state (local evidence, official law, transferred data, judgement, not measured, set by the Challenge), and whether a headline range is back-tested or a simulation range |
 
 ## Pro forma
 
@@ -88,6 +89,7 @@ How the packages fit together, the rules every module keeps, and how to extend t
 | [State rights in the no-reform case: engine](engine_state_rights.md) | `src/visionhousing/engine/state_rights.py` | Turns state rights into a per-tract ADU already-legal share and a county parking factor, so the benchmarks count only what goes beyond state law |
 | [Place-by-place state rights: engine](engine_place_rights.md) | `src/visionhousing/engine/place_rights.py` | Turns Oregon's, Washington's and Maine's state rights into the ADU, missing-middle, parking and TOD benchmark inputs, so each benchmark counts only what goes beyond state law |
 | [Uncertainty structure](correlated.md) | `src/visionhousing/engine/correlated.py`, `assumptions/uncertainty_structure.yaml`, `visionhousing uncertainty-structure` | Per-draw conservation (state = counties, five years = the years) and named sensitivities beside the benchmark: macro shock + regional residuals, and correlated high cost + tight credit + slow review |
+| [Stress tests](stress_tests.md) | `tests/test_stress_conservation.py`, `test_stress_monotone.py`, `test_stress_extremes.py`, `test_stress_saved_outputs.py`, `scripts/stress_sweep.py` | Every mix of the five benchmark reforms adds up in every draw; one input moved alone moves its reform the documented way in every draw; zero cases, range ends and a state with no major stop; the saved export's headlines, fingerprints and stamps agree |
 | [Result records](records.md) | `src/visionhousing/engine/records.py` | The format every result takes, with its formula, sources and assumption ids |
 | [Comparisons](comparisons.md) | `src/visionhousing/engine/comparisons/`, `assumptions/comparisons.yaml`, `assumptions/data_tiers.yaml`, `visionhousing comparisons`, `visionhousing run --data-tier` | Package vs reforms alone (last-in effects, ordered allocation, mechanisms, waterfall), policy dials with target seeker and ADU adoption threshold, take-up × cost matrix, data ablation by tier, ranking stability |
 | [Project choice and shared market](market.md) | `src/visionhousing/engine/market.py`, `assumptions/market.yaml` | The package option `market`: each shared lot used once for its best use (ADU, 2-6 unit building, conventional house, retain), and a soft cap on homes per county group and year; local gain, statewide net, net stock, stock losses, fee effects, substitution and shifted years kept apart |
@@ -127,6 +129,7 @@ How the packages fit together, the rules every module keeps, and how to extend t
 | [TOD method](../methods/tod.md) | Which stops count as major, how far people walk, and how added mid-rise homes are estimated |
 | [Extra scenarios method](../methods/extra_scenarios.md) | The four scenarios beyond the benchmarks: formulas, in-service dates, conversions outside the permit measure, appraisal flag, fiscal and cash timing, limits |
 | [Evidence library](../methods/evidence.md) | Real reforms and what was permitted before and after, used to set and check ranges |
+| [Evidence register](../methods/evidence_register.md) | Facts read in their original source and checked twice, independently: claim, document, section, exact quote, address, date read and legal status, by instrument; what is not yet confirmed or could not be read ([CSV](../evidence/register.csv)) |
 | [Take-up fitted to real places](../methods/takeup_fit.md) | Team-judgement take-up beside what real places did: California's ADU permits (an upper reference) and six cities that allowed 2 to 4 homes (evidence only) |
 | [Context method](../methods/context.md) | How a background fact is made and read: formulas, gaps, withheld small counts, pooled years, labels, ranks, and descriptive patterns |
 | [The Ask assistant](../methods/ask_assistant.md) | The optional chat: how it answers, how it was "trained" (tools, instructions, checked data, a question set and a strict scorer; no model weights), its rules, what is sent to the model provider, limits, and its score |

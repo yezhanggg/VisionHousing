@@ -31,8 +31,9 @@ records:
   litigation:
     status: decided
     note: Circuit Court declared the amendments void and barred new EHO permits on 2024-09-27; the Court
-      of Appeals of Virginia reversed and remanded on 2025-09-05; the Supreme Court of Virginia agreed in
-      May 2026 to hear a related appeal without halting EHO development.
+      of Appeals of Virginia reversed and remanded on 2025-09-05; on 2026-05-20 the Supreme Court of
+      Virginia agreed to hear an appeal limited to whether a developer may take part in the case (not the
+      merits), and EHO development is not halted.
     citation: Nordgren v. Arlington County Board
     url: https://www.arlingtonva.us/Government/Departments/CAO/EHO-Trial-and-Appeal-Information
   outcome_measure: null
@@ -47,7 +48,8 @@ records:
   retrieved: 2026-11-24
   verified: true
   verification_note: 'County news release: adopted 2023-03-22, effective 2023-07-01. County EHO trial and appeal
-    page: Circuit Court ruling 2024-09-27, Court of Appeals reversal 2025-09-05, permits open again 2025-10-01.'
+    page: Circuit Court ruling 2024-09-27, Court of Appeals reversal 2025-09-05, permits open again 2025-10-01.
+    Both pages re-read in a browser on 2026-12-05.'
   sources:
   - label: 'Arlington County: County Board adopts Expanded Housing Options'
     url: https://www.arlingtonva.us/About-Arlington/Newsroom/Articles/2023/County-Board-Adopts-Expanded-Housing-Options

@@ -9,7 +9,12 @@
  * on its soft tint), white on accent 5.7:1, strong accent on its soft tint 7.7:1.
  * UI borders that carry meaning 3:1. The map's data colours (--seq-*, --div-*) are
  * contrast-tested data palettes and stay as they were.
+ *
+ * The shared moves (ui/motion.js helpers, chart transitions) are in css/motion.css, loaded here
+ * so they come with the tokens they use.
  */
+@import "./motion.css";
+
 :root {
   /* Type: two self-hosted web fonts (css/fonts.css), each with a measured fallback. */
   --font-sans: "DM Sans", "DM Sans Fallback", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -36,7 +41,7 @@
   --surface-2: #f4f3f1;
   --surface-3: #eceae6;
   --line: #e4e1dc;
-  --line-strong: #8c8781;
+  --line-strong: #88837d;
   --text: #141414;
   --text-muted: #46423e;
   --text-quiet: #5c5752;
@@ -131,6 +136,15 @@
   --dur-exit: 200ms;
   --dur-bar: 520ms;
   --stagger: 40ms;
+  /* Shared moves (css/motion.css): one step of a staggered list, a fade in, the skeleton's light. */
+  --dur-stagger: 60ms;
+  --dur-fade-in: 200ms;
+  --dur-shimmer: 1200ms;
+  /* Slide entry and page moves (js/ui/slide-face.js, js/ui/story.js, js/screens/slides.js). */
+  --dur-line: 90ms; /* body sentences fade in this far apart */
+  --entry-rise: 8px; /* the big range rises this far as it fades in */
+  --slide-shift: 12px; /* a slide moves this far as it crossfades */
+  --story-shift: 24px; /* a story page slides in from this far */
 }
 
 @supports (transition-timing-function: linear(0, 1)) {
@@ -158,13 +172,22 @@
     --dur-exit: 0ms;
     --dur-bar: 0ms;
     --stagger: 0ms;
+    --dur-stagger: 0ms;
+    --dur-fade-in: 0ms;
+    --dur-shimmer: 0ms;
+    --dur-line: 0ms;
   }
+  /* Transitions are off, not shortened: a 0.01 ms duration on every element turned each style
+     change (for example the phone legend's labels hiding while the sheet comes up) into a
+     transition that still counted as running until the next frame. No script waits for
+     transitionend. Animations keep 0.01 ms, so their end events still fire. */
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: none !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }

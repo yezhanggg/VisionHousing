@@ -110,6 +110,8 @@ parameters:
     rationale: >-
       Reforms are assumed to take effect on January 1, 2027, so the five years
       counted are 2027-2031.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [baseline, adu, missing_middle, tod, parking, fees, pa_hb2186, pa_sb1346, transit_zoning_funded_infrastructure]
     revisit: "Change only if the assumed effective date changes."
     status: draft
@@ -127,6 +129,8 @@ parameters:
       The baseline projects each county's permits from a weighted recent average.
       Five years is a common window; the range covers the short and long rules
       the backtest compares.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [baseline]
     revisit: "Set by the planned rolling-origin backtest; then kind becomes calibrated."
     status: draft
@@ -143,6 +147,8 @@ parameters:
     rationale: >-
       0 ignores the recent trend (flat average); 1 carries it forward in full.
       Half is a neutral starting point.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [baseline]
     revisit: "Set by the planned rolling-origin backtest."
     status: draft
@@ -159,6 +165,8 @@ parameters:
     rationale: >-
       The "weak cycle" choice reads the 20th percentile of the historical
       actual-to-projected error distribution.
+      Design choice, not a sourced value: no official source sets the cycle quantiles;
+      the 20th and 80th percentiles sit the same distance either side of the median.
     used_by: [baseline]
     revisit: "Review once the backtest error distribution is published."
     status: draft
@@ -172,7 +180,7 @@ parameters:
     shape: fixed
     kind: judgement
     source: []
-    rationale: "The \"typical cycle\" choice reads the median of the historical error distribution."
+    rationale: "The \"typical cycle\" choice reads the median of the historical error distribution. Design choice, not a sourced value: no official source sets the cycle quantiles; the median is the middle case."
     used_by: [baseline]
     revisit: "Review once the backtest error distribution is published."
     status: draft
@@ -189,6 +197,8 @@ parameters:
     rationale: >-
       The "strong cycle" choice reads the 80th percentile of the historical error
       distribution.
+      Design choice, not a sourced value: no official source sets the cycle quantiles;
+      the 20th and 80th percentiles sit the same distance either side of the median.
     used_by: [baseline]
     revisit: "Review once the backtest error distribution is published."
     status: draft
@@ -368,17 +378,48 @@ parameters:
     status: sourced
 
   parking.required_spaces_per_unit_multifamily:
-    label: "Parking spaces required per apartment under current law"
+    label: "Parking spaces required per apartment (buildings of 5+ homes) under current law: local minimums in general districts"
     unit: "spaces/unit"
     central: 1.5
     low: 1.0
     high: 2.0
     shape: pert
     kind: judgement
-    source: []
-    rationale: "Common local minimums for apartments are one to two spaces per unit."
+    source:
+      - id: evidence_register_parking_minimums_2026_12
+        citation: >-
+          Evidence register (docs/evidence/register.csv), apartment parking minimums read
+          in each place's own code text and checked twice. Ohio, E-889 to E-922: 15
+          places from 0 (Toledo, repealed in 2025) to 2.2 (Medina), 7 of them at 2.0.
+          Massachusetts, E-951 to E-970: 14 cities and towns from 1.0 to 2.0 in general
+          districts; Boston 0 to 2.0 by neighborhood. Maine, E-971 to E-979: 6 places
+          from 1.0 to 2.25. North Carolina coastal counties, E-923 to E-926: 3 places
+          from 1.75 to 2.5. Washington cities of 30,000 or fewer, E-941 to E-943: 2.0 and
+          2.5. Vermont, E-870 to E-885: capped since July 2024 at one space where sewer
+          and water serve (24 V.S.A. section 4414(4)); newer bylaws 1.0 or 1.5, older
+          ones up to 2.3. Pennsylvania town codes, E-584 to E-856: about half set 2.0.
+        accessed: 2026-12-06
+      - id: ma_3a_district_atlas_parking
+        citation: >-
+          MassGIS for the Massachusetts Executive Office of Housing and Livable
+          Communities, MBTA Communities (3A) District Atlas, layer 0, field PRKNPDU
+          "Required Parking Space per Dwelling Unit", updated 2026-10-30 (evidence
+          register E-950): of 494 compliant 3A multifamily districts, 39% require 1
+          space or fewer and 75% require 1.5 or fewer. The Massachusetts data pack
+          already carries this field (parking_per_unit).
+        url: https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/MBTA_Communities_3A_District_Atlas/FeatureServer/0  # secret-scan: allow (public web address)
+        accessed: 2026-12-06
+    rationale: >-
+      Team judgement, bounded by partial local samples. Apartment minimums read in local
+      code text in seven states mostly fall between one and two spaces per home, with 0
+      in a few cities and up to 2.5 in a few places (values in the citations).
+      The samples are partial: many places, including several large cities where
+      minimums tend to be lower, were not read, so they bound the range but do not set
+      a state value. One value is drawn per state in each draw.
     used_by: [parking, tod, transit_zoning_funded_infrastructure, commercial_land_housing]
-    revisit: "Replace with a sample of Pennsylvania zoning codes."
+    revisit: >-
+      Weight the local readings by new apartments, and read the codes of the largest
+      apartment markets.
     status: draft
 
   parking.required_spaces_per_unit_attached:
@@ -403,7 +444,17 @@ parameters:
     high: 0.75
     shape: pert
     kind: judgement
-    source: []
+    source:
+      - id: ev.parking.seattle_2012
+        citation: >-
+          Evidence library entry ev.parking.seattle_2012: C.J. Gabbe, Gregory Pierce and
+          Gordon Clowers, "How Developers Respond to Parking Reform", Transfers Magazine
+          Issue 6 (Fall 2020), paragraph after Table 1: in the reformed areas developers
+          built 40% less parking than the old rules required (projects approved June
+          2012 to October 2017), so 60% was still built. The old rule there was one
+          space per home.
+        url: https://transfersmagazine.org/magazine-article/issue-6/how-developers-respond-to-parking-reform/  # secret-scan: allow (public web address)
+        accessed: 2026-12-05
     rationale: >-
       After minimums are removed, projects near frequent transit still build most of the
       spaces once required, because lenders and buyers still want parking. In Seattle's
@@ -854,7 +905,9 @@ parameters:
     rationale: >-
       Team judgement, not read from fee schedules: tap fees vary widely by authority, from
       a few hundred dollars in some large cities to several thousand at many suburban
-      authorities. SB 1346 sets this to 0.
+      authorities. SB 1346 (PN 1747, § 603.2(k)) would set this to 0 for an ADU added
+      to an existing home, which is the only kind the ADU funnel models; the bill keeps
+      the charge for an ADU built together with a new single-family home on the same lot.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Sample published tap-fee schedules of Pennsylvania authorities."
     status: draft
@@ -1062,7 +1115,16 @@ parameters:
     high: 0.8
     shape: pert
     kind: judgement
-    source: []
+    source:
+      - id: ev.adu.seattle_2019
+        citation: >-
+          Evidence library entry ev.adu.seattle_2019: City of Seattle, Office of
+          Planning and Community Development, "2024 ADU Annual Report", ADU Production,
+          PDF pages 5-6, Exhibit 2 (ADUs permitted since 2005, total row). 476 permits
+          in 2020, the first full year after the 2019 reform, over the 2022-2024 mean of
+          914 (924, 905 and 913) is 0.52.
+        url: https://www.seattle.gov/documents/Departments/OPCD/OngoingInitiatives/EncouragingBackyardCottages/OPCD-ADUAnnualReport2024.pdf  # secret-scan: allow (public web address)
+        accessed: 2026-12-05
     rationale: >-
       Permits climb for a few years after a reform. Seattle's first full year after its
       2019 reform (476 permits in 2020) was about half its later plateau (about 910 a year
@@ -1080,7 +1142,16 @@ parameters:
     high: 5
     shape: pert
     kind: judgement
-    source: []
+    source:
+      - id: ev.adu.seattle_2019
+        citation: >-
+          Evidence library entry ev.adu.seattle_2019: City of Seattle, Office of
+          Planning and Community Development, "2024 ADU Annual Report", ADU Production,
+          PDF pages 5-6, Exhibit 2 (ADUs permitted since 2005, total row). The reform
+          took effect in August 2019; permits reached 924 in 2022 and stayed above 900 a
+          year in 2022-2024, about three years later.
+        url: https://www.seattle.gov/documents/Departments/OPCD/OngoingInitiatives/EncouragingBackyardCottages/OPCD-ADUAnnualReport2024.pdf  # secret-scan: allow (public web address)
+        accessed: 2026-12-05
     rationale: >-
       Seattle reached its plateau about three years after its 2019 reform (evidence
       library entry ev.adu.seattle_2019, from the city's 2024 ADU report). One city; the
@@ -1188,9 +1259,10 @@ parameters:
     rationale: >-
       Cities and towns permitted or approved 1,224 ADUs in 217 communities in the
       first year after ADUs became allowed by right statewide. A statewide
-      hindcast check on the ramp-up. The state's tracker covers about 84% of
-      the Commonwealth, so this is a floor. Read through a search summary; the
-      page refused a direct download.
+      hindcast check on the ramp-up. Not every community reports to the state's
+      tracker, so this is a floor. The press release was read in a browser copy
+      on 2026-12-05 ("1,224 ADUs to date in 217 communities"); the page refuses
+      a scripted download.
     used_by: [adu, pa_hb2186]
     revisit: "Read the release and the ADU tracker directly; add later counts."
     status: sourced
@@ -1240,20 +1312,64 @@ parameters:
     status: sourced
 
   missing_middle.sf_only_zoned_share:
-    label: "Share of single-family lots in single-family-only zones"
+    label: "Share of detached single-family homes on lots zoned for one home only (counted by homes, not land)"
     unit: "share"
     central: 0.75
     low: 0.50
     high: 0.90
     shape: pert
     kind: judgement
+    source:
+      - id: evidence_register_single_family_zoning_2026_12
+        citation: >-
+          Evidence register (docs/evidence/register.csv), context figures checked twice,
+          none of them counted by homes. Land: single-family homes are allowed by right
+          on 92% of residential land in three West Michigan counties, land that also
+          allows duplexes included (E-865), and 97.8% of Kent County's vacant residential
+          land allows only single-family homes (E-866), Michigan Zoning Atlas team.
+          Districts: 44 of 55 principal single-family districts in 19 Cuyahoga County
+          suburbs allow only single-family homes by right (E-868), Cuyahoga County
+          Planning Commission, 2021; the Pennsylvania town codes vary widely (E-584 to
+          E-856).
+        accessed: 2026-12-06
+    rationale: >-
+      Team judgement, bounded; not measured. The share counts homes, not land: of the
+      detached single-family homes standing today, the share on lots whose zoning
+      district allows only one home by right. No state has a count by homes. Land and
+      district figures are context only (see the citation); land shares likely run above
+      home shares, because single-family-only districts have larger lots. Most
+      single-family homes are taken to sit in zones that allow nothing else, while older
+      boroughs and cities often allow two units already.
+    used_by: [missing_middle, starter_home_lots]
+    revisit: >-
+      Count by homes: join parcels to the zoning districts already read (the Cuyahoga
+      County suburbs, the sampled Pennsylvania towns), then zoning data in Tier 2
+      counties and the town-rule index.
+    status: draft
+
+  missing_middle.floor_states_local_at_floor_share:
+    label: "Share of single-family lots, where a state floor covers them, whose zoning allows no more homes than the floor (variant)"
+    unit: "share"
+    central: 0.95
+    low: 0.85
+    high: 1.00
+    shape: pert
+    kind: judgement
     source: []
     rationale: >-
-      Team judgement, not measured (no statewide zoning map): most single-family homes are
-      taken to sit in zones that allow nothing else, while older boroughs and cities often
-      allow two units already.
-    used_by: [missing_middle, starter_home_lots]
-    revisit: "Replace with zoning data in Tier 2 counties and the town-rule index."
+      Team judgement, not measured. Used only by the variant 'sf_only_state_floor',
+      and only on lots where a state middle-housing floor allows more than one home
+      (Maine 30-A M.R.S. § 4364-A, Vermont 24 V.S.A. § 4412(1)(D), Oregon ORS
+      197A.420, Washington RCW 36.70A.635, as read in
+      assumptions/law/statutory_rights.yaml). There a lot whose own zoning allows
+      two homes, up to the floor, has the same homes already allowed as a one-home
+      lot, so it gains the same from the reform. Only lots whose local zoning
+      already allows more than the floor (older-city districts allowing 4 or more,
+      or 3 to 4 where the floor is a duplex) gain less; the low end allows for them.
+      Counted by lots (homes), not land. No lot-weighted zoning count exists in the
+      four states.
+    used_by: [missing_middle]
+    revisit: "Ye's decision Q66: variant only, or the default in the four floor states."
     status: draft
 
   missing_middle.floor_water_share_in_sewer_area:
@@ -1359,7 +1475,24 @@ parameters:
     high: 6
     shape: pert
     kind: judgement
-    source: []
+    source:
+      - id: portland_rip_year_one_2023
+        citation: >-
+          City of Portland, Bureau of Planning and Sustainability, "Residential Infill
+          Project Year-One Report" (June 26, 2023), pages 24-25, 'Demolitions and
+          Replacements': 271 duplex, triplex and fourplex units on 81 lots permitted
+          from August 2021 to July 2022, about 3.3 units per lot.
+        url: https://efiles.portlandoregon.gov/record/16325402/file/document  # secret-scan: allow (public web address)
+        accessed: 2026-12-05
+      - id: ev.missing_middle.minneapolis_2040
+        citation: >-
+          Evidence library entry ev.missing_middle.minneapolis_2040: Federal Reserve
+          Bank of Minneapolis (October 7, 2026), "Minneapolis 2040 plan indicators point
+          to stable rents, stalled development", paragraph on 2-4 unit permits: 317
+          units in 106 duplex, triplex and fourplex buildings permitted in 2020-2025,
+          about 3.0 units per building.
+        url: https://www.minneapolisfed.org/article/2026/minneapolis-2040-plan-indicators-point-to-stable-rents-stalled-development  # secret-scan: allow (public web address)
+        accessed: 2026-12-05
     rationale: "Projects range from duplexes to sixplexes; fourplexes are a common middle case."
     used_by: [missing_middle]
     revisit: "Check against permits by structure type in places after gentle-density reforms."
@@ -1374,7 +1507,7 @@ parameters:
     shape: fixed
     kind: judgement
     source: []
-    rationale: "Each project is assumed to replace one existing single-family home, so net units = new units - 1."
+    rationale: "Each project is assumed to replace one existing single-family home, so net units = new units - 1. Design choice: a rule of the method, not a measured value, so no source is attached."
     used_by: [missing_middle]
     revisit: "Allow for vacant-lot projects (0 removed) once lot data allow it."
     status: draft
@@ -1530,6 +1663,8 @@ parameters:
       a housing cycle. The damped-trend rule fits its straight line over the same
       ten years, and every backtest origin needs this much history so all rules
       are scored on the same cases.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [baseline]
     revisit: "Review after the rolling-origin backtest on all U.S. counties."
     status: draft
@@ -1548,6 +1683,8 @@ parameters:
       0.3 the latest year carries about 30% of the weight and the last five years
       about 83%; the range runs from nearly a long average to nearly the last two
       years.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [baseline]
     revisit: "Set by the planned rolling-origin backtest."
     status: draft
@@ -1566,6 +1703,8 @@ parameters:
       yearly permits over the recent window. Small counties have larger
       proportional errors, so each class gets its own error distribution; three
       classes keep enough backtest cases in each.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [baseline]
     revisit: "Revisit if a class has too few backtest cases in a state with few counties."
     status: draft
@@ -1583,6 +1722,8 @@ parameters:
       The simplest candidate rule is chosen if its median absolute log error is
       within this share of the best rule's (5% means at most 1.05 times the best).
       Simple rules are easier to explain and rarely lose much skill.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [baseline]
     revisit: "Review once the skill table for all U.S. counties is published."
     status: draft
@@ -1603,6 +1744,8 @@ parameters:
       ever widened (growth_widen in assumptions/backtest.yaml; results in
       assumptions/calibration/growth_coverage.yaml). Setting it to 0 shows the
       range without it.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [baseline]
     revisit: "Re-run the coverage study when a new year of permit data is added."
     status: draft
@@ -1668,7 +1811,16 @@ parameters:
     high: 1000
     shape: pert
     kind: judgement
-    source: []
+    source:
+      - id: census_soc_multifamily_unit_size_2025
+        citation: >-
+          U.S. Census Bureau, Survey of Construction, Characteristics of New Housing,
+          "Median and Average Square Feet of Floor Area in Multifamily Units Completed"
+          (mfu_squarefeet_cust.xls, sheet MFUMedAvgSqft), Northeast, units built for
+          rent: median 847 sq ft in 2024 and 876 sq ft in 2025. Buildings of every size
+          are pooled.
+        url: https://www.census.gov/construction/chars/xls/mfu_squarefeet_cust.xls  # secret-scan: allow (public web address)
+        accessed: 2026-12-05
     rationale: "New mid-rise apartments are mostly studios to two-bedrooms averaging about 850 sq ft."
     used_by: [tod, parking, transit_zoning_funded_infrastructure, commercial_land_housing]
     revisit: "Check against new multifamily construction characteristics (Census SOC)."
@@ -1765,6 +1917,8 @@ parameters:
       share for each building type and area type. Each draw picks one position:
       -1 puts every cell at its low, 0 at its central value, +1 at its high.
       All cells move together, so errors do not cancel across tracts.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Replace by the fit-transfer error band once the physical-fit transfer model (with leave-one-county-out error) is run."
     status: draft
@@ -1781,6 +1935,8 @@ parameters:
     rationale: >-
       The census units-in-structure class "2" counts homes in two-unit
       buildings, so dividing by 2 gives the number of such lots.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [pa_hb2186]
     revisit: "None expected; this follows the class definition."
     status: draft
@@ -2002,6 +2158,8 @@ parameters:
     rationale: >-
       The benchmark rule: a major transit stop is a fixed-guideway station, or a bus
       stop with at least 64 weekday departures (about every 15 minutes over 16 hours).
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [parking, tod, transit_zoning_funded_infrastructure]
     revisit: "Only if the major-transit-stop rule changes."
     status: draft
@@ -2017,6 +2175,8 @@ parameters:
     source: []
     rationale: >-
       A map feed whose stop ids match no schedule feed may be paired by place. Besides a shared distinctive agency-name word and half the map feed's stops within 50 m of the schedule's stops, half the schedule feed's own stops inside the state must lie within 50 m of the map feed's stops. A big agency's feed fails this against a small operator (an airport or a town shuttle) whose few stops sit at its stops.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [parking, tod, transit_zoning_funded_infrastructure]
     revisit: "After each state build, read the transit_feeds rows with paired_by = place."
     status: draft
@@ -2032,6 +2192,8 @@ parameters:
     source: []
     rationale: >-
       When the reverse share fails (for example a schedule feed that also covers a neighbouring area), a pairing by place still holds if at least half the map feed's stops have a schedule stop within 50 m whose name is at least 0.8 alike (difflib ratio, lower case, punctuation removed). Renumbered stops usually keep their names.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [parking, tod, transit_zoning_funded_infrastructure]
     revisit: "With the place-paired feeds of each state build."
     status: draft
@@ -2045,7 +2207,7 @@ parameters:
     shape: fixed
     kind: judgement
     source: []
-    rationale: "The benchmark rule: half a mile, straight line, for fixed-guideway stations."
+    rationale: "The benchmark rule: half a mile, straight line, for fixed-guideway stations. Design choice: a rule of the method, not a measured value, so no source is attached."
     used_by: [parking, tod, transit_zoning_funded_infrastructure]
     revisit: "Only if the major-transit-stop rule changes (the interface offers 1/4, 1/2 and 3/4 mile)."
     status: draft
@@ -2059,7 +2221,7 @@ parameters:
     shape: fixed
     kind: judgement
     source: []
-    rationale: "The benchmark rule: a quarter mile, straight line, for frequent bus stops."
+    rationale: "The benchmark rule: a quarter mile, straight line, for frequent bus stops. Design choice: a rule of the method, not a measured value, so no source is attached."
     used_by: [parking, tod, transit_zoning_funded_infrastructure]
     revisit: "Only if the major-transit-stop rule changes."
     status: draft
@@ -2076,6 +2238,8 @@ parameters:
     rationale: >-
       A tract is flagged transit-rich when at least half of its housing units sit
       in census blocks within the benchmark distance of a major transit stop.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [parking]
     revisit: "Test 1/4 and 3/4 once real stop data are in the pack."
     status: draft
@@ -2336,6 +2500,8 @@ parameters:
       A reform whose middle estimate (P50) adds at least this share of the baseline's
       five-year permits is called "Adds a lot". One home in twenty is large next to
       the year-to-year swing in statewide permits.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, missing_middle, parking, fees, pa_hb2186, pa_sb1346]
     revisit: "Revisit once the benchmark reforms are compared with observed reforms."
     status: draft
@@ -2353,6 +2519,8 @@ parameters:
       Below this share of the baseline's five-year permits (middle estimate, P50) a
       reform is called "Little effect": the gain is smaller than the rounding in most
       published permit totals.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, missing_middle, parking, fees, pa_hb2186, pa_sb1346]
     revisit: "Revisit once the benchmark reforms are compared with observed reforms."
     status: draft
@@ -2370,6 +2538,8 @@ parameters:
       In a package, when at least this share of a reform's middle estimate run alone is
       removed because another reform in the package uses the same lots, the reform is
       called "Overlaps": most of what it would add is already counted elsewhere.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [missing_middle, packages]
     revisit: "Revisit with the package allocation rule."
     status: draft
@@ -2393,6 +2563,8 @@ parameters:
       Below one home over five years a tract's gain is in the first class, "under one
       home": the reform reaches the tract, but barely. Each break is five times the one
       before, so the classes stay readable from a single ADU to a block of apartments.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, missing_middle, tod, pa_hb2186, pa_sb1346, transit_zoning_funded_infrastructure]
     revisit: "Revisit with the statewide distribution of tract gains once the map is in use."
     status: draft
@@ -2409,6 +2581,8 @@ parameters:
     rationale: >-
       About one home a year in one tract. Most tracts gain between one and five homes
       under a single reform, so this break marks the tracts that gain clearly more.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, missing_middle, tod, pa_hb2186, pa_sb1346, transit_zoning_funded_infrastructure]
     revisit: "Revisit with the statewide distribution of tract gains once the map is in use."
     status: draft
@@ -2425,6 +2599,8 @@ parameters:
     rationale: >-
       About five homes a year in one tract: a gain a neighbourhood would notice, mostly
       near major transit stops or in large tracts with many single-family lots.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, missing_middle, tod, pa_hb2186, pa_sb1346, transit_zoning_funded_infrastructure]
     revisit: "Revisit with the statewide distribution of tract gains once the map is in use."
     status: draft
@@ -2444,6 +2620,8 @@ parameters:
     source: []
     rationale: >-
       A reform that clears this bar does something visible in at least a few places; below it the gain is lost in the noise of statewide permit counts.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, missing_middle, tod, parking, fees, pa_hb2186, pa_sb1346, transit_zoning_funded_infrastructure]
     revisit: "Revisit with the spread of reform results once all five reforms are final."
     status: draft
@@ -2459,6 +2637,8 @@ parameters:
     source: []
     rationale: >-
       About two hundred homes a year statewide: a gain a state housing agency would notice in its annual permit totals.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, missing_middle, tod, parking, fees, pa_hb2186, pa_sb1346, transit_zoning_funded_infrastructure]
     revisit: "Revisit with the spread of reform results once all five reforms are final."
     status: draft
@@ -2474,6 +2654,8 @@ parameters:
     source: []
     rationale: >-
       About one thousand homes a year statewide: a gain of the size the largest benchmark reforms reach in their middle estimates.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, missing_middle, tod, parking, fees, pa_hb2186, pa_sb1346, transit_zoning_funded_infrastructure]
     revisit: "Revisit with the spread of reform results once all five reforms are final."
     status: draft
@@ -2489,6 +2671,8 @@ parameters:
     source: []
     rationale: >-
       About two thousand homes a year statewide: a gain that would change a state's housing outlook, a high bar for any single reform.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, missing_middle, tod, parking, fees, pa_hb2186, pa_sb1346, transit_zoning_funded_infrastructure]
     revisit: "Revisit with the spread of reform results once all five reforms are final."
     status: draft
@@ -2510,6 +2694,8 @@ parameters:
       under one it says "less"; otherwise it says the effect is at least as
       uncertain. Relative widths keep a small reform from being called less
       uncertain only because it adds few homes.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, missing_middle, tod, parking, fees, pa_hb2186, pa_sb1346, transit_zoning_funded_infrastructure]
     revisit: "Revisit if readers misread the sentence in user testing."
     status: draft
@@ -2526,6 +2712,8 @@ parameters:
     rationale: >-
       The agenda names the few assumptions whose first-order share of the output's
       variance is largest. Three keeps it short enough to act on.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, missing_middle, tod, parking, fees, pa_hb2186, pa_sb1346, transit_zoning_funded_infrastructure]
     revisit: "Revisit if a reform has more than three inputs of similar weight."
     status: draft
@@ -2543,6 +2731,8 @@ parameters:
       The draws are sorted by one input and cut into this many bins with the same
       number of draws each. Ten bins of two hundred draws each keep the variance
       inside every bin well measured while still following a curved link.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, missing_middle, tod, parking, fees, pa_hb2186, pa_sb1346, transit_zoning_funded_infrastructure]
     revisit: "Revisit if the number of draws changes a lot."
     status: draft
@@ -2563,6 +2753,8 @@ parameters:
     source: []
     rationale: >-
       A bus stop is a major stop under the walkshed rule when buses leave the same platform (one side of the street) on average at least every 15 minutes in both weekday peak windows, all routes added. Fifteen minutes is the usual frequent-service line in transit planning and in state transit-density laws; the daily benchmark rule (64 departures) is its all-day cousin.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [tod, transit_zoning_funded_infrastructure]
     revisit: "Test 10 and 20 minutes by rebuilding the table with an override; revisit if a Pennsylvania bill defines frequent service."
     status: draft
@@ -2578,6 +2770,8 @@ parameters:
     source: []
     rationale: >-
       Morning peak window 7:00 to 9:00 (start inclusive, end exclusive): the two busiest commuting hours in most U.S. schedules.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [tod, transit_zoning_funded_infrastructure]
     revisit: "Only if the peak window definition changes."
     status: draft
@@ -2593,6 +2787,8 @@ parameters:
     source: []
     rationale: >-
       Morning peak window 7:00 to 9:00. Windows use whole hours, because departures are counted per hour.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [tod, transit_zoning_funded_infrastructure]
     revisit: "Only if the peak window definition changes."
     status: draft
@@ -2608,6 +2804,8 @@ parameters:
     source: []
     rationale: >-
       Afternoon peak window 16:00 to 18:00 (4 to 6 pm).
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [tod, transit_zoning_funded_infrastructure]
     revisit: "Only if the peak window definition changes."
     status: draft
@@ -2623,6 +2821,8 @@ parameters:
     source: []
     rationale: >-
       Afternoon peak window 16:00 to 18:00.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [tod, transit_zoning_funded_infrastructure]
     revisit: "Only if the peak window definition changes."
     status: draft
@@ -2638,6 +2838,8 @@ parameters:
     source: []
     rationale: >-
       Peak departures are counted per platform-level stop with all routes added, because GTFS direction_id is defined route by route. A pole is split into two sides only when some trips leave it heading more than 120 degrees away from its main heading (the bearing to each trip's next stop; main heading = the 30-degree sector with the most trips). 120 rather than 90 degrees leaves room for routes that turn at the next corner, which are still on the same side of the street.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [tod, transit_zoning_funded_infrastructure]
     revisit: "Check split poles by hand on a map in Philadelphia and Pittsburgh (loops and terminals)."
     status: draft
@@ -2653,6 +2855,8 @@ parameters:
     source: []
     rationale: >-
       A stop joins every walkable network node within 80 m, starting at its straight-line distance. Stops sit on streets or platforms, so 80 m is ample; a larger value would let walks jump across rail cuts and highways.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [tod, transit_zoning_funded_infrastructure]
     revisit: "Check the stops that fall back to straight lines by hand."
     status: draft
@@ -2668,6 +2872,8 @@ parameters:
     source: []
     rationale: >-
       Land counts as reached when it lies within 50 m of a street or path that is within the walking distance: about one lot depth (typical Pennsylvania lots are 30 to 60 m deep). Wider buffers fill large blocks; narrower ones leave block interiors out.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [tod, transit_zoning_funded_infrastructure]
     revisit: "Compare with parcel depths near stations once parcel data cover more counties."
     status: draft
@@ -2683,6 +2889,8 @@ parameters:
     source: []
     rationale: >-
       A stop whose nearest network nodes belong to a connected piece shorter than one mile (1,609 m) in total is on a fragment (a platform or a path the map does not link to streets). The network is treated as incomplete there and the stop uses its straight-line circle, flagged as fallback.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [tod, transit_zoning_funded_infrastructure]
     revisit: "Check fallback stops by hand; lower it if complete small towns are being flagged."
     status: draft
@@ -2721,7 +2929,8 @@ parameters:
     rationale: >-
       Read only in Washington. RCW 36.70A.840 (2025 c 267) requires an average
       floor area ratio of at least 3.5 within half a mile of light or commuter
-      rail and 2.5 within a quarter mile of bus rapid transit, no density cap,
+      rail (a quarter mile for commuter rail stops in cities of 15,000 or fewer,
+      RCW 36.70A.030(36)(b)) and 2.5 within a quarter mile of bus rapid transit, no density cap,
       from each county group's date (King, Kitsap, Pierce and Snohomish by
       2029-12-31). That meets the benchmark's FAR 2.5 envelope. The benchmark's
       eligible land also lies near frequent bus stops the law does not name, and
@@ -3077,6 +3286,8 @@ parameters:
       window (baseline.first_year). The slow start of permits is carried by the
       ramp (adu.ramp_first_year_share), not by a delay. Set above 0 to model a
       later effective date or a local adoption deadline.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Set from a bill's effective date when a bill, not the benchmark, is modelled."
     status: draft
@@ -3093,6 +3304,8 @@ parameters:
     rationale: >-
       The benchmark reform is assumed to be in force on the first day of the
       window; the slow start is in the ramp (missing_middle.ramp_first_year_share).
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [missing_middle]
     revisit: "Set from a bill's effective date when a bill is modelled."
     status: draft
@@ -3110,6 +3323,8 @@ parameters:
       The benchmark reform is assumed to be in force on the first day of the
       window; the one-to-three-year path from site control to a permit is in the
       ramp (tod.ramp_first_year_share).
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [tod, transit_zoning_funded_infrastructure]
     revisit: "Set from a bill's effective date when a bill is modelled."
     status: draft
@@ -3128,6 +3343,8 @@ parameters:
       day of the window. A later start lowers the five-year total: the cut
       reaches only the baseline homes of the years it is in force, and gives up
       revenue only on those (the same rule as the zoning reforms).
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [fees, fee_deferral_with_affordability]
     revisit: "Set from an ordinance's effective date when a local fee schedule is modelled."
     status: draft
@@ -3178,6 +3395,8 @@ parameters:
       window. A later start lowers the five-year total: the reform reaches only
       the baseline homes of the years it is in force (the same rule as the
       zoning reforms).
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [parking]
     revisit: "Set from an ordinance's effective date when a local rule is modelled."
     status: draft
@@ -3246,6 +3465,8 @@ parameters:
     rationale: >-
       Today's single-family-only zoning allows one home on the lot, so a
       baseline teardown replaces one home with one home.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [missing_middle]
     revisit: "Only if lots that allow two homes today are brought into scope."
     status: draft
@@ -3399,6 +3620,61 @@ parameters:
       variant 'adu_full_installed_cost'.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Sample published tap-fee schedules of Pennsylvania water and sewer authorities."
+    status: draft
+
+  adu.allin_soft_cost_share:
+    label: "Design and permit work on top of the all-in owner-survey cost (variant: cost all-in)"
+    unit: "share"
+    central: 0
+    low: 0
+    high: 0
+    shape: fixed
+    kind: sourced
+    source:
+      - id: cci_adu_owner_survey_2021
+        citation: >-
+          UC Berkeley Center for Community Innovation, "Implementing the Backyard
+          Revolution: Perspectives of California's ADU Owners" (22 April 2021),
+          PDF page 6 (methods) and page 22 (survey question 16): the cost is the
+          total the owner spent, "inclusive of all costs for design, labor,
+          materials, and permits"
+        url: https://www.aducalifornia.org/wp-content/uploads/2021/04/Implementing-the-Backyard-Revolution.pdf
+        accessed: 2026-12-05
+    rationale: >-
+      Rule, not an estimate. The California ADU owner survey's cost per sq ft (the
+      reading behind adu.hard_cost_per_sqft) already includes design, labor,
+      materials and permits, so nothing for design or permit work is added on top.
+      Contingency: the survey reports money spent, which already contains overruns
+      (inferred). Used only by the variant 'adu_cost_all_in'.
+    used_by: [adu, pa_hb2186, pa_sb1346]
+    revisit: "Ye's decision Q55: whether the benchmark itself reads the survey figure as all-in."
+    status: draft
+
+  adu.allin_permit_fee:
+    label: "Permit fees on top of the all-in owner-survey cost (variant: cost all-in)"
+    unit: "$/unit"
+    central: 0
+    low: 0
+    high: 0
+    shape: fixed
+    kind: sourced
+    source:
+      - id: cci_adu_owner_survey_2021
+        citation: >-
+          UC Berkeley Center for Community Innovation, "Implementing the Backyard
+          Revolution: Perspectives of California's ADU Owners" (22 April 2021),
+          PDF page 6 (methods) and page 22 (survey question 16): the cost is the
+          total the owner spent, "inclusive of all costs for design, labor,
+          materials, and permits"
+        url: https://www.aducalifornia.org/wp-content/uploads/2021/04/Implementing-the-Backyard-Revolution.pdf
+        accessed: 2026-12-05
+    rationale: >-
+      Rule, not an estimate. The owner-survey cost already includes permits, so no
+      separate permit fee is added. Utility connection (tap) fees and site and
+      utility runs stay: the survey's definition does not say whether they are
+      inside. Used only by the variant 'adu_cost_all_in'.
+    used_by: [adu, pa_hb2186, pa_sb1346]
+    revisit: "Ye's decision Q55: whether the benchmark itself reads the survey figure as all-in."
     status: draft
 
   adu.financing_tight_loan_share:
@@ -3688,6 +3964,17 @@ parameters:
           Research synthesis on what developers build after parking minimums are
           removed (eScholarship, University of California)
         url: https://escholarship.org/uc/item/7kp8x4fq
+      - id: seattle_parking_review_2015
+        citation: >-
+          City of Seattle, Department of Planning and Development and Seattle Department
+          of Transportation, "Parking Review: Report to Council PLUS Committee" (April
+          13, 2015), page 2 findings and attachments page 8: about 219 residential
+          proposals permitted or under review from mid-2012 to February 2015 in urban
+          centers, light rail station areas and urban villages near frequent transit
+          proposed 0.55 spaces per home on average; 52 proposed none. Proposed spaces,
+          not as built.
+        url: https://seattle.gov/Documents/Departments/HALA/Track/Parking_Review_SDCI_April2015.pdf  # secret-scan: allow (public web address)
+        accessed: 2026-12-05
     rationale: >-
       After minimums are removed, apartment projects near frequent transit
       provide well under one space per home on average, with wide variation
@@ -3757,6 +4044,8 @@ parameters:
       The explicit no-response case: builders keep providing every space the
       old minimum required, so the reform saves nothing and adds nothing.
       Used only by the variant 'parking_no_response'.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [parking]
     revisit: "None; this is a bounding case."
     status: draft
@@ -3770,7 +4059,7 @@ parameters:
     shape: fixed
     kind: judgement
     source: []
-    rationale: "Sets a parking mix share to zero in a bounding variant (all surface or all structured)."
+    rationale: "Sets a parking mix share to zero in a bounding variant (all surface or all structured). Design choice: a rule of the method, not a measured value, so no source is attached."
     used_by: [parking]
     revisit: "None; this is a bounding case."
     status: draft
@@ -3784,7 +4073,7 @@ parameters:
     shape: fixed
     kind: judgement
     source: []
-    rationale: "Sets a parking mix share to one in a bounding variant (all surface or all structured)."
+    rationale: "Sets a parking mix share to one in a bounding variant (all surface or all structured). Design choice: a rule of the method, not a measured value, so no source is attached."
     used_by: [parking]
     revisit: "None; this is a bounding case."
     status: draft
@@ -3802,6 +4091,8 @@ parameters:
       The benchmark names no replacement funding, so by default none: the
       places that charge the fees bear the revenue given up. A user can set a
       share to see a state backfill.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [fees]
     revisit: "Set from any enacted state backfill appropriation."
     status: draft
@@ -3814,7 +4105,17 @@ parameters:
     high: 24
     shape: pert
     kind: judgement
-    source: []
+    source:
+      - id: census_soc_start_to_completion_2025
+        citation: >-
+          U.S. Census Bureau and HUD, Survey of Construction, "Average Length of Time
+          from Start to Completion" (avg_starttocomp_cust.xlsx), sheets United States
+          and Northeast, row 2025: buildings with one unit 7.4 months (United States)
+          and 11.5 (Northeast); buildings with two or more units 16.5 and 18.7; 20 or
+          more units 19.1 and 23.5. Construction time is read as the deferral length;
+          the gap from permit to start is not included.
+        url: https://www.census.gov/construction/nrc/xls/avg_starttocomp_cust.xlsx  # secret-scan: allow (public web address)
+        accessed: 2026-12-05
     rationale: >-
       Deferral moves fee payment from permit issue to occupancy, the length of
       construction. Small buildings take under a year; mid-rise apartments up
@@ -3889,6 +4190,8 @@ parameters:
       outcomes and reads as a typical cost when it is not. Below this share the
       readout says the cost is not defined, and the share is always shown in
       the readout's name.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [fees, transit_zoning_funded_infrastructure, fee_deferral_with_affordability]
     revisit: "Revisit if a reform variant often adds no homes in a county or group."
     status: draft
@@ -3907,6 +4210,8 @@ parameters:
       dollar of fee revenue the cut gives up, so places that charge fees (and
       utilities funded by them) lose nothing. The cost moves to the state
       budget. Used only by the variant 'fees_funded_backfill'.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [fees]
     revisit: "None; this is a bounding policy option."
     status: draft
@@ -3966,6 +4271,8 @@ parameters:
       total, for every item at once (so the range is as wide as the two
       readings allow). 0 = every item at its low reading, 1 = at its high
       reading. Used only by the variant 'fees_documented_local'.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [fees]
     revisit: "Replace with each city's actual mix once permit records show which filing path small projects take."
     status: draft
@@ -4081,6 +4388,8 @@ parameters:
       half, the unknown part is the larger part: the statewide range and percent change
       are suppressed and only the measured contribution is reported, labelled. Rail stops
       count as measured (major by mode). A rule for display, not sampled.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [tod]
     revisit: "If a bound for unmeasured agencies (for example from published route headways) becomes available."
     status: draft
@@ -4101,6 +4410,8 @@ parameters:
       district's 2020 homes lie in such tracts, that assumption carries a
       noticeable part of the district's number, so the view says so. It is a
       display rule only; no estimate changes.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [districts]
     revisit: "Lower it if users read district numbers as exact; raise it if most districts are flagged."
     status: draft
@@ -4188,6 +4499,8 @@ parameters:
     rationale: >-
       Benchmark: approval times as today (no pull). The variants adu_timing_reliable
       and adu_both give it the range of adu.timing_reliable_tail_pull_share.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Keep at 0 for the benchmark."
     status: draft
@@ -4226,6 +4539,8 @@ parameters:
       movement into the window is traceable. Ten more years let nearly every
       application filed in 2027-2031 reach its permit; those still waiting at
       the end are reported as pending (right-censored), never dropped.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Only a display and accounting setting."
     status: draft
@@ -4242,6 +4557,8 @@ parameters:
     rationale: >-
       Benchmark: no program. The variants adu_financing_access and adu_both give
       it the range of adu.financing_access_program_amount.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Keep at 0 for the benchmark."
     status: draft
@@ -4258,8 +4575,8 @@ parameters:
       - id: calhfa_adu_grant
         citation: >-
           California Housing Finance Agency, ADU Grant Program: up to $40,000 toward
-          predevelopment and non-recurring closing costs of an ADU (raised from
-          $25,000 in March 2022; funds fully allocated by December 2023)
+          predevelopment and non-recurring closing costs of an ADU (funds fully
+          allocated by December 2023)
         url: https://www.calhfa.ca.gov/adu/
         accessed: 2026-11-24
     rationale: >-
@@ -4300,6 +4617,8 @@ parameters:
       Benchmark: lenders size a loan for a new ADU without its future rent. The
       variants adu_financing_access and adu_both give it the range of
       adu.financing_access_rent_income_share.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Keep at 0 for the benchmark."
     status: draft
@@ -4315,10 +4634,10 @@ parameters:
     source:
       - id: fannie_mae_selling_guide_rental_income
         citation: >-
-          Fannie Mae Selling Guide B3-3.8-01, Rental Income: rental income from one
+          Fannie Mae Selling Guide B3-3.8-02, Rental Income from the Subject Property: rental income from one
           ADU on a one-unit principal residence may be used to qualify (purchase or
           limited cash-out refinance), limited to 30% of total qualifying income
-        url: https://selling-guide.fanniemae.com/sel/b3-3.8-01/rental-income
+        url: https://selling-guide.fanniemae.com/sel/b3-3.8-02/rental-income-subject-property
         accessed: 2026-11-24
     rationale: >-
       A Fannie Mae-style rule lets a lender count part of an ADU's rent as income.
@@ -4385,6 +4704,8 @@ parameters:
       P50 effect is at least this share of the benchmark's P50 added units;
       when neither lever reaches it, eligibility (who gains a legal right to
       build and has room) is named. A display rule only.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Raise it if small effects are read as large."
     status: draft
@@ -4410,6 +4731,8 @@ parameters:
       Benchmark: the funnel's linear take-up (feasible lots x yearly take-up x sum
       of the ramp, capped at the feasible lots), unchanged. The hazard variants
       give it the value of adu.lever_hazard_method_on.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Keep at 0 for the benchmark."
     status: draft
@@ -4431,6 +4754,8 @@ parameters:
       window. The yearly hazard is the funnel's take-up x ramp, scaled once so
       that, with no depletion and today's lag, permits in 2027-2031 equal the
       benchmark's (the take-up evidence is counted in permits).
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "A method switch; revisit only if the benchmark itself moves to the hazard."
     status: draft
@@ -4448,6 +4773,8 @@ parameters:
       Benchmark: no program. The variants adu_finance_budget and
       adu_finance_budget_loan give it the value of
       adu.budget_appropriation_illustrative.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Keep at 0 for the benchmark."
     status: draft
@@ -4464,8 +4791,8 @@ parameters:
       - id: calhfa_adu_grant
         citation: >-
           California Housing Finance Agency, ADU Grant Program: up to $40,000 toward
-          predevelopment and non-recurring closing costs of an ADU (raised from
-          $25,000 in March 2022; funds fully allocated by December 2023)
+          predevelopment and non-recurring closing costs of an ADU (funds fully
+          allocated by December 2023)
         url: https://www.calhfa.ca.gov/adu/
         accessed: 2026-11-24
     rationale: >-
@@ -4491,6 +4818,8 @@ parameters:
     rationale: >-
       Benchmark: no program. The budget variants give it the value of
       adu.budget_award_amount_illustrative.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Keep at 0 for the benchmark."
     status: draft
@@ -4507,8 +4836,7 @@ parameters:
       - id: calhfa_adu_grant
         citation: >-
           California Housing Finance Agency, ADU Grant Program: up to $40,000 toward
-          predevelopment and non-recurring closing costs of an ADU (raised from
-          $25,000 in March 2022)
+          predevelopment and non-recurring closing costs of an ADU
         url: https://www.calhfa.ca.gov/adu/
         accessed: 2026-11-24
     rationale: >-
@@ -4532,6 +4860,8 @@ parameters:
     rationale: >-
       0 = every award is a grant (no repayment). The variant
       adu_finance_budget_loan gives it the value of adu.budget_loan_share_loan.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "A program design choice."
     status: draft
@@ -4549,6 +4879,8 @@ parameters:
       Illustrative scenario setting: every award is a loan at
       adu.financing_program_rate over the loan term, repaid except for the
       loan loss share.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "A program design choice."
     status: draft
@@ -4656,6 +4988,8 @@ parameters:
       awards, award take-up and appropriation needed for this many additional
       in-window ADU authorizations from the program. The grid in
       assumptions/adu_budget_grid.yaml tries other targets.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Set by the user or a committee's goal."
     status: draft
@@ -4674,6 +5008,8 @@ parameters:
       where the program adds at least half a unit; the other draws are counted
       as zero-gain draws and their share is reported beside it, never hidden in
       a ratio.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: "Display rule only."
     status: draft
@@ -5149,6 +5485,8 @@ parameters:
     rationale: >-
       Outside a complete county sewer map homes use on-lot systems; an apartment
       building needs a public sewer extension, so every one needs new capacity.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [transit_zoning_funded_infrastructure]
     revisit: "Only if package plants or shared systems are allowed for mid-rise buildings."
     status: draft
@@ -5353,7 +5691,7 @@ parameters:
     shape: fixed
     kind: judgement
     source: []
-    rationale: "Assumed in force on the first day of the window, like the benchmarks."
+    rationale: "Assumed in force on the first day of the window, like the benchmarks. Design choice: a rule of the method, not a measured value, so no source is attached."
     used_by: [commercial_land_housing, adaptive_reuse]
     revisit: "Set from a bill's effective date when one is modelled."
     status: draft
@@ -5740,7 +6078,7 @@ parameters:
     shape: fixed
     kind: judgement
     source: []
-    rationale: "Assumed in force on the first day of the window, like the benchmarks."
+    rationale: "Assumed in force on the first day of the window, like the benchmarks. Design choice: a rule of the method, not a measured value, so no source is attached."
     used_by: [starter_home_lots]
     revisit: "Set from a bill's effective date when one is modelled."
     status: draft
@@ -5826,6 +6164,8 @@ parameters:
       Team choice, not an estimate: 60% of AMI, the usual tax-credit rent level; 50% is
       deeper, 80% is HUD's "low income" line. Rents follow HUD's income limits for the
       county (source hud_income_limits).
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [fee_deferral_with_affordability]
     revisit: "Set from the modelled programme's income target."
     status: draft
@@ -5842,6 +6182,8 @@ parameters:
     rationale: >-
       Tax-credit homes are restricted for 15 years plus an extended use period
       (30 in total); some state programmes ask 55 years.
+      Design choice: a rule of the method, not a measured value, so no source is
+      attached.
     used_by: [fee_deferral_with_affordability]
     revisit: "Set from the modelled programme's term."
     status: draft

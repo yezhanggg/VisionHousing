@@ -77,7 +77,12 @@ rows:
       took effect. A new detached ADU is therefore not allowed. Re-read by script
       2026-11-26 from phila.gov (same text fingerprint as 2026-11-23). The Zoning Code
       itself is published only on a commercial code host: not read by script. Bill 250042
-      (ADUs, § 14-604) is pending and not applied.
+      (ADUs, § 14-604) is pending and not applied. The City's zoning legislation table
+      (updated November 6, 2026) lists Bill 190612, "amending standards for accessory
+      dwelling units", enacted November 6, 2019 and effective January 1, 2020, as the last
+      enacted ADU-standards bill; the City's 2019-11-20 news item describes it as allowing
+      ADUs in locally registered historic properties. Which parts of the RSA-5 rule it set
+      is not read, so the start stays unknown (counted from the review date).
   - rule_id: phl_adu_cmx1
     jurisdiction: "4210160000"
     district: CMX-1

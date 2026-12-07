@@ -10,6 +10,7 @@ qualification. Everything here is offline: shipped YAML and small hand-made fram
 from __future__ import annotations
 
 from datetime import date
+from urllib.parse import urlsplit
 
 import pandas as pd
 import pytest
@@ -44,7 +45,9 @@ def test_provision_version_table_keeps_the_dates_apart(shipped):
     assert pgh["effective_start"] == date(2026, 10, 29)
     assert pgh["adopted_on"] == date(2026, 10, 27)  # adoption kept, not used as effect
     assert pgh["version_state"] == "final" and pgh["source_fingerprint"].startswith("sha256:")
-    assert pgh["excerpt_locator"] and pgh["source_url"].startswith("https://pittsburgh.legistar")
+    url = urlsplit(pgh["source_url"])
+    assert pgh["excerpt_locator"] and url.scheme == "https"
+    assert url.hostname == "pittsburgh.legistar.com"
     drafts = t[t["provision_id"] == "pgh_ord_2025_1545"]
     assert set(drafts["version_state"]) == {"draft", "final"}
     assert (drafts.loc[drafts["version_state"] == "draft", "status"] == "pending").all()

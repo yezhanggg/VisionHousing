@@ -8,7 +8,7 @@ Current-pool update (2026-11-26): rules in `assumptions/evidence/retro_current_p
 
 ## What it asks
 
-Several U.S. cities have already allowed 2 to 4 homes on lots once zoned for one: Minneapolis (2020), Saint Paul (first phase 2022, duplex-to-fourplex phase late 2023), Portland (2021, second phase 2022), Raleigh (2021), Spokane (2022) and Arlington County, Virginia (2023). The years in brackets are when each rule took effect; the year a case is *scored from* follows the convention in "The design" and is audited below. Did permits for those building types rise afterwards, compared with ordinary cities that did not change their rules?
+Several U.S. cities have already allowed 2 to 4 homes on lots once zoned for one: Minneapolis (2020), Saint Paul (first phase 2022, second phase late 2023: up to four or five homes per lot, six with bonuses), Portland (2021, second phase 2022), Raleigh (2021), Spokane (2022) and Arlington County, Virginia (2023). The years in brackets are when each rule took effect; the year a case is *scored from* follows the convention in "The design" and is audited below. Did permits for those building types rise afterwards, compared with ordinary cities that did not change their rules?
 
 The answer is **evidence**. It can help set or check the range of a stage parameter, for example how many lots take up a 2–4 unit option. It is never a multiplier applied to a model run.
 
@@ -79,7 +79,7 @@ The primary outcome is units in 2–4 unit buildings per 1,000 homes per year. A
 
 ## Treatment-date audit (2026-11-25)
 
-**Why.** The first run listed Portland and Saint Paul with a treatment year of 2022. Saint Paul was scored from its first phase (Ordinance 22-1, effective 2022-03-05: small homes, ADUs, small lots). The rule that allows duplexes to fourplexes, and so matches the 2-4 unit outcome, is the second phase (Ordinance 23-43, effective 2023-11-26). Portland's first Residential Infill phase (Ordinance 190093) took effect 2021-08-01 and its second (RIP2, Ordinance 190851) 2022-06-30; the convention that turns these dates into 2022 was not shown next to the result.
+**Why.** The first run listed Portland and Saint Paul with a treatment year of 2022. Saint Paul was scored from its first phase (Ordinance 22-1, effective 2022-03-05: small homes, ADUs, small lots). The rule that allows duplexes to fourplexes (and up to six homes per lot with bonuses), and so matches the 2-4 unit outcome, is the second phase (Ordinance 23-43, effective 2023-11-26). Portland's first Residential Infill phase (Ordinance 190093) took effect 2021-08-01 and its second (RIP2, Ordinance 190851) 2022-06-30; the convention that turns these dates into 2022 was not shown next to the result.
 
 **Year convention (published).** Permits are counted per calendar year, so a year is either treated or not; nothing is pro-rated. The treatment year g is the effective date's year if the date is on or before June 30, else the next year. When a rule starts after June 30, its first months fall in the last base year (a partly treated base year, named per case); when it starts on or before June 30, the first treated year includes up to six months before the rule.
 
@@ -88,9 +88,9 @@ The primary outcome is units in 2–4 unit buildings per 1,000 homes per year. A
 | Minneapolis | Minneapolis 2040 policies | 2020-01-01 | 2020 | 2020 | none | Yes (plan date); the 1-3 unit zoning ordinance's own date not confirmed |
 | Saint Paul | Ord. 23-43 (Phase 2) | 2023-11-26 | 2022 (Phase 1) | 2024 | 2023 in base | Yes (both phases) |
 | Portland | Ord. 190093 (RIP1); RIP2 2022-06-30 | 2021-08-01 | 2022 | 2022 | 2021 in base | Yes (ordinance text; RIP2 page) |
-| Raleigh | TC-5-20 | 2021-08-05 | 2022 | 2022 | 2021 in base | No: the city site refused the request (HTTP 403); earlier verified record kept |
+| Raleigh | TC-5-20 | 2021-08-05 | 2022 | 2022 | 2021 in base | No: the city site refused the request (HTTP 403). Confirmed by a browser read of the city's Adopted Text Changes table on 2026-12-05: adopted 2021-07-06, effective 2021-08-05 (Ordinance 263-TC-451) |
 | Spokane | Ord. C36232 (interim) | 2022-08-27 | 2023 | 2023 | 2022 in base | Month only ("August 2022"); the city's document server refused robots.txt |
-| Arlington County | EHO amendments | 2023-07-01 | 2024 | 2024 | 2023 in base | No: the county site refused robots.txt (HTTP 403); earlier verified record kept |
+| Arlington County | EHO amendments | 2023-07-01 | 2024 | 2024 | 2023 in base | No: the county site refused robots.txt (HTTP 403). Confirmed by a browser read of the County's pages on 2026-12-05: adopted March 2023, permits from 2023-07-01, at most 58 a year |
 
 **Variants (fixed before scoring).** `audited` (the reference): the years above, comparing only with cities that never reformed, so no city with an earlier phase in force sits in the comparison group. `dates_only`: the same years with the original comparison rule (later cases count as comparisons before their own g), to separate the two changes. `any_exposure`: g = the effective date's own year. `first_full_year_all_phases`: the first year every phase was in force all year (Portland 2023). Everything else (pool, outcomes, base, horizon, tests, pass marks) is the original design's. The pool is kept at the original run's 81 offices (see the note below). A reproduction check re-runs the original design on that pool and files and matches the published results exactly.
 
@@ -140,7 +140,7 @@ The grade code (`grades/inputs.py`, `retro_source()["pools"]`) returns both labe
 - They are not inputs. Nothing here enters a run.
 - Use them to check or bound a stage parameter. Example: if a Pennsylvania 2–4 unit take-up range implies several extra 2–4 unit permits per 1,000 homes a year in the first five years, that is well above what any of these cities saw.
 - Read the interval, not the point.
-- Never apply a city's change as a multiplier. The reforms, markets and timing differ, and several cases overlap with other changes (parking reforms in Minneapolis and Saint Paul, Oregon's and Washington's statewide laws for Portland and Spokane, the court halt in Arlington).
+- Never apply a city's change as a multiplier. The reforms, markets and timing differ, and several cases overlap with other changes (parking reforms in Minneapolis and Saint Paul, Oregon's and Washington's statewide laws for Portland and Spokane, the court halt in Arlington from September 2024 until the appeal ruling of September 2025).
 
 ## Limits
 

@@ -4,6 +4,17 @@
  * Print gives one slide per page at 13.333 x 7.5 inches (a standard 16:9 slide).
  */
 
+@media (prefers-reduced-motion: reduce) {
+  /* Nothing in a slide moves, not even the near-zero transitions of the site-wide rule. */
+  .slide-frame,
+  .slide-frame *,
+  .slide-frame *::before,
+  .slide-frame *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 .screen-slides {
   display: flex;
   flex-direction: column;
@@ -63,6 +74,19 @@
 @media screen {
   .slide-frame.is-off {
     display: none;
+  }
+  /* Every slide sits in the same cell, so the one leaving can fade out over the one coming in
+     with nothing around them moving. */
+  .deck > .slide-frame {
+    grid-area: 1 / 1;
+  }
+  .slide-frame.is-off.is-leaving {
+    display: block;
+    pointer-events: none;
+  }
+  /* The bars of a slide on show draw in from script (`useEntry`), from their middle marks. */
+  .slide-frame .slide-chart :is(.range-band, .tornado-band) {
+    animation: none;
   }
 }
 
@@ -338,6 +362,22 @@
   .slide-frame:last-child {
     break-after: auto;
   }
+  /* Print shows every slide at its final state: no entry, no crossfade. */
+  .slide-frame,
+  .slide-frame :is(.slide-big, .slide-text, .slide-bullets li, .slide-chart-row) {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .slide-frame *,
+  .slide-frame *::before,
+  .slide-frame *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .slide-frame :is(.range-band, .tornado-band) {
+    scale: none !important;
+    translate: none !important;
+  }
   .slides-text-item {
     break-inside: avoid;
   }
@@ -439,6 +479,12 @@
 
 .slide-foot {
   gap: calc(16 * var(--u));
+}
+
+/* The stamp may take two lines; the slide counter keeps to one. */
+.slide-foot > span:last-child {
+  flex: none;
+  white-space: nowrap;
 }
 
 /* ---------- Entry motion (ui/motion.js `useReveal`): screens only, never in print ---------- */

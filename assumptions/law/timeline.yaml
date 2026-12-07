@@ -536,10 +536,12 @@ records:
     source_id: vt_acts_2026
     note: >-
       Ends on January 1, 2028, a date written in the act itself (Sec. 14), so
-      the end is a scheduled change known since verification. Act 179's PDF
-      (sha256 1ff17fd9...) was read by script; the struck words of Sec. 9 are
-      not in its text layer, so the version split is taken from the statute
-      page's own version notes.
+      the end is a scheduled change known since verification. In Act 179's
+      PDF (sha256 1ff17fd9...) the struck words of Sec. 9 are in the text
+      layer (only the strike lines are graphics), so the version split is
+      taken from the statute page's version notes. Sec. 9 makes duplexes "a
+      permitted" (was "an allowed") use and strikes the more-than-four-units
+      exception; the earlier terms are vt_4412_1d_act181_2024.
   - record_id: vt_4412_1d_act179_9a
     provision_id: vt_24vsa_4412_1_d
     citation: "24 V.S.A. § 4412(1)(D), as amended by Act 179 of 2026 (S.328), Sec. 9a"
@@ -901,8 +903,9 @@ records:
     exclusions: >-
       Cities of 2,500 or fewer, counties of 15,000 or fewer, land outside urban
       growth boundaries; vacation occupancies may be regulated; since
-      2026-06-05 a city may bar a new ADU on a lot created by a middle housing
-      land division (ORS 92.031(6))
+      2025-07-17 a city may bar, or add criteria to, a new ADU on a lot created
+      by a middle housing land division (ORS 92.031(6), 2025 c.476 s. 14; from
+      2021 a city was not required to allow one there)
     higher_law_floor: "State floor on city and county ADU rules (ORS 197A.425)"
     agency: Cities over 2,500 and counties over 15,000
     court_status: none_known

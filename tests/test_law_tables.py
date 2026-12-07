@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pandas as pd
 import pytest
@@ -445,7 +446,7 @@ def test_g2e_palmyra_pike_reading_is_dated_and_in_force():
     assert r["status"] == "verified" and r["method"] == "hand"
     assert r["adu_status"] == "not_addressed" and not r.get("occupancy_restriction")
     assert str(doc["adopted_on"]) == "2025-07-15" == str(doc["effective_date"])
-    assert "palmyrapike.org" in doc["url"]
+    assert urlsplit(doc["url"]).hostname == "palmyrapike.org"
     row = {"adopted_on": doc["adopted_on"], "effective_date": doc["effective_date"]}
     assert in_force(row, run_as_of())
     # not addressed, but an unlisted use may ask for a conditional use (§ 4.402)

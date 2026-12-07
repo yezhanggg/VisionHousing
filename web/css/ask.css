@@ -568,3 +568,14 @@
 .ask-details .ask-meta {
   margin-top: 2px;
 }
+
+/* Hosted site: the one line shown when the AI assistant is off or an ask fell back to the
+   fixed rules (ui/ask-chat.js `fallback`). */
+.ask-fallback {
+  margin: 0;
+  padding: 4px 6px;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-muted);
+  border-left: 2px solid var(--notice-line);
+}

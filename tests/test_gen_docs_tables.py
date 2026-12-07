@@ -55,6 +55,15 @@ INPUTS = [
     "assumptions/ask",
     "src/visionhousing/ask/tools",
 ]
+INPUTS += ["docs/methods/tod.md"]
+# Every other saved state's runs, cards and alternatives, for the ten-state blocks only
+# (fixture ``repo_all``; kept out of ``repo`` so the other tests stay quick).
+SAVED_STATES = ("MA", "ME", "MI", "NC", "OH", "OR", "WA", "WY")
+ALL_STATE_INPUTS = [
+    f"web/public/data/{st}/{part}"
+    for st in SAVED_STATES
+    for part in ("runs", "pool.json", "report-card.json", "alternatives.json")
+]
 # Written once by the restatement run; before it, the block says the table is to come.
 # The Ask assistant's live score is saved only after a live run; before it, "not run yet".
 WHEN_PRESENT = ["docs/restatement_2026-12.json", "docs/ask_eval"]
@@ -71,6 +80,21 @@ def repo(tmp_path: Path) -> Path:
         else:
             shutil.copy2(src, dst)
     return tmp_path
+
+
+@pytest.fixture
+def repo_all(repo: Path) -> Path:
+    """``repo`` plus every saved state's runs, report card and alternatives."""
+    for rel in ALL_STATE_INPUTS:
+        src, dst = ROOT / rel, repo / rel
+        if not src.exists():
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            shutil.copytree(src, dst)
+        else:
+            shutil.copy2(src, dst)
+    return repo
 
 
 def test_replace_block_changes_only_the_block():
@@ -575,3 +599,172 @@ def test_ask_score_reads_the_latest_saved_live_run(repo):
     assert "| 95% | yes |" in text and "| 0 | yes |" in text
     assert "19 of 20 answers correct" in text
     assert g.main(["--root", str(repo)]) == 0 and g.main(["--root", str(repo), "--check"]) == 0
+
+
+# --------------------------------------------------------------------------- review additions
+
+PLACE_RIGHTS_STATES = {"OR": "Oregon", "WA": "Washington", "ME": "Maine"}
+
+
+def _rights_notes(root: Path, state: str) -> set[str]:
+    """Reforms whose saved run carries the engine's own "State ... in force" note."""
+    found = set()
+    for key in g.BENCHMARKS:
+        run = g._saved_run(root, state, key)
+        notes = (((run or {}).get("reform_results") or {}).get(key) or {}).get("notes") or []
+        if any(str(n).startswith("State ") and "in force" in str(n) for n in notes):
+            found.add(key)
+    return found
+
+
+def test_law_words_name_the_state_laws_the_engine_applies(repo_all):
+    """Oregon, Washington and Maine: enacted law read and applied, never 'no law found'."""
+    for code in PLACE_RIGHTS_STATES:
+        card = g._saved_json(repo_all, f"{code}/report-card.json")
+        words = g._law_words(repo_all, code, card)
+        assert "enacted state laws read and applied" in words, (code, words)
+        assert "no state reform law found" not in words and "national default" not in words
+        applied = set(g._rights_states(repo_all)[code])
+        # the reforms named are exactly the ones whose saved run applies a state right
+        assert applied == _rights_notes(repo_all, code), code
+        for part in applied:
+            assert g._PART_WORDS[part] in words
+    for code in ("OH", "MI", "WY"):  # no application block, no benchmark law in force
+        if (repo_all / f"assumptions/law/states/{code.lower()}.yaml").is_file():
+            assert "no state reform law found" in g._law_words(repo_all, code, None), code
+            assert code not in g._rights_states(repo_all)
+
+
+def test_law_words_drop_a_reform_whose_provision_is_not_law(repo_all):
+    """A part counts only while the state file lists its provision as law."""
+    path = repo_all / "assumptions/law/states/or.yaml"
+    text = path.read_text(encoding="utf-8")
+    pid = "provision_id: or_197a_425_adu"
+    assert pid in text
+    head, tail = text.split(pid, 1)
+    path.write_text(head + pid + tail.replace("status: legally_effective", "status: pending", 1))
+    parts = g._rights_states(repo_all)["OR"]
+    assert "adu" not in parts and "missing_middle" in parts
+
+
+def test_states_list_no_longer_puts_place_rights_states_on_national_defaults(repo_all):
+    text = g.states_list(repo_all)
+    sentence = text.split("run on national data", 1)[0].rsplit(".", 1)[-1]
+    for name in PLACE_RIGHTS_STATES.values():
+        assert name not in sentence, (name, sentence)
+
+
+def test_tod_status_lines_say_not_measured_for_maine(repo_all):
+    """Maine reads 'not measured'; Vermont and Wyoming read 'measured; adds no homes'."""
+    lines = {
+        ln.split("**")[1].split(":")[0]: ln
+        for ln in g.tod_status_lines(repo_all).splitlines()
+        if ln.startswith("- **")
+    }
+    for name, line in lines.items():
+        code = next(c for c, n in g._saved_states(repo_all) if n == name)
+        o, view = g._tod_view(repo_all, code)
+        if view.get("shown") is False:
+            assert "not measured statewide" in line and "adds no homes" not in line
+        else:
+            assert "measured; adds no homes in any draw" in line
+            assert o["added"]["p90"] == 0
+    if "Maine" in lines:
+        assert "not measured statewide" in lines["Maine"]
+    for name in ("Vermont", "Wyoming"):
+        if name in lines:
+            assert "measured; adds no homes" in lines[name]
+
+
+def test_ten_state_medians_print_no_zero_for_a_reform_not_shown(repo_all):
+    import re
+
+    text = g.ten_state_medians(repo_all)
+    rows = [ln.strip("|").split(" | ") for ln in text.splitlines() if ln.startswith("| ")][1:]
+    header = [c.strip() for c in text.splitlines()[2].strip("|").split(" | ")]
+    names = dict((n, c) for c, n in g._saved_states(repo_all))
+    assert len(rows) == len(names)
+    for row in rows:
+        cells = [c.strip() for c in row]
+        code = names[cells[0]]
+        for key, cell in zip(g.BENCHMARKS, cells[1:6], strict=True):
+            run = g._saved_run(repo_all, code, key)
+            if run is None:
+                continue
+            if run["reform_results"][key].get("shown") is False:
+                assert cell == "Not measured" and not re.search(r"\d", cell), (code, key)
+                assert "(measured parts only)" in cells[6]
+            else:
+                c = run["package"]["combined"]
+                assert cell.startswith(g.shown(c["p50"]) + " ("), (code, key, cell)
+    assert header[0] == "State" and header[-1] == "All five together"
+    if "Maine" in names:
+        maine = next(r for r in rows if r[0].strip() == "Maine")
+        tod = maine[1 + g.BENCHMARKS.index("tod")].strip()
+        assert tod == "Not measured" and "0" not in tod
+
+
+def test_ledger_evidence_counts_equal_a_direct_count(repo_all):
+    from collections import Counter
+
+    import yaml
+
+    entries = yaml.safe_load((repo_all / "assumptions/parameters.yaml").read_text("utf-8"))
+    entries = entries["parameters"]
+    kinds = Counter(e["kind"] for e in entries.values())
+    statuses = Counter(e["status"] for e in entries.values())
+    bare = sum(1 for e in entries.values() if e["kind"] == "judgement" and not e.get("source"))
+    text = g.ledger_evidence_counts(repo_all)
+    assert f"holds {g.number(len(entries))} entries" in text
+    for k, n in kinds.items():
+        assert f"{k} {g.number(n)}" in text
+    for st, n in statuses.items():
+        assert f"{st} {g.number(n)}" in text
+    assert f"{g.number(bare)} of the {g.number(kinds['judgement'])} judgement entries" in text
+
+
+def test_state_input_matrix_uses_only_its_words_and_matches_the_thin_tag(repo_all):
+    import json
+
+    text = g.state_input_matrix(repo_all)
+    rows = [ln.strip("|").split(" | ") for ln in text.splitlines() if ln.startswith("| ")][1:]
+    words = set(g.MATRIX_WORDS.values())
+    index = {
+        s["name"]: s
+        for s in json.loads((repo_all / "web/public/data/states.json").read_text())["states"]
+    }
+    assert len(rows) == len([s for s in index.values() if not s.get("synthetic")])
+    for row in rows:
+        cells = [c.strip() for c in row]
+        name = cells[0].removesuffix(" (thin data)")
+        for cell in cells[1:]:
+            assert cell.split(":")[0] in words, (name, cell)
+        if index[name].get("thin"):
+            assert cells[6] == "not measured", name  # the hold-out study was not re-run
+        code = index[name]["code"]
+        if code in PLACE_RIGHTS_STATES:
+            assert cells[5].startswith("official law: "), (code, cells[5])
+    assert "Tagged thin data although" not in text
+
+
+def test_fee_and_parking_variants_come_from_the_saved_alternatives(repo_all):
+    text = g.variants_fees_parking("PA")(repo_all)
+    assert "existing variants; sensitivity, not validation" in text.lower()
+    alt = g._saved_json(repo_all, "PA/alternatives.json")
+    for reform, ids in g.FEE_PARKING_VARIANTS:
+        rows = {r["id"]: r for r in alt["reforms"][reform]["rows"]}
+        for vid in ids:
+            a = rows[vid]["added"]
+            assert f"{a['mid']} ({a['range']})" in text, vid
+    cost = g._saved_run(repo_all, "PA", "fees")["reform_results"]["fees"]["readouts"]
+    assert f"${g.shown(cost['cost_per_added_home']['p50'])}" in text
+
+
+def test_check_passes_after_generation_with_every_state(repo_all):
+    assert g.main(["--root", str(repo_all)]) == 0
+    assert g.main(["--root", str(repo_all), "--check"]) == 0
+    readme = (repo_all / "README.md").read_text(encoding="utf-8")
+    body = g.block_pattern("states_list").search(readme).group(0)
+    thin_sentence = body.split("holds")[-1].split(".")[1]  # the "run on national data" one
+    for name in PLACE_RIGHTS_STATES.values():
+        assert name not in thin_sentence, name

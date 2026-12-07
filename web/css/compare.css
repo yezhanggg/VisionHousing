@@ -74,7 +74,135 @@
   color: var(--text-muted);
 }
 
+/* The section title above the lead ("1 The answer") takes about 40 px, so on a desktop the
+   rows in the panel take a little less padding and all five bars still show at 1280 x 720. */
+@media (min-width: 768px) {
+  .dock .bars > .bar-row {
+    padding-block: var(--space-2);
+  }
+}
+
 .dock .sentence.compare-sentence {
   margin-top: var(--space-3);
   font-size: var(--text-sm);
+}
+
+/* The share of paired draws as a split bar (PairLine SplitBar): the leader's part fills to the
+   engine's share; a tick marks one half. Placed and moved by transform only. */
+.pair-split {
+  display: grid;
+  gap: 4px;
+}
+
+.pair-split-track {
+  position: relative;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.pair-split-grow {
+  position: absolute;
+  inset: 0;
+}
+
+.pair-split-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(var(--s, 0));
+  transition: transform var(--dur-bar) var(--ease-out);
+}
+
+.pair-split-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+}
+
+.pair-split-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* The two reforms of the pair on one scale; bands slide when the pair changes. */
+.pair-ranges {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pair-range {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.pair-range-name {
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.pair-range-text {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* Flip points: each a marked line with the engine's words. */
+.pair-flip-box {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.pair-flip-points {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.pair-flip-point {
+  position: relative;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--accent);
+}
+
+/* A reform not measured statewide sits apart from the ranked bars. */
+.bars .bar-row.is-apart {
+  margin-top: var(--space-2);
+  border-top: 1px dashed var(--line-strong);
+  padding-top: var(--space-2);
+}
+
+@media (max-width: 767px) {
+  .pair-range {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .pair-range .range {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pair-split-fill {
+    transition: none;
+  }
 }

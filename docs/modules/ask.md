@@ -25,7 +25,10 @@
 | `limits.py` | Counters in memory: asks per client address in a time window, model requests per day for the whole server (a retry counts too), and asks running at once (one more gets 429 `busy`). Over a limit: a 429 reply with the wait. They keep no question |
 | `prompt.py` | Builds what each request carries: the standing instructions (marked for prompt caching), a short uncached note of what is on screen (state, thin-data flag, reforms, setting, screen, county) and the tool list. On the last round it adds "Tool limit reached. Answer now with the facts you have." |
 | `loop.py` | `run_ask`: ask the model, run the tools it asks for, send the results back, repeat until it answers or the round limit; return the answer, one step per tool call (tool, input, status, sources, run id), the run ids, the model id, the rounds, the token counts and why it stopped. Logs counts only |
-| `routes.py` | The two web addresses (below), added to the app by the short shim `api/ask.py`. Same context checks as `POST /answer`, plus a shape check: the screen from a fixed list, a five-digit county code, override keys that are ledger ids |
+| `request.py` | The request checks both servers share: the turns (`check_messages`), the screen context (`check_context`) and the state's name and thin-data flag (`state_row`). No web framework is imported, so the hosted function runs exactly the same checks |
+| `routes.py` | The two web addresses (below), added to the app by the short shim `src/visionhousing/api/ask.py`. Same context checks as `POST /answer`, plus a shape check: the screen from a fixed list, a five-digit county code, override keys that are ledger ids |
+| `saved_site.py` | The tools' reader on the hosted site: it answers each app address the tools use from the files the static site serves (`web/public/data/`, the back end's own replies saved by `visionhousing export-static`), the same file for the same address as the static page (`web/js/lib/api.js`). Anything not saved (changed assumptions, a mix of reforms, a trace) is a 404 with the page's local-app line, so the tool says it is not in the tool's data. Copies values; works out none |
+| `hosted.py` | The hosted site's assistant (`/api/ask`, below): the same instructions, tools, checks, loop and model client as the server, over `saved_site.py`, with the `hosted:` settings, the kill switch and its own counters |
 | `tools/envelope.py` | Builds, checks and trims the envelope. A tool result longer than the limit loses rows from the end and says how many |
 | `tools/registry.py` | Pairs each `tools.yaml` entry with its executor; fills `state` from the screen when the model leaves it out; catches a failing tool (the model gets `unavailable`, only the error's kind is logged) |
 | `tools/_common.py` | Shared steps of the engine tools: copy records into facts, name the run, list the sources. Where an address gives only numbers, `shown` is written by the engine's own formatter (`explain.numbers.show`), so the digits match the screens |
@@ -97,10 +100,52 @@ Every tool reads the app's own address in memory (`ToolContext.get` / `post`, th
 
 Details in [api.md](api.md#the-ask-assistant).
 
+## The hosted site (`/api/ask`)
+
+The public site is the static build: no Python server and no engine. The host (Vercel) runs one
+small function beside it, `api/ask.py` at the repository root, so the Ask box there can be the
+AI assistant too. It is the same assistant: `api/ask.py` only reads the request and hands it to
+`hosted.handle`, which uses the standing instructions, the tool words, the tools, the request
+checks, the loop and the model client above, unchanged. The tools read the run files the site
+already serves (`saved_site.py`), so every number and run id it can cite is one a reader can open
+on the site.
+
+| Address | What it does |
+|---|---|
+| `GET /api/ask` | `{available, model, reason}`; `reason` is `off` (switched off), `no_key`, `no_data` (no address for the run files) or none |
+| `POST /api/ask` | As `POST /api/v1/ask`. Errors: 400 `invalid_request`, 413 (request too large), 429 `rate_limited` / `daily_cap` / `busy` (with `Retry-After`), 503 `ask_unavailable` (off, no key) / `ask_failed` (the model service or anything else failed) |
+
+- **Settings.** `hosted:` in `assumptions/ask/settings.yaml`: the model id (`claude-sonnet-5-5`),
+  4 rounds, 1,024 output tokens per reply, a 20-second wait per reply and no retry, 10 questions
+  per visitor address in 10 minutes, 300 model requests per day, 4 asks at once, a 64 KB request
+  limit. The question limit (500 characters) and the earlier-turn limits are the server's.
+- **How far the limits reach.** The counters live in the memory of one running copy of the
+  function. The host can run several copies and starts fresh ones, so each limit holds per copy,
+  not for the whole site. The hard limit on cost is the monthly spending limit set in the model
+  provider's console.
+- **The key.** `ANTHROPIC_API_KEY` is a server-side variable of the host. It is read by the model
+  client at each call; it is never a `VITE_` variable, so it never reaches the page, and it is
+  never in a reply or a log line. Only counts and error kinds are logged, never a question, an
+  answer or an address.
+- **Where the run files come from.** `ASK_DATA_ORIGIN` (an `https://` address) when set, else the
+  site's production address the host provides (`VERCEL_PROJECT_PRODUCTION_URL`), plus `/data/`.
+  A preview build therefore reads the production site's files. `ASK_DATA_DIR` (a folder) is for a
+  local check. Files read are kept in memory (`data_cache_mb`).
+- **Turning it off.** `ASK_LIVE=off` in the host's environment (no new build; it takes effect on
+  the next request once the host picks up the change), or `VISIONHOUSING_ASSISTANT=off`, or no
+  key. The page then shows the fixed-rule answers with one line saying the AI answers are off.
+  `hosted_ask: "off"` in `assumptions/static_site.yaml` (or `VISIONHOUSING_HOSTED_ASK=off`) builds
+  a static page that never asks; `assistant: "off"` builds one with no model-backed part at all.
+- **When an ask fails.** Any failure (a limit, the daily cap, the service, the network) sends the
+  box back to the fixed-rule answers, with one line saying so, and the fixed rules answer the
+  same question in the page.
+- **Same address.** The function answers on the page's own address, so the page's content rules
+  keep `connect-src 'self'`.
+
 ## Settings files (`assumptions/ask/`)
 
 `settings.yaml` (model and limits), `prompt.yaml` (the standing instructions and plain messages; words only), `tools.yaml` (each tool's words and input schema; the sentences the tools add), `docs_search.yaml` (the search's file list and settings), `eval.yaml` (scoring words, tolerances, targets), `questions/` (the question set). `ai_brief.yaml` (the AI draft: limits, the model's instructions, the reply form, the page's words). `bill_score.yaml` ("Score a bill": limits, official sites and their robots verdicts, levers with their reforms, fixed settings and number bounds, the model's words, plain messages). None holds a number about housing. All are outside every run fingerprint.
 
 ## Tests
 
-`tests/test_ask_loop.py`, `test_ask_envelope.py`, `test_ask_tools.py`, `test_ask_docs_search.py`, `test_ask_eval.py`, `test_ask_questions.py`, `test_hashes.py` (fingerprints), and in the browser `tests/e2e/test_ask_chat.py`. "Score a bill": `tests/test_bill_score.py` (hand-written replies in the service's shape and a made-up bill in `tests/fixtures/bill_score/`) and `tests/e2e/test_bill_score_ui.py`. AI draft: `tests/test_ai_brief.py` (a hand-written reply in `tests/fixtures/ai_brief/` with two invented numbers the check must remove) and `tests/e2e/test_ai_brief_ui.py`. Analyst tools: `tests/test_ask_scenarios.py`. The live question set runs with one command once the key is in `.env`: `make ask-live` (real states also need `LOCK=<lock folder>`). All run offline with the scripted model; none needs a key.
+`tests/test_ask_loop.py`, `test_ask_envelope.py`, `test_ask_tools.py`, `test_ask_docs_search.py`, `test_ask_eval.py`, `test_ask_questions.py`, `test_hashes.py` (fingerprints), and in the browser `tests/e2e/test_ask_chat.py`. The hosted site: `tests/test_ask_hosted.py` (the saved-file reader on a small folder and on the committed site files, every tool over them, the status, kill switch, rate limit, daily cap, busy, bad requests, the real client with a mocked service that never echoes the key, and `api/ask.py` itself) and the hosted cases in `tests/e2e/test_ask_chat.py` (the answer comes from `/api/ask` and says it is an AI answer; off, missing or failing, the fixed-rule box answers with a one-line notice). "Score a bill": `tests/test_bill_score.py` (hand-written replies in the service's shape and a made-up bill in `tests/fixtures/bill_score/`) and `tests/e2e/test_bill_score_ui.py`. AI draft: `tests/test_ai_brief.py` (a hand-written reply in `tests/fixtures/ai_brief/` with two invented numbers the check must remove) and `tests/e2e/test_ai_brief_ui.py`. Analyst tools: `tests/test_ask_scenarios.py`. The live question set runs with one command once the key is in `.env`: `make ask-live` (real states also need `LOCK=<lock folder>`). All run offline with the scripted model; none needs a key.

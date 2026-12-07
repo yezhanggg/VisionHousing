@@ -100,7 +100,8 @@ What it does not do
   home values, not assessed land values.
 - Only rented apartments (income basis); condominiums are not priced.
 - Fees enter through ``fees.fee_total_per_unit``; a fee cut in a package does
-  not re-enter this pro forma (stated in the package notes).
+  not re-enter this pro forma, except under the package run option
+  ``fee_into_tod`` (off in the benchmark package; ``engine.packages``).
 
 Overlap hooks (for the engine)
 ------------------------------

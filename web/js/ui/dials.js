@@ -28,6 +28,7 @@
 import { adoptionThreshold, dialCurve, dialTargets } from "../lib/api.js";
 import { html, useEffect, useId, useState } from "../lib/html.js";
 import { CardFrame } from "./cards-common.js";
+import { Ticker } from "./motion.js";
 import { About, ChartFrame } from "./charts.js";
 import { COMPARISONS_WAIT, useComparison } from "./comparisons.js";
 
@@ -132,8 +133,8 @@ export function PolicyDial({ state, reform, h = 2 }) {
       </div>
       <p class="dial-readout" role="status" aria-live="polite">
         <span class="dial-level">${lv?.label}</span>
-        <span class="dial-num"><strong>${lv?.record?.shown?.p50}</strong> homes</span>
-        <span class="dial-range-text">likely range ${lv?.record?.likely}</span>
+        <span class="dial-num"><strong><${Ticker} text=${lv?.record?.shown?.p50} /></strong> homes</span>
+        <span class="dial-range-text">likely range <${Ticker} text=${lv?.record?.likely} /></span>
       </p>
       <${DoseChart} dial=${dial} at=${at} />
       <p class="dial-step">${dial.each_step?.sentence}</p>

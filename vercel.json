@@ -6,6 +6,12 @@
   "outputDirectory": "web/dist",
   "cleanUrls": false,
   "trailingSlash": false,
+  "functions": {
+    "api/ask.py": {
+      "maxDuration": 90,
+      "excludeFiles": "{web/**,tests/**,deck/**,sbom/**,scripts/**,data/**,.github/**}"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

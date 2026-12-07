@@ -3,9 +3,10 @@
 Plain-language summary
 ----------------------
 **House price index (HPI).** The Federal Housing Finance Agency (FHFA) measures
-how home prices change by tracking homes that sold more than once (a "repeat
-sales" index) using mortgages bought or guaranteed by Fannie Mae and Freddie
-Mac. It publishes annual indexes for every county (an Excel ``.xlsx`` file) and
+how home prices change by tracking the same single-family homes over time (an
+"all-transactions" index of repeat sales and refinance appraisals) using
+mortgages bought or guaranteed by Fannie Mae and Freddie Mac. FHFA may revise
+past values. It publishes annual indexes for every county (an Excel ``.xlsx`` file) and
 for census tracts (a CSV file). An index level only means something compared
 with the same area's other years: a tract at 280 is not dearer than one at 200.
 So the pack keeps **changes**, which can be compared across areas:

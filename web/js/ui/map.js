@@ -20,7 +20,9 @@
  * Each county is filled by its class from the engine's map reply (GET /states/{st}/map):
  * "Little effect", "Adds some" or "Adds a lot", the verdict rule of the Assumption Ledger
  * applied to the county's added homes as a share of its own baseline. The breaks are fixed,
- * so colours mean the same thing whatever is switched on. Grey is "no data".
+ * so colours mean the same thing whatever is switched on. Grey is "no data". A reform whose
+ * run says it is not measured in the state (`status_views.<key>.shown` false) has no county
+ * figure: every county is hatched "Not measured" (`not_measured`), never shaded by its zeros.
  * The shapes are set once per state (each county's geoid is its feature id); a new scenario
  * only pushes each county's class as feature state, so nothing re-tiles before the fill wave.
  * Pointing at a county raises it (a soft white glow under an accent outline, a lighter fill)
@@ -44,7 +46,7 @@
 import { effect, signal } from "@preact/signals";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
-import { Gap } from "./gap.js";
+import { Gap, GapMark } from "./gap.js";
 import { Icon } from "./icons.js";
 import { reducedMotion, useHeightMorph } from "./motion.js";
 import { contextLayer, contextView, districtView, mainMap, view3d } from "./map-state.js";
@@ -112,6 +114,9 @@ export const CLASS_COLOURS = {
   a_lot: "--seq-6",
   // Homes added where the baseline is 0: no share to show (api/views.py `no_base`).
   no_base: "--seq-1",
+  // A reform not measured in this state (ui/tod-status.js `notMeasuredMap`): no figure, so
+  // the county is hatched like "no data", never shaded by its zeros.
+  not_measured: "--no-data",
 };
 
 /** Back-test error classes to colour tokens: blue where the baseline ran low, red where high. */
@@ -161,7 +166,7 @@ export const MAP_COLOURS = { ...CLASS_COLOURS, ...ERROR_COLOURS, ...MEASURE_COLO
 const GREY_KIND = { "is-nodata": "unknown", "is-notmodelled": "none_picked" };
 
 /** Map classes that mean "no number here": hatched on the map as on every other screen. */
-export const GAP_CLASSES = ["nodata", "law_unresolved"];
+export const GAP_CLASSES = ["nodata", "law_unresolved", "not_measured"];
 
 const MEASURE_LABELS = [
   ["change", "% of baseline"],
@@ -289,6 +294,25 @@ function fillColour(palette) {
   return fill;
 }
 
+/**
+ * The ramp's lightest fills are under 3:1 against the map's background (WCAG 1.4.11): a county
+ * in one of them gets an edge in the ramp's own darker blue (`--seq-5`, 4.0:1 on
+ * `--map-surface`, 4.6:1 on `--page`), and so does its legend swatch. The fills, their order
+ * (lightness rises monotonically) and so the colour-blind reading are unchanged.
+ */
+export const LIGHT_FILLS = new Set(["--seq-1", "--seq-2", "--seq-3"]);
+export const EDGE_TOKEN = "--seq-5";
+
+/** The edge colour of each class: the dark edge on the light fills (only the picked class's
+ * while a class is picked in the legend), none elsewhere. */
+function edgeColour(palette, focus = "") {
+  const light = Object.entries(palette)
+    .filter(([k, v]) => LIGHT_FILLS.has(v) && (!focus || k === focus))
+    .map(([k]) => k);
+  if (!light.length) return "rgba(0,0,0,0)";
+  return ["match", CLS, light, token(EDGE_TOKEN), "rgba(0,0,0,0)"];
+}
+
 /** Picking a class in the legend: every other class is painted the page colour. */
 function fadeColour(focus) {
   return ["case", ["==", CLS, focus || "__none__"], "rgba(0,0,0,0)", token("--surface")];
@@ -342,6 +366,13 @@ function countyLayers(data, picked, withBase, palette = CLASS_COLOURS, focus = "
         type: "line",
         source: "counties",
         paint: { "line-color": surface, "line-width": withBase ? 0.8 : 1, "line-opacity": withBase ? 0.85 : 1 },
+      },
+      {
+        // The dark edge of the lightest classes (`LIGHT_FILLS`), over the white county lines.
+        id: "class-edge",
+        type: "line",
+        source: "counties",
+        paint: { "line-color": edgeColour(palette, focus), "line-width": 1 },
       },
       {
         id: "hover-fill",
@@ -1010,6 +1041,7 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
       safely((map) => {
         map.setPaintProperty("class-fade", "fill-color", fadeColour(focus));
         map.setPaintProperty("class-fade", "fill-opacity", focus ? 0.72 : 0);
+        if (map.getLayer("class-edge")) map.setPaintProperty("class-edge", "line-color", edgeColour(now.current.palette, focus));
       }),
     [status, focus],
   );
@@ -1168,13 +1200,16 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
           aria-label=${!pick ? "Legend classes" : "Classes: press one to show only those counties"}>
           ${list.map(
             (c, i) => html`<li class="key-step" data-class=${c.id} style=${`--i: ${i}`}>
-              ${!pick
-                ? html`<span class="key-chip is-static" title=${c.word ? `${c.word} ${c.label}` : c.label}><span class="key-swatch" style=${`background: var(${palette[c.id]})`}></span>
+              ${GAP_CLASSES.includes(c.id)
+                ? html`<span class="key-chip is-static" data-testid="key-not-measured" title=${c.word}><${GapMark} kind=${c.id} />
+                    <span class="key-label"><strong>${c.word}</strong></span></span>`
+                : !pick
+                ? html`<span class="key-chip is-static" title=${c.word ? `${c.word} ${c.label}` : c.label}><span class=${`key-swatch ${LIGHT_FILLS.has(palette[c.id]) ? "is-light" : ""}`} style=${`background: var(${palette[c.id]})`}></span>
                     <span class="key-label">${c.word ? html`<strong>${c.word}</strong> ` : null}<span class="key-range">${c.label}</span></span></span>`
                 : html`<button type="button" class="key-chip" aria-pressed=${focus === c.id ? "true" : "false"}
                     title=${c.word ? `${c.word} ${c.label}` : c.label}
                     onClick=${() => (focusClass.value = focus === c.id ? "" : c.id)}>
-                    <span class="key-swatch" style=${`background: var(${palette[c.id]})`}></span>
+                    <span class=${`key-swatch ${LIGHT_FILLS.has(palette[c.id]) ? "is-light" : ""}`} style=${`background: var(${palette[c.id]})`}></span>
                     <span class="key-label">${c.word ? html`<strong>${c.word}</strong> ` : null}<span class="key-range">${c.label}</span></span>
                   </button>`}
             </li>`,

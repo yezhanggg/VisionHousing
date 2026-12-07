@@ -18,7 +18,7 @@ these tables are the evidence for those ranges and the regional adjustment.
 
 | Term | Meaning |
 |---|---|
-| House price index (HPI) | A repeat-sales index: price changes of homes that sold more than once. Levels compare only within one area over time. |
+| House price index (HPI) | FHFA's all-transactions index: price changes of the same single-family homes, from repeat sales and refinance appraisals on mortgages Fannie Mae and Freddie Mac bought or guaranteed (condos, co-ops and multi-unit homes left out). FHFA may revise past values. Levels compare only within one area over time. |
 | Percent change | `(index in the end year / index in the start year − 1) × 100` |
 | PMMS | Primary Mortgage Market Survey: weekly national average offered rates |
 | QCEW | Quarterly Census of Employment and Wages: jobs and pay from unemployment-insurance records |

@@ -25,9 +25,17 @@
  * and a "Table" button shows the same values as a table (the chart's text twin). Its source
  * line and method words sit behind "(i) About this chart", so the chart stays short. Motion
  * (sweep, growth, draw-in) is CSS on `.chart-*`; reduced motion shows the final state.
+ *
+ * When the data change (a new scenario) the marks move instead of being drawn again
+ * (css/motion.css): HBars fills rescale and their comparison marks glide (420 ms); YearBars
+ * columns rescale with their whiskers, one after another (40 ms apart); Donut arcs glide to
+ * their new length and turn (520 ms); a Sparkline draws its new line (520 ms); a StepChart
+ * crossfades (`useCrossfade`); RangeMini's band and mark glide. Only transform, opacity and SVG
+ * stroke properties move. The table twin and the labels are the new values from the first frame.
  */
 import { plain, percent, withUnit } from "../lib/format.js";
 import { html, useId, useState } from "../lib/html.js";
+import { useCrossfade } from "./motion.js";
 
 /** Fill tokens for the parts of a chart, in order (the map's ramp, darkest first). */
 export const PART_COLOURS = ["--seq-6", "--seq-5", "--seq-4", "--seq-3", "--seq-2", "--accent", "--line-strong", "--no-data"];
@@ -114,9 +122,11 @@ export function StepChart({ title, items = [], note, xLabel = "", valueLabel = "
   });
   const se = items.some((x) => x.se);
   const rows = items.map((x) => [x.label, x.text, ...(se ? [x.se || "—"] : [])]);
+  // A new set of shares crossfades (old steps fade out over the new ones).
+  const fade = useCrossfade(items.map((x) => `${x.label}=${x.text}`).join("|"));
   return html`<${ChartFrame} title=${title} summary=${chartSummary(title, items)} note=${note}
       cols=${[xLabel || "At least", valueLabel, ...(se ? ["Monte Carlo standard error"] : [])]} rows=${rows} className="chart-step">
-    <div class="step-chart">
+    <div class=${`step-chart ${fade.className}`} ref=${fade.ref}>
       <svg viewBox=${`0 0 ${W} ${H}`} preserveAspectRatio="none" class="step-svg" aria-hidden="true" focusable="false">
         ${items.map((x, i) => html`<rect class="step-col" x=${(i * step + 0.6).toFixed(2)} y=${y(x.value || 0).toFixed(2)}
           width=${(step - 1.2).toFixed(2)} height=${(H - y(x.value || 0)).toFixed(2)} style=${`--i: ${i}`} />`)}
@@ -214,7 +224,7 @@ export function HBars({ title, items = [], unit = "", max = null, onPick = null,
     const inner = html`<span class="hbar-label">${x.rank_text ? html`<span class="hbar-rank">${x.rank}</span>` : null}${x.label}</span>
       <span class="hbar-track"><span class="hbar-fill" style=${`--w: ${w.toFixed(4)}; --i: ${i}`}></span>
         ${Number.isFinite(x.cmpValue) && top > 0 &&
-        html`<span class="hbar-cmp" style=${`--x: ${(100 * Math.min(1, x.cmpValue / top)).toFixed(2)}%; --i: ${i}`}></span>`}</span>
+        html`<span class="hbar-cmp" style=${`--x: ${(100 * Math.min(1, x.cmpValue / top)).toFixed(2)}%; --xn: ${(100 * Math.min(1, x.cmpValue / top)).toFixed(2)}; --i: ${i}`}></span>`}</span>
       <span class="hbar-value">${valueText(x, unit)}${x.cmp && html`<small class="cmp">${x.cmp}</small>`}</span>`;
     const hover = onHover ? { onMouseEnter: () => onHover(x), onMouseLeave: () => onHover(null), onFocus: () => onHover(x), onBlur: () => onHover(null) } : {};
     return html`<li class=${`hbar ${hotKey && x.key === hotKey ? "is-hot" : ""}`} data-fips=${x.key} key=${x.key || x.label}>
@@ -251,7 +261,8 @@ export function StackBar({ title, items = [], unit = "", note }) {
 
 /**
  * A small likely-range bar in SVG: band P10–P90, a mark at P50, on the scale lo–hi.
- * `n` is an engine record ({p10, p50, p90, shown}).
+ * `n` is an engine record ({p10, p50, p90, shown}). Band and mark are placed by transform
+ * (`--l`, `--w`, `--x` in the 100-wide drawing), so a new scenario makes them glide.
  */
 export function RangeMini({ n, lo = 0, hi = 0, label = "" }) {
   const ok = n && Number.isFinite(n.p10) && Number.isFinite(n.p90) && hi > lo;
@@ -260,12 +271,16 @@ export function RangeMini({ n, lo = 0, hi = 0, label = "" }) {
   return html`<svg class="range-mini" viewBox="0 0 100 10" preserveAspectRatio="none" role="img"
       aria-label=${ok ? `${label}: ${sh.p10} to ${sh.p90}, middle ${sh.p50}` : `${label}: not available yet`}>
     <rect class="rm-track" x="0" y="4" width="100" height="2" rx="1" />
-    ${ok && html`<rect class="rm-band" x=${x(Math.min(n.p10, n.p90))} y="2" width=${Math.max(1.2, x(Math.max(n.p10, n.p90)) - x(Math.min(n.p10, n.p90)))} height="6" rx="3" />`}
-    ${ok && Number.isFinite(n.p50) && html`<rect class="rm-mid" x=${x(n.p50) - 0.6} y="0" width="1.2" height="10" />`}
+    ${ok && html`<rect class="rm-band" x="0" y="2" width="100" height="6" rx="3"
+      style=${`--l: ${x(Math.min(n.p10, n.p90)).toFixed(3)}; --w: ${Math.max(1.2, x(Math.max(n.p10, n.p90)) - x(Math.min(n.p10, n.p90))).toFixed(3)}`} />`}
+    ${ok && Number.isFinite(n.p50) && html`<rect class="rm-mid" x="-0.6" y="0" width="1.2" height="10" style=${`--x: ${x(n.p50).toFixed(3)}`} />`}
   </svg>`;
 }
 
-/** A small line that draws itself in. `points`: [{label, value, text?}] in time order. */
+/**
+ * A small line that draws itself in. `points`: [{label, value, text?}] in time order. A new
+ * line (new points) is a new element, so it draws itself in again.
+ */
 export function Sparkline({ title, points = [], unit = "", note }) {
   const vals = points.map((p) => p.value).filter(Number.isFinite);
   const lo = Math.min(...vals);
@@ -280,8 +295,8 @@ export function Sparkline({ title, points = [], unit = "", note }) {
     ${n > 0 &&
     html`<div class="spark">
       <svg viewBox="-2 0 104 32" class="spark-svg" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path class="spark-line" d=${d} pathLength="1" />
-        <circle class="spark-dot" cx=${xy[n - 1][0]} cy=${xy[n - 1][1]} r="2" />
+        <path class="spark-line" key=${`l${d}`} d=${d} pathLength="1" />
+        <circle class="spark-dot" key=${`d${d}`} cx=${xy[n - 1][0]} cy=${xy[n - 1][1]} r="2" />
       </svg>
       <span class="spark-end">${valueText(last, unit)}<small>${last.label}</small></span>
     </div>`}

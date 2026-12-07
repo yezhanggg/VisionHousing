@@ -188,3 +188,23 @@ def test_leave_one_county_out_accepts_a_ratio_column_of_plain_objects():
     )
     out = leave_one_county_out(cases, classes=np.array(["small", "small"]))
     assert len(out) == 0
+
+
+def test_backtest_cases_with_no_scorable_origin_are_numeric():
+    """Too short a history for any back-test origin still gives numeric columns.
+
+    Seen replaying the rule contest at origins 1994-2004 (2026-12-05): the empty case
+    table came back as plain objects and the out-of-time test failed on ``isfinite``.
+    """
+    from visionhousing.baseline.contest import out_of_time_test
+
+    years = np.arange(2010, 2015)
+    units = np.ones((2, years.size, 4))
+    cases = backtest_cases(LAST_5, years, units, [2012], lead=2, horizon=5)
+    assert cases.empty
+    assert cases.dtypes.to_dict() == {
+        "place": np.dtype(int), "origin": np.dtype(int), "projected": np.dtype(float),
+        "actual": np.dtype(float), "ratio": np.dtype(float),
+    }  # fmt: skip
+    keys = {"size_class": np.array([0, 0]), "place_type": np.array(["a", "a"], dtype=object)}
+    assert out_of_time_test(cases, keys, 2, 5, 30, 10, 0.5).empty

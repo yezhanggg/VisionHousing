@@ -69,6 +69,8 @@ def test_run_equals_engine(client, expected):
     got.pop("explanation_status")
     # The transit status as shown text (api.status_view): Testland's runs carry no status.
     assert got.pop("status_views") == {}
+    # Evidence labels sit beside the records (ledger.evidence_class), never inside one.
+    assert set(got.pop("evidence")) == {"rules", "baseline", "reforms", "package"}
     assert got == _plain(expected.to_dict())
 
 
@@ -78,6 +80,8 @@ def test_run_equals_engine_baseline_only(client):
     for k in ("explanation", "explanation_status"):
         got.pop(k)
     assert got.pop("status_views") == {}
+    # Evidence labels sit beside the records (ledger.evidence_class), never inside one.
+    assert set(got.pop("evidence")) == {"rules", "baseline", "reforms", "package"}
     assert got == _plain(_engine(draws=250, seed=2).to_dict())
 
 
@@ -88,6 +92,8 @@ def test_export_json_equals_engine(client, expected):
     got.pop("explanation_status")
     # The transit status as shown text (api.status_view): Testland's runs carry no status.
     assert got.pop("status_views") == {}
+    # Evidence labels sit beside the records (ledger.evidence_class), never inside one.
+    assert set(got.pop("evidence")) == {"rules", "baseline", "reforms", "package"}
     assert got == _plain(expected.to_dict())
 
 

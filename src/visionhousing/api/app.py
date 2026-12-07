@@ -124,6 +124,7 @@ from visionhousing.api.status_view import status_views
 from visionhousing.engine.context import PACKS_DIR
 from visionhousing.engine.core import Result, run
 from visionhousing.ledger import LedgerError, load_ledger
+from visionhousing.ledger.evidence_class import label_run
 from visionhousing.ledger.loader import ROOT
 from visionhousing.paths import state_code
 
@@ -469,6 +470,8 @@ def create_app(
             reply = {**result.to_dict(), "explanation": payload, "explanation_status": status}
             # The transit status ladder as shown text (api.status_view), for every screen.
             reply["status_views"] = status_views(reply)
+            # Evidence classes and range kinds (ledger.evidence_class); no number changes.
+            label_run(reply, context(result.state).ledger)
             return service.dumps(reply)
 
         return timed(Runner.key("json", key, with_explanation, drivers), render)
@@ -742,7 +745,7 @@ def create_app(
         if len(q) > LIMITS["search_chars"]:
             raise ApiError(400, "query_too_long", "the search is too long")
         led = context(state).ledger if state else load_ledger()
-        return _json(service.ledger_entries(led, q, used_by, kind, status))
+        return _json(service.ledger_entries(led, q, used_by, kind, status, state))
 
     @app.get(f"{API}/provenance")
     def provenance(state: str | None = None) -> Response:

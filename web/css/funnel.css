@@ -1,0 +1,146 @@
+/*
+ * The Reform screen's funnel and tornado (js/screens/reform.js Funnel, Drivers) and the map
+ * funnel's small bars (js/ui/map-funnel.js). Imported by reform.js.
+ *
+ * Funnel: each step's band grows from the track's left, top to bottom; lots and homes have
+ * their own scale and the switch is written over the first bar of each unit; the step the
+ * engine names as the binding constraint flashes once; the headline row carries a mark.
+ * Tornado: each row's bars grow outward from the centre tick (the all-central value).
+ * Only transform and opacity move. Reduced motion: everything is in its final state at once.
+ */
+
+:root {
+  --dur-funnel-stagger: 90ms;
+  --dur-tornado-stagger: 50ms;
+  --dur-flash: 600ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-funnel-stagger: 0ms;
+    --dur-tornado-stagger: 0ms;
+    --dur-flash: 0ms;
+  }
+}
+
+/* ---------- Funnel build ---------- */
+
+/* The rows themselves stay put (their text is final from the first frame); only the bars
+   move, which keeps the moving elements under the budget of 12. */
+.funnel .funnel-step,
+.tornado .tornado-row {
+  animation: none;
+}
+
+.funnel .range-band.is-tf {
+  animation-duration: var(--dur-slow);
+  animation-delay: calc(min(var(--i, 0), 8) * var(--dur-funnel-stagger));
+}
+
+.funnel .funnel-step:nth-child(n + 13) .range-band.is-tf {
+  animation: none;
+}
+
+.funnel-scale {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  color: var(--text-muted);
+}
+
+.funnel-scale.is-switch {
+  color: var(--accent-strong);
+}
+
+.funnel-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: 2px;
+}
+
+.funnel-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.funnel-tag.is-headline {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.funnel-tag.is-binding {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+/* The once-only flash of the binding row: a decorative layer, opacity only. */
+.funnel-step.is-binding {
+  isolation: isolate;
+}
+
+.funnel-flash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Tornado: bars grow outward from the centre tick ---------- */
+
+.tornado-grow {
+  position: absolute;
+  inset: 0;
+  transform-origin: calc(var(--c, 50) * 1%) 50%;
+  animation: tornado-out var(--dur-slow) var(--ease-out)
+    calc(min(var(--i, 0), 8) * var(--dur-tornado-stagger)) backwards;
+}
+
+.tornado-grow > .tornado-band.is-tf {
+  animation: none;
+}
+
+.tornado-row:nth-child(n + 13) .tornado-grow {
+  animation: none;
+}
+
+@keyframes tornado-out {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- The map funnel's hover bars: placed by transform, not width ---------- */
+
+.mini-funnel-bar span.is-tf {
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--s, 0));
+}
+
+/* ---------- Phone: the funnel stacks; its bars stay at least 28 px tall ---------- */
+
+@media (max-width: 767px) {
+  .funnel .funnel-value .range {
+    height: 28px;
+  }
+  .funnel .funnel-value .range-band.is-tf {
+    border-radius: var(--radius-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .funnel .range-band.is-tf,
+  .tornado-grow {
+    animation: none;
+  }
+}

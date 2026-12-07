@@ -1,0 +1,350 @@
+"""State population estimates for places, for the named population-count variants.
+
+Plain-language summary
+----------------------
+Some state housing laws measure a city's size with the state's own yearly
+population estimate, not the 2020 Census. North Carolina lets a city use the
+estimate certified by the State Demographer (G.S. 160D-202(a)); Washington's
+middle-housing and parking statutes name the Office of Financial Management
+(OFM) April 1 estimates. The benchmark keeps the 2020 Census count. The named
+variants ``nc_adu_certified_population``, ``wa_missing_middle_ofm_population``
+and ``wa_parking_ofm_population`` use these estimates instead.
+
+This module reads the two saved files and writes one small pack table,
+``places_state_estimate`` (one row per incorporated place and per county, the
+estimate that names it, its date and population). Places are matched to the
+pack's 2020 Census places (``places_2020``) by name inside the state, after
+removing the word "city", "town" or "village" and the "(part)" marks; a city
+split over several counties is summed over its parts. Counties are matched by
+name to the pack's ``counties`` table. A name that matches nothing is listed in
+the table with an empty place code, so it is visible and never guessed.
+
+Both publishers block scripted downloads, so each file is saved by hand and
+checked here against its sha256 before it is read (``EXPECTED_SHA256``). The
+benchmark never reads this table; only the variants' option
+``population_count`` does.
+
+Reading the Excel file needs no extra library: an ``.xlsx`` file is a zip of XML
+sheets, and :func:`xlsx_rows` reads its cells with the standard library.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import hashlib
+import io
+import re
+import xml.etree.ElementTree as ET
+import zipfile
+from collections.abc import Iterable, Sequence
+from pathlib import Path
+
+import pandas as pd
+
+__all__ = [
+    "COLUMNS",
+    "COUNTS",
+    "EXPECTED_SHA256",
+    "TABLE",
+    "build_table",
+    "match_places",
+    "parse_nc_certified",
+    "parse_wa_ofm",
+    "xlsx_rows",
+]
+
+TABLE = "places_state_estimate"
+"""Pack table name (``data/packs/<ST>/places_state_estimate.csv.gz``)."""
+
+COLUMNS = (
+    "geography", "geoid", "name", "count_id", "estimate_date", "population", "parts",
+    "population_2020_file", "source_id", "file_sha256",
+)  # fmt: skip
+"""Columns of the table. ``geography`` is ``place`` or ``county``; ``geoid`` the 5-digit
+Census place code (empty when the name matched no 2020 place) or the county code;
+``population_2020_file`` the publisher's own 2020 column, for checks."""
+
+COUNTS = {
+    "nc_osbm_certified_2025": {
+        "state": "NC",
+        "source_id": "nc_osbm_certified_estimates",
+        "estimate_date": "2025-07-01",
+    },
+    "wa_ofm_april1_2026": {
+        "state": "WA",
+        "source_id": "wa_ofm_april1_population",
+        "estimate_date": "2026-04-01",
+    },
+}
+"""Each estimate the table can hold: its state, registry source id and date."""
+
+EXPECTED_SHA256 = {
+    "nc_osbm_certified_2025": "1ff3d1a3569b3ef7a2d8cf133347a4884ac628f5389f32931cccb5fff1a4f7bc",
+    "wa_ofm_april1_2026": "563516d2b02c11c30a94d0738755a90db49994c0c086e769053f8a566dcb3524",
+}
+"""sha256 of the hand-saved file each estimate is read from."""
+
+_KIND_WORDS = re.compile(r"\s+(city|town|village)$", re.IGNORECASE)
+_LOWER_KIND = re.compile(r"\s+(city|town|village)$")
+_ALIAS = re.compile(r"\s*\([^)]*\)\s*$")
+_PART = re.compile(r"\s*\((pt\.?|part)\)\s*$", re.IGNORECASE)
+
+
+def _norm(name: str, *, census: bool = False) -> str:
+    """A place name for matching: no part mark, one space, lower case.
+
+    ``census``: a 2020 Census place name, which always ends with its kind ("Wilson
+    city", "Elizabeth City city"); only that last word is dropped. The publishers'
+    names carry no kind word (or a lower-case one, "Waynesville town"), so a name like
+    "Elizabeth City" is kept whole.
+    """
+    text = _PART.sub("", str(name)).strip()
+    if census:
+        text = _KIND_WORDS.sub("", text)
+        text = _ALIAS.sub("", text)  # "Krupp (Marlin)": the other name in brackets
+    else:
+        text = _LOWER_KIND.sub("", text)  # "Waynesville town"; "Elizabeth City" is kept
+    text = text.replace("\u2019", "'").replace(".", "")
+    return " ".join(text.split()).lower()
+
+
+def sha256(path: Path | str) -> str:
+    """sha256 of a file."""
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+# ---------------------------------------------------------------- North Carolina
+
+
+def parse_nc_certified(path: Path | str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The NC certified municipal estimates, parts summed: ``(places, counties)``.
+
+    The file (semicolon-separated, one row per municipality part, county and estimate
+    type) has ``Estimate Type`` = ``Census Base`` (2020-04-01) or ``Certified Estimate``
+    (2025-07-01). Places: municipalities, summed over their county parts. Counties are
+    not in the file's municipal rows, so the county table is empty for North Carolina.
+    """
+    text = Path(path).read_text(encoding="utf-8-sig")
+    rows = list(csv.DictReader(io.StringIO(text), delimiter=";"))
+    keep = [r for r in rows if r["Area Type"].strip() == "Municipality"]
+    out: dict[str, dict[str, float | int | str]] = {}
+    for r in keep:
+        key = _norm(r["Municipality"])
+        rec = out.setdefault(
+            key,
+            {"name": _PART.sub("", r["Municipality"]).strip(), "base": 0.0, "est": 0.0,
+             "parts": 0},
+        )  # fmt: skip
+        value = float(r["Value"])
+        if r["Estimate Type"].strip() == "Census Base":
+            rec["base"] = float(rec["base"]) + value
+            rec["parts"] = int(rec["parts"]) + 1
+        elif r["Estimate Type"].strip() == "Certified Estimate":
+            rec["est"] = float(rec["est"]) + value
+    places = pd.DataFrame(
+        [
+            {"key": k, "name": v["name"], "population": round(float(v["est"])),
+             "population_2020_file": round(float(v["base"])), "parts": int(v["parts"])}
+            for k, v in out.items()
+        ]
+    )  # fmt: skip
+    return places, pd.DataFrame(columns=["name", "population", "population_2020_file"])
+
+
+# ---------------------------------------------------------------- Washington
+
+_NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+_REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+
+
+def _col(ref: str) -> int:
+    n = 0
+    for ch in re.match(r"[A-Z]+", ref).group(0):  # type: ignore[union-attr]
+        n = n * 26 + ord(ch) - 64
+    return n - 1
+
+
+def xlsx_rows(path: Path | str, sheet: str) -> list[list[str]]:
+    """Every row of one sheet of an ``.xlsx`` file, as text (standard library only)."""
+    z = zipfile.ZipFile(path)
+    shared: list[str] = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        root = ET.fromstring(z.read("xl/sharedStrings.xml"))  # noqa: S314 (hash-checked saved file)
+        shared = [
+            "".join(t.text or "" for t in si.iter(f"{{{_NS['m']}}}t"))
+            for si in root.findall("m:si", _NS)
+        ]
+    wb = ET.fromstring(z.read("xl/workbook.xml"))  # noqa: S314 (hash-checked saved file)
+    rels = ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))  # noqa: S314 (hash-checked saved file)
+    sheets = wb.find("m:sheets", _NS)
+    ids = {s.get("name"): s.get(_REL) for s in (sheets if sheets is not None else [])}
+    if sheet not in ids:
+        raise KeyError(f"{path}: no sheet {sheet!r}")
+    target = {r.get("Id"): r.get("Target") for r in rels}[ids[sheet]] or ""
+    target = target.lstrip("/")
+    member = target if target.startswith("xl/") else f"xl/{target}"
+    root = ET.fromstring(z.read(member))  # noqa: S314 (hash-checked saved file)
+    out: list[list[str]] = []
+    for row in root.iter(f"{{{_NS['m']}}}row"):
+        vals: dict[int, str] = {}
+        for c in row.findall("m:c", _NS):
+            v, kind = c.find("m:v", _NS), c.get("t")
+            if kind == "inlineStr":
+                vals[_col(c.get("r", "A"))] = "".join(
+                    t.text or "" for t in c.iter(f"{{{_NS['m']}}}t")
+                )
+            elif v is not None and v.text is not None:
+                vals[_col(c.get("r", "A"))] = shared[int(v.text)] if kind == "s" else v.text
+        out.append([vals.get(i, "") for i in range(max(vals) + 1)] if vals else [])
+    return out
+
+
+def parse_wa_ofm(path: Path | str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """OFM April 1 estimates: ``(places, counties)``, the latest year column.
+
+    Sheet ``Population``; the header row starts with ``Line``. ``Filter`` = 4 rows are
+    cities and towns (``(part)`` rows summed by name), ``Filter`` = 1 rows are counties.
+    """
+    rows = xlsx_rows(path, "Population")
+    head_at = next(i for i, r in enumerate(rows) if r and r[0].strip() == "Line")
+    head = [h.strip() for h in rows[head_at]]
+    latest = max(
+        (i for i, h in enumerate(head) if re.match(r"^20\d\d Population Estimate", h)),
+        key=lambda i: head[i][:4],
+    )
+    census = next(i for i, h in enumerate(head) if h.startswith("2020 Population Census"))
+    fi, ji = head.index("Filter"), head.index("Jurisdiction")
+    places: dict[str, dict[str, float | int | str]] = {}
+    counties: list[dict[str, object]] = []
+    for r in rows[head_at + 1 :]:
+        if len(r) <= latest or not r[fi].strip():
+            continue
+        name = r[ji].strip()
+        if r[fi].strip() == "4":
+            rec = places.setdefault(
+                _norm(name),
+                {"name": _PART.sub("", name).strip(), "est": 0.0, "base": 0.0, "parts": 0},
+            )
+            rec["est"] = float(rec["est"]) + float(r[latest])
+            rec["base"] = float(rec["base"]) + float(r[census])
+            rec["parts"] = int(rec["parts"]) + 1
+        elif r[fi].strip() == "1":
+            counties.append(
+                {"name": name, "population": round(float(r[latest])),
+                 "population_2020_file": round(float(r[census]))}
+            )  # fmt: skip
+    pl = pd.DataFrame(
+        [
+            {"key": k, "name": v["name"], "population": round(float(v["est"])),
+             "population_2020_file": round(float(v["base"])), "parts": int(v["parts"])}
+            for k, v in places.items()
+        ]
+    )  # fmt: skip
+    return pl, pd.DataFrame(counties)
+
+
+# ---------------------------------------------------------------- the pack table
+
+
+def match_places(parsed: pd.DataFrame, places_2020: pd.DataFrame) -> pd.DataFrame:
+    """Add the 2020 Census place code (``geoid``) to each parsed place, matched by name.
+
+    Only incorporated places of the pack are candidates. A name with no match, or with
+    two, keeps an empty ``geoid`` (never guessed).
+    """
+    pl = places_2020.loc[places_2020["place_type"].astype(str) == "incorporated"].copy()
+    pl["key"] = pl["name"].map(lambda n: _norm(n, census=True))
+    counts = pl["key"].value_counts()
+    unique = pl.loc[pl["key"].map(counts) == 1].set_index("key")["place"].astype(str)
+    out = parsed.copy()
+    out["geoid"] = out["key"].map(unique).fillna("").astype(str).str.zfill(5)
+    out.loc[~out["key"].isin(unique.index), "geoid"] = ""
+    return out
+
+
+def build_table(
+    count_id: str,
+    path: Path | str,
+    places_2020: pd.DataFrame,
+    counties: pd.DataFrame,
+    *,
+    check_hash: bool = True,
+) -> pd.DataFrame:
+    """The ``places_state_estimate`` rows of one estimate (places and counties).
+
+    Raises:
+        ValueError: the file's sha256 is not the expected one (``check_hash``).
+    """
+    spec = COUNTS[count_id]
+    digest = sha256(path)
+    if check_hash and digest != EXPECTED_SHA256[count_id]:
+        raise ValueError(f"{path}: sha256 {digest} is not the saved file's")
+    parser = parse_nc_certified if spec["state"] == "NC" else parse_wa_ofm
+    pl, cty = parser(path)
+    pl = match_places(pl, places_2020)
+    pl = pl.assign(geography="place")
+    if not cty.empty:
+        names = {
+            " ".join(str(n).split()).lower(): str(g).zfill(5)
+            for g, n in zip(counties["geoid"], counties["name"], strict=True)
+        }
+        cty = cty.assign(
+            geography="county",
+            geoid=cty["name"].map(lambda n: names.get(" ".join(str(n).split()).lower(), "")),
+            parts=1,
+        )
+    table = pd.concat([pl, cty], ignore_index=True)
+    table = table.assign(
+        count_id=count_id,
+        estimate_date=spec["estimate_date"],
+        source_id=spec["source_id"],
+        file_sha256=digest,
+    )
+    table["parts"] = table["parts"].fillna(1).astype(int)
+    return table[list(COLUMNS)].sort_values(["geography", "name"]).reset_index(drop=True)
+
+
+def read_table(folder: Path | str) -> pd.DataFrame | None:
+    """The pack's table, or ``None`` when the pack has none."""
+    for cand in (Path(folder) / f"{TABLE}.csv.gz", Path(folder) / f"{TABLE}.csv"):
+        if cand.is_file():
+            return pd.read_csv(cand, dtype={"geoid": str}, keep_default_na=False)
+    return None
+
+
+def write_table(table: pd.DataFrame, folder: Path | str) -> Path:
+    """Write the table into a pack folder, replacing the rows of the same ``count_id``."""
+    folder = Path(folder)
+    old = read_table(folder)
+    if old is not None:
+        old = old.loc[~old["count_id"].isin(set(table["count_id"]))]
+        table = pd.concat([old, table], ignore_index=True)
+    path = folder / f"{TABLE}.csv.gz"
+    buf = table.to_csv(index=False).encode("utf-8")
+    with path.open("wb") as fh, gzip.GzipFile(fileobj=fh, mode="wb", mtime=0) as gz:
+        gz.write(buf)
+    return path
+
+
+def main(argv: Sequence[str] | Iterable[str] | None = None) -> int:
+    """``python -m visionhousing.data.sources.state_estimates COUNT_ID FILE PACK_FOLDER``."""
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0] if __doc__ else None)
+    ap.add_argument("count_id", choices=sorted(COUNTS))
+    ap.add_argument("file", type=Path)
+    ap.add_argument("pack", type=Path)
+    args = ap.parse_args(list(argv) if argv is not None else None)
+    places = pd.read_csv(args.pack / "places_2020.csv.gz", dtype={"place": str})
+    counties = pd.read_csv(args.pack / "counties.csv.gz", dtype={"geoid": str})
+    table = build_table(args.count_id, args.file, places, counties)
+    path = write_table(table, args.pack)
+    unmatched = table.loc[(table["geography"] == "place") & (table["geoid"] == ""), "name"]
+    print(f"{path}: {len(table)} rows; places with no 2020 match: {len(unmatched)}")
+    for n in unmatched:
+        print(f"  unmatched: {n}")
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

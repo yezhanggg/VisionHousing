@@ -182,13 +182,15 @@
   }
 }
 
-/* Phone: the squares are too small to press; the wheel is the chooser, with taller rows. */
+/* Phone: the squares are too small to press; the wheel is the chooser, with rows 44 px tall
+   (the project's touch-target size). The box, the band and the snap padding all follow
+   --sc-row, and ui/state-chooser.js reads the row height from the drawn row. */
 @media (max-width: 767px) {
   .sc-tiles {
     display: none;
   }
   .sc-wheel-box {
-    --sc-row: 40px;
+    --sc-row: 44px;
   }
   .sc-row {
     font-size: var(--text-md);

@@ -163,12 +163,14 @@ records:
   observed_result: null
   identification: not_applicable
   caveats:
-  - A follow-up text change (TC-20-21, 'Missing Middle 2.0') was reported to take effect in 2022; its
-    date was not read on the official table
+  - A follow-up text change (TC-20-21, 'Missing Middle 2.0', Ordinance (2022) 362 TC 466) was adopted
+    2022-05-10 and took effect 2022-08-08 (official Adopted Text Changes table), inside Raleigh's scored
+    years
   retrieved: 2026-11-24
   verified: true
   verification_note: 'City of Raleigh Adopted Text Changes table: TC-5-20 (263-TC-451) Missing Middle
-    Housing, adopted 7-6-21, effective 8-5-21.'
+    Housing, adopted 7-6-21, effective 8-5-21. Re-read in a browser on 2026-12-05 (page updated 2026-11-11),
+    unchanged.'
   sources:
   - label: City of Raleigh, Adopted Text Changes
     url: https://raleighnc.gov/node/40066

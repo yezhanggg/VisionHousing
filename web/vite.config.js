@@ -14,6 +14,11 @@
  *   assumptions/static_site.yaml, builds the page with `VITE_ASSISTANT=off`: it never asks for
  *   the assistant and never shows the chat or any other model-backed extra (the fixed-rule
  *   question box stays). The server reads the same two places (src/visionhousing/ask/switch.py).
+ * - The hosted assistant: a static build (`--mode static`) with the assistant on and
+ *   `hosted_ask: "on"` in assumptions/static_site.yaml (or `VISIONHOUSING_HOSTED_ASK=on`) sets
+ *   `VITE_ASK_HOSTED=on`: the Ask box then asks the site's own `/api/ask` function
+ *   (api/ask.py) and falls back to the fixed-rule answers when it is off or fails. Any other
+ *   build sets it off. The model key never reaches the page: it is not a `VITE_` variable.
  *
  * No plugins: the screens use htm templates in plain JavaScript, so nothing needs compiling.
  */
@@ -46,6 +51,22 @@ export function assistantSetting(env = process.env, siteText = null) {
   return m ? word(m[1], "static_site.yaml assistant") : "on";
 }
 
+/** "on" or "off": VISIONHOUSING_HOSTED_ASK first, then `hosted_ask:` in static_site.yaml, else "off". */
+export function hostedAskSetting(env = process.env, siteText = null) {
+  const raw = (env.VISIONHOUSING_HOSTED_ASK || "").trim().toLowerCase();
+  if (raw) return ON.includes(raw) ? "on" : "off";
+  let text = siteText;
+  if (text === null) {
+    try {
+      text = readFileSync(SITE_FILE, "utf8");
+    } catch {
+      return "off";
+    }
+  }
+  const m = /^hosted_ask:[ \t]*["']?([^"'\s#]+)["']?/m.exec(text);
+  return m && ON.includes(m[1].toLowerCase()) ? "on" : "off";
+}
+
 const API_TARGET = process.env.VISIONHOUSING_API || "http://127.0.0.1:8000";
 
 export default defineConfig(({ mode }) => {
@@ -55,6 +76,10 @@ export default defineConfig(({ mode }) => {
   // The assistant setting, for every build: "off" leaves the chat and every model-backed
   // extra out of the page (lib/api.js ASSISTANT_OFF).
   process.env.VITE_ASSISTANT ||= assistantSetting();
+  // The hosted assistant (/api/ask beside the static site): only a static build with the
+  // assistant on asks it; every other build leaves it out.
+  const hosted = mode === "static" && process.env.VITE_ASSISTANT !== "off" && hostedAskSetting() === "on";
+  process.env.VITE_ASK_HOSTED = hosted ? "on" : "off";
   return config;
 });
 

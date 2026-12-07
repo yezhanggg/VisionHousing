@@ -80,6 +80,7 @@ final_round: "Tool limit reached. Answer now with the facts you have."
 messages:
   no_answer: "The assistant gave no answer. Use the fixed-rule answer box instead."
   unavailable: "The Ask assistant is off on this server (no model key). The fixed-rule answer box still works."
+  hosted_off: "The AI assistant is off on this site. The fixed-rule answers still work."
   failed: "The model service did not answer. Try again, or use the fixed-rule answer box."
   rate_limited: "Too many questions from this address. Wait a few minutes, or use the fixed-rule answer box."
   busy: "The Ask assistant is answering other questions. Try again in a moment, or use the fixed-rule answer box."

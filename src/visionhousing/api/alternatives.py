@@ -51,8 +51,9 @@ Interfaces
   the disk cache only, and marks ``alternatives: true`` in the state's index.
 
 Transit status. When a reform's statewide range is not shown (the transit
-status rule, :mod:`visionhousing.api.status_view`), its headline and rows show
-only the measured contribution's middle, never a range.
+status rule, :mod:`visionhousing.api.status_view`), it is not measured: its
+headline, its rows and the hearing appendix write "Not measured" in place of
+every figure (no middle, no range, no swing), never a zero.
 """
 
 from __future__ import annotations
@@ -70,6 +71,7 @@ import numpy as np
 import yaml
 from fastapi import Request, Response
 
+from visionhousing.api.status_view import NOT_MEASURED
 from visionhousing.ledger.loader import ROOT
 
 __all__ = [
@@ -171,7 +173,8 @@ def draw_share(mask: np.ndarray) -> dict[str, Any]:
 
 def _summary(arr: np.ndarray, *, signed: bool = False, hidden: bool = False) -> dict[str, Any]:
     p10, p50, p90 = (float(q) for q in np.percentile(arr, [10, 50, 90]))
-    mid = _n(p50, signed=signed)
+    # Not measured: the text has no figure at all (Q17/Q31); the numbers stay for tracing.
+    mid = NOT_MEASURED if hidden else _n(p50, signed=signed)
     rng = "not shown" if hidden else f"{_n(p10, signed=signed)} to {_n(p90, signed=signed)}"
     return {"p10": p10, "p50": p50, "p90": p90, "mid": mid, "range": rng}
 
@@ -186,7 +189,7 @@ def paired_row(
 
     ``diff`` is computed draw by draw (alternative minus benchmark, same seed and
     draws) before any percentile is taken. With ``hidden`` (a statewide range not
-    shown) only the middles are written as text.
+    shown: not measured) no figure is written as text; the middles read "Not measured".
 
     Returns:
         ``{"added", "diff", "below", "above", "same_every_draw"}``.
@@ -397,6 +400,9 @@ def build_alternatives(
         say(f"{state}: package with market {mode}")
     corr = _correlated_run(ctx, keys, seed, n, cfg)
     say(f"{state}: correlated sensitivity")
+    options_runs = _package_option_runs(cfg, state, keys, go)
+    if options_runs:
+        say(f"{state}: package with options {sorted(options_runs)}")
     known = load_variants()
     rules = load_rules()
     kinds = cfg.get("kinds") or {}
@@ -420,7 +426,7 @@ def build_alternatives(
                 continue
             row = _one_row(
                 spec, key, o, b, hidden, bench, markets, known, kinds, rules, go, scope, corr,
-                ctx=ctx,
+                ctx=ctx, options_runs=options_runs,
             )  # fmt: skip
             if row is not None and row.pop("_floor_dropped", False):
                 row = _comparability(row, _floor_applied(o), kinds)
@@ -460,6 +466,34 @@ def build_alternatives(
     }
 
 
+def _option_key(option: Mapping[str, Any]) -> str:
+    return json.dumps(dict(option), sort_keys=True)
+
+
+def _package_option_runs(
+    cfg: Mapping[str, Any], state: str, keys: Sequence[str], go: Callable[..., Any]
+) -> dict[str, Any]:
+    """One five-reform package run per distinct ``option`` of the package-option rows.
+
+    Only rows that apply in this state; each value is the run, or the error that stopped it.
+    """
+    out: dict[str, Any] = {}
+    for body in (cfg.get("reforms") or {}).values():
+        for spec in (body or {}).get("rows") or ():
+            if spec.get("kind") != "package_option":
+                continue
+            if spec.get("states") and state not in spec["states"]:
+                continue
+            k = _option_key(spec.get("option") or {})
+            if k in out:
+                continue
+            try:
+                out[k] = go(list(keys), **dict(spec.get("option") or {}))
+            except (ValueError, KeyError, RuntimeError, TypeError) as err:
+                out[k] = err
+    return out
+
+
 def _one_row(
     spec: Mapping[str, Any],
     key: str,
@@ -475,10 +509,12 @@ def _one_row(
     scope: Mapping[str, Any],
     corr: Any = None,
     ctx: Any = None,
+    options_runs: Mapping[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     """One row of the table, or ``None`` when it does not apply (comparable = headline).
 
     ``ctx``: the loaded state, read for what its pack holds (the walkshed table).
+    ``options_runs``: the package runs of the ``package_option`` rows, by option.
     """
     if spec.get("variant"):
         name = str(spec["variant"])
@@ -517,7 +553,13 @@ def _one_row(
         nums = paired_row(draws, b, hidden=hidden)
         recs = (cap.reforms or {}).get(key) or {}
         lo, hi = recs.get("screened_disjoint"), recs.get("screened_nested")
-        if lo is not None and hi is not None and lo.p50 is not None and hi.p50 is not None:
+        if (
+            not hidden
+            and lo is not None
+            and hi is not None
+            and lo.p50 is not None
+            and hi.p50 is not None
+        ):
             ends = sorted((float(lo.p50), float(hi.p50)))
             nums["bounds"] = {
                 "low_p50": ends[0],
@@ -554,6 +596,34 @@ def _one_row(
         # Project choice prices 2-6 unit buildings by prototype, a method the state
         # floor does not reach (engine.law_floor.middle_floor_for).
         return {**row, "_floor_dropped": _family_of(key) == "missing_middle"}
+    if kind == "package_option":
+        # This reform's part of the five-reform package with a package run option on
+        # (fee_into_tod): the reform alone plus the interactions that rerun it, paired
+        # draw by draw with the reform alone. The benchmark package keeps the option off.
+        cfg_id = "alternatives.settings"
+        base = {
+            "id": str(spec.get("id", "package_option")),
+            "kind": kind,
+            "title": _words(spec.get("title")),
+            "reason": _words(spec.get("reason")),
+        }
+        res = (options_runs or {}).get(_option_key(spec.get("option") or {}))
+        if res is None or isinstance(res, Exception):
+            why = _words(res)[:160] if isinstance(res, Exception) else "no package run"
+            return _row_absent(base, f"Not built for this state: {why}")
+        by_name = getattr(res.package, "interaction_draws_by_name", {}) or {}
+        mine = [np.asarray(d, dtype=float) for nm, d in by_name.items()
+                if nm.rsplit(" -> ", 1)[-1] == key]  # fmt: skip
+        part = b + (sum(mine) if mine else 0.0)
+        rec = getattr(res.package, "interactions", {}) or {}
+        recs = [r for nm, r in rec.items() if nm.rsplit(" -> ", 1)[-1] == key]
+        a, s_ids = _beyond(o.added, *recs)
+        # The interaction record names every input of the five-reform package; the row keeps
+        # the fee reform's entries that reach this pro forma (the package run holds the rest)
+        # and the settings id of this table, where the option is named.
+        a = sorted({str(cfg_id), *(i for i in a if i.startswith("fees."))})
+        return _row_ok(base, {**paired_row(part, b, hidden=hidden),
+                              "assumption_ids": a, "source_ids": s_ids})  # fmt: skip
     if kind == "correlated":
         words = kinds.get("correlated") or {}
         base = {"id": "correlated_stress", "kind": kind, "title": _words(words.get("title")),
@@ -652,6 +722,10 @@ def _family_of(key: str) -> str:
         return key
 
 
+MEASURED_ZERO = "0 (measured)"
+"""A benchmark measured and found to add no homes (likely range 0 to 0), never "0 (0 to 0)"."""
+
+
 def _reform_summary(
     title: str, head: Mapping[str, Any], rows: Sequence[Mapping[str, Any]], hidden: bool
 ) -> dict[str, Any]:
@@ -664,17 +738,20 @@ def _reform_summary(
         key=lambda r: abs(r["diff"]["p50"]),
         default=None,
     )
+    # A reform not measured statewide shows no figure: the word, and no swing named. One
+    # measured as adding none says so, so the two are never confused (Q31).
+    zero = not hidden and head["mid"] == "0" and head["range"] == "0 to 0"
     headline = (
-        f"Measured contribution only: middle {head['mid']}"
-        if hidden
-        else f"{head['mid']} ({head['range']})"
+        NOT_MEASURED if hidden else MEASURED_ZERO if zero else f"{head['mid']} ({head['range']})"
     )
-    moves = widest is not None and widest["diff"]["mid"] not in ("0", "+0")
+    moves = not hidden and widest is not None and widest["diff"]["mid"] not in ("0", "+0")
     # Say which kind of row the swing names, so it never reads as the fitted row's.
     swing = (
         f"Widest swing among the team-judgement rows: {widest['title']}, "
         f"{widest['diff']['mid']} at the middle"
         if moves
+        else f"{NOT_MEASURED} statewide, so no swing is named"
+        if hidden
         else "No alternative moves the middle"
     )
     return {
@@ -754,9 +831,13 @@ def hearing_rows(view: Mapping[str, Any] | None) -> dict[str, Any] | None:
         return None
     head = view["headline"]
     words = view.get("statuses") or {}
+    hidden = bool(head.get("hidden"))
     rows = []
     for r in view.get("rows") or []:
-        if r["status"] == "built":
+        if r["status"] == "built" and hidden:
+            # Not measured: no figure in either column (an older table's text may hold one).
+            rows.append([r["title"], NOT_MEASURED, NOT_MEASURED, words.get("built", "Built")])
+        elif r["status"] == "built":
             built = words.get("built", "Built")
             if r.get("comparable") is False:
                 built += "; not comparable"
@@ -765,7 +846,7 @@ def hearing_rows(view: Mapping[str, Any] | None) -> dict[str, Any] | None:
         else:
             rows.append([r["title"], "-", "-", words.get(r["status"], r["status"])])
     return {
-        "headline": f"Benchmark: {view['summary']['headline']}; "
+        "headline": f"Benchmark: {NOT_MEASURED if hidden else view['summary']['headline']}; "
         + (head.get("scope_text") or head.get("what") or ""),
         "rows": rows,
         "note": " ".join(t for t in (DIFF_NOTE, view.get("formula", "")) if t),

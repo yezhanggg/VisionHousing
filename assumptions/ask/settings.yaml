@@ -55,3 +55,33 @@ limits:
   # is answered 429 "busy" with this many seconds in Retry-After.
   max_concurrent_asks: 4
   busy_retry_seconds: 15
+
+# The hosted site's assistant: the /api/ask function beside the static site (Vercel;
+# visionhousing.ask.hosted, api/ask.py). It uses the same instructions, tools, words and checks
+# as the server above, reads the run files the static site already serves (web/public/data),
+# and changes only the values below. Its counters live in the memory of one running copy of
+# the function: the host may run several copies and starts fresh ones, so each limit holds per
+# copy, not for the whole site. The spending limit set in the model provider's console is the
+# hard limit. ASK_LIVE=off in the host's environment turns it off at once.
+hosted:
+  # Model id for the public site. VISIONHOUSING_ASK_MODEL, when set, replaces it here too.
+  model_id: claude-sonnet-5-5
+  # Fewer rounds and shorter replies than the local server: a public page, paid per token.
+  max_rounds: 4
+  max_output_tokens: 1024
+  # Seconds to wait for one model reply, and no retry (4 rounds x 20 s stays inside the
+  # function's 90-second limit in vercel.json).
+  timeout_seconds: 20
+  retries: 0
+  # Questions per visitor address in the window (10 in 10 minutes).
+  asks_per_window: 10
+  window_seconds: 600
+  # Model requests per day (UTC) for one running copy of the function.
+  daily_model_requests: 300
+  # Asks one copy runs at once; one more is answered "busy".
+  max_concurrent_asks: 4
+  # Largest request body accepted, in bytes (the question, earlier turns and the screen).
+  max_body_bytes: 65536
+  # Run files kept in memory after a first read, in MB, so a second question reads no file
+  # again.
+  data_cache_mb: 48

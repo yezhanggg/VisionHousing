@@ -17,6 +17,7 @@ import { api, IS_STATIC, scenarioQuery } from "../lib/api.js";
 import { numberOf, useJson } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { Status } from "./bits.js";
+import { Gap } from "./gap.js";
 import { Icon } from "./icons.js";
 import { MapFunnelSteps } from "./map-funnel.js";
 import { ImplementationRows } from "./implementation.js";
@@ -141,7 +142,11 @@ export function CountyPanel({ sc, fips, row, ids, run, onClose, funnel = true })
         <div><dt>Baseline homes</dt>
           <dd><${Num} of=${`${name}: baseline homes`} text=${row?.baseline && `${row.baseline.shown.p10} to ${row.baseline.shown.p90}`}
             n=${row?.baseline && { ...row.baseline, ...ids?.baseline }} /></dd></div>
-        ${sc.reforms.length > 0 &&
+        ${sc.reforms.length > 0 && row?.added?.not_measured &&
+        html`<div><dt>Added by the reforms</dt>
+            <dd><${Gap} kind="unknown" word=${false} testid="county-not-measured">${row.added.shown.p50}<//></dd></div>
+          <div><dt>Change from baseline</dt><dd><${Gap} kind="unknown" word=${false}>${row.added.shown.p50}<//></dd></div>`}
+        ${sc.reforms.length > 0 && !row?.added?.not_measured &&
         html`<div><dt>Added by the reforms</dt>
             <dd><${Num} of=${`${name}: homes added`} text=${row?.added && `${row.added.shown.p10} to ${row.added.shown.p90}`}
               n=${row?.added && { ...row.added, ...ids?.added }} /></dd></div>

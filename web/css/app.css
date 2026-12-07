@@ -1055,6 +1055,12 @@ a.menu-item {
   border-radius: 3px;
 }
 
+/* The ramp's lightest fills carry the same dark edge as their counties on the map (ui/map.js
+   LIGHT_FILLS), so the swatch reaches 3:1 against the legend's card (WCAG 1.4.11). */
+.key-swatch.is-light {
+  box-shadow: inset 0 0 0 1px var(--seq-5);
+}
+
 .key-label {
   font-size: var(--text-xs);
   color: var(--text-quiet);
@@ -3434,9 +3440,9 @@ button.pill {
   }
 }
 
-/* Reform switches: the knob springs. */
+/* Reform switches: the knob springs (tokens, so reduced motion makes it instant). */
 .switch-knob {
-  transition: transform 320ms var(--spring-panel) !important;
+  transition: transform var(--dur-tab) var(--spring-panel) !important;
 }
 
 .switch:active .switch-track {
@@ -4358,16 +4364,13 @@ button.pill {
 
 .switch-knob {
   transition:
-    transform 200ms var(--spring-tab),
-    width 200ms var(--spring-tab) !important;
+    transform var(--dur) var(--spring-tab),
+    scale var(--dur-fast) var(--spring-tab) !important;
 }
 
+/* Pressed: the knob squashes a little (scale, never width). */
 .switch:active .switch-knob {
-  width: 20px;
-}
-
-.switch.is-on:active .switch-knob {
-  transform: translateX(10px);
+  scale: 1.2 1;
 }
 
 /* ---------- Cards, panels and sheets: rise in on the panel spring; leave quickly ---------- */
@@ -4727,6 +4730,25 @@ details[open] > :not(summary) {
   }
 }
 
+/* Reduced motion: the switch knob, the tab pill and hover, a tab panel coming in and the bar
+   fills (Binding constraint, drivers, stacked bars) are drawn in place with no animation at
+   all, not a 0.01 ms one that still starts and can still count as running. Nothing waits for
+   their animationend. `.switch .switch-knob` outranks the knob's own `!important` spring. */
+@media (prefers-reduced-motion: reduce) {
+  .switch .switch-knob,
+  .switch .switch-track,
+  .seg-glide,
+  .seg-hover,
+  .tabs-hover,
+  .tab-panel,
+  .hbar-fill,
+  .hbar-cmp,
+  .stack-part {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 @media print {
   .funnel-step::before,
   .tabs-hover,
@@ -4892,6 +4914,12 @@ details[open] > :not(summary) {
 
 .switch.is-blocked .switch-track {
   background: var(--line);
+}
+
+/* A switch that is on but cannot be pressed here (on the static site, turning it off would
+   leave a mix the site does not hold) still reads as on: a muted violet track, knob at right. */
+.switch.is-on.is-blocked .switch-track {
+  background: color-mix(in srgb, var(--accent) 55%, var(--line));
 }
 
 .switch-why {

@@ -49,7 +49,7 @@ svg text { font: 12px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-
 <main>
 <h1>Housing reforms in Michigan: homes permitted, 2027–2031</h1>
 <p class="banner">Decision support, not a forecast. Not an official state document.</p>
-<p class="stamp-line">Michigan · baseline · frozen at 2026-12-02 · run 4238acd21134.0d96abf277ae.956a0968619f/seed-0/draws-2000</p>
+<p class="stamp-line">Michigan · baseline · frozen at 2026-12-02 · run 9b1c551bddf4.0d96abf277ae.65f4812b736e/seed-0/draws-2000</p>
 <h2>In one sentence</h2>
 <p class="lead">Over 2027–2031, Michigan would likely permit between 28,900 and 193,000 homes under current law.</p>
 <table><thead><tr><th scope="col">Measure</th><th scope="col" class="r">Likely range (P10 to P90)</th><th scope="col" class="r">Middle estimate (P50)</th></tr></thead><tbody><tr><td>Baseline: homes permitted under current law</td><td class="r">28,900 to 193,000</td><td class="r">108,000</td></tr></tbody></table>
@@ -69,7 +69,7 @@ svg text { font: 12px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-
 <ul><li>baseline permitted units 2027-2031, state: P50 = sum of county P50s = 108,462 units; range from the same rule (state mean of 2021-2025 permits x the county&#x27;s share of state permits in 2016-2025) backtested on state totals at 21 past origins (state point projection 108,462 units): P10 = P50 × 0.262 / 0.985, P90 = P50 × 1.749 / 0.985 (ratio P10, typical cycle q0.5, P90) = P10 28,873 units, P50 108,462 units, P90 192,557 units</li></ul>
 <h2>Technical notes from the model</h2>
 <ul><li>Each draw places the baseline at one position in its likely range, the same for every county; reforms acting on baseline production use the same position.</li><li>A lot is used once: when ADU and missing middle are both on, the lots the ADU reform builds on leave the missing-middle pool (missing_middle.adu_lot_overlap_share).</li><li>When the fee cut is on, the ADU pro forma&#x27;s fee lines are cut by the fee reform&#x27;s cut share, and the 2-6 unit pro forma&#x27;s fee line by that share times the fee reform&#x27;s pass-through share, in each draw (a deferral cuts no fee and adds nothing); when parking reform is on, their parking lines are scaled by the parking reform&#x27;s share of spaces still built outside transit-rich tracts, in each draw.</li><li>Fee and parking savings on baseline production are added; their cross term is not modelled.</li></ul>
-<footer class="stamp"><p>Code version: 4238acd211343d27f1714602e04b3298c795ba75ec77bbd0c51ee9ab3d22ee0c<br>Data manifest: 0d96abf277aec85fcbcb6fd43d1000ba58e5abeb55abba0ba1546200a1226e0f<br>Assumption set: 956a0968619fc3fc6805289e5ee07783cf403528ca202069da17e2cce08958f9<br>Seed: 0 · Draws: 2,000<br>Command: visionhousing report --state MI --reforms none</p><p><strong>Decision support, not a forecast. Not an official state document.</strong></p></footer>
+<footer class="stamp"><p>Code version: 9b1c551bddf41e6e65c687442221ccef521303c28a2ea7950a021f8beb82a835<br>Data manifest: 0d96abf277aec85fcbcb6fd43d1000ba58e5abeb55abba0ba1546200a1226e0f<br>Assumption set: 65f4812b736edb7335de8d75daabb13a3d261be067835283e2df7b3599d426ff<br>Seed: 0 · Draws: 2,000<br>Command: visionhousing report --state MI --reforms none</p><p><strong>Decision support, not a forecast. Not an official state document.</strong></p></footer>
 </main>
 </body>
 </html>

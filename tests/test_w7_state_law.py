@@ -244,7 +244,7 @@ def test_the_new_states_are_wired_like_ohio_north_carolina_and_michigan():
 
     assert {k: STATE_FIPS[k] for k in NEW} == NEW
     for st in NEW:
-        assert es.state_budget_for(st) == 24
+        assert es.state_budget_for(st) == 25
     assert es.SIZE_LIMIT_BYTES == 192 * 2**20 and es.GZIP_LIMIT_BYTES == 30 * 2**20
     card = yaml.safe_load((ROOT / "assumptions/baseline_card.yaml").read_text(encoding="utf-8"))
     assert set(NEW) <= set(card["baseline_card"]["states"])

@@ -14,6 +14,14 @@
  * plain words with "Try again" where it helps; "Fixed-rule answers" switches back to the
  * fixed-rule box at any time.
  *
+ * The hosted site (lib/api.js ASK_HOSTED): the static site asks its own /api/ask function, which
+ * runs the same assistant over the run files the site serves. When that function is off (its
+ * status says so) or an ask fails for any reason (a limit, the daily cap, the service, the
+ * network), the box goes back to the fixed-rule body with one line saying so (`fallback`), and
+ * the fixed rules answer the question that failed.
+ *
+ * Every answer carries the line "AI answer", so a reader never mistakes it for a fixed-rule one.
+ *
  * Safety: the answer is never read as HTML. Every link is built by lib/ask-links.js from the
  * steps the server reports (tool name, checked input, source ids), and only to a screen of
  * this page.
@@ -32,7 +40,7 @@ import { signal } from "@preact/signals";
 import table from "../content/answers.json";
 import { reformById, REFORM_IDS } from "../content/reforms.js";
 import { STATE_CODES } from "../content/states.js";
-import { ASSISTANT_OFF, askChat, askStatus } from "../lib/api.js";
+import { ASK_HOSTED, ASSISTANT_OFF, askChat, askStatus } from "../lib/api.js";
 import { cutWords, errorWords, messagesFor, paragraphs, screenLinks, shortRun, sourceChips, toolWords } from "../lib/ask-links.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { hrefFor } from "../state/store.js";
@@ -44,6 +52,16 @@ import "../../css/ask-chat.css";
 export const assistant = signal("pending");
 let statusAsked = false;
 
+/** Hosted site: the assistant is off there now (its status said so, or it is not deployed). */
+export const HOSTED_OFF_LINE = "AI answers are off on this site right now; these answers use fixed rules.";
+/** Hosted site: one ask failed (a limit, the service, the network). */
+export const HOSTED_FAILED_LINE = "The AI assistant could not answer, so this answer uses fixed rules.";
+/**
+ * Hosted site only: the one line the fixed-rule body shows after falling back, and the question
+ * it should answer by fixed rules ("" when none is waiting).
+ */
+export const fallback = signal({ notice: "", question: "" });
+
 /**
  * Ask the server once whether the assistant is on; true when it is (re-renders on change).
  * With the assistant setting off (ASSISTANT_OFF) it never asks and is always false.
@@ -54,6 +72,7 @@ export function useAssistantOn() {
     statusAsked = true;
     askStatus().then((s) => {
       assistant.value = s.available ? "on" : "off";
+      if (ASK_HOSTED && !s.available) fallback.value = { notice: HOSTED_OFF_LINE, question: "" };
     });
   }, []);
   return !ASSISTANT_OFF && assistant.value === "on";
@@ -133,6 +152,7 @@ function Answer({ turn, last, busy, onMore }) {
   const cut = cutWords(reply.stop);
   return html`<article class="ask-answer ask-chat-answer" data-testid="ask-chat-answer" data-stop=${reply.stop || "end_turn"}>
     <div class="ask-answer-text">${paragraphs(reply.answer).map((p) => html`<p>${p}</p>`)}</div>
+    <p class="ask-meta ask-chat-ai" data-testid="ask-chat-ai">AI answer, written by a model from the records it looked up. Check the cited record.</p>
     ${cut && html`<p class="ask-chat-cut" data-testid="ask-chat-cut">${cut}</p>`}
     <${Chips} reply=${reply} ctx=${turn.ctx} />
     <div class="ask-chat-foot">
@@ -206,6 +226,11 @@ export function ChatBody({ open, inputRef, context, onFixed }) {
         settle({ reply: out.reply });
         const cut = cutWords(out.reply.stop);
         setSaid(`Answer: ${paragraphs(out.reply.answer).join(" ")}${cut ? ` ${cut}` : ""}`);
+      } else if (ASK_HOSTED) {
+        // The hosted site falls back at once: the fixed rules answer this question instead.
+        turns.value = turns.value.filter((t) => t.id !== id);
+        fallback.value = { notice: HOSTED_FAILED_LINE, question: q };
+        assistant.value = "off";
       } else {
         settle({ error: out });
         const w = errorWords(out);

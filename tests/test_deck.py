@@ -334,7 +334,7 @@ def test_baseline_slide_names_rules_and_writes_counts_with_commas(site, built):
     root, _ = site
     out, _ = built
     page = (out / bd.HTML_NAME).read_text(encoding="utf-8")
-    slide = _slide(page, "Range caught the real total")
+    slide = _slide(page, "County ranges caught the real total")
     val = bd.read_file(root / "data" / "TL" / "validation.json")
     names = {r["rule"]: r["name"] for r in val["contest_view"]["rules"]}
     for row in val["rows"]:
@@ -388,3 +388,333 @@ def test_thin_data_slide_names_states_by_the_documents_rule(tmp_path):
         assert (thin.get(code) == "defaults") == (
             "national default ranges" in words and gdt._local_words(bd.ROOT, code) == "none read"
         ), code
+
+
+# --------------------------------------------------------------------------- saved real data
+
+REAL = bd.DEFAULT_DATA
+
+
+@pytest.fixture(scope="module")
+def real_deck(tmp_path_factory):
+    """The Pennsylvania deck built from the saved static-site files (no server, no PDF)."""
+    if not (REAL / "PA" / "runs" / "baseline.json").is_file():
+        pytest.skip("saved Pennsylvania files not present")
+    out = tmp_path_factory.mktemp("real-deck")
+    bd.build(REAL, "PA", out, api=None, pdf=False)
+    page = (out / bd.HTML_NAME).read_text(encoding="utf-8")
+    ledger = json.loads((out / bd.NUMBERS_NAME).read_text(encoding="utf-8"))
+    return page, ledger
+
+
+def _rows(slide: str) -> dict[str, list[str]]:
+    """Table rows of a slide's HTML, by the text of their first cell."""
+    out = {}
+    for tr in re.findall(r"<tr>(.*?)</tr>", slide, re.S):
+        cells = [re.sub(r"<[^>]+>", "", c).strip() for c in re.findall(r"<td>(.*?)</td>", tr)]
+        if cells:
+            out[cells[0]] = cells[1:]
+    return out
+
+
+def test_reform_cell_prints_not_measured_never_zero():
+    """A reform the run does not show prints the record's own word, not ``0 to 0``."""
+    rec = {"p10": 0.0, "p50": 0.0, "p90": 0.0}
+    hidden = {
+        "reform_results": {"tod": {"shown": False, "added": rec}},
+        "status_views": {"tod": {"not_shown": "Not measured"}},
+    }
+    measured = {"reform_results": {"tod": {"shown": True, "added": rec}}}
+    assert bd.reform_cell(hidden, "tod") == "Not measured"
+    assert bd.reform_cell(measured, "tod") == "0 (measured)"
+    assert bd.reform_cell({}, "tod") == "-"
+    # Not shown wins over any zero in the record; a record with no flag is not called measured.
+    assert bd.reform_cell({"reform_results": {"tod": {"added": rec}}}, "tod") == "0 to 0"
+
+
+def test_maine_not_measured_and_vermont_wyoming_measured_zero(real_deck):
+    """Not measured and measured zero are never confused on the thin-data slide.
+
+    Maine's transit (not shown) prints its word; Vermont and Wyoming (measured as zero) print
+    "0 (measured)". Each cell follows its saved run's ``shown`` flag, never a state named here.
+    """
+    page, _ = real_deck
+    slide = _slide(page, "The same code runs where data is thin")
+    rows = {k.rstrip(" *"): v for k, v in _rows(slide).items()}
+    seen = 0
+    for st, name in (("ME", "Maine"), ("VT", "Vermont"), ("WY", "Wyoming")):
+        path = REAL / st / "runs" / "package.json"
+        if not path.is_file() or name not in rows:
+            continue
+        run = bd.read_file(path)
+        rr = run["reform_results"]["tod"]
+        cell = rows[name][-1]
+        seen += 1
+        if rr.get("shown") is False:
+            assert cell == bd.not_measured_word(run, "tod") == "Not measured", (name, cell)
+        elif bd.measured_zero(rr):
+            assert cell == bd.MEASURED_ZERO, (name, cell)
+        else:
+            assert cell == bd.span(rr["added"]), (name, cell)
+        assert cell != "0 to 0", (name, cell)
+    if not seen:
+        pytest.skip("no saved Maine, Vermont or Wyoming files")
+
+
+def test_variants_note_of_a_not_measured_table_names_no_swing(tmp_path):
+    """A not-measured alternatives table gives the deck's Variants note no figure.
+
+    Built while the reform was not measured (``headline.hidden``): the count of rows and no
+    swing, never "middle 0" or the swing's middle.
+    """
+    folder = tmp_path / "TL"
+    folder.mkdir()
+    table = {
+        "reforms": {
+            "tod": {
+                "headline": {"hidden": True, "mid": "0", "range": "not shown"},
+                "summary": {
+                    "headline": "Measured contribution only: middle 0",
+                    "count_text": "5 built, 3 not built",
+                    "widest_text": "Widest swing among the judgement rows: a row, +5 at the middle",
+                },
+            }
+        }
+    }
+    (folder / "alternatives.json").write_text(json.dumps(table), encoding="utf-8")
+    data = bd.Data(tmp_path, "TL")
+    saved = data.either(["TL/alternatives.json"], "/x")
+    rec = {"p10": 1.0, "p50": 2.0, "p90": 3.0}
+    run = bd.Got({"reform_results": {"tod": {"title": "TOD", "added": rec}}}, "run tod")
+    deck = bd.Deck()
+    bd._reform_slide(data, deck, "tod", run, "2026-2030", saved)
+    body = deck.slides[-1].body
+    assert (
+        "<b>Variants:</b> 5 built, 3 not built. Not measured statewide, so no swing is named."
+        in body
+    )
+    assert "middle 0" not in body and "+5" not in body
+    # A measured zero (shown: true, 0 to 0) is the big number "0 (measured)", no middle line.
+    zero = {"p10": 0.0, "p50": 0.0, "p90": 0.0}
+    run0 = bd.Got(
+        {"reform_results": {"tod": {"title": "TOD", "shown": True, "added": zero}}}, "run"
+    )
+    deck0 = bd.Deck()
+    bd._reform_slide(data, deck0, "tod", run0, "2026-2030", None)
+    assert '<p class="big">0 (measured)</p>' in deck0.slides[-1].body
+    assert "0 to 0" not in deck0.slides[-1].body
+
+
+def test_maine_transit_cell_follows_the_saved_run(real_deck):
+    """Maine's transit cell is the saved run's: its range when measured, else "Not measured"."""
+    page, _ = real_deck
+    if not (REAL / "ME" / "runs" / "package.json").is_file():
+        pytest.skip("saved Maine files not present")
+    slide = _slide(page, "The same code runs where data is thin")
+    rows = {k.rstrip(" *"): v for k, v in _rows(slide).items()}
+    me = bd.read_file(REAL / "ME" / "runs" / "package.json")
+    if me["reform_results"]["tod"].get("shown") is False:
+        assert rows["Maine"][-1] == "Not measured"
+    else:
+        assert rows["Maine"][-1] == bd.span(me["reform_results"]["tod"]["added"])
+
+
+def test_next_slide_holds_the_twelve_steps(real_deck):
+    page, _ = real_deck
+    slide = _slide(page, "Where the tool goes from here")
+    items = re.findall(r"<li>(.*?)</li>", slide)
+    assert len(items) == 12 == sum(len(v) for v in bd.NEXT_STEPS.values())
+    assert len(bd.NEXT_STEPS) == 6 and all(len(v) == 2 for v in bd.NEXT_STEPS.values())
+    for heading in bd.NEXT_STEPS:
+        assert f"<h3>{heading}</h3>" in slide
+    assert not any(re.search(r"\d", t) for v in bd.NEXT_STEPS.values() for t in v)
+
+
+def test_states_with_applied_law_are_never_called_national_defaults(real_deck):
+    """Oregon, Washington and Maine have state law read and applied; no line says otherwise."""
+    page, _ = real_deck
+    text = re.sub(r"<[^>]+>", "\n", page)
+    applied = bd.applied_law(bd.ROOT)
+    assert {"OR", "WA", "ME"} <= set(applied)
+    for line in text.splitlines():
+        if "national default ranges" in line:
+            for name in ("Oregon", "Washington", "Maine"):
+                assert name not in line, line
+    slide = _slide(page, "The same code runs where data is thin")
+    assert "enacted state law is read and applied" in slide
+
+
+def test_missing_middle_slide_shows_authorized_and_net(real_deck):
+    page, _ = real_deck
+    run = bd.read_file(REAL / "PA" / "runs" / "missing_middle.json")
+    gn = run["reform_results"]["missing_middle"]["gross_net"]
+    slide = _slide(page, f"(reform {bd.BENCHMARKS.index('missing_middle') + 1} of 5)")
+    assert bd.span(gn["authorized"]) in slide and bd.span(gn["net_stock"]) in slide
+    assert "net of homes removed" in slide
+
+
+def test_reform_slides_carry_the_frozen_date_and_hashes(real_deck):
+    _, ledger = real_deck
+    run = bd.read_file(REAL / "PA" / "runs" / "adu.json")
+    reform = [s for s in ledger["slides"] if s["stamp"]]
+    assert len(reform) == len(bd.BENCHMARKS)
+    for s in reform:
+        assert f"Law and data frozen {run['as_of']}" in s["stamp"]
+        for k in ("code", "data", "assumptions"):
+            assert f"{k} {run['hashes'][k][:8]}" in s["stamp"]
+
+
+def test_back_test_lines_name_state_and_county_ranges():
+    view = {
+        "reliability": {
+            "state_range": {"sentence": "Caught 8 of 8."},
+            "county_ranges": {"sentence": "Caught 614 of 996."},
+        }
+    }
+    assert bd.reliability_lines(view) == [
+        "State range: Caught 8 of 8.",
+        "County ranges: Caught 614 of 996.",
+    ]
+    assert bd.reliability_lines({}) == []
+    row = {"covered_cases": 614, "coverage_cases": 996, "coverage_80": 0.6165}
+    assert bd._caught(row) == "614 of 996 (62%)"
+    assert bd._caught({"coverage_80": 0.6}) == "60%"
+
+
+# --------------------------------------------------------------------------- added slides
+
+
+def test_real_deck_has_thirty_slides_with_the_added_ones(real_deck):
+    _, ledger = real_deck
+    titles = [s["title"] for s in ledger["slides"]]
+    assert len(titles) == bd.MAX_SLIDES
+    assert "How we checked the evidence" in titles
+    assert any(t.startswith("A registered model comparison") for t in titles)
+
+
+def test_register_slide_counts_come_from_the_register(real_deck):
+    """Every count on the evidence slide is the register's own row count."""
+    import csv
+
+    if not bd.REGISTER.is_file():
+        pytest.skip("evidence register not present")
+    page, ledger = real_deck
+    rows = list(csv.DictReader(bd.REGISTER.open(encoding="utf-8")))
+    slide = _slide(page, "How we checked the evidence")
+    conf = [r for r in rows if r["table"] == "confirmed"]
+    twice = sum(r["checked_twice"] == "yes" for r in conf)
+    assert f"{twice:,} of {len(rows):,}" in re.sub(r"<[^>]+>", "", slide)
+    for table in ("not yet confirmed", "unavailable"):
+        n = sum(r["table"] == table for r in rows)
+        assert f"{n:,}" in slide, table
+    shown = {n["what"]: n["shown"] for n in ledger["numbers"] if n["what"].startswith("register")}
+    assert shown["register: rows"] == f"{len(rows):,}"
+    kinds = {r["instrument"] for r in conf}
+    assert all(f"register: confirmed, {k}" in shown for k in kinds)  # never merged
+
+
+def test_register_slide_without_the_register_says_so(site, tmp_path):
+    root, _ = site
+    data = bd.Data(root / "data", "TL")
+    data.register = tmp_path / "none.csv"
+    deck = bd.Deck()
+    bd._register_slide(data, deck)
+    assert "pending-box" in deck.slides[0].body and not deck.numbers
+
+
+STUDY_TEXT = """# Study
+
+## The second study: counties in every state
+
+Each candidate had to hold all nine parts against both
+comparators (18 parts). **No candidate passed.** Parts held: A 11, B 0. The
+results were recomputed twice by separate code; both runs reproduced every figure.
+
+**Results, main test, origins 2017-2019 (permit years 2019-2025, one
+independent five-year period).**
+
+Counties, all states (n = 8,943 county-origins):
+
+| Candidate | Error | Bias | Interval score (units) | Coverage | R² log | R² units |
+|---|---|---|---|---|---|---|
+| Rule A | 0.392 | -0.256 | 4,204 | 0.714 | 0.882 | 0.901 |
+
+States (n = 150 state-origins):
+
+R² says nothing about whether likely ranges are calibrated. Coverage here comes from one
+independent period, so no claim of 80% calibration is made.
+So the honest result is that the tool keeps its shipped rule.
+
+## Next
+"""
+
+
+def test_study_slide_reads_n_test_and_period_from_the_page(tmp_path):
+    page = tmp_path / "study.md"
+    page.write_text(STUDY_TEXT, encoding="utf-8")
+    data = bd.Data(tmp_path, "TL")
+    data.study = page
+    deck = bd.Deck()
+    bd._study_slide(data, deck)
+    s = deck.slides[0]
+    assert s.title == "A registered model comparison: no candidate passed"
+    text = re.sub(r"<[^>]+>", "", s.body)
+    for part in (
+        "nine-part",
+        "18 parts",
+        "2017-2019",
+        "2019-2025",
+        "one independent",
+        "8,943",
+        "150",
+        "Parts held: A 11, B 0.",
+        "both runs reproduced",
+    ):
+        assert part in text, part
+    assert "0.882" not in text and "0.901" not in text  # R² is never shown as a result
+    assert "says nothing about whether likely ranges are calibrated" in text
+    assert all(n.source for n in deck.numbers)
+    # Without the section the slide says it is pending.
+    page.write_text("# Study\n", encoding="utf-8")
+    deck = bd.Deck()
+    bd._study_slide(data, deck)
+    assert "pending-box" in deck.slides[0].body
+
+
+def test_real_study_slide_has_no_missing_parts(real_deck):
+    """Every sentence the slide quotes is found on the published page; R² is never shown."""
+    if not (bd.STUDY.is_file() and bd.study_section(bd.STUDY.read_text(encoding="utf-8"))):
+        pytest.skip("second study not published")
+    page, _ = real_deck
+    slide = re.sub(r"<[^>]+>", "", _slide(page, "A registered model comparison"))
+    assert " - " not in slide.replace(" - log(", "")  # every sentence was found on the page
+    assert "R² log" not in slide
+
+
+def test_interface_slide_shows_both_pictures_else_falls_back(site, tmp_path):
+    root, _ = site
+    shots = tmp_path / bd.SCREENS_NAME
+    shots.mkdir()
+    for name, _cap in bd.INTERFACE:
+        (shots / f"{name}.png").write_bytes(b"\x89PNG")
+    bd.build(root / "data", "TL", tmp_path, api=None, pdf=False)
+    page = (tmp_path / bd.HTML_NAME).read_text(encoding="utf-8")
+    slide = _slide(page, "Question on the left, answer on the right")
+    for name, _cap in bd.INTERFACE:
+        assert f'src="screens/{name}.png"' in slide
+    assert not any(re.search(r"\d", cap) for _n, cap in bd.INTERFACE)
+    (shots / f"{bd.INTERFACE[1][0]}.png").unlink()
+    bd.build(root / "data", "TL", tmp_path, api=None, pdf=False)
+    page = (tmp_path / bd.HTML_NAME).read_text(encoding="utf-8")
+    assert "Question on the left" not in page
+    assert "Share and export: one run, five outputs" in page
+
+
+def test_adu_fees_line_carries_the_speaker_note(real_deck):
+    page, ledger = real_deck
+    tie = [s for s in ledger["slides"] if s["title"].startswith("ADUs or fees first")]
+    if not tie or "pending-box" in _slide(page, "ADUs or fees first"):
+        pytest.skip("saved ranking not present")
+    assert tie[0]["notes"] == bd.ADU_FEES_NOTE
+    assert not re.search(r"\d", bd.ADU_FEES_NOTE)
+    assert '<aside class="notes">' in page

@@ -111,6 +111,9 @@ What the assistant cannot do:
 So a pass is not proof that an answer is right. Every answer of the first full live run is read by hand against its tool results, not only the misses. The screens and their records stay the reference.
 <!-- /scorer-limits -->
 
+
+On the public site the assistant runs as a small function beside the static pages, with its own, tighter limits (10 questions per address in 10 minutes, 300 model requests a day, shorter answers). Those counters hold per running copy of the function, not for the whole site; see [the hosted site](../modules/ask.md#the-hosted-site-apiask).
+
 ## The question set and its score
 
 <!-- generated: ask_eval_score -->

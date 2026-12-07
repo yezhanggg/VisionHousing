@@ -71,7 +71,7 @@
      "tier_text": "published for every state",
      "counties": [],
      "covers": "FHFA House Price Index, annual, counties (Federal Housing Finance Agency): published for every state; by county.",
-     "limits": "Repeat-sales index built from mortgages bought or guaranteed by Fannie Mae and Freddie Mac; thin in rural counties, where years can be missing."
+     "limits": "All-transactions index (repeat sales and refinance appraisals) of single-family homes with mortgages bought or guaranteed by Fannie Mae and Freddie Mac; FHFA calls it developmental and may revise past values; thin in rural counties, where years can be missing."
     },
     {
      "id": "fhfa_hpi_tract",

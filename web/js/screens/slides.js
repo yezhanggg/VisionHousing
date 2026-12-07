@@ -5,13 +5,17 @@
  *   - Left / Right arrows (and Page Up / Page Down, Home / End) move; Esc goes back.
  *   - "Read as a page" shows the same slides as plain text in one column.
  *   - Printing gives one slide per page (css/slides.css), which is how the slide PDF is made.
- *   - Every footer carries the run's three fingerprints: code, data and assumptions.
+ *   - Every footer carries the scenario and state, the frozen-at date (the run's `as_of`),
+ *     the run id and the run's three fingerprints: code, data and assumptions.
  * A reform run alone also gets its top-drivers slide (the run asks for the drivers).
- *   - The slide on show plays a short entry (numbers fade in with the engine's final text, bars
- *     draw in, sentences fade in); with reduced motion it appears at once.
+ *   - Moving to another slide crossfades with a short move in the direction of travel. A
+ *     slide shown for the first time plays its entry (ui/slide-face.js `useEntry`: the big
+ *     range fades and rises, the bars grow from their middle marks, the sentences fade in);
+ *     a slide shown before is at its final state at once. With reduced motion, in "Read as
+ *     page" and in print every slide is at its final state.
  * The slide face itself is drawn by ui/slide-face.js, shared with the live Brief preview.
  */
-import { deckOf, stampOf } from "../content/slides.js";
+import { deckOf } from "../content/slides.js";
 import { stateName } from "../content/states.js";
 import { learn, useRun } from "../lib/data.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
@@ -19,13 +23,48 @@ import { hrefFor, lastScreen, scenario, slideStart } from "../state/store.js";
 import { Status } from "../ui/bits.js";
 import { Icon } from "../ui/icons.js";
 import { ScenarioActions } from "../ui/actions.js";
-import { useReveal } from "../ui/motion.js";
-import { rangeOf, SlideFace, stampText } from "../ui/slide-face.js";
+import { dur, play, SPRING } from "../ui/motion.js";
+import { px, rangeOf, SlideFace, stampLine, stampFor, useEntry } from "../ui/slide-face.js";
 
-function Slide({ slide, index, total, current, stamp, play }) {
+/**
+ * The crossfade of one slide: `dir` is the direction of travel (1 forward, -1 back, 0 none).
+ * The slide coming on fades in from that side; the one leaving fades out the other way, on
+ * the same spot (`is-leaving` keeps it drawn until it has gone).
+ */
+function crossfade(el, dir, coming, moving) {
+  moving.current?.finish();
+  moving.current = null;
+  if (!el || !dir) return;
+  const shift = px("--slide-shift", 12);
+  const opts = { duration: dur("--dur-slow", 320), easing: SPRING.out };
+  if (coming) {
+    moving.current = play(el, [{ opacity: 0, transform: `translateX(${dir * shift}px)` }, { opacity: 1, transform: "none" }], opts, "transform, opacity");
+    return;
+  }
+  el.classList.add("is-leaving");
+  const a = play(el, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-dir * shift}px)` }], opts, "transform, opacity");
+  const done = () => {
+    if (moving.current === a) moving.current = null;
+    el.classList.remove("is-leaving");
+  };
+  if (!a) done();
+  else {
+    moving.current = a;
+    a.addEventListener("finish", done);
+    a.addEventListener("cancel", done);
+  }
+}
+
+function Slide({ slide, index, total, current, stamp, deckKey, seen, dir, from }) {
   const ref = useRef(null);
-  // The slide on show plays its entry: numbers fade in, bars draw in, sentences fade in.
-  useReveal(ref, { active: index === current, key: play });
+  const moving = useRef(null);
+  // The crossfade first (it is the one that must play), then, the first time the slide is
+  // on show, its entry: the big range, the bars, the sentences.
+  useLayoutEffect(() => {
+    if (index === current) crossfade(ref.current, dir, true, moving);
+    else if (index === from) crossfade(ref.current, dir, false, moving);
+  }, [current]);
+  useEntry(ref, { active: index === current, seen, key: deckKey });
   return html`<section ref=${ref} class=${`slide-frame ${index === current ? "" : "is-off"}`}
       aria-roledescription="slide" aria-label=${`Slide ${index + 1} of ${total}`}
       aria-hidden=${index === current ? undefined : "true"}>
@@ -45,7 +84,7 @@ function TextVersion({ deck, stamp }) {
         ${s.body.map((b) => html`<p>${b}</p>`)}
       </section>`,
     )}
-    <p class="slides-text-stamp">${stampText(stamp)}</p>
+    <p class="slides-text-stamp">${stampLine(stamp)}</p>
   </article>`;
 }
 
@@ -54,8 +93,9 @@ export function SlidesScreen() {
   const run = useRun(sc, { drivers: sc.reforms.length === 1 });
   useEffect(() => learn(run.data), [run.data]);
   const deck = deckOf(run.data);
-  const stamp = stampOf(run.data);
+  const stamp = stampFor(run.data, sc);
   const total = deck.length;
+  const deckKey = stamp.run || `${stamp.code}${stamp.data}${stamp.assumptions}`;
   // A card in the Brief preview can open the deck at its slide.
   const [current, setCurrent] = useState(() => {
     const start = slideStart.value;
@@ -64,6 +104,18 @@ export function SlidesScreen() {
   });
   const [asPage, setAsPage] = useState(false);
   const at = Math.max(0, Math.min(current, total - 1));
+  // Slides shown before in this deck show their final state; the slide last on show gives the
+  // direction of travel.
+  const seen = useRef({ key: "", slides: new Set() });
+  if (seen.current.key !== deckKey) seen.current = { key: deckKey, slides: new Set() };
+  const was = useRef({ key: "", at: -1, view: false });
+  const view = total > 0 && !asPage;
+  const before = was.current;
+  const dir = view && before.view && before.key === deckKey && before.at >= 0 && before.at !== at ? Math.sign(at - before.at) : 0;
+  useLayoutEffect(() => {
+    was.current = { key: deckKey, at, view };
+    if (view) seen.current.slides.add(at);
+  }, [at, deckKey, view]);
 
   const back = () => {
     const s = lastScreen.value;
@@ -117,7 +169,7 @@ export function SlidesScreen() {
       ? html`<${TextVersion} deck=${deck} stamp=${stamp} />`
       : html`<div class="deck" aria-label="Slide deck">
           ${deck.map((s, i) => html`<${Slide} slide=${s} index=${i} total=${total} current=${at} stamp=${stamp}
-            play=${stamp.assumptions + stamp.data} />`)}
+            deckKey=${deckKey} seen=${seen.current.slides.has(i)} dir=${dir} from=${dir ? before.at : -1} />`)}
         </div>
         <p class="slides-hint">Use the Left and Right arrow keys to move, Esc to close.</p>`)}
   </main>`;

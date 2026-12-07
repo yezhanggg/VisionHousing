@@ -183,8 +183,20 @@ script after checking each site's robots.txt and terms in a separate request:
 
 | City | Documents read | What was refused or not reviewed |
 |---|---|---|
-| Philadelphia | L&I Construction Permit Fees (PG_012_INF, Rev 7.2026, effective October 1, 2026); L&I Zoning & Use Permit Fees (PZ_008_INF, Rev 7.2026); the City's building permit page (filing fee, surcharges, record fee); Department of Revenue Development Impact Tax page; Water Department Rates and Charges (effective September 1, 2026); Water Department Regulations Chapter 5 (§504.14 sewer connection fees) | Streets Department street-opening permits (not reviewed; the total is a floor for them) |
-| Pittsburgh | The City's 2026 fee schedule resolution (Legistar file 2025-2463, effective January 1, 2026: its text only); the water and sewer authority's Permits page (residential permit fee $40; typical single-family tap and meter $570) | The fee book itself (building, trade and zoning fees) is published only as an attachment on a server whose robots.txt disallows all robots, and the City's own site answers scripted requests with HTTP 403; the authority's fee schedule PDF is disallowed by its robots.txt; the regional sewage tap-in fee is outside the allowed sources |
+| Philadelphia | L&I Construction Permit Fees (PG_012_INF, Rev 7.2026, effective October 1, 2026); L&I Zoning & Use Permit Fees (PZ_008_INF, Rev 7.2026); the City's building permit page (filing fee, surcharges, record fee); Department of Revenue Development Impact Tax page; Water Department Rates and Charges (effective September 1, 2026); Water Department Regulations Chapter 5 (§504.14 sewer connection fees) | Not yet entered, so the total is a floor for them: Streets Department permits to break streets and footways ($550 for the first 2 sq yd of paved street plus $145 per added sq yd, $50 unpaved, $25 footway; whether a service lateral needs one is not stated); Zoning Board of Adjustment fees for projects that need relief ($125 for one- or two-family homes and affordable housing, $811 otherwise, $995 for an accelerated hearing); L&I site permits where required (site preparation $126 up to 15,000 sq ft, excavation $103). Civic Design Review has no fee beyond the zoning permit |
+| Pittsburgh | The City's 2026 fee schedule resolution (Legistar file 2025-2463, effective January 1, 2026: its text only); the water and sewer authority's Permits page (residential permit fee $40; typical single-family tap and meter $570) | The fee book (building, trade and zoning fees) was not read when the variant was built: its attachment server disallows all robots and the City's site answers scripted requests with HTTP 403. The 2026 schedules were found later as PDFs on the City's site and are not yet entered (below). The authority's fee schedule PDF is disallowed by its robots.txt. No regional sewage tap-in fee was found: the regional sewage authority's revenue report names no connection charge, and the water and sewer authority's tariff has had no tapping fee since January 2022 |
+
+**Pittsburgh's 2026 schedules, found later and not yet entered.** Two
+official 2026 schedules disagree on the residential base building permit fee:
+the Department of Permits, Licenses and Inspections' schedule gives $6.00 per
+$1,000 of construction value (minimum $130, maximum $8,000); the City's
+all-department schedule from the Finance office gives $7.50 per $1,000
+(minimum $175). When they are entered, the issuing department's figure is used
+and the other is kept as a noted conflict. Other 2026 items: zoning review $50
+(one or two homes) or $100 (three or more), a $250 stormwater fee per permit,
+and small per-permit training, records and technology fees. The 2027 fee book
+is pending (hearing December 10, 2026), so these amounts may change on
+January 1, 2027.
 
 **How a prototype is priced.** Each fee item records its category, its basis
 (flat, per sq ft step, per fixture, per register or sprinkler head, per $1,000
@@ -227,8 +239,16 @@ Three counting rules:
 
 Philadelphia's Development Impact Tax (1% of the City's computed
 construction cost, half at permit and half at final inspection) is a tax
-charged with the building permit, so it is counted, with its exemptions
-(certified affordable housing, Keystone Opportunity Zones, H.O.M.E. plan).
+charged with the building permit, so it is counted, with its exemptions:
+Keystone Opportunity Zones, the H.O.M.E. plan, and a narrow affordable-housing
+exemption (Philadelphia Code § 19-4401(3)(d)) for rental projects funded by a
+City loan or grant whose units must all be Moderate Income rentals, and for
+owner-occupied homes on City land sold to households at or below 100% of area
+median income. The tax's regulations also exempt rental turnover work, work not
+eligible for the real estate tax abatement, and public or charitable property.
+Ordinances to end the tax and to clarify its rental-housing exemption were
+introduced in September 2025; their outcome was not read, and the City's pages
+read on December 5, 2026 still describe the tax.
 Electric and gas company service charges are not government fees and are not
 counted. Amounts are in the dollars of the schedule in force when read.
 
@@ -308,7 +328,8 @@ deferral adds fewer homes than the cut, at a far smaller public cost.
   fees; the cost channel uses it as an approximation and says so.
 - Effects after 2031, or which households live in the added homes.
 - How the saving is split between landowners, builders and buyers in any one place.
-- What fees are outside Philadelphia. Pittsburgh's fee book could not be read
-  by script, and no reproducible inventory of other Pennsylvania schedules
-  exists yet, so the documented local variant keeps the labelled judgement
+- What fees are outside Philadelphia. Pittsburgh's 2026 schedules were found
+  after the variant was built and are not yet entered (two official copies
+  disagree; see above), and no reproducible inventory of other Pennsylvania
+  schedules exists yet, so the documented local variant keeps the labelled judgement
   everywhere else.

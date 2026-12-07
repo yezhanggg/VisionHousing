@@ -86,7 +86,7 @@ It prints each table's rows and bytes and the pack total against its budget, and
 - CHAS describes 2018-2022; it is older than the ACS 2020-2024 figures elsewhere in the profile and is not comparable with them cell by cell.
 - Tract CHAS figures are small, rounded and very uncertain; tract rows carry no margins.
 - Income limits and affordable rents are for the county's HUD area, not the tract.
-- Only a property's first two contracts are dated. Tax-credit records in HUD's map service stop at projects placed in service in 2020, and some states require restrictions longer than 30 years, so tax-credit expirations are an early bound.
+- Only a property's first two contracts are dated. Tax-credit records in HUD's map service stop at projects placed in service in 2020, and some states require restrictions longer than 30 years (Pennsylvania's housing finance agency records a 40-year covenant on its awards), so tax-credit expirations are an early bound.
 - State and local programs, USDA rural housing and naturally occurring affordable housing without a program are not in the assisted counts.
 - The NLIHC figures are statewide, from NLIHC's own method and data year, and are context only.
 

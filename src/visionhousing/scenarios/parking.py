@@ -86,6 +86,19 @@ flagged facts and places the pack cannot put on tracts keep the default, so
 with nothing placed the variant equals the benchmark draw for draw. The county
 reach factor stays as in the benchmark.
 
+**State caps** (variants ``vt_parking_cap`` and ``parking_cap_in_reach``,
+:class:`StateCaps`). Where a state law bars a town from requiring more than
+``c`` spaces per home, the old minimum there is ``min(m, c)`` in every draw,
+with ``m`` the drawn default. Each share of a county's homes (by building
+type and transit class) under a cap uses the capped minimum; the rest keeps
+the default. Two readings of what builders then provide: ``scale`` (the
+variants' reading: the cap becomes the old minimum and ``v`` is set from it,
+so under the benchmark spaces avoided = min(m, c) x (1 - share still built))
+or ``binding`` (``v`` stays set from the default minimum, as for verified
+minimums, so a cap at or below ``v`` avoids nothing). The site-yield share is
+spaces avoided / the default minimum, as for verified minimums. Off (``None``)
+in the benchmark.
+
 **Timing.** The chain above is the full response on every baseline unit of
 2027-2031. The total is multiplied by the reform's own adoption factor, the
 start delay and ramp of ``parking.start_delay_years``,
@@ -143,6 +156,7 @@ from visionhousing.scenarios.fees import (
 )
 
 __all__ = [
+    "CAP_READINGS",
     "PARKING_IDS",
     "PARKING_TIMING_IDS",
     "RESPONSES",
@@ -150,9 +164,12 @@ __all__ = [
     "TRANSIT_IDS",
     "VOLUNTARY_IDS",
     "MinimumMix",
+    "StateCaps",
     "bar_minimums",
     "binding_records",
     "binding_share",
+    "cap_records",
+    "cap_shares",
     "expected_provided",
     "major_stops",
     "minimum_mix",
@@ -690,6 +707,200 @@ def _mixed_class(
     return {"before": before, "after": after, "legal": legal, "binds": binds}
 
 
+# ---------------------------------------------------------------- state caps
+
+CAP_READINGS = ("scale", "binding")
+"""How builders respond under a state cap (:class:`StateCaps`): ``scale`` (the
+cap becomes the old minimum and ``v`` is set from it) or ``binding`` (``v``
+stays set from the default minimum, so a cap at or below ``v`` avoids nothing)."""
+
+
+@dataclass(frozen=True)
+class StateCaps:
+    """State-law ceilings on the old parking minimum, by county, type and transit class.
+
+    A state law that bars towns from requiring more than ``c`` spaces per home
+    makes the old minimum ``min(m, c)`` where it applies, with ``m`` the drawn
+    ledger default. Within each county, structure type and transit class, a
+    share of the existing homes sits under each cap group; the rest keeps the
+    uncapped default.
+
+    Attributes:
+        caps: Spaces per home a town may still require, shape (K, 2, 4): cap
+            group, transit class (0 transit-rich, 1 elsewhere), structure type.
+            ``inf`` means no ceiling.
+        tr: Share of the county's homes of the type in transit-rich tracts
+            under each group, shape (counties, 4, K).
+        el: The same for the other tracts.
+        reading: One of :data:`CAP_READINGS`.
+        labels: One plain label per cap group (for records and notes).
+        words: The run note for the old minimum.
+        source_ids: Registry ids of the statute records and maps used.
+    """
+
+    caps: np.ndarray = field(repr=False)
+    tr: np.ndarray = field(repr=False)
+    el: np.ndarray = field(repr=False)
+    reading: str = "scale"
+    labels: tuple[str, ...] = ()
+    words: str = ""
+    source_ids: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.reading not in CAP_READINGS:
+            raise ValueError(f"cap reading must be one of {CAP_READINGS}, got {self.reading!r}")
+        k = self.caps.shape[0]
+        if self.caps.shape != (k, 2, len(STRUCTURE_TYPES)):
+            raise ValueError("caps must have shape (groups, 2, 4)")
+        if self.tr.shape[-1] != k or self.el.shape[-1] != k or self.tr.shape != self.el.shape:
+            raise ValueError("cap shares must have shape (counties, 4, groups)")
+        if np.any(self.caps < 0):
+            raise ValueError("a parking cap cannot be negative")
+        for a in (self.tr, self.el):
+            if np.any(a < 0) or np.any(a.sum(-1) > 1 + 1e-9):
+                raise ValueError("cap shares must be between 0 and 1 and sum to at most 1")
+
+    @property
+    def capped(self) -> np.ndarray:
+        """Share of each county's homes of the type under any cap, per class: (2, counties, 4)."""
+        return np.stack([self.tr.sum(-1), self.el.sum(-1)])
+
+
+def cap_shares(
+    tracts: pd.DataFrame,
+    flags: pd.Series,
+    counties: Sequence[str],
+    values: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Per-tract shares of homes under each cap group, summed to counties by type and class.
+
+    Weight: a tract's existing homes of the structure type (ACS units in
+    structure, as :func:`transit_weights`); where a county has none of a type,
+    all its housing units are used instead.
+
+    Args:
+        tracts: Tract table (``geoid``, ``county``, ``housing_units`` and the
+            units-in-structure columns).
+        flags: Transit-rich flag by tract id.
+        counties: County ids in array order.
+        values: Share of each tract's homes under each cap group, shape
+            (K, tracts), in the tract table's row order.
+
+    Returns:
+        ``(tr, el)``, each (counties, 4, K): the share of the county's homes
+        of the type in that transit class under each group.
+    """
+    vals = np.clip(np.atleast_2d(np.asarray(values, dtype=float)), 0.0, 1.0)
+    t = tracts.assign(geoid=tracts["geoid"].astype(str), county=tracts["county"].astype(str))
+    if vals.shape[1] != len(t):
+        raise ValueError("cap values must have one column per tract")
+    rich = flags.reindex(t["geoid"]).fillna(False).astype(bool).to_numpy()
+    county = t["county"].to_numpy()
+    all_units = pd.to_numeric(t["housing_units"], errors="coerce").fillna(0.0).to_numpy(float)
+    k = vals.shape[0]
+    out = {flag: np.zeros((len(counties), len(STRUCTURE_TYPES), k)) for flag in (True, False)}
+    for j, stype in enumerate(STRUCTURE_TYPES):
+        stock = t[list(_STOCK_COLUMNS[stype])].sum(axis=1).to_numpy(dtype=float)
+        has = pd.Series(stock).groupby(county).sum()
+        empty = np.isin(county, has.index[has <= 0])
+        s = np.where(empty, all_units, stock)
+        for flag in (True, False):
+            sel = rich == flag
+            den = pd.Series(s[sel]).groupby(county[sel]).sum()
+            for g in range(k):
+                num = pd.Series(s[sel] * vals[g, sel]).groupby(county[sel]).sum()
+                share = (num / den.where(den > 0)).reindex(list(counties)).fillna(0.0)
+                out[flag][:, j, g] = share.to_numpy()
+    return np.clip(out[True], 0.0, 1.0), np.clip(out[False], 0.0, 1.0)
+
+
+def _cap_mix(wts: np.ndarray, default: np.ndarray, per: np.ndarray) -> np.ndarray:
+    """(1 - sum of shares) x default + sum of share x group value, (counties, types, draws)."""
+    # shares summing to 1 can leave 1 - sum a hair below zero: clip so nothing turns negative
+    d = np.clip(1.0 - wts.sum(-1), 0.0, 1.0)[..., None]
+    return d * default[None] + np.einsum("ctk,ktd->ctd", wts, per)
+
+
+def _capped_classes(
+    params: Mapping[str, np.ndarray],
+    req: np.ndarray,
+    response: str,
+    kept: float,
+    caps: StateCaps,
+) -> list[dict[str, np.ndarray]]:
+    """Per transit class, the default and per-group spaces under the caps.
+
+    Returns two dicts (transit-rich, elsewhere) with ``legal``, ``before``,
+    ``avoided`` and ``binds``, each mixed over the county's cap shares to
+    shape (counties, types, draws).
+    """
+    default = _voluntary(params, req, response)
+    reached = req > 0
+    out = []
+    for x, wts in enumerate((caps.tr, caps.el)):
+        lo, hi = default[x]
+        lim = caps.caps[:, x, :][:, :, None]
+        r = np.minimum(req[None], lim)  # (K, types, draws)
+        if caps.reading == "scale":
+            pairs = [_voluntary(params, r[g], response)[x] for g in range(r.shape[0])]
+            lo_k = np.stack([p[0] for p in pairs]) if pairs else r
+            hi_k = np.stack([p[1] for p in pairs]) if pairs else r
+        else:
+            lo_k, hi_k = lo[None], hi[None]
+        before_k = expected_provided(lo_k, hi_k, r)
+        after_k = expected_provided(lo_k, hi_k, kept * r)
+        avoided_k = np.where(reached[None], np.maximum(before_k - after_k, 0.0), 0.0)
+        binds_k = np.where(reached[None] & (r > 0), share_below(lo_k, hi_k, kept * r), 0.0)
+        before_0 = expected_provided(lo, hi, req)
+        avoided_0 = np.where(
+            reached, np.maximum(before_0 - expected_provided(lo, hi, kept * req), 0.0), 0.0
+        )
+        binds_0 = np.where(reached, share_below(lo, hi, kept * req), 0.0)
+        out.append(
+            {
+                "legal": _cap_mix(wts, req, r),
+                "before": _cap_mix(
+                    wts, np.where(reached, before_0, 0.0), np.where(reached[None], before_k, 0.0)
+                ),
+                "avoided": _cap_mix(wts, avoided_0, avoided_k),
+                "binds": _cap_mix(wts, binds_0, binds_k),
+            }
+        )
+    return out
+
+
+def _capped_saving(
+    params: Mapping[str, np.ndarray],
+    w: np.ndarray,
+    req: np.ndarray,
+    response: str,
+    floor: float,
+    caps: StateCaps,
+    cost_tr: np.ndarray,
+    cost_el: np.ndarray,
+) -> dict[str, np.ndarray]:
+    """:func:`parking_saving` under state caps (see its ``caps``)."""
+    c_tr, c_el = _capped_classes(params, req, response, floor, caps)
+    av_tr, av_el = c_tr["avoided"], c_el["avoided"]
+    saving = w * av_tr * cost_tr[None] + (1 - w) * av_el * cost_el[None]
+    avoided = w * av_tr + (1 - w) * av_el
+    before = w * c_tr["before"] + (1 - w) * c_el["before"]
+    legal = w * c_tr["legal"] + (1 - w) * c_el["legal"]
+    ref = np.broadcast_to(req[None], avoided.shape)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        avoided_share = np.where(ref > 0, avoided / np.where(ref > 0, ref, 1), 0.0)
+    cost_per_space = np.where(avoided > 0, saving / np.where(avoided > 0, avoided, 1), 0.0)
+    return {
+        "required": legal,
+        "provided_before": before,
+        "still_built": before - avoided,
+        "avoided": avoided,
+        "avoided_share": avoided_share,
+        "cost_per_space": cost_per_space,
+        "saving": saving,
+    }
+
+
 # ---------------------------------------------------------------- saving
 
 
@@ -763,6 +974,7 @@ def binding_share(
     response: str,
     kept: float,
     mix: MinimumMix | None = None,
+    caps: StateCaps | None = None,
 ) -> np.ndarray:
     """Share of baseline homes whose project the minimum binds, by draw.
 
@@ -780,6 +992,8 @@ def binding_share(
         kept: Share of today's minimum left in force, 0 to 1.
         mix: Verified local minimums (:func:`minimum_mix`); ``None`` uses the
             ledger default everywhere.
+        caps: State caps on the old minimum (:class:`StateCaps`); ``None`` in
+            the benchmark.
 
     Returns:
         Shape (draws,), each between 0 and 1 (0 where no home is reached).
@@ -792,7 +1006,12 @@ def binding_share(
     req = np.where(_REACHED[:, None], req, 0.0)
     (lo_tr, hi_tr), (lo_el, hi_el) = _voluntary(params, req, response)
     w = np.asarray(weights, dtype=float)[:, :, None]
-    if mix is not None:
+    if mix is not None and caps is not None:
+        raise ValueError("verified minimums and state caps are not combined")
+    if caps is not None:
+        c_tr, c_el = _capped_classes(params, req, response, float(kept), caps)
+        bind = w * c_tr["binds"] + (1 - w) * c_el["binds"]
+    elif mix is not None:
         b_tr = _mixed_class(lo_tr, hi_tr, req, float(kept), mix.levels, mix.tr)["binds"]
         b_el = _mixed_class(lo_el, hi_el, req, float(kept), mix.levels, mix.el)["binds"]
         bind = w * b_tr + (1 - w) * b_el
@@ -816,6 +1035,7 @@ def parking_saving(
     response: str = "share",
     min_share_kept: float = 0.0,
     mix: MinimumMix | None = None,
+    caps: StateCaps | None = None,
 ) -> dict[str, np.ndarray]:
     """Spaces avoided, cost per space and saving per unit, by county, type and draw.
 
@@ -852,6 +1072,12 @@ def parking_saving(
             (mean of max(v, m)), and ``avoided_share`` is spaces avoided / the
             default minimum (the parking land a default site would free).
             ``None``: the ledger default everywhere (the benchmark).
+        caps: State caps on the old minimum (:class:`StateCaps`, variants
+            ``vt_parking_cap`` and ``parking_cap_in_reach``). Each share of a
+            county's homes under a cap uses ``min(m, cap)`` as its old
+            minimum; ``v`` follows ``caps.reading``. ``required`` is then the
+            capped legal minimum and ``avoided_share`` spaces avoided / the
+            default minimum. ``None`` in the benchmark. Not combined with ``mix``.
 
     Returns:
         ``required``, ``still_built``, ``avoided`` (spaces per unit),
@@ -913,6 +1139,10 @@ def parking_saving(
     else:
         avoided_tr = req * (1 - still_tr)[None, :]
         avoided_el = req * (1 - still_el)[None, :]
+    if mix is not None and caps is not None:
+        raise ValueError("verified minimums and state caps are not combined")
+    if caps is not None:
+        return _capped_saving(params, w, req, response, floor, caps, cost_tr, cost_el)
     if mix is not None:
         return _mixed_saving(params, w, req, response, floor, mix, cost_tr, cost_el)
     saving = w * (avoided_tr * cost_tr)[None] + (1 - w) * (avoided_el * cost_el)[None]
@@ -975,8 +1205,9 @@ def _parking_core(
     response: str = "share",
     min_share_kept: float = 0.0,
     mix: MinimumMix | None = None,
+    caps: StateCaps | None = None,
 ) -> dict[str, np.ndarray]:
-    s = parking_saving(params, weights, response, min_share_kept, mix)
+    s = parking_saving(params, weights, response, min_share_kept, mix, caps)
     value = value_per_unit(market, params)
     site_gain = np.asarray(params[SITE_YIELD], dtype=float)
     if np.any(site_gain < 0):
@@ -1018,6 +1249,7 @@ def parking_reform(
     response: str = "share",
     min_share_kept: float = 0.0,
     minimums: MinimumMix | None = None,
+    caps: StateCaps | None = None,
 ) -> ChannelBResult:
     """Benchmark reform 4: added permitted units in 2027-2031 from removing parking minimums.
 
@@ -1054,6 +1286,9 @@ def parking_reform(
             ``bar_counties`` set (variant ``parking_verified_minimums_bar``)
             the mix holds no zero, and callers keep ``reach`` as in the
             benchmark.
+        caps: State caps on the old minimum (:class:`StateCaps`; variants
+            ``vt_parking_cap`` and ``parking_cap_in_reach``). ``None`` (the
+            benchmark) applies none. Not combined with ``minimums``.
 
     Returns:
         The result. ``parts`` holds the cost channel and the site-yield term;
@@ -1091,7 +1326,9 @@ def parking_reform(
     if adopt is not None:
         based = based * adopt[None, None, :]
     mix = minimums
-    core = _parking_core(params, based, market, weights, response, min_share_kept, mix)
+    if mix is not None and caps is not None:
+        raise ValueError("verified minimums and state caps are not combined")
+    core = _parking_core(params, based, market, weights, response, min_share_kept, mix, caps)
     ids = (*model_ids, *TRANSIT_IDS)
     expression = (
         "baseline units x e x (spaces avoided x cost per space / value per new unit) x k "
@@ -1111,29 +1348,33 @@ def parking_reform(
 
     central = _central(ledger, model_ids)
     c_core = _parking_core(
-        central, base[:, :, None], market, weights, response, min_share_kept, mix
+        central, base[:, :, None], market, weights, response, min_share_kept, mix, caps
     )
     timing = (
         adoption_central(ledger, PARKING_TIMING_IDS, reform="parking reform") if t_ids else None
     )
-    steps = _parking_steps(ledger, base, c_core, flags, mixed=mix is not None, timing=timing)
+    steps = _parking_steps(
+        ledger, base, c_core, flags, mixed=mix is not None or caps is not None, timing=timing
+    )
 
     def swing_total(p: dict[str, np.ndarray]) -> float:
         f = adoption_factor(p, PARKING_TIMING_IDS, horizon) if t_ids else None
         b = base[:, :, None] * (1.0 if f is None else f[None, None, :])
         return float(
-            _parking_core(p, b, market, weights, response, min_share_kept, mix)["added"].sum()
+            _parking_core(p, b, market, weights, response, min_share_kept, mix, caps)["added"].sum()
         )
 
     swing = swing_table(swing_total, ledger, model_ids)
     records = _matched_records(ledger, central, base, c_core, response)
     records.update(
         binding_records(
-            params, weights, based, market, response, min_share_kept, ledger, model_ids, mix
+            params, weights, based, market, response, min_share_kept, ledger, model_ids, mix, caps
         )
     )
     if mix is not None:
         records.update(minimum_records(mix, based, core, model_ids, ledger))
+    if caps is not None:
+        records.update(cap_records(caps, weights, based, core, model_ids, ledger))
     if adopt is not None:
         records["adoption_factor"] = adoption_record(ledger, t_ids, adopt, reform="parking reform")
     draft = sorted(i for i in ids if ledger[i].status == "draft")
@@ -1166,7 +1407,9 @@ def parking_reform(
                 "unit home), labelled as a default; verified local rules enter only where they "
                 "set the minimum to zero (the county reach factor).",
             )
-            if mix is None
+            if mix is None and caps is None
+            else (caps.words,)
+            if caps is not None
             else (mix.words,)
             if mix.words
             else (
@@ -1472,6 +1715,7 @@ def binding_records(
     ledger: Ledger,
     ids: Sequence[str],
     mix: MinimumMix | None = None,
+    caps: StateCaps | None = None,
 ) -> dict[str, rec.Record]:
     """The binding share of the minimum and the added homes, across partial cuts.
 
@@ -1503,7 +1747,7 @@ def binding_records(
     }[response]
     out: dict[str, rec.Record] = {}
     for kept in levels:
-        share = binding_share(params, weights, based, response, kept, mix)
+        share = binding_share(params, weights, based, response, kept, mix, caps)
         key = _level_key(kept)
         words = f"{kept:.0%} of today's minimum left in force"
         out[f"binding_share_kept_{key}"] = rec.from_draws(
@@ -1516,7 +1760,7 @@ def binding_records(
             ),
             **common,
         )
-        added = _parking_core(params, based, market, weights, response, kept, mix)["added"]
+        added = _parking_core(params, based, market, weights, response, kept, mix, caps)["added"]
         out[f"added_kept_{key}"] = rec.from_draws(
             f"added units from parking reform 2027-2031, {words}, state",
             added.sum(axis=(0, 1)),
@@ -1636,6 +1880,89 @@ def minimum_records(
         mean(core["provided_before"]),
         "spaces/unit",
         expression="baseline-weighted mean of max(v, old minimum m) over the same homes",
+        assumption_ids=r_ids,
+        source_ids=r_src,
+        tier=0,
+    )
+    return out
+
+
+def cap_records(
+    caps: StateCaps,
+    weights: np.ndarray,
+    based: np.ndarray,
+    core: Mapping[str, np.ndarray],
+    ids: Sequence[str],
+    ledger: Ledger,
+) -> dict[str, rec.Record]:
+    """Coverage of the state caps and the old minimum they give, in every draw.
+
+    - ``parking_capped_share``: share of baseline homes (2-, 3-4- and 5+-unit
+      buildings) under a state cap;
+    - ``parking_capped_share_<k>``: the same for each cap group (``caps.labels``);
+    - ``parking_legal_minimum``: the old legal minimum per home, baseline-weighted
+      (``min(m, cap)`` where a cap applies, the default elsewhere);
+    - ``parking_provided_before``: spaces per home provided before the reform.
+    """
+    b = np.asarray(based, dtype=float)
+    if b.ndim == 2:
+        b = b[:, :, None]
+    homes = b * _REACHED[None, :, None]
+    total = homes.sum(axis=(0, 1))
+    safe = np.where(total > 0, total, 1.0)
+    w = np.asarray(weights, dtype=float)
+
+    def share(tr: np.ndarray, el: np.ndarray) -> np.ndarray:
+        a = (w * tr + (1 - w) * el)[..., None]
+        return np.where(total > 0, (homes * a).sum(axis=(0, 1)) / safe, 0.0)
+
+    def mean(arr: np.ndarray) -> np.ndarray:
+        return np.where(total > 0, (homes * arr).sum(axis=(0, 1)) / safe, 0.0)
+
+    sources = tuple(sorted(set(caps.source_ids)))
+    common: dict[str, Any] = {"assumption_ids": (), "source_ids": sources, "tier": 0}
+    out = {
+        "parking_capped_share": rec.from_draws(
+            "share of baseline homes under a state cap on parking minimums",
+            share(caps.tr.sum(-1), caps.el.sum(-1)),
+            "share",
+            expression=(
+                "sum over counties, 2-, 3-4- and 5+-unit buildings and transit classes of "
+                "baseline homes x share of the county's homes of that type under a state cap / "
+                "baseline homes reached"
+            ),
+            **common,
+        )
+    }
+    for k, label in enumerate(caps.labels):
+        out[f"parking_capped_share_{k}"] = rec.from_draws(
+            f"share of baseline homes under the state cap: {label}",
+            share(caps.tr[..., k], caps.el[..., k]),
+            "share",
+            expression="the same share for this cap group only",
+            **common,
+        )
+    r_ids = tuple(sorted(set(ids)))
+    r_src = tuple(sorted({*sources, *(s for i in ids for s in ledger[i].source_ids)}))
+    out["parking_legal_minimum"] = rec.from_draws(
+        "old legal parking minimum per home, baseline-weighted (capped by state law where it "
+        "applies, the default elsewhere)",
+        mean(core["required"]),
+        "spaces/unit",
+        expression=(
+            "baseline-weighted mean over counties, 2-, 3-4- and 5+-unit buildings and transit "
+            "classes of min(m, state cap) where a cap applies, else m "
+            "(m = parking.required_spaces_per_unit_*)"
+        ),
+        assumption_ids=r_ids,
+        source_ids=r_src,
+        tier=0,
+    )
+    out["parking_provided_before"] = rec.from_draws(
+        "spaces per home provided before the reform, baseline-weighted",
+        mean(core["provided_before"]),
+        "spaces/unit",
+        expression="baseline-weighted mean of max(v, old minimum) over the same homes",
         assumption_ids=r_ids,
         source_ids=r_src,
         tier=0,

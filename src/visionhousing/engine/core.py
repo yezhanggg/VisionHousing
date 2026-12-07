@@ -76,6 +76,7 @@ from visionhousing.engine.montecarlo import baseline_scale
 from visionhousing.engine.packages import (
     FEE_K_ID,
     PASSTHROUGH_FAMILIES,
+    TOD_FEE_FAMILY,
     changes_nothing,
     interaction_options,
     lot_overlap,
@@ -1279,8 +1280,11 @@ def _interactions(
     run_context: RunContext,
     draws: Draws,
     start: Mapping[str, tuple[dict[str, Any], np.ndarray, ReformResult]],
+    fee_into_tod: bool = False,
 ) -> dict[str, Extra]:
     """Rerun each reform with the other reforms' savings in its pro forma.
+
+    ``fee_into_tod`` (package run option, off in the benchmark) adds ``fees -> tod``.
 
     Returns interaction name to ``(county draws, assumption ids, tract rows)``;
     the tract rows (the same difference, tract by tract) are kept for a
@@ -1288,7 +1292,8 @@ def _interactions(
     """
     out: dict[str, Extra] = {}
     for key in keys:
-        steps = interaction_options(key, keys, run_context, draws, reforms)
+        steps = interaction_options(key, keys, run_context, draws, reforms,
+                                    fee_into_tod=fee_into_tod)  # fmt: skip
         if not steps:
             continue
         spec = get_reform(key)
@@ -1331,7 +1336,7 @@ def _interaction_ids(res: ReformResult, name: str) -> tuple[str, ...]:
     fee_ids, parking_ids = _adapters.PACKAGE_LINES.get(get_reform(res.reform).family, ((), ()))
     if name.startswith("fees"):
         ids |= {"fees.fee_cut_share", *fee_ids}
-        if get_reform(res.reform).family in PASSTHROUGH_FAMILIES:
+        if get_reform(res.reform).family in (*PASSTHROUGH_FAMILIES, TOD_FEE_FAMILY):
             ids.add(FEE_K_ID)
     if name.startswith("parking"):
         ids |= {"parking.share_still_built_elsewhere", *parking_ids}
@@ -1428,6 +1433,7 @@ def compute(
     code: str | None = None,
     market: str | None = None,
     capacity_screen: bool = False,
+    fee_into_tod: bool = False,
 ) -> Result:
     """Run the baseline, each reform and the package for a loaded state (pure).
 
@@ -1446,6 +1452,10 @@ def compute(
             screened for practical capacity (sewer, flood zone, steep slope;
             ``engine.capacity``) in ``Result.capacity``. Every other number is
             unchanged ("not screened" is today's).
+        fee_into_tod: Package run option (off in the benchmark package): the fee cut
+            also reaches the TOD mid-rise pro forma (interaction ``fees -> tod``, the
+            cut times the fee reform's pass-through ``k``, draw by draw). Each reform
+            run alone is unchanged.
 
     Returns:
         The result.
@@ -1487,7 +1497,7 @@ def compute(
         outcomes[key] = replace(outcome, **extra)
     keys = tuple(chosen)
     overlap, start, overlap_rows = _overlap(keys, chosen, outcomes, run_context, shared)
-    extras = _interactions(keys, chosen, outcomes, run_context, shared, start)
+    extras = _interactions(keys, chosen, outcomes, run_context, shared, start, fee_into_tod)
     tod = _tod_overlap(keys, outcomes, overlap_rows, county_ids)
     package = _package(
         keys, outcomes, extras, overlap, county_ids, base_state, draws, overlap_rows, tod
@@ -1574,6 +1584,14 @@ def compute(
         "Each draw places the baseline at one position in its likely range, the same for "
         "every county; reforms acting on baseline production use the same position."
     )
+    if fee_into_tod and keys:
+        notes.append(
+            "Package option fee_into_tod (not the benchmark package): the fee reform's cut, "
+            "times its pass-through share k, also reaches the TOD mid-rise's fee line "
+            "(interaction fees -> tod, draw by draw; the TOD builder buys its site, so part of "
+            "the cut goes to the seller, as for missing middle). Each reform run alone is "
+            "unchanged."
+        )
     contract = oc.contract(
         context.state,
         {k: get_reform(k).family for k in keys},
@@ -1825,6 +1843,7 @@ def _key(
     cycle,
     market=None,
     capacity_screen: bool = False,
+    fee_into_tod: bool = False,
 ) -> tuple:
     ledger = apply_overrides(context.ledger, overrides)
     hashes = (code_hash(), context.data_hash, assumption_hash(ledger, context.calibration_hash))
@@ -1839,6 +1858,8 @@ def _key(
     )
     if market is not None:
         key = (*key, ("market", market))
+    if fee_into_tod:
+        key = (*key, ("fee_into_tod", True))
     return (*key, ("capacity_screen", True)) if capacity_screen else key
 
 
@@ -1854,6 +1875,7 @@ def run(
     use_cache: bool = True,
     market: str | None = None,
     capacity_screen: bool = False,
+    fee_into_tod: bool = False,
 ) -> Result:
     """Run the model: baseline, each reform alone, and the package, with ranges.
 
@@ -1873,21 +1895,24 @@ def run(
         capacity_screen: Also report every reform screened for practical
             capacity (``Result.capacity``, ``engine.capacity``); the benchmark
             numbers are unchanged.
+        fee_into_tod: Package run option (off in the benchmark package): the fee cut
+            reaches the TOD pro forma too (see :func:`compute`).
 
     Returns:
         The result.
     """
     ctx = context if context is not None else _context(state)
     chosen = normalise_reforms(reforms)
-    key = _key(ctx, chosen, overrides, seed, draws, cycle, market, capacity_screen)
+    key = _key(ctx, chosen, overrides, seed, draws, cycle, market, capacity_screen, fee_into_tod)
     if use_cache and key in _CACHE:
         _STATS["hits"] += 1
         _CACHE.move_to_end(key)
         return _CACHE[key]
     _STATS["misses"] += 1
     result = compute(
-        ctx, chosen, overrides, seed, draws, cycle, market=market, capacity_screen=capacity_screen
-    )
+        ctx, chosen, overrides, seed, draws, cycle, market=market,
+        capacity_screen=capacity_screen, fee_into_tod=fee_into_tod,
+    )  # fmt: skip
     if use_cache:
         _CACHE[key] = result
         _BYTES[key] = result_nbytes(result)

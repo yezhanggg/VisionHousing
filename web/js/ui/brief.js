@@ -8,12 +8,12 @@
  * view: numbers fade in with the engine's final text, bars draw in, sentences fade in (all off with
  * reduced motion). Pressing a card opens the full Slides view at that slide.
  */
-import { deckOf, stampOf } from "../content/slides.js";
+import { deckOf } from "../content/slides.js";
 import { html, useRef, useState } from "../lib/html.js";
-import { hrefFor, slideStart } from "../state/store.js";
+import { hrefFor, scenario, slideStart } from "../state/store.js";
 import { Empty, Status } from "./bits.js";
 import { useReveal } from "./motion.js";
-import { SlideFace } from "./slide-face.js";
+import { SlideFace, stampFor } from "./slide-face.js";
 
 function BriefCard({ slide, index, total, stamp, play }) {
   const ref = useRef(null);
@@ -35,7 +35,7 @@ function BriefCard({ slide, index, total, stamp, play }) {
 /** The live slide preview of a run (`run` is a useRun state). */
 export function BriefPreview({ run }) {
   const deck = deckOf(run.data);
-  const stamp = stampOf(run.data);
+  const stamp = stampFor(run.data, scenario.value);
   const play = `${stamp.assumptions}${stamp.data}${deck.length}`;
   return html`<div class="brief">
     ${!run.data && html`<${Status} state=${run} what="the slides" />`}

@@ -24,8 +24,8 @@ records:
   effective_dates: []
   geographic_scope: MBTA communities. Each must have at least one zoning district of reasonable size that
     allows multifamily housing as of right at a gross density of at least 15 units per acre, with no age
-    restrictions, suitable for families with children, and within 0.5 mile of a commuter rail, subway,
-    ferry or bus station if applicable.
+    restrictions, suitable for families with children, and within 0.5 mile of a commuter rail station,
+    subway station, ferry terminal or bus station if applicable.
   exclusions:
   - Density is subject to wetlands (c. 131 § 40) and Title 5 septic limits
   implementation_status: legally_effective
@@ -129,7 +129,9 @@ records:
       act, which was an emergency law approved 2024-08-06.
   geographic_scope: All municipalities. One ADU per lot in single-family residential zoning districts
     may not be prohibited, unreasonably restricted, or subjected to a special permit. ADU limited to the
-    smaller of half the principal dwelling's floor area or 900 sq ft.
+    smaller of half the principal dwelling's floor area or 900 sq ft, with a separate entrance (which may
+    be through a shared hall that meets the building code), and subject to otherwise applicable
+    dimensional and parking requirements (parking capped by § 3).
   exclusions:
   - Short-term rentals may be restricted or banned
   - A second or further ADU still needs a special permit
@@ -149,7 +151,7 @@ records:
   - 'CORRECTION: the by-right ADU provision is § 8 (definition in § 7), with the effective date in § 143.
     It is not § 135, which concerns EOHLC guidance under c. 23B § 33(g).'
   - No owner-occupancy requirement. At most 1 added parking space, and none within 0.5 mile of a commuter
-    rail, subway, ferry or bus station.
+    rail station, subway station, ferry terminal or bus station.
   - EOHLC may issue guidelines or regulations (760 CMR 71 was not checked, because mass.gov is blocked).
   retrieved: 2026-11-24
   verified: true

@@ -1,7 +1,8 @@
 """The transit status view (api.status_view) and where it is read.
 
 - a run whose TOD status hides the statewide range gets a view that says so: the completeness
-  label, the measured contribution (the explanation's own shown middle), the package note when
+  label, one plain line on the measured part (what was measured; "no homes added there" for a
+  zero middle, never a bare figure), the package note when
   the run holds the package, and the ladder for the state and every county, with "unknown"
   (not measured) and "measured: none" as different kinds;
 - a partial footprint that is still shown gets the label beside its range and no package note;
@@ -170,7 +171,11 @@ def test_hidden_view_says_so_and_names_the_measured_contribution():
     v = view_of(reply(), "tod")
     assert v["shown"] is False and v["partial"] is True
     assert v["label"] == LABEL[0].upper() + LABEL[1:]
-    assert v["measured"]["text"] == "Measured contribution only: middle 0 units"
+    # The measured part in plain words, never a bare "0 units" (Q17/Q31).
+    assert (
+        v["measured"]["text"] == "Measured part only (135 of 349 bus stops): no homes added there"
+    )
+    assert "0 units" not in v["text"] and "p50" not in v["measured"]
     assert v["text"].startswith(
         "Transit-oriented density: not measured statewide, so no statewide range is shown."
     )
@@ -297,3 +302,53 @@ def test_question_box_partial_label(tmp_path, hidden):
     else:
         assert answer["lines"][-1] == f"{v['title']}: {v['label']}."
         assert "4 to 1,700" in answer["text"]
+
+
+# ---------------------------------------------------------------------------------------------
+# Maine (not measured: a line on the measured part, no figure) and Vermont / Wyoming (measured
+# as zero: a range like any other, no measured line)
+# ---------------------------------------------------------------------------------------------
+
+
+def test_maine_not_measured_says_what_was_measured_in_plain_words():
+    out = reply()
+    state = out["reform_results"]["tod"]["status"]["state"]
+    state.update(bus_stops=1965, bus_stops_measured=232, agencies=10, agencies_measured=1)
+    v = view_of(out, "tod")
+    assert v["shown"] is False and v["version"] == 2
+    line = "Measured part only (232 of 1,965 bus stops, 1 of 10 agencies): no homes added there"
+    assert v["measured"]["text"] == line
+    assert f"{line}." in v["text"]
+    for text in (v["measured"]["text"], v["text"], v["headline"]):
+        assert not re.search(r"(?<![\d,.])0 units", text), text
+
+
+def test_measured_part_with_homes_names_its_middle_not_a_bare_figure():
+    out = reply()
+    out["reform_results"]["tod"]["added"] = dict(
+        out["reform_results"]["tod"]["added"], p10=0, p50=40, p90=90
+    )
+    out["explanation"]["numbers"]["reform_results.tod.added"]["shown"] = {
+        "p10": "0 units",
+        "p50": "40 units",
+        "p90": "90 units",
+    }
+    v = view_of(out, "tod")
+    assert (
+        v["measured"]["text"]
+        == "Measured part only (135 of 349 bus stops): middle 40 units added there"
+    )
+
+
+@pytest.mark.parametrize("st", ["VT", "WY"])
+def test_measured_zero_states_show_their_range_and_no_measured_line(st):
+    out = reply(shown=True)
+    tod = out["reform_results"]["tod"]
+    zero = record("added units, TOD", (0, 0, 0), ("0 units", "0 units", "0 units"))
+    tod["added"] = zero
+    out["explanation"]["numbers"]["reform_results.tod.added"] = zero
+    tod["status"]["state"]["geoid"] = st
+    v = view_of(out, "tod")
+    assert v["shown"] is True and v["measured"] is None and v["headline"] == ""
+    assert v["text"].startswith("Transit-oriented density: a likely range of 0 units to 0 units")
+    assert "Measured part only" not in v["text"]

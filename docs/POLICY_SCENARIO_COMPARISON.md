@@ -65,13 +65,13 @@ Each answer is a **likely range** (eight of ten simulated futures fall inside it
 
 **3. Transit-oriented density.** *Question:* allow mid-rise buildings near frequent transit. *Answer:* its row above, small. *Where and why:* at today's construction costs and the yields investors ask, a new mid-rise building pays for itself on few sites, even with more floor area and less parking. *How sure:* cost and yield move it most (table below). *Use it:* to see whether a density bonus alone is enough.
 
-**4. Parking reduction.** *Question:* end parking minimums. *Answer:* its row above. *Where and why:* the saving per space not built; transit-rich tracts save most. *How sure:* every minimum is treated as binding, so it is an upper bound. *Use it:* the size and place of the saving.
+**4. Parking reduction.** *Question:* end parking minimums. *Answer:* its row above. *Where and why:* the saving per space not built; transit-rich tracts save most. *How sure:* an upper bound for apartments and 2 to 4 unit buildings (every minimum binds); one-unit townhouses left out; lender response not measured. *Use it:* the size and place of the saving.
 
 **5. Development fee reduction.** *Question:* cut development fees by half (the Challenge's set cut). *Answer:* its row above. *Where and why:* how much of the cut reaches the decision to build, rather than raising land prices. *How sure:* that share is the single largest input (table below). *Use it:* weigh homes added against revenue given up; the public cost per added home is high because most of the cut goes to homes that would have been built anyway.
 
 ## 4. How sure
 
-**ADUs or fees first? Too close to call.** The middles are close and the likely ranges overlap (rows above), so neither is "the leader". The input that decides it is **the share of lots where ADUs are already legal** (`adu.already_legal_share`): the higher it is, the fewer homes the ADU reform adds. Check it before choosing.
+**ADUs or fees first? Too close to call.** The middles are close and the likely ranges overlap, so neither leads. No single input decides it: four inputs flip the order inside their ranges (the share of lots where ADUs are already legal, fee pass-through, the fee cut's first-year response and years to full response), and more flip it at one end of their range (block below).
 
 <!-- generated: near_tie_pa -->
 *Generated from `web/public/data/PA/comparisons/ranking.json` (seed 0, 2,000 draws). Each row pins one input at one end of its range, the others central, and lists it only when the order of these two reforms flips. 9 more such rows are in the same saved file.*
@@ -100,7 +100,7 @@ Too close to call at the middle: Development fee reduction adds more homes than 
 
 Take-up and the share of a saving that reaches builders are the largest uncertainties. Each range holds the published evidence the team found; every value, its source and what would change it are in the Assumption Ledger ([Overview, section 2](MODEL_AND_ASSUMPTIONS.md#2-core-assumptions-and-their-rationale)).
 
-**Other states, one line each.** The same method runs, unchanged, where data is thinner, and ranges widen where inputs are missing ([Vermont next to Pennsylvania](MODEL_AND_ASSUMPTIONS.md#34-a-state-with-thin-data-vermont-next-to-pennsylvania)). In Vermont transit-oriented density adds no homes: there are frequent bus stops, but a mid-rise building does not pay for itself at Vermont rents. None of Wyoming's measured stops is a major transit stop, so it adds no homes there either. Massachusetts state law already allows one ADU by right in single-family districts (appendix G.3 of the [Technical Appendix](TECHNICAL_APPENDIX.md)).
+**Other states, one line each.** The same method runs, unchanged, where data is thinner, and ranges widen where inputs are missing ([Vermont next to Pennsylvania](MODEL_AND_ASSUMPTIONS.md#34-a-state-with-thin-data-vermont-next-to-pennsylvania)). In Vermont and Wyoming transit-oriented density adds no homes because a mid-rise building does not pay for itself there; in Maine it is not measured. Massachusetts state law already allows one ADU by right in single-family districts (appendix G.3 of the [Technical Appendix](TECHNICAL_APPENDIX.md)).
 
 <!-- generated: state_lines -->
 *Generated from the default runs saved in `web/public/data/VT/runs/`, `web/public/data/MA/runs/`, `web/public/data/WY/runs/`. Each range is P10 to P90 of the draws; the middle is P50.*

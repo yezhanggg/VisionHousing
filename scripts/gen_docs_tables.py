@@ -29,6 +29,12 @@ What it fills (only the text between ``<!-- generated: NAME -->`` and
   Massachusetts and Wyoming headline results (appendix G.3 and G.4), from their saved runs.
 - ``docs/POLICY_SCENARIO_COMPARISON.md``: the headline results per state, the package
   arithmetic and the top inputs per reform, from the same saved runs.
+- ``docs/methods/tod.md`` and Technical Appendix G: one line per state whose transit-oriented
+  density result is not shown or adds no homes, from each saved TOD run's status view.
+- Overview section 2 and 3.5: the ledger's evidence counts (``assumptions/parameters.yaml``)
+  and the state input matrix (what kind of evidence stands behind each key input, per state).
+  Technical Appendix D and G: the existing fee and parking variants beside their benchmark
+  (``PA/alternatives.json``) and every saved state's middle and likely range per reform.
 - ``docs/methods/county_model.md``, ``docs/modules/context_county_model.md``, appendix F.5,
   Overview 4.9 and ``docs/USER_GUIDE.md``: the national county model's findings, tests and
   state comparison, from ``web/public/data/US/county_model.json``, its settings and its
@@ -2282,27 +2288,103 @@ def _short_label(label: str) -> str:
     return re.split(r"[:(,]", str(label), maxsplit=1)[0].strip()
 
 
-def _rights_states(root: Path) -> dict[str, list[str]]:
-    """Which states carry statute rights in the no-reform case, and for which reforms.
+LAW_PARTS = ("adu", "missing_middle", "parking", "tod", "fees")
+"""Parts an application block may hold, in the order the documents name them."""
 
-    The blocks are the ones the engine reads (``law.state_rights.APPLICATION_KEYS``), so a
-    state is named here only when its runs apply the rights.
+_PART_WORDS = {
+    "adu": "ADU",
+    "missing_middle": "missing middle",
+    "parking": "parking",
+    "tod": "transit-oriented density",
+    "fees": "fees",
+}
+"""Short words for the reform parts (labels only; no fact is typed here)."""
+
+
+def _application_keys() -> tuple[str, ...]:
+    """Every application block the engine reads for state rights in the no-reform case.
+
+    Both lists the engine applies, ``law.state_rights.APPLICATION_KEYS`` and
+    ``law.place_rights.APPLICATION_KEYS``, so a state is named only when its runs apply
+    the rights.
     """
+    keys: list[str] = []
     try:
-        from visionhousing.law.state_rights import APPLICATION_KEYS
+        from visionhousing.law.state_rights import APPLICATION_KEYS as STATE_KEYS
+
+        keys += list(STATE_KEYS)
     except ImportError:  # a tree without the state-rights module
+        pass
+    try:
+        from visionhousing.law.place_rights import APPLICATION_KEYS as PLACE_KEYS
+
+        keys += list(PLACE_KEYS)
+    except ImportError:  # a tree without the place-rights module
+        pass
+    return tuple(dict.fromkeys(keys))
+
+
+def _in_force_provisions(root: Path) -> set[str]:
+    """Provision ids with a verified timeline record whose status is in force.
+
+    Read from ``assumptions/law/timeline.yaml`` with the engine's own loader and its own
+    list of in-force statuses (``law.timeline.IN_FORCE``).
+    """
+    path = root / "assumptions" / "law" / "timeline.yaml"
+    if not path.is_file():
+        return set()
+    from visionhousing.law.timeline import IN_FORCE, load_timeline
+
+    return {
+        r.provision_id
+        for r in load_timeline(path)
+        if r.provision_id and r.review == "verified" and r.status in IN_FORCE
+    }
+
+
+def _state_provisions(root: Path, code: str) -> dict[str, Mapping[str, Any]]:
+    """The provision rows of ``assumptions/law/states/<st>.yaml``, by provision id."""
+    path = root / "assumptions" / "law" / "states" / f"{code.lower()}.yaml"
+    if not path.is_file():
         return {}
+    d = yaml.safe_load(path.read_text("utf-8")) or {}
+    return {str(r.get("provision_id")): r for r in d.get("provisions") or [] if isinstance(r, dict)}
+
+
+def _row_in_force(row: Mapping[str, Any]) -> bool:
+    """A state-file provision row that is law: an in-force status, or enacted with a start date."""
+    from visionhousing.law.timeline import IN_FORCE
+
+    status = str(row.get("status") or "")
+    return status in IN_FORCE or (status == "enacted" and row.get("effective") is not None)
+
+
+def _rights_states(root: Path) -> dict[str, list[str]]:
+    """Which states carry enacted state law in the no-reform case, and for which reforms.
+
+    A reform part of an application block counts for a state when (a) the block names the
+    state, (b) the state's law file lists the part's provision as law (an in-force status,
+    or enacted with a start date) and (c) a verified timeline record has it in force (the
+    record the engine reads). Parts come back in :data:`LAW_PARTS` order.
+    """
     path = root / STATE_RIGHTS_FILE
     data = (yaml.safe_load(path.read_text("utf-8")) if path.is_file() else {}) or {}
-    out: dict[str, list[str]] = {}
-    for key in APPLICATION_KEYS:
+    in_force = _in_force_provisions(root)
+    found: dict[str, set[str]] = {}
+    for key in _application_keys():
         block = data.get(key)
         if not isinstance(block, dict):
             continue
-        parts = [k for k in ("adu", "parking") if block.get(k)]
         for st in block.get("states") or []:
-            out.setdefault(str(st), []).extend(parts)
-    return out
+            code = str(st).upper()
+            rows = _state_provisions(root, code)
+            for part in LAW_PARTS:
+                part_block = block.get(part)
+                pid = part_block.get("provision") if isinstance(part_block, dict) else None
+                row = rows.get(str(pid)) if pid else None
+                if row is not None and _row_in_force(row) and pid in in_force:
+                    found.setdefault(code, set()).add(part)
+    return {st: [p for p in LAW_PARTS if p in parts] for st, parts in found.items()}
 
 
 def _law_words(root: Path, code: str, card: Mapping[str, Any] | None) -> str:
@@ -2312,11 +2394,10 @@ def _law_words(root: Path, code: str, card: Mapping[str, Any] | None) -> str:
         words.append("state law read into the already-legal share")
     rights = _rights_states(root).get(code)
     if rights:
-        names = {"adu": "ADU", "parking": "parking"}
         words.append(
-            "enacted state laws ("
-            + " and ".join(names[r] for r in rights)
-            + ") count in the no-reform baseline from their start dates"
+            "enacted state laws read and applied: "
+            + _and([_PART_WORDS[r] for r in rights])
+            + " (in the no-reform baseline from their start dates)"
         )
     ids = {r.get("id") for r in (card or {}).get("inputs") or []}
     if "state_bills" in ids:
@@ -2324,9 +2405,11 @@ def _law_words(root: Path, code: str, card: Mapping[str, Any] | None) -> str:
     law = root / "assumptions" / "law" / "states" / f"{code.lower()}.yaml"
     if not words and law.is_file():
         d = yaml.safe_load(law.read_text("utf-8")) or {}
-        dates = [str(p.get("checked_on")) for p in d.get("provisions") or [] if p.get("checked_on")]
+        rows = [p for p in d.get("provisions") or [] if isinstance(p, dict)]
+        dates = [str(p.get("checked_on")) for p in rows if p.get("checked_on")]
         when = f" (checked {max(dates)})" if dates else ""
-        if not d.get("records"):
+        benchmark = [p for p in rows if p.get("reform") in LAW_PARTS and _row_in_force(p)]
+        if not d.get("records") and not benchmark:
             words.append(f"searched, no state reform law found{when}: national default ranges")
         else:
             words.append(f"state law read{when}")
@@ -2463,6 +2546,327 @@ def states_list(root: Path) -> str:
 def _and(items: list[str]) -> str:
     """``a``, ``a and b``, ``a, b and c``."""
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+# ------------------------------------------------------- per-state blocks (review additions)
+
+_STAGE_WORDS = (("headway", "frequent stop"), ("feasible", "feasible"))
+"""The two status-ladder stages a TOD status line quotes, by stage key, with their words."""
+
+
+def _tod_view(root: Path, code: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """The saved TOD run's reform record and its status view (``status_views.tod``)."""
+    run = _saved_run(root, code, "tod")
+    if run is None or "tod" not in (run.get("reform_results") or {}):
+        return None
+    return run["reform_results"]["tod"], ((run.get("status_views") or {}).get("tod") or {})
+
+
+def _window(root: Path) -> str:
+    """The five-year window in words (``first-last``), from the ledger's baseline entries."""
+    ledger = _ledger(root)
+    first = int(ledger["baseline.first_year"].central)
+    last = first + int(ledger["baseline.horizon_years"].central) - 1
+    return f"{first}-{last}"
+
+
+def tod_status_lines(root: Path) -> str:
+    """One line per state whose transit-oriented density result is not shown or adds no homes.
+
+    Every word is the saved run's: ``status_views.tod`` (``shown``, ``label``, ``rule``, the
+    state cells of the "frequent stop" and "feasible" stages, the measured-part text) and
+    ``reform_results.tod.added``. A state not measured statewide is never written as a zero.
+    """
+    lines = []
+    for code, name in _saved_states(root):
+        got = _tod_view(root, code)
+        if got is None:
+            continue
+        o, view = got
+        added = o.get("added") or {}
+        cells = {
+            c.get("stage"): c.get("word") for c in (view.get("state") or {}).get("cells") or []
+        }
+        stages = "; ".join(
+            f"{word}: {str(cells[key]).lower()}" for key, word in _STAGE_WORDS if key in cells
+        )
+        label = str(view.get("label") or "").rstrip(".")
+        if view.get("shown") is False or o.get("shown") is False:
+            m = view.get("measured") or {}
+            text = f"- **{name}: not measured statewide.** {label}. {view.get('rule', '')}"
+            text += f" Status ladder, state: {stages}." if stages else ""
+            if m.get("text"):
+                text += f" {m['text']}." + (f" {m['help']}" if m.get("help") else "")
+            lines.append(text.rstrip())
+        elif added.get("p90") == 0:
+            text = f"- **{name}: measured; adds no homes in any draw.** {label}."
+            text += f" Status ladder, state: {stages}." if stages else ""
+            lines.append(text)
+    if not lines:
+        return "*No saved state has a transit-oriented density result that is zero or not shown.*"
+    note = (
+        "*Generated from each state's `web/public/data/<state>/runs/tod.json` (`status_views.tod` "
+        "and `reform_results.tod.added`). Listed: every state where transit-oriented density is "
+        "not shown statewide, or is measured and adds no homes in any draw.*"
+    )
+    return note + "\n\n" + "\n".join(lines)
+
+
+def ten_state_medians(root: Path) -> str:
+    """Every saved state's middle and likely range for each benchmark and all five together.
+
+    Each reform cell is that reform's own saved run (``runs/<reform>.json``,
+    ``package.combined``); all five together is ``runs/package.json``. A reform whose
+    ``reform_results.<reform>.shown`` is false reads "Not measured" and no number.
+    """
+    rows, stamp = [], None
+    titles: dict[str, str] = {}
+    for code, name in _saved_states(root):
+        cells, unmeasured = [name], False
+        for key in BENCHMARKS:
+            run = _saved_run(root, code, key)
+            if run is None or not run.get("package"):
+                cells.append("not in this build")
+                continue
+            stamp = stamp or (run.get("seed"), run.get("draws"))
+            o = (run.get("reform_results") or {}).get(key) or {}
+            titles.setdefault(key, str(o.get("title") or key))
+            if o.get("shown") is False or _not_measured(o) is not None:
+                cells.append("Not measured")
+                unmeasured = True
+                continue
+            c = run["package"]["combined"]
+            cells.append(f"{shown(c['p50'])} ({shown(c['p10'])} to {shown(c['p90'])})")
+        pkg = _saved_run(root, code, "package")
+        if pkg is None or not pkg.get("package"):
+            cells.append("not in this build")
+        else:
+            c = pkg["package"]["combined"]
+            tail = " (measured parts only)" if unmeasured else ""
+            cells.append(f"{shown(c['p50'])} ({shown(c['p10'])} to {shown(c['p90'])}){tail}")
+        rows.append(cells)
+    if not rows:
+        return "*No saved states: run `make export-static STATE=PA` first.*"
+    seed, draws = stamp or (None, None)
+    header = ["State", *(titles.get(k, k) for k in BENCHMARKS), "All five together"]
+    note = (
+        f"*Generated from `web/public/data/<state>/runs/<reform>.json` (`package.combined`) and "
+        f"`runs/package.json` (seed {seed}, {number(draws or 0)} draws). Each cell: homes "
+        f'added {_window(root)}, middle (P10 to P90). "Not measured" means the saved run does not '
+        "show the reform statewide (`reform_results.<reform>.shown` is false); it is not a "
+        "zero, and the all-five cell then counts the measured parts only.*"
+    )
+    return note + "\n\n" + table(header, rows)
+
+
+MATRIX_WORDS = {
+    "local": "local evidence",
+    "law": "official law",
+    "transfer": "transferred data",
+    "judgement": "judgement",
+    "none": "not measured",
+    "no_law": "none in force",
+}
+"""The words a cell of the state input matrix may hold."""
+
+_KIND_WORDS = {"calibrated": "local", "sourced": "transfer", "benchmark": "law"}
+"""Ledger kinds mapped to matrix words; any other kind (judgement) reads as judgement."""
+
+
+def _ledger_kind(root: Path, pid: str) -> str:
+    """The matrix word key for one ledger entry, from its ``kind``."""
+    ledger = _ledger(root)
+    if pid not in ledger:
+        return "none"
+    return _KIND_WORDS.get(ledger[pid].kind, "judgement")
+
+
+def _legal_share_cell(root: Path, code: str) -> str:
+    """The ADU already-legal share: a town-rule table, a state-law table, or the ledger's range."""
+    from visionhousing.scenarios.adu import legal_share_paths, parse_legal_share, read_yaml
+
+    folder = root / "assumptions" / "calibration"
+    for path in legal_share_paths(folder):
+        t = parse_legal_share(read_yaml(path), name=path.name)
+        if t.state.upper() == code:
+            return "local" if t.kind == "calibrated" else "law"
+    return _ledger_kind(root, "adu.already_legal_share")
+
+
+def _reliability_states(root: Path) -> set[str]:
+    """States the baseline hold-out reliability study was run for."""
+    path = root / "assumptions" / "calibration" / "baseline_reliability.yaml"
+    if not path.is_file():
+        return set()
+    d = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return {str(s).upper() for s in d.get("states") or {}}
+
+
+def state_input_matrix(root: Path) -> str:
+    """One row per saved state: what kind of evidence stands behind each key input.
+
+    Every cell is derived from the files: the already-legal tables
+    (``assumptions/calibration/``) and the ledger kind, the TOD status view of the saved run,
+    the local readings, the application blocks and law files (``assumptions/law/``), the
+    baseline reliability study and the saved alternatives' walkshed row.
+    """
+    index = {
+        str(s["code"]): s for s in (_saved_json(root, "states.json") or {}).get("states") or []
+    }
+    reliability = _reliability_states(root)
+    rights = _rights_states(root)
+    rows, thin, mismatch = [], [], []
+    for code, name in _saved_states(root):
+        got = _tod_view(root, code)
+        bus = "none" if got is None or got[1].get("shown") is False else "local"
+        local = "none" if _local_words(root, code) == "none read" else "local"
+        law_file = (root / "assumptions" / "law" / "states" / f"{code.lower()}.yaml").is_file()
+        card = _saved_json(root, f"{code}/report-card.json")
+        bills = any(r.get("id") == "state_bills" for r in (card or {}).get("inputs") or [])
+        legal = _legal_share_cell(root, code)
+        if rights.get(code) or legal == "law":
+            law = "law"
+        else:
+            law = "no_law" if (law_file or bills) else "none"
+        walk = (
+            "local"
+            if _walk_words(_saved_json(root, f"{code}/alternatives.json")) == "built"
+            else "none"
+        )
+        hold = "local" if code in reliability else "none"
+        if (index.get(code) or {}).get("thin"):
+            (thin if hold == "none" else mismatch).append(name)
+        rows.append([
+            name + (" (thin data)" if (index.get(code) or {}).get("thin") else ""),
+            MATRIX_WORDS[legal],
+            MATRIX_WORDS[_ledger_kind(root, "missing_middle.sf_only_zoned_share")],
+            MATRIX_WORDS[bus],
+            MATRIX_WORDS[local],
+            MATRIX_WORDS[law] + (
+                ": " + _and([_PART_WORDS[r] for r in rights[code]]) if rights.get(code) else ""
+            ),
+            MATRIX_WORDS[hold],
+            MATRIX_WORDS[walk],
+        ])  # fmt: skip
+    if not rows:
+        return "*No saved states: run `make export-static STATE=PA` first.*"
+    header = [
+        "State",
+        "Already-legal share (ADU)",
+        "Single-family-only share (missing middle)",
+        "Bus schedules measured",
+        "Local zoning rules read",
+        "State law applied",
+        "Baseline hold-out study",
+        "Walksheds",
+    ]
+    note = (
+        "*Generated from `web/public/data/states.json` (`thin`), each state's saved "
+        "`runs/tod.json` (`status_views.tod`) and `alternatives.json`, `assumptions/law/` "
+        "(application blocks, state law files, local readings), `assumptions/calibration/` "
+        "(already-legal tables, `baseline_reliability.yaml`) and the ledger kind of "
+        "`adu.already_legal_share` and `missing_middle.sf_only_zoned_share`. Words: local "
+        "evidence (read or measured for this state), official law (a statute applied by the "
+        "engine), judgement (the ledger's national range), not measured, none in force (state "
+        "law was read and no benchmark reform law is in force). Bus schedules count as measured "
+        "only when the run shows a statewide transit-oriented density range.*"
+    )
+    tail = ""
+    if thin:
+        tail += (
+            f'\n\n*"Thin data" ({_and(thin)}): the baseline hold-out reliability study was not '
+            "re-run for these states (no entry in `baseline_reliability.yaml`).*"
+        )
+    if mismatch:
+        tail += (
+            f"\n\n*Tagged thin data although the hold-out study holds them: {_and(mismatch)}. "
+            "The tag and the study file disagree; re-export the static site.*"
+        )
+    return note + "\n\n" + table(header, rows) + tail
+
+
+def ledger_evidence_counts(root: Path) -> str:
+    """Ledger entries in all, by kind and by status, and the judgements that cite no source."""
+    ledger = _ledger(root)
+    items = list(ledger.items())
+    kinds = Counter(p.kind for _, p in items)
+    statuses = Counter(p.status for _, p in items)
+    bare = sum(1 for _, p in items if p.kind == "judgement" and not p.source)
+    by_kind = ", ".join(f"{k} {number(n)}" for k, n in sorted(kinds.items(), key=lambda t: -t[1]))
+    by_status = ", ".join(
+        f"{s} {number(n)}" for s, n in sorted(statuses.items(), key=lambda t: -t[1])
+    )
+    return (
+        "*Generated from `assumptions/parameters.yaml`.* "
+        f"The Assumption Ledger holds {number(len(items))} entries. By kind: {by_kind}. "
+        f"By status: {by_status}. {number(bare)} of the {number(kinds.get('judgement', 0))} "
+        "judgement entries cite no source (an empty `source` list): their ranges rest on the "
+        "team's reasoning, written in each entry's rationale."
+    )
+
+
+FEE_PARKING_VARIANTS = (
+    ("parking", ("parking_verified_minimums", "parking_no_response", "parking_all_surface",
+                 "parking_all_structured")),
+    ("fees", ("fees_documented_local", "fees_delayed_capacity", "fees_funded_backfill",
+              "fees_deferral")),
+)  # fmt: skip
+"""The existing fee and parking variants shown beside their benchmark (Technical Appendix D)."""
+
+
+def variants_fees_parking(state: str) -> Builder:
+    """Existing fee and parking variants beside the benchmark, from the saved Alternatives.
+
+    Each cell is the row's own shown text (``alternatives.json``: ``added.mid``,
+    ``added.range``). The fee benchmark's public cost per added home is the saved run's
+    readout (``runs/fees.json``, ``readouts.cost_per_added_home``) when it carries one.
+    """
+
+    def build(root: Path) -> str:
+        alt = _saved_json(root, f"{state}/alternatives.json")
+        reforms = (alt or {}).get("reforms") or {}
+        if not reforms:
+            return f"*No saved alternatives for {state}: run `make export-static STATE={state}`.*"
+        fees_run = _saved_run(root, state, "fees")
+        cost = (((fees_run or {}).get("reform_results") or {}).get("fees") or {}).get(
+            "readouts"
+        ) or {}
+        cost = cost.get("cost_per_added_home") or {}
+        rows = []
+        for reform, ids in FEE_PARKING_VARIANTS:
+            view = reforms.get(reform) or {}
+            head = view.get("headline") or {}
+            title = view.get("title") or reform
+            bench_cost = "-"
+            if reform == "fees" and cost.get("p50") is not None:
+                bench_cost = (
+                    f"${shown(cost['p50'])} (${shown(cost['p10'])} to ${shown(cost['p90'])})"
+                )
+            bench = f"{head.get('mid', '-')} ({head.get('range', '-')})"
+            rows.append([f"{title}: benchmark", bench, bench_cost])
+            by_id = {r.get("id"): r for r in view.get("rows") or []}
+            for vid in ids:
+                r = by_id.get(vid)
+                if not r or r.get("status") != "built":
+                    rows.append([f"`{vid}`", "not in the saved run", "-"])
+                    continue
+                a = r.get("added") or {}
+                rows.append([f"`{vid}`: {r.get('title', vid)}",
+                             f"{a.get('mid', '-')} ({a.get('range', '-')})",
+                             "not in the saved run" if reform == "fees" else "-"])  # fmt: skip
+        seed, draws = (alt or {}).get("seed"), (alt or {}).get("draws")
+        note = (
+            f"*Existing variants; sensitivity, not validation. Generated from "
+            f"`web/public/data/{state}/alternatives.json` (seed {seed}, {number(draws or 0)} "
+            f"draws) and the fee run's public-cost readout (`runs/fees.json`, "
+            "`readouts.cost_per_added_home`: fee revenue given up / added homes, in each draw). "
+            "A variant's cost per added home is not in the saved run.*"
+        )
+        header = ["Run", f"Added homes {_window(root)}, middle (likely range)",
+                  "Public cost per added home, middle (likely range)"]  # fmt: skip
+        return note + "\n\n" + table(header, rows)
+
+    return build
 
 
 # --------------------------------------------------------------------------- static-site size
@@ -2717,10 +3121,15 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "top_drivers_pa": top_drivers("PA"),
         "law_readings": law_readings,
         "states_at_a_glance": states_at_a_glance,
+        "state_input_matrix": state_input_matrix,
+        "ledger_evidence_counts": ledger_evidence_counts,
         "county_model_overview": county_model_overview,
     },
     "docs/methods/fees.md": {
         "local_fee_prototypes": local_fee_prototypes,
+    },
+    "docs/methods/tod.md": {
+        "tod_status_lines": tod_status_lines,
     },
     "docs/methods/adu.md": {
         "zoning_district_variants_pa": variant_table("PA", "adu", ZONING_DISTRICT_VARIANTS),
@@ -2748,6 +3157,9 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "headline_table_oh": headline_table("OH"),
         "headline_table_nc": headline_table("NC"),
         "headline_table_mi": headline_table("MI"),
+        "ten_state_medians": ten_state_medians,
+        "tod_status_lines": tod_status_lines,
+        "variants_fees_parking_pa": variants_fees_parking("PA"),
     },
     "docs/methods/county_model.md": {
         "county_model_findings": county_model_findings,

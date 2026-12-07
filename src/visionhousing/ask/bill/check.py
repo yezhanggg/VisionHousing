@@ -116,6 +116,10 @@ def _text(value: Any, limit: int) -> str | None:
     return value[:limit]
 
 
+_VALUE = re.compile(r"\d{1,3}(?:,\d{3})*(?:\.\d+)?\s*%?|\d+(?:\.\d+)?\s*%?")
+"""A quoted value: a number (thousands commas allowed), optionally a per cent sign."""
+
+
 def _value_ok(value: Any) -> bool:
     if value is None:
         return True
@@ -123,13 +127,9 @@ def _value_ok(value: Any) -> bool:
         return False
     if isinstance(value, int | float):
         return math.isfinite(float(value))
-    return (
-        isinstance(value, str)
-        and len(value) <= 24
-        and bool(
-            re.fullmatch(r"\s*\d{1,3}(?:,\d{3})*(?:\.\d+)?\s*%?\s*|\s*\d+(?:\.\d+)?\s*%?\s*", value)
-        )
-    )
+    # At most 24 characters, outer white space stripped before matching: the pattern has
+    # no two neighbouring repeats that can share a character, so it runs in linear time.
+    return isinstance(value, str) and len(value) <= 24 and bool(_VALUE.fullmatch(value.strip()))
 
 
 def validate_reply(

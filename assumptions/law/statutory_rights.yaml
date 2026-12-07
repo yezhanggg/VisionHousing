@@ -28,6 +28,23 @@ provisions:
     state: VT
     housing_type: missing_middle
     versions:
+      # The text in force before Act 179 (Act 47 of 2023 Sec. 2 from 2023-07-01,
+      # as rewritten by Act 181 of 2024 Sec. 52 from 2024-06-17): a duplex was
+      # "an allowed use" in any district that allows year-round residential
+      # development, not a permitted use, so it gave no right by right (units 1);
+      # four or fewer units were a permitted use where municipal sewer and water
+      # serve, unless the district requires more than four units. Used only as
+      # the rights the baseline's permit history reflects (history below).
+      vt_4412_1d_act181_2024:
+        duplex:
+          units: 1  # "an allowed use": may need conditional review, so nothing by right
+          requires: [year_round_residential]
+          lot: "dimensional standards no more restrictive than a single-unit dwelling; no additional land"
+        small_multiunit:
+          max_units: 4
+          requires: [allows_residential, municipal_water, municipal_sewer]
+          lot: "same size lot as a single-unit dwelling"
+          exception_min_units_above: 4
       vt_4412_1d_act179:
         duplex:
           units: 2
@@ -59,6 +76,14 @@ provisions:
           units: 1
           attached_to: single_family_dwelling
           owner_occupied_lot_required: false  # the protection no longer depends on it (Act 179)
+          # 24 V.S.A. § 4303(38): a unit is an ADU only if the property has
+          # sufficient wastewater capacity and the unit is no larger than 30% of
+          # the home's habitable floor area or 900 sq ft, whichever is greater.
+          # Not tested lot by lot (no wastewater data); the 900 sq ft floor of
+          # the cap is above the benchmark's 600 sq ft ADU.
+          definition_requires: [sufficient_wastewater_capacity]
+          max_size_sqft_floor: 900
+          max_share_of_habitable_floor_area: 0.30
           # The protection yields to flood hazard and fluvial erosion area
           # bylaws adopted under 24 V.S.A. § 4424.
           yields_to: [flood_hazard_bylaw, fluvial_erosion_bylaw]
@@ -543,11 +568,17 @@ missing_middle_application:
     water_share_in_sewer_area: missing_middle.floor_water_share_in_sewer_area
     served_share_no_sewer_record: missing_middle.floor_served_share_no_sewer_record
   # The rights the baseline's permit history already reflects: Act 47 of 2023
-  # (evidence record vt.act47_2023_home) put the duplex and four-unit rights in
-  # force on July 1, 2023 with the operative terms coded for vt_4412_1d_act179,
-  # so the permits since mid-2023 already include building under them.
+  # (evidence record vt.act47_2023_home) put the four-unit right (sewer and
+  # water, with the more-than-four-units exception) in force on July 1, 2023
+  # and made duplexes an allowed (not a permitted) use; Act 181 of 2024 Sec. 52
+  # added the lot-size terms from June 17, 2024. Duplexes became a permitted use
+  # only with Act 179 on July 1, 2026, so the permits since mid-2023 include
+  # building under the four-unit right but not under a duplex right by right.
+  # In the window (2027-2031) the rights in force (Act 179) are at least these
+  # in every service class, so the comparator (the larger of the two) is the
+  # rights in force.
   history:
-    version: vt_4412_1d_act179
+    version: vt_4412_1d_act181_2024
     since: 2023-07-01
 
 # How the named variant ma_adu_state_floor applies the Massachusetts ADU
@@ -636,6 +667,22 @@ nc_application:
     # after 2020 is then treated as not covered, so the ADU benchmark still
     # counts its lots: this choice makes the NC ADU result lean high there.
     city_population_rule: {min: 50000, count: census_2020_decennial_default}
+    # Named variant nc_adu_certified_population (option population_count:
+    # nc_certified), off in the benchmark: G.S. 160D-202(a) lets a city use the
+    # most recent annual estimate certified by the State (register EV1-NC-014).
+    # The places are found by script from the pack table places_state_estimate
+    # (built from the State Demographer's 2025 certified file); no place is typed.
+    city_population_rule_variants:
+      nc_certified:
+        min: 50000
+        count: nc_osbm_certified_2025
+        source_id: nc_osbm_certified_estimates
+        words: "on the State Demographer's certified estimate for July 1, 2025 (G.S. 160D-202(a))"
+        note: >-
+          Variant, not the benchmark: city size is the State-certified estimate,
+          which G.S. 160D-202(a) lets a city use for Chapter 160D; the benchmark
+          uses the 2020 Census. The 2025 estimate (the latest published) stands in
+          for every window year.
     excluded: [coastal_area_counties, county_jurisdiction, historic_preservation_district, national_historic_landmark]
   parking:
     provision: nc_160d_702_c2a_parking
@@ -693,6 +740,33 @@ nc_application:
 #     state map): a tract's lots count as in a growth area, or served by public
 #     water and sewer, at the share of two judgement entries, one for Census
 #     urban tracts (area_type urban or suburban) and one for rural tracts.
+# Vermont parking cap, 24 V.S.A. § 4414(4) (2023, No. 47, Sec. 1, in force
+# from 2024-07-01; evidence record vt.act47_2023_home, source vt_24_vsa_4414).
+# Read only by the named variant vt_parking_cap (off in the benchmark, which
+# keeps the statewide ledger minimum). Quote: "In any district that is served
+# by municipal sewer and water infrastructure that allows residential uses, a
+# municipality shall not require more than one parking space per dwelling unit.
+# However, a municipality may require 1.5 parking spaces for duplexes and
+# multiunit dwellings in areas not served by sewer and water, and in areas that
+# are located more than one-quarter mile away from public parking."
+# The variant puts every lot under one of the two caps: served lots at
+# `served`, the rest at `unserved`. The served share of a tract's lots is the
+# one the missing-middle floor uses (mapped sewer share x water share in sewer
+# areas + (1 - mapped sewer share) x served share with no sewer record),
+# at the two entries' central values. Distance to public parking is not mapped:
+# every unserved lot may take 1.5 (leans high).
+vt_parking_cap:
+  states: [VT]
+  in_force_from: 2024-07-01
+  source_id: vt_24_vsa_4414
+  evidence_id: vt.act47_2023_home
+  caps:                       # spaces per home a town may require at most
+    served: {apartment: 1, small: 1}        # "not more than one parking space per dwelling unit"
+    unserved: {apartment: 1.5, small: 1.5}  # "1.5 parking spaces for duplexes and multiunit dwellings"
+  service_share:
+    water_share_in_sewer_area: missing_middle.floor_water_share_in_sewer_area
+    served_share_no_sewer_record: missing_middle.floor_served_share_no_sewer_record
+
 or_application:
   states: [OR]
   read_on: "07-01"
@@ -704,7 +778,8 @@ or_application:
     city_over_2500: {kind: incorporated, more_than: 2500}
     city_25000_plus: {kind: incorporated, at_least: 25000}
     metro_city_1000_plus: {kind: incorporated, at_least: 1000, in_counties: [Multnomah, Washington, Clackamas]}
-    city_over_2500_under_25000: {kind: incorporated, more_than: 2500, less_than: 25000}
+    # ORS 197A.420(3): "population of 2,500 or greater" (no 2020 city has exactly 2,500)
+    city_over_2500_under_25000: {kind: incorporated, at_least: 2500, less_than: 25000}
     metro_area_city_over_5000: {kind: incorporated, more_than: 5000, county_has_place_at_least: 50000}
     cfa_city_over_5000: {kind: incorporated, more_than: 5000, county_has_place_at_least: 50000, not_in_counties: [Multnomah, Washington, Clackamas]}
   stand_ins:
@@ -740,6 +815,18 @@ or_application:
     areas:
       - {groups: [metro_area_city_over_5000]}
     delivered: {param: parking.or_state_law_delivered_share}
+    # Named variant parking_cap_in_reach only (off in the benchmark): in the
+    # places reached, the old minimum is min(drawn minimum, cap) in place of the
+    # fixed delivered share. Caps are read from the provision's own terms (spaces
+    # per home): apartments (5+ homes) and 2-4 unit buildings are both
+    # "multi-unit" homes here. OAR 660-012-0440 allows no mandate within 3/4 mile
+    # of rail or 1/2 mile of frequent transit; the model's transit-rich tracts
+    # (1/2 mile of rail, 1/4 mile of a bus stop with 64+ weekday departures, a
+    # narrower area) stand in for that area, where the cap is zero.
+    cap:
+      apartment: parking.max_spaces_per_unit_multi_unit
+      small: parking.max_spaces_per_unit_multi_unit
+      transit_rich_zero: true
     note: >-
       State parking law in force in the window: in {places} cities of Oregon's
       metropolitan areas no parking may be required near frequent transit and at
@@ -763,6 +850,29 @@ wa_application:
   statute_count: >-
     The statutes use Office of Financial Management April 1 estimates, not a
     registered source; the 2020 Census count stands in.
+  # Named variants wa_missing_middle_ofm_population and wa_parking_ofm_population
+  # (option population_count: wa_ofm), off in the benchmark: the city-size tests
+  # of the place groups use OFM's April 1 estimates, the count RCW 36.70A.635 and
+  # RCW 35.21.994 name (register EV1-WA-048). Places only: county counts keep the
+  # 2020 Census (no county crosses a 30,000, 50,000 or 275,000 line on the OFM
+  # 2026 figures; checked by test). Timing for a city that crossed a line after
+  # 2020 (RCW 36.70A.635(11)(b), EV1-WA-007: 12 months after its next
+  # implementation progress report) is not read: such a city takes its county
+  # group's date (reading (i) of the variant spec), which leans toward more
+  # coverage, so the variant's change is an upper bound.
+  population_count_variants:
+    wa_ofm:
+      count: wa_ofm_april1_2026
+      source_id: wa_ofm_april1_population
+      words: "the Office of Financial Management April 1, 2026 estimates (the statutes' own count; split cities summed)"
+      note: >-
+        Variant, not the benchmark: city size is OFM's April 1, 2026 estimate,
+        used for every window year. A city that crossed a line after 2020 is
+        treated as reached on the date of its new size group (middle housing:
+        its county group's plan date; parking: the date of its size band). The
+        statutes' later dates for such a city are not read (middle housing: 12
+        months after its next implementation progress report, RCW
+        36.70A.635(11)(b)), so the change is an upper bound.
   # County groups of RCW 36.70A.130(5), names quoted from the statute; each
   # group's periodic plan update is due on `due` (the middle-housing and ADU
   # rules bind there from that date) and its station-area density on `tod_due`
@@ -819,6 +929,16 @@ wa_application:
       - {groups: [city_over_30000_under_50000, county_30000_to_50000_unincorporated], start: 2028-07-27}
       - {groups: [county_under_30000_unincorporated], start: 2025-07-27}
     delivered: {param: parking.wa_state_law_delivered_share}
+    # Named variant parking_cap_in_reach only (off in the benchmark): in the
+    # places reached, the old minimum is min(drawn minimum, cap) in place of the
+    # fixed delivered share, cap read from the provision's terms. A home in a
+    # 2-4 unit building is a multifamily dwelling unit, not a single-family home,
+    # so both building types take the multifamily cap. The no-minimum classes
+    # of RCW 35.21.994(3) (homes under 1,200 sq ft, affordable, senior) are not
+    # mapped (leans high).
+    cap:
+      apartment: parking.max_spaces_per_multifamily_unit
+      small: parking.max_spaces_per_multifamily_unit
     note: >-
       State parking law in force in the window: at most half a space per
       multifamily home and one per house may be required in {places} Washington
@@ -886,6 +1006,12 @@ me_application:
     areas:
       - {groups: [growth_area_stand_in]}
     delivered: {param: parking.me_state_law_delivered_share}
+    # Named variant parking_cap_in_reach only (off in the benchmark): in the
+    # growth-area stand-in, the old minimum is min(drawn minimum, cap) in place
+    # of the fixed delivered share, cap read from the provision's terms.
+    cap:
+      apartment: parking.max_required_spaces_per_unit
+      small: parking.max_required_spaces_per_unit
     note: >-
       State parking law in force in the window: from 2027-07-01 no more than one
       parking space per home may be required in designated growth areas (30-A

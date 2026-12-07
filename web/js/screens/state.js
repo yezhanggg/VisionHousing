@@ -40,6 +40,7 @@ import { stateName } from "../content/states.js";
 import { IS_STATIC, rankingStability } from "../lib/api.js";
 import { learn, numberOf, runningText, useRun } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
+import { useMemo } from "preact/hooks";
 import {
   callAttention,
   defaultReform,
@@ -53,19 +54,22 @@ import {
 import { BaselineCard, HearingButton, ScopeNote } from "../ui/baseline-card.js";
 import { Empty, RangeBar, scaleOf, Status } from "../ui/bits.js";
 import { BriefFold } from "../ui/brief.js";
-import { HBars } from "../ui/charts.js";
 import { CountyPanel } from "../ui/county-panel.js";
 import { CountyTable } from "../ui/county-table.js";
 import { DecisionView } from "../ui/decision.js";
 import { EvidenceChip } from "../ui/spine.js";
 import { COMPARISONS_WAIT, useComparison } from "../ui/comparisons.js";
 import { Gap } from "../ui/gap.js";
-import { HiddenRange, hiddenView, PackageNotes, PartialLabel, statusView } from "../ui/tod-status.js";
+import {
+  HiddenRange, hiddenOne, hiddenView, measuredLine, notMeasuredMap, PackageNotes, PartialLabel, statusView, viewText,
+} from "../ui/tod-status.js";
 import { Dock, ResultActions } from "../ui/dock.js";
 import { ExpandHint, OneLine, PreviewCard, TopCounties } from "../ui/preview.js";
 import { Icon } from "../ui/icons.js";
-import { Ticker, useHeightMorph } from "../ui/motion.js";
-import { panelProps, Tabs } from "../ui/panel.js";
+import { useHeightMorph } from "../ui/motion.js";
+import { EvidenceSlot, GrossNet, Headline, PackageSteps, PendingHead, ReformBars, useTabFade, YearColumns } from "../ui/infographics.js";
+import { PanelHead, panelProps, Tabs, UnitLine } from "../ui/panel.js";
+import { HowSureLink } from "../ui/how-sure.js";
 import { Explain, Num, Term } from "../ui/popover.js";
 import { Rankings } from "../ui/rankings.js";
 import { OutsideCount, useCatalog } from "../ui/extras.js";
@@ -152,16 +156,16 @@ function VerdictRow({ v }) {
 function HeadlineRow({ item, n, hidden = null }) {
   const label = item.label.text;
   const sh = item.shown;
-  // A reform whose statewide range is hidden (transit status) shows its measured contribution
-  // and "Not shown" instead (api/status_view.py).
+  // A reform whose statewide range is hidden (transit status) reads "Not measured", no figure;
+  // homes added carries the server's one line on the measured part (api/status_view.py).
   const off = hidden && item.key !== "baseline";
   if (off) {
-    const text = item.key === "added" ? hidden.measured.text : hidden.not_shown;
+    const sub = (item.key === "added" && measuredLine(hidden)) || hidden.label;
     return html`<div class="headline-row" data-key=${item.key} data-hidden="true">
       <dt class="headline-label"><${Term} id=${TERMS[item.key] || "range"}>${label}<//></dt>
       <dd class="headline-value">
-        ${item.key === "added" && n ? html`<${Num} of=${label} n=${{ ...n, shown: text }} text=${text} size="lg" />` : html`<strong>${text}</strong>`}
-        <span class="headline-sub">${hidden.label}</span>
+        <strong data-testid="headline-not-measured">${hidden.not_shown}</strong>
+        <span class="headline-sub">${sub}</span>
       </dd>
     </div>`;
   }
@@ -191,22 +195,12 @@ const RESULT_TABS = [
   { id: "why", label: "Why and limits" },
 ];
 
-/** Each reform switched on, run alone, as bars (the engine's middle estimate and range). */
-function ByReform({ run, sc }) {
-  const items = sc.reforms
-    .map((k) => {
-      const n = numberOf(run.data, `reform_results.${k}.added`);
-      const off = hiddenView(run.data, k);
-      if (off && n) return { key: k, label: reformById(k)?.name || k, value: n.p50, text: off.measured.text };
-      return n?.shown ? { key: k, label: reformById(k)?.name || k, value: n.p50, text: `${n.shown.p10} to ${n.shown.p90}` } : null;
-    })
-    .filter(Boolean);
-  if (items.length < 2) return null;
-  return html`<${HBars} title="Each reform alone: homes added" items=${items}
-    note="Bars show the middle estimate; the words give the likely range. Reforms that reach the same lots overlap, so these do not add up to the package." />`;
-}
-
-/** The headline: one number, one sentence, then the key figures, a chart, and the details. */
+/**
+ * The Results tab, top to bottom: the headline (range, middle, range bar, evidence chip, the
+ * engine's sentence), each reform alone as bars, how the package adds up, homes authorized
+ * and net of homes removed, the package year by year, the evidence slot, then the decision
+ * view (one reform), the key figures, the baseline card and the verdicts (ui/infographics.js).
+ */
 function ResultsTab({ run: given, sc, map, held = false }) {
   // `held`: the run is in but the map reply the decision view also reads is not (a first
   // load). The skeleton stays until both are in, so the view never grows under the reader.
@@ -216,38 +210,45 @@ function ResultsTab({ run: given, sc, map, held = false }) {
   const verdicts = e?.verdicts || {};
   const lead = items.find((x) => x.key === "added") || items.find((x) => x.key === "baseline");
   const hidden = sc.reforms.length === 1 ? hiddenView(run.data, sc.reforms[0]) : null;
-  return html`${!run.data || run.error
-      ? html`<${Status} state=${run} what="the results" lines=${4}>${runningText(sc)}<//>`
-      : null}
+  const pending = !run.data && run.loading;
+  return html`${(pending || lead) && html`<${PanelHead} of="answer" />`}
+    ${pending && html`<${PendingHead} state=${sc.state} text=${runningText(sc)} />`}
+    ${!run.data && !run.loading && html`<${Status} state=${run} what="the results" lines=${4} />`}
     ${run.data && !e && html`<p class="status-line is-error">The engine sent numbers but no explanation (${run.data.explanation_status}).</p>`}
     ${hidden && html`<${HiddenRange} view=${hidden} />`}
     ${lead && !(hidden && lead.key === "added") &&
-    html`<div class="lead">
-      <p class="lead-label">${lead.key === "added" ? "Homes added, likely range" : "Baseline homes, middle estimate"}</p>
-      <p class="lead-number"><${Ticker} text=${lead.key === "added" ? `${lead.shown.p10} to ${lead.shown.p90}` : lead.shown.p50} live=${true} /></p>
-      ${lead.key === "added" && html`<${EvidenceChip} map=${map} reforms=${sc.reforms} />`}
-    </div>`}
+    html`<${Headline} lead=${lead} state=${sc.state} span=${e?.span}
+      chip=${lead.key === "added" ? html`<${EvidenceChip} map=${map} reforms=${sc.reforms} />` : null} />`}
+    ${e && html`<p class="sentence" data-testid="headline-sentence">${hidden ? viewText(hidden) : e.headline.sentence.text}</p>`}
     ${run.data && sc.reforms.length > 1 && html`<${PackageNotes} run=${run.data} />`}
     ${run.data && sc.reforms.map((id) => html`<${PartialLabel} key=${`partial-${id}`} view=${statusView(run.data, id)} named=${sc.reforms.length > 1} />`)}
-    ${e && html`<p class="sentence" data-testid="headline-sentence">${hidden ? hidden.text : e.headline.sentence.text}</p>`}
+    ${e && html`<${ReformBars} run=${run.data} reforms=${sc.reforms} state=${sc.state} />`}
+    ${e && sc.reforms.length > 1 && html`<${PackageSteps} run=${run.data} />`}
+    ${e && html`<${GrossNet} run=${run.data} reforms=${sc.reforms} />`}
+    ${e && html`<${YearColumns} run=${run.data} reforms=${sc.reforms} />`}
     ${e && sc.reforms.length === 0 && html`<${FiveChooser} state=${sc.state} />`}
+    ${e && sc.reforms.length > 0 && map?.data?.counties?.length > 0 && html`<${PanelHead} of="where" />
+      <${TopCounties} map=${map.data} plain=${true} />`}
+    ${e && sc.reforms.length > 0 && html`<${PanelHead} of="why" />`}
     ${e && sc.reforms.length === 1 && html`<${DecisionView} run=${run} map=${map} id=${sc.reforms[0]} compact=${true} />`}
     ${e && sc.reforms.map((id) => html`<${OutsideCount} key=${id} run=${run.data} id=${id} />`)}
     ${e && sc.reforms.map((id) => html`<${ScopeNote} key=${`scope-${id}`} run=${run.data} id=${id} />`)}
+    ${e && html`<${PanelHead} of="sure" />`}
+    ${e && html`<${HowSureLink} />`}
+    ${e && sc.reforms.length > 0 && html`<${EvidenceSlot} />`}
     ${e && sc.reforms.length === 1 && items.length > 0 && html`<h2 class="section-head">Key figures</h2>`}
     ${items.length > 0 &&
     html`<dl class="headline">
       ${items.map((item) => html`<${HeadlineRow} item=${item} n=${e.numbers?.[item.ref]} hidden=${hidden} />`)}
     </dl>`}
     ${e && html`<${BaselineCard} state=${sc.state} compact=${true} />`}
-    ${e && html`<${ByReform} run=${run} sc=${sc} />`}
     ${Object.keys(verdicts).length > 0 &&
     html`<div class="verdicts">
       <p class="field-label">Verdict by reform, each alone · press one for why</p>
       <ul class="verdict-list">
         ${Object.values(verdicts).map((v) => {
           const off = hiddenView(run.data, v.key);
-          return html`<${VerdictRow} key=${v.key} v=${off ? { ...v, word: off.hidden_word, why: { text: off.text } } : v} />`;
+          return html`<${VerdictRow} key=${v.key} v=${off ? { ...v, word: off.hidden_word, why: { text: viewText(off) } } : v} />`;
         })}
       </ul>
     </div>`}`;
@@ -335,6 +336,12 @@ function ResultsTabs({ run, map, onOpen }) {
   // The first reform switched on (or a new tab) changes the body: its height glides.
   const body = useRef(null);
   useHeightMorph(body, `${tab}|${sc.reforms.length > 0}|${Boolean(e) && !held}`);
+  // A tab change: the old panel fades out over the new one while the height glides.
+  const fade = useTabFade(body, tab);
+  const pickTab = (id) => {
+    if (id !== tab) fade.snap();
+    setTab(id);
+  };
   // Drivers and the brief ask for the drivers run of a reform alone (as the Slides view does);
   // it is only asked for once "Why and limits" or the brief preview is opened.
   const wantsDrivers = tab === "why" || (tab === "results" && briefOpen);
@@ -344,7 +351,7 @@ function ResultsTabs({ run, map, onOpen }) {
     html`<div ...${panelProps("results", id, tab)}>${tab === id ? content : null}</div>`;
   return html`<div class=${`results-tabs ${run.loading && run.data ? "is-updating" : ""}`} ref=${body}
       aria-busy=${run.loading || (wantsDrivers && deep.loading) ? "true" : "false"}>
-    <${Tabs} group="results" label="Results views" tabs=${RESULT_TABS} current=${tab} onChange=${setTab} />
+    <${Tabs} group="results" label="Results views" tabs=${RESULT_TABS} current=${tab} onChange=${pickTab} />
     ${panel("results", html`<${ResultsTab} run=${run} sc=${sc} map=${map} held=${held} />
       ${e && !held && html`<${BriefFold} run=${deep.loading && !deep.data ? deep : deepRun} onOpen=${setBriefOpen} />`}`)}
     ${panel("counties", html`<${Rankings} map=${map} onPick=${onOpen} />`)}
@@ -390,22 +397,35 @@ function StatePreview({ run, map, sc, onPick }) {
   }
   const added = pick("added");
   const pct = pick("pct_change");
+  const lead = items.find((x) => x.key === "added");
   return html`<div class="pv">
+    <${PanelHead} of="answer" />
     ${hidden
       ? html`<${HiddenRange} view=${hidden} />`
-      : added && html`<${PreviewCard} label="Homes added, likely range" text=${`${added.p10} to ${added.p90}`} sub=${`middle ${added.p50}`} live=${true} testid="pv-lead"><${EvidenceChip} map=${map} reforms=${sc.reforms} /><//>`}
+      : added && html`<${PreviewCard} label="Homes added, likely range" text=${`${added.p10} to ${added.p90}`} sub=${`middle ${added.p50}`} live=${true} testid="pv-lead">
+          <${UnitLine} label=${lead?.label?.text} span=${e.span} /><${EvidenceChip} map=${map} reforms=${sc.reforms} /><//>`}
     ${!hidden && pct && html`<${PreviewCard} label="Change vs baseline" text=${`${pct.p10} to ${pct.p90}`} sub=${`middle ${pct.p50}`} testid="pv-change" />`}
+    ${map.data?.counties?.length > 0 && html`<${PanelHead} of="where" />`}
     <${TopCounties} map=${map.data} onPick=${onPick} />
-    <${OneLine} label="Why" text=${hidden ? hidden.text : e.headline?.sentence?.text} testid="pv-why" />
+    <${PanelHead} of="why" />
+    <${OneLine} label="" text=${hidden ? viewText(hidden) : e.headline?.sentence?.text} testid="pv-why" />
+    <${PanelHead} of="sure" />
     <${OneLine} label="Limits" text=${limit} testid="pv-limits" />
+    <${HowSureLink} />
     <${ExpandHint} />
   </div>`;
 }
 
 /** The State mode: the scenario on the left, the results (or the open county) on the right. */
-export function StateMode({ map, picked, pick, close, table, setTable, toggleTable }) {
+export function StateMode({ map: given, picked, pick, close, table, setTable, toggleTable }) {
   const sc = scenario.value;
   const run = useRun(sc);
+  // One reform on whose statewide range is not measured (transit status): every county figure
+  // in this panel (top counties, rankings, table, county page, decision view) reads "Not
+  // measured", never a zero (Q17/Q31). The map's own shading is the shell's.
+  const off = hiddenOne(run.data, sc.reforms);
+  const masked = useMemo(() => (off && given.data ? notMeasuredMap(given.data, off) : null), [given.data, off]);
+  const map = masked ? { ...given, data: masked } : given;
   useEffect(() => learn(run.data), [run.data]);
   const e = run.data?.explanation;
   // The header line counts the five benchmark reforms apart from the state bills and the
@@ -419,7 +439,7 @@ export function StateMode({ map, picked, pick, close, table, setTable, toggleTab
   ].filter(Boolean).join(" · ");
   const added = e?.headline?.numbers?.find((x) => x.key === "added");
   const row = map.data?.counties.find((c) => c.fips === picked);
-  const chip = added ? `${added.shown.p10} to ${added.shown.p90}` : e ? "No reform on" : "";
+  const chip = off ? off.not_shown : added ? `${added.shown.p10} to ${added.shown.p90}` : e ? "No reform on" : "";
   let right;
   if (picked) {
     right = html`<${CountyPanel} key=${picked} sc=${sc} fips=${picked} row=${row} ids=${map.data?.ids}

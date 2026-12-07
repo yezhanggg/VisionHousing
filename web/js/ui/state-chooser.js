@@ -71,7 +71,15 @@ function ordered(list) {
 
 const clampTo = (n, i) => Math.min(n - 1, Math.max(0, i));
 
-export function StateChooser({ state }) {
+/**
+ * What "thin data" means, for a row's tooltip: the note, then for the state in view the run's
+ * own words for its baseline range (`evidence.baseline.range_words`, e.g. no back-test count yet).
+ */
+export function thinTip(s, state, words = "") {
+  return s.code === state && words ? `${THIN.note} ${words}` : THIN.note;
+}
+
+export function StateChooser({ state, words = "" }) {
   const list = useJson("states", () => api.states());
   const got = list.data?.states || [];
   const covered = got.map(entryOf);
@@ -174,7 +182,7 @@ export function StateChooser({ state }) {
           const style = `grid-column: ${col + 1}; grid-row: ${row + 1}`;
           return s
             ? html`<button type="button" tabindex="-1" class=${`sc-tile is-covered ${code === state ? "is-now" : ""} ${s.thin ? "is-thin" : ""}`}
-                style=${style} data-code=${code} title=${`${s.full}${s.tag ? ` (${s.tag})` : ""}`} onClick=${() => pick(code)}>${code}</button>`
+                style=${style} data-code=${code} title=${s.tag ? `${s.full}. ${thinTip(s, state, words)}` : s.full} onClick=${() => pick(code)}>${code}</button>`
             : html`<span class="sc-tile" style=${style} data-code=${code} title=${`${stateName(code)}: not covered in this edition`}></span>`;
         })}
       </div>
@@ -184,14 +192,14 @@ export function StateChooser({ state }) {
             aria-activedescendant=${rows[band] ? optId(rows[band].code) : undefined} data-testid="state-wheel" onKeyDown=${onKey}>
           ${rows.map((s, i) => html`<li key=${s.code} id=${optId(s.code)} role="option"
               class=${`sc-row ${s.code === state ? "is-now" : ""} ${i === band ? "is-band" : ""}`}
-              data-code=${s.code} aria-selected=${s.code === state ? "true" : "false"} title=${s.thin ? THIN.note : s.full}
+              data-code=${s.code} aria-selected=${s.code === state ? "true" : "false"} title=${s.thin ? thinTip(s, state, words) : s.full}
               onClick=${() => press(i)}>
-            <span class="sc-row-name">${s.name}</span>${s.tag && html`<span class="sc-row-tag">${s.tag}</span>`}
+            <span class="sc-row-name">${s.name}</span>${s.tag && html`<span class="sc-row-tag" title=${thinTip(s, state, words)} data-testid="thin-tag">${s.tag}</span>`}
           </li>`)}
         </ul>
       </div>
     </div>
     <p class="visually-hidden" aria-live="polite" data-testid="state-now">State in view: ${now?.full || stateName(state)}</p>
-    ${now?.thin && html`<p class="sc-note field-thin" data-testid="thin-note">${THIN.note}</p>`}
+    ${now?.thin && html`<p class="sc-note field-thin" data-testid="thin-note" title=${thinTip(now, state, words)}>${THIN.note}</p>`}
   </div>`;
 }

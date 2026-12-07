@@ -6,7 +6,9 @@
  * is the width over 420, kept between 0.95 and 1.25 px), and the page scrolls on its own
  * between the pinned top (bars, counter, close) and the pinned foot (one footer line, Back and
  * Next), so no row runs into the next. On a phone the text is plain body size (16 px).
- * Tokens only.
+ * Motion (page slide, bar fill, entry) is played from script (js/ui/story.js and
+ * js/ui/slide-face.js) with the tokens of tokens.css and slides.css; only transform and
+ * opacity move. Tokens only.
  */
 
 /* The panel's body holds the story alone: no padding, no scroll of its own. */
@@ -44,16 +46,28 @@
 }
 
 .story-bar {
+  position: relative;
   flex: 1;
   height: 3px;
+  overflow: hidden;
   border-radius: 2px;
   background: var(--line);
-  transition: background-color var(--dur) var(--ease);
 }
 
-.story-bar.is-done,
-.story-bar.is-now {
+/* The bar's fill: empty ahead, full for the pages read and the page on show. Going forward
+   the new page's fill grows from the left (scaleX, played from script). */
+.story-bar-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.story-bar.is-done .story-bar-fill,
+.story-bar.is-now .story-bar-fill {
+  transform: none;
 }
 
 .story-top {
@@ -116,7 +130,23 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  animation: story-page-in var(--dur-panel) var(--ease-out);
+}
+
+/* What the page is: scenario and state, frozen-at date, fingerprints and run id. */
+.story-stamp {
+  margin: 0;
+  padding: 0 16px 12px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-quiet);
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+
+/* The bars of a page draw in from script (slide-face.js `useEntry`), not by the shared
+   left-to-right entry. */
+.story-face .slide-chart :is(.range-band, .tornado-band) {
+  animation: none;
 }
 
 .story-end {
@@ -245,13 +275,6 @@
   }
 }
 
-@keyframes story-page-in {
-  from {
-    opacity: 0;
-    transform: translateX(12px);
-  }
-}
-
 /* Phone: the story is a full-height sheet under the top menu bar, set as plain readable text
    (16 px), with Back and Next pinned at its bottom. */
 @media (max-width: 767px) {
@@ -296,13 +319,15 @@
   }
 }
 
+/* Reduced motion: nothing in the story moves, not even the near-zero transitions the
+   site-wide rule leaves (a state change would still start one). */
 @media (prefers-reduced-motion: reduce) {
-  .story-card,
-  .story-face {
-    animation: none;
-  }
-  .story-bar {
-    transition: none;
+  .story,
+  .story *,
+  .story *::before,
+  .story *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
 

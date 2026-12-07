@@ -19,7 +19,7 @@ On Testland, in a headless browser, live (the back end) unless named static:
 - a baseline-card row with no sources prints no stray "0";
 - the compact Share and export menu is aligned by its CSS class, not an inline style;
 - static: the State screen says "On this site: one reform, or all five"; a switch whose press
-  would make an unsaved mix says so (and is greyed) once it is focused, never before.
+  would make an unsaved mix is greyed from the start, its reason the line above the switches.
 
 Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
 """
@@ -351,8 +351,8 @@ def test_static_state_says_what_it_holds_and_greys_unsaved_mixes(browser, static
     context, page, watch = open_route(browser, static_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     expect(page.get_by_test_id("static-mixes")).to_have_text(
-        "On this site: one reform, or all five. Other mixes: Runs in the local app only "
-        "(make app); not on this public site."
+        "On this site: one reform, or all five. Other mixes run only in the local app, "
+        "so their switches are greyed here."
     )
     left = page.locator('[data-zone="left"]')
     fees = left.locator('.switch[data-reform="fees"]')
@@ -364,11 +364,12 @@ def test_static_state_says_what_it_holds_and_greys_unsaved_mixes(browser, static
         f'.switch[data-reform="{r}"] .switch-why'
         for r in ("adu", "missing_middle", "tod", "parking", "fees")
     )
-    why = left.locator(bench, has_text="Runs in the local app only")
-    expect(why).to_have_count(0)
+    # Greyed from the start, before any focus; its reason is the line above (described by it).
+    expect(left.locator(bench)).to_have_count(0)
+    expect(fees).to_have_attribute("aria-disabled", "true")
+    assert "static-mixes-why" in (fees.get_attribute("aria-describedby") or "").split()
     fees.focus()
     expect(fees).to_have_attribute("aria-disabled", "true")
-    expect(fees.locator(".switch-why")).to_contain_text("Runs in the local app only")
     adu = left.locator('.switch[data-reform="adu"]')
     expect(adu).not_to_have_attribute("aria-disabled", "true")
     shot(page, "static-state-greys-unsaved")

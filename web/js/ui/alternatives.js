@@ -26,16 +26,28 @@
  * Accessibility: a native <button> opens a native <dialog> (showModal: focus moves into it,
  * Escape closes it, focus returns to the button); the rows are a real <table> with a caption,
  * column and row headers; the loading line is a polite status. Motion stops with reduced motion.
+ *
+ * Not measured: when the benchmark's statewide range is not shown (`headline.hidden`, the
+ * transit status rule), the benchmark and every built row read "Not measured" (the gap mark,
+ * no figure, no draw shares) and the caption names no swing: a not-measured reform shows no
+ * number, here as on every other screen (Q17/Q31). This follows the export's flag, so an
+ * older file whose text still carries a middle shows the same. A benchmark measured as adding
+ * none (middle "0", likely "0 to 0") reads "0 (measured)", so the two are never confused.
  */
 import "../../css/alternatives.css";
 import { API_BASE, DATA_BASE, IS_STATIC, LOCAL_LINE, LocalOnlyError } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { html, useEffect, useId, useRef, useState } from "../lib/html.js";
+import { Gap } from "./gap.js";
 
 const BENCHMARKS = ["adu", "missing_middle", "tod", "parking", "fees"];
 export const ALTERNATIVES_LOCAL_ONLY = LOCAL_LINE;
 const RETRY_MS = 15000;
 const RETRIES = 12;
+/** The word a not-measured benchmark and its rows show (the status view's `not_shown`). */
+export const NOT_MEASURED = "Not measured";
+/** A benchmark measured as adding none (likely range 0 to 0): never "0, likely 0 to 0". */
+export const MEASURED_ZERO = "0 (measured)";
 
 /** One reform's table: `{headline, rows, summary, formula, statuses}` as the server wrote it. */
 export async function alternativesFor(st, reform) {
@@ -61,7 +73,7 @@ export async function alternativesFor(st, reform) {
   }
 }
 
-function Row({ r, statuses }) {
+function Row({ r, statuses, hidden = false }) {
   const status = statuses?.[r.status] || r.status;
   const absent = r.status !== "built";
   return html`<tr class=${`alt-row ${absent ? "is-absent" : ""} ${r.comparable === false ? "is-not-comparable" : ""}`}
@@ -70,13 +82,15 @@ function Row({ r, statuses }) {
       ${r.basis_text && html`<span class=${`alt-basis is-${r.basis === "fitted" ? "fitted" : "judgement"}`} data-testid="alt-basis"
         data-basis=${r.basis} title=${r.basis_note || undefined}>${r.basis_text}</span>`}
       <span class="alt-reason">${absent ? r.absent || r.reason : r.reason}</span>
-      ${r.bounds && html`<span class="alt-reason">${r.bounds.text}</span>`}
+      ${r.bounds && !hidden && html`<span class="alt-reason">${r.bounds.text}</span>`}
       <span class=${`alt-status ${absent ? "is-absent" : ""}`}>${status}</span>
       ${r.comparable === false && r.not_comparable &&
       html`<span class="alt-flag" data-testid="alt-not-comparable" title=${r.not_comparable.text}>${r.not_comparable.label}</span>
         <span class="alt-reason">${r.not_comparable.text}</span>`}</th>
     ${absent
       ? html`<td class="alt-num" colspan="2"><span class="alt-dash">Not computed</span></td>`
+      : hidden
+      ? html`<td class="alt-num" colspan="2" data-testid="alt-row-not-measured"><${Gap} kind="not_measured" word=${false} testid="alt-gap">${NOT_MEASURED}<//></td>`
       : html`<td class="alt-num"><strong>${r.added.mid}</strong><span class="alt-range">${r.added.range}</span></td>
         <td class="alt-num"><strong>${r.diff.mid}</strong><span class="alt-range">${r.diff.range}</span>
           <span class="alt-range">below in ${r.below.text} · above in ${r.above.text} of draws</span></td>`}
@@ -108,20 +122,22 @@ function Sheet({ st, reform, title, onClose, dialog }) {
       ${v && html`<p class="alt-bench" data-testid="alt-benchmark">
           <span class="alt-bench-label">Benchmark</span>
           ${v.headline.hidden
-            ? html`<strong>Measured contribution only: middle ${v.headline.mid}</strong>`
+            ? html`<strong data-testid="alt-not-measured"><${Gap} kind="not_measured" word=${false} testid="alt-gap">${NOT_MEASURED}<//></strong>`
+            : v.headline.mid === "0" && v.headline.range === "0 to 0"
+            ? html`<strong data-testid="alt-measured-zero">${MEASURED_ZERO}</strong>`
             : html`<strong>${v.headline.mid}</strong> <span class="alt-range">likely ${v.headline.range}</span>`}
           <span class="alt-scope">${v.headline.what}${v.headline.scope_label || v.headline.scope ? `; counts ${v.headline.scope_label || v.headline.scope}` : ""}</span>
         </p>
         ${fittedNote(v.rows)}
         <div class="alt-scroll" tabindex="0" role="region" aria-label="Alternatives table">
           <table class="alt-table" data-testid="alt-table">
-            <caption class="alt-caption">${v.summary.count_text}. ${v.summary.widest_text}.</caption>
+            <caption class="alt-caption">${v.headline.hidden ? `${v.summary.count_text}. ${NOT_MEASURED} statewide, so no swing is named.` : `${v.summary.count_text}. ${v.summary.widest_text}.`}</caption>
             <thead><tr>
               <th scope="col">Alternative and why</th>
               <th scope="col" class="alt-num">Homes added, middle (likely range)</th>
               <th scope="col" class="alt-num">Change from benchmark, paired draw by draw</th>
             </tr></thead>
-            <tbody>${v.rows.map((r) => html`<${Row} key=${r.id} r=${r} statuses=${v.statuses} />`)}</tbody>
+            <tbody>${v.rows.map((r) => html`<${Row} key=${r.id} r=${r} statuses=${v.statuses} hidden=${Boolean(v.headline.hidden)} />`)}</tbody>
           </table>
         </div>
         <p class="alt-formula">${v.formula} (${v.rule_id || "alternatives.settings"}).</p>`}

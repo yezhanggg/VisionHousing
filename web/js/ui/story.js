@@ -12,10 +12,7 @@
  *     Back: a click or tap on the left half, or the Left arrow. On a touch screen the page
  *     follows the finger and, let go past 40 px, the next (or previous) page snaps in.
  *     It never moves on by itself.
- *   - Esc or the close button (x) goes back to the results, and focus to the Present button
- *     (or to the slide in "5 The story" that opened it).
- *   - A slide pressed in "5 The story" (ui/story-strip.js) opens the story at that slide
- *     (`storyStart`); Present opens it at page 1.
+ *   - Esc or the close button (x) goes back to the results, and focus to the Present button.
  *   - The last page offers "Open the full slides" and "Download the brief".
  *   - Motion: going forward the new page slides in from the right and fades in (back: from
  *     the left), and the current progress bar fills; a page shown for the first time plays its
@@ -31,11 +28,11 @@
  * screen stays for printing and the PDF.
  */
 import "../../css/story.css";
-import { deckOf, pageOf } from "../content/slides.js";
+import { deckOf } from "../content/slides.js";
 import { learn, useRun } from "../lib/data.js";
 import { openBrief } from "../lib/exports.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
-import { hrefFor, scenario, storyOpen, storyStart } from "../state/store.js";
+import { hrefFor, scenario, storyOpen } from "../state/store.js";
 import { scenarioWords, viewScenario } from "./actions.js";
 import { Status } from "./bits.js";
 import { Icon } from "./icons.js";
@@ -78,21 +75,11 @@ export function Story() {
   const stamp = stampFor(run.data, sc);
   const total = deck.length;
   const deckKey = stamp.run || `${stamp.code}${stamp.data}${stamp.assumptions}`;
-  // A slide pressed in "5 The story" (ui/story-strip.js) opens the story at that slide: it
-  // names it by kind and place (`storyStart`), read once here. It holds for the first deck the
-  // story shows; another scenario's deck starts at its first page.
-  const asked = useRef(storyStart.peek());
-  const askedDeck = useRef("");
-  useEffect(() => {
-    storyStart.value = null;
-  }, []);
-  if (asked.current && total > 0 && !askedDeck.current) askedDeck.current = deckKey;
-  const startAt = askedDeck.current === deckKey ? pageOf(deck, asked.current) : 0;
-  // The page on show, for one deck.
+  // The page on show, for one deck: another scenario's deck starts at its first page.
   const [pos, setPos] = useState({ key: "", at: 0 });
-  const page = Math.max(0, Math.min(pos.key === deckKey ? pos.at : startAt, total - 1));
+  const page = Math.max(0, Math.min(pos.key === deckKey ? pos.at : 0, total - 1));
   const now = useRef({});
-  now.current = { deckKey, total, startAt };
+  now.current = { deckKey, total };
   const box = useRef(null);
   const closeBtn = useRef(null);
   const face = useRef(null);
@@ -110,23 +97,16 @@ export function Story() {
 
   const go = (step) =>
     setPos((p) => {
-      const { deckKey: k, total: n, startAt: s } = now.current;
-      return { key: k, at: Math.max(0, Math.min(n - 1, (p.key === k ? p.at : s) + step)) };
+      const { deckKey: k, total: n } = now.current;
+      return { key: k, at: Math.max(0, Math.min(n - 1, (p.key === k ? p.at : 0) + step)) };
     });
   const close = () => {
     const back = opener.current;
-    // A slide in "5 The story" is drawn again when the results come back (a frame or two
-    // later): focus goes to the same slide (`data-story-back`), scrolled into view.
-    const mark = back?.dataset?.storyBack;
     storyOpen.value = null;
-    const refocus = (tries) => {
-      const again = mark ? document.querySelector(`[data-story-back="${CSS.escape(mark)}"]`) : null;
+    requestAnimationFrame(() => {
       if (back?.isConnected) back.focus({ preventScroll: true });
-      else if (again) again.focus({ preventScroll: false });
-      else if (mark && tries > 0) requestAnimationFrame(() => refocus(tries - 1));
       else document.querySelector('[data-testid="present-button"]')?.focus({ preventScroll: true });
-    };
-    requestAnimationFrame(() => refocus(3));
+    });
   };
 
   // The page change: the new page slides in from the side it comes from and fades in; going

@@ -347,7 +347,6 @@ shows the fixed-rule answers.
 | `scripts/word-check.mjs` | The word check: reads every web/js file (not the county shapes, not answers.json) and fails on a word the glossary retires (`RETIRED` in content/glossary.js) or a "Soon" placeholder. Run by `tests/test_word_check.py` and `make docs` |
 | `js/ui/tour.js` | The guided tour (`Tour({steps, onClose})`, mounted once by `shell.js` while the `tourOpen` signal is true; styles, and the first-visit offer's, in `css/tour.css`): a veil with a spotlight cut out around one element per step (found by CSS selector, with fallbacks and an optional text match), a short card placed on the first side where it fits without covering that element, Back / Next / Skip, Enter or Right for next, Left for back, Esc to close, focus kept inside the card and given back on close. A step whose element is not on screen shows its card in the middle. No animation with reduced motion. Closing remembers "seen" in localStorage (`vh.tour.seen.v1`, inside try/catch; `tourSeen()`, `forgetTour()`). `TOUR_STEPS` is the default path, the five answers: `question` (the scenario panel), `answer` (the headline range), `where-why` (the Map section; the Reform screen for why), `how-sure` (the grade chip first, then Explain or an underlined number), `use` (the Share and export button). The Background drawer is not on it. The words hold no numbers |
 | `js/ui/slide-face.js` | One slide's face, shared by the Slides view, the story and the live Brief preview. `stampFor(run, sc)`, `stampText` ("Frozen <as of> · Code … · Data … · Assumptions …"), `stampLine` (scenario and state · stampText · Run <short id>), and `useEntry` (the big range fades and rises, each chart band grows from its middle mark, sentences fade in `--dur-line` apart, at most 5; all through `play()`; a slide seen before is not replayed) |
-| `css/story-strip.css`, `js/ui/story-strip.js` | **5 The story**, the last section of the right panel's Preview (State, Reform, Compare): the scenario's slide deck as one strip of small 16:9 slides (the shared slide face, still pictures), the slide count beside the title. The strip scrolls sideways and stops at each slide; thin bars (the story's progress bars in small) light up for the slides in view, between two arrow buttons (left out on a phone, where a swipe moves it). Pressing a slide opens the story at that slide (`storyStart` in `state/store.js`; `slideRefs` and `pageOf` in `content/slides.js` name a slide by kind and place, so the same slide is found while the top drivers are still on their way); Esc brings focus back to that slide. **Open the full slides** opens the 16:9 Slides screen. Left out of print |
 | `js/ui/tod-status.js` | The transit status of a TOD run, as the server writes it in the run reply's `status_views` (`api/status_view.py`; see "Transit status" below): `statusView` / `hiddenView` / `partialView`, `HiddenRange` (in place of a hidden statewide range: the hidden word, the measured contribution, the completeness label), `PartialLabel` (beside a shown but partial range), `PackageNotes` (under a package total), `WalkNote` (the no-walkshed note), `Ladder` (one area's ladder: discovered, legal, coverage, headway, peak headway, feasible) and `StatusTable` (the Reform screen's card: the state's ladder and every county as a compact table); styles in `css/tod-status.css` |
 | `js/ui/brief.js` | The brief preview (`BriefPreview`) and its fold (`BriefFold`, "Preview the slides of this view", drawn when opened): the scenario's slides as small live cards that open the Slides view. It sits at the end of Results (State) and under the decision view's "Use it" step (Reform) |
 | `js/ui/dials.js`, `js/ui/comparisons.js` | The policy dial and the four comparison cards, with the folded section that loads them on demand (see "Policy dials and comparisons"); styles in `css/comparisons.css` |
@@ -799,10 +798,7 @@ Both forms read in the left panel's order and style: numbered section titles (`P
 Expanded Results tab; in Results the evidence slot sits under "How sure", after the year
 columns), Reform has all four in Preview (its Expanded Decision tab keeps the decision view's
 own five steps), Compare has The answer, Why and How sure, and Place has Where (the profile) and,
-Expanded, How sure. Preview on State, Reform and Compare ends with **5 The story**
-(`js/ui/story-strip.js`): the scenario's slides, small, in one sideways strip; a press presents
-the story from that slide (see Files). Under the State and Reform headline range a `UnitLine`
-says what it counts.
+Expanded, How sure. Under the State and Reform headline range a `UnitLine` says what it counts.
 A sticky summary (`ResultSummary` in `js/ui/dock.js`) keeps state · scenario · likely range ·
 middle at the top once the results have scrolled. The Expanded State Results tab adds, for a
 reform whose run has homes removed above zero (missing middle and transit-oriented density),
@@ -825,8 +821,7 @@ side of travel and its progress segment fills; the first visit to a page plays i
 (`useEntry`), a page seen before shows its final state, and a new scenario starts the deck at
 page 1. Under each page a stamp line (`stampLine`): scenario and state · "Frozen" and the as-of
 date · the code, data and assumptions fingerprints · "Run" and the short run id. Esc or x
-brings the results back and gives focus back to Present (or to the slide in **5 The story** that
-opened it: a slide pressed there opens the story at that slide). The last page offers **Open the full
+brings the results back and gives focus back to Present. The last page offers **Open the full
 slides** and **Download the brief**. With reduced motion pages change with no transition. On a
 phone the story is a full-height sheet under the top menu bar, set as plain 16 px text, with
 Back and Next pinned at its bottom. The 16:9 Slides screen stays for printing and

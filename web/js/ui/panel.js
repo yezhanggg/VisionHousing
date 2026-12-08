@@ -29,8 +29,7 @@
  *
  * The right panel reads in the left panel's order and style:
  *   - `PanelHead` is a section title in the left panel's title style (a small grey number,
- *     then the name): 1 The answer, 2 Where, 3 Why, 4 How sure (`ANSWER_HEADS`), and in
- *     Preview 5 The story (the scenario's slides, ui/story-strip.js).
+ *     then the name): 1 The answer, 2 Where, 3 Why, 4 How sure (`ANSWER_HEADS`).
  *   - `UnitLine` says what a headline number counts: the record's own label, the span of
  *     years, and the measure (the glossary's term, its definition on focus and hover).
  */
@@ -46,7 +45,6 @@ export const ANSWER_HEADS = {
   where: { n: "2", label: "Where" },
   why: { n: "3", label: "Why" },
   sure: { n: "4", label: "How sure" },
-  story: { n: "5", label: "The story" },
 };
 
 /** A right-panel section title: `of` is a key of ANSWER_HEADS. */

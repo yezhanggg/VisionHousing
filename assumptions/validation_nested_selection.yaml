@@ -52,9 +52,14 @@
 #
 # Decision: none. Descriptive only; it never changes the shipped rule or any
 # range. Results go to the file named by results whatever they show.
+#
+# Amendment 1 (2026-12-07, logged BEFORE any score of the new states): the
+# state list grows to the same ten states as baseline_reliability (adding ME,
+# MI, NC, OH, OR and WA). Nothing else changes. The earlier fingerprint stays
+# in assumptions/preregistration.yaml (history).
 nested_selection:
   written_on: 2026-11-26
-  states: [PA, VT, MA, WY]
+  states: [PA, VT, MA, WY, ME, MI, NC, OH, OR, WA]
   arms: [full_record, full_record_permit_only, nested]
   candidates: contest.rules
   choosing_rule: contest_choose_winner

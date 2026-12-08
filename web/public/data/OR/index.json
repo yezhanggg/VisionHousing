@@ -147,6 +147,6 @@
  ],
  "adu_budget_grid": true,
  "alternatives": true,
- "context": false,
+ "context": true,
  "note": "Default assumptions only. Changing assumptions needs the local app (make app)."
 }

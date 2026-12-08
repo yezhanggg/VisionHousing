@@ -645,7 +645,7 @@ def _reliability(ctx: StateContext, rule: str) -> dict[str, Any] | None:
 
     ``None`` for the synthetic state, a state not counted, or a count made on another rule.
     """
-    from visionhousing.baseline.reliability import label, reliability_for, sentence
+    from visionhousing.baseline.reliability import label, reliability_for, sentence, state_note
 
     entry = None if ctx.synthetic else reliability_for(ctx.state)
     if not entry or entry.get("rule") != rule:
@@ -671,6 +671,7 @@ def _reliability(ctx: StateContext, rule: str) -> dict[str, Any] | None:
                 "label": label(county.get("all"), lab),
                 "groups": groups,
             },
+            "state_note": state_note(entry),
             "note": (
                 "Out-of-time back-test of ranges built the way the baseline builds them. "
                 "Reform ranges are simulation ranges given the baseline and are not counted."

@@ -633,13 +633,13 @@ The missing-middle record (six cities that allowed 2 to 4 homes saw no measurabl
 |---|---|---|---|---|---|---|
 | Massachusetts | 1,390 (523 to 3,010) | 656 (78 to 2,610) | 1,150 (4 to 3,890) | 1,170 (480 to 2,520) | 1,850 (706 to 4,180) | 7,730 (4,220 to 12,700) |
 | Maine | 108 (40 to 244) | 36 (6 to 112) | Not measured | 63 (22 to 133) | 1,050 (347 to 2,250) | 1,330 (579 to 2,590) (measured parts only) |
-| Michigan | 4,150 (1,760 to 8,150) | 423 (84 to 1,360) | 56 (0 to 169) | 409 (108 to 951) | 4,360 (1,120 to 10,600) | 10,800 (5,580 to 18,400) |
+| Michigan | 4,150 (1,760 to 8,150) | 423 (84 to 1,360) | 56 (0 to 169) | 415 (109 to 965) | 4,360 (1,120 to 10,600) | 10,800 (5,590 to 18,400) |
 | North Carolina | 3,440 (1,440 to 6,880) | 341 (73 to 1,220) | 29 (0 to 301) | 172 (72 to 341) | 15,000 (5,830 to 31,000) | 20,200 (10,100 to 36,700) |
-| Ohio | 4,120 (1,780 to 8,120) | 349 (92 to 1,100) | 16 (0 to 118) | 1,470 (610 to 2,900) | 6,370 (2,390 to 13,200) | 13,700 (7,660 to 22,400) |
-| Oregon | 958 (381 to 2,030) | 41 (2 to 268) | 94 (0 to 494) | 290 (103 to 653) | 2,160 (713 to 5,090) | 4,120 (2,040 to 7,400) |
+| Ohio | 4,120 (1,780 to 8,120) | 349 (92 to 1,100) | 16 (0 to 118) | 1,500 (626 to 2,990) | 6,370 (2,390 to 13,200) | 13,700 (7,690 to 22,500) |
+| Oregon | 958 (381 to 2,030) | 41 (2 to 268) | 94 (0 to 494) | 342 (120 to 768) | 2,160 (713 to 5,090) | 4,180 (2,070 to 7,510) |
 | Pennsylvania | 4,570 (1,970 to 9,030) | 560 (119 to 1,890) | 319 (4 to 1,470) | 1,320 (595 to 2,530) | 4,640 (1,870 to 9,310) | 13,000 (7,790 to 19,900) |
 | Vermont | 103 (41 to 222) | 4 (1 to 17) | 0 (0 to 0) | 71 (30 to 143) | 441 (174 to 917) | 663 (340 to 1,200) |
-| Washington | 2,640 (985 to 5,570) | 446 (54 to 2,030) | 645 (9 to 3,040) | 1,200 (535 to 2,420) | 5,050 (2,060 to 10,800) | 12,000 (6,660 to 19,200) |
+| Washington | 2,640 (985 to 5,570) | 446 (54 to 2,030) | 645 (9 to 3,040) | 1,220 (544 to 2,450) | 5,050 (2,060 to 10,800) | 12,000 (6,670 to 19,300) |
 | Wyoming | 212 (91 to 415) | 4 (0 to 27) | 0 (0 to 0) | 23 (9 to 51) | 337 (133 to 755) | 646 (349 to 1,110) |
 <!-- /generated: ten_state_medians -->
 
@@ -773,7 +773,7 @@ Ohio runs on national (tier 0) data with the same commands (`make data STATE=OH`
 - **No state reform law.** County and township zoning (R.C. 303.02 and 519.02) lets local governments zone; it does not require any district to allow an ADU or more than one home. Cities and villages zone under home rule (Ohio Constitution, Article XVIII, Section 3). No Ohio statute on ADUs, 2 to 6 homes, transit-area density, parking minimums or impact fees was found. A city may charge an impact fee under home rule, subject to a reasonable-relationship test (Home Builders Assn. of Dayton & the Miami Valley v. Beavercreek, 2000). Two sections of the 2025 budget act tie parking exemptions and lower impact fees to opt-in state loans and grants (R.C. 122.98 and 122.636); they are conditions of state money, not statewide rules, so they are kept as context. Bills still in the legislature are listed as pending, never as law. The snapshot is in `assumptions/law/states/oh.yaml`.
 - **What could not be read.** The official online Revised Code refuses scripts (its robots file disallows every path). Statute text was read only where an enacted bill prints it in full. So the municipal zoning chapter (R.C. Chapter 713) and any county or township fee authority were not read. No local zoning code was read either.
 - **So the ADU and missing-middle runs use the ledger's national default ranges** (`adu.already_legal_share`, `missing_middle.sf_only_zoned_share`). Some Ohio cities may already allow ADUs, two-family homes or low parking in their own codes. Where they do, the benchmarks count homes those cities already allow, so Ohio's ADU, missing-middle and parking results lean high.
-- **Transit.** The schedules of Cleveland (rail and bus rapid transit), Columbus and Cincinnati are read. Dayton's feed is left out because its licence agreement was not found; Toledo publishes none; Akron's only schedule had ended when it was read. Stops without a current schedule count as frequency unknown, never as frequent. The transit row of Ohio's report card gives the share of bus stops counted.
+- **Transit.** The schedules of Cleveland (rail and bus rapid transit), Columbus and Cincinnati are read. Akron (METRO), Toledo (TARTA), Western Reserve (Youngstown) and several smaller agencies are read from the addresses the Transitland Atlas list gives. Dayton's feed is left out because its licence agreement was not found. Stops without a current schedule count as frequency unknown, never as frequent. The transit row of Ohio's report card gives the share of bus stops counted.
 - **Two official counts for 2022.** Ohio's Office of Research prints 30,913 homes permitted statewide in 2022; the Census Bureau's state annual file, which the tool reads, sums to 30,843. The baseline uses 2023-2025 only, so no result depends on the gap.
 - **Not in this build:** construction pay and flood-zone shares (section 3.5), and every local data set (parcels, zoning rules, permits by city).
 
@@ -782,13 +782,13 @@ Ohio runs on national (tier 0) data with the same commands (`make data STATE=OH`
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
-| Baseline (no reform): homes permitted | 62,200 to 206,000 (middle 154,000) | - | - |
+| Baseline (no reform): homes permitted | 62,200 to 206,000 (middle 154,000); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 820 of 1,288 (64%) | - | - |
 | Accessory dwelling units | 1,780 to 8,120 (middle 4,120) | 1.2% to 8.1% (middle 3.1%) | 1,780 to 8,120 (middle 4,120) |
 | Missing middle | 92 to 1,100 (middle 349) | 0.1% to 1.0% (middle 0.3%) | 68 to 809 (middle 252) |
 | Transit-oriented density | 0 to 118 (middle 16) | 0.0% to 0.1% (middle 0.0%) | 0 to 112 (middle 15) |
-| Parking requirement reduction | 610 to 2,900 (middle 1,470) | 0.6% to 1.8% (middle 1.1%) | 610 to 2,900 (middle 1,470) |
+| Parking requirement reduction | 626 to 2,990 (middle 1,500) | 0.6% to 1.8% (middle 1.1%) | 626 to 2,990 (middle 1,500) |
 | Development fee reduction | 2,390 to 13,200 (middle 6,370) | 2.3% to 8.5% (middle 4.9%) | 2,390 to 13,200 (middle 6,370) |
-| All five together | 7,660 to 22,400 (middle 13,700) | 6.2% to 16.5% (middle 10.3%) | - |
+| All five together | 7,690 to 22,500 (middle 13,700) | 6.2% to 16.5% (middle 10.3%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -814,7 +814,7 @@ North Carolina runs on national (tier 0) data with the same commands, plus two s
 - **Homes counted nowhere.** The baseline follows past permits, so it does not include the homes these 2027 laws bring by themselves, and the benchmarks count only what goes beyond the laws. Homes built under the state laws alone are therefore in neither number. The words "state law in the baseline" mean the law is part of the no-reform rules, not that its homes are added to the baseline count.
 - **Which cities count.** The statute names no population count, so the 2020 Census is used. A city that passed 50,000 people after 2020 is treated as not covered, and the areas outside city limits that covered cities zone are not counted either. Both leave some lots the law reaches in the benchmark, so the ADU result leans a little high there.
 - **One statewide already-legal share.** The share of lots where local rules already allow an ADU is one statewide range, used inside and outside the covered cities. If local ADU rules are more common in the big cities, the benchmark's remaining count outside them is a little low.
-- **Transit.** Charlotte's light rail and buses, Raleigh, Cary, Winston-Salem, Chapel Hill and Wilmington schedules are read. GoTriangle and GoDurham publish schedules that the build cannot yet pair with the national stop list, so their stops count as frequency unknown. Greensboro's feed is left out (its address carries what looks like a private key, and the agency's own page was not read).
+- **Transit.** Charlotte's light rail and buses, Raleigh, Cary, Winston-Salem, Chapel Hill and Wilmington schedules are read. Greensboro, GoDurham, Fayetteville, High Point and many smaller agencies are read from the addresses the Transitland Atlas list gives (GoDurham under the Triangle agencies' CC BY 3.0 licence). GoTriangle's regional buses are not yet in the Atlas list at its pinned version, so their stops count as frequency unknown.
 - **County outlines.** North Carolina's 100 counties and long coast make the map outline file larger than its budget at the usual simplification, so the build draws it a little coarser (`data/sources/boundaries.py`). Other states' outlines are unchanged.
 
 <!-- generated: headline_table_nc -->
@@ -822,7 +822,7 @@ North Carolina runs on national (tier 0) data with the same commands, plus two s
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
-| Baseline (no reform): homes permitted | 201,000 to 648,000 (middle 469,000) | - | - |
+| Baseline (no reform): homes permitted | 201,000 to 648,000 (middle 469,000); past ranges like it caught the real total: state ranges 1 of 8 (12%), county ranges 757 of 1,500 (50%) | - | - |
 | Accessory dwelling units | 1,440 to 6,880 (middle 3,440) | 0.3% to 2.1% (middle 0.8%) | 1,440 to 6,880 (middle 3,440) |
 | Missing middle | 73 to 1,220 (middle 341) | 0.0% to 0.3% (middle 0.1%) | 54 to 914 (middle 249) |
 | Transit-oriented density | 0 to 301 (middle 29) | 0.0% to 0.1% (middle 0.0%) | 0 to 272 (middle 28) |
@@ -841,7 +841,7 @@ Michigan runs on national (tier 0) data with the same commands and no Michigan-o
 
 - **No state reform law.** The Zoning Enabling Act (MCL 125.3101 to 125.3702) lets local governments zone; it does not require any district to allow an ADU or more than one home. Zoning permit fees must be "reasonable" (MCL 125.3406) and building permit fees must be tied to the cost of enforcement (MCL 125.1522); no statute enables or caps development impact fees (the one compiled "impact fee" section, MCL 324.11532, is a landfill fee per ton). Bills in the 2025-2026 session would allow ADUs and two-family homes by right and cap parking; they were in committee when read and are listed as pending, never as law. A law signed after the as-of date does not count unless that date moves. The snapshot is in `assumptions/law/states/mi.yaml`.
 - **So the ADU and missing-middle runs use the ledger's national default ranges.** No local zoning code was read. Where Michigan cities already allow ADUs or two-family homes, the benchmarks count homes those cities already allow, so the results lean high.
-- **Transit.** SMART, Grand Rapids (The Rapid), Flint, Kalamazoo, the QLine and the University of Michigan buses are read. Detroit's own bus schedule (DDOT), at the city's address, had ended when it was read, so Detroit's bus stops count as frequency unknown and transit reach in Detroit is understated. Ann Arbor's and Lansing's feeds are left out because their terms are unclear, and the People Mover copy because its publisher is not confirmed.
+- **Transit.** SMART, Grand Rapids (The Rapid), Flint, Kalamazoo, the QLine and the University of Michigan buses are read. Detroit's own bus schedule (DDOT), at the city's address, had ended when it was read, so Detroit's bus stops count as frequency unknown and transit reach in Detroit is understated. Holland (MAX), Mount Pleasant (Isabella County), Chelsea (WAVE), Sault Ste. Marie and two small rural services are also read from the addresses the Transitland Atlas list gives. Ann Arbor's and Lansing's feeds are left out because their terms are unclear, and the People Mover copy because its publisher is not confirmed.
 - **Jobs.** The 2024 workplace job count files (LODES) for Michigan were not at the Census Bureau's address when the build ran (2026-11-30), so the place profile's job tables are left out.
 - **Not in this build:** construction pay and flood-zone shares (section 3.5), and every local data set.
 
@@ -850,13 +850,13 @@ Michigan runs on national (tier 0) data with the same commands and no Michigan-o
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
-| Baseline (no reform): homes permitted | 28,900 to 193,000 (middle 108,000) | - | - |
+| Baseline (no reform): homes permitted | 28,900 to 193,000 (middle 108,000); past ranges like it caught the real total: state ranges 7 of 8 (88%), county ranges 741 of 1,245 (60%) | - | - |
 | Accessory dwelling units | 1,760 to 8,150 (middle 4,150) | 1.5% to 16.3% (middle 4.0%) | 1,760 to 8,150 (middle 4,150) |
 | Missing middle | 84 to 1,360 (middle 423) | 0.1% to 2.3% (middle 0.4%) | 63 to 1,010 (middle 312) |
 | Transit-oriented density | 0 to 169 (middle 56) | 0.0% to 0.3% (middle 0.1%) | 0 to 163 (middle 54) |
-| Parking requirement reduction | 108 to 951 (middle 409) | 0.2% to 0.7% (middle 0.4%) | 108 to 951 (middle 409) |
+| Parking requirement reduction | 109 to 965 (middle 415) | 0.2% to 0.7% (middle 0.4%) | 109 to 965 (middle 415) |
 | Development fee reduction | 1,120 to 10,600 (middle 4,360) | 2.2% to 8.0% (middle 4.6%) | 1,120 to 10,600 (middle 4,360) |
-| All five together | 5,580 to 18,400 (middle 10,800) | 6.1% to 25.0% (middle 10.8%) | - |
+| All five together | 5,590 to 18,400 (middle 10,800) | 6.1% to 25.0% (middle 10.8%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 

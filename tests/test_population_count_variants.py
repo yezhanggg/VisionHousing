@@ -149,6 +149,68 @@ def test_build_table_refuses_a_file_that_is_not_the_saved_one(tmp_path):
     assert "cost_factor" not in table.columns  # never a tract column that moves the benchmark
 
 
+def test_estimate_table_is_in_the_pack_dictionary_with_its_own_state_sources(tmp_path):
+    """Every column has a dictionary entry; a pack lists only its own state's estimate."""
+    from visionhousing.data import pack
+
+    path = tmp_path / "nc.csv"
+    path.write_text(NC_FILE, encoding="utf-8")
+    counties = pd.DataFrame({"geoid": ["99001"], "name": ["Wake County"]})
+    table = se.build_table(
+        "nc_osbm_certified_2025", path, CENSUS_PLACES, counties, check_hash=False
+    )
+    assert se.TABLE in pack.TABLES
+    assert pack.TABLES[se.TABLE]["tier"] == "2"
+    d = pack.build_dictionary({se.TABLE: table}, "NC")
+    cols = {c["name"]: c for c in d["columns"] if c["table"] == se.TABLE}
+    assert set(cols) == set(se.COLUMNS)
+    assert all(c["unit"] and c["description"] and c["tier"] == "2" for c in cols.values())
+    listed = next(t for t in d["tables"] if t["table"] == se.TABLE)["sources"]
+    assert "nc_osbm_certified_estimates" in listed
+    assert "wa_ofm_april1_population" not in listed  # never another state's source
+    with pytest.raises(ValueError, match="no data-dictionary entry"):
+        se.describe(se.TABLE, "not_a_column")  # the check still stops on a stray column
+
+
+def test_add_state_estimates_writes_table_dictionary_and_manifest(tmp_path, monkeypatch):
+    """The add-on step registers the table in the manifest and the dictionary.
+
+    Re-running it on the same file changes no byte.
+    """
+    import json
+
+    from visionhousing.data import pack
+
+    cache = tmp_path / "raw"
+    saved = cache / se.SAVED_FILES["nc_osbm_certified_2025"]
+    saved.parent.mkdir(parents=True)
+    saved.write_text(NC_FILE, encoding="utf-8")
+    monkeypatch.setitem(se.EXPECTED_SHA256, "nc_osbm_certified_2025", se.sha256(saved))
+    folder = tmp_path / "NC"
+    folder.mkdir()
+    pack._write_gz_csv(CENSUS_PLACES, folder / "places_2020.csv.gz")
+    counties = pd.DataFrame(
+        {"geoid": ["99001"], "name": ["Wake County"], "population": [1], "housing_units": [1],
+         "land_area_m2": [1.0]}
+    )  # fmt: skip
+    pack._write_gz_csv(counties, folder / "counties.csv.gz")
+    (folder / "pack_manifest.json").write_text(
+        json.dumps({"state": "NC", "files": [], "inputs": []}), encoding="utf-8"
+    )
+    assert se.add_state_estimates(tmp_path / "other" / "WA", cache) == {}  # no WA copy: nothing
+    written = se.add_state_estimates(folder, cache, manifest=None)
+    assert set(written) == {se.TABLE}
+    man = json.loads((folder / "pack_manifest.json").read_text(encoding="utf-8"))
+    assert f"{se.TABLE}.csv.gz" in {f["path"] for f in man["files"]}
+    row = next(r for r in man["inputs"] if r["source"] == "nc_osbm_certified_estimates")
+    assert row["sha256"] == se.sha256(saved)
+    dic = json.loads((folder / "data_dictionary.json").read_text(encoding="utf-8"))
+    assert {c["name"] for c in dic["columns"] if c["table"] == se.TABLE} == set(se.COLUMNS)
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+    se.add_state_estimates(folder, cache, manifest=None)
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
+
+
 # ---------------------------------------------------------------- NC engine (Testland)
 
 RIGHTS_NC = {

@@ -21,9 +21,12 @@ make data STATE=PA        # = visionhousing fetch --state PA, then visionhousing
 - `build` reads the cache (no network when it is complete), writes the pack, then runs the
   add-on steps in order (`RETROFITS` in `data/pack.py`: districts, infrastructure, hazards,
   transit walksheds, Massachusetts 3A district tracts, Massachusetts 3A capacity and estimated
-  sewer, tract crosswalks, affordability and stock ledger, law provision versions, zoning
-  districts; affordability runs after the crosswalks because New England income limits are
-  joined to tracts by town) and prints a size report. Each add-on is also its own command
+  sewer, tract crosswalks, state population estimates, affordability and stock ledger, law
+  provision versions, zoning districts; affordability runs after the crosswalks because New
+  England income limits are joined to tracts by town) and prints a size report. The
+  state-estimates step writes `places_state_estimate` in North Carolina and Washington only,
+  from the hand-saved copies in `data/raw/local/state_estimates/` (the publishers refuse
+  scripted downloads), and does nothing when they are missing. Each add-on is also its own command
   (`visionhousing districts`, `infrastructure`, `hazards`, `transit-walk`, `ma-3a-tracts`,
   `ma-capacity`, `tract-crosswalks`, `affordability`, `law-tables`, `zone-rules`) for refreshing
   one part; the two 3A steps do nothing in a pack without 3A district outlines. The law step writes

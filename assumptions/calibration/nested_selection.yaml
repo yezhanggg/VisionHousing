@@ -27,8 +27,8 @@ provenance:
 preregistration:
   block: nested_selection
   file: assumptions/validation_nested_selection.yaml
-  sha256: 034d3eb8c0f17418a5d88eee6662080f136a7ce236864b02e1b9175751e91741
-  recorded_on: '2026-11-26'
+  sha256: 96e9a9dcd9878559c1af83b02edd291c4a99cf2c8db3c0a870f178678f9fae19
+  recorded_on: '2026-12-07'
   verified: true
 states:
   PA:
@@ -1337,5 +1337,1967 @@ states:
       - 2021
       - 2025
       nested_rule: last_3_mean
+      nested_reason: closest coverage
+    fold_audit_ok: true
+  ME:
+    shipped_rule: last_3_mean
+    bias_correction_kept: false
+    range_shape: shipped
+    county_range_shape: centred
+    growth_widening: true
+    evaluation_origins:
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    lead: 2
+    horizon: 5
+    arms:
+      full_record:
+        state_range:
+          cases: 8
+          covered: 8
+          coverage: 1.0
+          width: 0.8576
+          median_abs_log_error: 0.3623
+          by_origin:
+            '2012':
+              actual: 19608.0
+              p10: 6317.607
+              p50: 14240.0
+              p90: 21940.9843
+              caught: true
+            '2013':
+              actual: 21135.0
+              p10: 6725.31
+              p50: 14945.0
+              p90: 26109.7635
+              caught: true
+            '2014':
+              actual: 22706.0
+              p10: 7125.2266
+              p50: 15760.0
+              p90: 31846.9428
+              caught: true
+            '2015':
+              actual: 25191.0
+              p10: 7632.1515
+              p50: 16918.3333
+              p90: 29859.3683
+              caught: true
+            '2016':
+              actual: 27904.0
+              p10: 8065.7581
+              p50: 17870.0
+              p90: 30904.3554
+              caught: true
+            '2017':
+              actual: 29356.0
+              p10: 8898.5803
+              p50: 19705.0
+              p90: 33439.1053
+              caught: true
+            '2018':
+              actual: 30590.0
+              p10: 9538.8142
+              p50: 21355.0
+              p90: 32773.6773
+              caught: true
+            '2019':
+              actual: 32253.0
+              p10: 9320.8939
+              p50: 22628.3333
+              p90: 33889.0283
+              caught: true
+        county_ranges:
+          cases: 128
+          covered: 119
+          coverage: 0.9297
+        rule_by_origin:
+          '2012': last_3_mean
+          '2013': last_3_mean
+          '2014': last_3_mean
+          '2015': last_3_mean
+          '2016': last_3_mean
+          '2017': last_3_mean
+          '2018': last_3_mean
+          '2019': last_3_mean
+        unscored_origins: []
+      full_record_permit_only:
+        state_range:
+          cases: 8
+          covered: 8
+          coverage: 1.0
+          width: 0.8576
+          median_abs_log_error: 0.3623
+          by_origin:
+            '2012':
+              actual: 19608.0
+              p10: 6317.607
+              p50: 14240.0
+              p90: 21940.9843
+              caught: true
+            '2013':
+              actual: 21135.0
+              p10: 6725.31
+              p50: 14945.0
+              p90: 26109.7635
+              caught: true
+            '2014':
+              actual: 22706.0
+              p10: 7125.2266
+              p50: 15760.0
+              p90: 31846.9428
+              caught: true
+            '2015':
+              actual: 25191.0
+              p10: 7632.1515
+              p50: 16918.3333
+              p90: 29859.3683
+              caught: true
+            '2016':
+              actual: 27904.0
+              p10: 8065.7581
+              p50: 17870.0
+              p90: 30904.3554
+              caught: true
+            '2017':
+              actual: 29356.0
+              p10: 8898.5803
+              p50: 19705.0
+              p90: 33439.1053
+              caught: true
+            '2018':
+              actual: 30590.0
+              p10: 9538.8142
+              p50: 21355.0
+              p90: 32773.6773
+              caught: true
+            '2019':
+              actual: 32253.0
+              p10: 9320.8939
+              p50: 22628.3333
+              p90: 33889.0283
+              caught: true
+        county_ranges:
+          cases: 128
+          covered: 119
+          coverage: 0.9297
+        rule_by_origin:
+          '2012': last_3_mean
+          '2013': last_3_mean
+          '2014': last_3_mean
+          '2015': last_3_mean
+          '2016': last_3_mean
+          '2017': last_3_mean
+          '2018': last_3_mean
+          '2019': last_3_mean
+        unscored_origins: []
+      nested:
+        state_range:
+          cases: 8
+          covered: 8
+          coverage: 1.0
+          width: 0.8667
+          median_abs_log_error: 0.3787
+          by_origin:
+            '2012':
+              actual: 19608.0
+              p10: 6691.7613
+              p50: 15085.0
+              p90: 23761.8614
+              caught: true
+            '2013':
+              actual: 21135.0
+              p10: 6644.8522
+              p50: 14936.0
+              p90: 26602.8809
+              caught: true
+            '2014':
+              actual: 22706.0
+              p10: 6789.2058
+              p50: 15064.0
+              p90: 30869.5071
+              caught: true
+            '2015':
+              actual: 25191.0
+              p10: 7632.1515
+              p50: 16918.3333
+              p90: 29859.3683
+              caught: true
+            '2016':
+              actual: 27904.0
+              p10: 8065.7581
+              p50: 17870.0
+              p90: 30904.3554
+              caught: true
+            '2017':
+              actual: 29356.0
+              p10: 8898.5803
+              p50: 19705.0
+              p90: 33439.1053
+              caught: true
+            '2018':
+              actual: 30590.0
+              p10: 9538.8142
+              p50: 21355.0
+              p90: 32773.6773
+              caught: true
+            '2019':
+              actual: 32253.0
+              p10: 9320.8939
+              p50: 22628.3333
+              p90: 33889.0283
+              caught: true
+        county_ranges:
+          cases: 128
+          covered: 117
+          coverage: 0.9141
+        rule_by_origin:
+          '2012': top_down_share
+          '2013': top_down_share
+          '2014': top_down_share
+          '2015': last_3_mean
+          '2016': last_3_mean
+          '2017': last_3_mean
+          '2018': last_3_mean
+          '2019': last_3_mean
+        unscored_origins: []
+    agreement_with_shipped:
+      same_rule: 5
+      origins: 8
+    parity:
+      reliability_covered: 8
+      reliability_cases: 8
+      full_record_covered: 8
+      full_record_cases: 8
+      match: true
+    fold_audit:
+    - origin: 2012
+      selection_origins:
+      - 1999
+      - 2006
+      selection_last_target_year: 2012
+      selection_matured: true
+      evaluation_target_years:
+      - 2014
+      - 2018
+      nested_rule: top_down_share
+      nested_reason: closest coverage
+    - origin: 2013
+      selection_origins:
+      - 1999
+      - 2007
+      selection_last_target_year: 2013
+      selection_matured: true
+      evaluation_target_years:
+      - 2015
+      - 2019
+      nested_rule: top_down_share
+      nested_reason: closest coverage
+    - origin: 2014
+      selection_origins:
+      - 1999
+      - 2008
+      selection_last_target_year: 2014
+      selection_matured: true
+      evaluation_target_years:
+      - 2016
+      - 2020
+      nested_rule: top_down_share
+      nested_reason: closest coverage
+    - origin: 2015
+      selection_origins:
+      - 1999
+      - 2009
+      selection_last_target_year: 2015
+      selection_matured: true
+      evaluation_target_years:
+      - 2017
+      - 2021
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2016
+      selection_origins:
+      - 1999
+      - 2010
+      selection_last_target_year: 2016
+      selection_matured: true
+      evaluation_target_years:
+      - 2018
+      - 2022
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2017
+      selection_origins:
+      - 1999
+      - 2011
+      selection_last_target_year: 2017
+      selection_matured: true
+      evaluation_target_years:
+      - 2019
+      - 2023
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2018
+      selection_origins:
+      - 1999
+      - 2012
+      selection_last_target_year: 2018
+      selection_matured: true
+      evaluation_target_years:
+      - 2020
+      - 2024
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2019
+      selection_origins:
+      - 1999
+      - 2013
+      selection_last_target_year: 2019
+      selection_matured: true
+      evaluation_target_years:
+      - 2021
+      - 2025
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    fold_audit_ok: true
+  MI:
+    shipped_rule: top_down_share
+    bias_correction_kept: false
+    range_shape: shipped
+    county_range_shape: centred
+    growth_widening: false
+    evaluation_origins:
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    lead: 2
+    horizon: 5
+    arms:
+      full_record:
+        state_range:
+          cases: 8
+          covered: 7
+          coverage: 0.875
+          width: 1.306
+          median_abs_log_error: 0.3142
+          by_origin:
+            '2012':
+              actual: 97439.0
+              p10: 19475.4993
+              p50: 47533.0
+              p90: 85019.0304
+              caught: false
+            '2013':
+              actual: 102120.0
+              p10: 25391.9612
+              p50: 52396.0
+              p90: 112740.2186
+              caught: true
+            '2014':
+              actual: 103620.0
+              p10: 31072.2685
+              p50: 61490.0
+              p90: 135502.9559
+              caught: true
+            '2015':
+              actual: 104938.0
+              p10: 35136.9145
+              p50: 70635.0
+              p90: 148624.5566
+              caught: true
+            '2016':
+              actual: 103093.0
+              p10: 34602.5059
+              p50: 81705.0
+              p90: 155727.7568
+              caught: true
+            '2017':
+              actual: 104101.0
+              p10: 34451.1894
+              p50: 93625.0
+              p90: 169244.7965
+              caught: true
+            '2018':
+              actual: 105190.0
+              p10: 35389.5278
+              p50: 97439.0
+              p90: 243243.0504
+              caught: true
+            '2019':
+              actual: 108462.0
+              p10: 36635.1857
+              p50: 102120.0
+              p90: 295300.35
+              caught: true
+        county_ranges:
+          cases: 664
+          covered: 587
+          coverage: 0.884
+        rule_by_origin:
+          '2012': top_down_share
+          '2013': top_down_share
+          '2014': top_down_share
+          '2015': top_down_share
+          '2016': top_down_share
+          '2017': top_down_share
+          '2018': top_down_share
+          '2019': top_down_share
+        unscored_origins: []
+      full_record_permit_only:
+        state_range:
+          cases: 8
+          covered: 7
+          coverage: 0.875
+          width: 1.306
+          median_abs_log_error: 0.3142
+          by_origin:
+            '2012':
+              actual: 97439.0
+              p10: 19475.4993
+              p50: 47533.0
+              p90: 85019.0304
+              caught: false
+            '2013':
+              actual: 102120.0
+              p10: 25391.9612
+              p50: 52396.0
+              p90: 112740.2186
+              caught: true
+            '2014':
+              actual: 103620.0
+              p10: 31072.2685
+              p50: 61490.0
+              p90: 135502.9559
+              caught: true
+            '2015':
+              actual: 104938.0
+              p10: 35136.9145
+              p50: 70635.0
+              p90: 148624.5566
+              caught: true
+            '2016':
+              actual: 103093.0
+              p10: 34602.5059
+              p50: 81705.0
+              p90: 155727.7568
+              caught: true
+            '2017':
+              actual: 104101.0
+              p10: 34451.1894
+              p50: 93625.0
+              p90: 169244.7965
+              caught: true
+            '2018':
+              actual: 105190.0
+              p10: 35389.5278
+              p50: 97439.0
+              p90: 243243.0504
+              caught: true
+            '2019':
+              actual: 108462.0
+              p10: 36635.1857
+              p50: 102120.0
+              p90: 295300.35
+              caught: true
+        county_ranges:
+          cases: 664
+          covered: 587
+          coverage: 0.884
+        rule_by_origin:
+          '2012': top_down_share
+          '2013': top_down_share
+          '2014': top_down_share
+          '2015': top_down_share
+          '2016': top_down_share
+          '2017': top_down_share
+          '2018': top_down_share
+          '2019': top_down_share
+        unscored_origins: []
+      nested:
+        state_range:
+          cases: 8
+          covered: 7
+          coverage: 0.875
+          width: 1.4241
+          median_abs_log_error: 0.1825
+          by_origin:
+            '2012':
+              actual: 97439.0
+              p10: 18785.0337
+              p50: 46365.0
+              p90: 82817.4736
+              caught: false
+            '2013':
+              actual: 102120.0
+              p10: 30176.0249
+              p50: 61015.0
+              p90: 126436.1424
+              caught: true
+            '2014':
+              actual: 103620.0
+              p10: 30364.2668
+              p50: 71990.0
+              p90: 120459.6684
+              caught: true
+            '2015':
+              actual: 104938.0
+              p10: 29700.8344
+              p50: 82878.3333
+              p90: 128963.0751
+              caught: true
+            '2016':
+              actual: 103093.0
+              p10: 32701.87
+              p50: 90615.0
+              p90: 169386.8747
+              caught: true
+            '2017':
+              actual: 104101.0
+              p10: 37583.0639
+              p50: 103443.3333
+              p90: 276097.8057
+              caught: true
+            '2018':
+              actual: 105190.0
+              p10: 35389.5278
+              p50: 97439.0
+              p90: 243243.0504
+              caught: true
+            '2019':
+              actual: 108462.0
+              p10: 36635.1857
+              p50: 102120.0
+              p90: 295300.35
+              caught: true
+        county_ranges:
+          cases: 662
+          covered: 546
+          coverage: 0.8248
+        rule_by_origin:
+          '2012': median_5
+          '2013': last_3_mean
+          '2014': last_3_mean
+          '2015': last_3_mean
+          '2016': last_3_mean
+          '2017': last_3_mean
+          '2018': top_down_share
+          '2019': top_down_share
+        unscored_origins: []
+    agreement_with_shipped:
+      same_rule: 2
+      origins: 8
+    parity:
+      reliability_covered: 7
+      reliability_cases: 8
+      full_record_covered: 7
+      full_record_cases: 8
+      match: true
+    fold_audit:
+    - origin: 2012
+      selection_origins:
+      - 1999
+      - 2006
+      selection_last_target_year: 2012
+      selection_matured: true
+      evaluation_target_years:
+      - 2014
+      - 2018
+      nested_rule: median_5
+      nested_reason: closest coverage
+    - origin: 2013
+      selection_origins:
+      - 1999
+      - 2007
+      selection_last_target_year: 2013
+      selection_matured: true
+      evaluation_target_years:
+      - 2015
+      - 2019
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2014
+      selection_origins:
+      - 1999
+      - 2008
+      selection_last_target_year: 2014
+      selection_matured: true
+      evaluation_target_years:
+      - 2016
+      - 2020
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2015
+      selection_origins:
+      - 1999
+      - 2009
+      selection_last_target_year: 2015
+      selection_matured: true
+      evaluation_target_years:
+      - 2017
+      - 2021
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2016
+      selection_origins:
+      - 1999
+      - 2010
+      selection_last_target_year: 2016
+      selection_matured: true
+      evaluation_target_years:
+      - 2018
+      - 2022
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2017
+      selection_origins:
+      - 1999
+      - 2011
+      selection_last_target_year: 2017
+      selection_matured: true
+      evaluation_target_years:
+      - 2019
+      - 2023
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2018
+      selection_origins:
+      - 1999
+      - 2012
+      selection_last_target_year: 2018
+      selection_matured: true
+      evaluation_target_years:
+      - 2020
+      - 2024
+      nested_rule: top_down_share
+      nested_reason: closest coverage
+    - origin: 2019
+      selection_origins:
+      - 1999
+      - 2013
+      selection_last_target_year: 2019
+      selection_matured: true
+      evaluation_target_years:
+      - 2021
+      - 2025
+      nested_rule: top_down_share
+      nested_reason: closest coverage
+    fold_audit_ok: true
+  NC:
+    shipped_rule: top_down_share
+    bias_correction_kept: false
+    range_shape: shipped
+    county_range_shape: centred
+    growth_widening: false
+    evaluation_origins:
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    lead: 2
+    horizon: 5
+    arms:
+      full_record:
+        state_range:
+          cases: 8
+          covered: 1
+          coverage: 0.125
+          width: 0.5481
+          median_abs_log_error: 0.4401
+          by_origin:
+            '2012':
+              actual: 303956.0
+              p10: 104245.2742
+              p50: 203837.0
+              p90: 243095.2491
+              caught: false
+            '2013':
+              actual: 325352.0
+              p10: 97102.0681
+              p50: 200475.0
+              p90: 256319.1338
+              caught: false
+            '2014':
+              actual: 351069.0
+              p10: 117349.6537
+              p50: 216586.0
+              p90: 305591.3415
+              caught: false
+            '2015':
+              actual: 385393.0
+              p10: 144028.5278
+              p50: 237454.0
+              p90: 373784.0893
+              caught: false
+            '2016':
+              actual: 412464.0
+              p10: 151001.1001
+              p50: 265200.0
+              p90: 386621.3937
+              caught: false
+            '2017':
+              actual: 439626.0
+              p10: 152318.7945
+              p50: 283555.0
+              p90: 387535.4683
+              caught: false
+            '2018':
+              actual: 463482.0
+              p10: 159585.0211
+              p50: 303956.0
+              p90: 402910.7937
+              caught: false
+            '2019':
+              actual: 469175.0
+              p10: 167118.3191
+              p50: 325352.0
+              p90: 483759.121
+              caught: true
+        county_ranges:
+          cases: 800
+          covered: 566
+          coverage: 0.7075
+        rule_by_origin:
+          '2012': top_down_share
+          '2013': top_down_share
+          '2014': top_down_share
+          '2015': top_down_share
+          '2016': top_down_share
+          '2017': top_down_share
+          '2018': top_down_share
+          '2019': top_down_share
+        unscored_origins: []
+      full_record_permit_only:
+        state_range:
+          cases: 8
+          covered: 1
+          coverage: 0.125
+          width: 0.5481
+          median_abs_log_error: 0.4401
+          by_origin:
+            '2012':
+              actual: 303956.0
+              p10: 104245.2742
+              p50: 203837.0
+              p90: 243095.2491
+              caught: false
+            '2013':
+              actual: 325352.0
+              p10: 97102.0681
+              p50: 200475.0
+              p90: 256319.1338
+              caught: false
+            '2014':
+              actual: 351069.0
+              p10: 117349.6537
+              p50: 216586.0
+              p90: 305591.3415
+              caught: false
+            '2015':
+              actual: 385393.0
+              p10: 144028.5278
+              p50: 237454.0
+              p90: 373784.0893
+              caught: false
+            '2016':
+              actual: 412464.0
+              p10: 151001.1001
+              p50: 265200.0
+              p90: 386621.3937
+              caught: false
+            '2017':
+              actual: 439626.0
+              p10: 152318.7945
+              p50: 283555.0
+              p90: 387535.4683
+              caught: false
+            '2018':
+              actual: 463482.0
+              p10: 159585.0211
+              p50: 303956.0
+              p90: 402910.7937
+              caught: false
+            '2019':
+              actual: 469175.0
+              p10: 167118.3191
+              p50: 325352.0
+              p90: 483759.121
+              caught: true
+        county_ranges:
+          cases: 800
+          covered: 566
+          coverage: 0.7075
+        rule_by_origin:
+          '2012': top_down_share
+          '2013': top_down_share
+          '2014': top_down_share
+          '2015': top_down_share
+          '2016': top_down_share
+          '2017': top_down_share
+          '2018': top_down_share
+          '2019': top_down_share
+        unscored_origins: []
+      nested:
+        state_range:
+          cases: 8
+          covered: 1
+          coverage: 0.125
+          width: 0.5475
+          median_abs_log_error: 0.4018
+          by_origin:
+            '2012':
+              actual: 303956.0
+              p10: 104245.2742
+              p50: 203837.0
+              p90: 243095.2491
+              caught: false
+            '2013':
+              actual: 325352.0
+              p10: 97102.0681
+              p50: 200475.0
+              p90: 256319.1338
+              caught: false
+            '2014':
+              actual: 351069.0
+              p10: 117349.6537
+              p50: 216586.0
+              p90: 305591.3415
+              caught: false
+            '2015':
+              actual: 385393.0
+              p10: 134787.7111
+              p50: 259930.0
+              p90: 352647.0795
+              caught: false
+            '2016':
+              actual: 412464.0
+              p10: 137565.6081
+              p50: 275363.3333
+              p90: 352593.6526
+              caught: false
+            '2017':
+              actual: 439626.0
+              p10: 146731.2026
+              p50: 303923.3333
+              p90: 415538.4598
+              caught: false
+            '2018':
+              actual: 463482.0
+              p10: 159585.0211
+              p50: 303956.0
+              p90: 402910.7937
+              caught: false
+            '2019':
+              actual: 469175.0
+              p10: 167118.3191
+              p50: 325352.0
+              p90: 483759.121
+              caught: true
+        county_ranges:
+          cases: 798
+          covered: 557
+          coverage: 0.698
+        rule_by_origin:
+          '2012': top_down_share
+          '2013': top_down_share
+          '2014': top_down_share
+          '2015': last_3_mean
+          '2016': last_3_mean
+          '2017': last_3_mean
+          '2018': top_down_share
+          '2019': top_down_share
+        unscored_origins: []
+    agreement_with_shipped:
+      same_rule: 5
+      origins: 8
+    parity:
+      reliability_covered: 1
+      reliability_cases: 8
+      full_record_covered: 1
+      full_record_cases: 8
+      match: true
+    fold_audit:
+    - origin: 2012
+      selection_origins:
+      - 1999
+      - 2006
+      selection_last_target_year: 2012
+      selection_matured: true
+      evaluation_target_years:
+      - 2014
+      - 2018
+      nested_rule: top_down_share
+      nested_reason: closest coverage
+    - origin: 2013
+      selection_origins:
+      - 1999
+      - 2007
+      selection_last_target_year: 2013
+      selection_matured: true
+      evaluation_target_years:
+      - 2015
+      - 2019
+      nested_rule: top_down_share
+      nested_reason: closest coverage
+    - origin: 2014
+      selection_origins:
+      - 1999
+      - 2008
+      selection_last_target_year: 2014
+      selection_matured: true
+      evaluation_target_years:
+      - 2016
+      - 2020
+      nested_rule: top_down_share
+      nested_reason: closest coverage
+    - origin: 2015
+      selection_origins:
+      - 1999
+      - 2009
+      selection_last_target_year: 2015
+      selection_matured: true
+      evaluation_target_years:
+      - 2017
+      - 2021
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2016
+      selection_origins:
+      - 1999
+      - 2010
+      selection_last_target_year: 2016
+      selection_matured: true
+      evaluation_target_years:
+      - 2018
+      - 2022
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2017
+      selection_origins:
+      - 1999
+      - 2011
+      selection_last_target_year: 2017
+      selection_matured: true
+      evaluation_target_years:
+      - 2019
+      - 2023
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2018
+      selection_origins:
+      - 1999
+      - 2012
+      selection_last_target_year: 2018
+      selection_matured: true
+      evaluation_target_years:
+      - 2020
+      - 2024
+      nested_rule: top_down_share
+      nested_reason: closest coverage
+    - origin: 2019
+      selection_origins:
+      - 1999
+      - 2013
+      selection_last_target_year: 2019
+      selection_matured: true
+      evaluation_target_years:
+      - 2021
+      - 2025
+      nested_rule: top_down_share
+      nested_reason: closest coverage
+    fold_audit_ok: true
+  OH:
+    shipped_rule: last_3_mean
+    bias_correction_kept: false
+    range_shape: shipped
+    county_range_shape: centred
+    growth_widening: false
+    evaluation_origins:
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    lead: 2
+    horizon: 5
+    arms:
+      full_record:
+        state_range:
+          cases: 8
+          covered: 8
+          coverage: 1.0
+          width: 0.8655
+          median_abs_log_error: 0.2724
+          by_origin:
+            '2012':
+              actual: 110873.0
+              p10: 37470.6908
+              p50: 73961.6667
+              p90: 112452.4656
+              caught: true
+            '2013':
+              actual: 114048.0
+              p10: 48482.4611
+              p50: 84283.3333
+              p90: 146172.8716
+              caught: true
+            '2014':
+              actual: 123687.0
+              p10: 52139.0168
+              p50: 94466.6667
+              p90: 149769.4548
+              caught: true
+            '2015':
+              actual: 131289.0
+              p10: 52392.5118
+              p50: 99703.3333
+              p90: 146105.6281
+              caught: true
+            '2016':
+              actual: 138215.0
+              p10: 53541.803
+              p50: 104558.3333
+              p90: 155827.1027
+              caught: true
+            '2017':
+              actual: 141312.0
+              p10: 55204.0181
+              p50: 111300.0
+              p90: 199259.4208
+              caught: true
+            '2018':
+              actual: 149676.0
+              p10: 55339.2085
+              p50: 118256.6667
+              p90: 223424.9764
+              caught: true
+            '2019':
+              actual: 153630.0
+              p10: 52657.9379
+              p50: 118641.6667
+              p90: 207156.044
+              caught: true
+        county_ranges:
+          cases: 683
+          covered: 575
+          coverage: 0.8419
+        rule_by_origin:
+          '2012': last_3_mean
+          '2013': last_3_mean
+          '2014': last_3_mean
+          '2015': last_3_mean
+          '2016': last_3_mean
+          '2017': last_3_mean
+          '2018': last_3_mean
+          '2019': last_3_mean
+        unscored_origins: []
+      full_record_permit_only:
+        state_range:
+          cases: 8
+          covered: 8
+          coverage: 1.0
+          width: 0.8655
+          median_abs_log_error: 0.2724
+          by_origin:
+            '2012':
+              actual: 110873.0
+              p10: 37470.6908
+              p50: 73961.6667
+              p90: 112452.4656
+              caught: true
+            '2013':
+              actual: 114048.0
+              p10: 48482.4611
+              p50: 84283.3333
+              p90: 146172.8716
+              caught: true
+            '2014':
+              actual: 123687.0
+              p10: 52139.0168
+              p50: 94466.6667
+              p90: 149769.4548
+              caught: true
+            '2015':
+              actual: 131289.0
+              p10: 52392.5118
+              p50: 99703.3333
+              p90: 146105.6281
+              caught: true
+            '2016':
+              actual: 138215.0
+              p10: 53541.803
+              p50: 104558.3333
+              p90: 155827.1027
+              caught: true
+            '2017':
+              actual: 141312.0
+              p10: 55204.0181
+              p50: 111300.0
+              p90: 199259.4208
+              caught: true
+            '2018':
+              actual: 149676.0
+              p10: 55339.2085
+              p50: 118256.6667
+              p90: 223424.9764
+              caught: true
+            '2019':
+              actual: 153630.0
+              p10: 52657.9379
+              p50: 118641.6667
+              p90: 207156.044
+              caught: true
+        county_ranges:
+          cases: 683
+          covered: 575
+          coverage: 0.8419
+        rule_by_origin:
+          '2012': last_3_mean
+          '2013': last_3_mean
+          '2014': last_3_mean
+          '2015': last_3_mean
+          '2016': last_3_mean
+          '2017': last_3_mean
+          '2018': last_3_mean
+          '2019': last_3_mean
+        unscored_origins: []
+      nested:
+        state_range:
+          cases: 8
+          covered: 8
+          coverage: 1.0
+          width: 0.9117
+          median_abs_log_error: 0.3269
+          by_origin:
+            '2012':
+              actual: 110873.0
+              p10: 37168.0902
+              p50: 74155.0
+              p90: 116694.6378
+              caught: true
+            '2013':
+              actual: 114048.0
+              p10: 41675.1955
+              p50: 75200.0
+              p90: 134749.6675
+              caught: true
+            '2014':
+              actual: 123687.0
+              p10: 50812.9398
+              p50: 84745.0
+              p90: 159465.1702
+              caught: true
+            '2015':
+              actual: 131289.0
+              p10: 55842.9359
+              p50: 94825.0
+              p90: 167102.2309
+              caught: true
+            '2016':
+              actual: 138215.0
+              p10: 53756.7498
+              p50: 99515.0
+              p90: 168977.4618
+              caught: true
+            '2017':
+              actual: 141312.0
+              p10: 51080.2041
+              p50: 103920.0
+              p90: 171274.3041
+              caught: true
+            '2018':
+              actual: 149676.0
+              p10: 54916.0127
+              p50: 114045.0
+              p90: 221747.2398
+              caught: true
+            '2019':
+              actual: 153630.0
+              p10: 55782.5624
+              p50: 118180.0
+              p90: 245542.9031
+              caught: true
+        county_ranges:
+          cases: 676
+          covered: 538
+          coverage: 0.7959
+        rule_by_origin:
+          '2012': median_5
+          '2013': median_5
+          '2014': median_5
+          '2015': median_5
+          '2016': median_5
+          '2017': median_5
+          '2018': median_5
+          '2019': median_5
+        unscored_origins: []
+    agreement_with_shipped:
+      same_rule: 0
+      origins: 8
+    parity:
+      reliability_covered: 8
+      reliability_cases: 8
+      full_record_covered: 8
+      full_record_cases: 8
+      match: true
+    fold_audit:
+    - origin: 2012
+      selection_origins:
+      - 1999
+      - 2006
+      selection_last_target_year: 2012
+      selection_matured: true
+      evaluation_target_years:
+      - 2014
+      - 2018
+      nested_rule: median_5
+      nested_reason: closest coverage
+    - origin: 2013
+      selection_origins:
+      - 1999
+      - 2007
+      selection_last_target_year: 2013
+      selection_matured: true
+      evaluation_target_years:
+      - 2015
+      - 2019
+      nested_rule: median_5
+      nested_reason: closest coverage
+    - origin: 2014
+      selection_origins:
+      - 1999
+      - 2008
+      selection_last_target_year: 2014
+      selection_matured: true
+      evaluation_target_years:
+      - 2016
+      - 2020
+      nested_rule: median_5
+      nested_reason: closest coverage
+    - origin: 2015
+      selection_origins:
+      - 1999
+      - 2009
+      selection_last_target_year: 2015
+      selection_matured: true
+      evaluation_target_years:
+      - 2017
+      - 2021
+      nested_rule: median_5
+      nested_reason: closest coverage
+    - origin: 2016
+      selection_origins:
+      - 1999
+      - 2010
+      selection_last_target_year: 2016
+      selection_matured: true
+      evaluation_target_years:
+      - 2018
+      - 2022
+      nested_rule: median_5
+      nested_reason: closest coverage
+    - origin: 2017
+      selection_origins:
+      - 1999
+      - 2011
+      selection_last_target_year: 2017
+      selection_matured: true
+      evaluation_target_years:
+      - 2019
+      - 2023
+      nested_rule: median_5
+      nested_reason: closest coverage
+    - origin: 2018
+      selection_origins:
+      - 1999
+      - 2012
+      selection_last_target_year: 2018
+      selection_matured: true
+      evaluation_target_years:
+      - 2020
+      - 2024
+      nested_rule: median_5
+      nested_reason: closest coverage
+    - origin: 2019
+      selection_origins:
+      - 1999
+      - 2013
+      selection_last_target_year: 2019
+      selection_matured: true
+      evaluation_target_years:
+      - 2021
+      - 2025
+      nested_rule: median_5
+      nested_reason: closest coverage
+    fold_audit_ok: true
+  OR:
+    shipped_rule: last_3_mean
+    bias_correction_kept: false
+    range_shape: shipped
+    county_range_shape: centred
+    growth_widening: true
+    evaluation_origins:
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    lead: 2
+    horizon: 5
+    arms:
+      full_record:
+        state_range:
+          cases: 8
+          covered: 6
+          coverage: 0.75
+          width: 1.176
+          median_abs_log_error: 0.186
+          by_origin:
+            '2012':
+              actual: 93197.0
+              p10: 16376.1191
+              p50: 41503.3333
+              p90: 68793.3959
+              caught: false
+            '2013':
+              actual: 98291.0
+              p10: 22409.9611
+              p50: 54748.3333
+              p90: 91680.5595
+              caught: false
+            '2014':
+              actual: 99217.0
+              p10: 31775.3412
+              p50: 69665.0
+              p90: 121400.0409
+              caught: true
+            '2015':
+              actual: 101272.0
+              p10: 34123.0565
+              p50: 81070.0
+              p90: 133005.4122
+              caught: true
+            '2016':
+              actual: 101423.0
+              p10: 34710.2491
+              p50: 88916.6667
+              p90: 143116.3682
+              caught: true
+            '2017':
+              actual: 99010.0
+              p10: 34434.0264
+              p50: 94500.0
+              p90: 167869.1129
+              caught: true
+            '2018':
+              actual: 91859.0
+              p10: 36003.2247
+              p50: 98808.3333
+              p90: 208613.6649
+              caught: true
+            '2019':
+              actual: 88232.0
+              p10: 37336.7515
+              p50: 102470.0
+              p90: 210726.8391
+              caught: true
+        county_ranges:
+          cases: 247
+          covered: 185
+          coverage: 0.749
+        rule_by_origin:
+          '2012': last_3_mean
+          '2013': last_3_mean
+          '2014': last_3_mean
+          '2015': last_3_mean
+          '2016': last_3_mean
+          '2017': last_3_mean
+          '2018': last_3_mean
+          '2019': last_3_mean
+        unscored_origins: []
+      full_record_permit_only:
+        state_range:
+          cases: 8
+          covered: 6
+          coverage: 0.75
+          width: 1.176
+          median_abs_log_error: 0.186
+          by_origin:
+            '2012':
+              actual: 93197.0
+              p10: 16376.1191
+              p50: 41503.3333
+              p90: 68793.3959
+              caught: false
+            '2013':
+              actual: 98291.0
+              p10: 22409.9611
+              p50: 54748.3333
+              p90: 91680.5595
+              caught: false
+            '2014':
+              actual: 99217.0
+              p10: 31775.3412
+              p50: 69665.0
+              p90: 121400.0409
+              caught: true
+            '2015':
+              actual: 101272.0
+              p10: 34123.0565
+              p50: 81070.0
+              p90: 133005.4122
+              caught: true
+            '2016':
+              actual: 101423.0
+              p10: 34710.2491
+              p50: 88916.6667
+              p90: 143116.3682
+              caught: true
+            '2017':
+              actual: 99010.0
+              p10: 34434.0264
+              p50: 94500.0
+              p90: 167869.1129
+              caught: true
+            '2018':
+              actual: 91859.0
+              p10: 36003.2247
+              p50: 98808.3333
+              p90: 208613.6649
+              caught: true
+            '2019':
+              actual: 88232.0
+              p10: 37336.7515
+              p50: 102470.0
+              p90: 210726.8391
+              caught: true
+        county_ranges:
+          cases: 247
+          covered: 185
+          coverage: 0.749
+        rule_by_origin:
+          '2012': last_3_mean
+          '2013': last_3_mean
+          '2014': last_3_mean
+          '2015': last_3_mean
+          '2016': last_3_mean
+          '2017': last_3_mean
+          '2018': last_3_mean
+          '2019': last_3_mean
+        unscored_origins: []
+      nested:
+        state_range:
+          cases: 8
+          covered: 5
+          coverage: 0.625
+          width: 1.063
+          median_abs_log_error: 0.186
+          by_origin:
+            '2012':
+              actual: 93197.0
+              p10: 12374.9011
+              p50: 28674.9439
+              p90: 46955.6549
+              caught: false
+            '2013':
+              actual: 98291.0
+              p10: 12802.8649
+              p50: 31381.503
+              p90: 50888.5532
+              caught: false
+            '2014':
+              actual: 99217.0
+              p10: 18734.9448
+              p50: 41364.0303
+              p90: 69203.9487
+              caught: false
+            '2015':
+              actual: 101272.0
+              p10: 34123.0565
+              p50: 81070.0
+              p90: 133005.4122
+              caught: true
+            '2016':
+              actual: 101423.0
+              p10: 34710.2491
+              p50: 88916.6667
+              p90: 143116.3682
+              caught: true
+            '2017':
+              actual: 99010.0
+              p10: 34434.0264
+              p50: 94500.0
+              p90: 167869.1129
+              caught: true
+            '2018':
+              actual: 91859.0
+              p10: 36003.2247
+              p50: 98808.3333
+              p90: 208613.6649
+              caught: true
+            '2019':
+              actual: 88232.0
+              p10: 37336.7515
+              p50: 102470.0
+              p90: 210726.8391
+              caught: true
+        county_ranges:
+          cases: 247
+          covered: 158
+          coverage: 0.6397
+        rule_by_origin:
+          '2012': damped_trend
+          '2013': damped_trend
+          '2014': damped_trend
+          '2015': last_3_mean
+          '2016': last_3_mean
+          '2017': last_3_mean
+          '2018': last_3_mean
+          '2019': last_3_mean
+        unscored_origins: []
+    agreement_with_shipped:
+      same_rule: 5
+      origins: 8
+    parity:
+      reliability_covered: 6
+      reliability_cases: 8
+      full_record_covered: 6
+      full_record_cases: 8
+      match: true
+    fold_audit:
+    - origin: 2012
+      selection_origins:
+      - 1999
+      - 2006
+      selection_last_target_year: 2012
+      selection_matured: true
+      evaluation_target_years:
+      - 2014
+      - 2018
+      nested_rule: damped_trend
+      nested_reason: closest coverage
+    - origin: 2013
+      selection_origins:
+      - 1999
+      - 2007
+      selection_last_target_year: 2013
+      selection_matured: true
+      evaluation_target_years:
+      - 2015
+      - 2019
+      nested_rule: damped_trend
+      nested_reason: closest coverage
+    - origin: 2014
+      selection_origins:
+      - 1999
+      - 2008
+      selection_last_target_year: 2014
+      selection_matured: true
+      evaluation_target_years:
+      - 2016
+      - 2020
+      nested_rule: damped_trend
+      nested_reason: closest coverage
+    - origin: 2015
+      selection_origins:
+      - 1999
+      - 2009
+      selection_last_target_year: 2015
+      selection_matured: true
+      evaluation_target_years:
+      - 2017
+      - 2021
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2016
+      selection_origins:
+      - 1999
+      - 2010
+      selection_last_target_year: 2016
+      selection_matured: true
+      evaluation_target_years:
+      - 2018
+      - 2022
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2017
+      selection_origins:
+      - 1999
+      - 2011
+      selection_last_target_year: 2017
+      selection_matured: true
+      evaluation_target_years:
+      - 2019
+      - 2023
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2018
+      selection_origins:
+      - 1999
+      - 2012
+      selection_last_target_year: 2018
+      selection_matured: true
+      evaluation_target_years:
+      - 2020
+      - 2024
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    - origin: 2019
+      selection_origins:
+      - 1999
+      - 2013
+      selection_last_target_year: 2019
+      selection_matured: true
+      evaluation_target_years:
+      - 2021
+      - 2025
+      nested_rule: last_3_mean
+      nested_reason: closest coverage
+    fold_audit_ok: true
+  WA:
+    shipped_rule: last_3_mean
+    bias_correction_kept: false
+    range_shape: shipped
+    county_range_shape: centred
+    growth_widening: true
+    evaluation_origins:
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    lead: 2
+    horizon: 5
+    arms:
+      full_record:
+        state_range:
+          cases: 8
+          covered: 6
+          coverage: 0.75
+          width: 0.9468
+          median_abs_log_error: 0.2636
+          by_origin:
+            '2012':
+              actual: 211889.0
+              p10: 53538.8585
+              p50: 116121.6667
+              p90: 185845.6653
+              caught: false
+            '2013':
+              actual: 226415.0
+              p10: 62513.0534
+              p50: 136573.3333
+              p90: 215836.5103
+              caught: false
+            '2014':
+              actual: 229922.0
+              p10: 74156.613
+              p50: 158296.6667
+              p90: 258212.3485
+              caught: true
+            '2015':
+              actual: 242786.0
+              p10: 82362.1607
+              p50: 178723.3333
+              p90: 273254.505
+              caught: true
+            '2016':
+              actual: 246022.0
+              p10: 91063.2087
+              p50: 197248.3333
+              p90: 298382.5326
+              caught: true
+            '2017':
+              actual: 235373.0
+              p10: 100413.7464
+              p50: 217075.0
+              p90: 361814.6291
+              caught: true
+            '2018':
+              actual: 224727.0
+              p10: 106324.8879
+              p50: 229361.6667
+              p90: 405395.8474
+              caught: true
+            '2019':
+              actual: 215759.0
+              p10: 109934.5152
+              p50: 236606.6667
+              p90: 412472.9837
+              caught: true
+        county_ranges:
+          cases: 312
+          covered: 244
+          coverage: 0.7821
+        rule_by_origin:
+          '2012': last_3_mean
+          '2013': last_3_mean
+          '2014': last_3_mean
+          '2015': last_3_mean
+          '2016': last_3_mean
+          '2017': last_3_mean
+          '2018': last_3_mean
+          '2019': last_3_mean
+        unscored_origins: []
+      full_record_permit_only:
+        state_range:
+          cases: 8
+          covered: 6
+          coverage: 0.75
+          width: 0.9468
+          median_abs_log_error: 0.2636
+          by_origin:
+            '2012':
+              actual: 211889.0
+              p10: 53538.8585
+              p50: 116121.6667
+              p90: 185845.6653
+              caught: false
+            '2013':
+              actual: 226415.0
+              p10: 62513.0534
+              p50: 136573.3333
+              p90: 215836.5103
+              caught: false
+            '2014':
+              actual: 229922.0
+              p10: 74156.613
+              p50: 158296.6667
+              p90: 258212.3485
+              caught: true
+            '2015':
+              actual: 242786.0
+              p10: 82362.1607
+              p50: 178723.3333
+              p90: 273254.505
+              caught: true
+            '2016':
+              actual: 246022.0
+              p10: 91063.2087
+              p50: 197248.3333
+              p90: 298382.5326
+              caught: true
+            '2017':
+              actual: 235373.0
+              p10: 100413.7464
+              p50: 217075.0
+              p90: 361814.6291
+              caught: true
+            '2018':
+              actual: 224727.0
+              p10: 106324.8879
+              p50: 229361.6667
+              p90: 405395.8474
+              caught: true
+            '2019':
+              actual: 215759.0
+              p10: 109934.5152
+              p50: 236606.6667
+              p90: 412472.9837
+              caught: true
+        county_ranges:
+          cases: 312
+          covered: 244
+          coverage: 0.7821
+        rule_by_origin:
+          '2012': last_3_mean
+          '2013': last_3_mean
+          '2014': last_3_mean
+          '2015': last_3_mean
+          '2016': last_3_mean
+          '2017': last_3_mean
+          '2018': last_3_mean
+          '2019': last_3_mean
+        unscored_origins: []
+      nested:
+        state_range:
+          cases: 8
+          covered: 4
+          coverage: 0.5
+          width: 0.8487
+          median_abs_log_error: 0.418
+          by_origin:
+            '2012':
+              actual: 211889.0
+              p10: 53606.1619
+              p50: 115603.0
+              p90: 184145.9818
+              caught: false
+            '2013':
+              actual: 226415.0
+              p10: 55156.458
+              p50: 119646.0
+              p90: 188513.1446
+              caught: false
+            '2014':
+              actual: 229922.0
+              p10: 53528.435
+              p50: 113870.9621
+              p90: 184396.4266
+              caught: false
+            '2015':
+              actual: 242786.0
+              p10: 67530.2833
+              p50: 143685.3561
+              p90: 225601.4537
+              caught: false
+            '2016':
+              actual: 246022.0
+              p10: 84741.7324
+              p50: 180183.6742
+              p90: 279284.283
+              caught: true
+            '2017':
+              actual: 235373.0
+              p10: 102813.3376
+              p50: 218648.4394
+              p90: 335897.4081
+              caught: true
+            '2018':
+              actual: 224727.0
+              p10: 114022.1412
+              p50: 243826.4773
+              p90: 412758.5692
+              caught: true
+            '2019':
+              actual: 215759.0
+              p10: 105459.1984
+              p50: 226415.0
+              p90: 375927.9232
+              caught: true
+        county_ranges:
+          cases: 312
+          covered: 199
+          coverage: 0.6378
+        rule_by_origin:
+          '2012': top_down_share
+          '2013': top_down_share
+          '2014': damped_trend
+          '2015': damped_trend
+          '2016': damped_trend
+          '2017': damped_trend
+          '2018': damped_trend
+          '2019': last_5_mean
+        unscored_origins: []
+    agreement_with_shipped:
+      same_rule: 0
+      origins: 8
+    parity:
+      reliability_covered: 6
+      reliability_cases: 8
+      full_record_covered: 6
+      full_record_cases: 8
+      match: true
+    fold_audit:
+    - origin: 2012
+      selection_origins:
+      - 1999
+      - 2006
+      selection_last_target_year: 2012
+      selection_matured: true
+      evaluation_target_years:
+      - 2014
+      - 2018
+      nested_rule: top_down_share
+      nested_reason: closest coverage
+    - origin: 2013
+      selection_origins:
+      - 1999
+      - 2007
+      selection_last_target_year: 2013
+      selection_matured: true
+      evaluation_target_years:
+      - 2015
+      - 2019
+      nested_rule: top_down_share
+      nested_reason: closest coverage
+    - origin: 2014
+      selection_origins:
+      - 1999
+      - 2008
+      selection_last_target_year: 2014
+      selection_matured: true
+      evaluation_target_years:
+      - 2016
+      - 2020
+      nested_rule: damped_trend
+      nested_reason: closest coverage
+    - origin: 2015
+      selection_origins:
+      - 1999
+      - 2009
+      selection_last_target_year: 2015
+      selection_matured: true
+      evaluation_target_years:
+      - 2017
+      - 2021
+      nested_rule: damped_trend
+      nested_reason: closest coverage
+    - origin: 2016
+      selection_origins:
+      - 1999
+      - 2010
+      selection_last_target_year: 2016
+      selection_matured: true
+      evaluation_target_years:
+      - 2018
+      - 2022
+      nested_rule: damped_trend
+      nested_reason: closest coverage
+    - origin: 2017
+      selection_origins:
+      - 1999
+      - 2011
+      selection_last_target_year: 2017
+      selection_matured: true
+      evaluation_target_years:
+      - 2019
+      - 2023
+      nested_rule: damped_trend
+      nested_reason: closest coverage
+    - origin: 2018
+      selection_origins:
+      - 1999
+      - 2012
+      selection_last_target_year: 2018
+      selection_matured: true
+      evaluation_target_years:
+      - 2020
+      - 2024
+      nested_rule: damped_trend
+      nested_reason: closest coverage
+    - origin: 2019
+      selection_origins:
+      - 1999
+      - 2013
+      selection_last_target_year: 2019
+      selection_matured: true
+      evaluation_target_years:
+      - 2021
+      - 2025
+      nested_rule: last_5_mean
       nested_reason: closest coverage
     fold_audit_ok: true

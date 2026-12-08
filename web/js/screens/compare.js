@@ -47,6 +47,7 @@ import { Card, RangeBar, scaleOf, Status } from "../ui/bits.js";
 import { CountyPanel } from "../ui/county-panel.js";
 import { Dock, ResultActions } from "../ui/dock.js";
 import { ExpandHint, OneLine } from "../ui/preview.js";
+import { StoryStrip } from "../ui/story-strip.js";
 import { Ticker, useGrow } from "../ui/motion.js";
 import { Icon } from "../ui/icons.js";
 import { Num, Term } from "../ui/popover.js";
@@ -379,6 +380,7 @@ export function CompareMode({ map, mapScenario, picked, close }) {
         <${OneLine} label="" text=${run.data.explanation?.headline?.sentence?.text} testid="compare-sentence" />
         <${PanelHead} of="sure" />
         <${OneLine} label="Limits" text=${run.data.explanation?.limits?.general?.items?.[0]?.text} testid="pv-limits" />
+        <${StoryStrip} />
         <${ExpandHint} />
       </div>`}
       ${picked

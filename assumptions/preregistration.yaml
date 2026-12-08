@@ -91,13 +91,24 @@ blocks:
   baseline_reliability:
     file: assumptions/backtest.yaml
     key: baseline_reliability
-    sha256: 3207b76a91e6ca9502791bc8ad9b01aab4d1d68f35f055538820edfaedc704a5
-    recorded_on: 2026-11-25
+    sha256: 3493089eccfb1f6d90b987a1d0de5965d0e976a48cadf20bc87fd0bd86b623fd
+    recorded_on: 2026-12-07
     logged_before_first_score: true
     note: >-
-      Measured reliability of the shipped baseline range (descriptive; never gates).
-      Written, fingerprinted here and logged in the decision log (2026-11-25 05:48Z)
-      before the study code existed or any score was computed.
+      Amendment 1: extend to the six states that had no hold-out check (ME, MI, NC,
+      OH, OR, WA), at Ye's request; method unchanged. Only the block's state list
+      changed; with the old list the block's fingerprint is the 2026-11-25 one below.
+      Fingerprinted here and logged in the decision log (2026-12-07 04:52Z) before any
+      of the six states was scored.
+    history:
+      - sha256: 3207b76a91e6ca9502791bc8ad9b01aab4d1d68f35f055538820edfaedc704a5
+        recorded_on: 2026-11-25
+        until: 2026-12-07
+        why: >-
+          Measured reliability of the shipped baseline range (descriptive; never gates)
+          for PA, VT, MA and WY. Written, fingerprinted here and logged in the decision
+          log (2026-11-25 05:48Z) before the study code existed or any score was
+          computed.
   national_state_calibration:
     file: assumptions/backtest.yaml
     key: national_state_calibration
@@ -177,14 +188,25 @@ blocks:
   nested_selection:
     file: assumptions/validation_nested_selection.yaml
     key: nested_selection
-    sha256: 034d3eb8c0f17418a5d88eee6662080f136a7ce236864b02e1b9175751e91741
-    recorded_on: 2026-11-26
+    sha256: 96e9a9dcd9878559c1af83b02edd291c4a99cf2c8db3c0a870f178678f9fae19
+    recorded_on: 2026-12-07
     logged_before_first_score: true
     note: >-
-      Nested rolling-origin selection of the baseline rule (rule chosen at each past
-      start year from matured cases only, permit-only place types). Descriptive; no
-      decision. Written, fingerprinted here and logged in the decision log
-      (2026-11-26 19:07Z) before the study code existed or any score was computed.
+      Amendment 1: extend to the same six states as baseline_reliability (ME, MI, NC,
+      OH, OR, WA), at Ye's request; method unchanged. Only the block's state list
+      changed; with the old list the block's fingerprint is the 2026-11-26 one below.
+      Fingerprinted here and logged in the decision log (2026-12-07 04:52Z) before any
+      of the six states was scored.
+    history:
+      - sha256: 034d3eb8c0f17418a5d88eee6662080f136a7ce236864b02e1b9175751e91741
+        recorded_on: 2026-11-26
+        until: 2026-12-07
+        why: >-
+          Nested rolling-origin selection of the baseline rule (rule chosen at each past
+          start year from matured cases only, permit-only place types) for PA, VT, MA and
+          WY. Descriptive; no decision. Written, fingerprinted here and logged in the
+          decision log (2026-11-26 19:07Z) before the study code existed or any score
+          was computed.
   retro_current_pool:
     file: assumptions/evidence/retro_current_pool.yaml
     key: retro_current_pool

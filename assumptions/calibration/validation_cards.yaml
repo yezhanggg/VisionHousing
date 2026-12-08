@@ -14,7 +14,7 @@ provenance:
   summary: Study, origins, target, geography and release behind each published coverage count, with an
     interval score, signed error, error by size, a non-overlapping subset and a fold timeline for the
     re-derived studies.
-  measured_on: '2026-11-29'
+  measured_on: '2026-12-06'
   method: visionhousing.validation.cards; block validation_card_scores in assumptions/validation_cards.yaml;
     cases re-derived with the studies' own building blocks (read-only); see docs/modules/validation_cards.md.
   generated_by: visionhousing validate-cards
@@ -73,12 +73,68 @@ cross_state:
         cases: 2
         covered: 2
         coverage: 1.0
+    - state: ME
+      card: baseline_reliability.state.ME
+      quote: 8/8
+      actual_mean: 26092.875
+      interval_score_mean: 0.8576
+      signed_log_error_median: 0.3623
+      non_overlapping_primary:
+        anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
     - state: MA
       card: baseline_reliability.state.MA
       quote: 7/8
       actual_mean: 84207.5
       interval_score_mean: 1.1701
       signed_log_error_median: 0.1158
+      non_overlapping_primary:
+        anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+    - state: OR
+      card: baseline_reliability.state.OR
+      quote: 6/8
+      actual_mean: 96562.625
+      interval_score_mean: 1.5873
+      signed_log_error_median: 0.177
+      non_overlapping_primary:
+        anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+    - state: MI
+      card: baseline_reliability.state.MI
+      quote: 7/8
+      actual_mean: 103620.375
+      interval_score_mean: 1.4653
+      signed_log_error_median: 0.3142
+      non_overlapping_primary:
+        anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+    - state: OH
+      card: baseline_reliability.state.OH
+      quote: 8/8
+      actual_mean: 132841.25
+      interval_score_mean: 0.8655
+      signed_log_error_median: 0.2724
       non_overlapping_primary:
         anchor: 2019
         origins:
@@ -101,6 +157,34 @@ cross_state:
         cases: 2
         covered: 2
         coverage: 1.0
+    - state: WA
+      card: baseline_reliability.state.WA
+      quote: 6/8
+      actual_mean: 229111.625
+      interval_score_mean: 1.1589
+      signed_log_error_median: 0.2636
+      non_overlapping_primary:
+        anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+    - state: NC
+      card: baseline_reliability.state.NC
+      quote: 1/8
+      actual_mean: 393814.625
+      interval_score_mean: 1.653
+      signed_log_error_median: 0.4401
+      non_overlapping_primary:
+        anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 1
+        coverage: 0.5
     state_holdouts:
     - state: VT
       card: state_holdouts.state.VT
@@ -2447,6 +2531,3846 @@ cards:
         coverage: 0.7647
       min: 0.6765
       max: 0.791
+  origin_set:
+    origins:
+    - 2005
+    - 2006
+    - 2007
+    - 2008
+    - 2009
+    - 2010
+    - 2011
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    first: 2005
+    last: 2019
+    lead_years: 2
+    horizon_years: 5
+    overlapping_windows: true
+    note: Consecutive start years share all but one of their five target years; see scores.non_overlapping
+      for start years five years apart.
+  fold_timeline:
+  - origin: 2005
+    train:
+    - 1990
+    - 2005
+    train_errors_from_origins_up_to: 1999
+    gap:
+    - 2006
+    - 2006
+    evaluation:
+    - 2007
+    - 2011
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2006
+    train:
+    - 1990
+    - 2006
+    train_errors_from_origins_up_to: 2000
+    gap:
+    - 2007
+    - 2007
+    evaluation:
+    - 2008
+    - 2012
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2007
+    train:
+    - 1990
+    - 2007
+    train_errors_from_origins_up_to: 2001
+    gap:
+    - 2008
+    - 2008
+    evaluation:
+    - 2009
+    - 2013
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2008
+    train:
+    - 1990
+    - 2008
+    train_errors_from_origins_up_to: 2002
+    gap:
+    - 2009
+    - 2009
+    evaluation:
+    - 2010
+    - 2014
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2009
+    train:
+    - 1990
+    - 2009
+    train_errors_from_origins_up_to: 2003
+    gap:
+    - 2010
+    - 2010
+    evaluation:
+    - 2011
+    - 2015
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2010
+    train:
+    - 1990
+    - 2010
+    train_errors_from_origins_up_to: 2004
+    gap:
+    - 2011
+    - 2011
+    evaluation:
+    - 2012
+    - 2016
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2011
+    train:
+    - 1990
+    - 2011
+    train_errors_from_origins_up_to: 2005
+    gap:
+    - 2012
+    - 2012
+    evaluation:
+    - 2013
+    - 2017
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2012
+    train:
+    - 1990
+    - 2012
+    train_errors_from_origins_up_to: 2006
+    gap:
+    - 2013
+    - 2013
+    evaluation:
+    - 2014
+    - 2018
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2013
+    train:
+    - 1990
+    - 2013
+    train_errors_from_origins_up_to: 2007
+    gap:
+    - 2014
+    - 2014
+    evaluation:
+    - 2015
+    - 2019
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2014
+    train:
+    - 1990
+    - 2014
+    train_errors_from_origins_up_to: 2008
+    gap:
+    - 2015
+    - 2015
+    evaluation:
+    - 2016
+    - 2020
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2015
+    train:
+    - 1990
+    - 2015
+    train_errors_from_origins_up_to: 2009
+    gap:
+    - 2016
+    - 2016
+    evaluation:
+    - 2017
+    - 2021
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2016
+    train:
+    - 1990
+    - 2016
+    train_errors_from_origins_up_to: 2010
+    gap:
+    - 2017
+    - 2017
+    evaluation:
+    - 2018
+    - 2022
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2017
+    train:
+    - 1990
+    - 2017
+    train_errors_from_origins_up_to: 2011
+    gap:
+    - 2018
+    - 2018
+    evaluation:
+    - 2019
+    - 2023
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2018
+    train:
+    - 1990
+    - 2018
+    train_errors_from_origins_up_to: 2012
+    gap:
+    - 2019
+    - 2019
+    evaluation:
+    - 2020
+    - 2024
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2019
+    train:
+    - 1990
+    - 2019
+    train_errors_from_origins_up_to: 2013
+    gap:
+    - 2020
+    - 2020
+    evaluation:
+    - 2021
+    - 2025
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  disclosures:
+    selection_full_record: The projection rule each study scores (and the baseline's bias-correction and
+      widening settings) was chosen on the full record, which includes the evaluation years of every fold,
+      so the counts are somewhat favourable. Not rebuilt now.
+    present_day_place_types: The baseline contest that chose each state's rule describes counties with
+      today's place types (county typology and tract mix), not the types known at each origin. County
+      ranges use size classes computed at each origin. Origin-specific typologies are not rebuilt in this
+      release.
+    selection_measured: 'Measured by a pre-registered nested test that re-chooses the rule at each start
+      year from matured cases only, with permit-only place types: assumptions/calibration/nested_selection.yaml
+      (visionhousing validate-nested-selection; docs/modules/validation_nested_selection.md).'
+- id: baseline_reliability.state.ME
+  quote: 8/8
+  study: Measured reliability of the baseline range (state range)
+  study_key: baseline_reliability_state
+  command: visionhousing validate-baseline-reliability
+  method: The state range as shipped, rebuilt at each past start year from the state's own earlier state-total
+    errors (centred, then widened as the engine widens it).
+  results_file: assumptions/calibration/baseline_reliability.yaml
+  preregistered_block: baseline_reliability
+  geography:
+    level: state
+    area: ME
+  target: Five-year total of units authorized by building permits in the state (BPS county files added
+    up)
+  rule_scored: last_3_mean
+  release:
+    data: U.S. Census Bureau, Building Permits Survey, county annual files, 1990-2025
+    source_id: bps_county_annual
+    url: https://www2.census.gov/econ/bps/County/
+    results_measured_on: null
+    results_id: baseline_reliability_2026_11
+  published:
+    cases: 8
+    covered: 8
+    coverage: 1.0
+  parity:
+    rederived:
+      cases: 8
+      covered: 8
+    matches: true
+  scores:
+    cases: 8
+    covered: 8
+    coverage: 1.0
+    above: 0
+    below: 0
+    interval_score_mean: 0.8576
+    interval_score_median: 0.8272
+    signed_log_error_median: 0.3623
+    signed_log_error_mean: 0.3735
+    width_mean: 1.2467
+    actual_mean: 26092.875
+    excluded_from_relative_scores: 0
+    interval_score_parts:
+      width_mean: 0.8576
+      miss_mean: 0.0
+    non_overlapping:
+      primary:
+        anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      anchors:
+      - anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      - anchor: 2018
+        origins:
+        - 2013
+        - 2018
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      - anchor: 2017
+        origins:
+        - 2012
+        - 2017
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      - anchor: 2016
+        origins:
+        - 2016
+        cases: 1
+        covered: 1
+        coverage: 1.0
+      - anchor: 2015
+        origins:
+        - 2015
+        cases: 1
+        covered: 1
+        coverage: 1.0
+      min: 1.0
+      max: 1.0
+  origin_set:
+    origins:
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    first: 2012
+    last: 2019
+    lead_years: 2
+    horizon_years: 5
+    overlapping_windows: true
+    note: Consecutive start years share all but one of their five target years; see scores.non_overlapping
+      for start years five years apart.
+  fold_timeline:
+  - origin: 2012
+    train:
+    - 1990
+    - 2012
+    train_errors_from_origins_up_to: 2006
+    gap:
+    - 2013
+    - 2013
+    evaluation:
+    - 2014
+    - 2018
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2013
+    train:
+    - 1990
+    - 2013
+    train_errors_from_origins_up_to: 2007
+    gap:
+    - 2014
+    - 2014
+    evaluation:
+    - 2015
+    - 2019
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2014
+    train:
+    - 1990
+    - 2014
+    train_errors_from_origins_up_to: 2008
+    gap:
+    - 2015
+    - 2015
+    evaluation:
+    - 2016
+    - 2020
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2015
+    train:
+    - 1990
+    - 2015
+    train_errors_from_origins_up_to: 2009
+    gap:
+    - 2016
+    - 2016
+    evaluation:
+    - 2017
+    - 2021
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2016
+    train:
+    - 1990
+    - 2016
+    train_errors_from_origins_up_to: 2010
+    gap:
+    - 2017
+    - 2017
+    evaluation:
+    - 2018
+    - 2022
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2017
+    train:
+    - 1990
+    - 2017
+    train_errors_from_origins_up_to: 2011
+    gap:
+    - 2018
+    - 2018
+    evaluation:
+    - 2019
+    - 2023
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2018
+    train:
+    - 1990
+    - 2018
+    train_errors_from_origins_up_to: 2012
+    gap:
+    - 2019
+    - 2019
+    evaluation:
+    - 2020
+    - 2024
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2019
+    train:
+    - 1990
+    - 2019
+    train_errors_from_origins_up_to: 2013
+    gap:
+    - 2020
+    - 2020
+    evaluation:
+    - 2021
+    - 2025
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  disclosures:
+    selection_full_record: The projection rule each study scores (and the baseline's bias-correction and
+      widening settings) was chosen on the full record, which includes the evaluation years of every fold,
+      so the counts are somewhat favourable. Not rebuilt now.
+    present_day_place_types: The baseline contest that chose each state's rule describes counties with
+      today's place types (county typology and tract mix), not the types known at each origin. County
+      ranges use size classes computed at each origin. Origin-specific typologies are not rebuilt in this
+      release.
+    selection_measured: 'Measured by a pre-registered nested test that re-chooses the rule at each start
+      year from matured cases only, with permit-only place types: assumptions/calibration/nested_selection.yaml
+      (visionhousing validate-nested-selection; docs/modules/validation_nested_selection.md).'
+- id: baseline_reliability.county.ME
+  quote: 159/240
+  study: Measured reliability of the baseline range (county ranges)
+  study_key: baseline_reliability_county
+  command: visionhousing validate-baseline-reliability
+  method: Each county's range from other counties' earlier errors in its size class (the contest's leave-one-county-out
+    test, out of time).
+  results_file: assumptions/calibration/baseline_reliability.yaml
+  preregistered_block: baseline_reliability
+  geography:
+    level: county
+    area: ME
+    groups: size class at each origin
+  target: Five-year total of units authorized by building permits in each county
+  rule_scored: last_3_mean
+  release:
+    data: U.S. Census Bureau, Building Permits Survey, county annual files, 1990-2025
+    source_id: bps_county_annual
+    url: https://www2.census.gov/econ/bps/County/
+    results_measured_on: null
+    results_id: baseline_reliability_2026_11
+  published:
+    cases: 240
+    covered: 159
+    coverage: 0.6625
+  parity:
+    rederived:
+      cases: 240
+      covered: 159
+    matches: true
+  scores:
+    cases: 240
+    covered: 159
+    coverage: 0.6625
+    above: 11
+    below: 70
+    interval_score_mean: 3.8227
+    interval_score_median: 1.3191
+    signed_log_error_median: 0.0251
+    signed_log_error_mean: -0.0686
+    width_mean: 1.1509
+    actual_mean: 1345.0167
+    excluded_from_relative_scores: 0
+    interval_score_parts:
+      width_mean: 1.0855
+      miss_mean: 2.7372
+    by_size:
+      medium:
+        cases: 75
+        covered: 51
+        coverage: 0.68
+        above: 4
+        below: 20
+        interval_score_mean: 3.8737
+        interval_score_median: 1.2741
+        signed_log_error_median: 0.0452
+        signed_log_error_mean: -0.0731
+        width_mean: 1.1342
+        actual_mean: 768.1333
+        excluded_from_relative_scores: 0
+      small:
+        cases: 90
+        covered: 57
+        coverage: 0.6333
+        above: 4
+        below: 29
+        interval_score_mean: 4.3192
+        interval_score_median: 1.3998
+        signed_log_error_median: -0.0045
+        signed_log_error_mean: -0.0823
+        width_mean: 1.1782
+        actual_mean: 383.9222
+        excluded_from_relative_scores: 0
+      large:
+        cases: 75
+        covered: 51
+        coverage: 0.68
+        above: 3
+        below: 21
+        interval_score_mean: 3.176
+        interval_score_median: 1.229
+        signed_log_error_median: 0.0635
+        signed_log_error_mean: -0.0477
+        width_mean: 1.1348
+        actual_mean: 3075.2133
+        excluded_from_relative_scores: 0
+    non_overlapping:
+      primary:
+        anchor: 2019
+        origins:
+        - 2009
+        - 2014
+        - 2019
+        cases: 48
+        covered: 39
+        coverage: 0.8125
+      anchors:
+      - anchor: 2019
+        origins:
+        - 2009
+        - 2014
+        - 2019
+        cases: 48
+        covered: 39
+        coverage: 0.8125
+      - anchor: 2018
+        origins:
+        - 2008
+        - 2013
+        - 2018
+        cases: 48
+        covered: 30
+        coverage: 0.625
+      - anchor: 2017
+        origins:
+        - 2007
+        - 2012
+        - 2017
+        cases: 48
+        covered: 30
+        coverage: 0.625
+      - anchor: 2016
+        origins:
+        - 2006
+        - 2011
+        - 2016
+        cases: 48
+        covered: 30
+        coverage: 0.625
+      - anchor: 2015
+        origins:
+        - 2005
+        - 2010
+        - 2015
+        cases: 48
+        covered: 30
+        coverage: 0.625
+      min: 0.625
+      max: 0.8125
+  origin_set:
+    origins:
+    - 2005
+    - 2006
+    - 2007
+    - 2008
+    - 2009
+    - 2010
+    - 2011
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    first: 2005
+    last: 2019
+    lead_years: 2
+    horizon_years: 5
+    overlapping_windows: true
+    note: Consecutive start years share all but one of their five target years; see scores.non_overlapping
+      for start years five years apart.
+  fold_timeline:
+  - origin: 2005
+    train:
+    - 1990
+    - 2005
+    train_errors_from_origins_up_to: 1999
+    gap:
+    - 2006
+    - 2006
+    evaluation:
+    - 2007
+    - 2011
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2006
+    train:
+    - 1990
+    - 2006
+    train_errors_from_origins_up_to: 2000
+    gap:
+    - 2007
+    - 2007
+    evaluation:
+    - 2008
+    - 2012
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2007
+    train:
+    - 1990
+    - 2007
+    train_errors_from_origins_up_to: 2001
+    gap:
+    - 2008
+    - 2008
+    evaluation:
+    - 2009
+    - 2013
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2008
+    train:
+    - 1990
+    - 2008
+    train_errors_from_origins_up_to: 2002
+    gap:
+    - 2009
+    - 2009
+    evaluation:
+    - 2010
+    - 2014
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2009
+    train:
+    - 1990
+    - 2009
+    train_errors_from_origins_up_to: 2003
+    gap:
+    - 2010
+    - 2010
+    evaluation:
+    - 2011
+    - 2015
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2010
+    train:
+    - 1990
+    - 2010
+    train_errors_from_origins_up_to: 2004
+    gap:
+    - 2011
+    - 2011
+    evaluation:
+    - 2012
+    - 2016
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2011
+    train:
+    - 1990
+    - 2011
+    train_errors_from_origins_up_to: 2005
+    gap:
+    - 2012
+    - 2012
+    evaluation:
+    - 2013
+    - 2017
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2012
+    train:
+    - 1990
+    - 2012
+    train_errors_from_origins_up_to: 2006
+    gap:
+    - 2013
+    - 2013
+    evaluation:
+    - 2014
+    - 2018
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2013
+    train:
+    - 1990
+    - 2013
+    train_errors_from_origins_up_to: 2007
+    gap:
+    - 2014
+    - 2014
+    evaluation:
+    - 2015
+    - 2019
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2014
+    train:
+    - 1990
+    - 2014
+    train_errors_from_origins_up_to: 2008
+    gap:
+    - 2015
+    - 2015
+    evaluation:
+    - 2016
+    - 2020
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2015
+    train:
+    - 1990
+    - 2015
+    train_errors_from_origins_up_to: 2009
+    gap:
+    - 2016
+    - 2016
+    evaluation:
+    - 2017
+    - 2021
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2016
+    train:
+    - 1990
+    - 2016
+    train_errors_from_origins_up_to: 2010
+    gap:
+    - 2017
+    - 2017
+    evaluation:
+    - 2018
+    - 2022
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2017
+    train:
+    - 1990
+    - 2017
+    train_errors_from_origins_up_to: 2011
+    gap:
+    - 2018
+    - 2018
+    evaluation:
+    - 2019
+    - 2023
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2018
+    train:
+    - 1990
+    - 2018
+    train_errors_from_origins_up_to: 2012
+    gap:
+    - 2019
+    - 2019
+    evaluation:
+    - 2020
+    - 2024
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2019
+    train:
+    - 1990
+    - 2019
+    train_errors_from_origins_up_to: 2013
+    gap:
+    - 2020
+    - 2020
+    evaluation:
+    - 2021
+    - 2025
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  disclosures:
+    selection_full_record: The projection rule each study scores (and the baseline's bias-correction and
+      widening settings) was chosen on the full record, which includes the evaluation years of every fold,
+      so the counts are somewhat favourable. Not rebuilt now.
+    present_day_place_types: The baseline contest that chose each state's rule describes counties with
+      today's place types (county typology and tract mix), not the types known at each origin. County
+      ranges use size classes computed at each origin. Origin-specific typologies are not rebuilt in this
+      release.
+    selection_measured: 'Measured by a pre-registered nested test that re-chooses the rule at each start
+      year from matured cases only, with permit-only place types: assumptions/calibration/nested_selection.yaml
+      (visionhousing validate-nested-selection; docs/modules/validation_nested_selection.md).'
+- id: baseline_reliability.state.MI
+  quote: 7/8
+  study: Measured reliability of the baseline range (state range)
+  study_key: baseline_reliability_state
+  command: visionhousing validate-baseline-reliability
+  method: The state range as shipped, rebuilt at each past start year from the state's own earlier state-total
+    errors (centred, then widened as the engine widens it).
+  results_file: assumptions/calibration/baseline_reliability.yaml
+  preregistered_block: baseline_reliability
+  geography:
+    level: state
+    area: MI
+  target: Five-year total of units authorized by building permits in the state (BPS county files added
+    up)
+  rule_scored: top_down_share
+  release:
+    data: U.S. Census Bureau, Building Permits Survey, county annual files, 1990-2025
+    source_id: bps_county_annual
+    url: https://www2.census.gov/econ/bps/County/
+    results_measured_on: null
+    results_id: baseline_reliability_2026_11
+  published:
+    cases: 8
+    covered: 7
+    coverage: 0.875
+  parity:
+    rederived:
+      cases: 8
+      covered: 7
+    matches: true
+  scores:
+    cases: 8
+    covered: 7
+    coverage: 0.875
+    above: 1
+    below: 0
+    interval_score_mean: 1.4653
+    interval_score_median: 1.2349
+    signed_log_error_median: 0.3142
+    signed_log_error_mean: 0.3473
+    width_mean: 1.7424
+    actual_mean: 103620.375
+    excluded_from_relative_scores: 0
+    interval_score_parts:
+      width_mean: 1.306
+      miss_mean: 0.1593
+    non_overlapping:
+      primary:
+        anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      anchors:
+      - anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      - anchor: 2018
+        origins:
+        - 2013
+        - 2018
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      - anchor: 2017
+        origins:
+        - 2012
+        - 2017
+        cases: 2
+        covered: 1
+        coverage: 0.5
+      - anchor: 2016
+        origins:
+        - 2016
+        cases: 1
+        covered: 1
+        coverage: 1.0
+      - anchor: 2015
+        origins:
+        - 2015
+        cases: 1
+        covered: 1
+        coverage: 1.0
+      min: 0.5
+      max: 1.0
+  origin_set:
+    origins:
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    first: 2012
+    last: 2019
+    lead_years: 2
+    horizon_years: 5
+    overlapping_windows: true
+    note: Consecutive start years share all but one of their five target years; see scores.non_overlapping
+      for start years five years apart.
+  fold_timeline:
+  - origin: 2012
+    train:
+    - 1990
+    - 2012
+    train_errors_from_origins_up_to: 2006
+    gap:
+    - 2013
+    - 2013
+    evaluation:
+    - 2014
+    - 2018
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2013
+    train:
+    - 1990
+    - 2013
+    train_errors_from_origins_up_to: 2007
+    gap:
+    - 2014
+    - 2014
+    evaluation:
+    - 2015
+    - 2019
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2014
+    train:
+    - 1990
+    - 2014
+    train_errors_from_origins_up_to: 2008
+    gap:
+    - 2015
+    - 2015
+    evaluation:
+    - 2016
+    - 2020
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2015
+    train:
+    - 1990
+    - 2015
+    train_errors_from_origins_up_to: 2009
+    gap:
+    - 2016
+    - 2016
+    evaluation:
+    - 2017
+    - 2021
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2016
+    train:
+    - 1990
+    - 2016
+    train_errors_from_origins_up_to: 2010
+    gap:
+    - 2017
+    - 2017
+    evaluation:
+    - 2018
+    - 2022
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2017
+    train:
+    - 1990
+    - 2017
+    train_errors_from_origins_up_to: 2011
+    gap:
+    - 2018
+    - 2018
+    evaluation:
+    - 2019
+    - 2023
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2018
+    train:
+    - 1990
+    - 2018
+    train_errors_from_origins_up_to: 2012
+    gap:
+    - 2019
+    - 2019
+    evaluation:
+    - 2020
+    - 2024
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2019
+    train:
+    - 1990
+    - 2019
+    train_errors_from_origins_up_to: 2013
+    gap:
+    - 2020
+    - 2020
+    evaluation:
+    - 2021
+    - 2025
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  disclosures:
+    selection_full_record: The projection rule each study scores (and the baseline's bias-correction and
+      widening settings) was chosen on the full record, which includes the evaluation years of every fold,
+      so the counts are somewhat favourable. Not rebuilt now.
+    present_day_place_types: The baseline contest that chose each state's rule describes counties with
+      today's place types (county typology and tract mix), not the types known at each origin. County
+      ranges use size classes computed at each origin. Origin-specific typologies are not rebuilt in this
+      release.
+    selection_measured: 'Measured by a pre-registered nested test that re-chooses the rule at each start
+      year from matured cases only, with permit-only place types: assumptions/calibration/nested_selection.yaml
+      (visionhousing validate-nested-selection; docs/modules/validation_nested_selection.md).'
+- id: baseline_reliability.county.MI
+  quote: 741/1245
+  study: Measured reliability of the baseline range (county ranges)
+  study_key: baseline_reliability_county
+  command: visionhousing validate-baseline-reliability
+  method: Each county's range from other counties' earlier errors in its size class (the contest's leave-one-county-out
+    test, out of time).
+  results_file: assumptions/calibration/baseline_reliability.yaml
+  preregistered_block: baseline_reliability
+  geography:
+    level: county
+    area: MI
+    groups: size class at each origin
+  target: Five-year total of units authorized by building permits in each county
+  rule_scored: top_down_share
+  release:
+    data: U.S. Census Bureau, Building Permits Survey, county annual files, 1990-2025
+    source_id: bps_county_annual
+    url: https://www2.census.gov/econ/bps/County/
+    results_measured_on: null
+    results_id: baseline_reliability_2026_11
+  published:
+    cases: 1245
+    covered: 741
+    coverage: 0.5952
+  parity:
+    rederived:
+      cases: 1245
+      covered: 741
+    matches: true
+  scores:
+    cases: 1245
+    covered: 741
+    coverage: 0.5952
+    above: 79
+    below: 425
+    interval_score_mean: 8.2951
+    interval_score_median: 1.8775
+    signed_log_error_median: -0.1429
+    signed_log_error_mean: -0.3264
+    width_mean: 1.2555
+    actual_mean: 1036.0466
+    excluded_from_relative_scores: 3
+    interval_score_parts:
+      width_mean: 1.787
+      miss_mean: 6.5081
+    by_size:
+      small:
+        cases: 420
+        covered: 233
+        coverage: 0.5548
+        above: 28
+        below: 159
+        interval_score_mean: 7.7719
+        interval_score_median: 2.0694
+        signed_log_error_median: -0.3036
+        signed_log_error_mean: -0.3705
+        width_mean: 1.1793
+        actual_mean: 146.2905
+        excluded_from_relative_scores: 3
+      large:
+        cases: 405
+        covered: 245
+        coverage: 0.6049
+        above: 38
+        below: 122
+        interval_score_mean: 9.2046
+        interval_score_median: 1.9363
+        signed_log_error_median: -0.0158
+        signed_log_error_mean: -0.2591
+        width_mean: 1.3995
+        actual_mean: 2673.8864
+        excluded_from_relative_scores: 0
+      medium:
+        cases: 420
+        covered: 263
+        coverage: 0.6262
+        above: 13
+        below: 144
+        interval_score_mean: 7.9376
+        interval_score_median: 1.6485
+        signed_log_error_median: -0.1566
+        signed_log_error_mean: -0.3476
+        width_mean: 1.1925
+        actual_mean: 346.4571
+        excluded_from_relative_scores: 0
+    non_overlapping:
+      primary:
+        anchor: 2019
+        origins:
+        - 2009
+        - 2014
+        - 2019
+        cases: 249
+        covered: 171
+        coverage: 0.6867
+      anchors:
+      - anchor: 2019
+        origins:
+        - 2009
+        - 2014
+        - 2019
+        cases: 249
+        covered: 171
+        coverage: 0.6867
+      - anchor: 2018
+        origins:
+        - 2008
+        - 2013
+        - 2018
+        cases: 249
+        covered: 152
+        coverage: 0.6104
+      - anchor: 2017
+        origins:
+        - 2007
+        - 2012
+        - 2017
+        cases: 249
+        covered: 142
+        coverage: 0.5703
+      - anchor: 2016
+        origins:
+        - 2006
+        - 2011
+        - 2016
+        cases: 249
+        covered: 136
+        coverage: 0.5462
+      - anchor: 2015
+        origins:
+        - 2005
+        - 2010
+        - 2015
+        cases: 249
+        covered: 140
+        coverage: 0.5622
+      min: 0.5462
+      max: 0.6867
+  origin_set:
+    origins:
+    - 2005
+    - 2006
+    - 2007
+    - 2008
+    - 2009
+    - 2010
+    - 2011
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    first: 2005
+    last: 2019
+    lead_years: 2
+    horizon_years: 5
+    overlapping_windows: true
+    note: Consecutive start years share all but one of their five target years; see scores.non_overlapping
+      for start years five years apart.
+  fold_timeline:
+  - origin: 2005
+    train:
+    - 1990
+    - 2005
+    train_errors_from_origins_up_to: 1999
+    gap:
+    - 2006
+    - 2006
+    evaluation:
+    - 2007
+    - 2011
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2006
+    train:
+    - 1990
+    - 2006
+    train_errors_from_origins_up_to: 2000
+    gap:
+    - 2007
+    - 2007
+    evaluation:
+    - 2008
+    - 2012
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2007
+    train:
+    - 1990
+    - 2007
+    train_errors_from_origins_up_to: 2001
+    gap:
+    - 2008
+    - 2008
+    evaluation:
+    - 2009
+    - 2013
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2008
+    train:
+    - 1990
+    - 2008
+    train_errors_from_origins_up_to: 2002
+    gap:
+    - 2009
+    - 2009
+    evaluation:
+    - 2010
+    - 2014
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2009
+    train:
+    - 1990
+    - 2009
+    train_errors_from_origins_up_to: 2003
+    gap:
+    - 2010
+    - 2010
+    evaluation:
+    - 2011
+    - 2015
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2010
+    train:
+    - 1990
+    - 2010
+    train_errors_from_origins_up_to: 2004
+    gap:
+    - 2011
+    - 2011
+    evaluation:
+    - 2012
+    - 2016
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2011
+    train:
+    - 1990
+    - 2011
+    train_errors_from_origins_up_to: 2005
+    gap:
+    - 2012
+    - 2012
+    evaluation:
+    - 2013
+    - 2017
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2012
+    train:
+    - 1990
+    - 2012
+    train_errors_from_origins_up_to: 2006
+    gap:
+    - 2013
+    - 2013
+    evaluation:
+    - 2014
+    - 2018
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2013
+    train:
+    - 1990
+    - 2013
+    train_errors_from_origins_up_to: 2007
+    gap:
+    - 2014
+    - 2014
+    evaluation:
+    - 2015
+    - 2019
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2014
+    train:
+    - 1990
+    - 2014
+    train_errors_from_origins_up_to: 2008
+    gap:
+    - 2015
+    - 2015
+    evaluation:
+    - 2016
+    - 2020
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2015
+    train:
+    - 1990
+    - 2015
+    train_errors_from_origins_up_to: 2009
+    gap:
+    - 2016
+    - 2016
+    evaluation:
+    - 2017
+    - 2021
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2016
+    train:
+    - 1990
+    - 2016
+    train_errors_from_origins_up_to: 2010
+    gap:
+    - 2017
+    - 2017
+    evaluation:
+    - 2018
+    - 2022
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2017
+    train:
+    - 1990
+    - 2017
+    train_errors_from_origins_up_to: 2011
+    gap:
+    - 2018
+    - 2018
+    evaluation:
+    - 2019
+    - 2023
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2018
+    train:
+    - 1990
+    - 2018
+    train_errors_from_origins_up_to: 2012
+    gap:
+    - 2019
+    - 2019
+    evaluation:
+    - 2020
+    - 2024
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2019
+    train:
+    - 1990
+    - 2019
+    train_errors_from_origins_up_to: 2013
+    gap:
+    - 2020
+    - 2020
+    evaluation:
+    - 2021
+    - 2025
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  disclosures:
+    selection_full_record: The projection rule each study scores (and the baseline's bias-correction and
+      widening settings) was chosen on the full record, which includes the evaluation years of every fold,
+      so the counts are somewhat favourable. Not rebuilt now.
+    present_day_place_types: The baseline contest that chose each state's rule describes counties with
+      today's place types (county typology and tract mix), not the types known at each origin. County
+      ranges use size classes computed at each origin. Origin-specific typologies are not rebuilt in this
+      release.
+    selection_measured: 'Measured by a pre-registered nested test that re-chooses the rule at each start
+      year from matured cases only, with permit-only place types: assumptions/calibration/nested_selection.yaml
+      (visionhousing validate-nested-selection; docs/modules/validation_nested_selection.md).'
+- id: baseline_reliability.state.NC
+  quote: 1/8
+  study: Measured reliability of the baseline range (state range)
+  study_key: baseline_reliability_state
+  command: visionhousing validate-baseline-reliability
+  method: The state range as shipped, rebuilt at each past start year from the state's own earlier state-total
+    errors (centred, then widened as the engine widens it).
+  results_file: assumptions/calibration/baseline_reliability.yaml
+  preregistered_block: baseline_reliability
+  geography:
+    level: state
+    area: NC
+  target: Five-year total of units authorized by building permits in the state (BPS county files added
+    up)
+  rule_scored: top_down_share
+  release:
+    data: U.S. Census Bureau, Building Permits Survey, county annual files, 1990-2025
+    source_id: bps_county_annual
+    url: https://www2.census.gov/econ/bps/County/
+    results_measured_on: null
+    results_id: baseline_reliability_2026_11
+  published:
+    cases: 8
+    covered: 1
+    coverage: 0.125
+  parity:
+    rederived:
+      cases: 8
+      covered: 1
+    matches: true
+  scores:
+    cases: 8
+    covered: 1
+    coverage: 0.125
+    above: 7
+    below: 0
+    interval_score_mean: 1.653
+    interval_score_median: 1.7758
+    signed_log_error_median: 0.4401
+    signed_log_error_mean: 0.4399
+    width_mean: 0.8505
+    actual_mean: 393814.625
+    excluded_from_relative_scores: 0
+    interval_score_parts:
+      width_mean: 0.5481
+      miss_mean: 1.1049
+    non_overlapping:
+      primary:
+        anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 1
+        coverage: 0.5
+      anchors:
+      - anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 1
+        coverage: 0.5
+      - anchor: 2018
+        origins:
+        - 2013
+        - 2018
+        cases: 2
+        covered: 0
+        coverage: 0.0
+      - anchor: 2017
+        origins:
+        - 2012
+        - 2017
+        cases: 2
+        covered: 0
+        coverage: 0.0
+      - anchor: 2016
+        origins:
+        - 2016
+        cases: 1
+        covered: 0
+        coverage: 0.0
+      - anchor: 2015
+        origins:
+        - 2015
+        cases: 1
+        covered: 0
+        coverage: 0.0
+      min: 0.0
+      max: 0.5
+  origin_set:
+    origins:
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    first: 2012
+    last: 2019
+    lead_years: 2
+    horizon_years: 5
+    overlapping_windows: true
+    note: Consecutive start years share all but one of their five target years; see scores.non_overlapping
+      for start years five years apart.
+  fold_timeline:
+  - origin: 2012
+    train:
+    - 1990
+    - 2012
+    train_errors_from_origins_up_to: 2006
+    gap:
+    - 2013
+    - 2013
+    evaluation:
+    - 2014
+    - 2018
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2013
+    train:
+    - 1990
+    - 2013
+    train_errors_from_origins_up_to: 2007
+    gap:
+    - 2014
+    - 2014
+    evaluation:
+    - 2015
+    - 2019
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2014
+    train:
+    - 1990
+    - 2014
+    train_errors_from_origins_up_to: 2008
+    gap:
+    - 2015
+    - 2015
+    evaluation:
+    - 2016
+    - 2020
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2015
+    train:
+    - 1990
+    - 2015
+    train_errors_from_origins_up_to: 2009
+    gap:
+    - 2016
+    - 2016
+    evaluation:
+    - 2017
+    - 2021
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2016
+    train:
+    - 1990
+    - 2016
+    train_errors_from_origins_up_to: 2010
+    gap:
+    - 2017
+    - 2017
+    evaluation:
+    - 2018
+    - 2022
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2017
+    train:
+    - 1990
+    - 2017
+    train_errors_from_origins_up_to: 2011
+    gap:
+    - 2018
+    - 2018
+    evaluation:
+    - 2019
+    - 2023
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2018
+    train:
+    - 1990
+    - 2018
+    train_errors_from_origins_up_to: 2012
+    gap:
+    - 2019
+    - 2019
+    evaluation:
+    - 2020
+    - 2024
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2019
+    train:
+    - 1990
+    - 2019
+    train_errors_from_origins_up_to: 2013
+    gap:
+    - 2020
+    - 2020
+    evaluation:
+    - 2021
+    - 2025
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  disclosures:
+    selection_full_record: The projection rule each study scores (and the baseline's bias-correction and
+      widening settings) was chosen on the full record, which includes the evaluation years of every fold,
+      so the counts are somewhat favourable. Not rebuilt now.
+    present_day_place_types: The baseline contest that chose each state's rule describes counties with
+      today's place types (county typology and tract mix), not the types known at each origin. County
+      ranges use size classes computed at each origin. Origin-specific typologies are not rebuilt in this
+      release.
+    selection_measured: 'Measured by a pre-registered nested test that re-chooses the rule at each start
+      year from matured cases only, with permit-only place types: assumptions/calibration/nested_selection.yaml
+      (visionhousing validate-nested-selection; docs/modules/validation_nested_selection.md).'
+- id: baseline_reliability.county.NC
+  quote: 757/1500
+  study: Measured reliability of the baseline range (county ranges)
+  study_key: baseline_reliability_county
+  command: visionhousing validate-baseline-reliability
+  method: Each county's range from other counties' earlier errors in its size class (the contest's leave-one-county-out
+    test, out of time).
+  results_file: assumptions/calibration/baseline_reliability.yaml
+  preregistered_block: baseline_reliability
+  geography:
+    level: county
+    area: NC
+    groups: size class at each origin
+  target: Five-year total of units authorized by building permits in each county
+  rule_scored: top_down_share
+  release:
+    data: U.S. Census Bureau, Building Permits Survey, county annual files, 1990-2025
+    source_id: bps_county_annual
+    url: https://www2.census.gov/econ/bps/County/
+    results_measured_on: null
+    results_id: baseline_reliability_2026_11
+  published:
+    cases: 1500
+    covered: 757
+    coverage: 0.5047
+  parity:
+    rederived:
+      cases: 1500
+      covered: 757
+    matches: true
+  scores:
+    cases: 1500
+    covered: 757
+    coverage: 0.5047
+    above: 222
+    below: 521
+    interval_score_mean: 4.7347
+    interval_score_median: 1.789
+    signed_log_error_median: -0.1113
+    signed_log_error_mean: -0.1783
+    width_mean: 1.1553
+    actual_mean: 3199.0307
+    excluded_from_relative_scores: 5
+    interval_score_parts:
+      width_mean: 1.5491
+      miss_mean: 3.1856
+    by_size:
+      large:
+        cases: 495
+        covered: 196
+        coverage: 0.396
+        above: 138
+        below: 161
+        interval_score_mean: 4.8589
+        interval_score_median: 1.7433
+        signed_log_error_median: 0.0725
+        signed_log_error_mean: -0.0431
+        width_mean: 0.9464
+        actual_mean: 8498.9879
+        excluded_from_relative_scores: 0
+      small:
+        cases: 510
+        covered: 302
+        coverage: 0.5922
+        above: 34
+        below: 174
+        interval_score_mean: 4.045
+        interval_score_median: 1.849
+        signed_log_error_median: -0.315
+        signed_log_error_mean: -0.2867
+        width_mean: 1.3137
+        actual_mean: 234.6275
+        excluded_from_relative_scores: 5
+      medium:
+        cases: 495
+        covered: 259
+        coverage: 0.5232
+        above: 50
+        below: 186
+        interval_score_mean: 5.3142
+        interval_score_median: 1.6292
+        signed_log_error_median: -0.0811
+        signed_log_error_mean: -0.2029
+        width_mean: 1.2025
+        actual_mean: 953.3071
+        excluded_from_relative_scores: 0
+    non_overlapping:
+      primary:
+        anchor: 2019
+        origins:
+        - 2009
+        - 2014
+        - 2019
+        cases: 300
+        covered: 160
+        coverage: 0.5333
+      anchors:
+      - anchor: 2019
+        origins:
+        - 2009
+        - 2014
+        - 2019
+        cases: 300
+        covered: 160
+        coverage: 0.5333
+      - anchor: 2018
+        origins:
+        - 2008
+        - 2013
+        - 2018
+        cases: 300
+        covered: 151
+        coverage: 0.5033
+      - anchor: 2017
+        origins:
+        - 2007
+        - 2012
+        - 2017
+        cases: 300
+        covered: 153
+        coverage: 0.51
+      - anchor: 2016
+        origins:
+        - 2006
+        - 2011
+        - 2016
+        cases: 300
+        covered: 159
+        coverage: 0.53
+      - anchor: 2015
+        origins:
+        - 2005
+        - 2010
+        - 2015
+        cases: 300
+        covered: 134
+        coverage: 0.4467
+      min: 0.4467
+      max: 0.5333
+  origin_set:
+    origins:
+    - 2005
+    - 2006
+    - 2007
+    - 2008
+    - 2009
+    - 2010
+    - 2011
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    first: 2005
+    last: 2019
+    lead_years: 2
+    horizon_years: 5
+    overlapping_windows: true
+    note: Consecutive start years share all but one of their five target years; see scores.non_overlapping
+      for start years five years apart.
+  fold_timeline:
+  - origin: 2005
+    train:
+    - 1990
+    - 2005
+    train_errors_from_origins_up_to: 1999
+    gap:
+    - 2006
+    - 2006
+    evaluation:
+    - 2007
+    - 2011
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2006
+    train:
+    - 1990
+    - 2006
+    train_errors_from_origins_up_to: 2000
+    gap:
+    - 2007
+    - 2007
+    evaluation:
+    - 2008
+    - 2012
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2007
+    train:
+    - 1990
+    - 2007
+    train_errors_from_origins_up_to: 2001
+    gap:
+    - 2008
+    - 2008
+    evaluation:
+    - 2009
+    - 2013
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2008
+    train:
+    - 1990
+    - 2008
+    train_errors_from_origins_up_to: 2002
+    gap:
+    - 2009
+    - 2009
+    evaluation:
+    - 2010
+    - 2014
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2009
+    train:
+    - 1990
+    - 2009
+    train_errors_from_origins_up_to: 2003
+    gap:
+    - 2010
+    - 2010
+    evaluation:
+    - 2011
+    - 2015
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2010
+    train:
+    - 1990
+    - 2010
+    train_errors_from_origins_up_to: 2004
+    gap:
+    - 2011
+    - 2011
+    evaluation:
+    - 2012
+    - 2016
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2011
+    train:
+    - 1990
+    - 2011
+    train_errors_from_origins_up_to: 2005
+    gap:
+    - 2012
+    - 2012
+    evaluation:
+    - 2013
+    - 2017
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2012
+    train:
+    - 1990
+    - 2012
+    train_errors_from_origins_up_to: 2006
+    gap:
+    - 2013
+    - 2013
+    evaluation:
+    - 2014
+    - 2018
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2013
+    train:
+    - 1990
+    - 2013
+    train_errors_from_origins_up_to: 2007
+    gap:
+    - 2014
+    - 2014
+    evaluation:
+    - 2015
+    - 2019
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2014
+    train:
+    - 1990
+    - 2014
+    train_errors_from_origins_up_to: 2008
+    gap:
+    - 2015
+    - 2015
+    evaluation:
+    - 2016
+    - 2020
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2015
+    train:
+    - 1990
+    - 2015
+    train_errors_from_origins_up_to: 2009
+    gap:
+    - 2016
+    - 2016
+    evaluation:
+    - 2017
+    - 2021
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2016
+    train:
+    - 1990
+    - 2016
+    train_errors_from_origins_up_to: 2010
+    gap:
+    - 2017
+    - 2017
+    evaluation:
+    - 2018
+    - 2022
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2017
+    train:
+    - 1990
+    - 2017
+    train_errors_from_origins_up_to: 2011
+    gap:
+    - 2018
+    - 2018
+    evaluation:
+    - 2019
+    - 2023
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2018
+    train:
+    - 1990
+    - 2018
+    train_errors_from_origins_up_to: 2012
+    gap:
+    - 2019
+    - 2019
+    evaluation:
+    - 2020
+    - 2024
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2019
+    train:
+    - 1990
+    - 2019
+    train_errors_from_origins_up_to: 2013
+    gap:
+    - 2020
+    - 2020
+    evaluation:
+    - 2021
+    - 2025
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  disclosures:
+    selection_full_record: The projection rule each study scores (and the baseline's bias-correction and
+      widening settings) was chosen on the full record, which includes the evaluation years of every fold,
+      so the counts are somewhat favourable. Not rebuilt now.
+    present_day_place_types: The baseline contest that chose each state's rule describes counties with
+      today's place types (county typology and tract mix), not the types known at each origin. County
+      ranges use size classes computed at each origin. Origin-specific typologies are not rebuilt in this
+      release.
+    selection_measured: 'Measured by a pre-registered nested test that re-chooses the rule at each start
+      year from matured cases only, with permit-only place types: assumptions/calibration/nested_selection.yaml
+      (visionhousing validate-nested-selection; docs/modules/validation_nested_selection.md).'
+- id: baseline_reliability.state.OH
+  quote: 8/8
+  study: Measured reliability of the baseline range (state range)
+  study_key: baseline_reliability_state
+  command: visionhousing validate-baseline-reliability
+  method: The state range as shipped, rebuilt at each past start year from the state's own earlier state-total
+    errors (centred, then widened as the engine widens it).
+  results_file: assumptions/calibration/baseline_reliability.yaml
+  preregistered_block: baseline_reliability
+  geography:
+    level: state
+    area: OH
+  target: Five-year total of units authorized by building permits in the state (BPS county files added
+    up)
+  rule_scored: last_3_mean
+  release:
+    data: U.S. Census Bureau, Building Permits Survey, county annual files, 1990-2025
+    source_id: bps_county_annual
+    url: https://www2.census.gov/econ/bps/County/
+    results_measured_on: null
+    results_id: baseline_reliability_2026_11
+  published:
+    cases: 8
+    covered: 8
+    coverage: 1.0
+  parity:
+    rederived:
+      cases: 8
+      covered: 8
+    matches: true
+  scores:
+    cases: 8
+    covered: 8
+    coverage: 1.0
+    above: 0
+    below: 0
+    interval_score_mean: 0.8655
+    interval_score_median: 0.823
+    signed_log_error_median: 0.2724
+    signed_log_error_mean: 0.283
+    width_mean: 1.1428
+    actual_mean: 132841.25
+    excluded_from_relative_scores: 0
+    interval_score_parts:
+      width_mean: 0.8655
+      miss_mean: 0.0
+    non_overlapping:
+      primary:
+        anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      anchors:
+      - anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      - anchor: 2018
+        origins:
+        - 2013
+        - 2018
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      - anchor: 2017
+        origins:
+        - 2012
+        - 2017
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      - anchor: 2016
+        origins:
+        - 2016
+        cases: 1
+        covered: 1
+        coverage: 1.0
+      - anchor: 2015
+        origins:
+        - 2015
+        cases: 1
+        covered: 1
+        coverage: 1.0
+      min: 1.0
+      max: 1.0
+  origin_set:
+    origins:
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    first: 2012
+    last: 2019
+    lead_years: 2
+    horizon_years: 5
+    overlapping_windows: true
+    note: Consecutive start years share all but one of their five target years; see scores.non_overlapping
+      for start years five years apart.
+  fold_timeline:
+  - origin: 2012
+    train:
+    - 1990
+    - 2012
+    train_errors_from_origins_up_to: 2006
+    gap:
+    - 2013
+    - 2013
+    evaluation:
+    - 2014
+    - 2018
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2013
+    train:
+    - 1990
+    - 2013
+    train_errors_from_origins_up_to: 2007
+    gap:
+    - 2014
+    - 2014
+    evaluation:
+    - 2015
+    - 2019
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2014
+    train:
+    - 1990
+    - 2014
+    train_errors_from_origins_up_to: 2008
+    gap:
+    - 2015
+    - 2015
+    evaluation:
+    - 2016
+    - 2020
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2015
+    train:
+    - 1990
+    - 2015
+    train_errors_from_origins_up_to: 2009
+    gap:
+    - 2016
+    - 2016
+    evaluation:
+    - 2017
+    - 2021
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2016
+    train:
+    - 1990
+    - 2016
+    train_errors_from_origins_up_to: 2010
+    gap:
+    - 2017
+    - 2017
+    evaluation:
+    - 2018
+    - 2022
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2017
+    train:
+    - 1990
+    - 2017
+    train_errors_from_origins_up_to: 2011
+    gap:
+    - 2018
+    - 2018
+    evaluation:
+    - 2019
+    - 2023
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2018
+    train:
+    - 1990
+    - 2018
+    train_errors_from_origins_up_to: 2012
+    gap:
+    - 2019
+    - 2019
+    evaluation:
+    - 2020
+    - 2024
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2019
+    train:
+    - 1990
+    - 2019
+    train_errors_from_origins_up_to: 2013
+    gap:
+    - 2020
+    - 2020
+    evaluation:
+    - 2021
+    - 2025
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  disclosures:
+    selection_full_record: The projection rule each study scores (and the baseline's bias-correction and
+      widening settings) was chosen on the full record, which includes the evaluation years of every fold,
+      so the counts are somewhat favourable. Not rebuilt now.
+    present_day_place_types: The baseline contest that chose each state's rule describes counties with
+      today's place types (county typology and tract mix), not the types known at each origin. County
+      ranges use size classes computed at each origin. Origin-specific typologies are not rebuilt in this
+      release.
+    selection_measured: 'Measured by a pre-registered nested test that re-chooses the rule at each start
+      year from matured cases only, with permit-only place types: assumptions/calibration/nested_selection.yaml
+      (visionhousing validate-nested-selection; docs/modules/validation_nested_selection.md).'
+- id: baseline_reliability.county.OH
+  quote: 820/1288
+  study: Measured reliability of the baseline range (county ranges)
+  study_key: baseline_reliability_county
+  command: visionhousing validate-baseline-reliability
+  method: Each county's range from other counties' earlier errors in its size class (the contest's leave-one-county-out
+    test, out of time).
+  results_file: assumptions/calibration/baseline_reliability.yaml
+  preregistered_block: baseline_reliability
+  geography:
+    level: county
+    area: OH
+    groups: size class at each origin
+  target: Five-year total of units authorized by building permits in each county
+  rule_scored: last_3_mean
+  release:
+    data: U.S. Census Bureau, Building Permits Survey, county annual files, 1990-2025
+    source_id: bps_county_annual
+    url: https://www2.census.gov/econ/bps/County/
+    results_measured_on: null
+    results_id: baseline_reliability_2026_11
+  published:
+    cases: 1288
+    covered: 820
+    coverage: 0.6366
+  parity:
+    rederived:
+      cases: 1288
+      covered: 820
+    matches: true
+  scores:
+    cases: 1288
+    covered: 820
+    coverage: 0.6366
+    above: 118
+    below: 350
+    interval_score_mean: 7.0519
+    interval_score_median: 2.2508
+    signed_log_error_median: -0.0069
+    signed_log_error_mean: -0.1534
+    width_mean: 2.0946
+    actual_mean: 1305.8152
+    excluded_from_relative_scores: 7
+    interval_score_parts:
+      width_mean: 3.3282
+      miss_mean: 3.7237
+    by_size:
+      small:
+        cases: 418
+        covered: 316
+        coverage: 0.756
+        above: 14
+        below: 88
+        interval_score_mean: 9.0539
+        interval_score_median: 4.1477
+        signed_log_error_median: -0.037
+        signed_log_error_mean: -0.0912
+        width_mean: 4.1909
+        actual_mean: 120.7321
+        excluded_from_relative_scores: 7
+      medium:
+        cases: 435
+        covered: 246
+        coverage: 0.5655
+        above: 50
+        below: 139
+        interval_score_mean: 5.8766
+        interval_score_median: 1.7577
+        signed_log_error_median: -0.1122
+        signed_log_error_mean: -0.2273
+        width_mean: 1.1463
+        actual_mean: 350.1057
+        excluded_from_relative_scores: 0
+      large:
+        cases: 435
+        covered: 258
+        coverage: 0.5931
+        above: 54
+        below: 123
+        interval_score_mean: 6.3357
+        interval_score_median: 1.3055
+        signed_log_error_median: 0.0785
+        signed_log_error_mean: -0.1384
+        width_mean: 1.0623
+        actual_mean: 3400.2943
+        excluded_from_relative_scores: 0
+    non_overlapping:
+      primary:
+        anchor: 2019
+        origins:
+        - 2009
+        - 2014
+        - 2019
+        cases: 257
+        covered: 197
+        coverage: 0.7665
+      anchors:
+      - anchor: 2019
+        origins:
+        - 2009
+        - 2014
+        - 2019
+        cases: 257
+        covered: 197
+        coverage: 0.7665
+      - anchor: 2018
+        origins:
+        - 2008
+        - 2013
+        - 2018
+        cases: 255
+        covered: 169
+        coverage: 0.6627
+      - anchor: 2017
+        origins:
+        - 2007
+        - 2012
+        - 2017
+        cases: 257
+        covered: 157
+        coverage: 0.6109
+      - anchor: 2016
+        origins:
+        - 2006
+        - 2011
+        - 2016
+        cases: 259
+        covered: 146
+        coverage: 0.5637
+      - anchor: 2015
+        origins:
+        - 2005
+        - 2010
+        - 2015
+        cases: 260
+        covered: 151
+        coverage: 0.5808
+      min: 0.5637
+      max: 0.7665
+  origin_set:
+    origins:
+    - 2005
+    - 2006
+    - 2007
+    - 2008
+    - 2009
+    - 2010
+    - 2011
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    first: 2005
+    last: 2019
+    lead_years: 2
+    horizon_years: 5
+    overlapping_windows: true
+    note: Consecutive start years share all but one of their five target years; see scores.non_overlapping
+      for start years five years apart.
+  fold_timeline:
+  - origin: 2005
+    train:
+    - 1990
+    - 2005
+    train_errors_from_origins_up_to: 1999
+    gap:
+    - 2006
+    - 2006
+    evaluation:
+    - 2007
+    - 2011
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2006
+    train:
+    - 1990
+    - 2006
+    train_errors_from_origins_up_to: 2000
+    gap:
+    - 2007
+    - 2007
+    evaluation:
+    - 2008
+    - 2012
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2007
+    train:
+    - 1990
+    - 2007
+    train_errors_from_origins_up_to: 2001
+    gap:
+    - 2008
+    - 2008
+    evaluation:
+    - 2009
+    - 2013
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2008
+    train:
+    - 1990
+    - 2008
+    train_errors_from_origins_up_to: 2002
+    gap:
+    - 2009
+    - 2009
+    evaluation:
+    - 2010
+    - 2014
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2009
+    train:
+    - 1990
+    - 2009
+    train_errors_from_origins_up_to: 2003
+    gap:
+    - 2010
+    - 2010
+    evaluation:
+    - 2011
+    - 2015
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2010
+    train:
+    - 1990
+    - 2010
+    train_errors_from_origins_up_to: 2004
+    gap:
+    - 2011
+    - 2011
+    evaluation:
+    - 2012
+    - 2016
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2011
+    train:
+    - 1990
+    - 2011
+    train_errors_from_origins_up_to: 2005
+    gap:
+    - 2012
+    - 2012
+    evaluation:
+    - 2013
+    - 2017
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2012
+    train:
+    - 1990
+    - 2012
+    train_errors_from_origins_up_to: 2006
+    gap:
+    - 2013
+    - 2013
+    evaluation:
+    - 2014
+    - 2018
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2013
+    train:
+    - 1990
+    - 2013
+    train_errors_from_origins_up_to: 2007
+    gap:
+    - 2014
+    - 2014
+    evaluation:
+    - 2015
+    - 2019
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2014
+    train:
+    - 1990
+    - 2014
+    train_errors_from_origins_up_to: 2008
+    gap:
+    - 2015
+    - 2015
+    evaluation:
+    - 2016
+    - 2020
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2015
+    train:
+    - 1990
+    - 2015
+    train_errors_from_origins_up_to: 2009
+    gap:
+    - 2016
+    - 2016
+    evaluation:
+    - 2017
+    - 2021
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2016
+    train:
+    - 1990
+    - 2016
+    train_errors_from_origins_up_to: 2010
+    gap:
+    - 2017
+    - 2017
+    evaluation:
+    - 2018
+    - 2022
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2017
+    train:
+    - 1990
+    - 2017
+    train_errors_from_origins_up_to: 2011
+    gap:
+    - 2018
+    - 2018
+    evaluation:
+    - 2019
+    - 2023
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2018
+    train:
+    - 1990
+    - 2018
+    train_errors_from_origins_up_to: 2012
+    gap:
+    - 2019
+    - 2019
+    evaluation:
+    - 2020
+    - 2024
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2019
+    train:
+    - 1990
+    - 2019
+    train_errors_from_origins_up_to: 2013
+    gap:
+    - 2020
+    - 2020
+    evaluation:
+    - 2021
+    - 2025
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  disclosures:
+    selection_full_record: The projection rule each study scores (and the baseline's bias-correction and
+      widening settings) was chosen on the full record, which includes the evaluation years of every fold,
+      so the counts are somewhat favourable. Not rebuilt now.
+    present_day_place_types: The baseline contest that chose each state's rule describes counties with
+      today's place types (county typology and tract mix), not the types known at each origin. County
+      ranges use size classes computed at each origin. Origin-specific typologies are not rebuilt in this
+      release.
+    selection_measured: 'Measured by a pre-registered nested test that re-chooses the rule at each start
+      year from matured cases only, with permit-only place types: assumptions/calibration/nested_selection.yaml
+      (visionhousing validate-nested-selection; docs/modules/validation_nested_selection.md).'
+- id: baseline_reliability.state.OR
+  quote: 6/8
+  study: Measured reliability of the baseline range (state range)
+  study_key: baseline_reliability_state
+  command: visionhousing validate-baseline-reliability
+  method: The state range as shipped, rebuilt at each past start year from the state's own earlier state-total
+    errors (centred, then widened as the engine widens it).
+  results_file: assumptions/calibration/baseline_reliability.yaml
+  preregistered_block: baseline_reliability
+  geography:
+    level: state
+    area: OR
+  target: Five-year total of units authorized by building permits in the state (BPS county files added
+    up)
+  rule_scored: last_3_mean
+  release:
+    data: U.S. Census Bureau, Building Permits Survey, county annual files, 1990-2025
+    source_id: bps_county_annual
+    url: https://www2.census.gov/econ/bps/County/
+    results_measured_on: null
+    results_id: baseline_reliability_2026_11
+  published:
+    cases: 8
+    covered: 6
+    coverage: 0.75
+  parity:
+    rederived:
+      cases: 8
+      covered: 6
+    matches: true
+  scores:
+    cases: 8
+    covered: 6
+    coverage: 0.75
+    above: 2
+    below: 0
+    interval_score_mean: 1.5873
+    interval_score_median: 1.3625
+    signed_log_error_median: 0.177
+    signed_log_error_mean: 0.2407
+    width_mean: 1.3881
+    actual_mean: 96562.625
+    excluded_from_relative_scores: 0
+    interval_score_parts:
+      width_mean: 1.176
+      miss_mean: 0.4114
+    non_overlapping:
+      primary:
+        anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      anchors:
+      - anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      - anchor: 2018
+        origins:
+        - 2013
+        - 2018
+        cases: 2
+        covered: 1
+        coverage: 0.5
+      - anchor: 2017
+        origins:
+        - 2012
+        - 2017
+        cases: 2
+        covered: 1
+        coverage: 0.5
+      - anchor: 2016
+        origins:
+        - 2016
+        cases: 1
+        covered: 1
+        coverage: 1.0
+      - anchor: 2015
+        origins:
+        - 2015
+        cases: 1
+        covered: 1
+        coverage: 1.0
+      min: 0.5
+      max: 1.0
+  origin_set:
+    origins:
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    first: 2012
+    last: 2019
+    lead_years: 2
+    horizon_years: 5
+    overlapping_windows: true
+    note: Consecutive start years share all but one of their five target years; see scores.non_overlapping
+      for start years five years apart.
+  fold_timeline:
+  - origin: 2012
+    train:
+    - 1990
+    - 2012
+    train_errors_from_origins_up_to: 2006
+    gap:
+    - 2013
+    - 2013
+    evaluation:
+    - 2014
+    - 2018
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2013
+    train:
+    - 1990
+    - 2013
+    train_errors_from_origins_up_to: 2007
+    gap:
+    - 2014
+    - 2014
+    evaluation:
+    - 2015
+    - 2019
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2014
+    train:
+    - 1990
+    - 2014
+    train_errors_from_origins_up_to: 2008
+    gap:
+    - 2015
+    - 2015
+    evaluation:
+    - 2016
+    - 2020
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2015
+    train:
+    - 1990
+    - 2015
+    train_errors_from_origins_up_to: 2009
+    gap:
+    - 2016
+    - 2016
+    evaluation:
+    - 2017
+    - 2021
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2016
+    train:
+    - 1990
+    - 2016
+    train_errors_from_origins_up_to: 2010
+    gap:
+    - 2017
+    - 2017
+    evaluation:
+    - 2018
+    - 2022
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2017
+    train:
+    - 1990
+    - 2017
+    train_errors_from_origins_up_to: 2011
+    gap:
+    - 2018
+    - 2018
+    evaluation:
+    - 2019
+    - 2023
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2018
+    train:
+    - 1990
+    - 2018
+    train_errors_from_origins_up_to: 2012
+    gap:
+    - 2019
+    - 2019
+    evaluation:
+    - 2020
+    - 2024
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2019
+    train:
+    - 1990
+    - 2019
+    train_errors_from_origins_up_to: 2013
+    gap:
+    - 2020
+    - 2020
+    evaluation:
+    - 2021
+    - 2025
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  disclosures:
+    selection_full_record: The projection rule each study scores (and the baseline's bias-correction and
+      widening settings) was chosen on the full record, which includes the evaluation years of every fold,
+      so the counts are somewhat favourable. Not rebuilt now.
+    present_day_place_types: The baseline contest that chose each state's rule describes counties with
+      today's place types (county typology and tract mix), not the types known at each origin. County
+      ranges use size classes computed at each origin. Origin-specific typologies are not rebuilt in this
+      release.
+    selection_measured: 'Measured by a pre-registered nested test that re-chooses the rule at each start
+      year from matured cases only, with permit-only place types: assumptions/calibration/nested_selection.yaml
+      (visionhousing validate-nested-selection; docs/modules/validation_nested_selection.md).'
+- id: baseline_reliability.county.OR
+  quote: 261/457
+  study: Measured reliability of the baseline range (county ranges)
+  study_key: baseline_reliability_county
+  command: visionhousing validate-baseline-reliability
+  method: Each county's range from other counties' earlier errors in its size class (the contest's leave-one-county-out
+    test, out of time).
+  results_file: assumptions/calibration/baseline_reliability.yaml
+  preregistered_block: baseline_reliability
+  geography:
+    level: county
+    area: OR
+    groups: size class at each origin
+  target: Five-year total of units authorized by building permits in each county
+  rule_scored: last_3_mean
+  release:
+    data: U.S. Census Bureau, Building Permits Survey, county annual files, 1990-2025
+    source_id: bps_county_annual
+    url: https://www2.census.gov/econ/bps/County/
+    results_measured_on: null
+    results_id: baseline_reliability_2026_11
+  published:
+    cases: 457
+    covered: 261
+    coverage: 0.5711
+  parity:
+    rederived:
+      cases: 457
+      covered: 261
+    matches: true
+  scores:
+    cases: 457
+    covered: 261
+    coverage: 0.5711
+    above: 83
+    below: 113
+    interval_score_mean: 4.8578
+    interval_score_median: 1.6928
+    signed_log_error_median: 0.149
+    signed_log_error_mean: -0.0302
+    width_mean: 1.2867
+    actual_mean: 2633.4354
+    excluded_from_relative_scores: 0
+    interval_score_parts:
+      width_mean: 1.5299
+      miss_mean: 3.3279
+    by_size:
+      small:
+        cases: 97
+        covered: 68
+        coverage: 0.701
+        above: 19
+        below: 10
+        interval_score_mean: 3.153
+        interval_score_median: 1.526
+        signed_log_error_median: 0.2073
+        signed_log_error_mean: 0.0764
+        width_mean: 1.3293
+        actual_mean: 141.2784
+        excluded_from_relative_scores: 0
+      large:
+        cases: 180
+        covered: 91
+        coverage: 0.5056
+        above: 35
+        below: 54
+        interval_score_mean: 5.7515
+        interval_score_median: 1.8551
+        signed_log_error_median: 0.1224
+        signed_log_error_mean: -0.0712
+        width_mean: 1.1513
+        actual_mean: 5966.45
+        excluded_from_relative_scores: 0
+      medium:
+        cases: 180
+        covered: 102
+        coverage: 0.5667
+        above: 29
+        below: 49
+        interval_score_mean: 4.8828
+        interval_score_median: 1.7437
+        signed_log_error_median: 0.1585
+        signed_log_error_mean: -0.0467
+        width_mean: 1.3992
+        actual_mean: 643.4167
+        excluded_from_relative_scores: 0
+    non_overlapping:
+      primary:
+        anchor: 2019
+        origins:
+        - 2009
+        - 2014
+        - 2019
+        cases: 92
+        covered: 69
+        coverage: 0.75
+      anchors:
+      - anchor: 2019
+        origins:
+        - 2009
+        - 2014
+        - 2019
+        cases: 92
+        covered: 69
+        coverage: 0.75
+      - anchor: 2018
+        origins:
+        - 2008
+        - 2013
+        - 2018
+        cases: 92
+        covered: 55
+        coverage: 0.5978
+      - anchor: 2017
+        origins:
+        - 2007
+        - 2012
+        - 2017
+        cases: 91
+        covered: 39
+        coverage: 0.4286
+      - anchor: 2016
+        origins:
+        - 2006
+        - 2011
+        - 2016
+        cases: 91
+        covered: 47
+        coverage: 0.5165
+      - anchor: 2015
+        origins:
+        - 2005
+        - 2010
+        - 2015
+        cases: 91
+        covered: 51
+        coverage: 0.5604
+      min: 0.4286
+      max: 0.75
+  origin_set:
+    origins:
+    - 2005
+    - 2006
+    - 2007
+    - 2008
+    - 2009
+    - 2010
+    - 2011
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    first: 2005
+    last: 2019
+    lead_years: 2
+    horizon_years: 5
+    overlapping_windows: true
+    note: Consecutive start years share all but one of their five target years; see scores.non_overlapping
+      for start years five years apart.
+  fold_timeline:
+  - origin: 2005
+    train:
+    - 1990
+    - 2005
+    train_errors_from_origins_up_to: 1999
+    gap:
+    - 2006
+    - 2006
+    evaluation:
+    - 2007
+    - 2011
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2006
+    train:
+    - 1990
+    - 2006
+    train_errors_from_origins_up_to: 2000
+    gap:
+    - 2007
+    - 2007
+    evaluation:
+    - 2008
+    - 2012
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2007
+    train:
+    - 1990
+    - 2007
+    train_errors_from_origins_up_to: 2001
+    gap:
+    - 2008
+    - 2008
+    evaluation:
+    - 2009
+    - 2013
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2008
+    train:
+    - 1990
+    - 2008
+    train_errors_from_origins_up_to: 2002
+    gap:
+    - 2009
+    - 2009
+    evaluation:
+    - 2010
+    - 2014
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2009
+    train:
+    - 1990
+    - 2009
+    train_errors_from_origins_up_to: 2003
+    gap:
+    - 2010
+    - 2010
+    evaluation:
+    - 2011
+    - 2015
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2010
+    train:
+    - 1990
+    - 2010
+    train_errors_from_origins_up_to: 2004
+    gap:
+    - 2011
+    - 2011
+    evaluation:
+    - 2012
+    - 2016
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2011
+    train:
+    - 1990
+    - 2011
+    train_errors_from_origins_up_to: 2005
+    gap:
+    - 2012
+    - 2012
+    evaluation:
+    - 2013
+    - 2017
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2012
+    train:
+    - 1990
+    - 2012
+    train_errors_from_origins_up_to: 2006
+    gap:
+    - 2013
+    - 2013
+    evaluation:
+    - 2014
+    - 2018
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2013
+    train:
+    - 1990
+    - 2013
+    train_errors_from_origins_up_to: 2007
+    gap:
+    - 2014
+    - 2014
+    evaluation:
+    - 2015
+    - 2019
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2014
+    train:
+    - 1990
+    - 2014
+    train_errors_from_origins_up_to: 2008
+    gap:
+    - 2015
+    - 2015
+    evaluation:
+    - 2016
+    - 2020
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2015
+    train:
+    - 1990
+    - 2015
+    train_errors_from_origins_up_to: 2009
+    gap:
+    - 2016
+    - 2016
+    evaluation:
+    - 2017
+    - 2021
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2016
+    train:
+    - 1990
+    - 2016
+    train_errors_from_origins_up_to: 2010
+    gap:
+    - 2017
+    - 2017
+    evaluation:
+    - 2018
+    - 2022
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2017
+    train:
+    - 1990
+    - 2017
+    train_errors_from_origins_up_to: 2011
+    gap:
+    - 2018
+    - 2018
+    evaluation:
+    - 2019
+    - 2023
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2018
+    train:
+    - 1990
+    - 2018
+    train_errors_from_origins_up_to: 2012
+    gap:
+    - 2019
+    - 2019
+    evaluation:
+    - 2020
+    - 2024
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2019
+    train:
+    - 1990
+    - 2019
+    train_errors_from_origins_up_to: 2013
+    gap:
+    - 2020
+    - 2020
+    evaluation:
+    - 2021
+    - 2025
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  disclosures:
+    selection_full_record: The projection rule each study scores (and the baseline's bias-correction and
+      widening settings) was chosen on the full record, which includes the evaluation years of every fold,
+      so the counts are somewhat favourable. Not rebuilt now.
+    present_day_place_types: The baseline contest that chose each state's rule describes counties with
+      today's place types (county typology and tract mix), not the types known at each origin. County
+      ranges use size classes computed at each origin. Origin-specific typologies are not rebuilt in this
+      release.
+    selection_measured: 'Measured by a pre-registered nested test that re-chooses the rule at each start
+      year from matured cases only, with permit-only place types: assumptions/calibration/nested_selection.yaml
+      (visionhousing validate-nested-selection; docs/modules/validation_nested_selection.md).'
+- id: baseline_reliability.state.WA
+  quote: 6/8
+  study: Measured reliability of the baseline range (state range)
+  study_key: baseline_reliability_state
+  command: visionhousing validate-baseline-reliability
+  method: The state range as shipped, rebuilt at each past start year from the state's own earlier state-total
+    errors (centred, then widened as the engine widens it).
+  results_file: assumptions/calibration/baseline_reliability.yaml
+  preregistered_block: baseline_reliability
+  geography:
+    level: state
+    area: WA
+  target: Five-year total of units authorized by building permits in the state (BPS county files added
+    up)
+  rule_scored: last_3_mean
+  release:
+    data: U.S. Census Bureau, Building Permits Survey, county annual files, 1990-2025
+    source_id: bps_county_annual
+    url: https://www2.census.gov/econ/bps/County/
+    results_measured_on: null
+    results_id: baseline_reliability_2026_11
+  published:
+    cases: 8
+    covered: 6
+    coverage: 0.75
+  parity:
+    rederived:
+      cases: 8
+      covered: 6
+    matches: true
+  scores:
+    cases: 8
+    covered: 6
+    coverage: 0.75
+    above: 2
+    below: 0
+    interval_score_mean: 1.1589
+    interval_score_median: 1.1275
+    signed_log_error_median: 0.2636
+    signed_log_error_mean: 0.247
+    width_mean: 1.1663
+    actual_mean: 229111.625
+    excluded_from_relative_scores: 0
+    interval_score_parts:
+      width_mean: 0.9468
+      miss_mean: 0.212
+    non_overlapping:
+      primary:
+        anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      anchors:
+      - anchor: 2019
+        origins:
+        - 2014
+        - 2019
+        cases: 2
+        covered: 2
+        coverage: 1.0
+      - anchor: 2018
+        origins:
+        - 2013
+        - 2018
+        cases: 2
+        covered: 1
+        coverage: 0.5
+      - anchor: 2017
+        origins:
+        - 2012
+        - 2017
+        cases: 2
+        covered: 1
+        coverage: 0.5
+      - anchor: 2016
+        origins:
+        - 2016
+        cases: 1
+        covered: 1
+        coverage: 1.0
+      - anchor: 2015
+        origins:
+        - 2015
+        cases: 1
+        covered: 1
+        coverage: 1.0
+      min: 0.5
+      max: 1.0
+  origin_set:
+    origins:
+    - 2012
+    - 2013
+    - 2014
+    - 2015
+    - 2016
+    - 2017
+    - 2018
+    - 2019
+    first: 2012
+    last: 2019
+    lead_years: 2
+    horizon_years: 5
+    overlapping_windows: true
+    note: Consecutive start years share all but one of their five target years; see scores.non_overlapping
+      for start years five years apart.
+  fold_timeline:
+  - origin: 2012
+    train:
+    - 1990
+    - 2012
+    train_errors_from_origins_up_to: 2006
+    gap:
+    - 2013
+    - 2013
+    evaluation:
+    - 2014
+    - 2018
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2013
+    train:
+    - 1990
+    - 2013
+    train_errors_from_origins_up_to: 2007
+    gap:
+    - 2014
+    - 2014
+    evaluation:
+    - 2015
+    - 2019
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2014
+    train:
+    - 1990
+    - 2014
+    train_errors_from_origins_up_to: 2008
+    gap:
+    - 2015
+    - 2015
+    evaluation:
+    - 2016
+    - 2020
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2015
+    train:
+    - 1990
+    - 2015
+    train_errors_from_origins_up_to: 2009
+    gap:
+    - 2016
+    - 2016
+    evaluation:
+    - 2017
+    - 2021
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2016
+    train:
+    - 1990
+    - 2016
+    train_errors_from_origins_up_to: 2010
+    gap:
+    - 2017
+    - 2017
+    evaluation:
+    - 2018
+    - 2022
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2017
+    train:
+    - 1990
+    - 2017
+    train_errors_from_origins_up_to: 2011
+    gap:
+    - 2018
+    - 2018
+    evaluation:
+    - 2019
+    - 2023
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2018
+    train:
+    - 1990
+    - 2018
+    train_errors_from_origins_up_to: 2012
+    gap:
+    - 2019
+    - 2019
+    evaluation:
+    - 2020
+    - 2024
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  - origin: 2019
+    train:
+    - 1990
+    - 2019
+    train_errors_from_origins_up_to: 2013
+    gap:
+    - 2020
+    - 2020
+    evaluation:
+    - 2021
+    - 2025
+    selection:
+    - 1990
+    - 2025
+    selection_overlaps_evaluation: true
+  disclosures:
+    selection_full_record: The projection rule each study scores (and the baseline's bias-correction and
+      widening settings) was chosen on the full record, which includes the evaluation years of every fold,
+      so the counts are somewhat favourable. Not rebuilt now.
+    present_day_place_types: The baseline contest that chose each state's rule describes counties with
+      today's place types (county typology and tract mix), not the types known at each origin. County
+      ranges use size classes computed at each origin. Origin-specific typologies are not rebuilt in this
+      release.
+    selection_measured: 'Measured by a pre-registered nested test that re-chooses the rule at each start
+      year from matured cases only, with permit-only place types: assumptions/calibration/nested_selection.yaml
+      (visionhousing validate-nested-selection; docs/modules/validation_nested_selection.md).'
+- id: baseline_reliability.county.WA
+  quote: 348/585
+  study: Measured reliability of the baseline range (county ranges)
+  study_key: baseline_reliability_county
+  command: visionhousing validate-baseline-reliability
+  method: Each county's range from other counties' earlier errors in its size class (the contest's leave-one-county-out
+    test, out of time).
+  results_file: assumptions/calibration/baseline_reliability.yaml
+  preregistered_block: baseline_reliability
+  geography:
+    level: county
+    area: WA
+    groups: size class at each origin
+  target: Five-year total of units authorized by building permits in each county
+  rule_scored: last_3_mean
+  release:
+    data: U.S. Census Bureau, Building Permits Survey, county annual files, 1990-2025
+    source_id: bps_county_annual
+    url: https://www2.census.gov/econ/bps/County/
+    results_measured_on: null
+    results_id: baseline_reliability_2026_11
+  published:
+    cases: 585
+    covered: 348
+    coverage: 0.5949
+  parity:
+    rederived:
+      cases: 585
+      covered: 348
+    matches: true
+  scores:
+    cases: 585
+    covered: 348
+    coverage: 0.5949
+    above: 88
+    below: 149
+    interval_score_mean: 3.3627
+    interval_score_median: 1.4411
+    signed_log_error_median: 0.1039
+    signed_log_error_mean: -0.0005
+    width_mean: 1.2345
+    actual_mean: 4909.9265
+    excluded_from_relative_scores: 0
+    interval_score_parts:
+      width_mean: 1.3304
+      miss_mean: 2.0323
+    by_size:
+      small:
+        cases: 195
+        covered: 120
+        coverage: 0.6154
+        above: 31
+        below: 44
+        interval_score_mean: 3.2269
+        interval_score_median: 1.5228
+        signed_log_error_median: 0.0994
+        signed_log_error_mean: 0.028
+        width_mean: 1.3479
+        actual_mean: 316.2359
+        excluded_from_relative_scores: 0
+      large:
+        cases: 195
+        covered: 112
+        coverage: 0.5744
+        above: 34
+        below: 49
+        interval_score_mean: 3.0902
+        interval_score_median: 1.2284
+        signed_log_error_median: 0.1332
+        signed_log_error_mean: 0.0102
+        width_mean: 1.0105
+        actual_mean: 13132.0154
+        excluded_from_relative_scores: 0
+      medium:
+        cases: 195
+        covered: 116
+        coverage: 0.5949
+        above: 23
+        below: 56
+        interval_score_mean: 3.7709
+        interval_score_median: 1.5092
+        signed_log_error_median: 0.0866
+        signed_log_error_mean: -0.0396
+        width_mean: 1.345
+        actual_mean: 1281.5282
+        excluded_from_relative_scores: 0
+    non_overlapping:
+      primary:
+        anchor: 2019
+        origins:
+        - 2009
+        - 2014
+        - 2019
+        cases: 117
+        covered: 82
+        coverage: 0.7009
+      anchors:
+      - anchor: 2019
+        origins:
+        - 2009
+        - 2014
+        - 2019
+        cases: 117
+        covered: 82
+        coverage: 0.7009
+      - anchor: 2018
+        origins:
+        - 2008
+        - 2013
+        - 2018
+        cases: 117
+        covered: 67
+        coverage: 0.5726
+      - anchor: 2017
+        origins:
+        - 2007
+        - 2012
+        - 2017
+        cases: 117
+        covered: 65
+        coverage: 0.5556
+      - anchor: 2016
+        origins:
+        - 2006
+        - 2011
+        - 2016
+        cases: 117
+        covered: 62
+        coverage: 0.5299
+      - anchor: 2015
+        origins:
+        - 2005
+        - 2010
+        - 2015
+        cases: 117
+        covered: 72
+        coverage: 0.6154
+      min: 0.5299
+      max: 0.7009
   origin_set:
     origins:
     - 2005

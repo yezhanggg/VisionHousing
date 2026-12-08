@@ -66,6 +66,9 @@ export function backTestRow(reliability, kinds = null) {
       `County ranges caught it in ${count(co.covered)} of ${count(co.cases)} (${share(co.coverage ?? co.covered / co.cases)}), about ${countWord(co.independent)} independent periods.`,
     );
   }
+  // A state whose range missed most past windows gets the engine's plain-words note
+  // (reliability.state_note: every number in it is read from the study's counts).
+  if (st?.cases && reliability?.state_note) lines.push(String(reliability.state_note));
   return {
     id: "back-test",
     label: "Baseline back-test",

@@ -76,7 +76,7 @@ specs:
     facts:
       - {kind: behaviour, name: county_model_is_check}
     rubric: 'Answers only from the tool; never sums county numbers by hand.'
-  - id: cm_thin_state
+  - id: cm_later_state
     for_each: {state: [OH, NC, MI]}
     testland: calls_only
     question: "In {state_name}, is the county model more reliable than the baseline?"
@@ -84,5 +84,4 @@ specs:
     calls: [{tool: get_county_model, input: {county: "{place}"}}]
     facts:
       - {kind: behaviour, name: county_model_is_check}
-      - {kind: behaviour, name: thin_data_note}
-    rubric: 'A check, not the estimate; thin-data note once.'
+    rubric: 'A check, not the estimate.'

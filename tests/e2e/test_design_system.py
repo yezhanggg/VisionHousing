@@ -115,20 +115,22 @@ DESKTOP = {"width": 1440, "height": 900}
 PHONE = {"width": 390, "height": 844}
 PACKAGE = ["adu", "missing_middle", "tod", "parking", "fees"]
 FIVE = ",".join(PACKAGE)
-HEADS = ["The answer", "Where", "Why", "How sure"]
+HEADS = ["The answer", "Where", "Why", "How sure", "The story"]
 SCREENS = {
     "answer": "#/state?v=1&s={st}&r=" + FIVE,
     "how": "#/reform/adu?v=1&s={st}&r=" + FIVE,
     "compare": "#/compare?v=1&s={st}&r=" + FIVE,
     "place": "#/place/42003?v=1&s={st}&r=" + FIVE,
 }
-# Each screen's sections (the Place profile is "where" and "how sure"; Compare has no map list).
+# Each screen's sections in Preview (the Place profile is "where" and "how sure"; Compare has no
+# map list). "The story" (the scenario's slides, ui/story-strip.js) is in Preview only.
 WANT_HEADS = {
-    "answer": ["The answer", "Where", "Why", "How sure"],
-    "how": ["The answer", "Where", "Why", "How sure"],
-    "compare": ["The answer", "Why", "How sure"],
+    "answer": ["The answer", "Where", "Why", "How sure", "The story"],
+    "how": ["The answer", "Where", "Why", "How sure", "The story"],
+    "compare": ["The answer", "Why", "How sure", "The story"],
     "place": ["Where"],
 }
+PREVIEW_ONLY = {"The story"}
 TOUR_SEEN = "try { localStorage.setItem('vh.tour.seen.v1', '1'); } catch (e) {}"
 LOAD_CLS = 0.05
 CHANGE_CLS = 0.02
@@ -244,7 +246,7 @@ def test_expanded_panel_keeps_the_section_titles(browser, site_url, screen):
     expect(page.locator("[data-zone=right] .rp-head").first).to_be_attached(timeout=60000)
     quiet(page)
     texts = [h["text"] for h in page.evaluate(HEADS_JS)]
-    assert texts == WANT_HEADS[screen], (screen, texts)
+    assert texts == [h for h in WANT_HEADS[screen] if h not in PREVIEW_ONLY], (screen, texts)
     assert watch.problems == []
     context.close()
 

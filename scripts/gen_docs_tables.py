@@ -1419,6 +1419,12 @@ def baseline_reliability(root: Path) -> str:
     header = ["State", "Rule", "State range caught", "County ranges caught", "Small counties",
               "Medium counties", "Large counties"]  # fmt: skip
     out = note + "\n\n" + table(header, rows)
+    from visionhousing.baseline.reliability import state_note
+
+    for state in data.get("states") or {}:
+        said = state_note({**data["states"][state], "notes": data.get("notes"), "state": state})
+        if said:
+            out += f"\n\n**{_STATE_NAMES.get(state, state)}.** {said}"
     nat = root / "assumptions" / "calibration" / "national_state_calibration.yaml"
     if nat.is_file():
         doc = yaml.safe_load(nat.read_text(encoding="utf-8")) or {}

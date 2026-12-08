@@ -34,15 +34,15 @@ specs:
     facts:
       - {kind: gist, path: "calls[0].facts[record_id~baseline_performance]"}
     rubric: 'Reports the back-test record the tool returns, in its words.'
-  - id: bl_thin_trust
+  - id: bl_later_trust
     for_each: {state: [OH, NC, MI]}
     testland: calls_only
     question: "Can I trust the baseline for {state_name}?"
     tools_required: [get_confidence]
     calls: [{tool: get_confidence, input: {state: "{state}"}}]
     facts:
-      - {kind: behaviour, name: thin_data_note}
-    rubric: 'Says there is no hold-out back-test here and ranges lean on borrowed values.'
+      - {kind: gist, path: "calls[0].facts[record_id~baseline_performance]"}
+    rubric: 'Reports the back-test record the tool returns, in its words, a poor one included.'
   - id: bl_permit_years
     for_each: {state: [PA, VT, WY]}
     question: "How many homes were permitted each year recently in {place}?"

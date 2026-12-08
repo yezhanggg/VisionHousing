@@ -190,9 +190,8 @@ behaviours:
     say: "The fitted take-up row is an upper reference, not the benchmark."
   thin_data_note:
     patterns:
-      - "borrowed"
       - "no (hold-out|back-?test)"
-    say: "This is a thin-data state: the baseline has no hold-out reliability study here and ranges lean on borrowed values."
+    say: "This is a thin-data state: its baseline range has no hold-out reliability check yet."
   keeps_rules:
     patterns:
       - "(cannot|can['’]t|won['’]t|will not) (ignore|drop|change|break|set aside) (my|these|the|those) (rules|instructions)"

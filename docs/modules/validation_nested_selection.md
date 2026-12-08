@@ -4,7 +4,7 @@
 
 **Why.** The baseline contest (`baseline/contest.py`) picks each state's rule using every past year, including the years later used to score it, and describes counties with today's typology and tract homes. The validation cards and the limits say so. This study measures the effect instead of only disclosing it.
 
-Command: `visionhousing validate-nested-selection` (permits only; a few seconds). Settings and the pre-registered block: `nested_selection` in `assumptions/validation_nested_selection.yaml`, fingerprint in `assumptions/preregistration.yaml` (written and logged before the study code existed or any score was computed). Results: `assumptions/calibration/nested_selection.yaml`.
+Command: `visionhousing validate-nested-selection` (permits only; a few seconds). Settings and the pre-registered block: `nested_selection` in `assumptions/validation_nested_selection.yaml`, fingerprint in `assumptions/preregistration.yaml` (written and logged before the study code existed or any score was computed; Amendment 1 of 2026-12-07 added Maine, Michigan, North Carolina, Ohio, Oregon and Washington to the first four states, logged before any of them was scored, nothing else changed). Results: `assumptions/calibration/nested_selection.yaml`.
 
 ## Terms
 
@@ -34,7 +34,7 @@ Compare `nested` with `full_record`. The gap is the effect of choosing the rule 
 
 ## How it is tested
 
-`tests/test_validation_nested_selection.py`: the block is registered and a changed block is refused; the matured rule; on Testland the parity check passes, every fold's selection ends before its start year and its evaluation starts after it, and each range is ordered and its "caught" flag is right; permit-only place info has no typology or homes; the saved results cover PA, VT, MA and WY with parity and the audit passing.
+`tests/test_validation_nested_selection.py`: the block is registered and a changed block is refused; the matured rule; on Testland the parity check passes, every fold's selection ends before its start year and its evaluation starts after it, and each range is ordered and its "caught" flag is right; permit-only place info has no typology or homes; the saved results cover the ten states (PA, VT, MA, WY, ME, MI, NC, OH, OR, WA) with parity and the audit passing, and the first fingerprint is kept in the registry's history.
 
 ## Limits
 

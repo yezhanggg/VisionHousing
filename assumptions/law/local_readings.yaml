@@ -1,4 +1,5 @@
-# Local zoning readings for states without a municipal law table (Vermont, Wyoming).
+# Local zoning readings for states without a municipal law table (Vermont, Wyoming;
+# parking minimums only in Ohio, Maine and North Carolina).
 #
 # Read by src/visionhousing/law/local_readings.py (rules in its docstring and in
 # docs/modules/law.md, "Vermont and Wyoming local readings"). Pennsylvania's
@@ -44,6 +45,16 @@
 # on tracts by 2020 housing units: a town (10-digit geoid) through the pack's
 # tract_municipalities, a Census place (7-digit geoid, Wyoming's cities)
 # through tract_places.
+#
+# Ohio, Maine and North Carolina (read 2026-12-06): parking minimums only, from
+# each city's, town's or county's own site (never a commercial code host or a
+# vendor records service). No variant reads them yet: the verified places hold
+# too small a share of each state's 2020 housing units (well under 15% in each)
+# to say anything about the state. Ohio cities are
+# Census places (7-digit geoid, tract_places); Ohio's block assignment file has
+# no county subdivision member, so its townships are not listed. Maine towns
+# are county subdivisions (10-digit geoid, tract_municipalities). North Carolina
+# counties are listed by county code for their unincorporated area.
 
 version: 1
 
@@ -386,6 +397,355 @@ documents:
   note: Listed under Former Versions of the LDRs as "Teton County LDRs in PDF Format (valid until July
     1, 2026)". The current regulations are posted only on a commercial code host and are not read, so
     no current rule is known.
+- doc_id: oh_dayton_ord_32154_25
+  state: OH
+  title: Ordinance No. 32154-25, Repealing, Amending, and Enacting Various Sections of the Revised Code
+    of General Ordinances Relating to the Zoning Code
+  publisher: City of Dayton
+  url: https://daytonohio.gov/DocumentCenter/View/16870/Ordinance-No-32154-25
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: ecf34438dd251a767ebe5db452993787347912d4fadd7a6f0fc1c45436bfc0c7
+  text_sha256: 71359edf781445da95d4460b91a53431b0d40b0dcad4c5df153438153be39d5c
+  text_chars: 107006
+  pages: 52
+  kind: bylaw
+  version_state: draft
+  adopted_on: ''
+  amended_through: ''
+  effective_date: ''
+  note: The copy on the city's site leaves the passage and signature lines blank ("PASSED BY THE COMMISSION
+    ..., 2025"), so it is kept as a draft until passage is confirmed.
+- doc_id: oh_medina_pzc_2026
+  state: OH
+  title: City of Medina Planning and Zoning Code (Amended Through 5/13/2026)
+  publisher: City of Medina
+  url: https://medinaoh.org/wp-content/uploads/2026/05/Planning-and-Zoning-Code-5-13-26.pdf
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: 3bc24e7e7071c8c4df0124e5dc5f94d78c5aadc4e2d9802c754ff2a3d12c0093
+  text_sha256: f74535334d29bfab2e51f60ebd6462b69d22d6da02f018c1a495964b749b3f16
+  text_chars: 451643
+  pages: 179
+  kind: bylaw
+  version_state: final
+  adopted_on: ''
+  amended_through: '2026-05-13'
+  effective_date: ''
+- doc_id: oh_clevelandhts_ord_70_2021
+  state: OH
+  title: Ordinance No. 70-2021, Exhibit A (Adopted November 1, 2021), amending the Zoning Code incl. Schedule
+    1161.03
+  publisher: City of Cleveland Heights
+  url: https://clevelandheights.gov/DocumentCenter/View/16717/ADOPTED-Ordinance-No-70-2021-Garages?bidId=
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: 2cb74be32265f4534d20d90edab36518f15370273bd51ce0b5a50c7dc0c30d33
+  text_sha256: 12d735a4e9c43a5f562f7a0986a8bcf465e8c547651231db1a816c587dd2f48d
+  text_chars: 71196
+  pages: 30
+  kind: bylaw
+  version_state: final
+  adopted_on: '2021-11-01'
+  amended_through: ''
+  effective_date: ''
+  note: An amending ordinance, not a codified compilation (the compiled code is on a refused host); later
+    amendments not checked.
+- doc_id: oh_shakerhts_ord_26_01
+  state: OH
+  title: Ordinance No. 26-01 (Enacted February 9, 2026), amending Part Twelve Zoning Code; reprints Table
+    1251.02
+  publisher: City of Shaker Heights
+  url: https://www.shakerheightsoh.gov/DocumentCenter/View/15335/Ordinance-26-01
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: 2153469822eebfded8b0c27787a3c652068d510d939f6a75653a9fa3a52636fb
+  text_sha256: 9688e3fd2fc5d30fd696e9733f822d86d854c2978a32dea4b5d9108d0ead9be0
+  text_chars: 262785
+  pages: 97
+  kind: bylaw
+  version_state: final
+  adopted_on: '2026-02-09'
+  amended_through: ''
+  effective_date: ''
+  note: Takes effect "from and after the earliest time allowed by law"; the Mayor's approval line is blank
+    in the posted copy. Table 1251.02 is reprinted unchanged.
+- doc_id: oh_youngstown_redev_code_2013
+  state: OH
+  title: Youngstown Redevelopment Code (City Ordinance 13-56, April 17, 2013), final adopted published
+    version
+  publisher: City of Youngstown
+  url: https://youngstownohio.gov/sites/default/files/forms/Youngstown%20Final%20Adopted%20Published%20Version%204-13.pdf
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: 0937a838d7126351bea0dcfff388bb56db689b4d72c6f09f4ef49387a424d97e
+  text_sha256: 5b9dbeb3e72c88229c8f1761f7fd429ed8eb6b4a13658184308e8ea218fe27b4
+  text_chars: 586051
+  pages: 282
+  kind: bylaw
+  version_state: final
+  adopted_on: '2013-04-17'
+  amended_through: ''
+  effective_date: ''
+  note: Amendments since 2013 not checked.
+- doc_id: oh_northcanton_ch1153_2023
+  state: OH
+  title: North Canton Planning and Zoning Code, Chapter 1153 Off-Street Parking and Loading Regulations
+    (2023 Replacement)
+  publisher: City of North Canton
+  url: https://northcantonohio.gov/DocumentCenter/View/3781/Chapter-1153---Off-Street-Parking-and-Loading-Regulations
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: a500df03e5e191118f87acce6766fa7e40defd8dc44795adf73d0e4bef956162
+  text_sha256: 92351c5ffcc643ec55ca630e21b927969754f6f5a1d40950ef8749af5c536747
+  text_chars: 16829
+  pages: 7
+  kind: bylaw
+  version_state: final
+  adopted_on: ''
+  amended_through: '2023'
+  effective_date: ''
+- doc_id: oh_berea_zoning_code
+  state: OH
+  title: City of Berea Zoning Code (Document Center file "Zoning-Code2025"; page footer June 6, 2012)
+  publisher: City of Berea
+  url: https://www.cityofberea.org/DocumentCenter/View/4653/Zoning-Code2025
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: ff494e5fbd473c186042528e9a4c2223e7fdc2b725c9f2f1c81fb25c226751a2
+  text_sha256: 646f38d7c2dfbf94379a31f92b82defe0868d2929355d8ff1bb3c3fb55a40ebd
+  text_chars: 764696
+  pages: 294
+  kind: bylaw
+  version_state: final
+  adopted_on: ''
+  amended_through: ''
+  effective_date: ''
+  note: Page footer reads June 6, 2012 while the file is named 2025; no amendment date is printed for
+    Table 12.
+- doc_id: oh_piqua_devcode_2024
+  state: OH
+  title: City of Piqua Development Code (2024 Development Code, updated 8/2024; pages marked Effective
+    Date May 18, 2023)
+  publisher: City of Piqua
+  url: https://www.piquaoh.gov/DocumentCenter/View/2333/2024---Development-Code---Updated-82024
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: 45a556778db807340fa43e7e48956aadaef6d0b03812e4b98dd4c6e7776240f4
+  text_sha256: 59f589db65589b9c3985745b8203fbb03cae9c9fb536728e69736c5c376d0e8a
+  text_chars: 584849
+  pages: 353
+  kind: bylaw
+  version_state: final
+  adopted_on: ''
+  amended_through: 2024-08
+  effective_date: '2023-05-18'
+- doc_id: oh_granville_part11_2019
+  state: OH
+  title: Codified Ordinances of Granville, Part Eleven - Planning and Zoning Code (Granville 2019 Replacement)
+  publisher: Village of Granville
+  url: https://static1.squarespace.com/static/5e74de6f4749db7726b1e9fe/t/5ebbf42b4b59573668cd6257/1589376045490/PartEleven.pdf
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: 24f8c3e38f6b815ecd8369777bbc80d0d1bac6417656a13b84f73a846669b810
+  text_sha256: 94b656f9c6feb4f9eb6cdbd4b23be4f6321b844e48661dd347cde116c2f6456a
+  text_chars: 811712
+  pages: 361
+  kind: bylaw
+  version_state: final
+  adopted_on: ''
+  amended_through: '2019'
+  effective_date: ''
+  note: File on the village website's own file store; the village now links its current code on a refused
+    host, so changes since 2019 are not known.
+- doc_id: oh_mtorab_zoning
+  state: OH
+  title: Village of Mt. Orab Zoning Ordinances (Ordinance No. 336 with later amendments; scanned)
+  publisher: Village of Mount Orab
+  url: https://www.mtoraboh.us/images/vom/Zoning/ZoningOrdinances.pdf
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: 58393aecfe5c0dfc3fa437d7499df524748689cf382ef5f6be109eee6b202a05
+  text_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  text_chars: 0
+  pages: 29
+  kind: bylaw
+  version_state: final
+  adopted_on: '1969-09-16'
+  amended_through: ''
+  effective_date: ''
+  note: Scanned images with no text layer; the repo's reader gets no text, so no quote can be re-found
+    by script.
+- doc_id: me_kennebunk_art10_2025
+  state: ME
+  title: Town of Kennebunk Zoning Ordinance, Article 10 Performance Standards (file "ARTICLE 10 APPROVED
+    6102025")
+  publisher: Town of Kennebunk
+  url: https://www.kennebunkmaine.us/DocumentCenter/View/19243/ARTICLE-10-APPROVED-6102025
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: 43821c024a5e52093d23a83c23f25f7c67419ba3f8770cc30d10e0b53bda7cc2
+  text_sha256: 0965c55ee3aa2fc0d170d59c11dafd81c471febae95be411168deac5d3270b40
+  text_chars: 184014
+  pages: 69
+  kind: bylaw
+  version_state: final
+  adopted_on: ''
+  amended_through: '2025-06-10'
+  effective_date: ''
+  note: The approval date is from the file name; no effective date printed on the quoted pages.
+- doc_id: me_freeport_zoning_2026
+  state: ME
+  title: Town of Freeport Zoning Ordinance (Chapter 21), consolidated file "21 Freeport Zoning Ordinance
+    9-1-26"
+  publisher: Town of Freeport
+  url: https://www.freeportmaine.com/DocumentCenter/View/2901/21-Freeport-Zoning-Ordinance-9-1-26-PDF?bidId=
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: 4419e07c9d893407fd118abad40615d3ca24b79e12cfb860a5bd27af6654722b
+  text_sha256: a4e11de47c17b37b054ad0046d3cbccb2f74ab9f9eb6e1f52db32b55510b530c
+  text_chars: 611810
+  pages: 232
+  kind: bylaw
+  version_state: final
+  adopted_on: ''
+  amended_through: '2026-09-01'
+  effective_date: ''
+- doc_id: me_doverfoxcroft_luo_2024
+  state: ME
+  title: Town of Dover-Foxcroft Land Use Ordinance (adopted June 11, 2019; amended through June 11, 2024)
+  publisher: Town of Dover-Foxcroft
+  url: https://www.dover-foxcroft.org/DocumentCenter/View/186/Land-Use-Ordinance-Amended-61124-PDF
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: dc572c0e1027e5ffbf62242d1f53fb0ef6d8bd006d4a5385f59236169294509d
+  text_sha256: f0af516028bfefb472b886aa9256cccc69c3ee4e8e91f0b343460fd837c4674f
+  text_chars: 383146
+  pages: 124
+  kind: bylaw
+  version_state: final
+  adopted_on: '2019-06-11'
+  amended_through: '2024-06-11'
+  effective_date: ''
+- doc_id: me_limerick_zoning_2024
+  state: ME
+  title: Town of Limerick Zoning Ordinance, amended June 11, 2024 (scanned)
+  publisher: Town of Limerick
+  url: https://0201.nccdn.net/4_2/000/000/06b/a1b/town-of-limerick-zoning-ordinance-amended-june-11-2024.pdf
+  listed_on: https://limerickme.org/ordinances
+  retrieved_on: '2026-12-06'
+  sha256: 2a6109a0e8e39795011ee378ae151e3761817ab0dfabb68a233f32de01ec47d4
+  text_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  text_chars: 0
+  pages: 102
+  kind: bylaw
+  version_state: final
+  adopted_on: ''
+  amended_through: '2024-06-11'
+  effective_date: ''
+  note: Scanned images; the repo's reader gets no text for the parking page, so no quote can be re-found
+    by script. File store of the town's own website.
+- doc_id: me_cranberry_subdivision_1988
+  state: ME
+  title: Subdivision Ordinance of the Town of Cranberry Isles (approved June 6, 1988)
+  publisher: Town of Cranberry Isles
+  url: https://www.cranberryisles-me.gov/wp-content/uploads/2019/05/TCI-Subdivision-Ordinance-.pdf
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: daf3549ba5eac963e37a30b0ec13d8a04db5d0fec63ba96c8808203e1978d979
+  text_sha256: 8289235cf58f047680516042e2a87143fc20e31b36843f8c043365b6c99f4ffa
+  text_chars: 71025
+  pages: 32
+  kind: bylaw
+  version_state: final
+  adopted_on: '1988-06-06'
+  amended_through: ''
+  effective_date: ''
+- doc_id: me_lewiston_appa_art12
+  state: ME
+  title: City of Lewiston Code, Appendix A Zoning and Land Use Code, Article XII Performance Standards
+  publisher: City of Lewiston
+  url: https://www.lewistonmaine.gov/DocumentCenter/View/17216/Article-XII?bidId=
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: 073521d8e3a3609ec7a81c8072e87138d676b685a12afa8a5b0b5810aea71383
+  text_sha256: 2aa2f68de91f727bc907aecd9f4b7b2f67af703e781ada582967466f8d2fa9f4
+  text_chars: 257795
+  pages: 93
+  kind: bylaw
+  version_state: final
+  adopted_on: ''
+  amended_through: ''
+  effective_date: ''
+  note: No adoption or effective date printed on the pages read.
+- doc_id: nc_brunswick_udo_2026
+  state: NC
+  title: Brunswick County Unified Development Ordinance (Revised and Readopted March 16, 2015; file revision
+    19 Oct 2026)
+  publisher: Brunswick County
+  url: https://brunswickcountync.gov/DocumentCenter/View/5460/UDO-Revised-and-Readopted---March-2015-Revision--19Oct26?bidId=
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: 9bf75b06a1d4f68687b507ebe5a6a5560ab4b9ec38db7520b7b0445c991c446f
+  text_sha256: 6c7aa9fc478544108527422496c1279d05a61cd20a1fb6f52f72b6e72b0232c7
+  text_chars: 1056742
+  pages: 491
+  kind: bylaw
+  version_state: final
+  adopted_on: '2015-03-16'
+  amended_through: '2026-10-19'
+  effective_date: ''
+- doc_id: nc_nhc_udo_2026
+  state: NC
+  title: New Hanover County Unified Development Ordinance (Updated July 13, 2026)
+  publisher: New Hanover County
+  url: https://laserfiche.nhcgov.com/WebLink/ElectronicFile.aspx?docid=5392254&dbid=0&repo=NHC
+  listed_on: https://www.nhcgov.com/536/Applications-Ordinances
+  retrieved_on: '2026-12-06'
+  sha256: e52468c9212ec33c3a475c98dfad7ccde148693d514e18d726890525e3b499e4
+  text_sha256: f1ab9fbd29a9ee3023d699effd0f33725a200a1fd95b16838d4a613bd1c7986c
+  text_chars: 1101041
+  pages: 515
+  kind: bylaw
+  version_state: final
+  adopted_on: ''
+  amended_through: '2026-07-13'
+  effective_date: ''
+- doc_id: nc_jacksonville_udo_2026
+  state: NC
+  title: City of Jacksonville Unified Development Ordinance (Adopted April 22, 2014; last amended October
+    20, 2026)
+  publisher: City of Jacksonville
+  url: https://www.jacksonvillenc.gov/DocumentCenter/View/850/Unified-Development-Ordinance-Revised-October-20-2026?bidId=
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: a3e55f83f372c967194fa7d35af4887d1d84b6bb80a67700ecd473e183da46eb
+  text_sha256: 7a40763f89cb761205a1851125fb30dee232855b854a85f9360af84df9e74e8b
+  text_chars: 1149930
+  pages: 480
+  kind: bylaw
+  version_state: final
+  adopted_on: '2014-04-22'
+  amended_through: '2026-10-20'
+  effective_date: ''
+- doc_id: nc_pender_udo_2026
+  state: NC
+  title: Pender County Unified Development Ordinance (Adopted June 21, 2010; Effective July 1, 2010; Last
+    Amendment August 14, 2026)
+  publisher: Pender County
+  url: https://pendercountync.gov/DocumentCenter/View/265/Pender-County-Unified-Development-Ordinance-UDO-PDF?bidId=
+  listed_on: ''
+  retrieved_on: '2026-12-06'
+  sha256: fc77fc969d1f324217859788707745b1ace6b57cf5e4c969e303de7438b2d505
+  text_sha256: 680133b2b9624da10fc80e6275e14094cdffe2cd9bfc5a18f2f25c11cf1d8c55
+  text_chars: 950641
+  pages: 380
+  kind: bylaw
+  version_state: final
+  adopted_on: '2010-06-21'
+  amended_through: '2026-08-14'
+  effective_date: '2010-07-01'
+
 places:
 - place_id: vt_barre_city
   state: VT
@@ -1887,3 +2247,534 @@ places:
     and are not current law. The current regulations are only on a commercial code host and are not read,
     so today's rule is unknown. The 2026 housing-mitigation fee calculator and fee schedule were not merged
     (the saved workbook and fee PDF are not in the scratch copy; fees belong with the fee prototypes).
+- place_id: oh_dayton
+  state: OH
+  name: Dayton (city)
+  geoid: '3921000'
+  status: draft
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: 'Outside the downtown districts (UBD and CBD): multi-family 1 per dwelling unit plus 1 space
+      per 10 units; single-family and two-family 2 per unit'
+    review: draft
+    check: the copy on the city's site is unsigned and leaves the passage date blank; confirm passage
+      of Ord. 32154-25 with the Clerk of Commission
+    numbers:
+      residential_min_per_unit: 1.1
+    evidence:
+    - doc_id: oh_dayton_ord_32154_25
+      locator: Section 58, Schedule 150.700.4, row 1.f; PDF p. 35
+      quote: f. Multi-family dwelling 1 per dwelling unit + 1 space per 10 dwelling units
+      offset: 75557
+      page: 35
+    - doc_id: oh_dayton_ord_32154_25
+      locator: § 150.700.4.A; PDF p. 35
+      quote: The number of off-street parking spaces for each facility or use in any zoning district,
+        excluding Downtown Districts (UBD and CBD), shall be determined by application of the standards
+        set forth in Schedule 150.700.4
+      offset: 74762
+      page: 35
+- place_id: oh_medina
+  state: OH
+  name: Medina (city)
+  geoid: '3948790'
+  status: verified
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: 'Multi-family: 2 spaces per dwelling unit plus 1 visitor space per 5 units (2.2 per unit);
+      single-family and two-family 2 per dwelling; uses in Parking District No. 1 (downtown) are exempt'
+    review: verified
+    numbers:
+      residential_min_per_unit: 2.2
+    evidence:
+    - doc_id: oh_medina_pzc_2026
+      locator: § 1145.04(a) Schedule of Off-Street Parking Requirements, Residential Uses; PDF p. 111
+      quote: Multi-Family Dwelling Two (2) spaces for each dwelling unit + one (1) space for each five
+        (5) dwelling units for visitor parking.
+      offset: 257652
+      page: 111
+    - doc_id: oh_medina_pzc_2026
+      locator: § 1145.04(d) Parking District; PDF p. 114
+      quote: Parking District. Uses within Medina District Number 1, as established in Ordinance 26-78
+        and amended in Ordinance 136-84, Ordinance 123-19, or such other subsequent legislation, shall
+        be exempt from the requirements of this section.
+      offset: 266216
+      page: 114
+- place_id: oh_cleveland_heights
+  state: OH
+  name: Cleveland Heights (city)
+  geoid: '3916014'
+  status: verified
+  reviewed_on: '2026-12-06'
+  adopted_on: '2021-11-01'
+  facts:
+  - topic: parking
+    value: Multi-family 1 space per dwelling unit; senior apartments 1; townhouses 2 (enclosed); two-family
+      2 per unit; single-family 2 (enclosed)
+    review: verified
+    numbers:
+      residential_min_per_unit: 1.0
+    evidence:
+    - doc_id: oh_clevelandhts_ord_70_2021
+      locator: Schedule 1161.03 (a)(4)-(5); Exhibit A p. 18 of 26 (PDF p. 22)
+      quote: (4) Multi-family dwelling 1 space for each dwelling unit (5) Senior citizen apartments 1
+        space for each dwelling unit
+      offset: 48030
+      page: 22
+- place_id: oh_shaker_heights
+  state: OH
+  name: Shaker Heights (city)
+  geoid: '3971682'
+  status: verified
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: 'Multiple-family dwellings and apartments: 1.5 enclosed plus 0.5 unenclosed spaces per unit
+      (2.0); single-family 2 enclosed; senior apartments half the apartment figure'
+    review: verified
+    numbers:
+      residential_min_per_unit: 2.0
+    evidence:
+    - doc_id: oh_shakerhts_ord_26_01
+      locator: Table 1251.02 Schedule of Off-Street Parking Requirements, Residential Uses; PDF p. 58
+      quote: Multiple-Family Dwellings and Apartments One and one-half (1 1/2) spaces per unit, enclosed,
+        and one-half (1/2) space per unit, unenclosed.
+      offset: 164912
+      page: 58
+- place_id: oh_youngstown
+  state: OH
+  name: Youngstown (city)
+  geoid: '3988000'
+  status: verified
+  reviewed_on: '2026-12-06'
+  adopted_on: '2013-04-17'
+  facts:
+  - topic: parking
+    value: 2 spaces per dwelling unit for every household-living dwelling type, multi-family included;
+      the downtown exemption does not cover multi-family dwellings
+    review: verified
+    numbers:
+      residential_min_per_unit: 2.0
+    evidence:
+    - doc_id: oh_youngstown_redev_code_2013
+      locator: § 1104.03, Table 1104-B, Household Living rows; PDF p. 146
+      quote: Dwelling, attached single‐family Dwelling, multi‐family 2 spaces per dwelling unit
+      offset: 256467
+      page: 146
+    - doc_id: oh_youngstown_redev_code_2013
+      locator: § 1104.03(a)(2) Downtown Parking Exemption; PDF p. 144
+      quote: 'Parking is not required in the downtown area identified in green outline on Figure 1104‐M,
+        except for the following uses: Bus or rail transit station, multi‐family dwellings, and lodging.'
+      offset: 252587
+      page: 144
+  note: The 2013 code as published on the city's site; amendments since 2013 not checked.
+- place_id: oh_north_canton
+  state: OH
+  name: North Canton (city)
+  geoid: '3956294'
+  status: verified
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: 'Any multi-family dwelling use: 1 enclosed space per dwelling unit; Chapter 1133 residential
+      districts 2 enclosed per unit; no minimum in other districts for other uses'
+    review: verified
+    numbers:
+      residential_min_per_unit: 1.0
+    evidence:
+    - doc_id: oh_northcanton_ch1153_2023
+      locator: § 1153.02(b)(2) Minimum Parking Spaces; PDF p. 2
+      quote: (2) In residential districts governed by Chapter 1135 or for any multi-family dwelling use,
+        regardless of district, there shall be a minimum required parking space of one (1) parking space
+        per dwelling unit which must be enclosed.
+      offset: 2633
+      page: 2
+- place_id: oh_berea
+  state: OH
+  name: Berea (city)
+  geoid: '3905690'
+  status: verified
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: 'Multi-family: 2 spaces per unit with one to three bedrooms, 1 per efficiency or studio unit;
+      senior housing may be approved lower'
+    review: verified
+    numbers:
+      residential_min_per_unit_mf_low: 1.0
+      residential_min_per_unit_mf_high: 2.0
+    evidence:
+    - doc_id: oh_berea_zoning_code
+      locator: § 301.11, Table 12 Parking Space Required Based on Use, Residential Uses; PDF p. 138
+      quote: Not less than two (2) off-street parking spaces shall be provided on the same zoning lot
+        occupied by a multiple family dwelling for each dwelling unit with one, two or three bedrooms,
+        and one off- street parking space for each efficiency or studio dwelling unit
+      offset: 326777
+      page: 138
+- place_id: oh_piqua
+  state: OH
+  name: Piqua (city)
+  geoid: '3962848'
+  status: verified
+  reviewed_on: '2026-12-06'
+  effective_date: '2023-05-18'
+  facts:
+  - topic: parking
+    value: No fixed per-unit minimum; a project may be asked for a Transportation Management Plan and
+      must meet 100% of its estimated parking demand (parking study or ITE rates)
+    review: verified
+    numbers:
+      residential_min_per_unit: null
+    evidence:
+    - doc_id: oh_piqua_devcode_2024
+      locator: § 4.2.5.B.1; PDF p. 168
+      quote: Changes of use, modification of buildings, and new site construction may be required to submit
+        a Transportation Management Plan (TMP) to the Development Director.
+      offset: 249891
+      page: 168
+    - doc_id: oh_piqua_devcode_2024
+      locator: § 4.2.5.B.6; PDF p. 169
+      quote: The project is required to meet 100% of the estimated parking demand generated on a typical
+        operational day using a combination of on-site, off-site, privately shared, and public parking
+        spaces.
+      offset: 251943
+      page: 169
+- place_id: oh_granville
+  state: OH
+  name: Granville (village)
+  geoid: '3931402'
+  status: draft
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: Dwellings 2 per family or dwelling unit (§ 1183.03); multifamily minimum 1.75 per unit in the
+      Village Gateway and Suburban Business districts
+    review: draft
+    check: read from the 2019 replacement code; the village now links its current code on a refused host,
+      so changes since 2019 are not known
+    numbers:
+      residential_min_per_unit: 2.0
+    evidence:
+    - doc_id: oh_granville_part11_2019
+      locator: § 1183.03 Number of Parking Spaces Required; PDF p. 188
+      quote: Dwellings 2 for each family or dwelling unit
+      offset: 426030
+      page: 188
+    - doc_id: oh_granville_part11_2019
+      locator: § 1173.03 Village Gateway District, residential column; PDF p. 121
+      quote: Minimum parking ratio of 1.75 spaces per unit.
+      offset: 265661
+      page: 121
+- place_id: oh_mount_orab
+  state: OH
+  name: Mount Orab (village)
+  geoid: '3952906'
+  status: draft
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: Residences 1 space per dwelling unit (Sec 3.8 item 5), as read by a person from the scanned
+      page
+    review: draft
+    check: scanned PDF with no text layer; the quote comes from character recognition and cannot be re-found
+      by script; confirm on the page image (PDF p. 8)
+    numbers:
+      residential_min_per_unit: 1.0
+    evidence:
+    - doc_id: oh_mtorab_zoning
+      locator: Sec 3.8 Off-Street Automobile Parking, item 5; PDF p. 8
+      quote: '5) Residences: One (1) parking space fro each dwelling unit or family unit.'
+      page: 8
+- place_id: oh_columbus
+  state: OH
+  name: Columbus (city)
+  geoid: '3918000'
+  status: not_read
+  reviewed_on: '2026-12-06'
+  not_read_reason: The code (C.C. 3312.49 and Title 34) is published only on a commercial code host whose
+    robots.txt refuses this client; the city's own presentation (guidance, never the law) answered HTTP
+    403 on 2026-12-06.
+- place_id: oh_toledo
+  state: OH
+  name: Toledo (city)
+  geoid: '3977000'
+  status: not_read
+  reviewed_on: '2026-12-06'
+  not_read_reason: Ordinance O-419-25 (minimums replaced by maximums, 2025) was read only through a vendor
+    legislative records service (webapi.legistar.com), not the city's own site; the codified code is on
+    a commercial code host that refuses this client.
+- place_id: oh_cleveland
+  state: OH
+  name: Cleveland (city)
+  geoid: '3916000'
+  status: not_read
+  reviewed_on: '2026-12-06'
+  not_read_reason: The code is published only on a commercial code host whose robots.txt refuses this
+    client.
+- place_id: oh_cincinnati
+  state: OH
+  name: Cincinnati (city)
+  geoid: '3915000'
+  status: not_read
+  reviewed_on: '2026-12-06'
+  not_read_reason: The code is on a commercial code host that refuses this client; Ord. 0199-2024 was
+    seen only on a vendor legislative records service and its values were not readable.
+- place_id: oh_akron
+  state: OH
+  name: Akron (city)
+  geoid: '3901000'
+  status: not_read
+  reviewed_on: '2026-12-06'
+  not_read_reason: The city's code files sit on a vendor file host (cms2.revize.com) whose robots.txt
+    disallows all agents.
+- place_id: oh_woodlawn
+  state: OH
+  name: Woodlawn (village)
+  geoid: '3986366'
+  status: not_read
+  reviewed_on: '2026-12-06'
+  not_read_reason: The zoning code link on the county site now redirects to cms2.revize.com, whose robots.txt
+    disallows all agents (2026-12-06); not fetched.
+- place_id: me_kennebunk
+  state: ME
+  name: Kennebunk (town)
+  geoid: '2303136535'
+  status: verified
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: Multifamily 2 spaces per dwelling unit plus 0.25 per unit for guests (2.25); affordable units
+      may provide 2 spaces per 3 units
+    review: verified
+    flag: 30-A M.R.S. § 4364-F caps minimums at 1 space per unit in designated growth areas from 2027-07-01;
+      which parts of the town are growth areas was not read
+    numbers:
+      residential_min_per_unit: 2.25
+    evidence:
+    - doc_id: me_kennebunk_art10_2025
+      locator: Art. 10, Part B, Section 9(6)(a)(iii); Article 10 p. 35
+      quote: (iii) Multifamily 2 spaces per dwelling unit, plus .25 spaces per dwelling unit to accommodate
+        guest parking
+      offset: 94843
+      page: 35
+    - doc_id: me_kennebunk_art10_2025
+      locator: Art. 10, Part C, Section 13 D; Article 10 p. 45
+      quote: Parking for the affordable units may be 2 off-street parking spaces for every 3 units.
+      offset: 115765
+      page: 45
+- place_id: me_freeport
+  state: ME
+  name: Freeport (town)
+  geoid: '2300526525'
+  status: verified
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: VC-1 multifamily 1.0 per unit; V-1, VC-2, VC-3, VC-4 and MDR-2 by bedrooms (1.25 / 1.75 / 2
+      + guest 1 per 5 units); all other districts 2 per dwelling unit; affordable 2 per 3 units
+    review: verified
+    flag: 30-A M.R.S. § 4364-F caps minimums at 1 space per unit in designated growth areas from 2027-07-01;
+      the share of homes in each district was not read
+    numbers:
+      residential_min_per_unit_mf_low: 1.0
+      residential_min_per_unit_mf_high: 2.0
+    evidence:
+    - doc_id: me_freeport_zoning_2026
+      locator: Sec. 514.B.8.e, Dwellings row; PDF p. 145
+      quote: 'In the VC-1, Multifamily dwellings: 1.0 parking space per residential unit. All other districts:
+        2 parking spaces per dwelling unit. For Affordable Housing Developments: 2 parking spaces per
+        3 units.'
+      offset: 377433
+      page: 145
+- place_id: me_dover_foxcroft
+  state: ME
+  name: Dover-Foxcroft (town)
+  geoid: '2302118195'
+  status: verified
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: 'Guidelines only ("may be used"): multifamily 1.5 per 1-bedroom unit, 2 per unit with 2 or
+      more bedrooms, senior 1.5; the board decides the parking needed'
+    review: verified
+    flag: guideline wording; the ordinance leaves the number to the reviewing board, so it is not a fixed
+      minimum
+    numbers:
+      residential_min_per_unit_mf_low: 1.5
+      residential_min_per_unit_mf_high: 2.0
+    evidence:
+    - doc_id: me_doverfoxcroft_luo_2024
+      locator: Art. VII, § 7.15.4.C; Article VII p. 14 (PDF p. 89)
+      quote: The following parking guidelines may be used to determine the amount of parking needed for
+        a proposed development.
+      offset: 270407
+      page: 89
+    - doc_id: me_doverfoxcroft_luo_2024
+      locator: Art. VII, Parking Guidelines table; Article VII p. 15 (PDF p. 90)
+      quote: Residential (Multifamily) - with 1 bedroom -with 2 or more bedrooms -senior housing 1.5 spaces
+        per dwelling unit 2 spaces per dwelling unit 1.5 spaces per dwelling unit
+      offset: 270822
+      page: 90
+- place_id: me_limerick
+  state: ME
+  name: Limerick (town)
+  geoid: '2303139195'
+  status: draft
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: Multi-family and two-family buildings 1 paved space per bedroom; housing for the elderly 1
+      per dwelling unit
+    review: draft
+    check: scanned PDF; the quote comes from character recognition and cannot be re-found by script; confirm
+      on the page image (PDF p. 50)
+    numbers:
+      residential_min_per_unit: null
+    evidence:
+    - doc_id: me_limerick_zoning_2024
+      locator: Art. VII.A item 6 Parking; printed p. 47 (PDF p. 50)
+      quote: Multi-family or two-family-residential buildings shall not be constructed or enlarged (in
+        terms of adding dwelling units) unless one paved off-street car parking space is provided for
+        each bedroom
+      page: 50
+- place_id: me_cranberry_isles
+  state: ME
+  name: Cranberry Isles (town)
+  geoid: '2300914905'
+  status: verified
+  reviewed_on: '2026-12-06'
+  adopted_on: '1988-06-06'
+  facts:
+  - topic: parking
+    value: 2 spaces per dwelling unit, in the 1988 Subdivision Ordinance (no town-wide zoning ordinance
+      listed)
+    review: verified
+    flag: a 1988 subdivision standard; whether the board applies it to a small apartment building was
+      not checked
+    numbers:
+      residential_min_per_unit: 2.0
+    evidence:
+    - doc_id: me_cranberry_subdivision_1988
+      locator: Subdivision Ordinance X.B.1.a; PDF p. 23
+      quote: 'a. Dwelling units: Two (2) spaces for each dwelling unit.'
+      offset: 50264
+      page: 23
+- place_id: me_lewiston
+  state: ME
+  name: Lewiston (city)
+  geoid: '2300138740'
+  status: verified
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: 1 space per dwelling unit; 0.75 per unit for attached or multi-family homes in the Riverfront,
+      Mill, Centreville, Downtown Residential and Neighborhood Conservation B districts; minus 50% within
+      500 ft of public transit
+    review: verified
+    numbers:
+      residential_min_per_unit_mf_low: 0.75
+      residential_min_per_unit_mf_high: 1.0
+    evidence:
+    - doc_id: me_lewiston_appa_art12
+      locator: Art. XII, Sec. 17, parking table; PDF p. 77
+      quote: Dwelling units One space per dwelling unit
+      offset: 208362
+      page: 77
+    - doc_id: me_lewiston_appa_art12
+      locator: Art. XII, Sec. 17, district exemption (b); PDF p. 78
+      quote: b. Single-family attached or multi-family dwellings require 0.75 space per dwelling unit.
+      offset: 210562
+      page: 78
+    - doc_id: me_lewiston_appa_art12
+      locator: Art. XII, Sec. 17, parking table, transit row; PDF p. 77
+      quote: Required spaces for the designated use may be reduced by 50%.
+      offset: 210229
+      page: 77
+- place_id: nc_jacksonville
+  state: NC
+  name: Jacksonville (city)
+  geoid: '3734200'
+  status: verified
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: Multi-family 1.25 per bedroom (1 per unit for senior housing); townhouse 2.5 per unit; duplex
+      2 per unit; upper-story dwelling 0.5 per unit
+    review: verified
+    numbers:
+      residential_min_per_unit: null
+    evidence:
+    - doc_id: nc_jacksonville_udo_2026
+      locator: Sec. 5.1.D.2, Table 5.1.1 Minimum Off-Street Parking Standards, Household Living; UDO p.
+        5-4 (PDF p. 295)
+      quote: Dwelling, multi-family 1.25 per bedroom; 1 per DU when unit dedicated for senior housing
+      offset: 673658
+      page: 295
+  note: The per-unit figure depends on the bedroom mix, which is not known, so no per-unit number is given.
+- place_id: nc_brunswick_county
+  state: NC
+  name: Brunswick County (unincorporated)
+  geoid: '37019'
+  level: county
+  status: verified
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: Multifamily 1.75 per dwelling unit; all other household living 2 per unit; upper-story residential
+      1.5
+    review: verified
+    numbers:
+      residential_min_per_unit: 1.75
+    evidence:
+    - doc_id: nc_brunswick_udo_2026
+      locator: Sec. 6.12.6.A, parking table, Household Living rows; PDF p. 319
+      quote: All household living, except as listed below 2 per dwelling unit (accessory dwellings shall
+        be considered a separate dwelling unit) Multifamily 1.75 per dweling unit
+      offset: 661465
+      page: 319
+- place_id: nc_new_hanover_county
+  state: NC
+  name: New Hanover County (unincorporated)
+  geoid: '37129'
+  level: county
+  status: verified
+  reviewed_on: '2026-12-06'
+  facts:
+  - topic: parking
+    value: Multi-family, triplex and quadraplex 1.5 per 1-bedroom unit and 2 per unit with 2 or more bedrooms;
+      single-family, duplex and row-style 2 per unit
+    review: verified
+    numbers:
+      residential_min_per_unit_mf_low: 1.5
+      residential_min_per_unit_mf_high: 2.0
+    evidence:
+    - doc_id: nc_nhc_udo_2026
+      locator: Sec. 5.1.2.A, Table 5.1.2.A Minimum Off-Street Parking, Household Living; UDO p. 5-2 (PDF
+        p. 244)
+      quote: Dwelling, Multi-Family 1.5/du with 1 bedroom; 2/du with 2+ bedrooms
+      offset: 476721
+      page: 244
+- place_id: nc_pender_county
+  state: NC
+  name: Pender County (unincorporated)
+  geoid: '37141'
+  level: county
+  status: verified
+  reviewed_on: '2026-12-06'
+  effective_date: '2010-07-01'
+  facts:
+  - topic: parking
+    value: The parking table has no residential row; uses not listed are set case by case by the Administrator
+      (not the same as no minimum)
+    review: verified
+    numbers:
+      residential_min_per_unit: null
+    evidence:
+    - doc_id: nc_pender_udo_2026
+      locator: Sec. 7.10.1.A; UDO p. 7-17 (PDF p. 161)
+      quote: Uses not listed shall be reviewed by the Administrator for a determination of the required
+        spaces.
+      offset: 417570
+      page: 161

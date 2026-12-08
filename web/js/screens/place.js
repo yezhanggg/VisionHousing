@@ -360,15 +360,30 @@ function Brief({ profile }) {
   </ul>`;
 }
 
-/** Add the Place screen's print page (css/place-print.css) while the screen is open. */
+/** The Place screen's print page link (css/place-print.css), made once and kept. */
+let printLink = null;
+
+/**
+ * Turn the Place screen's print page (css/place-print.css) on while the screen is open.
+ *
+ * The link is added once, the first time the screen opens, and never removed: leaving the
+ * screen sets its media to "not all", so the rules apply nowhere, and opening it again sets
+ * "print". Removing the link instead cancelled the file's request when the screen closed
+ * before it had loaded (a failed request in the browser log).
+ */
 function usePrintPage() {
   useEffect(() => {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = printCss;
-    link.dataset.screen = "place";
-    document.head.appendChild(link);
-    return () => link.remove();
+    if (!printLink) {
+      printLink = document.createElement("link");
+      printLink.rel = "stylesheet";
+      printLink.href = printCss;
+      printLink.dataset.screen = "place";
+      document.head.appendChild(printLink);
+    }
+    printLink.media = "print";
+    return () => {
+      printLink.media = "not all";
+    };
   }, []);
 }
 

@@ -1765,7 +1765,7 @@ a.menu-item {
 }
 
 /* Print: the place profile without the controls. Its page size (US Letter, portrait) is in
-   css/place-print.css, which the Place screen adds only while it is open, so it follows the
+   css/place-print.css, which the Place screen turns on only while it is open, so it follows the
    slides' landscape page in the cascade and leaves the slides untouched. */
 @media print {
   body[data-route="place"] .topbar,

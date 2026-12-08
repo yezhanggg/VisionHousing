@@ -17,7 +17,7 @@ Every screen, export and document gives the same five answers, in this order:
 VisionHousing is open source. Pennsylvania is the main state. The other states run on the same code, to show how it works where data is thinner. A small made-up state, Testland, lets anyone try it with no download.
 
 <!-- generated: states_list -->
-*Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 10 states: Massachusetts, Maine, Michigan, North Carolina, Ohio, Oregon, Pennsylvania, Vermont, Washington and Wyoming. Michigan and Ohio run on national data and the ledger's national default ranges: no state reform law was found there and no local zoning rules were read, so their results rest on the least state-specific information in the tool.
+*Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 10 states: Massachusetts, Maine, Michigan, North Carolina, Ohio, Oregon, Pennsylvania, Vermont, Washington and Wyoming. Michigan runs on national data and the ledger's national default ranges: no state reform law was found there and no local zoning rules were read, so their results rest on the least state-specific information in the tool.
 <!-- /generated: states_list -->
 
 Background facts about a place (who lives there, homes and costs, jobs, zoning, water and sewer, flood risk, migration, sun and shade) sit in a separate Background drawer on the Place screen. They never feed the estimate. `make context STATE=PA` builds them.

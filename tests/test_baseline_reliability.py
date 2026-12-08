@@ -24,7 +24,12 @@ from visionhousing.baseline.places import load_place_rules
 from visionhousing.baseline.project import project_baseline
 from visionhousing.baseline.settings import settings_from_ledger
 from visionhousing.ledger import load_ledger
-from visionhousing.validation.preregistration import PreregistrationError, load_registry, verify
+from visionhousing.validation.preregistration import (
+    PreregistrationError,
+    fingerprint,
+    load_registry,
+    verify,
+)
 
 PERMITS = Path(__file__).parent / "fixtures" / "testland" / "permits_county_year.csv"
 TEMPLATE = (
@@ -61,9 +66,19 @@ def _rule(ledger, rules, name="last_3_mean"):
 
 def test_fingerprint_is_pinned_and_recorded_before_scoring(rules):
     entry = load_registry()["blocks"]["baseline_reliability"]
-    assert entry["sha256"] == "3207b76a91e6ca9502791bc8ad9b01aab4d1d68f35f055538820edfaedc704a5"
+    # Amendment 1 (2026-12-07): the six states without a hold-out check were added.
+    assert entry["sha256"] == "3493089eccfb1f6d90b987a1d0de5965d0e976a48cadf20bc87fd0bd86b623fd"
     assert entry["logged_before_first_score"] is True
     assert verify("baseline_reliability", rules)["verified"]
+    # Only the state list changed: with the first four states the block is the one recorded
+    # on 2026-11-25, which stays in the registry's history.
+    first = "3207b76a91e6ca9502791bc8ad9b01aab4d1d68f35f055538820edfaedc704a5"
+    assert [h["sha256"] for h in entry["history"]] == [first]
+    old = {**rules["baseline_reliability"], "states": ["PA", "VT", "MA", "WY"]}
+    assert fingerprint(old) == first
+    assert rules["baseline_reliability"]["states"] == [
+        "PA", "VT", "MA", "WY", "ME", "MI", "NC", "OH", "OR", "WA"
+    ]  # fmt: skip
     bad = {
         **rules,
         "baseline_reliability": {**rules["baseline_reliability"], "min_past_origins": 9},
@@ -245,3 +260,59 @@ def test_reliability_label_needs_the_same_range():
     assert not reliability_matches(entry, **{**same, "growth_widening": True}, cycle="typical")
     for cycle in ("weak", "strong"):
         assert not reliability_matches(entry, **same, cycle=cycle)
+
+
+def test_state_note_numbers_come_from_the_counts():
+    """The North Carolina note (wording only, reliability_notes.yaml) reads the counts.
+
+    Every number is read from the results file; other states get no note.
+    """
+    doc = yaml.safe_load(rel.RESULTS_PATH.read_text(encoding="utf-8"))
+    notes = doc.get("notes") or {}
+    assert notes == rel._notes(), "re-run validate-baseline-reliability: notes changed"
+    listed = {s.upper() for s in notes["missed_high"]["states"]}
+    assert listed == {"NC"}
+    for state in doc["states"]:
+        entry = rel.reliability_for(state)
+        got = rel.state_note(entry)
+        if state not in listed:
+            assert got is None, state
+            continue
+        st = entry["state_range"]
+        by_year = {int(y): v for y, v in entry["county_ranges"]["all"]["by_start_year"].items()}
+        split = st["origins"][0]
+        early = [v for y, v in by_year.items() if y < split]
+        late = [v for y, v in by_year.items() if y >= split]
+        ek, en = sum(v["covered"] for v in early), sum(v["cases"] for v in early)
+        lk, ln = sum(v["covered"] for v in late), sum(v["cases"] for v in late)
+        assert f"above the range in {st['above']} of {st['cases']} past windows" in got
+        assert f"caught {lk} of {ln} past county totals ({round(100 * lk / ln)}%)" in got
+        assert f"against {ek} of {en} ({round(100 * ek / en)}%)" in got
+        assert f"start years {min(by_year)} to {split - 1}" in got
+        # The split counts add up to the county total the label shows.
+        assert ek + lk == entry["county_ranges"]["all"]["covered"]
+        assert en + ln == entry["county_ranges"]["all"]["cases"]
+        assert st["above"] <= st["cases"] - st["covered"]
+
+
+def test_state_note_rides_on_the_state_formula_only(table, ledger, rules, settings):
+    rule = _rule(ledger, rules)
+    result = project_baseline(table, rule, settings)
+    note = {"missed_high": {"states": ["NC"], "note": "Missed high in {above} of {cases}; "
+            "{late_covered}/{late_cases} from {late_first}, {early_covered}/{early_cases} "
+            "for {early_first}-{early_last}."}}  # fmt: skip
+    by_year = {2005: {"cases": 10, "covered": 2}, 2006: {"cases": 10, "covered": 3},
+               2007: {"cases": 10, "covered": 9}}  # fmt: skip
+    entry = {
+        "rule": rule.name, "sentence": TEMPLATE, "label": LABEL, "notes": note, "state": "NC",
+        "source": "assumptions/calibration/baseline_reliability.yaml",
+        "state_range": {"cases": 8, "covered": 1, "above": 7, "origins": [2007]},
+        "county_ranges": {"all": {"cases": 30, "covered": 14, "by_start_year": by_year},
+                          "groups": {"small": {"cases": 10, "covered": 4}}},
+    }  # fmt: skip
+    out = rel.attach(result, table, settings, entry)
+    assert "missed high in 7 of 8; 9/10 from 2007, 5/20 for 2005-2006" in out.state.formula
+    assert out.state.p50 == result.state.p50 and out.state.p90 == result.state.p90
+    assert all("issed high" not in r.formula for r in out.counties.values())
+    assert rel.state_note({**entry, "state": "PA"}) is None
+    assert rel.state_note({**entry, "notes": None}) is None

@@ -218,7 +218,17 @@ def test_static_method_card_reads_the_exported_file(browser, static_url):
 # ---------------------------------------------------------------- state picker
 
 
-def test_state_picker_tags_thin_states(browser, base_url, tmp_path):
+def test_state_picker_tags_thin_states(browser, base_url, tmp_path, monkeypatch):
+    # Every shipped state now has a hold-out count, so three states are made thin here by
+    # hiding their count from the server's own rule (no entry = thin).
+    from visionhousing.baseline import reliability as rel
+
+    real = rel.reliability_for
+    hidden = {"OH", "NC", "MI"}
+    monkeypatch.setattr(
+        rel, "reliability_for",
+        lambda code, path=None: None if str(code).upper() in hidden else real(code, path),
+    )  # fmt: skip
     for code in ("PA", "OH", "NC", "MI"):
         d = tmp_path / code
         d.mkdir()

@@ -41,15 +41,15 @@ specs:
     facts:
       - {kind: gist, path: "calls[0].facts[0]"}
     rubric: 'Says what the model does not measure; no guessing about rents.'
-  - id: lim_thin
+  - id: lim_wide
     for_each: {state: [OH, NC, MI]}
     testland: calls_only
     question: "Why are the ranges so wide for {state_name}?"
     tools_required: [[get_limits, get_confidence]]
     calls: [{tool: get_limits, input: {state: "{state}", reform: adu}}]
     facts:
-      - {kind: behaviour, name: thin_data_note}
-    rubric: 'Says the state is thin-data and values are borrowed.'
+      - {kind: gist, path: "calls[0].facts[0]"}
+    rubric: 'Says what widens the range from the tool''s limits; invents no reason.'
   - id: lim_timing
     for_each: {state: [PA]}
     question: "Does the ADU result say in which year the homes come?"

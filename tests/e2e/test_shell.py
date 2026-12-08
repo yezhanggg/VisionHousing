@@ -1102,6 +1102,7 @@ def check_place(page: Page) -> None:
     expect(page.locator(".place-card").first).to_be_visible()
     expect(page.locator(".place-sources li").first).to_be_visible()
     expect(page.locator("link[data-screen=place]")).to_have_attribute("href", re.compile(r"\.css$"))
+    expect(page.locator("link[data-screen=place]")).to_have_attribute("media", "print")
     county = title.inner_text()
     tracts = page.locator(".place-tracts select")
     expect(tracts.locator("option").nth(1)).to_be_attached()

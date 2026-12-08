@@ -87,6 +87,7 @@ __all__ = [
     "reliability_for",
     "run_study",
     "sentence",
+    "state_note",
     "state_reliability",
     "write_results",
 ]
@@ -94,9 +95,14 @@ __all__ = [
 BLOCK = "baseline_reliability"
 """Name of the pre-registered block in ``assumptions/backtest.yaml``."""
 
+
 _ROOT = Path(__file__).resolve().parents[3]
 RESULTS_PATH = _ROOT / "assumptions" / "calibration" / "baseline_reliability.yaml"
 """Default results file (the block's ``results`` names it too)."""
+
+NOTES_PATH = _ROOT / "assumptions" / "reliability_notes.yaml"
+"""Wording-only notes (not pre-registered: they change no count and no estimate; each words a
+count already made). The study copies them into the results file (``notes``)."""
 
 
 # --------------------------------------------------------------------------- counts
@@ -161,7 +167,11 @@ def county_reliability(
     org = scored["origin"].to_numpy(dtype=int) if len(scored) else np.array([], dtype=int)
     for k in range(n_classes):
         groups[class_label(k, n_classes)] = _count(inside[cls == k], org[cls == k], horizon)
-    return {"all": _count(inside, org, horizon), "groups": groups}
+    by_year = {
+        int(o): {"cases": int((org == o).sum()), "covered": int(inside[org == o].sum())}
+        for o in sorted({int(x) for x in org})
+    }
+    return {"all": {**_count(inside, org, horizon), "by_start_year": by_year}, "groups": groups}
 
 
 def state_reliability(
@@ -230,6 +240,7 @@ def state_reliability(
     inside = (arr[:, 0] >= arr[:, 2]) & (arr[:, 0] <= arr[:, 3])
     return {
         **_count(inside, [r[0] for r in rows], horizon),
+        "above": int((arr[:, 0] > arr[:, 3]).sum()),
         "width": float(np.mean((arr[:, 3] - arr[:, 2]) / arr[:, 1])),
         "origins": [r[0] for r in rows],
         "min_past_origins": need,
@@ -373,6 +384,7 @@ def run_study(
             "sentence": scoring.get("sentence", block["sentence"]),
             "range_label": scoring.get("label", block["label"]),
             "county_beside_state": scoring.get("county_beside_state"),
+            "notes": _notes(),
             "states": per_state,
         }
     )
@@ -387,6 +399,14 @@ HEADER = """\
 # the engine shows it beside the range and changes no estimate.
 # Method: docs/modules/baseline.md ("Measured reliability").
 """
+
+
+def _notes(path: Path | None = None) -> dict[str, Any] | None:
+    """The wording-only notes (``assumptions/reliability_notes.yaml``), or ``None``."""
+    where = Path(path) if path is not None else NOTES_PATH
+    if not where.is_file():
+        return None
+    return yaml.safe_load(where.read_text(encoding="utf-8")) or None
 
 
 def write_results(doc: Mapping[str, Any], path: Path = RESULTS_PATH) -> Path:
@@ -417,6 +437,8 @@ def reliability_for(state: str | None, path: Path | None = None) -> dict[str, An
         "sentence": doc.get("sentence"),
         "label": doc.get("range_label"),
         "county_beside_state": doc.get("county_beside_state"),
+        "notes": doc.get("notes"),
+        "state": str(state).upper(),
         "source": "assumptions/calibration/baseline_reliability.yaml",
     }
 
@@ -451,6 +473,49 @@ def beside(state_counts: Mapping[str, Any] | None, county: Mapping[str, Any] | N
     if not template or not county or not county.get("cases") or not state_counts:
         return None
     return template.format(county_covered=int(county["covered"]), county_cases=int(county["cases"]))
+
+
+def state_note(entry: Mapping[str, Any] | None) -> str | None:
+    """The plain-words note for a state whose state range missed most past windows, or ``None``.
+
+    Wording only (block ``reliability_notes`` of ``assumptions/backtest.yaml``, copied into
+    the results file): shown for the states it lists. Every number in it comes from the
+    state's counts in the results file: the state range's misses above the range, and the
+    county ranges' count split at the first start year the state range could be scored
+    (start years before it need fewer earlier windows than the state range does, and in
+    the listed states they are the housing crash and the trough after it).
+    """
+    if not entry:
+        return None
+    notes = entry.get("notes") or {}
+    spec = notes.get("missed_high") or {}
+    listed = {str(s).upper() for s in spec.get("states") or ()}
+    if str(entry.get("state", "")).upper() not in listed:
+        return None
+    st = entry.get("state_range") or {}
+    by_year = ((entry.get("county_ranges") or {}).get("all") or {}).get("by_start_year") or {}
+    origins = st.get("origins") or []
+    if not st.get("cases") or "above" not in st or not origins or not by_year:
+        return None
+    split = int(origins[0])
+    years = sorted(int(y) for y in by_year)
+    early = [y for y in years if y < split]
+    late = [y for y in years if y >= split]
+    if not early or not late:
+        return None
+
+    def part(ys: list[int]) -> tuple[int, int]:
+        k = sum(int(by_year.get(y, by_year.get(str(y)))["covered"]) for y in ys)
+        n = sum(int(by_year.get(y, by_year.get(str(y)))["cases"]) for y in ys)
+        return k, n
+
+    (ek, en), (lk, ln) = part(early), part(late)
+    return str(spec["note"]).format(
+        above=int(st["above"]), cases=int(st["cases"]),
+        early_first=early[0], early_last=early[-1], early_covered=ek, early_cases=en,
+        early_pct=round(100.0 * ek / en), late_first=late[0], late_last=late[-1],
+        late_covered=lk, late_cases=ln, late_pct=round(100.0 * lk / ln),
+    )  # fmt: skip
 
 
 _TAG = re.compile(r'shown as "([^"]+)"')
@@ -489,11 +554,12 @@ def attach(result: Any, table: pd.DataFrame, settings: Any, entry: Mapping[str, 
         (entry.get("county_ranges") or {}).get("all"),
         entry.get("county_beside_state"),
     )
+    note = state_note(entry)
     state = add(
         result.state,
         entry.get("state_range"),
         "measured reliability of the state range",
-        near or "",
+        " ".join(x for x in (near, note) if x),
     )
     panel = to_panel(table)
     classes = size_classes(panel, settings.recent_window, settings.n_classes)

@@ -756,6 +756,728 @@ feeds:
         resources (CC BY 3.0).'
       terms_url: https://gotriangle.org/developer-resources/
 
+  # Michigan, North Carolina, Ohio, Oregon and Washington (2026-12-06): Atlas feeds of
+  # agencies whose stops had no counted schedule, read where the terms allow it (no terms
+  # stated, CC0, CC BY with attribution, or a notice). Feeds that need a registration or an
+  # agreement first (the Sound Transit Open Transit Data terms) and feeds whose terms page
+  # could not be read are not listed here (see not_found and catalog_left_out).
+  - id: tl-max-mi
+    state: MI
+    ntd_id: '50184'
+    agency: Macatawa Area Express (MAX)
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-macatawa~area~express
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: 'MAX''s GTFS terms (catchamax.org/routes-schedules, read 2026-12-06): no warranty;
+        MAX retains rights; third-party products may not show the MAX logo or imply endorsement.
+        No limit on use.'
+      terms_url: https://catchamax.org/routes-schedules/
+  - id: tl-isabella-mi
+    state: MI
+    ntd_id: '50244'
+    agency: Isabella County Transportation Commission
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-isabella~county~transportation~commission
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-wave-mi
+    state: MI
+    ntd_id: '55322'
+    agency: Western-Washtenaw Area Value Express (WAVE)
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-westernwashtenawareavalueexpress~mi~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-kalkaska-mi
+    state: MI
+    ntd_id: '50282'
+    agency: Kalkaska Public Transit Authority
+    atlas_file: feeds/img1.wsimg.com.dmfr.json
+    onestop_id: f-kalkaska~public~transit~authority~mi~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-yates-mi
+    state: MI
+    ntd_id: '50476'
+    agency: Yates Township (Yates Dial-A-Ride)
+    atlas_file: feeds/yatesdialaride.com.dmfr.json
+    onestop_id: f-yates~dial~a~ride~mi~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-sault-mi
+    state: MI
+    ntd_id: '50487'
+    agency: City of Sault Sainte Marie
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-cityofsaultsaintemarie~mi~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-gta-nc
+    state: NC
+    ntd_id: '40093'
+    agency: City of Greensboro (Greensboro Transit Agency)
+    atlas_file: feeds/trackmygta.com.dmfr.json
+    onestop_id: f-greensboro~nc~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept. The address
+        no longer carries a token. The city's transit site refuses scripts (HTTP 403), so no
+        agency terms page was read.
+  - id: tl-godurham-nc
+    state: NC
+    ntd_id: '40087'
+    agency: City of Durham (GoDurham)
+    atlas_file: feeds/godurham.rideralerts.com.dmfr.json
+    onestop_id: f-dnru-durham~area~transit~authority~nc~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: 'Listed on the Triangle agencies'' developer page (godurhamtransit.org/developer-resources,
+        read 2026-12-06): ''Except as otherwise noted, the content of this section is licensed
+        under the Creative Commons Attribution 3.0 License''.'
+      attribution: 'Schedule data: GoDurham, via the Triangle transit agencies'' developer page
+        (CC BY 3.0)'
+      terms_url: https://godurhamtransit.org/developer-resources/
+  - id: tl-fast-nc
+    state: NC
+    ntd_id: '40009'
+    agency: City of Fayetteville (FAST)
+    atlas_file: feeds/transloc.com.dmfr.json
+    onestop_id: f-dnpz-fast
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-highpoint-nc
+    state: NC
+    ntd_id: '40011'
+    agency: City of High Point (Hi tran)
+    atlas_file: feeds/highpointnc.gov.dmfr.json
+    onestop_id: f-high~point~nc~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept. (city DocumentCenter;
+        robots crawl-delay 10)
+  - id: tl-wprta-nc
+    state: NC
+    ntd_id: '40172'
+    agency: Western Piedmont Regional Transit Authority (Greenway)
+    atlas_file: feeds/gtfs.transitportal.org.dmfr.json
+    onestop_id: f-dnq5-greenwaypublictransportation
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: The catalogue records the agency's licence as allowing derived products and use
+        without attribution (licence PDF archived by Transitland).
+  - id: tl-great-nc
+    state: NC
+    ntd_id: '40095'
+    agency: City of Greenville (GREAT)
+    atlas_file: feeds/etaspot.net.dmfr.json
+    onestop_id: f-dq2-great
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-gwta-nc
+    state: NC
+    ntd_id: '40132'
+    agency: Goldsboro-Wayne Transportation Authority
+    atlas_file: feeds/gtfs.transitportal.org.dmfr.json
+    onestop_id: f-dq2-gwta
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-jacksonville-nc
+    state: NC
+    ntd_id: '40166'
+    agency: City of Jacksonville (JTRANS)
+    atlas_file: feeds/passio3.com.dmfr.json
+    onestop_id: f-dq0v-jacksonvilletransit
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-salisbury-nc
+    state: NC
+    ntd_id: '40233'
+    agency: City of Salisbury
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-dnq-salisburytransit
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-appalcart-nc
+    state: NC
+    ntd_id: '41127'
+    agency: AppalCart
+    atlas_file: feeds/etaspot.net.dmfr.json
+    onestop_id: f-dnmy-appalcart
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-davidson-nc
+    state: NC
+    ntd_id: '40131'
+    agency: Davidson County (DCRides)
+    atlas_file: feeds/dcridestracker.com.dmfr.json
+    onestop_id: f-dnq-dcrides
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-applecountry-nc
+    state: NC
+    ntd_id: '40229'
+    agency: Henderson County (Apple Country Public Transit)
+    atlas_file: feeds/applecountry.connexionz.net.dmfr.json
+    onestop_id: f-apple~country~public~transit~nc~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-icats-nc
+    state: NC
+    ntd_id: '40205'
+    agency: The County of Iredell (ICATS)
+    atlas_file: feeds/gtfs.remix.com.dmfr.json
+    onestop_id: f-dnq-icats
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-skat-nc
+    state: NC
+    ntd_id: '40929'
+    agency: Rockingham County Council on Aging (SKAT)
+    atlas_file: feeds/gtfs.transitportal.org.dmfr.json
+    onestop_id: f-dnrq-skattransit
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-ocpt-nc
+    state: NC
+    ntd_id: '40231'
+    agency: Orange County Public Transportation
+    atlas_file: feeds/trilliumtransit.com.dmfr.json
+    onestop_id: f-ocpt~nc~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-karts-nc
+    state: NC
+    ntd_id: '41048'
+    agency: Kerr Area Transportation Authority
+    atlas_file: feeds/gtfs.transitportal.org.dmfr.json
+    onestop_id: f-dq2-karts
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-mtnmobility-nc
+    state: NC
+    ntd_id: '40224'
+    agency: Buncombe County (Mountain Mobility)
+    atlas_file: feeds/gtfs.transitportal.org.dmfr.json
+    onestop_id: f-mountain~mobility~nc~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-haywood-nc
+    state: NC
+    ntd_id: '40226'
+    agency: Mountain Projects (Haywood Public Transit)
+    atlas_file: feeds/gtfs.transitportal.org.dmfr.json
+    onestop_id: f-dnk-haywoodtransit
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-cherokee-nc
+    state: NC
+    ntd_id: '44913'
+    agency: Eastern Band of Cherokee Indians
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-dnkc-cherokeetransit
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-transylvania-nc
+    state: NC
+    ntd_id: '41115'
+    agency: Transylvania County
+    atlas_file: feeds/gtfs.transitportal.org.dmfr.json
+    onestop_id: f-dnm0-transylvaniacountync
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-carts-nc
+    state: NC
+    ntd_id: '40210'
+    agency: Craven County (CARTS)
+    atlas_file: feeds/gtfs.transitportal.org.dmfr.json
+    onestop_id: f-dq1p-carts
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-rutherford-nc
+    state: NC
+    ntd_id: '40983'
+    agency: Rutherford County
+    atlas_file: feeds/gtfs.transitportal.org.dmfr.json
+    onestop_id: f-dnm9-rutherfordcountync
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-wilkes-nc
+    state: NC
+    ntd_id: '40918'
+    agency: Wilkes Transportation Authority
+    atlas_file: feeds/gtfs.transitportal.org.dmfr.json
+    onestop_id: f-dnqm-wta
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-pats-nc
+    state: NC
+    ntd_id: '41010'
+    agency: Person County (PATS)
+    atlas_file: feeds/gtfs.transitportal.org.dmfr.json
+    onestop_id: f-dnr-pats
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-akron-oh
+    state: OH
+    ntd_id: '50010'
+    agency: METRO Regional Transit Authority (Akron)
+    atlas_file: feeds/yourmetrobus.org.dmfr.json
+    onestop_id: f-dpq-metro
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Linked from the operator's 'GTFS Data & Shapefiles' page (yourmetrobus.org, read
+        2026-12-06), which offers the feed to developers and states no licence or limits; the
+        catalogue records commercial use allowed.
+      terms_url: https://www.yourmetrobus.org/gtfs-and-shapefiles.aspx
+  - id: tl-tarta-oh
+    state: OH
+    ntd_id: '50022'
+    agency: Toledo Area Regional Transit Authority (TARTA)
+    atlas_file: feeds/etaspot.net.dmfr.json
+    onestop_id: f-toledo~area~regional~transit~authority
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept. (operator's
+        real-time vendor)
+  - id: tl-wrta-oh
+    state: OH
+    ntd_id: '50024'
+    agency: Western Reserve Transit Authority
+    atlas_file: feeds/wrtaonline.com.dmfr.json
+    onestop_id: f-western~reserve~transit~authority
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-richland-oh
+    state: OH
+    ntd_id: '50090'
+    agency: Richland County Transit
+    atlas_file: feeds/etaspot.net.dmfr.json
+    onestop_id: f-richland~county~transit
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-licking-oh
+    state: OH
+    ntd_id: '50163'
+    agency: Licking County Transit
+    atlas_file: feeds/lickingcounty.gov.dmfr.json
+    onestop_id: f-licking~county~ohio
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-lorain-oh
+    state: OH
+    ntd_id: '50095'
+    agency: Lorain County Transit
+    atlas_file: feeds/gtfs.remix.com.dmfr.json
+    onestop_id: f-lorain~county~oh~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-chillicothe-oh
+    state: OH
+    ntd_id: '50429'
+    agency: Chillicothe Transit System
+    atlas_file: feeds/chillicotheoh.gov.dmfr.json
+    onestop_id: f-chillicothe~oh~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-athens-oh
+    state: OH
+    ntd_id: '50278'
+    agency: Athens Transit
+    atlas_file: feeds/passio3.com.dmfr.json
+    onestop_id: f-dnvx-athenspublictransit
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-ovrta-oh
+    state: OH
+    ntd_id: '30035'
+    agency: Ohio Valley Regional Transportation Authority
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-ohiovalleyregionaltransportationauthority~wv~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-sandusky-oh
+    state: OH
+    ntd_id: '50164'
+    agency: City of Sandusky (Sandusky Transit System)
+    atlas_file: feeds/mjcaction.com.dmfr.json
+    onestop_id: f-sandusky
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-seat-oh
+    state: OH
+    ntd_id: '50341'
+    agency: South East Area Transit
+    atlas_file: feeds/seatbus.org.dmfr.json
+    onestop_id: f-seat~oh~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-trips-oh
+    state: OH
+    ntd_id: '50433'
+    agency: Great Lakes Community Action Partnership (TRIPS)
+    atlas_file: feeds/glcap.org.dmfr.json
+    onestop_id: f-trips~sandusky~county~oh~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-ashtabula-oh
+    state: OH
+    ntd_id: '50390'
+    agency: Ashtabula County Transportation System
+    atlas_file: feeds/acdjfs.org.dmfr.json
+    onestop_id: f-ashtabula~county~transportation~oh~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-cherriots-or
+    state: OR
+    ntd_id: '00025'
+    agency: Salem Area Mass Transit District (Cherriots)
+    atlas_file: feeds/cherriots.rideralerts.com.dmfr.json
+    onestop_id: f-9rb-cherriots
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: 'Cherriots data licence (cherriots.org/datalicense, read 2026-12-06): use and display
+        allowed; materials containing the data must bear the notice below; indemnity clause.'
+      attribution: Reproduced with permission granted by the Salem Area Mass Transit District.
+        The information has been provided by means of a nonexclusive, limited, and revocable
+        license granted by the Salem Area Mass Transit District. The Salem Area Mass Transit
+        District does not guarantee the accuracy, adequacy, completeness or usefulness of any
+        information. The Salem Area Mass Transit District provides this information "AS IS,"
+        WITHOUT WARRANTY of any kind, express or implied, including but not limited to
+        warranties of MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE, and assumes no
+        responsibility for anyone's use of the information.
+      terms_url: https://www.cherriots.org/datalicense/
+  - id: tl-cet-or
+    state: OR
+    ntd_id: '00057'
+    agency: Central Oregon Intergovernmental Council (Cascades East Transit)
+    atlas_file: feeds/passio3.com.dmfr.json
+    onestop_id: f-9rc-cascadeseast~or~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: 'Listed on Oregon DOT''s GTFS page (oregon-gtfs.com, read 2026-12-06) ''Subject
+        to terms and guidelines below'': no warranty, agencies keep rights, no logos or implied
+        endorsement. No limit on use.'
+      terms_url: https://oregon-gtfs.com/
+  - id: tl-utrans-or
+    state: OR
+    ntd_id: 00459
+    agency: Umpqua Public Transportation District (U-Trans)
+    atlas_file: feeds/oregon-gtfs.com.dmfr.json
+    onestop_id: f-9r8m-umpquatransit~or~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: 'Oregon DOT''s GTFS page terms (as for CET); catalogue: derived products allowed,
+        no attribution needed.'
+      terms_url: https://oregon-gtfs.com/
+  - id: tl-mcedd-or
+    state: OR
+    ntd_id: 00396
+    agency: Mid-Columbia Economic Development District
+    atlas_file: feeds/oregon-gtfs.com.dmfr.json
+    onestop_id: f-mcedd~or~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Oregon DOT's GTFS page terms (as for CET).
+      terms_url: https://oregon-gtfs.com/
+  - id: tl-island-wa
+    state: WA
+    ntd_id: 00298
+    agency: Island Transit
+    atlas_file: feeds/passio3.com.dmfr.json
+    onestop_id: f-c28-islandtransit
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-clallam-wa
+    state: WA
+    ntd_id: '00303'
+    agency: Clallam Transit System
+    atlas_file: feeds/mjcaction.com.dmfr.json
+    onestop_id: f-c28-clallamtransitsystem
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-valley-wa
+    state: WA
+    ntd_id: '00064'
+    agency: Valley Transit (Walla Walla)
+    atlas_file: feeds/itransitnw.com.dmfr.json
+    onestop_id: f-c25y-valleytransit
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-pullman-wa
+    state: WA
+    ntd_id: 00294
+    agency: City of Pullman (Pullman Transit)
+    atlas_file: feeds/pullmanbusbeacon.com.dmfr.json
+    onestop_id: f-pullman~transit~wa~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-wotm-wa
+    state: WA
+    ntd_id: '00371'
+    agency: Wahkiakum County (Wahkiakum on the Move)
+    atlas_file: feeds/trilliumtransit.com.dmfr.json
+    onestop_id: f-c20-wotm~wa~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: 'Catalogue: derived products allowed, no attribution needed.'
+  - id: tl-hopesource-wa
+    state: WA
+    ntd_id: '00312'
+    agency: HopeSource
+    atlas_file: feeds/trilliumtransit.com.dmfr.json
+    onestop_id: f-hopesource~wa~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+  - id: tl-trango-wa
+    state: WA
+    ntd_id: '00405'
+    agency: Okanogan County Transit Authority (TranGO)
+    atlas_file: feeds/business.wsdot.wa.gov.dmfr.json
+    onestop_id: f-okanogan~county~transportation~nutrition
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-06'
+      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
+        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
+        robots.txt does not disallow the address. Only per-stop counts are kept.
+
 # Catalogue (Mobility Database) feeds that are never fetched, from the agency address or the
 # mirror: terms unclear, publisher not confirmed, or the address is disallowed by robots.
 # Read by visionhousing.data.sources.transit.catalog_left_out (checked 2026-11-29 and 2026-11-30).
@@ -976,9 +1698,7 @@ not_found:
   # terms or an unconfirmed address are also under catalog_left_out above, so none is read.
   - {state: MI, ntd_id: "50040", agency: Ann Arbor Area Transportation Authority (TheRide), bus_stops: 1060, status: terms_unclear, note: "the agency's data terms limit use to assisting riders or promoting transit and ask for a legend"}
   - {state: MI, ntd_id: "50036", agency: Capital Area Transportation Authority (CATA; Lansing), bus_stops: 0, status: terms_unclear, note: "the catalogue address carries a key and the licence document it names answers 404; the pack's National Transit Map rows list no stop under this id (the catalogue's id for CATA): the 1,365 Lansing-area stops (1,296 in Ingham County) are filed there under 50260, Eaton County Transportation Authority, and stay frequency unknown"}
-  - {state: NC, ntd_id: "40093", agency: City of Greensboro (Greensboro Transit Agency), bus_stops: 973, status: not_reviewed, note: "the catalogue address carries a key-like token and the agency page that publishes it was not read"}
   - {state: OH, ntd_id: "50017", agency: Greater Dayton Regional Transit Authority, bus_stops: 2620, status: terms_unclear, note: "the website terms put data feeds under a developer licence agreement that was not found"}
-  - {state: OH, ntd_id: "50022", agency: Toledo Area Regional Transit Authority (TARTA), bus_stops: 1452, status: not_published, note: "not in the catalogue and no feed download on the agency's site"}
   - {state: OH, ntd_id: "50142", agency: Steel Valley Regional Transit Authority, bus_stops: 126, status: terms_unclear, note: "the catalogue's licence link is the agency's disclaimer, which forbids copying without permission"}
   # Oregon, Washington and Maine (S-DATA2 pack builds, 2026-12-01; stop counts are the
   # pack's National Transit Map bus stops left without a schedule under this agency).

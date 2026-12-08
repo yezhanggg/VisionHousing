@@ -266,6 +266,13 @@ type is therefore the two classes' savings weighted by the share of the county's
 existing homes of that type in transit-rich tracts. Everything after the saving is
 linear, so this weighting is exact for the cost channel.
 
+**The flag follows the stop table.** The major stops are the ones the transit-oriented
+density reform uses (the pack's stop table, [TOD method](tod.md)). A bus stop is major
+only when its schedule was read, so reading more agencies' schedule feeds can turn
+tracts transit-rich and raise the parking result, even where the TOD result does not
+move: TOD adds homes only on sites where a mid-rise building pencils, while the parking
+saving applies to the apartments of every transit-rich tract.
+
 ## Pro-forma cross-check
 
 As for fees: the saving (times k) lowers each pro forma's break-even, and the rise in

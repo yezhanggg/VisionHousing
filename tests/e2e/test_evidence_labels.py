@@ -32,6 +32,7 @@ checks:
 
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 from pathlib import Path
@@ -108,7 +109,9 @@ def need(*states: str) -> None:
             pytest.skip(f"the export for {st} carries no evidence labels yet (older export)")
 
 
-def open_page(browser, url, size, route, motion_pref="no-preference", wide=True, details=True):
+def open_page(
+    browser, url, size, route, motion_pref="no-preference", wide=True, details=True, go=True
+):
     phone = size["width"] < 768
     context = browser.new_context(
         viewport=size, is_mobile=phone, has_touch=phone, reduced_motion=motion_pref
@@ -121,7 +124,8 @@ def open_page(browser, url, size, route, motion_pref="no-preference", wide=True,
         context.add_init_script(DETAILS)
     page = context.new_page()
     watch = shell.Watch(page, url)
-    page.goto(f"{url}{route}")
+    if go:
+        page.goto(f"{url}{route}")
     return context, page, watch
 
 
@@ -358,9 +362,19 @@ def test_maine_no_figure_for_statewide_tod(browser, site_url, route):
 
 
 def test_thin_tag_says_what_it_means(browser, site_url):
+    """The thin-data tag's tooltip, with Maine flagged thin in the served states list.
+
+    The hold-out study now holds every shipped state, so no state is thin in the export; the
+    list is served with Maine flagged so the tag and its tooltip are still checked.
+    """
     need("ME")
     words = run_of("ME", "adu")["evidence"]["baseline"]["range_words"]
-    context, page, watch = open_page(browser, site_url, DESKTOP, "#/state?v=1&s=ME&r=adu")
+    listed = json.loads((DATA / "states.json").read_text(encoding="utf-8"))
+    flagged = {**listed, "states": [dict(s, thin=s["code"] == "ME") for s in listed["states"]]}
+    context, page, watch = open_page(browser, site_url, DESKTOP, "#/state?v=1&s=ME&r=adu", go=False)
+    page.route("**/states.json", lambda route: route.fulfill(
+        status=200, content_type="application/json", body=json.dumps(flagged)))  # fmt: skip
+    page.goto(f"{site_url}#/state?v=1&s=ME&r=adu")
     tag = page.locator('[data-testid=state-wheel] li[data-code="ME"] [data-testid=thin-tag]')
     expect(tag).to_have_attribute("title", re.compile(re.escape(words)), timeout=60000)
     title = tag.get_attribute("title")

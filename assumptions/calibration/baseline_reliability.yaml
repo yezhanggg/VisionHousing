@@ -34,8 +34,8 @@ provenance:
 preregistration:
   block: baseline_reliability
   file: assumptions/backtest.yaml
-  sha256: 3207b76a91e6ca9502791bc8ad9b01aab4d1d68f35f055538820edfaedc704a5
-  recorded_on: '2026-11-25'
+  sha256: 3493089eccfb1f6d90b987a1d0de5965d0e976a48cadf20bc87fd0bd86b623fd
+  recorded_on: '2026-12-07'
   verified: true
 preregistration_range_scoring:
   block: range_scoring
@@ -48,6 +48,17 @@ sentence: In past years, ranges like this caught the real five-year total in {co
 range_label: range (caught {covered} of {cases} overlapping past windows, about {independent} independent)
 county_beside_state: County ranges built the same way caught {county_covered} of {county_cases} past county
   totals.
+notes:
+  written_on: 2026-12-07
+  missed_high:
+    states:
+    - NC
+    note: 'Why this range missed so often: the real five-year total came in above the range in {above}
+      of {cases} past windows. The baseline carries recent years forward with no trend, and building here
+      kept climbing year after year through the 2010s. County ranges did better after the crash years:
+      they caught {late_covered} of {late_cases} past county totals ({late_pct}%) for start years {late_first}
+      to {late_last}, against {early_covered} of {early_cases} ({early_pct}%) for start years {early_first}
+      to {early_last}, when building collapsed and then bottomed out.'
 states:
   PA:
     rule: last_3_mean
@@ -59,6 +70,7 @@ states:
       covered: 8
       coverage: 1.0
       independent: 2
+      above: 0
       width: 0.8954
       origins:
       - 2012
@@ -76,6 +88,52 @@ states:
         covered: 614
         coverage: 0.6165
         independent: 3
+        by_start_year:
+          '2005':
+            cases: 67
+            covered: 1
+          '2006':
+            cases: 67
+            covered: 5
+          '2007':
+            cases: 67
+            covered: 8
+          '2008':
+            cases: 67
+            covered: 18
+          '2009':
+            cases: 67
+            covered: 30
+          '2010':
+            cases: 67
+            covered: 44
+          '2011':
+            cases: 67
+            covered: 54
+          '2012':
+            cases: 66
+            covered: 54
+          '2013':
+            cases: 66
+            covered: 58
+          '2014':
+            cases: 66
+            covered: 57
+          '2015':
+            cases: 66
+            covered: 56
+          '2016':
+            cases: 66
+            covered: 58
+          '2017':
+            cases: 66
+            covered: 56
+          '2018':
+            cases: 66
+            covered: 58
+          '2019':
+            cases: 65
+            covered: 57
       groups:
         small:
           cases: 336
@@ -102,6 +160,52 @@ states:
           covered: 545
           coverage: 0.5428
           independent: 3
+          by_start_year:
+            '2005':
+              cases: 67
+              covered: 2
+            '2006':
+              cases: 67
+              covered: 4
+            '2007':
+              cases: 67
+              covered: 5
+            '2008':
+              cases: 67
+              covered: 11
+            '2009':
+              cases: 67
+              covered: 24
+            '2010':
+              cases: 67
+              covered: 40
+            '2011':
+              cases: 67
+              covered: 54
+            '2012':
+              cases: 67
+              covered: 52
+            '2013':
+              cases: 67
+              covered: 52
+            '2014':
+              cases: 67
+              covered: 50
+            '2015':
+              cases: 67
+              covered: 52
+            '2016':
+              cases: 67
+              covered: 52
+            '2017':
+              cases: 67
+              covered: 51
+            '2018':
+              cases: 67
+              covered: 47
+            '2019':
+              cases: 66
+              covered: 49
         groups:
           small:
             cases: 344
@@ -128,6 +232,7 @@ states:
       covered: 8
       coverage: 1.0
       independent: 2
+      above: 0
       width: 1.1672
       origins:
       - 2012
@@ -145,6 +250,52 @@ states:
         covered: 133
         coverage: 0.6333
         independent: 3
+        by_start_year:
+          '2005':
+            cases: 14
+            covered: 0
+          '2006':
+            cases: 14
+            covered: 0
+          '2007':
+            cases: 14
+            covered: 1
+          '2008':
+            cases: 14
+            covered: 3
+          '2009':
+            cases: 14
+            covered: 10
+          '2010':
+            cases: 14
+            covered: 11
+          '2011':
+            cases: 14
+            covered: 13
+          '2012':
+            cases: 14
+            covered: 12
+          '2013':
+            cases: 14
+            covered: 13
+          '2014':
+            cases: 14
+            covered: 13
+          '2015':
+            cases: 14
+            covered: 12
+          '2016':
+            cases: 14
+            covered: 12
+          '2017':
+            cases: 14
+            covered: 12
+          '2018':
+            cases: 14
+            covered: 10
+          '2019':
+            cases: 14
+            covered: 11
       groups:
         small:
           cases: 75
@@ -171,6 +322,52 @@ states:
           covered: 103
           coverage: 0.4905
           independent: 3
+          by_start_year:
+            '2005':
+              cases: 14
+              covered: 0
+            '2006':
+              cases: 14
+              covered: 0
+            '2007':
+              cases: 14
+              covered: 0
+            '2008':
+              cases: 14
+              covered: 1
+            '2009':
+              cases: 14
+              covered: 3
+            '2010':
+              cases: 14
+              covered: 7
+            '2011':
+              cases: 14
+              covered: 11
+            '2012':
+              cases: 14
+              covered: 9
+            '2013':
+              cases: 14
+              covered: 10
+            '2014':
+              cases: 14
+              covered: 9
+            '2015':
+              cases: 14
+              covered: 10
+            '2016':
+              cases: 14
+              covered: 10
+            '2017':
+              cases: 14
+              covered: 11
+            '2018':
+              cases: 14
+              covered: 11
+            '2019':
+              cases: 14
+              covered: 11
         groups:
           small:
             cases: 75
@@ -197,6 +394,7 @@ states:
       covered: 7
       coverage: 0.875
       independent: 2
+      above: 1
       width: 1.3042
       origins:
       - 2012
@@ -214,6 +412,52 @@ states:
         covered: 133
         coverage: 0.6333
         independent: 3
+        by_start_year:
+          '2005':
+            cases: 14
+            covered: 0
+          '2006':
+            cases: 14
+            covered: 0
+          '2007':
+            cases: 14
+            covered: 1
+          '2008':
+            cases: 14
+            covered: 4
+          '2009':
+            cases: 14
+            covered: 9
+          '2010':
+            cases: 14
+            covered: 9
+          '2011':
+            cases: 14
+            covered: 9
+          '2012':
+            cases: 14
+            covered: 10
+          '2013':
+            cases: 14
+            covered: 10
+          '2014':
+            cases: 14
+            covered: 13
+          '2015':
+            cases: 14
+            covered: 13
+          '2016':
+            cases: 14
+            covered: 13
+          '2017':
+            cases: 14
+            covered: 14
+          '2018':
+            cases: 14
+            covered: 14
+          '2019':
+            cases: 14
+            covered: 14
       groups:
         small:
           cases: 75
@@ -240,6 +484,52 @@ states:
           covered: 97
           coverage: 0.4619
           independent: 3
+          by_start_year:
+            '2005':
+              cases: 14
+              covered: 0
+            '2006':
+              cases: 14
+              covered: 0
+            '2007':
+              cases: 14
+              covered: 0
+            '2008':
+              cases: 14
+              covered: 5
+            '2009':
+              cases: 14
+              covered: 8
+            '2010':
+              cases: 14
+              covered: 9
+            '2011':
+              cases: 14
+              covered: 6
+            '2012':
+              cases: 14
+              covered: 3
+            '2013':
+              cases: 14
+              covered: 5
+            '2014':
+              cases: 14
+              covered: 5
+            '2015':
+              cases: 14
+              covered: 8
+            '2016':
+              cases: 14
+              covered: 10
+            '2017':
+              cases: 14
+              covered: 12
+            '2018':
+              cases: 14
+              covered: 13
+            '2019':
+              cases: 14
+              covered: 13
         groups:
           small:
             cases: 75
@@ -266,6 +556,7 @@ states:
       covered: 8
       coverage: 1.0
       independent: 2
+      above: 0
       width: 1.3833
       origins:
       - 2012
@@ -283,6 +574,52 @@ states:
         covered: 250
         coverage: 0.7353
         independent: 3
+        by_start_year:
+          '2005':
+            cases: 23
+            covered: 15
+          '2006':
+            cases: 23
+            covered: 12
+          '2007':
+            cases: 23
+            covered: 6
+          '2008':
+            cases: 23
+            covered: 10
+          '2009':
+            cases: 23
+            covered: 14
+          '2010':
+            cases: 23
+            covered: 17
+          '2011':
+            cases: 23
+            covered: 19
+          '2012':
+            cases: 23
+            covered: 19
+          '2013':
+            cases: 23
+            covered: 18
+          '2014':
+            cases: 22
+            covered: 18
+          '2015':
+            cases: 22
+            covered: 20
+          '2016':
+            cases: 22
+            covered: 20
+          '2017':
+            cases: 22
+            covered: 21
+          '2018':
+            cases: 23
+            covered: 20
+          '2019':
+            cases: 22
+            covered: 21
       groups:
         small:
           cases: 115
@@ -309,6 +646,52 @@ states:
           covered: 205
           coverage: 0.6029
           independent: 3
+          by_start_year:
+            '2005':
+              cases: 23
+              covered: 12
+            '2006':
+              cases: 23
+              covered: 6
+            '2007':
+              cases: 23
+              covered: 4
+            '2008':
+              cases: 23
+              covered: 3
+            '2009':
+              cases: 23
+              covered: 5
+            '2010':
+              cases: 23
+              covered: 9
+            '2011':
+              cases: 23
+              covered: 13
+            '2012':
+              cases: 23
+              covered: 17
+            '2013':
+              cases: 23
+              covered: 17
+            '2014':
+              cases: 22
+              covered: 17
+            '2015':
+              cases: 22
+              covered: 20
+            '2016':
+              cases: 22
+              covered: 20
+            '2017':
+              cases: 22
+              covered: 20
+            '2018':
+              cases: 23
+              covered: 21
+            '2019':
+              cases: 22
+              covered: 21
         groups:
           small:
             cases: 115
@@ -324,4 +707,976 @@ states:
             cases: 105
             covered: 66
             coverage: 0.6286
+            independent: 3
+  ME:
+    rule: last_3_mean
+    bias_correction_kept: false
+    growth_widening: true
+    county_range_shape: centred
+    state_range:
+      cases: 8
+      covered: 8
+      coverage: 1.0
+      independent: 2
+      above: 0
+      width: 1.2467
+      origins:
+      - 2012
+      - 2013
+      - 2014
+      - 2015
+      - 2016
+      - 2017
+      - 2018
+      - 2019
+      min_past_origins: 8
+    county_ranges:
+      all:
+        cases: 240
+        covered: 159
+        coverage: 0.6625
+        independent: 3
+        by_start_year:
+          '2005':
+            cases: 16
+            covered: 0
+          '2006':
+            cases: 16
+            covered: 0
+          '2007':
+            cases: 16
+            covered: 0
+          '2008':
+            cases: 16
+            covered: 0
+          '2009':
+            cases: 16
+            covered: 10
+          '2010':
+            cases: 16
+            covered: 15
+          '2011':
+            cases: 16
+            covered: 15
+          '2012':
+            cases: 16
+            covered: 15
+          '2013':
+            cases: 16
+            covered: 16
+          '2014':
+            cases: 16
+            covered: 16
+          '2015':
+            cases: 16
+            covered: 15
+          '2016':
+            cases: 16
+            covered: 15
+          '2017':
+            cases: 16
+            covered: 15
+          '2018':
+            cases: 16
+            covered: 14
+          '2019':
+            cases: 16
+            covered: 13
+      groups:
+        small:
+          cases: 90
+          covered: 57
+          coverage: 0.6333
+          independent: 3
+        medium:
+          cases: 75
+          covered: 51
+          coverage: 0.68
+          independent: 3
+        large:
+          cases: 75
+          covered: 51
+          coverage: 0.68
+          independent: 3
+    prior_record:
+      scoring: 'before range_scoring (2026-11-27): raw pool ratios, earlier pick'
+      rule: last_3_mean
+      county_range_shape: raw
+      county_ranges:
+        all:
+          cases: 240
+          covered: 120
+          coverage: 0.5
+          independent: 3
+          by_start_year:
+            '2005':
+              cases: 16
+              covered: 0
+            '2006':
+              cases: 16
+              covered: 0
+            '2007':
+              cases: 16
+              covered: 0
+            '2008':
+              cases: 16
+              covered: 0
+            '2009':
+              cases: 16
+              covered: 5
+            '2010':
+              cases: 16
+              covered: 13
+            '2011':
+              cases: 16
+              covered: 15
+            '2012':
+              cases: 16
+              covered: 15
+            '2013':
+              cases: 16
+              covered: 14
+            '2014':
+              cases: 16
+              covered: 13
+            '2015':
+              cases: 16
+              covered: 10
+            '2016':
+              cases: 16
+              covered: 9
+            '2017':
+              cases: 16
+              covered: 8
+            '2018':
+              cases: 16
+              covered: 9
+            '2019':
+              cases: 16
+              covered: 9
+        groups:
+          small:
+            cases: 90
+            covered: 42
+            coverage: 0.4667
+            independent: 3
+          medium:
+            cases: 75
+            covered: 32
+            coverage: 0.4267
+            independent: 3
+          large:
+            cases: 75
+            covered: 46
+            coverage: 0.6133
+            independent: 3
+  MI:
+    rule: top_down_share
+    bias_correction_kept: false
+    growth_widening: false
+    county_range_shape: centred
+    state_range:
+      cases: 8
+      covered: 7
+      coverage: 0.875
+      independent: 2
+      above: 1
+      width: 1.7424
+      origins:
+      - 2012
+      - 2013
+      - 2014
+      - 2015
+      - 2016
+      - 2017
+      - 2018
+      - 2019
+      min_past_origins: 8
+    county_ranges:
+      all:
+        cases: 1245
+        covered: 741
+        coverage: 0.5952
+        independent: 3
+        by_start_year:
+          '2005':
+            cases: 83
+            covered: 0
+          '2006':
+            cases: 83
+            covered: 0
+          '2007':
+            cases: 83
+            covered: 1
+          '2008':
+            cases: 83
+            covered: 3
+          '2009':
+            cases: 83
+            covered: 21
+          '2010':
+            cases: 83
+            covered: 66
+          '2011':
+            cases: 83
+            covered: 63
+          '2012':
+            cases: 83
+            covered: 65
+          '2013':
+            cases: 83
+            covered: 73
+          '2014':
+            cases: 83
+            covered: 75
+          '2015':
+            cases: 83
+            covered: 74
+          '2016':
+            cases: 83
+            covered: 73
+          '2017':
+            cases: 83
+            covered: 76
+          '2018':
+            cases: 83
+            covered: 76
+          '2019':
+            cases: 83
+            covered: 75
+      groups:
+        small:
+          cases: 420
+          covered: 233
+          coverage: 0.5548
+          independent: 3
+        medium:
+          cases: 420
+          covered: 263
+          coverage: 0.6262
+          independent: 3
+        large:
+          cases: 405
+          covered: 245
+          coverage: 0.6049
+          independent: 3
+    prior_record:
+      scoring: 'before range_scoring (2026-11-27): raw pool ratios, earlier pick'
+      rule: top_down_share
+      county_range_shape: raw
+      county_ranges:
+        all:
+          cases: 1245
+          covered: 397
+          coverage: 0.3189
+          independent: 3
+          by_start_year:
+            '2005':
+              cases: 83
+              covered: 0
+            '2006':
+              cases: 83
+              covered: 0
+            '2007':
+              cases: 83
+              covered: 2
+            '2008':
+              cases: 83
+              covered: 5
+            '2009':
+              cases: 83
+              covered: 45
+            '2010':
+              cases: 83
+              covered: 62
+            '2011':
+              cases: 83
+              covered: 27
+            '2012':
+              cases: 83
+              covered: 18
+            '2013':
+              cases: 83
+              covered: 20
+            '2014':
+              cases: 83
+              covered: 26
+            '2015':
+              cases: 83
+              covered: 28
+            '2016':
+              cases: 83
+              covered: 31
+            '2017':
+              cases: 83
+              covered: 37
+            '2018':
+              cases: 83
+              covered: 43
+            '2019':
+              cases: 83
+              covered: 53
+        groups:
+          small:
+            cases: 420
+            covered: 152
+            coverage: 0.3619
+            independent: 3
+          medium:
+            cases: 420
+            covered: 115
+            coverage: 0.2738
+            independent: 3
+          large:
+            cases: 405
+            covered: 130
+            coverage: 0.321
+            independent: 3
+  NC:
+    rule: top_down_share
+    bias_correction_kept: false
+    growth_widening: false
+    county_range_shape: centred
+    state_range:
+      cases: 8
+      covered: 1
+      coverage: 0.125
+      independent: 2
+      above: 7
+      width: 0.8505
+      origins:
+      - 2012
+      - 2013
+      - 2014
+      - 2015
+      - 2016
+      - 2017
+      - 2018
+      - 2019
+      min_past_origins: 8
+    county_ranges:
+      all:
+        cases: 1500
+        covered: 757
+        coverage: 0.5047
+        independent: 3
+        by_start_year:
+          '2005':
+            cases: 100
+            covered: 18
+          '2006':
+            cases: 100
+            covered: 12
+          '2007':
+            cases: 100
+            covered: 9
+          '2008':
+            cases: 100
+            covered: 10
+          '2009':
+            cases: 100
+            covered: 19
+          '2010':
+            cases: 100
+            covered: 47
+          '2011':
+            cases: 100
+            covered: 76
+          '2012':
+            cases: 100
+            covered: 74
+          '2013':
+            cases: 100
+            covered: 72
+          '2014':
+            cases: 100
+            covered: 72
+          '2015':
+            cases: 100
+            covered: 69
+          '2016':
+            cases: 100
+            covered: 71
+          '2017':
+            cases: 100
+            covered: 70
+          '2018':
+            cases: 100
+            covered: 69
+          '2019':
+            cases: 100
+            covered: 69
+      groups:
+        small:
+          cases: 510
+          covered: 302
+          coverage: 0.5922
+          independent: 3
+        medium:
+          cases: 495
+          covered: 259
+          coverage: 0.5232
+          independent: 3
+        large:
+          cases: 495
+          covered: 196
+          coverage: 0.396
+          independent: 3
+    prior_record:
+      scoring: 'before range_scoring (2026-11-27): raw pool ratios, earlier pick'
+      rule: top_down_share
+      county_range_shape: raw
+      county_ranges:
+        all:
+          cases: 1500
+          covered: 587
+          coverage: 0.3913
+          independent: 3
+          by_start_year:
+            '2005':
+              cases: 100
+              covered: 16
+            '2006':
+              cases: 100
+              covered: 7
+            '2007':
+              cases: 100
+              covered: 7
+            '2008':
+              cases: 100
+              covered: 7
+            '2009':
+              cases: 100
+              covered: 14
+            '2010':
+              cases: 100
+              covered: 46
+            '2011':
+              cases: 100
+              covered: 80
+            '2012':
+              cases: 100
+              covered: 71
+            '2013':
+              cases: 100
+              covered: 62
+            '2014':
+              cases: 100
+              covered: 59
+            '2015':
+              cases: 100
+              covered: 49
+            '2016':
+              cases: 100
+              covered: 45
+            '2017':
+              cases: 100
+              covered: 40
+            '2018':
+              cases: 100
+              covered: 42
+            '2019':
+              cases: 100
+              covered: 42
+        groups:
+          small:
+            cases: 510
+            covered: 251
+            coverage: 0.4922
+            independent: 3
+          medium:
+            cases: 495
+            covered: 180
+            coverage: 0.3636
+            independent: 3
+          large:
+            cases: 495
+            covered: 156
+            coverage: 0.3152
+            independent: 3
+  OH:
+    rule: last_3_mean
+    bias_correction_kept: false
+    growth_widening: false
+    county_range_shape: centred
+    state_range:
+      cases: 8
+      covered: 8
+      coverage: 1.0
+      independent: 2
+      above: 0
+      width: 1.1428
+      origins:
+      - 2012
+      - 2013
+      - 2014
+      - 2015
+      - 2016
+      - 2017
+      - 2018
+      - 2019
+      min_past_origins: 8
+    county_ranges:
+      all:
+        cases: 1288
+        covered: 820
+        coverage: 0.6366
+        independent: 3
+        by_start_year:
+          '2005':
+            cases: 88
+            covered: 10
+          '2006':
+            cases: 88
+            covered: 12
+          '2007':
+            cases: 87
+            covered: 15
+          '2008':
+            cases: 85
+            covered: 20
+          '2009':
+            cases: 86
+            covered: 54
+          '2010':
+            cases: 86
+            covered: 70
+          '2011':
+            cases: 85
+            covered: 64
+          '2012':
+            cases: 84
+            covered: 65
+          '2013':
+            cases: 84
+            covered: 72
+          '2014':
+            cases: 85
+            covered: 70
+          '2015':
+            cases: 86
+            covered: 71
+          '2016':
+            cases: 86
+            covered: 70
+          '2017':
+            cases: 86
+            covered: 77
+          '2018':
+            cases: 86
+            covered: 77
+          '2019':
+            cases: 86
+            covered: 73
+      groups:
+        small:
+          cases: 418
+          covered: 316
+          coverage: 0.756
+          independent: 3
+        medium:
+          cases: 435
+          covered: 246
+          coverage: 0.5655
+          independent: 3
+        large:
+          cases: 435
+          covered: 258
+          coverage: 0.5931
+          independent: 3
+    prior_record:
+      scoring: 'before range_scoring (2026-11-27): raw pool ratios, earlier pick'
+      rule: top_down_share
+      county_range_shape: raw
+      county_ranges:
+        all:
+          cases: 1309
+          covered: 605
+          coverage: 0.4622
+          independent: 3
+          by_start_year:
+            '2005':
+              cases: 88
+              covered: 13
+            '2006':
+              cases: 88
+              covered: 12
+            '2007':
+              cases: 88
+              covered: 17
+            '2008':
+              cases: 88
+              covered: 19
+            '2009':
+              cases: 88
+              covered: 49
+            '2010':
+              cases: 88
+              covered: 76
+            '2011':
+              cases: 88
+              covered: 59
+            '2012':
+              cases: 88
+              covered: 43
+            '2013':
+              cases: 88
+              covered: 42
+            '2014':
+              cases: 87
+              covered: 39
+            '2015':
+              cases: 86
+              covered: 41
+            '2016':
+              cases: 86
+              covered: 42
+            '2017':
+              cases: 86
+              covered: 46
+            '2018':
+              cases: 86
+              covered: 51
+            '2019':
+              cases: 86
+              covered: 56
+        groups:
+          small:
+            cases: 439
+            covered: 318
+            coverage: 0.7244
+            independent: 3
+          medium:
+            cases: 435
+            covered: 156
+            coverage: 0.3586
+            independent: 3
+          large:
+            cases: 435
+            covered: 131
+            coverage: 0.3011
+            independent: 3
+  OR:
+    rule: last_3_mean
+    bias_correction_kept: false
+    growth_widening: true
+    county_range_shape: centred
+    state_range:
+      cases: 8
+      covered: 6
+      coverage: 0.75
+      independent: 2
+      above: 2
+      width: 1.3881
+      origins:
+      - 2012
+      - 2013
+      - 2014
+      - 2015
+      - 2016
+      - 2017
+      - 2018
+      - 2019
+      min_past_origins: 8
+    county_ranges:
+      all:
+        cases: 457
+        covered: 261
+        coverage: 0.5711
+        independent: 3
+        by_start_year:
+          '2005':
+            cases: 30
+            covered: 6
+          '2006':
+            cases: 30
+            covered: 5
+          '2007':
+            cases: 30
+            covered: 4
+          '2008':
+            cases: 30
+            covered: 8
+          '2009':
+            cases: 30
+            covered: 17
+          '2010':
+            cases: 30
+            covered: 20
+          '2011':
+            cases: 30
+            covered: 16
+          '2012':
+            cases: 30
+            covered: 11
+          '2013':
+            cases: 31
+            covered: 18
+          '2014':
+            cases: 31
+            covered: 24
+          '2015':
+            cases: 31
+            covered: 25
+          '2016':
+            cases: 31
+            covered: 26
+          '2017':
+            cases: 31
+            covered: 24
+          '2018':
+            cases: 31
+            covered: 29
+          '2019':
+            cases: 31
+            covered: 28
+      groups:
+        small:
+          cases: 97
+          covered: 68
+          coverage: 0.701
+          independent: 3
+        medium:
+          cases: 180
+          covered: 102
+          coverage: 0.5667
+          independent: 3
+        large:
+          cases: 180
+          covered: 91
+          coverage: 0.5056
+          independent: 3
+    prior_record:
+      scoring: 'before range_scoring (2026-11-27): raw pool ratios, earlier pick'
+      rule: last_3_mean
+      county_range_shape: raw
+      county_ranges:
+        all:
+          cases: 457
+          covered: 212
+          coverage: 0.4639
+          independent: 3
+          by_start_year:
+            '2005':
+              cases: 30
+              covered: 6
+            '2006':
+              cases: 30
+              covered: 5
+            '2007':
+              cases: 30
+              covered: 3
+            '2008':
+              cases: 30
+              covered: 3
+            '2009':
+              cases: 30
+              covered: 14
+            '2010':
+              cases: 30
+              covered: 20
+            '2011':
+              cases: 30
+              covered: 16
+            '2012':
+              cases: 30
+              covered: 10
+            '2013':
+              cases: 31
+              covered: 10
+            '2014':
+              cases: 31
+              covered: 11
+            '2015':
+              cases: 31
+              covered: 14
+            '2016':
+              cases: 31
+              covered: 19
+            '2017':
+              cases: 31
+              covered: 23
+            '2018':
+              cases: 31
+              covered: 29
+            '2019':
+              cases: 31
+              covered: 29
+        groups:
+          small:
+            cases: 97
+            covered: 64
+            coverage: 0.6598
+            independent: 3
+          medium:
+            cases: 180
+            covered: 80
+            coverage: 0.4444
+            independent: 3
+          large:
+            cases: 180
+            covered: 68
+            coverage: 0.3778
+            independent: 3
+  WA:
+    rule: last_3_mean
+    bias_correction_kept: false
+    growth_widening: true
+    county_range_shape: centred
+    state_range:
+      cases: 8
+      covered: 6
+      coverage: 0.75
+      independent: 2
+      above: 2
+      width: 1.1663
+      origins:
+      - 2012
+      - 2013
+      - 2014
+      - 2015
+      - 2016
+      - 2017
+      - 2018
+      - 2019
+      min_past_origins: 8
+    county_ranges:
+      all:
+        cases: 585
+        covered: 348
+        coverage: 0.5949
+        independent: 3
+        by_start_year:
+          '2005':
+            cases: 39
+            covered: 9
+          '2006':
+            cases: 39
+            covered: 5
+          '2007':
+            cases: 39
+            covered: 6
+          '2008':
+            cases: 39
+            covered: 10
+          '2009':
+            cases: 39
+            covered: 17
+          '2010':
+            cases: 39
+            covered: 31
+          '2011':
+            cases: 39
+            covered: 26
+          '2012':
+            cases: 39
+            covered: 25
+          '2013':
+            cases: 39
+            covered: 23
+          '2014':
+            cases: 39
+            covered: 29
+          '2015':
+            cases: 39
+            covered: 32
+          '2016':
+            cases: 39
+            covered: 31
+          '2017':
+            cases: 39
+            covered: 34
+          '2018':
+            cases: 39
+            covered: 34
+          '2019':
+            cases: 39
+            covered: 36
+      groups:
+        small:
+          cases: 195
+          covered: 120
+          coverage: 0.6154
+          independent: 3
+        medium:
+          cases: 195
+          covered: 116
+          coverage: 0.5949
+          independent: 3
+        large:
+          cases: 195
+          covered: 112
+          coverage: 0.5744
+          independent: 3
+    prior_record:
+      scoring: 'before range_scoring (2026-11-27): raw pool ratios, earlier pick'
+      rule: last_3_mean
+      county_range_shape: raw
+      county_ranges:
+        all:
+          cases: 585
+          covered: 298
+          coverage: 0.5094
+          independent: 3
+          by_start_year:
+            '2005':
+              cases: 39
+              covered: 6
+            '2006':
+              cases: 39
+              covered: 1
+            '2007':
+              cases: 39
+              covered: 2
+            '2008':
+              cases: 39
+              covered: 3
+            '2009':
+              cases: 39
+              covered: 11
+            '2010':
+              cases: 39
+              covered: 25
+            '2011':
+              cases: 39
+              covered: 27
+            '2012':
+              cases: 39
+              covered: 28
+            '2013':
+              cases: 39
+              covered: 26
+            '2014':
+              cases: 39
+              covered: 20
+            '2015':
+              cases: 39
+              covered: 22
+            '2016':
+              cases: 39
+              covered: 25
+            '2017':
+              cases: 39
+              covered: 32
+            '2018':
+              cases: 39
+              covered: 33
+            '2019':
+              cases: 39
+              covered: 37
+        groups:
+          small:
+            cases: 195
+            covered: 104
+            coverage: 0.5333
+            independent: 3
+          medium:
+            cases: 195
+            covered: 106
+            coverage: 0.5436
+            independent: 3
+          large:
+            cases: 195
+            covered: 88
+            coverage: 0.4513
             independent: 3

@@ -126,6 +126,7 @@ from visionhousing.data.http import (
 )
 from visionhousing.data.sources import acs, blocks, boundaries, bps, costs, prices
 from visionhousing.data.sources import place as place_src
+from visionhousing.data.sources import state_estimates as state_est
 from visionhousing.data.sources import state_fips as to_state_fips
 from visionhousing.data.sources import transit as transit_src
 from visionhousing.districts import weights as district_fx
@@ -312,6 +313,11 @@ see :func:`visionhousing.law.zone_build.add_zone_tables`."""
 TABLES.update(law_tables.VERSION_TABLE)
 """Plus ``law_provision_version`` (every state; one version of one operative provision, from
 ``assumptions/law/timeline.yaml``): see :func:`visionhousing.law.tables.add_provision_versions`."""
+
+TABLES.update(state_est.PACK_TABLE)
+"""Plus ``places_state_estimate`` (North Carolina, Washington: the state's own population
+estimates the named population-count variants read): see
+:mod:`visionhousing.data.sources.state_estimates`."""
 
 TIERS = {
     "0": "Available for every state from national files.",
@@ -822,6 +828,8 @@ _TIER_ONE_COLUMNS = {"weekday_departures", "major", "frequency"}
 def _tier(table: str, name: str) -> dict[str, str]:
     if table in local_src.TABLES or table in law_tables.VERSION_TABLE:
         return {"tier": "2"}
+    if table in state_est.PACK_TABLE:
+        return {"tier": "2"}
     if (table, name) in place_src.TIER_TWO:
         return {"tier": "2"}
     if table == "transit_feeds" or table in walk_fx.TABLES:
@@ -854,6 +862,8 @@ def _describe(table: str, name: str) -> tuple[str, str]:
         return local_src.describe(table, name)
     if table in zone_fx.TABLES:
         return zone_fx.describe(table, name)
+    if table in state_est.PACK_TABLE:
+        return state_est.describe(table, name)
     if table in law_tables.VERSION_TABLE:
         if name not in law_tables.VERSION_COLUMNS:
             raise ValueError(f"no data-dictionary entry for {table}.{name}")
@@ -955,7 +965,11 @@ def build_dictionary(tables: Mapping[str, pd.DataFrame], state: str) -> dict[str
                     "name": name,
                     "unit": unit,
                     "description": text,
-                    "source": ", ".join(_column_sources(table, name)),
+                    "source": ", ".join(
+                        state_est.column_sources(name, frame)
+                        if table in state_est.PACK_TABLE
+                        else _column_sources(table, name)
+                    ),
                     **_tier(table, name),
                 }
             )
@@ -980,7 +994,11 @@ def build_dictionary(tables: Mapping[str, pd.DataFrame], state: str) -> dict[str
             "file": f"{table}.csv.gz",
             "key": TABLES[table]["key"],
             "description": TABLES[table]["description"],
-            "sources": TABLES[table]["sources"],
+            "sources": (
+                state_est.table_sources(tables[table])
+                if table in state_est.PACK_TABLE
+                else TABLES[table]["sources"]
+            ),
             "tier": str(TABLES[table].get("tier", "1" if table == "transit_feeds" else "0")),
             "testland_columns": list(TESTLAND_COLUMNS.get(table, ())),
         }
@@ -1331,6 +1349,10 @@ def _step_crosswalks(folder: Path, cache: Path, **kw: Any) -> None:
     add_tract_crosswalks(folder, cache, client=kw.get("client"), manifest=kw.get("manifest"))
 
 
+def _step_state_estimates(folder: Path, cache: Path, **kw: Any) -> None:
+    state_est.add_state_estimates(folder, cache)
+
+
 def _step_law_versions(folder: Path, cache: Path, **kw: Any) -> None:
     law_tables.add_provision_versions(folder, cache)
 
@@ -1355,6 +1377,8 @@ RETROFITS: tuple[tuple[str, tuple[str, ...], Callable[..., None]], ...] = (
         ("tract_municipalities", "tract_places", "places_2020"),
         _step_crosswalks,
     ),
+    # After the crosswalks: the estimates are matched to the pack's places_2020 (NC, WA).
+    ("state estimates", (state_est.TABLE,), _step_state_estimates),
     # After the crosswalks: New England income limits are joined to tracts by town.
     ("affordability", tuple(afford_fx.TABLES), _step_affordability),
     ("law provision versions", tuple(law_tables.VERSION_TABLE), _step_law_versions),
@@ -1364,12 +1388,15 @@ RETROFITS: tuple[tuple[str, tuple[str, ...], Callable[..., None]], ...] = (
 
 Each is also its own command (``visionhousing districts``, ``infrastructure``,
 ``hazards``, ``transit-walk``, ``ma-3a-tracts``, ``ma-capacity``,
-``tract-crosswalks``, ``affordability``, ``law-tables``, ``zone-rules``) for refreshing
+``tract-crosswalks``, ``python -m visionhousing.data.sources.state_estimates``,
+``affordability``, ``law-tables``, ``zone-rules``) for refreshing
 one part of a built pack; ``law-tables`` refreshes
 ``law_provision_version`` in every state. The law lot weights need no step:
 :func:`assemble_tables` fills them. The two 3A steps do nothing in a pack without
 Massachusetts' ``mbta_3a_districts`` table; the zoning-district step does nothing outside
-Pennsylvania (the only state with a pilot sample).
+Pennsylvania (the only state with a pilot sample). The state-estimates step does
+nothing outside North Carolina and Washington, or when the hand-saved files are not in
+the download cache.
 """
 
 

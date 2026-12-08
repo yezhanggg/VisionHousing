@@ -21,6 +21,9 @@ the table with an empty place code, so it is visible and never guessed.
 
 Both publishers block scripted downloads, so each file is saved by hand and
 checked here against its sha256 before it is read (``EXPECTED_SHA256``). The
+copies are kept in the download cache (:data:`SAVED_FILES`), and the full build's
+add-on step "state estimates" (:func:`add_state_estimates`) writes the table and
+rewrites the pack's data dictionary and manifest, like every other add-on step. The
 benchmark never reads this table; only the variants' option
 ``population_count`` does.
 
@@ -43,12 +46,19 @@ from pathlib import Path
 
 import pandas as pd
 
+from visionhousing.data import manifest as mf
+
 __all__ = [
     "COLUMNS",
     "COUNTS",
     "EXPECTED_SHA256",
+    "PACK_TABLE",
+    "SAVED_FILES",
     "TABLE",
+    "add_state_estimates",
     "build_table",
+    "column_sources",
+    "describe",
     "match_places",
     "parse_nc_certified",
     "parse_wa_ofm",
@@ -80,11 +90,100 @@ COUNTS = {
 }
 """Each estimate the table can hold: its state, registry source id and date."""
 
+MATCH_SOURCES = {
+    "place": ["census_baf_2020_place", "census_place_codes_2020"],
+    "county": ["cb_2020_county"],
+}
+"""Sources of the codes the names are matched to: the pack's ``places_2020`` (place
+codes) and ``counties`` (county codes)."""
+
+PACK_TABLE: dict[str, dict[str, object]] = {
+    TABLE: {
+        "key": ["count_id", "geography", "name"],
+        "sources": [
+            *(spec["source_id"] for spec in COUNTS.values()),
+            *MATCH_SOURCES["place"],
+            *MATCH_SOURCES["county"],
+        ],
+        "description": (
+            "The state's own population estimate of each incorporated place (and, for "
+            "Washington, each county), matched to the 2020 Census place and county codes. "
+            "Read only by the named population-count variants (North Carolina, Washington), "
+            "never by the benchmark."
+        ),
+        "tier": "2",
+    },
+}
+"""The table's entry in the pack's table list (``visionhousing.data.pack.TABLES``). The
+data dictionary lists only the sources of the estimates a pack holds (see
+:func:`table_sources`)."""
+
+_DESCRIBE: dict[str, tuple[str, str]] = {
+    "geography": ("category", "place (an incorporated city, town or village) or county"),
+    "geoid": (
+        "code",
+        "Place rows: 2020 Census place code (5 digits, within the state), matched by name "
+        "inside the state; empty when the name matched no 2020 place or more than one. "
+        "County rows: county code (2-digit state code + 3-digit county code)",
+    ),
+    "name": ("text", 'Place or county name as the publisher writes it, "(part)" marks removed'),
+    "count_id": (
+        "category",
+        "Which estimate the row comes from: nc_osbm_certified_2025 (North Carolina) or "
+        "wa_ofm_april1_2026 (Washington)",
+    ),
+    "estimate_date": ("date", "Date the estimate refers to (2025-07-01 NC; 2026-04-01 WA)"),
+    "population": (
+        "persons",
+        "The state's population estimate; a place split over counties is the sum of its parts",
+    ),
+    "parts": ("count", "Rows of the publisher's file summed into this row (county parts)"),
+    "population_2020_file": (
+        "persons",
+        "The publisher's own 2020 Census-base column, summed the same way; kept for checks",
+    ),
+    "source_id": ("source id", "Registry id of the estimate's source (data/sources.yaml)"),
+    "file_sha256": ("code", "sha256 of the hand-saved file the row was read from"),
+}
+
+
+def describe(table: str, name: str) -> tuple[str, str]:
+    """Unit and plain description of a column of the table (for the data dictionary)."""
+    if table == TABLE and name in _DESCRIBE:
+        return _DESCRIBE[name]
+    raise ValueError(f"no data-dictionary entry for {table}.{name}")
+
+
+def table_sources(table: pd.DataFrame) -> list[str]:
+    """The source ids of the rows a pack's table holds, then the code-matching sources."""
+    srcs = sorted(set(table["source_id"].astype(str))) if "source_id" in table else []
+    geos = set(table["geography"].astype(str)) if "geography" in table else set()
+    for geo in ("place", "county"):
+        if geo in geos:
+            srcs += MATCH_SOURCES[geo]
+    return srcs
+
+
+def column_sources(name: str, table: pd.DataFrame) -> list[str]:
+    """The source ids behind one column of a pack's table (a state never lists another's)."""
+    if name == "geoid":
+        return table_sources(table)
+    return sorted(set(table["source_id"].astype(str))) if "source_id" in table else []
+
+
 EXPECTED_SHA256 = {
     "nc_osbm_certified_2025": "1ff3d1a3569b3ef7a2d8cf133347a4884ac628f5389f32931cccb5fff1a4f7bc",
     "wa_ofm_april1_2026": "563516d2b02c11c30a94d0738755a90db49994c0c086e769053f8a566dcb3524",
 }
 """sha256 of the hand-saved file each estimate is read from."""
+
+SAVED_FILES = {
+    "nc_osbm_certified_2025": "local/state_estimates/2025-certified-population-estimates.csv",
+    "wa_ofm_april1_2026": "local/state_estimates/ofm_april1_population_final.xlsx",
+}
+"""Where the full build looks for each hand-saved file, under the download cache
+(``data/raw``). Each copy sits next to its ``<file>.source.json`` note (route
+``hand_saved``, the page it was saved from, the date and the estimate's edition)."""
 
 _KIND_WORDS = re.compile(r"\s+(city|town|village)$", re.IGNORECASE)
 _LOWER_KIND = re.compile(r"\s+(city|town|village)$")
@@ -328,17 +427,68 @@ def write_table(table: pd.DataFrame, folder: Path | str) -> Path:
     return path
 
 
+def add_state_estimates(
+    folder: Path | str, cache: Path | str, *, manifest: Path | None = mf.MANIFEST_PATH
+) -> dict[str, pd.DataFrame]:
+    """Add ``places_state_estimate`` to a built pack from the hand-saved files (add-on step).
+
+    Reads, for the pack's state, each estimate whose hand-saved copy is in the
+    download cache (:data:`SAVED_FILES`), checks its sha256, writes the table and
+    rewrites the pack's data dictionary and manifest (the copies become hand-saved
+    input rows). A state with no estimate, or with no saved copy, gets nothing.
+
+    Args:
+        folder: The pack folder (``data/packs/{STATE}``), rewritten in place.
+        cache: The download cache (``data/raw``) holding the saved copies.
+        manifest: The download log the input rows are dated from (default: the
+            project's ``data/manifest.json``; ``None`` reads none).
+
+    Returns:
+        ``{TABLE: rows written}``, or ``{}`` when nothing was written.
+    """
+    from visionhousing.data import pack as pack_mod
+
+    folder, cache = Path(folder), Path(cache)
+    state = folder.name.upper()
+    found = [
+        (cid, cache / SAVED_FILES[cid])
+        for cid, spec in sorted(COUNTS.items())
+        if spec["state"] == state and (cache / SAVED_FILES[cid]).is_file()
+    ]
+    if not found:
+        return {}
+    places = pd.read_csv(folder / "places_2020.csv.gz", dtype={"place": str})
+    counties = pd.read_csv(folder / "counties.csv.gz", dtype={"geoid": str})
+    tables = [build_table(cid, path, places, counties) for cid, path in found]
+    table = pd.concat(tables, ignore_index=True)
+    write_table(table, folder)
+    inputs = [(COUNTS[cid]["source_id"], path) for cid, path in found]
+    pack_mod._rewrite(folder, cache, {}, inputs, manifest=manifest)
+    return {TABLE: table}
+
+
 def main(argv: Sequence[str] | Iterable[str] | None = None) -> int:
-    """``python -m visionhousing.data.sources.state_estimates COUNT_ID FILE PACK_FOLDER``."""
+    """``python -m visionhousing.data.sources.state_estimates COUNT_ID FILE PACK_FOLDER``.
+
+    After writing the table, the pack's data dictionary and manifest are rewritten
+    from every table in the folder, as every other add-on step does, so the pack
+    stays consistent and later add-on steps can rebuild the dictionary.
+    """
+    from visionhousing.data import pack as pack_mod
+
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0] if __doc__ else None)
     ap.add_argument("count_id", choices=sorted(COUNTS))
     ap.add_argument("file", type=Path)
     ap.add_argument("pack", type=Path)
+    ap.add_argument("--raw", type=Path, default=Path("data/raw"), help="download cache folder")
     args = ap.parse_args(list(argv) if argv is not None else None)
     places = pd.read_csv(args.pack / "places_2020.csv.gz", dtype={"place": str})
     counties = pd.read_csv(args.pack / "counties.csv.gz", dtype={"geoid": str})
     table = build_table(args.count_id, args.file, places, counties)
     path = write_table(table, args.pack)
+    if (args.pack / "pack_manifest.json").is_file():
+        source_id = COUNTS[args.count_id]["source_id"]
+        pack_mod._rewrite(args.pack, args.raw, {}, [(source_id, args.file)])
     unmatched = table.loc[(table["geography"] == "place") & (table["geoid"] == ""), "name"]
     print(f"{path}: {len(table)} rows; places with no 2020 match: {len(unmatched)}")
     for n in unmatched:

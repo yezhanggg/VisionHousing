@@ -161,16 +161,21 @@ def _pack(root: Path, code: str, synthetic: bool = False) -> None:
         (d / "pack_manifest.json").write_text(json.dumps({"pack_hash": f"h-{code}"}))
 
 
+TEN = ("PA", "VT", "MA", "WY", "ME", "MI", "NC", "OH", "OR", "WA")
+
+
 def test_states_list_flags_states_without_a_back_test(tmp_path):
-    for code in ("PA", "WY", "OH", "NC", "MI"):
+    # Since the reliability study's amendment of 2026-12-07 every state with a pack has a
+    # hold-out check, so none is thin; a real state with a pack but no entry would be.
+    for code in (*TEN, "CO"):
         _pack(tmp_path, code)
     _pack(tmp_path, "DM", synthetic=True)
     states = {s["code"]: s for s in service.available_states(tmp_path)}
     assert states["TL"]["thin"] is False and states["DM"]["thin"] is False
-    for code in ("PA", "WY", "OH", "NC", "MI"):
+    for code in (*TEN, "CO"):
         assert states[code]["thin"] is (reliability_for(code) is None), code
-    assert states["PA"]["thin"] is False and states["WY"]["thin"] is False
-    assert all(states[c]["thin"] is True for c in ("OH", "NC", "MI"))
+    assert not any(states[c]["thin"] for c in TEN)
+    assert states["CO"]["thin"] is True
 
 
 def test_question_box_names_the_new_states():

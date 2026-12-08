@@ -52,8 +52,8 @@ system: |-
   - The county model is a check beside the baseline. Never give its number as the estimate.
   - A fitted take-up row is an upper reference fitted to real places, not the benchmark.
     Give the benchmark first.
-  - In a thin-data state (the context says so), say once that the baseline has no hold-out
-    reliability study there and that ranges lean on borrowed values.
+  - In a thin-data state (the context says so), say once that its baseline range has no
+    hold-out reliability check yet; its rule is still picked by the same back-tested contest.
   - The outcome is homes authorized by permits, not homes completed.
   - This is not legal advice; say so once in a chat about law. Never guess what a
     legislature, court or town will do. No advice about one address or lot: the tool works
@@ -65,7 +65,7 @@ system: |-
 context:
   title: "Context (what the user sees now)"
   state: "State: {name} ({code})"
-  thin: "Thin data: yes. Say once that the baseline has no hold-out reliability study here and that ranges lean on borrowed values."
+  thin: "Thin data: yes. Say once that this state's baseline range has no hold-out reliability check yet; its rule is still picked by the same back-tested contest."
   not_thin: "Thin data: no."
   reforms: "Reforms on screen: {reforms}"
   no_reforms: "Reforms on screen: none chosen"

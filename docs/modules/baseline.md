@@ -424,6 +424,30 @@ the rule fixed before any count (block `baseline_reliability` in
 `assumptions/backtest.yaml`, fingerprint in `assumptions/preregistration.yaml`;
 the command refuses to run if the block changed).
 
+The block first listed Pennsylvania, Vermont, Massachusetts and Wyoming
+(2026-11-25). Amendment 1 (2026-12-07) added Maine, Michigan, North Carolina,
+Ohio, Oregon and Washington, the states that had no hold-out check, and changed
+nothing else; it was fingerprinted and logged before any of them was scored, and
+the first fingerprint stays in the registry's `history`. The first four states'
+counts came out unchanged. The results are kept whatever they show: North
+Carolina's state range missed most of its past windows, each time below the real
+total. The nested selection test (`nested_selection`) was amended the same way.
+
+**A plain-words note for North Carolina (`state_note`).** After the counts were
+seen, a wording-only file (`assumptions/reliability_notes.yaml`, 2026-12-07;
+not pre-registered, because it counts nothing new and changes no estimate; the
+study copies it into the results file) adds one short note beside North Carolina's state range: how many past
+windows ended above the range, why (the baseline carries recent years forward
+with no trend, and building there kept climbing through the 2010s), and one
+sentence on the county ranges split at the first start year the state range
+could be scored (the crash and trough years before it, the recovery after it).
+Every number in the note is read from the results file: the study now also
+writes the state range's misses above the range (`above`) and the county count
+per start year (`by_start_year`), which add up to the counts above; no count
+changed. The note rides on the state record's formula (after the county
+figure), on `/validation` (`reliability.state_note`) and on the "How sure" card's
+back-test row.
+
 - **County ranges.** The contest's own out-of-time test: each past county case
   gets a range from other counties' earlier errors in its size class (only
   cases whose five target years were all observed by its start year), in the

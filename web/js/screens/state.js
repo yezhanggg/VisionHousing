@@ -65,6 +65,7 @@ import {
 } from "../ui/tod-status.js";
 import { Dock, ResultActions } from "../ui/dock.js";
 import { ExpandHint, OneLine, PreviewCard, TopCounties } from "../ui/preview.js";
+import { StoryStrip } from "../ui/story-strip.js";
 import { Icon } from "../ui/icons.js";
 import { useHeightMorph } from "../ui/motion.js";
 import { EvidenceSlot, GrossNet, Headline, PackageSteps, PendingHead, ReformBars, useTabFade, YearColumns } from "../ui/infographics.js";
@@ -412,6 +413,7 @@ function StatePreview({ run, map, sc, onPick }) {
     <${PanelHead} of="sure" />
     <${OneLine} label="Limits" text=${limit} testid="pv-limits" />
     <${HowSureLink} />
+    <${StoryStrip} />
     <${ExpandHint} />
   </div>`;
 }

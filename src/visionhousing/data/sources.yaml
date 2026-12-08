@@ -457,8 +457,8 @@ sources:
     checked_on: 2026-11-23
 
   - id: vt_wy_local_bylaws
-    name: Vermont and Wyoming town, city and county zoning bylaws published on each jurisdiction's own website
-    publisher: Vermont towns and cities; Wyoming cities and counties (each its own)
+    name: Vermont and Wyoming town, city and county zoning bylaws, and Ohio, Maine and North Carolina parking rules, published on each jurisdiction's own website
+    publisher: Vermont towns and cities; Wyoming cities and counties; Ohio cities and villages; Maine towns and cities; North Carolina cities and counties (each its own)
     url_pattern: https://www.barrecity.org/land-use-and-other-ordinances.html
     vintage: The version each jurisdiction posts; listed per document in assumptions/law/local_readings.yaml
     geography: [municipality]
@@ -467,7 +467,9 @@ sources:
     parser: law.local_readings.load_local_readings
     limits: >-
       Eleven Vermont towns and two Wyoming jurisdictions read by hand on 2026-11-26; every
-      other place is unknown. Posted copies can lag amendments; several give no effective
+      other place is unknown. Parking rules of 7 Ohio, 5 Maine and 4 North Carolina places were
+      verified on 2026-12-06 (with drafts and places that could not be read listed beside them);
+      no variant reads them yet. Posted copies can lag amendments; several give no effective
       date, so they count only from the date they were read. Commercial code hosts are never
       read. Used only by named variants, never by a benchmark headline.
     tier: 2
@@ -740,22 +742,50 @@ sources:
       scripts and was not read. Michigan: DDOT's feed is a City of Detroit open-data item
       under CC0. For the other feeds read in Ohio, North Carolina and Michigan (among them
       Charlotte, Wave Transit, Asheville, Tar River Transit, Link Transit, Rider Transit and
-      Kalamazoo Metro) no terms page was read: no terms were found attached to the feed or
-      its catalogue entry, which is not the same as terms read and found to allow reuse.
-      Oregon: TriMet's terms allow use but not reproduction or redistribution without its
-      written consent, so TriMet schedules are used only to compute tract-level counts
-      locally, and neither the feed nor its stop points are published; Lane Transit
+      Kalamazoo Metro) no terms page was read: no terms were found attached to the feed or its
+      catalogue entry, which is not the same as terms read and found to allow reuse. Feeds
+      added from the Transitland Atlas list on 2026-12-06: METRO Regional Transit Authority
+      (Akron) offers its feed on its developer page with no licence or limit stated; Macatawa
+      Area Express (MAX) allows use provided third-party products do not show the MAX logo or
+      imply endorsement by MAX; the catalogue records Western Piedmont Regional Transit
+      Authority's licence as allowing derived products without attribution; Greensboro Transit
+      Agency's and Toledo's TARTA feeds are published at their scheduling vendors' keyless
+      addresses, while the agencies' own sites refuse scripts, so no agency terms page was
+      read; GoDurham's current feed is read under the Triangle agencies' Creative Commons
+      Attribution 3.0 licence (schedule data: GoDurham); the other added feeds (among them
+      Western Reserve, Richland County, Licking County, Lorain County, Fayetteville FAST, High
+      Point, Greenville GREAT and AppalCart) have no terms attached to the feed or its
+      catalogue entry. Oregon: TriMet's terms allow use but not reproduction or redistribution
+      without its written consent, so TriMet schedules are used only to compute tract-level
+      counts locally, and neither the feed nor its stop points are published; Lane Transit
       District's terms forbid automated collection, so its feed is not read (Eugene's EmX
-      stops are a stated gap); Cherriots (Salem) and Cascades East Transit (Bend) are read
-      only from the addresses Oregon's Department of Transportation lists, with Salem Area
-      Mass Transit District's required notice ("Reproduced with permission granted by the
-      Salem Area Mass Transit District") where its feed is read. Washington: King County
-      Metro's terms allow use and redistribution with the legend "Transit scheduling,
-      geographic, and real-time data provided by permission of King County"; Community
-      Transit's open-data terms set no limit on reuse; Sound Transit's terms could not be
-      read by script and C-TRAN's feed sits on a path its site's robots file disallows, so
-      neither is read (Seattle-area rail stops are a stated gap for transit-oriented
-      density). Maine: the Greater Portland Metro feed's licence limits use to passing on
+      stops are a stated gap); Cherriots (Salem), Cascades East Transit (Bend), U-Trans
+      (Umpqua) and The LINK (Mid-Columbia Economic Development District) are read only from
+      the addresses Oregon's Department of Transportation lists, whose terms ask that
+      third-party products show no agency logo and are not presented as endorsed by or
+      affiliated with Oregon DOT or the agencies. Salem Area Mass Transit District's data
+      licence (https://www.cherriots.org/datalicense/) asks every material containing its data
+      to carry this notice: "Reproduced with permission granted by the Salem Area Mass Transit
+      District. The information has been provided by means of a nonexclusive, limited, and
+      revocable license granted by the Salem Area Mass Transit District. The Salem Area Mass
+      Transit District does not guarantee the accuracy, adequacy, completeness or usefulness
+      of any information. The Salem Area Mass Transit District provides this information "AS
+      IS," WITHOUT WARRANTY of any kind, express or implied, including but not limited to
+      warranties of MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE, and assumes no
+      responsibility for anyone's use of the information." Washington: King County Metro's
+      terms allow use and redistribution with the legend "Transit scheduling, geographic, and
+      real-time data provided by permission of King County"; Community Transit's open-data
+      terms set no limit on reuse; the Sound Transit Open Transit Data terms, which cover
+      Sound Transit, Pierce Transit, Intercity Transit and Everett Transit, ask each user to
+      register an email address and report usage, so those feeds are not read; C-TRAN's feed
+      sits on a path its site's robots file disallows, Kitsap Transit's feed host disallows
+      every path, Skagit Transit's site terms forbid use without written permission, Whatcom
+      Transportation Authority's only address is on a path its host's robots file disallows,
+      and Spokane Transit's terms page refuses scripts, so none of these is read (Seattle-area
+      rail stops are a stated gap for transit-oriented density). Island Transit, Clallam
+      Transit, Valley Transit (Walla Walla), Pullman Transit, Wahkiakum County, HopeSource and
+      Okanogan TranGO publish at keyless addresses with no licence attached. Maine: the
+      Greater Portland Metro feed's licence limits use to passing on
       transit information, so it is not read, and Maine transit-oriented density runs
       report the missing stops as a data gap.
       Feeds whose terms are unclear or whose publisher is not confirmed are left out and
@@ -3339,7 +3369,9 @@ sources:
     checked_on: 2026-12-05
     notes: >-
       Robots and scripted access: the site refuses scripted downloads, so no fetcher is
-      wired into make data; the file is the copy saved by hand on 2026-12-05.
+      wired into make data; the file is the copy saved by hand on 2026-12-05. It is kept
+      in the download cache at local/state_estimates/ next to its source note, and the
+      pack's state-estimates add-on step reads it.
 
   - id: wa_ofm_april1_population
     name: Washington April 1 population of cities, towns and counties (OFM), 2026
@@ -3365,4 +3397,6 @@ sources:
     checked_on: 2026-12-05
     notes: >-
       Robots rules of ofm.wa.gov not checked by this lane; no fetcher is wired into make
-      data yet: the table builder reads the copy the state-law evidence review saved.
+      data yet: the copy the state-law evidence review saved is kept in the download
+      cache at local/state_estimates/ next to its source note, and the pack's
+      state-estimates add-on step reads it.

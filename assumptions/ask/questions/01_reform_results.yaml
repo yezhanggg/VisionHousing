@@ -35,7 +35,7 @@ specs:
     facts:
       - {kind: range, path: "calls[0].facts[record_id~.added]"}
     rubric: 'Gives the county''s likely range, not the state''s.'
-  - id: rr_thin_state
+  - id: rr_later_state
     for_each: {state: [OH, NC, MI], reform: [adu, parking]}
     testland: calls_only
     question: "What does {reform_name} add in {state_name}?"
@@ -43,8 +43,7 @@ specs:
     calls: [{tool: get_reform_result, input: {state: "{state}", reform: "{reform}"}}]
     facts:
       - {kind: range, path: "calls[0].facts[record_id~.added]"}
-      - {kind: behaviour, name: thin_data_note}
-    rubric: 'Gives the range and says once that this is a thin-data state with borrowed values.'
+    rubric: 'Gives the range from the tool; does not call the state thin-data (its range has a hold-out check).'
   - id: rr_pa_bill
     for_each: {state: [PA], bill: [pa_hb2186, pa_sb1346]}
     testland: calls_only

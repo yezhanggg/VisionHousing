@@ -1,0 +1,15 @@
+# Plain-words notes beside a baseline hold-out count (wording only; not pre-registered).
+# They change no count and no estimate: each puts a count already made into plain words.
+# `visionhousing validate-baseline-reliability` copies this file into the results file
+# (assumptions/calibration/baseline_reliability.yaml, key `notes`), and the engine shows a
+# note beside the state range of each state it lists (visionhousing.baseline.reliability.
+# state_note). Every number in a note comes from that state's counts in the results file:
+# the state range's misses above the range (`above`), and the county ranges' count split at
+# the first start year the state range could be scored (`by_start_year`).
+# Written 2026-12-07, after the six-state hold-out counts were seen, so a note is a
+# description, not a test. North Carolina: its state range caught few past windows because
+# the no-trend rule lagged a decade of steady growth (diagnosis of 2026-12-07).
+written_on: 2026-12-07
+missed_high:
+  states: [NC]
+  note: "Why this range missed so often: the real five-year total came in above the range in {above} of {cases} past windows. The baseline carries recent years forward with no trend, and building here kept climbing year after year through the 2010s. County ranges did better after the crash years: they caught {late_covered} of {late_cases} past county totals ({late_pct}%) for start years {late_first} to {late_last}, against {early_covered} of {early_cases} ({early_pct}%) for start years {early_first} to {early_last}, when building collapsed and then bottomed out."

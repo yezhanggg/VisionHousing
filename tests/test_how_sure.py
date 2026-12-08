@@ -134,6 +134,16 @@ def test_pennsylvania_reads_8_of_8_and_614_of_996():
     assert back[1].startswith("County ranges caught it in 614 of 996 (62%)")
 
 
+def test_state_note_is_shown_as_its_own_line():
+    """The engine's note (North Carolina) is a third line, word for word; none when absent."""
+    rel = {"state_range": {"cases": 8, "covered": 1, "independent": 2},
+           "county_ranges": {"cases": 1500, "covered": 757, "coverage": 0.5047, "independent": 3},
+           "state_note": "Why this range missed so often: 7 of 8."}  # fmt: skip
+    back = rows(rel, saved())["rows"][0]["lines"]
+    assert len(back) == 3 and back[2] == rel["state_note"]
+    assert len(rows({**rel, "state_note": None}, saved())["rows"][0]["lines"]) == 2
+
+
 def test_a_state_without_a_count_shows_no_figure():
     back = rows(None, saved())["rows"][0]
     assert (

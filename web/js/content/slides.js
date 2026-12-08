@@ -35,6 +35,28 @@ export function plainLabel(label) {
 }
 
 /**
+ * Each slide's name in its deck: its kind and its place among the slides of that kind
+ * (`{ kind: "reform", nth: 1 }` is the second reform slide). A slide pressed in one copy of a
+ * deck names the same slide in another copy, even while one copy lacks a slide the other has
+ * (the top drivers come with a run of their own).
+ */
+export function slideRefs(deck) {
+  const seen = {};
+  return (deck || []).map((s) => {
+    const nth = seen[s.kind] || 0;
+    seen[s.kind] = nth + 1;
+    return { kind: s.kind, nth };
+  });
+}
+
+/** The page of `deck` that `ref` (`{ kind, nth }`) names; 0, the first page, when it names none. */
+export function pageOf(deck, ref) {
+  if (!ref) return 0;
+  const at = slideRefs(deck).findIndex((r) => r.kind === ref.kind && r.nth === ref.nth);
+  return at < 0 ? 0 : at;
+}
+
+/**
  * The deck as plain slides: {kind, kicker, title, big, chart, body[], sources[]}.
  * A reform whose statewide range is hidden (the run's `status_views`, transit status) shows
  * the server's status words in place of its range: its own slide's big number becomes the

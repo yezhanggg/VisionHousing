@@ -10,7 +10,12 @@ import yaml
 from visionhousing.baseline.contest import place_info_for_context
 from visionhousing.engine.context import load_context
 from visionhousing.validation import nested_selection as ns
-from visionhousing.validation.preregistration import PreregistrationError, load_registry, verify
+from visionhousing.validation.preregistration import (
+    PreregistrationError,
+    fingerprint,
+    load_registry,
+    verify,
+)
 
 
 @pytest.fixture(scope="module")
@@ -24,6 +29,12 @@ def test_block_is_preregistered_and_pinned():
     entry = load_registry()["blocks"][ns.BLOCK]
     assert entry["logged_before_first_score"] is True
     assert verify(ns.BLOCK, doc)["verified"]
+    # Amendment 1 changed only the state list: with the first four states the block is the
+    # one recorded on 2026-11-26, kept in the registry's history.
+    first = copy.deepcopy(doc[ns.BLOCK])
+    first["states"] = ["PA", "VT", "MA", "WY"]
+    assert [h["sha256"] for h in entry["history"]] == [fingerprint(first)]
+    assert fingerprint(first).startswith("034d3eb8c0f1")
     changed = copy.deepcopy(doc)
     changed[ns.BLOCK]["min_past_origins"] = 7
     with pytest.raises(PreregistrationError):
@@ -58,10 +69,11 @@ def test_permit_only_info_uses_no_typology_or_homes():
     assert info.source == "size_class" and info.homes is None
 
 
-def test_saved_results_cover_the_four_states():
+def test_saved_results_cover_the_ten_states():
+    # Amendment 1 (2026-12-07) added ME, MI, NC, OH, OR and WA to the first four.
     doc = yaml.safe_load(ns.RESULTS_PATH.read_text(encoding="utf-8"))
     assert doc["preregistration"]["sha256"] == load_registry()["blocks"][ns.BLOCK]["sha256"]
-    assert set(doc["states"]) == {"PA", "VT", "MA", "WY"}
+    assert set(doc["states"]) == {"PA", "VT", "MA", "WY", "ME", "MI", "NC", "OH", "OR", "WA"}
     for st in doc["states"].values():
         assert st["parity"]["match"] is True
         assert st["fold_audit_ok"] is True

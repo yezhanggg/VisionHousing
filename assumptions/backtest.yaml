@@ -418,9 +418,15 @@ oot_calibration:
 #     are scored. The widening inputs (prior, growth-class pool) were set from
 #     the full record; the results say so.
 # Never gates anything. Results in the file named by results.
+#
+# Amendment 1 (2026-12-07, logged BEFORE any score of the new states): the
+# state list grows from PA, VT, MA, WY to all ten states with a pack, adding
+# ME, MI, NC, OH, OR and WA, which had no hold-out check. Nothing else changes:
+# methods, windows, thresholds and wording are as written on 2026-11-25. The
+# earlier fingerprint stays in assumptions/preregistration.yaml (history).
 baseline_reliability:
   written_on: 2026-11-25
-  states: [PA, VT, MA, WY]
+  states: [PA, VT, MA, WY, ME, MI, NC, OH, OR, WA]
   county_method: contest_leave_one_county_out_out_of_time
   county_groups: size_class_at_case_origin
   state_method: shipped_state_range_rebuilt_from_past_state_cases

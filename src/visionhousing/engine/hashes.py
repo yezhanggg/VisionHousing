@@ -144,6 +144,7 @@ ASSUMPTION_FILES: dict[str, tuple[str, str]] = {
     "cards.yaml": (WORDS, "decision-card text"),
     "static_site.yaml": (WORDS, "static-site export: which tract sections it keeps"),
     "restatement_causes.yaml": (WORDS, "restatement table: cause words and old switches"),
+    "reliability_notes.yaml": (WORDS, "plain-words notes beside a baseline hold-out count"),
     "baseline_card.yaml": (WORDS, "baseline card settings, kept out of runs on purpose"),
     "decision.yaml": (WORDS, "decision view text and thresholds"),
     "grades.yaml": (WORDS, "grade rules, applied to a finished run"),

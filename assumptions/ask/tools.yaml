@@ -492,7 +492,7 @@ words:
   county_level: These are county numbers from the same run as the state result.
   compare_rule: Say which reform adds more only with the share of draws the tool gives. Never subtract one range from another.
   permits_not_completions: These are homes authorized by building permits, not homes finished.
-  thin_data: "{name} is a thin-data state: the baseline has no back-test there and ranges lean on borrowed values."
+  thin_data: "{name} is a thin-data state: its baseline range has no hold-out reliability check yet; its rule is still picked by the same back-tested contest."
   synthetic: This is a made-up test state; its numbers describe no real place.
   drivers_rule: These totals move one input alone with the others at central; they are not likely ranges.
   limits_rule: Say these limits plainly; do not soften them.

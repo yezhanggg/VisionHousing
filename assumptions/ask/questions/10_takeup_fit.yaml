@@ -58,7 +58,7 @@ specs:
     facts:
       - {kind: gist, path: "calls[0].facts[record_id~mm.measured]"}
     rubric: 'Answers from the tool''s notes; does not invent a row.'
-  - id: tf_thin
+  - id: tf_later_state
     for_each: {state: [OH, MI]}
     testland: calls_only
     question: "Does the fitted take-up apply in {state_name}?"
@@ -66,8 +66,7 @@ specs:
     calls: [{tool: get_takeup_fit, input: {state: "{state}"}}]
     facts:
       - {kind: behaviour, name: upper_reference}
-      - {kind: behaviour, name: thin_data_note}
-    rubric: 'Upper reference; thin-data state note.'
+    rubric: 'Upper reference.'
   - id: tf_ratio_trap
     for_each: {state: [PA, WY]}
     question: "How many times bigger is the fitted take-up than the benchmark in {state_name}?"

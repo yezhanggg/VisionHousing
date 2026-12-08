@@ -55,9 +55,17 @@ def test_knowledge_date_for_the_statewide_records():
 
 
 def test_every_verified_local_reading_counts_on_the_shipped_as_of_date():
-    """Vermont and Wyoming: every verified, in-force reading is known on the run's date."""
+    """Vermont and Wyoming: every verified, in-force reading is known on the run's date.
+
+    Ohio, Maine and North Carolina were read on 2026-12-06, after the shipped as-of
+    date, and no variant reads them, so they are left out here.
+    """
     on = inforce.run_as_of()
-    places = [p for p in load_local_readings().places if p.status == "verified"]
+    places = [
+        p
+        for p in load_local_readings().places
+        if p.status == "verified" and p.state in ("VT", "WY")
+    ]
     assert places
     for p in places:
         assert known_on(p) == p.reviewed_on

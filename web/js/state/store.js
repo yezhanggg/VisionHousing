@@ -243,6 +243,14 @@ export function setMapOpen(on) {
 export const storyOpen = signal(null);
 
 /**
+ * The page the story opens at, set by a slide in "5 The story" (ui/story-strip.js) just before
+ * it opens the story: `{ kind, nth }` names the slide by its kind and its place among the
+ * slides of that kind ("the 2nd reform slide"), so it finds the same slide in the story's deck.
+ * The story reads it once when it opens and sets it back to null; null opens at page 1.
+ */
+export const storyStart = signal(null);
+
+/**
  * A short-lived request to draw the reader's eye to a card (for example "Choose in
  * Scenario" from the map's prompt). The card with that id flashes and takes focus.
  */

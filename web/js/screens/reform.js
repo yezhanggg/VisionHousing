@@ -50,6 +50,7 @@ import { CountyTable } from "../ui/county-table.js";
 import { Icon } from "../ui/icons.js";
 import { Dock, ResultActions } from "../ui/dock.js";
 import { ExpandHint, OneLine, PreviewCard, TopCounties } from "../ui/preview.js";
+import { StoryStrip } from "../ui/story-strip.js";
 import { dur, play, Ticker } from "../ui/motion.js";
 import { MapFunnelSteps, previewStage, stageOfRow, stagesOf, unitWord, useFunnelPreview, useTractFunnel } from "../ui/map-funnel.js";
 import "../../css/funnel.css";
@@ -559,6 +560,7 @@ function ReformPreview({ run, best, id, map, onPick }) {
     <${PanelHead} of="sure" />
     <${OneLine} label="Limits" text=${limit} testid="pv-limits" />
     <${HowSureLink} />
+    <${StoryStrip} />
     <${ExpandHint} />
   </div>`;
 }

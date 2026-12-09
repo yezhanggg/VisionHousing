@@ -75,6 +75,15 @@ def open_form(browser, base: str, width: int, form: str, route: str = STATE):
         timeout=60000
     )
     page.wait_for_timeout(900)  # the panels' entrance and any glide end
+    # The key grows from its blank form to its full height with a glide; on a slow runner that
+    # glide can still be running here. Wait until the boxes stop moving (two reads alike).
+    last = None
+    for _ in range(50):
+        now = page.evaluate(BOXES_JS)
+        if now == last:
+            break
+        last = now
+        page.wait_for_timeout(200)
     return context, page, watch
 
 

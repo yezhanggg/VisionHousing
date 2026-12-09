@@ -200,10 +200,10 @@ Vermont is small and has much less of Pennsylvania's local data: town zoning rul
 | Baseline (no change) | 55,900 to 154,000, middle 126,000 | 0.77 | 5,480 to 17,700, middle 12,300 | 0.99 | 1.28x |
 | Accessory dwelling units | 1,970 to 9,030, middle 4,570 (4.18% of baseline) | 1.54 | 41 to 222, middle 103 (0.912% of baseline) | 1.76 | 1.14x |
 | Missing middle | 119 to 1,890, middle 560 (0.525% of baseline) | 3.15 | 1 to 17, middle 4 (0.039% of baseline) | 3.60 | 1.14x |
-| Transit-oriented density | 4 to 1,470, middle 319 (0.307% of baseline) | 4.58 | 0 to 0, middle 0 (0% of baseline) | - | - |
-| Parking requirement reduction | 595 to 2,530, middle 1,320 (1.2% of baseline) | 1.47 | 30 to 143, middle 71 (0.638% of baseline) | 1.60 | 1.09x |
+| Transit-oriented density | 2 to 1,300, middle 314 (0.299% of baseline) | 4.14 | 0 to 0, middle 0 (0% of baseline) | - | - |
+| Parking requirement reduction | 486 to 2,040, middle 1,080 (0.986% of baseline) | 1.44 | 30 to 143, middle 71 (0.638% of baseline) | 1.60 | 1.10x |
 | Development fee reduction | 1,870 to 9,310, middle 4,640 (4.37% of baseline) | 1.60 | 174 to 917, middle 441 (4.07% of baseline) | 1.68 | 1.05x |
-| All five together | 7,790 to 19,900, middle 13,000 (12% of baseline) | 0.93 | 340 to 1,200, middle 663 (6.13% of baseline) | 1.30 | 1.40x |
+| All five together | 7,600 to 19,500, middle 12,700 (11.8% of baseline) | 0.94 | 340 to 1,200, middle 663 (6.13% of baseline) | 1.30 | 1.39x |
 <!-- /generated: sparse_state_comparison -->
 
 **What this means for a policymaker.**
@@ -217,7 +217,7 @@ Vermont is small and has much less of Pennsylvania's local data: town zoning rul
 **Other states.** Massachusetts (ADUs already allowed by state law) and Wyoming (no rail and a partial bus-schedule footprint; whether transit-oriented density is measured there is read from the saved run below) are set up with the same commands and no state-only code. Their notes and saved headline results are in appendix G.3 and G.4.
 
 <!-- generated: tod_status_wy -->
-*Generated from `web/public/data/WY/runs/tod.json` (seed 0, 2,000 draws).* In Wyoming, transit-oriented density is **measured** statewide (partial footprint: 307 of 349 bus stops (87.9%) from 5 of 7 agencies have measured service; 50% is needed to show a statewide range). 24 stops qualify as major transit stops; the reform adds no homes in any draw.
+*Generated from `web/public/data/WY/runs/tod.json` (seed 0, 2,000 draws).* In Wyoming, transit-oriented density is **measured** statewide (partial footprint: 307 of 349 bus stops (87.9%) from 5 of 7 agencies have measured service; 50% is needed to show a statewide range). 24 stops qualify as major transit stops; the reform adds no homes in its likely range (0 to 0).
 <!-- /generated: tod_status_wy -->
 
 ### 3.5 Every state at a glance
@@ -230,7 +230,7 @@ Ten states run on the same code with the same commands. Pennsylvania has the mos
 | State | Inputs used / available / assumed / missing | Inputs thin or not in this build | State law in the model | Local zoning rules read | Network walksheds |
 |---|---|---|---|---|---|
 | Massachusetts | 9 / 9 / 5 / 0 | Construction wage index per county; Massachusetts Section 3A compliance status; Massachusetts ADU survey | state law read into the already-legal share | none read | built |
-| Maine | 9 / 4 / 6 / 1 | Weekday departures at bus stops; Share of homes in FEMA high-risk flood zones | enacted state laws read and applied: ADU, missing middle and parking (in the no-reform baseline from their start dates) | 5 places, not yet used | not built: this state's pack has no walkshed table yet |
+| Maine | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | enacted state laws read and applied: ADU, missing middle and parking (in the no-reform baseline from their start dates) | 5 places, not yet used | not built: this state's pack has no walkshed table yet |
 | Michigan | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | searched, no state reform law found (checked 2026-11-29): national default ranges | none read | not built: this state's pack has no walkshed table yet |
 | North Carolina | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | enacted state laws read and applied: ADU and parking (in the no-reform baseline from their start dates) | 4 places, not yet used | not built: this state's pack has no walkshed table yet |
 | Ohio | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | searched, no state reform law found (checked 2026-11-29): national default ranges | 7 places, not yet used | not built: this state's pack has no walkshed table yet |
@@ -247,7 +247,7 @@ Ten states run on the same code with the same commands. Pennsylvania has the mos
 | State | Already-legal share (ADU) | Single-family-only share (missing middle) | Bus schedules measured | Local zoning rules read | State law applied | Baseline hold-out study | Walksheds |
 |---|---|---|---|---|---|---|---|
 | Massachusetts | official law | judgement | local evidence | not measured | official law | local evidence | local evidence |
-| Maine | judgement | judgement | not measured | local evidence | official law: ADU, missing middle and parking | local evidence | not measured |
+| Maine | judgement | judgement | local evidence | local evidence | official law: ADU, missing middle and parking | local evidence | not measured |
 | Michigan | judgement | judgement | local evidence | not measured | none in force | local evidence | not measured |
 | North Carolina | judgement | judgement | local evidence | local evidence | official law: ADU and parking | local evidence | not measured |
 | Ohio | judgement | judgement | local evidence | local evidence | none in force | local evidence | not measured |
@@ -478,12 +478,12 @@ The five benchmark presets stay exactly as the Handbook defines them. Beside the
 | Baseline (no reform): homes permitted | 55,900 to 154,000 (middle 126,000); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 614 of 996 (62%) | - | - |
 | Accessory dwelling units | 1,970 to 9,030 (middle 4,570) | 1.69% to 10.4% (middle 4.18%) | 1,970 to 9,030 (middle 4,570) |
 | Missing middle | 119 to 1,890 (middle 560) | 0.101% to 1.97% (middle 0.525%) | 88 to 1,410 (middle 415) |
-| Transit-oriented density | 4 to 1,470 (middle 319) | 0.00341% to 1.43% (middle 0.307%) | 4 to 1,350 (middle 300) |
-| Parking requirement reduction | 595 to 2,530 (middle 1,320) | 0.703% to 1.95% (middle 1.2%) | 595 to 2,530 (middle 1,320) |
+| Transit-oriented density | 2 to 1,300 (middle 314) | 0.00192% to 1.28% (middle 0.299%) | 2 to 1,200 (middle 293) |
+| Parking requirement reduction | 486 to 2,040 (middle 1,080) | 0.578% to 1.59% (middle 0.986%) | 486 to 2,040 (middle 1,080) |
 | Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.07% to 7.58% (middle 4.37%) | 1,870 to 9,310 (middle 4,640) |
 | Pennsylvania HB 2186: one ADU by right on any residential lot | 1,980 to 9,090 (middle 4,600) | 1.7% to 10.5% (middle 4.2%) | 1,980 to 9,090 (middle 4,600) |
 | Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 1,950 to 8,890 (middle 4,490) | 1.67% to 10.3% (middle 4.09%) | 1,950 to 8,890 (middle 4,490) |
-| All five together | 7,790 to 19,900 (middle 13,000) | 7.46% to 19.7% (middle 12%) | - |
+| All five together | 7,600 to 19,500 (middle 12,700) | 7.25% to 19.3% (middle 11.8%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -592,12 +592,12 @@ Sensitivity results come from the engine (`docs/modules/sensitivity.md`; methods
 | Missing middle | Share of feasible lots redeveloped each year (`missing_middle.redevelopment_hazard_annual`) | 97 at 0.0005 | 1,950 at 0.01 |
 | Missing middle | Capitalisation rate used to value the finished building (`missing_middle.cap_rate`) | 1,480 at 0.05 | 139 at 0.075 |
 | Missing middle | Rent premium of a new 2-6 unit building's homes over the census two-bedroom median (`missing_middle.new_unit_rent_premium`) | 200 at 1.05 | 1,480 at 1.5 |
-| Transit-oriented density | Capitalisation rate used to value a finished mid-rise building (`multifamily.cap_rate`) | 1,400 at 0.045 | 0.991 at 0.07 |
-| Transit-oriented density | Construction cost per square foot, mid-rise apartment building (`multifamily.hard_cost_per_sqft`) | 1,290 at 230 | 4 at 400 |
-| Transit-oriented density | Floor area per mid-rise apartment (`multifamily.unit_size_sqft`) | 1,350 at 700 | 148 at 1,000 |
-| Parking requirement reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 726 at 0.3 | 2,220 at 2 |
-| Parking requirement reduction | Extra units a small site can hold when parking is not required (`parking.site_yield_gain`) | 877 at 0 | 2,270 at 0.15 |
-| Parking requirement reduction | Share of a cost saving that reaches the decision to build (`supply.saving_passthrough_k`) | 814 at 0.2 | 2,040 at 0.9 |
+| Transit-oriented density | Capitalisation rate used to value a finished mid-rise building (`multifamily.cap_rate`) | 1,250 at 0.045 | 0.732 at 0.07 |
+| Transit-oriented density | Construction cost per square foot, mid-rise apartment building (`multifamily.hard_cost_per_sqft`) | 1,170 at 230 | 3 at 400 |
+| Transit-oriented density | Floor area per mid-rise apartment (`multifamily.unit_size_sqft`) | 1,230 at 700 | 145 at 1,000 |
+| Parking requirement reduction | Extra units a small site can hold when parking is not required (`parking.site_yield_gain`) | 693 at 0 | 1,890 at 0.15 |
+| Parking requirement reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 608 at 0.3 | 1,790 at 2 |
+| Parking requirement reduction | Share of a cost saving that reaches the decision to build (`supply.saving_passthrough_k`) | 677 at 0.2 | 1,650 at 0.9 |
 | Development fee reduction | Share of a fee cut that reaches the decision to build (`fees.passthrough_k`) | 545 at 0.05 | 10,900 at 1 |
 | Development fee reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 1,640 at 0.3 | 10,900 at 2 |
 | Development fee reduction | Baseline housing cycle (permits at the low or high end of their likely range) (`engine.baseline_cycle_position`) | 2,410 at 0.442 | 6,620 at 1.22 |

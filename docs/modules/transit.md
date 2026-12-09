@@ -143,6 +143,11 @@ full build makes them; run `visionhousing transit-walk --state WY` after it.
 
 ## Pennsylvania (build of 2026-11-22)
 
+The figures below are that build's. Since 2026-12-09 Pittsburgh Regional Transit's feed is not
+read (its address's robots file redirects, which the register treats as refusing scripts), so
+Pittsburgh's bus stops count as frequency unknown; the pack's `transit_feeds` table has the
+current counts.
+
 | Measure | Value |
 |---|---|
 | Stops in the state | 36,790 (964 rail, 35,812 bus, 14 unknown) |
@@ -188,8 +193,8 @@ the network walksheds there are straight-line fallback.
   NJ Transit and Trans-Bridge buses in Pennsylvania (terms need registration), Lexpress in
   Lexington (address answers "not found") and Goose Creek Transit in Sheridan (host refuses
   scripts). The `transit_feeds` table lists them.
-- Bus rapid transit is not told apart from other buses; Pittsburgh's busway stations count
-  because their departures reach 64.
+- Bus rapid transit is not told apart from other buses; busway stations count when their
+  departures reach 64 (Pittsburgh's do not count since its feed stopped being read).
 - Straight-line distance overstates walking access where rivers, rail lines or highways cut
   the path.
 - Every rail stop counts, whatever its frequency (a regional rail stop with a few trains a day
@@ -201,6 +206,7 @@ the network walksheds there are straight-line fallback.
   0.2, 0.4, 0.6 and 1.0 mile, a frequent bus stop; every count is in the docstring.
 - `tests/test_transit.py::test_departures_skip_last_stops_and_no_pickup_and_count_frequency_runs`:
   a six-stop feed whose departures can be counted by eye.
-- `make test-realdata`: Pennsylvania's station count is between 250 and 700; SEPTA and
-  Pittsburgh bus stops are over 95% counted; Philadelphia has over 80% of its homes within the
-  major-stop distance.
+- `make test-realdata`: Pennsylvania's station count is between 250 and 700; SEPTA bus stops
+  are over 95% counted (Pittsburgh Regional Transit's feed is not read: its address's robots
+  file redirects, which the register treats as refusing scripts); Philadelphia has over 80% of
+  its homes within the major-stop distance.

@@ -43,10 +43,12 @@ def test_rail_station_count_is_plausible(tables):
 
 def test_big_agencies_have_bus_frequencies_counted(tables):
     feeds = tables["transit_feeds"].set_index("feed_id")
-    for feed in ("30019_2", "30022_1"):  # SEPTA city and suburban bus; Pittsburgh Regional
-        row = feeds.loc[feed]
-        assert row["bus_stops_counted"] / row["bus_stops"] > 0.95
-        assert row["major_bus_stops"] > 500
+    row = feeds.loc["30019_2"]  # SEPTA city and suburban bus
+    assert row["bus_stops_counted"] / row["bus_stops"] > 0.95
+    assert row["major_bus_stops"] > 500
+    # Pittsburgh Regional Transit's feed is not read (its address's robots file redirects, which
+    # the register treats as refusing scripts): its bus stops stay "frequency unknown".
+    assert feeds.loc["30022_1", "bus_stops_counted"] == 0
 
 
 def test_share_of_homes_near_a_major_stop(tables):

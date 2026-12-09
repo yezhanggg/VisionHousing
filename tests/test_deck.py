@@ -516,7 +516,9 @@ def test_maine_transit_cell_follows_the_saved_run(real_deck):
     if me["reform_results"]["tod"].get("shown") is False:
         assert rows["Maine"][-1] == "Not measured"
     else:
-        assert rows["Maine"][-1] == bd.span(me["reform_results"]["tod"]["added"])
+        # The table's own cell rule: a range, or "0 (measured)" for a measured zero.
+        assert rows["Maine"][-1] == bd.reform_cell(me, "tod")
+        assert rows["Maine"][-1] != "0 to 0"
 
 
 def test_next_slide_holds_the_twelve_steps(real_deck):

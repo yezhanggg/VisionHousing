@@ -447,11 +447,11 @@ The parking reform has no public cost; builders save spaces avoided × cost per 
 
 | Run | Added homes 2027-2031, middle (likely range) | Public cost per added home, middle (likely range) |
 |---|---|---|
-| Parking requirement reduction: benchmark | 1,320 (595 to 2,530) | - |
-| `parking_verified_minimums`: Parking: verified local minimums in place of the default | 1,130 (510 to 2,110) | - |
+| Parking requirement reduction: benchmark | 1,080 (486 to 2,040) | - |
+| `parking_verified_minimums`: Parking: verified local minimums in place of the default | 1,040 (472 to 1,950) | - |
 | `parking_no_response`: Parking: builders keep every space (no response) | 0 (0 to 0) | - |
-| `parking_all_surface`: Parking: every space avoided is a surface space | 703 (313 to 1,330) | - |
-| `parking_all_structured`: Parking: every space avoided is a structured space | 2,100 (937 to 4,230) | - |
+| `parking_all_surface`: Parking: every space avoided is a surface space | 605 (269 to 1,150) | - |
+| `parking_all_structured`: Parking: every space avoided is a structured space | 1,790 (796 to 3,610) | - |
 | Development fee reduction: benchmark | 4,640 (1,870 to 9,310) | $534,000 ($321,000 to $1,100,000) |
 | `fees_documented_local`: Fee cut from documented local fee schedules (current fees, not the benchmark) | 1,340 (510 to 3,180) | not in the saved run |
 | `fees_delayed_capacity`: Fee cut that delays fee-funded water and sewer capacity | 3,900 (1,580 to 8,030) | not in the saved run |
@@ -470,11 +470,11 @@ The measure is defined once, in the Overview, section 1. Every run carries the m
 
 | Year | Baseline: homes permitted | All five together: added homes |
 |---|---|---|
-| 2027 | 11,200 to 30,700 (middle 25,300) | 809 to 2,300 (middle 1,430) |
-| 2028 | 11,200 to 30,700 (middle 25,300) | 1,420 to 3,770 (middle 2,420) |
-| 2029 | 11,200 to 30,700 (middle 25,300) | 1,750 to 4,520 (middle 2,920) |
-| 2030 | 11,200 to 30,700 (middle 25,300) | 1,880 to 4,730 (middle 3,090) |
-| 2031 | 11,200 to 30,700 (middle 25,300) | 1,890 to 4,760 (middle 3,110) |
+| 2027 | 11,200 to 30,700 (middle 25,300) | 793 to 2,260 (middle 1,400) |
+| 2028 | 11,200 to 30,700 (middle 25,300) | 1,380 to 3,710 (middle 2,360) |
+| 2029 | 11,200 to 30,700 (middle 25,300) | 1,710 to 4,400 (middle 2,850) |
+| 2030 | 11,200 to 30,700 (middle 25,300) | 1,830 to 4,640 (middle 3,020) |
+| 2031 | 11,200 to 30,700 (middle 25,300) | 1,840 to 4,650 (middle 3,040) |
 <!-- /generated: annual_table_pa -->
 
 ## F. Calibration, validation and districts
@@ -627,28 +627,28 @@ The missing-middle record (six cities that allowed 2 to 4 homes saw no measurabl
 ## G. States beyond Pennsylvania
 
 <!-- generated: ten_state_medians -->
-*Generated from `web/public/data/<state>/runs/<reform>.json` (`package.combined`) and `runs/package.json` (seed 0, 2,000 draws). Each cell: homes added 2027-2031, middle (P10 to P90). "Not measured" means the saved run does not show the reform statewide (`reform_results.<reform>.shown` is false); it is not a zero, and the all-five cell then counts the measured parts only.*
+*Generated from `web/public/data/<state>/runs/<reform>.json` (`package.combined`) and `runs/package.json` (seed 0, 2,000 draws). Each cell: homes added 2027-2031, middle (P10 to P90). "Not measured" means the saved run does not show the reform statewide (`reform_results.<reform>.shown` is false); it is not a zero, and the all-five cell then counts the measured parts only. "0 (measured)" is a reform measured and found to add no homes.*
 
 | State | Accessory dwelling units | Missing middle | Transit-oriented density | Parking requirement reduction | Development fee reduction | All five together |
 |---|---|---|---|---|---|---|
 | Massachusetts | 1,390 (523 to 3,010) | 656 (78 to 2,610) | 1,150 (3 to 3,890) | 1,170 (480 to 2,520) | 1,850 (706 to 4,180) | 7,730 (4,220 to 12,700) |
-| Maine | 108 (40 to 244) | 36 (6 to 112) | Not measured | 63 (22 to 133) | 1,050 (347 to 2,250) | 1,330 (579 to 2,590) (measured parts only) |
-| Michigan | 4,150 (1,760 to 8,150) | 423 (84 to 1,360) | 56 (0 to 169) | 415 (109 to 965) | 4,360 (1,120 to 10,600) | 10,800 (5,590 to 18,400) |
+| Maine | 108 (40 to 244) | 36 (6 to 112) | 0 (measured) | 74 (26 to 157) | 1,050 (347 to 2,250) | 1,350 (584 to 2,610) |
+| Michigan | 4,150 (1,760 to 8,150) | 423 (84 to 1,360) | 56 (0 to 169) | 414 (109 to 962) | 4,360 (1,120 to 10,600) | 10,800 (5,590 to 18,400) |
 | North Carolina | 3,440 (1,440 to 6,880) | 341 (73 to 1,220) | 29 (0 to 301) | 172 (72 to 341) | 15,000 (5,830 to 31,000) | 20,200 (10,100 to 36,700) |
-| Ohio | 4,120 (1,780 to 8,120) | 349 (93 to 1,100) | 16 (0 to 118) | 1,500 (626 to 2,990) | 6,370 (2,390 to 13,200) | 13,700 (7,690 to 22,500) |
+| Ohio | 4,120 (1,780 to 8,120) | 349 (93 to 1,100) | 16 (0 to 118) | 1,500 (624 to 2,980) | 6,370 (2,390 to 13,200) | 13,700 (7,680 to 22,400) |
 | Oregon | 958 (381 to 2,030) | 41 (2 to 268) | 94 (0 to 494) | 342 (120 to 768) | 2,160 (713 to 5,090) | 4,180 (2,070 to 7,510) |
-| Pennsylvania | 4,570 (1,970 to 9,030) | 560 (119 to 1,890) | 319 (4 to 1,470) | 1,320 (595 to 2,530) | 4,640 (1,870 to 9,310) | 13,000 (7,790 to 19,900) |
-| Vermont | 103 (41 to 222) | 4 (1 to 17) | 0 (0 to 0) | 71 (30 to 143) | 441 (174 to 917) | 663 (340 to 1,200) |
+| Pennsylvania | 4,570 (1,970 to 9,030) | 560 (119 to 1,890) | 314 (2 to 1,300) | 1,080 (486 to 2,040) | 4,640 (1,870 to 9,310) | 12,700 (7,600 to 19,500) |
+| Vermont | 103 (41 to 222) | 4 (1 to 17) | 0 (measured) | 71 (30 to 143) | 441 (174 to 917) | 663 (340 to 1,200) |
 | Washington | 2,640 (985 to 5,570) | 446 (54 to 2,030) | 645 (9 to 3,040) | 1,220 (544 to 2,450) | 5,050 (2,060 to 10,800) | 12,000 (6,670 to 19,300) |
-| Wyoming | 212 (91 to 415) | 4 (0 to 27) | 0 (0 to 0) | 23 (9 to 51) | 337 (133 to 755) | 646 (349 to 1,110) |
+| Wyoming | 212 (91 to 415) | 4 (0 to 27) | 0 (measured) | 23 (9 to 51) | 337 (133 to 755) | 646 (349 to 1,110) |
 <!-- /generated: ten_state_medians -->
 
 <!-- generated: tod_status_lines -->
-*Generated from each state's `web/public/data/<state>/runs/tod.json` (`status_views.tod` and `reform_results.tod.added`). Listed: every state where transit-oriented density is not shown statewide, or is measured and adds no homes in any draw.*
+*Generated from each state's `web/public/data/<state>/runs/tod.json` (`status_views.tod` and `reform_results.tod.added`). Listed: every state where transit-oriented density is not shown statewide, or is measured and adds no homes in its likely range (P10 to P90 all zero; a few draws may add some).*
 
-- **Maine: not measured statewide.** Partial footprint: 232 of 1,965 bus stops (11.8%) from 1 of 10 agencies have measured service. A statewide range is shown only when at least 50% of the state's bus stops have measured service (tod.status_min_measured_bus_share). Status ladder, state: frequent stop: yes; feasible: no. Measured part only (232 of 1,965 bus stops, 1 of 10 agencies): no homes added there. Homes near stops whose service was measured; stops not measured add nothing here, which is not a zero.
-- **Vermont: measured; adds no homes in any draw.** Partial footprint: 1,647 of 1,649 bus stops (99.8%) from 7 of 8 agencies have measured service. Status ladder, state: frequent stop: yes; feasible: no.
-- **Wyoming: measured; adds no homes in any draw.** Partial footprint: 307 of 349 bus stops (87.9%) from 5 of 7 agencies have measured service. Status ladder, state: frequent stop: yes; feasible: no.
+- **Maine: measured; adds no homes in its likely range.** Partial footprint: 1,054 of 1,973 bus stops (53.4%) from 7 of 10 agencies have measured service. Status ladder, state: frequent stop: yes; feasible: no.
+- **Vermont: measured; adds no homes in its likely range.** Partial footprint: 1,647 of 1,649 bus stops (99.8%) from 7 of 8 agencies have measured service. Status ladder, state: frequent stop: yes; feasible: no.
+- **Wyoming: measured; adds no homes in its likely range.** Partial footprint: 307 of 349 bus stops (87.9%) from 5 of 7 agencies have measured service. Status ladder, state: frequent stop: yes; feasible: no.
 <!-- /generated: tod_status_lines -->
 
 ### G.1 Data tiers and the hide-the-data test
@@ -694,7 +694,7 @@ ranks the inputs by how much hiding each alone moves the middle estimates
 | Gross rents: brackets and medians by bedrooms, per tract | used (tier 0, 95% filled) | used (tier 0, 97% filled) | - |
 | Owner home values: brackets and median, per tract | used (tier 0, 97% filled) | used (tier 0, 99% filled) | - |
 | Lot-size proxy and area type (from census blocks), per tract | used (tier 0, 100% filled) | used (tier 0, 99% filled) | - |
-| Weekday departures at bus stops (who counts as a frequent bus stop) | used (tier 1, 98% filled) | used (tier 1, 100% filled) | - |
+| Weekday departures at bus stops (who counts as a frequent bus stop) | used (tier 1, 80% filled) | used (tier 1, 100% filled) | - |
 | Construction wage index per county (local building-cost proxy) | available (tier 0, 100% filled) | available (tier 0, 100% filled) | BLS published construction pay for 6 of 14 counties; the statewide figure was withheld and is estimated from the published counties. |
 | Share of homes in FEMA high-risk flood zones (SFHA), per tract | available (tier 0, 99% filled) | available (tier 0, 69% filled) | - |
 | Share of lots where an ADU is already allowed | assumed (tier 2) | assumed (tier 2) | No town-rule index for VT: the range comes from state law (already_legal_vt_2026_11; Vermont Statutes, Title 24, Chapter 117, § 4412(1)(D) (duplexes and multiunit dwellings) and § 4412(1)(E) (accessory dwelling units)), with compliance unmeasured, so it stays a range below 100%. |
@@ -740,7 +740,7 @@ Wyoming is a sparse-data state with a different gap from Vermont. It runs with t
 - **Few transit schedules, no rail.** Wyoming has no fixed-route rail. Its town bus systems are in the National Transit Map, so their stops are known, but only some agencies publish a schedule feed (GTFS) that the tool can find and read (the feed list is in `assumptions/transit_feeds.yaml`). Where no feed is read, a stop's weekday departures are marked *unknown* (no one published them), not *zero*, and that stop cannot be shown to be a major transit stop. A stop whose only schedule had already ended when it was fetched is marked *stale* and is never counted as major either. The transit status ladder (`features/transit_status.py`) counts how many bus stops have measured service. When that share is below `tod.status_min_measured_bus_share`, the statewide value of transit-oriented density is **not measured**: the run keeps the measured part (homes near the stops that were measured and qualify) and labels it "measured contribution only", the percent change is not shown, and the reform is left out of the ranking and of every "adds more homes than" share. It is never ranked as a zero. A package that holds it counts the measured part only and says so in its notes. The table below marks such a row "not measured". More schedule feeds would let the reform be measured statewide.
 
 <!-- generated: tod_status_wy_appendix -->
-*Generated from `web/public/data/WY/runs/tod.json` (seed 0, 2,000 draws).* In Wyoming, transit-oriented density is **measured** statewide (partial footprint: 307 of 349 bus stops (87.9%) from 5 of 7 agencies have measured service; 50% is needed to show a statewide range). 24 stops qualify as major transit stops; the reform adds no homes in any draw.
+*Generated from `web/public/data/WY/runs/tod.json` (seed 0, 2,000 draws).* In Wyoming, transit-oriented density is **measured** statewide (partial footprint: 307 of 349 bus stops (87.9%) from 5 of 7 agencies have measured service; 50% is needed to show a statewide range). 24 stops qualify as major transit stops; the reform adds no homes in its likely range (0 to 0).
 <!-- /generated: tod_status_wy_appendix -->
 
 - **No state reform law.** Wyoming's zoning statutes (W.S. 15-1-601 to 15-1-611 for cities and towns, 18-5-201 to 18-5-208 for counties) let local governments zone; they do not require any district to allow an ADU or more than one home. ADU and zoning bills in the 2025 and 2026 sessions were not enacted. The snapshot is in `assumptions/law/states/wy.yaml`. With no state law to read in, Wyoming has no already-legal table, and its ADU and missing-middle runs use the national default ranges (`adu.already_legal_share`, `missing_middle.sf_only_zoned_share`). Some cities allow ADUs in their own codes. One city's rules (Laramie) are read; its parking minimum is used in a named variant only, and its ADU rule is not used.
@@ -773,7 +773,7 @@ Ohio runs on national (tier 0) data with the same commands (`make data STATE=OH`
 - **No state reform law.** County and township zoning (R.C. 303.02 and 519.02) lets local governments zone; it does not require any district to allow an ADU or more than one home. Cities and villages zone under home rule (Ohio Constitution, Article XVIII, Section 3). No Ohio statute on ADUs, 2 to 6 homes, transit-area density, parking minimums or impact fees was found. A city may charge an impact fee under home rule, subject to a reasonable-relationship test (Home Builders Assn. of Dayton & the Miami Valley v. Beavercreek, 2000). Two sections of the 2025 budget act tie parking exemptions and lower impact fees to opt-in state loans and grants (R.C. 122.98 and 122.636); they are conditions of state money, not statewide rules, so they are kept as context. Bills still in the legislature are listed as pending, never as law. The snapshot is in `assumptions/law/states/oh.yaml`.
 - **What could not be read.** The official online Revised Code refuses scripts (its robots file disallows every path). Statute text was read only where an enacted bill prints it in full. So the municipal zoning chapter (R.C. Chapter 713) and any county or township fee authority were not read. No local zoning code was read either.
 - **So the ADU and missing-middle runs use the ledger's national default ranges** (`adu.already_legal_share`, `missing_middle.sf_only_zoned_share`). Some Ohio cities may already allow ADUs, two-family homes or low parking in their own codes. Where they do, the benchmarks count homes those cities already allow, so Ohio's ADU, missing-middle and parking results lean high.
-- **Transit.** The schedules of Cleveland (rail and bus rapid transit), Columbus and Cincinnati are read. Akron (METRO), Toledo (TARTA), Western Reserve (Youngstown) and several smaller agencies are read from the addresses the Transitland Atlas list gives. Dayton's feed is left out because its licence agreement was not found. Stops without a current schedule count as frequency unknown, never as frequent. The transit row of Ohio's report card gives the share of bus stops counted.
+- **Transit.** The schedules of Cleveland (rail and bus rapid transit), Columbus and Cincinnati are read. Akron (METRO), Western Reserve (Youngstown) and several smaller agencies are read from the addresses the Transitland Atlas list gives. Toledo's (TARTA) feed is not read: its host answers its robots file with HTTP 403, which is treated as refusing scripts. Dayton's feed is left out because its licence agreement was not found. Stops without a current schedule count as frequency unknown, never as frequent. The transit row of Ohio's report card gives the share of bus stops counted.
 - **Two official counts for 2022.** Ohio's Office of Research prints 30,913 homes permitted statewide in 2022; the Census Bureau's state annual file, which the tool reads, sums to 30,843. The baseline uses 2023-2025 only, so no result depends on the gap.
 - **Not in this build:** construction pay and flood-zone shares (section 3.5), and every local data set (parcels, zoning rules, permits by city).
 
@@ -786,9 +786,9 @@ Ohio runs on national (tier 0) data with the same commands (`make data STATE=OH`
 | Accessory dwelling units | 1,780 to 8,120 (middle 4,120) | 1.18% to 8.11% (middle 3.05%) | 1,780 to 8,120 (middle 4,120) |
 | Missing middle | 93 to 1,100 (middle 349) | 0.0615% to 0.986% (middle 0.261%) | 68 to 809 (middle 252) |
 | Transit-oriented density | 0 to 118 (middle 16) | 0% to 0.103% (middle 0.0117%) | 0 to 112 (middle 15) |
-| Parking requirement reduction | 626 to 2,990 (middle 1,500) | 0.649% to 1.81% (middle 1.11%) | 626 to 2,990 (middle 1,500) |
+| Parking requirement reduction | 624 to 2,980 (middle 1,500) | 0.647% to 1.8% (middle 1.11%) | 624 to 2,980 (middle 1,500) |
 | Development fee reduction | 2,390 to 13,200 (middle 6,370) | 2.32% to 8.49% (middle 4.86%) | 2,390 to 13,200 (middle 6,370) |
-| All five together | 7,690 to 22,500 (middle 13,700) | 6.22% to 16.5% (middle 10.3%) | - |
+| All five together | 7,680 to 22,400 (middle 13,700) | 6.22% to 16.5% (middle 10.3%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -854,7 +854,7 @@ Michigan runs on national (tier 0) data with the same commands and no Michigan-o
 | Accessory dwelling units | 1,760 to 8,150 (middle 4,150) | 1.46% to 16.3% (middle 4.03%) | 1,760 to 8,150 (middle 4,150) |
 | Missing middle | 84 to 1,360 (middle 423) | 0.0756% to 2.3% (middle 0.433%) | 63 to 1,010 (middle 312) |
 | Transit-oriented density | 0 to 169 (middle 56) | 0% to 0.305% (middle 0.0523%) | 0 to 163 (middle 54) |
-| Parking requirement reduction | 109 to 965 (middle 415) | 0.236% to 0.661% (middle 0.414%) | 109 to 965 (middle 415) |
+| Parking requirement reduction | 109 to 962 (middle 414) | 0.235% to 0.658% (middle 0.412%) | 109 to 962 (middle 414) |
 | Development fee reduction | 1,120 to 10,600 (middle 4,360) | 2.18% to 7.95% (middle 4.59%) | 1,120 to 10,600 (middle 4,360) |
 | All five together | 5,590 to 18,400 (middle 10,800) | 6.13% to 25% (middle 10.8%) | - |
 

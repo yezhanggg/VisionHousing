@@ -56,6 +56,7 @@ __all__ = [
     "StateRightsTablesMissingError",
     "adu_rule",
     "estimate_column",
+    "first_sentence",
     "parking_reach",
     "place_inputs",
     "rights_sentence",
@@ -77,12 +78,33 @@ class StateRightsTablesMissingError(RuntimeError):
     """A state ADU right is in force in the window but the pack lacks its place tables."""
 
 
+def first_sentence(text: str) -> str:
+    """``text`` up to its first sentence end: ". " and a capital letter, outside brackets.
+
+    A citation's short forms do not end it: a word of one or two letters, or one with a
+    dot inside ("c.", "Pt. A", "M.R.S. §"); a number does ("s. 44. The").
+    """
+    depth = 0
+    for i, ch in enumerate(text):
+        depth += 1 if ch == "(" else -1 if ch == ")" else 0
+        if ch != "." or depth > 0 or text[i + 1 : i + 2] != " ":
+            continue
+        word = text[:i].rsplit(" ", 1)[-1]
+        short = (word.isalpha() and len(word) <= 2) or "." in word
+        if text[i + 2 : i + 3].isupper() and word and not short:
+            return text[: i + 1]
+    return text
+
+
 def rights_sentence(notes: Sequence[str]) -> str | None:
-    """The first sentence of the first state-rights note in ``notes``, or ``None``."""
+    """The first sentence of the first state-rights note in ``notes``, or ``None``.
+
+    Cut by :func:`first_sentence`, so a citation ("30-A M.R.S. § 4364-B") stays whole.
+    """
     for note in notes:
         text = str(note)
         if text.startswith(NOTE_PREFIXES):
-            head = text.split(". ", 1)[0]
+            head = first_sentence(text)
             return head if head.endswith(".") else head + "."
     return None
 

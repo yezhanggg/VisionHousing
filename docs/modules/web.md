@@ -143,17 +143,17 @@ limits and the folder as it is now:
 
 | Part | Limit | Now |
 |---|---|---|
-| Whole folder, uncompressed | 192 MB | 164.12 MB |
-| Whole folder, each file gzip-compressed (level 6) | 30 MB | 25.85 MB |
+| Whole folder, uncompressed | 192 MB | 164.49 MB |
+| Whole folder, each file gzip-compressed (level 6) | 30 MB | 25.86 MB |
 | Massachusetts folder, uncompressed | no budget of its own | 11.47 MB |
-| Maine folder, uncompressed | 25 MB (its own budget) | 7.82 MB |
+| Maine folder, uncompressed | 25 MB (its own budget) | 7.89 MB |
 | Michigan folder, uncompressed | 25 MB (its own budget) | 21.24 MB |
-| North Carolina folder, uncompressed | 25 MB (its own budget) | 24.99 MB |
+| North Carolina folder, uncompressed | 25 MB (its own budget) | 25.11 MB |
 | Ohio folder, uncompressed | 25 MB (its own budget) | 22.31 MB |
-| Oregon folder, uncompressed | 25 MB (its own budget) | 12.70 MB |
-| Pennsylvania folder, uncompressed | no budget of its own | 32.10 MB |
+| Oregon folder, uncompressed | 25 MB (its own budget) | 12.79 MB |
+| Pennsylvania folder, uncompressed | no budget of its own | 32.07 MB |
 | Vermont folder, uncompressed | no budget of its own | 7.12 MB |
-| Washington folder, uncompressed | 25 MB (its own budget) | 14.18 MB |
+| Washington folder, uncompressed | 25 MB (its own budget) | 14.29 MB |
 | Wyoming folder, uncompressed | no budget of its own | 8.75 MB |
 <!-- /generated: static_budget -->
 

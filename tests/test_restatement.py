@@ -342,11 +342,13 @@ def test_committed_new_run_ids_are_the_exports_own():
 def test_committed_new_values_are_the_exports_own():
     """The new column is the shipped record, even when a fix without a switch moved it.
 
-    package_tod_middle moved the export after the stage runs were made; that fix is named.
+    package_tod_middle moved the export after the stage runs were made (and, in Pennsylvania,
+    pa_transit_feed_refused moved its transit rows); every such row names a cause without a
+    switch that reaches it.
     """
     table = _copy()
     reg = R.load_register()
-    title = reg["causes"]["package_tod_middle"]["title"]
+    free = {c: v for c, v in reg["causes"].items() if v["switch"] == "none"}
     n = 0
     for st, body in table["states"].items():
         export = R.edition_rows(EXPORT, st)
@@ -355,7 +357,11 @@ def test_committed_new_values_are_the_exports_own():
             for q in ("p10", "p50", "p90"):
                 assert r["new_value"][q] == pytest.approx(float(got[q])), (st, r["row"], q)
             if r["export_matches"] is False:
-                assert title in r["causes"], (st, r["row"])
+                named = [c for c, v in free.items() if v["title"] in r["causes"]]
+                assert named and all(R.reaches(free[c], st, r["row"]) for c in named), (
+                    st,
+                    r["row"],
+                )
             n += 1
     assert n == 28
 

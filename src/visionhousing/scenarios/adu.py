@@ -1276,7 +1276,8 @@ def adu_funnel(
         # The rule's ids replace the statewide range's (a rule that still draws it lists it).
         keep = [i for i in ids if i != LEGAL_PARAM]
         ids = [*keep, *(i for i in legal_rule.ids if i not in keep)]
-    records = _state_records(stages, ledger, fit, scope, ids, population, years)
+    rule_ids = tuple(legal_rule.ids) if legal_rule is not None else ()
+    records = _state_records(stages, ledger, fit, scope, ids, population, years, rule_ids)
     work = _work_type_stages(
         fit_by_type, fit_lots, {"fit": fit_lots, "feasible": feasible, "built": built, "net": net},
         col, ledger,
@@ -1658,8 +1659,11 @@ def _exposure_records(
     }
 
 
-def _stage_ids(scope: AduScope, all_ids: Sequence[str]) -> dict[str, list[str]]:
-    lots = [*LOT_PARAMS, LEGAL_PARAM, CONDITIONS_PARAM]
+def _stage_ids(
+    scope: AduScope, all_ids: Sequence[str], rule_ids: Sequence[str] = ()
+) -> dict[str, list[str]]:
+    """Ledger ids of each stage; ``rule_ids``: a per-tract legal rule's (with its reach entry)."""
+    lots = [*LOT_PARAMS, LEGAL_PARAM, *rule_ids, CONDITIONS_PARAM]
     lots += [_place_param(p) for p in scope.excluded if _place_param(p)]
     fit = [*lots, FIT_PARAM, *FALLBACK_FIT.values()]
     proforma = [i.key for i in PROFORMA_INPUTS if i.is_parameter]
@@ -1678,9 +1682,10 @@ def _state_records(
     ids: Sequence[str],
     population: float,
     years: Sequence[int],
+    rule_ids: Sequence[str] = (),
 ) -> dict[str, Record]:
     horizon = len(years)
-    stage_ids = _stage_ids(scope, ids)
+    stage_ids = _stage_ids(scope, ids, rule_ids)
     out: dict[str, Record] = {}
     data_sources: list[str] = []
     types = ", ".join(scope.building_types)

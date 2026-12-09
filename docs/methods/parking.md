@@ -271,7 +271,13 @@ density reform uses (the pack's stop table, [TOD method](tod.md)). A bus stop is
 only when its schedule was read, so reading more agencies' schedule feeds can turn
 tracts transit-rich and raise the parking result, even where the TOD result does not
 move: TOD adds homes only on sites where a mid-rise building pencils, while the parking
-saving applies to the apartments of every transit-rich tract.
+saving applies to the apartments of every transit-rich tract. Maine is a clear case: the
+Bangor, Lewiston-Auburn and Western Maine feeds make tracts in Bangor, Lewiston, Auburn
+and Carrabassett Valley transit-rich, so more of Androscoggin, Penobscot and Franklin
+counties' apartments use the transit-rich shares. The Carrabassett Valley stop is a
+ski-area shuttle lot counted on a winter weekday; the major-stop rule has no seasonal
+test. Greater Portland's two feeds are not read (licence), so Portland's tracts are
+flagged only by their rail station.
 
 ## Pro-forma cross-check
 

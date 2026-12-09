@@ -717,7 +717,8 @@ sources:
       (https://www3.septa.org/developer/) allows use, reproduction and redistribution; its
       page asks users to agree by a click, while the build fetches the feed files directly,
       so the project follows the licence's terms as published. Pittsburgh Regional Transit's
-      Developer License Agreement
+      feed is not read (its address's robots file redirects, which is treated as refusing
+      scripts); its Developer License Agreement
       (https://www.rideprt.org/policies/developer-license-agreement/) allows use,
       reproduction and redistribution, and every derived version must carry this notice:
       "Reproduced with permission granted by Pittsburgh Regional Transit (PRT). The information has been provided by means of a nonexclusive, limited, and revocable license granted by PRT. PRT does not guarantee the accuracy, adequacy, completeness, or usefulness of any information. PRT provides this information "as is" without warranty of any kind, express or implied, including, but not limited to, warranties of merchantability or fitness for a particular purpose and assumes no responsibility for anyone's use of the information." Massachusetts: MBTA and regional transit authority schedules are
@@ -752,15 +753,16 @@ sources:
       added from the Transitland Atlas list on 2026-12-06: METRO Regional Transit Authority
       (Akron) offers its feed on its developer page with no licence or limit stated; Macatawa
       Area Express (MAX) allows use provided third-party products do not show the MAX logo or
-      imply endorsement by MAX; the catalogue records Western Piedmont Regional Transit
-      Authority's licence as allowing derived products without attribution; Greensboro Transit
-      Agency's and Toledo's TARTA feeds are published at their scheduling vendors' keyless
-      addresses, while the agencies' own sites refuse scripts, so no agency terms page was
-      read; GoDurham's current feed is read under the Triangle agencies' Creative Commons
-      Attribution 3.0 licence (schedule data: GoDurham); the other added feeds (among them
-      Western Reserve, Richland County, Licking County, Lorain County, Fayetteville FAST, High
-      Point, Greenville GREAT and AppalCart) have no terms attached to the feed or its
-      catalogue entry. Oregon: TriMet's terms allow use but not reproduction or redistribution
+      imply endorsement by MAX; Greensboro Transit Agency's feed is published at its
+      scheduling vendor's keyless address, while the agency's own site refuses scripts, so no
+      agency terms page was read; GoDurham's current feed is read under the Triangle agencies'
+      Creative Commons Attribution 3.0 licence (schedule data: GoDurham); the other added feeds
+      (among them Western Reserve, Licking County, Fayetteville FAST and High Point) have no
+      terms attached to the feed or its catalogue entry. Feeds whose host answers its robots
+      file with HTTP 403 (gtfs.remix.com, gtfs.transitportal.org and s3.amazonaws.com: among
+      them Toledo's TARTA, Lorain County, Richland County, Blue Water Area Transit, Western
+      Piedmont, AppalCart, Greenville GREAT, Iredell County and Casco Bay Lines) are treated as
+      refusing scripts and are not read. Oregon: TriMet's terms allow use but not reproduction or redistribution
       without its written consent, so TriMet schedules are used only to compute tract-level
       counts locally, and neither the feed nor its stop points are published; Lane Transit
       District's terms forbid automated collection, so its feed is not read (Eugene's EmX
@@ -788,13 +790,20 @@ sources:
       Transportation Authority's only address is on a path its host's robots file disallows,
       and Spokane Transit's terms page refuses scripts, so none of these is read (Seattle-area
       rail stops are a stated gap for transit-oriented density). Island Transit, Clallam
-      Transit, Valley Transit (Walla Walla), Pullman Transit, Wahkiakum County, HopeSource and
-      Okanogan TranGO publish at keyless addresses with no licence attached. Maine: the
-      Greater Portland Metro feed's licence limits use to passing on
-      transit information, so it is not read, and Maine transit-oriented density runs
-      report the missing stops as a data gap.
-      Feeds whose terms are unclear or whose publisher is not confirmed are left out and
-      never fetched (catalog_left_out in assumptions/transit_feeds.yaml).
+      Transit, Valley Transit (Walla Walla), Pullman Transit, Wahkiakum County, HopeSource,
+      Okanogan TranGO, Lewis County Transit (Twin Transit), Okanogan County Transportation and
+      Nutrition and the Spokane Tribe of Indians publish at keyless addresses with no licence
+      attached; so do the Michigan feeds added on 2026-12-08 (Bay Mills, Big Rapids, Branch
+      Area, Eastern Upper Peninsula, Houghton and St. Joseph County, through the National RTAP
+      feed builder). Maine: the
+      Greater Portland Metro feed's licence limits use to passing on transit information, so
+      it and South Portland's feed are not read. Bangor, Lewiston-Auburn (citylink), Waldo,
+      Downeast (Island Explorer), West's and COAST feeds are read from their operators' or
+      vendors' keyless addresses with no licence attached; Western Maine Transportation Services'
+      licence allows use and redistribution with the notice "WMTS Transit Information provided
+      on this site is subject to change without notice. For the most current information, go
+      to wmtsbus.org." Feeds whose terms are unclear or whose publisher is not confirmed are
+      left out and never fetched (catalog_left_out in assumptions/transit_feeds.yaml).
     terms_url: https://mobilitydatabase.org/
     parser: transit.read_gtfs
     limits: >-

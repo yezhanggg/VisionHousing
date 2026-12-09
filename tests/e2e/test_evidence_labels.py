@@ -101,6 +101,19 @@ def run_of(st: str, key: str) -> dict:
     return saved(st, f"runs/{key}.json")
 
 
+def need_me_tod_not_measured() -> None:
+    """Skip a Maine "not measured" check once Maine's export carries TOD as measured.
+
+    Maine's TOD reads "not measured" only while too few of its bus stops have a read schedule;
+    with its agency feeds read it is measured (partial footprint), and Vermont's test below
+    covers the measured case.
+    """
+    need("ME")
+    view = (run_of("ME", "tod").get("status_views") or {}).get("tod") or {}
+    if view.get("shown") is not False:
+        pytest.skip("Maine's export carries TOD as measured; the measured case is checked below")
+
+
 def need(*states: str) -> None:
     for st in states:
         if not (DATA / st / "runs" / "package.json").is_file():
@@ -274,7 +287,7 @@ def test_strip_equals_the_run_reply(browser, site_url, st, key):
 
 @pytest.mark.parametrize("size", [DESKTOP, PHONE], ids=["1440", "390"])
 def test_maine_tod_switch_reads_not_measured(browser, site_url, size):
-    need("ME")
+    need_me_tod_not_measured()
     ranking = saved("ME", "comparisons/ranking.json")["ranking"]
     nm = {m["reform"]: m for m in ranking["not_measured"]}
     assert "tod" in nm
@@ -315,7 +328,7 @@ def test_vermont_tod_is_measured_not_hidden(browser, site_url):
 
 
 def test_maine_state_screen_shows_no_zero_for_tod(browser, site_url):
-    need("ME")
+    need_me_tod_not_measured()
     context, page, watch = open_page(browser, site_url, DESKTOP, "#/state?v=1&s=ME&r=tod")
     strip = page.locator("[data-zone=right] [data-testid=evidence-strip]")
     expect(strip).to_be_visible(timeout=60000)
@@ -335,7 +348,7 @@ def test_maine_state_screen_shows_no_zero_for_tod(browser, site_url):
 
 @pytest.mark.parametrize("route", ["state", "compare", "slides"])
 def test_maine_no_figure_for_statewide_tod(browser, site_url, route):
-    need("ME")
+    need_me_tod_not_measured()
     context, page, watch = open_page(browser, site_url, DESKTOP, f"#/{route}?v=1&s=ME&r={FIVE}")
     page.wait_for_timeout(1500)
     quiet(page, 2000)

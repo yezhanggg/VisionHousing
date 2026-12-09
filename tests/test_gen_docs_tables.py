@@ -654,8 +654,12 @@ def test_states_list_no_longer_puts_place_rights_states_on_national_defaults(rep
         assert name not in sentence, (name, sentence)
 
 
-def test_tod_status_lines_say_not_measured_for_maine(repo_all):
-    """Maine reads 'not measured'; Vermont and Wyoming read 'measured; adds no homes'."""
+def test_tod_status_lines_follow_each_saved_run(repo_all):
+    """Each line follows its saved run's status: not measured, or measured with no homes.
+
+    A measured line says "adds no homes in its likely range", never "in any draw": Maine's
+    measured TOD has P90 zero but a few draws above zero.
+    """
     lines = {
         ln.split("**")[1].split(":")[0]: ln
         for ln in g.tod_status_lines(repo_all).splitlines()
@@ -667,10 +671,9 @@ def test_tod_status_lines_say_not_measured_for_maine(repo_all):
         if view.get("shown") is False:
             assert "not measured statewide" in line and "adds no homes" not in line
         else:
-            assert "measured; adds no homes in any draw" in line
+            assert "measured; adds no homes in its likely range" in line
+            assert "any draw" not in line
             assert o["added"]["p90"] == 0
-    if "Maine" in lines:
-        assert "not measured statewide" in lines["Maine"]
     for name in ("Vermont", "Wyoming"):
         if name in lines:
             assert "measured; adds no homes" in lines[name]
@@ -701,7 +704,12 @@ def test_ten_state_medians_print_no_zero_for_a_reform_not_shown(repo_all):
     if "Maine" in names:
         maine = next(r for r in rows if r[0].strip() == "Maine")
         tod = maine[1 + g.BENCHMARKS.index("tod")].strip()
-        assert tod == "Not measured" and "0" not in tod
+        run = g._saved_run(repo_all, names["Maine"], "tod")
+        if run["reform_results"]["tod"].get("shown") is False:
+            assert tod == "Not measured" and "0" not in tod
+        else:
+            # A measured zero says so; never a range of zeros.
+            assert "0 to 0" not in tod and not tod.startswith("Not measured")
 
 
 def test_ledger_evidence_counts_equal_a_direct_count(repo_all):

@@ -563,6 +563,36 @@ def test_nc_adu_right_is_not_read_as_a_statewide_share(ctx):
         assert _floor_payload(ctx, "adu", "NC", as_of=as_of)["state_law"] is None
 
 
+def test_a_state_right_applied_per_tract_is_said_from_the_run():
+    """Where the engine applies a state right per tract the view says so, never "statewide range".
+
+    The words come from the run: the note's first part, the law it cites (short forms such as
+    "Pt. A" kept whole) and, for ADUs, the run's already-legal share (middle, likely range).
+    """
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from visionhousing.engine.records import from_draws
+
+    note = (
+        "State ADU right in force in the window: every Maine municipality must allow an ADU "
+        "(30-A M.R.S. § 4364-B), so the benchmark counts only ADUs beyond it. The law: 30-A "
+        "M.R.S. § 4364-B as amended by P.L. 2025 c. 655 Pt. A s. 44. The right is in force."
+    )
+    share = from_draws("share already legal", np.linspace(0.8, 0.9, 101), "share", expression="s")
+    outcome = SimpleNamespace(notes=["Other note.", note], records={lc.RIGHT_RECORD: share})
+    run = SimpleNamespace(reforms={"adu": outcome})
+    rule = lc.engine_rule(SimpleNamespace(state="ME"), "adu", run)
+    assert rule["law"] == "30-A M.R.S. § 4364-B as amended by P.L. 2025 c. 655 Pt. A s. 44"
+    assert "statewide range alone" in rule["text"] and "85" in rule["text"]
+    assert rule["already_legal_share"]["central"] == pytest.approx(0.85)
+    # Michigan applies no state right: the statewide range stays the answer.
+    assert lc.engine_rule(SimpleNamespace(state="MI"), "adu", run) is None
+    plain = SimpleNamespace(reforms={"adu": SimpleNamespace(notes=["Other note."], records={})})
+    assert lc.engine_rule(SimpleNamespace(state="ME"), "adu", plain) is None
+
+
 def test_floor_classes_still_sum_to_one(ctx):
     for key, st in (("adu", "VT"), ("adu", "MA"), ("missing_middle", "VT")):
         p = _floor_payload(ctx, key, st)

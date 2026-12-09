@@ -243,6 +243,13 @@ def test_rights_notes_are_short_cite_the_law_and_say_what_is_counted_nowhere(tl,
     assert "off-street parking lot" in park and "not tested" in park
     assert "only in the 1 coastal-area county" in park  # never "those counties"
     assert er.rights_sentence(["Some other note."]) is None
+    # A citation's short forms do not cut the sentence (Maine's note cites "M.R.S. §").
+    me = (
+        "State ADU right in force in the window: every Maine municipality must allow an ADU "
+        "(30-A M.R.S. § 4364-B, since 2024), so the benchmark counts fewer. The law: c. 655 Pt. A."
+    )
+    assert er.rights_sentence([me]) == me.split(" The law:")[0]
+    assert er.first_sentence("A law: s. 44. The rest.") == "A law: s. 44."
 
 
 def test_missing_place_tables_stop_a_state_whose_adu_right_is_in_force(tl, fixture_law):

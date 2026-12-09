@@ -413,3 +413,21 @@ causes:
       every draw, lower only where TOD and missing middle both add homes in the
       same tracts (Vermont and Wyoming add almost no TOD homes). The size of
       the move comes from the X11 re-run, never from this text.
+  pa_transit_feed_refused:
+    title: "Pittsburgh-area bus schedule no longer read (site does not allow automated reading)"
+    what: >-
+      Data source change. The tool reads a transit schedule only where the
+      publisher's robots.txt allows it; a robots.txt that cannot be read or that
+      redirects counts as not allowed. The Pittsburgh-area catalogue feed fails
+      that rule, so its bus stops are no longer measured (the measured share of
+      Pennsylvania's bus stops is printed by the transit-stops step). Stops that are not measured
+      add no transit-oriented density and keep their parking minimums, so the
+      TOD, parking and package records move in Pennsylvania only.
+    switch: none
+    reaches:
+      records: [tod, parking, package, pct]
+      states: [PA]
+      variants: [tod, parking]
+    documented: >-
+      Only Pennsylvania moves; every other state's records are equal before and
+      after. The size of the move comes from the re-run, never from this text.

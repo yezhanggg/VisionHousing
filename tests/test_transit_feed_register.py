@@ -33,7 +33,7 @@ from visionhousing.features import transit_status as ts
 ROOT = Path(__file__).resolve().parents[1]
 STATUSES = {"usable", "forbidden", "host_refused", "terms_unclear", "not_reviewed"}
 NOT_FOUND = {"not_published", "terms_unclear", "not_reviewed"}
-REGISTER_STATES = {"PA", "MA", "WY", "VT", "MI", "NC", "OH", "OR", "WA"}
+REGISTER_STATES = {"PA", "MA", "WY", "VT", "MI", "NC", "OH", "OR", "WA", "ME"}
 
 # Agencies with no counted bus stop in the packs built before the register covered them
 # (NTD id -> state). Each must now have a register feed.

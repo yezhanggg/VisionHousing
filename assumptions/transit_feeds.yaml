@@ -702,13 +702,14 @@ feeds:
     agency: Blue Water Area Transit (Port Huron)
     atlas_file: feeds/gtfs.remix.com.dmfr.json
     onestop_id: f-blue~water~area~transportation~commission
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: 2026-11-29
-      basis: Published through the operator's planning vendor at a public, keyless address (gtfs.remix.com;
-        robots.txt answers 403 AccessDenied from the storage bucket, so no robots file). No licence
-        attached.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.remix.com,
+        whose robots.txt answers HTTP 403 (AccessDenied); an unreadable robots file is treated
+        as refusing scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-twincities-mi
     state: MI
     ntd_id: '50132'
@@ -904,38 +905,42 @@ feeds:
     agency: Western Piedmont Regional Transit Authority (Greenway)
     atlas_file: feeds/gtfs.transitportal.org.dmfr.json
     onestop_id: f-dnq5-greenwaypublictransportation
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: The catalogue records the agency's licence as allowing derived products and use
-        without attribution (licence PDF archived by Transitland).
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.transitportal.org,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-great-nc
     state: NC
     ntd_id: '40095'
     agency: City of Greenville (GREAT)
     atlas_file: feeds/etaspot.net.dmfr.json
     onestop_id: f-dq2-great
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on s3.amazonaws.com,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-gwta-nc
     state: NC
     ntd_id: '40132'
     agency: Goldsboro-Wayne Transportation Authority
     atlas_file: feeds/gtfs.transitportal.org.dmfr.json
     onestop_id: f-dq2-gwta
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.transitportal.org,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-jacksonville-nc
     state: NC
     ntd_id: '40166'
@@ -968,13 +973,14 @@ feeds:
     agency: AppalCart
     atlas_file: feeds/etaspot.net.dmfr.json
     onestop_id: f-dnmy-appalcart
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on s3.amazonaws.com,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-davidson-nc
     state: NC
     ntd_id: '40131'
@@ -1007,26 +1013,28 @@ feeds:
     agency: The County of Iredell (ICATS)
     atlas_file: feeds/gtfs.remix.com.dmfr.json
     onestop_id: f-dnq-icats
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.remix.com,
+        whose robots.txt answers HTTP 403 (AccessDenied); an unreadable robots file is treated
+        as refusing scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-skat-nc
     state: NC
     ntd_id: '40929'
     agency: Rockingham County Council on Aging (SKAT)
     atlas_file: feeds/gtfs.transitportal.org.dmfr.json
     onestop_id: f-dnrq-skattransit
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.transitportal.org,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-ocpt-nc
     state: NC
     ntd_id: '40231'
@@ -1046,39 +1054,42 @@ feeds:
     agency: Kerr Area Transportation Authority
     atlas_file: feeds/gtfs.transitportal.org.dmfr.json
     onestop_id: f-dq2-karts
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.transitportal.org,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-mtnmobility-nc
     state: NC
     ntd_id: '40224'
     agency: Buncombe County (Mountain Mobility)
     atlas_file: feeds/gtfs.transitportal.org.dmfr.json
     onestop_id: f-mountain~mobility~nc~us
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.transitportal.org,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-haywood-nc
     state: NC
     ntd_id: '40226'
     agency: Mountain Projects (Haywood Public Transit)
     atlas_file: feeds/gtfs.transitportal.org.dmfr.json
     onestop_id: f-dnk-haywoodtransit
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.transitportal.org,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-cherokee-nc
     state: NC
     ntd_id: '44913'
@@ -1098,65 +1109,70 @@ feeds:
     agency: Transylvania County
     atlas_file: feeds/gtfs.transitportal.org.dmfr.json
     onestop_id: f-dnm0-transylvaniacountync
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.transitportal.org,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-carts-nc
     state: NC
     ntd_id: '40210'
     agency: Craven County (CARTS)
     atlas_file: feeds/gtfs.transitportal.org.dmfr.json
     onestop_id: f-dq1p-carts
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.transitportal.org,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-rutherford-nc
     state: NC
     ntd_id: '40983'
     agency: Rutherford County
     atlas_file: feeds/gtfs.transitportal.org.dmfr.json
     onestop_id: f-dnm9-rutherfordcountync
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.transitportal.org,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-wilkes-nc
     state: NC
     ntd_id: '40918'
     agency: Wilkes Transportation Authority
     atlas_file: feeds/gtfs.transitportal.org.dmfr.json
     onestop_id: f-dnqm-wta
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.transitportal.org,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-pats-nc
     state: NC
     ntd_id: '41010'
     agency: Person County (PATS)
     atlas_file: feeds/gtfs.transitportal.org.dmfr.json
     onestop_id: f-dnr-pats
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.transitportal.org,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-akron-oh
     state: OH
     ntd_id: '50010'
@@ -1177,14 +1193,14 @@ feeds:
     agency: Toledo Area Regional Transit Authority (TARTA)
     atlas_file: feeds/etaspot.net.dmfr.json
     onestop_id: f-toledo~area~regional~transit~authority
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept. (operator's
-        real-time vendor)
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on s3.amazonaws.com,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-wrta-oh
     state: OH
     ntd_id: '50024'
@@ -1204,13 +1220,14 @@ feeds:
     agency: Richland County Transit
     atlas_file: feeds/etaspot.net.dmfr.json
     onestop_id: f-richland~county~transit
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on s3.amazonaws.com,
+        whose robots.txt answers HTTP 403; an unreadable robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-licking-oh
     state: OH
     ntd_id: '50163'
@@ -1230,26 +1247,28 @@ feeds:
     agency: Lorain County Transit
     atlas_file: feeds/gtfs.remix.com.dmfr.json
     onestop_id: f-lorain~county~oh~us
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt not readable (403), treated as disallowed. The address is on gtfs.remix.com,
+        whose robots.txt answers HTTP 403 (AccessDenied); an unreadable robots file is treated
+        as refusing scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-chillicothe-oh
     state: OH
     ntd_id: '50429'
     agency: Chillicothe Transit System
     atlas_file: feeds/chillicotheoh.gov.dmfr.json
     onestop_id: f-chillicothe~oh~us
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt redirects, treated as disallowed. The address is on www.chillicotheoh.gov, whose
+        robots.txt answers with a redirect; a redirecting robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-athens-oh
     state: OH
     ntd_id: '50278'
@@ -1295,13 +1314,14 @@ feeds:
     agency: South East Area Transit
     atlas_file: feeds/seatbus.org.dmfr.json
     onestop_id: f-seat~oh~us
-    read: true
+    read: false
     legal:
-      status: usable
-      checked_on: '2026-12-06'
-      basis: Published at a public, keyless address (the catalogue's static_current at the pinned
-        commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
-        robots.txt does not disallow the address. Only per-stop counts are kept.
+      status: host_refused
+      checked_on: '2026-12-09'
+      basis: >-
+        robots.txt redirects, treated as disallowed. The address is on www.seatbus.org, whose
+        robots.txt answers with a redirect; a redirecting robots file is treated as refusing
+        scripts, so the feed is not read and its bus stops stay "frequency unknown".
   - id: tl-trips-oh
     state: OH
     ntd_id: '50433'
@@ -1478,10 +1498,257 @@ feeds:
         commit). No licence or terms of use are attached to the feed or recorded in the catalogue;
         robots.txt does not disallow the address. Only per-stop counts are kept.
 
+  # Maine (2026-12-05). The Mobility Database catalog lists no current keyless feed for
+  # these agencies, so their bus stops had an unknown frequency. Each address is the
+  # catalogue's static_current at the pinned commit and was read on 2026-12-05 and again on
+  # 2026-12-08 (HTTP 200; robots files re-read that day).
+  - id: tl-bangor-me
+    state: ME
+    ntd_id: '10096'
+    agency: City of Bangor (Community Connector)
+    atlas_file: feeds/passio3.com.dmfr.json
+    onestop_id: f-bangor~me~us
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-12-05
+      basis: Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404). Only per-stop counts of scheduled
+        departures (facts) are kept; the feed itself is not stored or redistributed.
+  - id: tl-lewiston-me
+    state: ME
+    ntd_id: '10015'
+    agency: Lewiston-Auburn Transit Committee (citylink)
+    atlas_file: feeds/avcog.org.dmfr.json
+    onestop_id: f-lewiston~me~us
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-12-05
+      basis: Published by the operator's council of governments on its own site, linked as
+        "citylink routes static GTFS files" from the Links & Resources page the catalogue
+        names as the licence page; that page states no licence or limits. The host's
+        robots.txt does not disallow /DocumentCenter. Only per-stop counts are kept.
+      terms_url: https://www.avcog.org/887/Links-Resources
+  - id: tl-wmts-me
+    state: ME
+    ntd_id: '10098'
+    agency: Western Maine Transportation Services (WMTS)
+    atlas_file: feeds/wmtsbus.org.dmfr.json
+    onestop_id: f-western~maine~transportation
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-12-05
+      basis: The operator's GTFS Feed and Developer License Agreement grants non-exclusive,
+        limited and revocable rights to use, reproduce and redistribute the data, with no fee,
+        asks that pages showing WMTS transit information carry its notice, and forbids use of
+        its trademarks with the data. robots.txt allows the uploads folder. Only per-stop
+        counts are kept.
+      attribution: 'WMTS Transit Information provided on this site is subject to change without
+        notice. For the most current information, go to wmtsbus.org.'
+      terms_url: https://wmtsbus.org/gtfs/
+  - id: tl-waldo-me
+    state: ME
+    ntd_id: '10169'
+    agency: Waldo Community Action Partners
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-waldocommunityactionpartners~me~us
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-12-05
+      basis: Uploaded by the operator to the National RTAP feed builder, which publishes it at a
+        public, keyless address. No licence is attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404). Only per-stop counts are kept.
+  - id: tl-downeast-me
+    state: ME
+    ntd_id: '10175'
+    agency: Downeast Transportation (Island Explorer)
+    atlas_file: feeds/nps.gov.dmfr.json
+    onestop_id: f-acadia~national~park~island~explorer
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-12-05
+      basis: Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404). Seasonal service; the schedule read
+        on 2026-12-05 ended 2026-10-12, so its counts are kept as stale. Only per-stop counts
+        are kept.
+  - id: tl-wests-me
+    state: ME
+    ntd_id: '10177'
+    agency: West's Transportation
+    atlas_file: feeds/westbusservice.com.dmfr.json
+    onestop_id: f-wests~bus~service
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-12-05
+      basis: Published by the operator at its own public, keyless address. No licence is attached
+        to the feed or recorded in the catalogue; the host has no robots.txt (HTTP 404). Only
+        per-stop counts are kept.
+  - id: tl-coast-me
+    state: ME
+    ntd_id: '10086'
+    agency: Cooperative Alliance for Seacoast Transportation (COAST)
+    atlas_file: feeds/passio3.com.dmfr.json
+    onestop_id: f-cooperative~alliance~for~seacoast~transportation
+    read: true
+    legal:
+      status: usable
+      checked_on: 2026-12-05
+      basis: Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404). A New Hampshire operator with 11 bus
+        stops in Maine. Only per-stop counts are kept.
+
+  # Michigan and Washington (2026-12-08). Atlas feeds at the pinned commit for agencies whose
+  # bus stops still had no counted schedule. Each address was read on 2026-12-08 and 2026-12-09
+  # (HTTP 200) and its schedule runs to 2027-01-01 or later (Branch Area's and Okanogan County
+  # Transportation and Nutrition's end on 2027-01-01). Feeds on hosts whose robots file could not
+  # be read are not listed.
+  - id: tl-baymills-mi
+    state: MI
+    ntd_id: '50007'
+    agency: Bay Mills Indian Community (Bay Mills Public Transportation)
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-baymillsindiancommunity~mi~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-08'
+      basis: Uploaded by the operator to the National RTAP feed builder, which publishes it at a
+        public, keyless address (the catalogue's static_current at the pinned commit). No licence
+        is attached to the feed or recorded in the catalogue; the host has no robots.txt (HTTP
+        404). Only per-stop counts are kept.
+  - id: tl-bigrapids-mi
+    state: MI
+    ntd_id: '50437'
+    agency: City of Big Rapids (Big Rapids Dial-A-Ride)
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-cityofbigrapids~mi~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-08'
+      basis: Uploaded by the operator to the National RTAP feed builder, which publishes it at a
+        public, keyless address (the catalogue's static_current at the pinned commit). No licence
+        is attached to the feed or recorded in the catalogue; the host has no robots.txt (HTTP
+        404). Only per-stop counts are kept.
+  - id: tl-branch-mi
+    state: MI
+    ntd_id: '50337'
+    agency: Branch Area Transit Authority
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-branchareatransitauthority~mi~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-08'
+      basis: Uploaded by the operator to the National RTAP feed builder, which publishes it at a
+        public, keyless address (the catalogue's static_current at the pinned commit). No licence
+        is attached to the feed or recorded in the catalogue; the host has no robots.txt (HTTP
+        404). Only per-stop counts are kept.
+  - id: tl-eupta-mi
+    state: MI
+    ntd_id: '50241'
+    agency: Eastern Upper Peninsula Transportation Authority
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-easternupperpeninsulatransportationauthority~mi~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-08'
+      basis: Uploaded by the operator to the National RTAP feed builder, which publishes it at a
+        public, keyless address (the catalogue's static_current at the pinned commit). No licence
+        is attached to the feed or recorded in the catalogue; the host has no robots.txt (HTTP
+        404). Only per-stop counts are kept.
+  - id: tl-houghton-mi
+    state: MI
+    ntd_id: '50386'
+    agency: City of Houghton (Houghton Motor Transit)
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-houghton~mi~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-08'
+      basis: Uploaded by the operator to the National RTAP feed builder, which publishes it at a
+        public, keyless address (the catalogue's static_current at the pinned commit). No licence
+        is attached to the feed or recorded in the catalogue; the host has no robots.txt (HTTP
+        404). Only per-stop counts are kept.
+  - id: tl-stjoseph-mi
+    state: MI
+    ntd_id: '50436'
+    agency: St. Joseph County Transportation Authority
+    atlas_file: feeds/nationalrtap.org.dmfr.json
+    onestop_id: f-st~joseph~county~transportation~authority
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-08'
+      basis: Uploaded by the operator to the National RTAP feed builder, which publishes it at a
+        public, keyless address (the catalogue's static_current at the pinned commit). No licence
+        is attached to the feed or recorded in the catalogue; the host has no robots.txt (HTTP
+        404). Only per-stop counts are kept.
+  - id: tl-lewis-wa
+    state: WA
+    ntd_id: '00364'
+    agency: Lewis County Transit (Twin Transit)
+    atlas_file: feeds/trilliumtransit.com.dmfr.json
+    onestop_id: f-twintransit~wa~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-08'
+      basis: Published by the operator's scheduling vendor at a public, keyless address (the
+        catalogue's static_current at the pinned commit). No licence or terms of use are attached
+        to the feed or recorded in the catalogue; the host has no robots.txt (HTTP 404). Only
+        per-stop counts are kept.
+  - id: tl-octn-wa
+    state: WA
+    ntd_id: '00332'
+    agency: Okanogan County Transportation and Nutrition (OCTN)
+    atlas_file: feeds/business.wsdot.wa.gov.dmfr.json
+    onestop_id: f-octn~wa~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-08'
+      basis: Published by the Washington State Department of Transportation at a public, keyless
+        address (the catalogue's static_current at the pinned commit). No licence or terms of use
+        are attached to the feed or recorded in the catalogue; the host has no robots.txt (HTTP
+        404). The schedule read on 2026-12-09 ends 2027-01-01. Only per-stop counts are kept.
+  - id: tl-spokanetribe-wa
+    state: WA
+    ntd_id: '00207'
+    agency: Spokane Tribe of Indians
+    atlas_file: feeds/passio3.com.dmfr.json
+    onestop_id: f-spokanetribe~wa~us
+    read: true
+    legal:
+      status: usable
+      checked_on: '2026-12-08'
+      basis: Published by the operator's real-time vendor at a public, keyless trip-planner
+        address. No licence or terms of use are attached to the feed or recorded in the
+        catalogue; the host has no robots.txt (HTTP 404). Only per-stop counts are kept.
+
 # Catalogue (Mobility Database) feeds that are never fetched, from the agency address or the
 # mirror: terms unclear, publisher not confirmed, or the address is disallowed by robots.
 # Read by visionhousing.data.sources.transit.catalog_left_out (checked 2026-11-29 and 2026-11-30).
 catalog_left_out:
+- state: PA
+  mdb_source_id: '409'
+  agency: Pittsburgh Regional Transit (Port Authority of Allegheny County)
+  status: host_refused
+  checked_on: '2026-12-09'
+  basis: robots.txt redirects, treated as disallowed. The catalogue address is on
+    www.portauthority.org, whose robots.txt answers with a redirect (to rideprt.org); a
+    redirecting robots file is treated as refusing scripts, so neither the address nor the
+    catalogue's mirror copy is read.
 - state: OH
   mdb_source_id: '403'
   agency: Greater Dayton Regional Transit Authority
@@ -1662,6 +1929,13 @@ catalog_left_out:
   basis: Sound Transit's Open Transit Data portal lists this address, and its Transit Data Terms of
     Use (which bind every download) require the user to give Sound Transit an email address and
     usage figures on request. Only Ye can register; until then the feed is not read.
+- state: ME
+  mdb_source_id: '3537'
+  agency: Casco Bay Lines (Casco Bay Island Transit District)
+  status: host_refused
+  checked_on: '2026-12-09'
+  basis: robots.txt not readable (403), treated as disallowed. The catalogue address is on
+    gtfs.remix.com, whose robots.txt answers HTTP 403.
 - state: ME
   mdb_source_id: '2642'
   agency: Greater Portland Metro Bus

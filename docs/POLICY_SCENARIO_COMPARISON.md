@@ -24,12 +24,12 @@ Each answer is a **likely range** (eight of ten simulated futures fall inside it
 | Baseline (no reform): homes permitted | 55,900 to 154,000 (middle 126,000); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 614 of 996 (62%) | - | - |
 | Accessory dwelling units | 1,970 to 9,030 (middle 4,570) | 1.69% to 10.4% (middle 4.18%) | 1,970 to 9,030 (middle 4,570) |
 | Missing middle | 119 to 1,890 (middle 560) | 0.101% to 1.97% (middle 0.525%) | 88 to 1,410 (middle 415) |
-| Transit-oriented density | 4 to 1,470 (middle 319) | 0.00341% to 1.43% (middle 0.307%) | 4 to 1,350 (middle 300) |
-| Parking requirement reduction | 595 to 2,530 (middle 1,320) | 0.703% to 1.95% (middle 1.2%) | 595 to 2,530 (middle 1,320) |
+| Transit-oriented density | 2 to 1,300 (middle 314) | 0.00192% to 1.28% (middle 0.299%) | 2 to 1,200 (middle 293) |
+| Parking requirement reduction | 486 to 2,040 (middle 1,080) | 0.578% to 1.59% (middle 0.986%) | 486 to 2,040 (middle 1,080) |
 | Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.07% to 7.58% (middle 4.37%) | 1,870 to 9,310 (middle 4,640) |
 | Pennsylvania HB 2186: one ADU by right on any residential lot | 1,980 to 9,090 (middle 4,600) | 1.7% to 10.5% (middle 4.2%) | 1,980 to 9,090 (middle 4,600) |
 | Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 1,950 to 8,890 (middle 4,490) | 1.67% to 10.3% (middle 4.09%) | 1,950 to 8,890 (middle 4,490) |
-| All five together | 7,790 to 19,900 (middle 13,000) | 7.46% to 19.7% (middle 12%) | - |
+| All five together | 7,600 to 19,500 (middle 12,700) | 7.25% to 19.3% (middle 11.8%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -51,10 +51,10 @@ Each answer is a **likely range** (eight of ten simulated futures fall inside it
 
 | Step | Homes, 2027-2031: range (P10-P90) | Mean over the draws |
 |---|---|---|
-| Each reform alone, added up | 7,630 to 19,600 (middle 12,700) | 13,300 |
-| Minus lots counted twice (overlap) | 4 to 129 (middle 31) | 55 |
+| Each reform alone, added up | 7,440 to 19,100 (middle 12,500) | 13,000 |
+| Minus lots counted twice (overlap) | 4 to 124 (middle 31) | 53 |
 | Plus savings that help another reform (interaction) | 108 to 616 (middle 249) | 325 |
-| Then all five together | 7,790 to 19,900 (middle 13,000) | 13,600 |
+| Then all five together | 7,600 to 19,500 (middle 12,700) | 13,300 |
 <!-- /generated: package_waterfall_pa -->
 
 ## 3. Each reform in five answers
@@ -93,14 +93,14 @@ Too close to call at the middle: Development fee reduction adds more homes than 
 |---|---|---|---|
 | Accessory dwelling units | Share of feasible lots that add an ADU each year (`adu.takeup_feasible_annual`) | 1,500 at 0.003 | 12,500 at 0.025 |
 | Missing middle | Share of feasible lots redeveloped each year (`missing_middle.redevelopment_hazard_annual`) | 97 at 0.0005 | 1,950 at 0.01 |
-| Transit-oriented density | Capitalisation rate used to value a finished mid-rise building (`multifamily.cap_rate`) | 1,400 at 0.045 | 0.991 at 0.07 |
-| Parking requirement reduction | Medium-run supply response to a change in profit per unit (`supply.elasticity_medium_run`) | 726 at 0.3 | 2,220 at 2 |
+| Transit-oriented density | Capitalisation rate used to value a finished mid-rise building (`multifamily.cap_rate`) | 1,250 at 0.045 | 0.732 at 0.07 |
+| Parking requirement reduction | Extra units a small site can hold when parking is not required (`parking.site_yield_gain`) | 693 at 0 | 1,890 at 0.15 |
 | Development fee reduction | Share of a fee cut that reaches the decision to build (`fees.passthrough_k`) | 545 at 0.05 | 10,900 at 1 |
 <!-- /generated: top_drivers_pa -->
 
 Take-up and the share of a saving that reaches builders are the largest uncertainties. Each range holds the published evidence the team found; every value, its source and what would change it are in the Assumption Ledger ([Overview, section 2](MODEL_AND_ASSUMPTIONS.md#2-core-assumptions-and-their-rationale)).
 
-**Other states, one line each.** The same method runs, unchanged, where data is thinner, and ranges widen where inputs are missing ([Vermont next to Pennsylvania](MODEL_AND_ASSUMPTIONS.md#34-a-state-with-thin-data-vermont-next-to-pennsylvania)). In Vermont and Wyoming transit-oriented density adds no homes because a mid-rise building does not pay for itself there; in Maine it is not measured. Massachusetts state law already allows one ADU by right in single-family districts (appendix G.3 of the [Technical Appendix](TECHNICAL_APPENDIX.md)).
+**Other states, one line each.** The same method runs, unchanged, where data is thinner, and ranges widen where inputs are missing ([Vermont next to Pennsylvania](MODEL_AND_ASSUMPTIONS.md#34-a-state-with-thin-data-vermont-next-to-pennsylvania)). In Vermont and Wyoming transit-oriented density adds no homes because a mid-rise building does not pay for itself there; in Maine, where about half of the bus stops have measured service, it adds none in its likely range on the measured part. Massachusetts state law already allows one ADU by right in single-family districts (appendix G.3 of the [Technical Appendix](TECHNICAL_APPENDIX.md)).
 
 <!-- generated: state_lines -->
 *Generated from the default runs saved in `web/public/data/VT/runs/`, `web/public/data/MA/runs/`, `web/public/data/WY/runs/`. Each range is P10 to P90 of the draws; the middle is P50.*

@@ -903,7 +903,9 @@ def tod_status(state: str) -> Builder:
         major = st.get("major_stops")
         added = o.get("added") or {}
         what = (
-            "adds no homes in any draw" if added.get("p90") == 0 else f"adds {_span(added)} homes"
+            "adds no homes in its likely range (0 to 0)"
+            if added.get("p90") == 0
+            else f"adds {_span(added)} homes"
         )
         return head + (
             f"In {name}, transit-oriented density is **measured** statewide ({label}; "
@@ -2720,7 +2722,7 @@ def tod_status_lines(root: Path) -> str:
                 text += f" {m['text']}." + (f" {m['help']}" if m.get("help") else "")
             lines.append(text.rstrip())
         elif added.get("p90") == 0:
-            text = f"- **{name}: measured; adds no homes in any draw.** {label}."
+            text = f"- **{name}: measured; adds no homes in its likely range.** {label}."
             text += f" Status ladder, state: {stages}." if stages else ""
             lines.append(text)
     if not lines:
@@ -2728,7 +2730,8 @@ def tod_status_lines(root: Path) -> str:
     note = (
         "*Generated from each state's `web/public/data/<state>/runs/tod.json` (`status_views.tod` "
         "and `reform_results.tod.added`). Listed: every state where transit-oriented density is "
-        "not shown statewide, or is measured and adds no homes in any draw.*"
+        "not shown statewide, or is measured and adds no homes in its likely range (P10 to P90 all "
+        "zero; a few draws may add some).*"
     )
     return note + "\n\n" + "\n".join(lines)
 
@@ -2757,6 +2760,9 @@ def ten_state_medians(root: Path) -> str:
                 unmeasured = True
                 continue
             c = run["package"]["combined"]
+            if all(shown(c[q]) == "0" for q in ("p10", "p50", "p90")):
+                cells.append("0 (measured)")  # measured and found to add none, as in the deck
+                continue
             cells.append(f"{shown(c['p50'])} ({shown(c['p10'])} to {shown(c['p90'])})")
         pkg = _saved_run(root, code, "package")
         if pkg is None or not pkg.get("package"):
@@ -2775,7 +2781,8 @@ def ten_state_medians(root: Path) -> str:
         f"`runs/package.json` (seed {seed}, {number(draws or 0)} draws). Each cell: homes "
         f'added {_window(root)}, middle (P10 to P90). "Not measured" means the saved run does not '
         "show the reform statewide (`reform_results.<reform>.shown` is false); it is not a "
-        "zero, and the all-five cell then counts the measured parts only.*"
+        'zero, and the all-five cell then counts the measured parts only. "0 (measured)" is a '
+        "reform measured and found to add no homes.*"
     )
     return note + "\n\n" + table(header, rows)
 

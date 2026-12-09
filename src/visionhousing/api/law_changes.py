@@ -160,6 +160,12 @@ municipality's answer replaced by its zoning-district mix, verified code only;
 ``districts_guidance``: also the jurisdiction's published guidance (a sensitivity).
 Settings in ``assumptions/law/zone_scope.yaml`` (``law_changes``)."""
 BLANK = ("", "nan", "none", "unknown")
+RIGHT_RECORD = "already_legal_share_state_right"
+"""Run record of the ADU share already legal under a state right the engine applies per tract."""
+RIGHT_NOTE_START = "State "
+RIGHT_NOTE_MARK = " in force in the window"
+"""How the run note of a state right the engine applies begins (``engine.state_rights``,
+``engine.place_rights``): "State ADU right in force in the window: ..." and the like."""
 
 
 # ------------------------------------------------------------------ inputs
@@ -619,9 +625,78 @@ def _floor_block(floor: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _readings_note(has_table: bool, floor: Mapping[str, Any] | None) -> str | None:
+def engine_rule(ctx: Any, key: str, result: Any) -> dict[str, Any] | None:
+    """The state law the engine applied where it reaches in this run, or ``None``.
+
+    In a state with a rights block (:func:`visionhousing.law.state_rights.application_states`:
+    North Carolina, Oregon, Washington, Maine) the engine applies the statute's right per tract
+    (:mod:`visionhousing.engine.state_rights`, :mod:`visionhousing.engine.place_rights`), not
+    as one statewide share this view could split by county (:func:`state_floor` returns
+    ``None`` there). The view then says what the run did, in the run's own words: the first
+    part of its state-right note and the law it cites, and for ADUs the share of lots in scope
+    already legal (:data:`RIGHT_RECORD`, middle with the likely range). ``None`` when the run
+    applied no state right for ``key`` (Michigan and Ohio, or a reform the state law leaves
+    alone): the statewide range is then what the engine uses.
+    """
+    from visionhousing.engine.state_rights import first_sentence
+    from visionhousing.law.state_rights import application_states
+
+    if result is None or str(ctx.state).upper() not in application_states():
+        return None
+    outcome = (getattr(result, "reforms", None) or {}).get(key)
+    if outcome is None:
+        return None
+    note = next(
+        (
+            str(n)
+            for n in getattr(outcome, "notes", ()) or ()
+            if str(n).startswith(RIGHT_NOTE_START) and RIGHT_NOTE_MARK in first_sentence(str(n))
+        ),
+        None,
+    )
+    if note is None:
+        return None
+    head, _, rest = note.partition(" The law: ")
+    law = first_sentence(rest)[:-1] if rest else ""
+    text = (
+        "The engine does not use the statewide range alone here: it applies state law where "
+        f"that law reaches{f' ({law})' if law else ''}. {' '.join(head.split())}"
+    )
+    rec = (getattr(outcome, "records", None) or {}).get(RIGHT_RECORD)
+    share = None
+    ids: list[str] = []
+    sources: list[str] = []
+    if rec is not None and rec.p50 is not None:
+        lo, mid, hi = float(rec.p10), float(rec.p50), float(rec.p90)
+        ids = list(rec.assumption_ids)
+        sources = list(rec.source_ids)
+        share = _range(lo, hi, "share", f"{rec.name}: {rec.formula}", sources, ids)
+        share["central"] = mid
+        text += (
+            f" In this run about {show(mid, 'share', TABLE_SIG)} of the lots in scope already "
+            f"allow the benchmark ADU (likely range {show(lo, 'share', TABLE_SIG)} to "
+            f"{show(hi, 'share', TABLE_SIG)}); on the rest the reform changes a condition."
+        )
+    return {
+        "law": law or None,
+        "text": text,
+        "already_legal_share": share,
+        "assumption_ids": ids,
+        "source_ids": sources,
+    }
+
+
+def _readings_note(
+    has_table: bool, floor: Mapping[str, Any] | None, rule: Mapping[str, Any] | None = None
+) -> str | None:
     if has_table:
         return None
+    if floor is None and rule is not None:
+        return (
+            "This state's pack has no municipal law table, so no town rules are read. "
+            + rule["text"]
+            + " The run's note names the places and the entries."
+        )
     if floor is None:
         return "This state's pack has no municipal law table: every county is unresolved."
     r = floor["record"]
@@ -793,10 +868,12 @@ def _engine_use(
     *,
     floor: Mapping[str, Any] | None = None,
     below_bar: tuple[float, float, float] | None = None,
+    state_rule: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Whether the engine uses this county's readings for the reform, in words.
 
-    With a state statute (``floor``) the text says how the engine applies it.
+    With a state statute (``floor``) the text says how the engine applies it; with a state
+    right the engine applies where it reaches (``state_rule``, :func:`engine_rule`) it says that.
     ``below_bar`` is the county's already-legal share if its readings were used
     under the coverage bar (:func:`_with_readings`); it is shown, never used.
     """
@@ -807,6 +884,8 @@ def _engine_use(
         floor_text = " ".join(str(floor["words"].get("engine_words", "")).split())
         if floor["kind"] == "adu_share":
             floor_text += " " + _fallback_text(ctx, list(floor["assumption_ids"])[:1]) + "."
+    elif state_rule is not None:
+        floor_text = str(state_rule["text"])
     if law is None or rule not in ("adu_category", "parking_min"):
         return {
             "uses_readings": False,
@@ -836,8 +915,9 @@ def _engine_use(
             f"bar is {bar})."
             if used
             else (
-                f"The engine keeps the statewide range here: the readings it can use cover {pct} "
-                f"of residents, below the {bar} bar, so they do not change the estimate."
+                f"The engine {'leaves out' if state_rule else 'keeps the statewide range here:'} "
+                f"{'these readings: they' if state_rule else 'the readings it can use'} cover "
+                f"{pct} of residents, below the {bar} bar, so they do not change the estimate."
             )
         )
         + (f" {floor_text}" if floor_text else ""),
@@ -1010,8 +1090,8 @@ def state_floor(
     A state whose statute rights are applied per tract in the no-reform case
     (:mod:`visionhousing.engine.state_rights`: North Carolina's ADU right in covered
     cities) is not read here as a statewide ADU share: that would count every lot of
-    the state as reached. Its view keeps the statewide range until the view is built
-    for it (``None``).
+    the state as reached (``None``). The view says what the engine does there instead,
+    from the run itself (:func:`engine_rule`).
 
     Returns ``None`` when no statute of the state answers ``rule`` on ``when``.
     ``law_state`` reads another state's statutes on this context (tests only).
@@ -1321,6 +1401,8 @@ def build_payload(
         if den_id == "sf_lots" and proposed is not None
         else None
     )
+    # A state right the engine applies where it reaches (no statewide share to split here).
+    state_rule = engine_rule(ctx, key, result) if floor is None else None
     floor_words = dict((floor or {}).get("words") or {})
     floor_ids = list((floor or {}).get("assumption_ids") or [])
     floor_src = list((floor or {}).get("source_ids") or [])
@@ -1478,6 +1560,7 @@ def build_payload(
                     floor=floor_words if reached > 0 else None,
                     floor_share=reached / inside if inside > 0 else 0.0,
                     floor_ids=floor_ids,
+                    state_rule=state_rule,
                 ),
                 "engine": _engine_use(
                     ctx,
@@ -1486,6 +1569,7 @@ def build_payload(
                     coverage,
                     floor=floor if reached > 0 else None,
                     below_bar=below_bar.get(county),
+                    state_rule=state_rule,
                 ),
                 "stage": {
                     k: (floor_words.get("stages") or {}).get(k) or stage.get(k, "")
@@ -1638,9 +1722,12 @@ def build_payload(
         "readings": {
             "municipal_rows": int(sum(len(r["municipalities"]) for r in rows)),
             "source_id": LAW_SOURCE if classified is not None else None,
-            "note": _readings_note(classified is not None, floor if floor_reached_total else None),
+            "note": _readings_note(
+                classified is not None, floor if floor_reached_total else None, state_rule
+            ),
         },
         "state_law": _floor_block(floor) if floor_reached_total > 0 else None,
+        "engine_rule": state_rule,
         "resolved_classes": _resolved_words(settings, bins),
         "law_assumption_ids": law_ids,
         "counties": rows,
@@ -1769,15 +1856,33 @@ def _observed(
     floor: Mapping[str, Any] | None = None,
     floor_share: float = 0.0,
     floor_ids: list[str] | None = None,
+    state_rule: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Observed (read) share versus fallback, in words.
 
     With a state statute (``floor``, its settings words) the statute's part is
     named: "answered by state law" is not a local reading, and the split it
-    rests on is the engine's ledger range.
+    rests on is the engine's ledger range. With a state right the engine applies
+    where it reaches (``state_rule``) the unread part is said to use it, not the
+    statewide range alone.
     """
     unres = shares.get("unresolved", 0.0)
     read = 1.0 - unres if inside > 0 else 0.0
+    if state_rule is not None and unres > 1e-9 and (floor is None or floor_share <= 0):
+        pct = show(read, "share", TABLE_SIG)
+        lead = (
+            "No verified local reading in force."
+            if read <= 0
+            else f"Verified local readings answer for {pct} of the denominator."
+        )
+        return {
+            "kind": "state_law_engine",
+            "read_share": _num(
+                read, "share", "1 - the county's unresolved share", [LAW_SOURCE], []
+            ),
+            "text": f"{lead} {state_rule['text']}",
+            "assumption_ids": sorted(set(ids) | set(state_rule.get("assumption_ids") or [])),
+        }
     if floor is not None and floor_share > 0:
         local = max(0.0, read - floor_share)
         parts = [

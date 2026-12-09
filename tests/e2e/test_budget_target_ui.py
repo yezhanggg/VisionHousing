@@ -96,6 +96,8 @@ def open_panel(browser, base: str, viewport=DESKTOP):
     )
     # In place before the line asks: it asks only after the five-reform run has answered.
     wait_results(page)
+    # "Budget and target" sits in Compare's one "More detail" fold.
+    page.get_by_test_id("cmp-detail").locator("summary").first.click()
     fold = page.get_by_test_id("budget-fold")
     fold.locator("summary").click()
     card = page.get_by_test_id("budget-target")
@@ -251,6 +253,7 @@ def test_cycle_preset_round_trips_in_the_link(browser, base_url):
 def test_static_needs_the_local_app_and_custom_cycle(browser, static_url):
     context, page, _watch = open_route(browser, static_url, "compare", DESKTOP, query="v=1&s=TL")
     wait_results(page)
+    page.get_by_test_id("cmp-detail").locator("summary").first.click()
     page.get_by_test_id("budget-fold").locator("summary").click()
     expect(page.get_by_test_id("budget-target")).to_contain_text("Runs in the local app only")
     shot(page, "static-local-app")

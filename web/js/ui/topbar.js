@@ -8,6 +8,17 @@
  * size, the labels always shown; it never moves, folds or animates when the page changes, and
  * pointing at a link only changes its colour.
  *
+ * On the tool's screens it tucks away into a short dash in a small rounded outline (the ring).
+ * Pointing at it (after a short pause, so passing by does not flicker), keyboard focus or a tap
+ * opens it: the ring grows into the bar's glass pill (width, height and colour, eased), the
+ * dash fades, and the links fade and slide in one after another; leaving reverses it after a
+ * short pause. The pill keeps its own box the whole time and the ring is an overlay, so nothing
+ * under the bar moves. These moves run only once the bar has sat tucked for a moment, so
+ * arriving on or leaving the tool is instant; with reduced motion every change is instant.
+ *
+ * Under the bar, on a person's first visit to the tool, sits the tour offer (ui/tour.js
+ * `TourOffer`: "New here? Take a 1-minute tour"); "Start tour" opens the tool guide.
+ *
  * Links, in order: Home ("#/"), Tool (the tool's screen last in view, with the scenario) and
  * Methods & GitHub ("#/method": one page with the method, the data and the project's code on
  * GitHub). The Slides screen is reached from the results (Share and export, the story). The tool's own
@@ -21,9 +32,13 @@
  * the token `--site-bar-space` there; the home page and the tool keep their content clear of it.
  */
 import { effect, signal } from "@preact/signals";
-import { html, useRef } from "../lib/html.js";
-import { atIntro, defaultReform, hrefFor, route, scenario, startTour, tourOpen } from "../state/store.js";
+import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
+import { atIntro, defaultReform, hrefFor, route, scenario, startTour, tourOfferAsked, tourOpen } from "../state/store.js";
 import { Icon } from "./icons.js";
+import { answerOffer, offerFirstVisit, TourOffer } from "./tour.js";
+
+/** How long the tool is on screen before the first-visit tour offer comes in. */
+const OFFER_DELAY = 900;
 
 /** The tool's four screens (the left panel's "Show" rows name them in plain words: ui/controls.js). */
 export const TABS = [
@@ -79,17 +94,16 @@ export function currentPage() {
 }
 
 /**
- * Open the guided tour. It walks through the State screen, so from any other page (the home
- * page, another screen, the slides) the State screen opens first, with the ADU reform on when
- * no reform is, and the tour starts once the screen has drawn.
+ * Open the tool guide. On a tool screen it starts there; from anywhere else (the home page,
+ * the slides, Methods) the State screen opens first and the guide starts once it has drawn.
+ * The guide's own steps switch a reform on where it needs one, and undo it at the end.
  */
 export function openTour() {
-  if (!atIntro.peek() && route.peek().name === "state") {
+  if (!atIntro.peek() && TOOL_SCREENS.includes(route.peek().name)) {
     startTour();
     return;
   }
-  const sc = scenario.peek();
-  location.hash = hrefFor("state", "", sc.reforms.length ? sc : { ...sc, reforms: ["adu"] });
+  location.hash = hrefFor("state", "", scenario.peek());
   setTimeout(() => {
     tourOpen.value = true;
   }, 0);
@@ -101,19 +115,113 @@ function Label({ p }) {
   return html`<span class="site-label"><span class="site-label-long">${p.label}</span><span class="site-label-short" aria-hidden="true">${p.short}</span></span>`;
 }
 
+/**
+ * The tour offer's host: shown once, on a person's first visit to the tool (ui/tour.js
+ * `offerFirstVisit`), after the tool has had a moment to draw. A tour opened another way (the
+ * "?" or the left panel's Tour) counts as the answer.
+ */
+function useTourOffer(tool) {
+  const [offer, setOffer] = useState(false);
+  const made = useRef(false);
+  useEffect(() => {
+    if (!tool || made.current || !offerFirstVisit(tourOfferAsked)) return undefined;
+    const t = setTimeout(() => {
+      made.current = true;
+      if (!tourOpen.peek()) setOffer(true);
+    }, OFFER_DELAY);
+    return () => clearTimeout(t);
+  }, [tool]);
+  const touring = tourOpen.value;
+  useEffect(() => {
+    if (offer && touring) {
+      answerOffer("start");
+      setOffer(false);
+    }
+  }, [offer, touring]);
+  const answer = (start) => {
+    setOffer(false);
+    if (start) openTour();
+  };
+  return { shown: offer && tool && !touring, answer };
+}
+
 export function SiteBar() {
   const now = currentPage();
   const bar = useRef(null);
   // Read the scenario and the last screen so every link follows them.
   void scenario.value;
   void lastTool.value;
-  return html`<header class="site-bar">
+  // On the tool's screens the bar tucks away into a small dash in a rounded outline; it opens
+  // on hover, on keyboard focus (Tab reaches its links as before) and on a tap (touch). The
+  // pill keeps its place and size while tucked (only its opacity changes), so the panels and
+  // the map's free area never move. The home page, Methods and the slides keep it open.
+  const tool = now === "tool";
+  const [open, setOpen] = useState(false);
+  const head = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => {
+      if (!head.current?.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [open]);
+  useEffect(() => setOpen(false), [now, route.value.name]);
+  // The open and close moves are switched on two frames after the bar tucks (css/topbar.css
+  // `.is-armed`), so arriving on the tool never plays them.
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!tool) {
+      setArmed(false);
+      return undefined;
+    }
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setArmed(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [tool]);
+  // Leaving the tool while the bar opens (a click on one of its links): its moves end at once,
+  // so the bar never animates when the page changes.
+  useLayoutEffect(() => {
+    if (tool) return;
+    for (const a of head.current?.getAnimations?.({ subtree: true }) || []) {
+      try {
+        a.finish();
+      } catch {
+        /* nothing to finish */
+      }
+    }
+  }, [tool]);
+  // The pill's size, so the ring knows what to grow into (a font swap or a phone turn changes it).
+  useLayoutEffect(() => {
+    const pill = bar.current;
+    const box = head.current;
+    if (!pill || !box) return undefined;
+    const keep = () => {
+      box.style.setProperty("--pill-w", `${pill.offsetWidth}px`);
+      box.style.setProperty("--pill-h", `${pill.offsetHeight}px`);
+    };
+    keep();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(keep);
+    ro?.observe(pill);
+    return () => ro?.disconnect();
+  }, []);
+  const offer = useTourOffer(tool);
+  const cls = ["site-bar", tool && "is-tucked", tool && armed && "is-armed", tool && open && "is-open"].filter(Boolean).join(" ");
+  return html`<header class=${cls} ref=${head}>
+    ${tool && html`<span class="bar-ring" aria-hidden="true"></span>`}
+    ${tool && html`<button type="button" class="bar-tab" tabindex="-1" aria-hidden="true" data-testid="bar-tab"
+        onClick=${() => setOpen(!open)}><span class="bar-dash"></span></button>`}
     <nav class="site-pill" aria-label="Pages" data-zone="nav" ref=${bar}>
       <ul class="site-links">
-        ${PAGES.map((p) => {
+        ${PAGES.map((p, i) => {
           const here = p.name === now;
           const outside = p.name === "github";
-          return html`<li key=${p.name}>
+          return html`<li key=${p.name} style=${`--i:${i}`}>
             ${here
               ? html`<span class="site-link is-here" aria-current="page" data-page=${p.name} title=${p.label}>
                   <${Icon} name=${p.icon} size=${16} /><${Label} p=${p} /></span>`
@@ -124,5 +232,6 @@ export function SiteBar() {
         })}
       </ul>
     </nav>
-  </header>`;
+  </header>
+  ${offer.shown && html`<${TourOffer} onAnswer=${offer.answer} />`}`;
 }

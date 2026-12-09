@@ -1,10 +1,10 @@
 /**
  * The intro page (the home page): plain, with lots of white space. What the tool is, the
- * engine's three headline figures, how it works, the county map, and a button that opens the
- * tool. The method and the data live on the Methods & GitHub screen (#/method; the old
- * address "#method" opens it).
+ * engine's three headline figures, how it works, and a button that opens the tool. The method
+ * and the data live on the Methods & GitHub screen (#/method; the old address "#method" opens
+ * it), and so does the county atlas (ui/county-atlas.js, in its County model check part).
  *
- * Sections, top to bottom (each is its own small component below, the atlas in its own file):
+ * Sections, top to bottom (each is its own small component below):
  *   Hero       words only, one window tall: the title and two buttons ("Open the tool",
  *              "Take the tour"), shown at once. No card, no other line.
  *   Figures    one heading, one line (live engine or saved runs), the state picker and the
@@ -15,9 +15,6 @@
  *              explanation, through lib/api.js), shown when the row comes into view and rolled
  *              to the new value when the state changes (ui/motion.js). No other notes.
  *   How        three numbered one-line steps (data, model, ranges) and the trust line.
- *   Atlas      every county (ui/county-atlas.js, `simple`): the map, its key, a one-line
- *              caption and the county table button; the other views and how it was tested sit
- *              in one closed fold under it.
  *   Closing    one line and the button again.
  *
  * Copy lives in the constants at the top, so wording can change without touching layout.
@@ -38,7 +35,6 @@ import { api, IS_STATIC } from "../lib/api.js";
 import { useJson, useRun } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { hrefFor, scenario } from "../state/store.js";
-import { CountyAtlas } from "../ui/county-atlas.js";
 import { fallbackState } from "../ui/static-note.js";
 import { countUp, reducedMotion, Ticker } from "../ui/motion.js";
 
@@ -382,7 +378,6 @@ export function IntroScreen({ onOpen, onTour } = {}) {
     <div class="intro-page">
       <${Figures} st=${st} known=${known} setSt=${setSt} />
       <${How} />
-      <${CountyAtlas} st=${st} known=${known} simple=${true} />
       <${Closing} onOpen=${onOpen} onLeave=${leave} />
     </div>
   </main>`;

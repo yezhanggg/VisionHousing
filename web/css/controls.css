@@ -1,6 +1,7 @@
-/* The left panel (ui/controls.js): 1 Reforms, 2 State, 3 Show, the view's own settings, Map,
-   More, and a one-line foot. Calm, compact sections divided by hairlines; the section numbers
-   are small and grey. Tokens only (css/tokens.css). */
+/* The left panel (ui/controls.js): 1 State, 2 Reforms, 3 Show, the view's own settings, Map,
+   More, and a one-line foot. The three numbered sections each sit in a rounded card with a
+   light border; the rest are calm sections divided by hairlines. The section numbers are
+   small and grey. Tokens only (css/tokens.css). */
 
 .controls {
   display: flex;
@@ -23,6 +24,33 @@
   min-width: 0;
   padding: 10px 0 12px;
   border-bottom: 1px solid var(--line);
+}
+
+/* 1 State, 2 Reforms, 3 Show: one rounded card each, a light border on the panel's surface
+   (tokens only, so it follows the theme). The border and padding never change, so nothing
+   moves when a part inside opens or closes. */
+.controls > .ctl-card {
+  padding: 10px 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+/* The narrow panel (under 1200 px): a little less side padding, so every reform name keeps
+   one line. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .controls > .ctl-card {
+    padding-inline: 10px;
+  }
+}
+
+.controls > .ctl-card + .ctl-card {
+  margin-top: 10px;
+}
+
+/* The part after the last card starts clear of it. */
+.controls > .ctl-card + :not(.ctl-card) {
+  margin-top: 6px;
 }
 
 .ctl-head {
@@ -50,45 +78,127 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ctl-hint {
-  margin: -4px 0 0;
-  font-size: var(--text-xs);
-  line-height: 1.35;
-  color: var(--text-quiet);
-}
-
 .ctl-sec .group-quick {
   display: inline-flex;
   gap: 2px;
 }
 
-/* 1 Reforms: a plain section (no rounded box of its own; the flash on "Choose in Scenario"
-   still plays); tight rows; the middle estimate sits just before the switch. */
-.ctl-sec.scenario-body {
-  border-radius: 0;
+/* 2 Reforms: a card like the other two (the flash on "Choose on the left" plays on it). One
+   line per reform: the name, its middle estimate (tabular figures, one right-aligned column
+   under a small header) and the switch. The short description is not drawn in the row: it is
+   the switch's accessible description, and on keyboard focus it shows as a small tip under the
+   row (it never takes room, so nothing moves). */
+.ctl-reforms {
+  /* The row's right side: its padding, the switch and the gap before it. The header lines up
+     with the figures through these. */
+  --sw-pad-l: 8px;
+  --sw-pad-r: 8px;
+  --sw-gap: 8px;
+  --sw-track: 32px;
+  --sw-row: 34px;
 }
 
 .ctl-reforms .switches {
-  gap: 1px;
+  gap: 2px;
 }
 
-.ctl-reforms .switch {
-  padding: 5px 6px 5px 10px;
+.ctl-reforms .switches.is-tidy .switch {
+  position: relative;
+  min-height: var(--sw-row);
+  padding: 4px var(--sw-pad-r) 4px var(--sw-pad-l);
   border-radius: 10px;
-  gap: 10px;
+  gap: var(--sw-gap);
 }
 
 .ctl-reforms .switch-label {
   font-size: var(--text-sm);
+  line-height: 1.3;
+}
+
+/* The column header over the figures. */
+.ctl-cols {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -2px 0 -4px;
+  padding: 0 calc(var(--sw-pad-r) + var(--sw-track) + var(--sw-gap)) 0 var(--sw-pad-l);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  color: var(--text-quiet);
+  cursor: default;
+  container-type: inline-size;
+}
+
+.ctl-cols-name,
+.ctl-cols-num {
+  white-space: nowrap;
+}
+
+.ctl-cols-num {
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A narrow panel: the figures' header only ("each alone" stays in its tooltip and in every
+   figure's own description). The width is the header's own, inside its padding. */
+@container (max-width: 240px) {
+  .ctl-cols-name {
+    display: none;
+  }
 }
 
 .switch.has-value .switch-text {
   flex: 1 1 auto;
 }
 
+/* One line per reform, whatever the figure: the name's box is a size container, and a long
+   name gives way to the reform's short name when the box is narrower than the long name
+   (its measured width at --text-sm). The long name stays in the page for screen readers. */
+.ctl-reforms .switches.is-tidy .switch.has-value .switch-text {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.ctl-reforms .sw-short {
+  display: none;
+}
+
+/* "Development fee reduction" is about 170 px wide, the other two about 154 px. */
+@container (max-width: 171px) {
+  .ctl-reforms .switch[data-reform="fees"] .sw-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .ctl-reforms .switch[data-reform="fees"] .sw-short {
+    display: inline;
+  }
+}
+
+@container (max-width: 155px) {
+  .ctl-reforms .switch[data-reform="adu"] .sw-long,
+  .ctl-reforms .switch[data-reform="tod"] .sw-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .ctl-reforms .switch[data-reform="adu"] .sw-short,
+  .ctl-reforms .switch[data-reform="tod"] .sw-short {
+    display: inline;
+  }
+}
+
 .switch-value {
   flex: none;
-  min-width: 4.2em;
+  min-width: 3em;
   text-align: right;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -101,24 +211,60 @@
   color: var(--accent-strong);
 }
 
+/* The short description: out of the row, read by screen readers; on keyboard focus a small
+   dark tip just under the row's name (over the row below, never pushing it). Its colours
+   outrank a greyed switch's caption colour (css/app.css `.switch.is-blocked`). */
+.ctl-reforms .switches.is-tidy .switch .switch-caption {
+  position: absolute;
+  top: calc(100% - 3px);
+  left: calc(var(--sw-pad-l) - 2px);
+  z-index: 4;
+  max-width: calc(100% - var(--sw-pad-l) - 8px);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  line-height: 1.35;
+  white-space: normal;
+  text-overflow: clip;
+  box-shadow: 0 4px 12px -4px rgb(20 20 20 / 0.35);
+  opacity: 0;
+  transform: translateY(-3px);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+
+.ctl-reforms .switches.is-tidy .switch:focus-visible .switch-caption {
+  opacity: 1;
+  transform: none;
+}
+
 /* 2 State: the chooser, then the county search. */
 .ctl-state .field-search,
 .ctl-state input[type="search"] {
   margin-top: 2px;
 }
 
-/* 3 Show: one line per view, radio-style; the view in view is marked. */
+/* 3 Show: one segmented list. Each row: a small icon and the name; the row in view is a white
+   segment on the grey track, its icon violet and its short hint at the right. */
 .show-nav {
   min-width: 0;
+  container-type: inline-size;
 }
 
 .show-rows {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   margin: 0;
-  padding: 0;
+  padding: 3px;
   list-style: none;
+  border-radius: 12px;
+  background: var(--surface-2);
 }
 
 .show-row {
@@ -127,14 +273,21 @@
   gap: 10px;
   min-height: 32px;
   padding: 4px 10px;
-  border-radius: 10px;
-  color: var(--text);
+  border-radius: 9px;
+  color: var(--text-muted);
   text-decoration: none;
-  transition: background-color var(--dur-fast) var(--ease);
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
 }
 
-.show-row:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .show-row:hover {
+    color: var(--text);
+    background: rgb(255 255 255 / 0.6);
+  }
 }
 
 .show-row:focus-visible {
@@ -143,43 +296,43 @@
 }
 
 .show-row.is-now {
-  background: var(--accent-soft);
-}
-
-.show-dot {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 50%;
+  color: var(--text);
   background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 3px rgb(20 20 20 / 0.08);
 }
 
-.show-row.is-now .show-dot {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 3px var(--surface);
-  background: var(--accent);
+.show-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-quiet);
 }
 
-.show-text {
-  display: flex;
-  align-items: baseline;
-  column-gap: 8px;
-  min-width: 0;
-  white-space: nowrap;
+.show-row.is-now .show-icon {
+  color: var(--accent);
 }
 
 .show-label {
+  flex: none;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
 }
 
 .show-hint {
+  margin-left: auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: var(--text-xs);
   color: var(--text-quiet);
+}
+
+/* A narrow panel: the hint stays the tooltip only. */
+@container (max-width: 260px) {
+  .show-hint {
+    display: none;
+  }
 }
 
 /* The view's own settings: a lighter title, no number. */
@@ -188,7 +341,6 @@
 }
 
 /* The shell's Map section sits as one section among the others. */
-.controls > .map-section,
 .controls > section.map-shows,
 .controls > details.map-shows {
   padding: 10px 0;
@@ -278,11 +430,616 @@
   .show-row {
     min-height: 44px;
   }
-  .ctl-reforms .switch {
-    min-height: 44px;
+  .ctl-reforms {
+    --sw-row: 44px;
   }
   .ctl-head .group-quick .btn,
   .ctl-foot .tour-btn {
     min-height: 44px;
   }
+}
+
+/* ---------- One short line under each section title: what the section is for ---------- */
+.ctl-note {
+  margin: -6px 0 2px;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-quiet);
+}
+
+/* 3 Show: two small groups, each a title with its few words, then its rows. Every row shows
+   its hint (muted, at the right), so each says what it opens. */
+.show-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.show-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.show-group-title {
+  margin: 0;
+  padding: 0 2px;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.show-group-note {
+  font-weight: var(--weight-regular);
+  color: var(--text-quiet);
+}
+
+.show-row .show-hint {
+  color: var(--text-quiet);
+}
+
+.show-row.is-now .show-hint {
+  color: var(--text-muted);
+}
+
+/* The view's own settings, the Map section and More: the same title style as 1 to 3, so the
+   panel reads as one list of clear sections. */
+.ctl-own .ctl-title {
+  color: var(--text);
+}
+
+.controls .map-section-title {
+  gap: 7px;
+  font-size: var(--text-sm);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+
+/* ---------- Assumptions in the left panel (screens/reform.js `Assumptions`) ----------
+   Readable at the panel's width: 13 to 14 px type on the panel's own text colours, lines kept
+   short, and each assumption a small row of its own instead of a six-column table squeezed
+   sideways: its name (the ledger's id small under it) with where its range comes from, then
+   low · central · high on one line, each with its small label. Two groups: drawn across a
+   range, and fixed values. The table keeps its roles (set in the markup). */
+.controls #assumptions .card-sub {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.controls #assumptions .definition {
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.controls #assumptions .definition p {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.controls #assumptions .definition .card-sub {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.as-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.as-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.as-group-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.as-group-note {
+  font-weight: var(--weight-regular);
+  color: var(--text-quiet);
+}
+
+.as-groups .as-table,
+.as-groups .as-table tbody {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+}
+
+.as-groups .as-table thead.visually-hidden {
+  display: block;
+}
+
+.as-groups .as-table .as-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    "name name name"
+    "low mid high"
+    "tag tag tag"
+    "choice choice choice";
+  gap: 6px 10px;
+  padding: 10px 2px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.as-groups .as-table .as-row:last-child {
+  border-bottom: 0;
+}
+
+.as-groups .as-table .as-row > * {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.as-groups .as-table tr.is-yours {
+  margin: 0 -8px;
+  padding-left: 10px;
+  padding-right: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+}
+
+.as-groups .as-table tr.is-yours > * {
+  background: none;
+}
+
+.as-groups .as-name {
+  grid-area: name;
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.as-groups .as-name .param-id {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-quiet);
+}
+
+.as-groups .as-name .tag-yours {
+  margin-top: 4px;
+}
+
+.as-groups .as-tag {
+  grid-area: tag;
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.as-groups .as-val {
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-groups .as-val::before {
+  content: attr(data-label);
+  display: block;
+  margin-bottom: 1px;
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+  color: var(--text-quiet);
+}
+
+.as-groups .as-val:nth-of-type(1) {
+  grid-area: low;
+}
+
+.as-groups .as-val.is-central {
+  grid-area: mid;
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.as-groups .as-val:nth-of-type(3) {
+  grid-area: high;
+}
+
+.as-groups .as-choice {
+  grid-area: choice;
+}
+
+/* The static site: the choice cell only repeats the group ("Range" / "Fixed"). */
+.as-groups .as-choice:has(> .tag:only-child) {
+  display: none !important;
+}
+
+/* Fixed values: one value, so only the middle one shows, named "Value". */
+.as-groups .as-group[data-group="fixed"] .as-row {
+  grid-template-areas:
+    "name name name"
+    "mid mid mid"
+    "tag tag tag"
+    "choice choice choice";
+}
+
+.as-groups .as-group[data-group="fixed"] .as-val:not(.is-central) {
+  display: none;
+}
+
+.as-groups .as-group[data-group="fixed"] .as-val.is-central::before {
+  content: "Value";
+}
+
+/* A group is a fold: the ranged assumptions open, the fixed values closed (read less often). */
+.as-group > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.as-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.as-group > summary .as-group-title::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  align-self: center;
+  border-right: 1.5px solid var(--text-quiet);
+  border-bottom: 1.5px solid var(--text-quiet);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform var(--dur) var(--ease);
+}
+
+.as-group[open] > summary .as-group-title::after {
+  transform: rotate(225deg) translateY(-2px);
+}
+
+/* ---------- Assumptions, short view first (round 2) ----------
+   The few assumptions that move the result most, each a name and a small low – central – high
+   range; everything else behind one "All assumptions (n)" fold. In the fold, one plain status
+   line per group says where the ranges come from; the ledger ids show on hover or focus. */
+.as-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.as-top-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.as-top-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 2px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.as-top-row:last-child {
+  border-bottom: 0;
+}
+
+.as-top-row.is-yours {
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+}
+
+.as-top-name {
+  display: flex;
+  gap: 8px;
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.as-top-n {
+  flex: none;
+  min-width: 12px;
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-mini {
+  display: grid;
+  grid-template-columns: auto minmax(60px, 1fr) auto;
+  grid-template-areas:
+    "lo track hi"
+    "mid mid mid";
+  align-items: center;
+  gap: 2px 8px;
+  padding-left: 20px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-mini-lo {
+  grid-area: lo;
+}
+
+.as-mini-hi {
+  grid-area: hi;
+}
+
+.as-mini-mid {
+  grid-area: mid;
+  font-size: var(--text-xs);
+  color: var(--text-quiet);
+  text-align: center;
+}
+
+.as-mini-track {
+  grid-area: track;
+  position: relative;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+}
+
+.as-mini-dot {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.as-mini-track {
+  container-type: inline-size;
+}
+
+.as-mini-dot {
+  transform: translateX(calc(var(--t) * 100cqw));
+}
+
+.as-all {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.as-all > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 10px 0 6px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.as-all > summary::-webkit-details-marker {
+  display: none;
+}
+
+.as-all > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  align-self: center;
+  border-right: 1.5px solid var(--text-quiet);
+  border-bottom: 1.5px solid var(--text-quiet);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform var(--dur) var(--ease);
+}
+
+.as-all[open] > summary::after {
+  transform: rotate(225deg) translateY(-2px);
+}
+
+.as-all-title {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--accent-strong);
+}
+
+.as-all-note {
+  font-size: var(--text-xs);
+  color: var(--text-quiet);
+}
+
+.as-all > .as-about,
+.as-all > .definition {
+  margin: 0 0 10px;
+}
+
+.as-status {
+  margin: 0 0 2px;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--text-quiet);
+}
+
+/* The ledger id: out of the way until the row is pointed at or a control in it has focus. */
+.as-groups .as-name .param-id {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.as-groups .as-row:hover .param-id,
+.as-groups .as-row:focus-within .param-id {
+  max-height: 3em;
+  opacity: 1;
+}
+
+/* A row whose chips all match its group's line takes no room (the chips stay for screen readers). */
+.as-groups .as-tag:not(:has(.tag:not(.visually-hidden))) {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- A reform's "i" and its short card (ui/controls.js `ReformInfo`) ---------- */
+.ctl-reforms .sw-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ctl-reforms .sw-row > .switch {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sw-info {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-quiet);
+  cursor: pointer;
+}
+
+.sw-info:hover {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+/* The page behind: dimmed, with a still blur (never animated: an animated blur is slow on a
+   phone). Only the card fades and rises in, by opacity and transform. */
+.ri-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(20 18 28 / 0.42);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.ri-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(440px, 100%);
+  max-height: min(80vh, 640px);
+  overflow: auto;
+  padding: 20px 22px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  animation: ri-in var(--dur-slow) var(--ease-out) both;
+}
+
+@keyframes ri-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.ri-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ri-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 500;
+  letter-spacing: var(--track-serif);
+  line-height: 1.2;
+}
+
+.ri-line {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.ri-def {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.ri-def p {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.ri-sub {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-quiet);
+}
+
+.ri-more {
+  align-self: flex-start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ri-card {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .sw-info {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.ctl-reforms .ctl-cols {
+  padding-right: calc(var(--sw-pad-r) + var(--sw-track) + var(--sw-gap) + 28px);
 }

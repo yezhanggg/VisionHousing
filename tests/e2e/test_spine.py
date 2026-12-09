@@ -5,9 +5,10 @@ In a real browser on Testland it checks that:
 - no tool screen (State, Reform, Compare, Place) has a strip over the map: the left panel
   names the state and the scenario (its line), marks the screen in view under "Show", and its
   foot carries "frozen at <as-of>" and the run id; the as-of date and the run id are the run
-  reply's own (no number is made in the browser); the Methods page keeps its strip;
-- each screen's right panel ends with "Next question", which goes to the screen that owns
-  the next answer (State -> Place -> Reform -> Methods), named as the Show rows name them;
+  reply's own (no number is made in the browser); the Methods page has no strip either (it is
+  read, not worked: no run line and no steps bar);
+- the results hold results only: no "Next question" in the right panel (which view comes
+  next is a control, in the left panel's Show section); the Methods page keeps its own;
 - the headline number carries one evidence-grade chip whose words are the map reply's
   coverage words, and it opens the Methods page on its Evidence grade part;
 - the Methods page lists its parts in the order of answer 4: evidence grade, back-test, what
@@ -41,12 +42,13 @@ SCREENS = {
 
 def panel_checks(page, current: str) -> None:
     left = page.locator('[data-zone="left"]')
-    expect(left.get_by_test_id("show-nav")).to_be_visible(timeout=60000)
+    tabs = page.locator('[data-zone="right"]').get_by_test_id("results-tabs")
+    expect(tabs).to_be_visible(timeout=60000)
     expect(page.get_by_test_id("spine-strip")).to_have_count(0)
     # The panel's line: the state's display name and the scenario.
     expect(left.locator(".dock-sub")).to_have_text(re.compile(r"^Testland \(synthetic\) · "))
-    expect(left.locator('.show-row[aria-current="page"]')).to_have_count(1)
-    expect(left.locator('.show-row[aria-current="page"]')).to_have_attribute("data-show", current)
+    expect(tabs.locator('.result-tab[aria-current="page"]')).to_have_count(1)
+    expect(tabs.locator('.result-tab[aria-current="page"]')).to_have_attribute("data-show", current)
 
 
 def test_no_strip_the_panel_names_the_view(browser, base_url):
@@ -71,22 +73,22 @@ def test_panel_foot_is_the_run_reply(browser, base_url):
     context.close()
 
 
-def test_next_question_walks_the_answers(browser, base_url):
+def test_results_hold_no_next_question(browser, base_url):
+    """The results hold results only: the way on (which view next) is a control, on the left."""
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
-    nxt = page.locator('[data-zone="right"]').get_by_test_id("next-question")
-    expect(nxt).to_contain_text("Next question")
-    nxt.get_by_role("link").click()
-    expect(page).to_have_url(re.compile(r"#/place\?"))
-    nxt = page.locator('[data-zone="right"]').get_by_test_id("next-question")
-    nxt.get_by_role("link").click()
-    expect(page).to_have_url(re.compile(r"#/reform/"))
-    nxt = page.locator('[data-zone="right"]').get_by_test_id("next-question")
-    nxt.get_by_role("link").click()
-    expect(page).to_have_url(re.compile(r"#/method"))
-    # The Methods page has its own Next question (the hidden tool keeps its panels mounted).
+    right = page.locator('[data-zone="right"]')
+    expect(right.get_by_test_id("pv-lead")).to_be_visible(timeout=60000)
+    expect(right.get_by_test_id("next-question")).to_have_count(0)
+    expect(right).not_to_contain_text("Next question")
+    for route in ("#/place", "#/reform/adu"):
+        page.goto(f"{base_url}{route}?v=1&s=TL&r=adu")
+        page.wait_for_timeout(1500)
+        expect(right.get_by_test_id("next-question")).to_have_count(0)
+    # The Methods page keeps its own Next question (it has no left panel).
+    page.goto(f"{base_url}#/method?v=1&s=TL&r=adu")
     method_next = page.get_by_test_id("method-page").get_by_test_id("next-question")
-    expect(method_next).to_contain_text("share and export")
+    expect(method_next).to_contain_text("share and export", timeout=30000)
     assert watch.problems == []
     context.close()
 
@@ -118,6 +120,9 @@ def test_methods_parts_follow_how_sure(browser, base_url):
     context, page, _watch = open_route(browser, base_url, "method", DESKTOP)
     groups = page.locator(".mp-card[data-part] .mp-group")
     expect(groups.first).to_be_visible(timeout=30000)
+    # No run strip and no steps bar on top of the Methods page.
+    expect(page.get_by_test_id("spine-strip")).to_have_count(0)
+    expect(page.locator(".method-page .spine")).to_have_count(0)
     seen = []
     for g in groups.all_text_contents():
         if not seen or seen[-1] != g:

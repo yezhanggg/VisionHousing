@@ -23,7 +23,7 @@ Checked:
 - reduced motion: nothing animates; widths 360 to 1440: no sideways scroll, no layout shift
   while the page loads, phone targets at least 44 px.
 
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations

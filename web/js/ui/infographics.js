@@ -7,11 +7,12 @@
  *                    in just after the bar.
  *   `PendingHead`    while a new scenario's reply is on its way: a skeleton of the headline's
  *                    last height under the running line, so nothing below it jumps.
- *   `ReformBars`     each reform switched on, run alone: a bar for its middle estimate and its
- *                    likely range in words. Bars grow one after another; a change of scale
- *                    (a reform switched on or off, a moved input) glides from the old widths;
- *                    values roll. A reform with no statewide range keeps the engine's word
- *                    ("Not measured") and a hatched, empty bar, never a 0.
+ *   `ReformBars`     each reform switched on, run alone, on one shared scale: a band for its
+ *                    likely range (P10 to P90) and a dot for its middle, the range in words, and
+ *                    each row's own "How we got this" (ui/explain.js `EachAlone`). Bands grow out
+ *                    of their dots one after another; values roll. A reform with no statewide
+ *                    range keeps the engine's word ("Not measured") and a hatched, empty track,
+ *                    never a 0.
  *   `PackageSteps`   two or more reforms: the engine's four steps (each alone added up, minus
  *                    lots counted twice, plus savings that feed another reform, together),
  *                    built left to right, each with its likely range and, when the reply has
@@ -34,9 +35,10 @@
 import "../../css/infographics.css";
 import { GLOSSARY } from "../content/glossary.js";
 import { reformById } from "../content/reforms.js";
-import { html, useEffect, useLayoutEffect, useRef } from "../lib/html.js";
+import { html, useLayoutEffect, useRef } from "../lib/html.js";
 import { RangeBar, scaleOf } from "./bits.js";
 import { ChartFrame, YearBars } from "./charts.js";
+import { EachAlone, MEASURED_ZERO, measuredZero } from "./explain.js";
 import { GapMark } from "./gap.js";
 import { dur, play, Skeleton, SPRING, Ticker } from "./motion.js";
 import { hiddenView } from "./tod-status.js";
@@ -53,9 +55,11 @@ const headHeight = new Map();
 
 /**
  * The headline: label, the likely range (live region), its middle, the range bar and the
- * evidence chip. `lead` is the engine's headline record ({key, shown, p10, p50, p90}).
+ * evidence chip. `lead` is the engine's headline record ({key, shown, p10, p50, p90}). The
+ * State screen's results draw it as their first card (`card`: the card's look and its test
+ * hook, `pv-lead`), with the facts and "How we got this" under it (`children`).
  */
-export function Headline({ lead, state, chip = null, span = "" }) {
+export function Headline({ lead, state, chip = null, span = "", card = false, children = null }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const h = ref.current?.getBoundingClientRect().height;
@@ -63,15 +67,18 @@ export function Headline({ lead, state, chip = null, span = "" }) {
   });
   const added = lead.key === "added";
   const sh = lead.shown;
+  // Measured and found to add none (likely 0 to 0): "0 (measured)", never "0 to 0".
+  const zero = added && measuredZero(lead);
   const [lo, hi] = scaleOf([lead]);
   const label = added ? "Homes added, likely range" : "Baseline homes, middle estimate";
-  return html`<div class="lead ig-head" ref=${ref} data-part="headline">
+  return html`<div class=${`lead ig-head ${card ? "pv-card pv-head" : ""}`} ref=${ref} data-part="headline" data-testid=${card ? "pv-lead" : undefined}>
     <p class="lead-label">${label}</p>
-    <p class="lead-number"><${Ticker} text=${added ? rangeText(sh) : sh.p50} live=${true} /></p>
+    <p class=${`lead-number ${card ? "pv-value" : ""}`}><${Ticker} text=${added ? (zero ? MEASURED_ZERO : rangeText(sh)) : sh.p50} live=${true} /></p>
     <p class="ig-mid" data-testid="headline-middle">${added ? "middle " : "likely "}<${Ticker} text=${added ? sh.p50 : rangeText(sh)} /></p>
-    ${added && html`<${UnitLine} label=${lead.label?.text} span=${span} />`}
     <${RangeBar} label=${label} n=${lead} lo=${lo} hi=${hi} grow=${true} />
+    ${added && html`<${UnitLine} label=${lead.label?.text} span=${span} />`}
     ${chip && html`<span class="ig-chip">${chip}</span>`}
+    ${children}
   </div>`;
 }
 
@@ -84,52 +91,14 @@ export function PendingHead({ state, text }) {
   </div>`;
 }
 
-/** Last widths of the reform bars per state, so the next scenario's bars glide from them. */
-const lastBars = new Map();
-
-/** Each reform switched on, run alone, as bars (middle estimate) with the likely range in words. */
+/**
+ * Each reform switched on, run alone: one row per reform on one shared scale, a band for its
+ * likely range and a dot for its middle, with the range in words and each row's own "How we got
+ * this" (ui/explain.js `EachAlone`, the same rows as the Preview). A reform with no statewide
+ * range keeps the engine's word ("Not measured") and an empty, hatched track, never a 0.
+ */
 export function ReformBars({ run, reforms, state }) {
-  const items = reforms
-    .map((k) => {
-      const n = explained(run, `reform_results.${k}.added`);
-      const off = hiddenView(run, k);
-      const label = reformById(k)?.name || k;
-      if (off) return { key: k, label, value: null, text: off.hidden_word || off.not_shown, hidden: true };
-      return n?.shown ? { key: k, label, value: n.p50, text: rangeText(n.shown), hidden: false } : null;
-    })
-    .filter(Boolean);
-  if (items.length < 2) return null;
-  return html`<${Bars} items=${items} state=${state} />`;
-}
-
-function Bars({ items, state }) {
-  const top = Math.max(0, ...items.map((x) => (Number.isFinite(x.value) ? x.value : 0)));
-  const w = (x) => (top > 0 && Number.isFinite(x.value) ? Math.max(0, Math.min(1, x.value / top)) : 0);
-  const before = useRef(lastBars.get(state) || null).current;
-  useEffect(() => {
-    lastBars.set(state, Object.fromEntries(items.map((x) => [x.key, w(x)])));
-  });
-  const rows = items.map((x) => [x.label, x.text]);
-  return html`<${ChartFrame} title="Each reform alone: homes added" cols=${["Reform", "Likely range"]} rows=${rows}
-      summary=${`Each reform alone: ${items.map((x) => `${x.label} ${x.text}`).join(", ")}.`}
-      note="Bars show the middle estimate; the words give the likely range. Reforms that reach the same lots overlap, so these do not add up to the package."
-      className="chart-hbars ig-bars">
-    <ol class="hbars" data-part="by-reform">
-      ${items.map((x, i) => {
-        const was = before && Number.isFinite(before[x.key]) ? before[x.key] : null;
-        return html`<li class=${`hbar ig-row ${was !== null ? "is-kept" : ""} ${x.hidden ? "is-hidden" : ""}`}
-            key=${x.key} data-reform=${x.key}>
-          <div class="hbar-btn">
-            <span class="hbar-label">${x.label}</span>
-            <span class=${`hbar-track ${x.hidden ? "is-hatched" : ""}`}>
-              <span class="hbar-fill" style=${`--w: ${w(x).toFixed(4)}; --i: ${i}${was !== null ? `; --w0: ${was.toFixed(4)}` : ""}`}></span>
-            </span>
-            <span class="hbar-value" data-testid="reform-value"><${Ticker} text=${x.text} /></span>
-          </div>
-        </li>`;
-      })}
-    </ol>
-  <//>`;
+  return html`<${EachAlone} run=${run} reforms=${reforms} state=${state} ig=${true} />`;
 }
 
 const SIGN = { start: "", minus: "−", plus: "+", total: "=" };

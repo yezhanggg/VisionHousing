@@ -1,25 +1,27 @@
 /**
  * The "Map" section (what the map colours the counties by) and the camera row.
  *
- * The layers are one section in every screen's left panel, under the screen's own controls
- * (the state and the reforms come first). The section is folded by default: its title line
- * says what the map shows now, and pressing it opens the full list (`mapOpen`, kept for the
- * browser tab). Open, every option is in view:
+ * The section is "3 Map" in every screen's left panel, after 1 State and 2 Reforms, always open
+ * (the left panel holds the inputs only):
  *
- *   Colour the counties by  ( ) Homes added  ( ) What the law changes  ( ) Evidence coverage
- *                           ( ) Projection  ( ) Funnel stage  ( ) Districts  ( ) Sunny yard
- *                           [x] Basemap: streets and place names (a background, so a check box)
- *   Show as                 ( ) % of baseline  ( ) Per 1,000 homes  ( ) Number of homes
+ *   Colour by     [Homes added ▾]  one list: Homes added, What the law changes, Evidence
+ *                 coverage, Funnel stage, Sunny yard (a layer that does not apply here is
+ *                 greyed in the list, with its reason)
+ *   Show as       ( ) % of baseline  ( ) Per 1,000 homes  ( ) Number of homes
+ *   [switch]      Over time: the map year by year, 2000 to 2031, with its time bar
+ *   [switch]      Districts: the state's legislative districts (where they are exported)
+ *   [x] Basemap: streets and place names (a background, so a check box)
  *   one plain sentence: what the map shows now
  *
- * "Projection" (ui/projection.js) is the map's one time view: history 2000-2025, then a
- * model's likely range 2027-2031. While it is on, its model chooser (Show, Count, Units) sits
- * under the list, the time bar sits under the map and 3D is off. Its layer id stays "years"
- * (the old "Permits by year" layer it replaces), so saved tests and keyboard paths still hold.
+ * "Over time" is the Projection layer (ui/projection.js), the map's one time view: history
+ * 2000-2025, then a model's likely range 2027-2031. While it is on, its model chooser (Show,
+ * Count, Units) sits under the switches, the time bar sits at the foot of the map and 3D is
+ * off. It belongs to the Answer: switched on from another view, it opens the Answer. Its layer
+ * id stays "years", so saved tests and keyboard paths still hold.
  *
- * The layers are exclusive (one radio group): picking one switches the others off. "Show as"
- * is there only while "Homes added" is on and the map reply has more than one unit. A layer
- * that does not apply here stays in the list, greyed, with its reason written under it.
+ * The layers are exclusive: a colour, Over time or Districts; picking one switches the others
+ * off (a switch turned off goes back to the colour in the list). "Show as" is there only while
+ * "Homes added" is on and the map reply has more than one unit.
  * Layers not drawn by this build are listed in `MORE_LATER` only as a note for the next
  * build; none is offered.
  *
@@ -44,9 +46,10 @@ import { reformById } from "../content/reforms.js";
 import { html } from "../lib/html.js";
 import { Icon } from "./icons.js";
 import { basemapState, basemapWanted, camera, setBasemap } from "./map.js";
-import { bearing, contextLayer, contextView, dialView, districtView, mapFunnel, showRange, view3d, yearView } from "./map-state.js";
+import { bearing, contextLayer, contextView, dialView, districtView, mapFunnel, mapTilt, setMapTilt, showRange, view3d, yearView } from "./map-state.js";
 import { mapMeasure, measurePicked } from "./panel.js";
-import { mapOpen, setMapOpen } from "../state/store.js";
+import { engage, navigate, route } from "../state/store.js";
+import { openTour } from "./topbar.js";
 import { LAW_REFORMS, lawView } from "./law-changes.js";
 import { setDistricts, useDistrictsAvailable } from "./districts-layer.js";
 import { stagesOf, useTractFunnel } from "./map-funnel.js";
@@ -78,7 +81,7 @@ export const LAYER_WORDS = {
   homes: "Homes added",
   law: "What the law changes",
   coverage: "Evidence coverage",
-  years: "Projection",
+  years: "Over time",
   funnel: "Funnel stage",
   districts: "Districts",
   sun: "Sunny yard",
@@ -121,9 +124,8 @@ function switchTo(layer, { measure, opening }) {
 }
 
 /**
- * The left panel's "Show" rows (ui/controls.js): "Year by year" switches the Projection layer
- * on, as picking it in this section does; every other row switches it off (the rows are one
- * choice).
+ * "Over time" on or off (the Projection layer), as the switch in this section does. The tour
+ * and the results' tabs use it too.
  */
 export function showYears(on) {
   if (on) {
@@ -151,21 +153,19 @@ function pickUnit(id) {
   measurePicked.value = true;
 }
 
+/** The colours the list offers (the two map modes, Over time and Districts, are switches). */
+const COLOURS = ["homes", "law", "coverage", "funnel", "sun"];
+
+/** The colour the list shows: the layer in view, or Homes added while a switch is on. */
+let lastColour = "homes";
+
 /**
- * The "Map" section, at the top of every screen's left panel (the shell hands it to the left
- * dock through `MapSectionSlot`, ui/dock.js). `name`/`param` the route; `map` the map reply;
- * `measure` the measure the map shades now; `opening` the measure it opens on; `state`,
- * `overrides` the scenario; `pending` true while a reform is on and its map reply is still on
- * its way: the "Show as" row is then held, greyed, at its size, so nothing under it moves when
- * the reply lands (no layout shift on load).
- *
- *   Colour the counties by   one radio list with every layer in view (none behind a menu); a
- *                            layer that does not apply here is greyed, with its reason under it
- *   Basemap                  a check box (a background, not a layer)
- *   Day                      the sunny-yard day, while that layer is on
- *   Show as                  % of baseline / Per 1,000 homes / Number of homes, while "Homes
- *                            added" is on and the reply has more than one unit
- *   Now                      one plain sentence: what the map shows now
+ * "3 Map", in every screen's left panel (the shell hands it to the left dock through
+ * `MapSectionSlot`, ui/dock.js). `name`/`param` the route; `map` the map reply; `measure` the
+ * measure the map shades now; `opening` the measure it opens on; `state`, `overrides` the
+ * scenario; `pending` true while a reform is on and its map reply is still on its way: the
+ * "Show as" row is then held, greyed, at its size, so nothing under it moves when the reply
+ * lands (no layout shift on load).
  */
 export function MapSection({ name, param, map, measure, opening, state, overrides = {}, pending = false, proj = null }) {
   const layer = layerOf({ name, measure });
@@ -174,30 +174,27 @@ export function MapSection({ name, param, map, measure, opening, state, override
   const held = pending && !any;
   const units = any ? UNITS.filter(([id]) => id === "change" || have.has(id)) : held ? UNITS : [];
   const lawHere = name === "reform" && LAW_REFORMS.includes(param);
-  const lawWhy = lawHere ? "" : name === "reform" ? "This reform has no law map" : "Open one reform (Reform screen) to see what its law changes";
-  // While the reply is on its way no reason is written (it would vanish when the reply lands
-  // and move the list under it).
-  const covWhy = have.has("coverage") || held ? "" : any ? "This map reply has no evidence coverage" : "Switch a reform on first";
+  const lawWhy = lawHere ? "" : name === "reform" ? "this reform has no law map" : "open Why for one reform";
+  // While the reply is on its way no reason is written (it would vanish when the reply lands).
+  const covWhy = have.has("coverage") || held ? "" : any ? "not in this map reply" : "switch a reform on first";
   const stages = stagesOf(useTractFunnel(state, name === "reform" ? param : "", overrides).data, param).length;
-  const funnelWhy = name !== "reform" ? "Open one reform (Reform screen) to step through its funnel" : stages ? "" : `${reformById(param)?.short || "This reform"} works by county: no tract funnel`;
+  const funnelWhy = name !== "reform" ? "open Why for one reform" : stages ? "" : `${reformById(param)?.short || "this reform"} works by county`;
   const districts = useDistrictsAvailable(state);
   useContextLayer(name === "place" ? state : "", countyNames(map));
   const ctx = contextView.value;
   const sunWhy = name !== "place"
-    ? "Open Place to see sunny yards by county"
+    ? "open Place"
     : !ctx || ctx.state !== state || ctx.status === "loading"
-      ? "Loading the state context…"
+      ? "loading the state context"
       : ctx.status !== "ok" ? ctx.why : "";
   const how = { measure, opening };
-  const layers = [
-    ["homes", "", "layer-homes"],
-    ["law", lawWhy, "law-mode"],
-    ["coverage", covWhy, "layer-coverage"],
-    ["years", "", "layer-years"],
-    ["funnel", funnelWhy, "layer-funnel"],
-    ["districts", districts ? "" : "No district outlines for this state", "layer-districts"],
-    ["sun", sunWhy, "layer-sun"],
-  ];
+  const why = { homes: "", law: lawWhy, coverage: covWhy, funnel: funnelWhy, sun: sunWhy };
+  const testids = { homes: "layer-homes", law: "law-mode", coverage: "layer-coverage", funnel: "layer-funnel", sun: "layer-sun" };
+  if (COLOURS.includes(layer)) lastColour = layer;
+  const colour = COLOURS.includes(layer) ? layer : why[lastColour] ? "homes" : lastColour;
+  const yearsOn = layer === "years";
+  const districtsOn = layer === "districts";
+  const districtsWhy = districts ? "" : "No district outlines for this state";
   const base = basemapWanted.value && basemapState.value !== "failed";
   const failed = basemapState.value === "failed";
   const unitWord = layer === "homes" && any ? UNITS.find(([id]) => id === measure)?.[1] || "" : "";
@@ -207,55 +204,35 @@ export function MapSection({ name, param, map, measure, opening, state, override
       ? "The map is loading the homes added."
       : "No reform is on yet: switch one on to colour the counties by the homes it adds."
     : `The map shows ${LAYER_WORDS[layer].toLowerCase()}${unitWord ? `, as ${unitWord.toLowerCase()}` : ""}${sunDay ? `, ${sunDay.label}` : ""}${layer === "districts" ? ", by district" : ", by county"}${view3d.value && layer === "homes" ? ", in 3D columns" : ""}.`;
-  const open = mapOpen.value;
-  return html`<section class="map-section" aria-labelledby="map-section-title" data-zone="layers" data-layer=${layer}>
-    <details class="ms-fold" open=${open} data-testid="map-fold"
-        onToggle=${(e) => e.currentTarget.open !== mapOpen.peek() && setMapOpen(e.currentTarget.open)}>
-    <summary class="ms-summary">
-      <h3 class="map-section-title" id="map-section-title"><${Icon} name="layers" size=${15} />Map</h3>
-      <span class="ms-summary-now">${LAYER_WORDS[layer]}${unitWord ? ` · ${unitWord}` : ""}</span>
-      <${Icon} name="chevronDown" size=${14} />
-    </summary>
-    <fieldset class="ms-field">
-      <legend class="ms-legend">Colour the counties by</legend>
-      <div class="ms-options">
-        ${layers.map(([id, why, testid]) => html`<label class=${`ms-option ${why ? "is-off" : ""}`} data-layer=${id} key=${id}>
-          <input type="radio" name="map-layer" value=${id} checked=${layer === id} disabled=${Boolean(why)}
-            data-testid=${testid} aria-describedby=${why ? `ms-why-${id}` : undefined}
-            onChange=${() => !why && layer !== id && switchTo(id, how)} />
-          <span class="ms-option-text">
-            <span class="ms-option-name">${LAYER_WORDS[id]}</span>
-            ${why && html`<span class="ms-why" id=${`ms-why-${id}`}>${why}</span>`}
-          </span>
-        </label>`)}
-      </div>
-      <label class="ms-option ms-check" title=${failed ? "The basemap did not load; the map shows the plain look." : "Streets and place names under the counties"}>
-        <input type="checkbox" checked=${base} data-testid="basemap-check"
-          onChange=${() => {
-            // Unavailable: a press switches it off (the plain map); a second press tries again.
-            if (failed) {
-              basemapState.value = "off";
-              setBasemap(false);
-            } else setBasemap(!basemapWanted.peek());
-          }} />
-        <span class="ms-option-text"><span class="ms-option-name">${failed ? "Basemap (unavailable)" : "Basemap: streets and place names"}</span></span>
-      </label>
-    </fieldset>
-    ${layer === "years" && html`<${ProjectionChooser} p=${proj} />`}
-    ${layer === "sun" && ctx?.status === "ok" && html`<fieldset class="ms-field ms-days" data-testid="sun-days">
-      <legend class="ms-legend">Day of the sunny yard</legend>
-      <div class="ms-chips">
-        ${ctx.days.map((d) => {
-          const on = (contextLayer.value.day || ctx.days[0].id) === d.id;
-          return html`<label class="ms-chip" data-day=${d.id} key=${d.id}>
-            <input type="radio" name="map-sun-day" value=${d.id} checked=${on}
-              onChange=${() => (contextLayer.value = { ...contextLayer.peek(), day: d.id })} />
-            <span>${d.label}</span>
-          </label>`;
-        })}
-      </div>
-    </fieldset>`}
-    ${layer === "homes" && units.length > 1 && (held
+  // Over time belongs to the Answer: switched on from another view, it opens the Answer.
+  const overTime = (on) => {
+    if (on) {
+      engage();
+      switchTo("years", how);
+      if (route.peek().name !== "state") navigate("state");
+    } else switchTo(lastColour && !why[lastColour] ? lastColour : "homes", how);
+  };
+  return html`<section class="map-section ctl-sec ctl-card" aria-labelledby="map-section-title" data-zone="layers" data-layer=${layer}
+      data-testid="map-fold">
+    <div class="ctl-head">
+      <h3 class="ctl-title" id="map-section-title"><span class="ctl-n" aria-hidden="true">3</span>Map</h3>
+    </div>
+    <p class="ctl-note">What the map shows.</p>
+    <label class="ms-row ms-colour">
+      <span class="ms-legend">Colour by</span>
+      <span class="ms-select-wrap">
+        <select class="ms-select" data-testid="map-colour" aria-describedby="map-now"
+            onChange=${(e) => {
+              const id = e.currentTarget.value;
+              if (!why[id]) switchTo(id, how);
+            }}>
+          ${COLOURS.map((id) => html`<option key=${id} value=${id} data-testid=${testids[id]} selected=${colour === id}
+              disabled=${Boolean(why[id])}>${LAYER_WORDS[id]}${why[id] ? ` (${why[id]})` : ""}</option>`)}
+        </select>
+        <${Icon} name="chevronDown" size=${14} />
+      </span>
+    </label>
+    ${colour === "homes" && !yearsOn && !districtsOn && units.length > 1 && (held
       ? html`<fieldset class="ms-field ms-units is-held" disabled aria-hidden="true" data-testid="units-held">
         <legend class="ms-legend">Show as</legend>
         <div class="ms-chips">${units.map(([id, label]) => html`<label class="ms-chip" key=${id}><input type="radio" tabindex="-1" disabled /><span>${label}</span></label>`)}</div>
@@ -269,8 +246,48 @@ export function MapSection({ name, param, map, measure, opening, state, override
           </label>`)}
         </div>
       </fieldset>`)}
-    <p class="ms-now" data-testid="map-now">${now}</p>
-    </details>
+    ${layer === "sun" && ctx?.status === "ok" && html`<fieldset class="ms-field ms-days" data-testid="sun-days">
+      <legend class="ms-legend">Day of the sunny yard</legend>
+      <div class="ms-chips">
+        ${ctx.days.map((d) => {
+          const on = (contextLayer.value.day || ctx.days[0].id) === d.id;
+          return html`<label class="ms-chip" data-day=${d.id} key=${d.id}>
+            <input type="radio" name="map-sun-day" value=${d.id} checked=${on}
+              onChange=${() => (contextLayer.value = { ...contextLayer.peek(), day: d.id })} />
+            <span>${d.label}</span>
+          </label>`;
+        })}
+      </div>
+    </fieldset>`}
+    <div class="ms-switches">
+      <label class="ms-switch" data-layer="years">
+        <input type="checkbox" role="switch" checked=${yearsOn} data-testid="layer-years" aria-describedby="ms-years-note"
+          onChange=${(e) => overTime(e.currentTarget.checked)} />
+        <span class="ms-switch-track" aria-hidden="true"><span class="ms-switch-knob"></span></span>
+        <span class="ms-option-text"><span class="ms-option-name">Over time</span>
+          <span class="ms-why" id="ms-years-note">The map year by year, with a time bar</span></span>
+      </label>
+      <label class=${`ms-switch ${districtsWhy ? "is-off" : ""}`} data-layer="districts">
+        <input type="checkbox" role="switch" checked=${districtsOn} disabled=${Boolean(districtsWhy)} data-testid="layer-districts"
+          aria-describedby="ms-districts-note" onChange=${(e) => switchTo(e.currentTarget.checked ? "districts" : lastColour || "homes", how)} />
+        <span class="ms-switch-track" aria-hidden="true"><span class="ms-switch-knob"></span></span>
+        <span class="ms-option-text"><span class="ms-option-name">Districts</span>
+          <span class="ms-why" id="ms-districts-note">${districtsWhy || "State legislative districts instead of counties"}</span></span>
+      </label>
+    </div>
+    ${yearsOn && html`<${ProjectionChooser} p=${proj} />`}
+    <label class="ms-option ms-check" title=${failed ? "The basemap did not load; the map shows the plain look." : "Streets and place names under the counties"}>
+      <input type="checkbox" checked=${base} data-testid="basemap-check"
+        onChange=${() => {
+          // Unavailable: a press switches it off (the plain map); a second press tries again.
+          if (failed) {
+            basemapState.value = "off";
+            setBasemap(false);
+          } else setBasemap(!basemapWanted.peek());
+        }} />
+      <span class="ms-option-text"><span class="ms-option-name">${failed ? "Basemap (unavailable)" : "Basemap: streets and place names"}</span></span>
+    </label>
+    <p class="ms-now" id="map-now" data-testid="map-now">${now}</p>
   </section>`;
 }
 
@@ -289,10 +306,19 @@ export function CameraStack({ years = false }) {
       <${Icon} name="minimise" size=${15} /><span class="visually-hidden">Zoom out</span></button>
     <button type="button" class="btn btn-quiet btn-icon cam-btn" onClick=${() => camera.home()} title="Fit the view to the open county or the whole state">
       <${Icon} name="target" size=${15} /><span class="visually-hidden">Fit view</span></button>
-    <div class="cam-view" role="group" aria-label="2D or 3D">
-      <button type="button" class="seg cam-btn" aria-pressed=${three ? "false" : "true"} onClick=${() => (view3d.value = false)}>2D</button>
+    <div class="cam-view" role="group" aria-label="Tilted, 2D or 3D">
+      <button type="button" class="seg cam-btn" aria-pressed=${!three && mapTilt.value ? "true" : "false"} data-testid="cam-tilt"
+        title="Lean the map back (Ctrl-drag tilts and turns it by hand)" onClick=${() => {
+          view3d.value = false;
+          setMapTilt(true);
+        }}>Tilted</button>
+      <button type="button" class="seg cam-btn" aria-pressed=${!three && !mapTilt.value ? "true" : "false"} title="Lay the map flat"
+        onClick=${() => {
+          view3d.value = false;
+          setMapTilt(false);
+        }}>2D</button>
       <button type="button" class="seg cam-btn" aria-pressed=${three ? "true" : "false"} disabled=${years || sun}
-        title=${years ? "The 3D view shows the scenario; switch Projection off first" : sun ? "The 3D view shows the scenario; switch Sunny yard off first" : "Columns: homes added per county and tract"}
+        title=${years ? "The 3D view shows the scenario; switch Projection off first" : sun ? "The 3D view shows the scenario; switch Sunny yard off first" : "Each county raised as its own shape by the homes it adds (tracts as columns close in)"}
         onClick=${() => {
           yearView.value = { ...yearView.peek(), on: false };
           view3d.value = true;
@@ -302,5 +328,8 @@ export function CameraStack({ years = false }) {
         onClick=${() => (showRange.value = !showRange.peek())} title="Show each column's likely range as a glass cap (P50 to P90)">Show range</button>`}
     ${tilted && html`<button type="button" class="btn btn-quiet btn-icon cam-btn map-north" onClick=${() => camera.north()} title="Turn the map so north is up">
       <${Icon} name="north" size=${15} /><span class="visually-hidden">North up</span></button>`}
+    <button type="button" class="btn btn-quiet btn-icon cam-btn cam-guide" data-testid="guide-button" onClick=${openTour}
+        title="A short guide to the tool">
+      <span aria-hidden="true">?</span><span class="visually-hidden">Tool guide</span></button>
   </div>`;
 }

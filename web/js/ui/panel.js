@@ -20,11 +20,7 @@
  * Pointing must stay cheap, so no view reads these signals while it renders:
  *   - `useHotRows(ref)` lights the row of the county pointed at (`[data-fips]` inside `ref`)
  *     by moving one class from the previous row to the next; nothing re-renders.
- *   - `useHoverFollow(ref)` moves the hover card to `hoverPoint` with transform only, in
- *     animation frames, trailing the pointer by about a tenth of a second (a soft spring).
- *     It returns a signal with the card's placement classes ("is-at", "from-map" or
- *     "is-docked"); the card puts it in its rendered `class`, so a re-render (a new county
- *     picked with the keyboard, say) never drops them and leaves the card off its county.
+ *   - the hover card follows `hoverPoint` with transform only (ui/hover-ring.js useRingPlace).
  * A light highlight also follows the pointer along a tab row, under the tab it is over.
  *
  * The right panel reads in the left panel's order and style:
@@ -33,7 +29,7 @@
  *   - `UnitLine` says what a headline number counts: the record's own label, the span of
  *     years, and the measure (the glossary's term, its definition on focus and hover).
  */
-import { effect, signal, useSignal } from "@preact/signals";
+import { effect, signal } from "@preact/signals";
 import { GLOSSARY } from "../content/glossary.js";
 import { html, useEffect, useLayoutEffect, useRef } from "../lib/html.js";
 import { dur, play, reducedMotion, SPRING } from "./motion.js";
@@ -89,97 +85,6 @@ export function useHotRows(ref) {
   }), []);
   // Rows re-rendered (a new sort, a new scenario): keep the light on the right one.
   useLayoutEffect(apply);
-}
-
-/**
- * Move the hover card (`ref`) to `hoverPoint` in animation frames, with transform only. It
- * trails the pointer slightly (about 100 ms to settle), flips to stay on screen, and docks
- * when there is no point (or on a phone, where CSS places it above the sheet).
- *
- * Returns a signal holding the placement classes. The card must render it in its `class`
- * (`class=${`map-hover ${place.value}`}`): Preact rewrites the whole class attribute on every
- * re-render, so classes set only by hand would be lost. The hook also sets them by hand at
- * once, so the first frame of a move is already placed before the re-render lands.
- */
-export function useHoverFollow(ref) {
-  const place = useSignal("is-docked");
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    const phone = window.matchMedia("(max-width: 767px)");
-    let size = { w: 248, h: 120 };
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(([e]) => {
-      const b = e.borderBoxSize?.[0];
-      size = b ? { w: b.inlineSize, h: b.blockSize } : { w: el.offsetWidth, h: el.offsetHeight };
-    });
-    ro?.observe(el);
-    // `hoverPoint` is in map-area pixels; the card is placed in its offset parent. `origin` is
-    // where the map area's top-left corner sits in that parent (the map fills the window
-    // under the top bar today, so it is usually 0, 0). Measured when a card first shows and
-    // after a resize, never on every pointer move.
-    let origin = null;
-    const measure = () => {
-      const area = document.querySelector(".map-area:not(.is-compact)");
-      const a = area?.getBoundingClientRect();
-      const p = (el.offsetParent || document.documentElement).getBoundingClientRect();
-      origin = a ? { x: a.left - p.left, y: a.top - p.top } : { x: 0, y: 0 };
-    };
-    const forget = () => {
-      origin = null;
-    };
-    window.addEventListener("resize", forget);
-    let raf = 0;
-    let x = null;
-    let y = null;
-    let tx = 0;
-    let ty = 0;
-    let last = 0;
-    const tick = (now) => {
-      raf = 0;
-      const dt = Math.min(64, last ? now - last : 16);
-      last = now;
-      const k = reducedMotion() || x === null ? 1 : 1 - Math.exp(-dt / 30);
-      x = x === null ? tx : x + (tx - x) * k;
-      y = y === null ? ty : y + (ty - y) * k;
-      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      if (Math.abs(tx - x) > 0.3 || Math.abs(ty - y) > 0.3) raf = requestAnimationFrame(tick);
-      else last = 0;
-    };
-    const stop = effect(() => {
-      const at = hoverPoint.value;
-      if (!at || phone.matches) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-        x = null;
-        y = null;
-        el.classList.remove("is-at", "from-map");
-        el.classList.add("is-docked");
-        el.style.transform = "";
-        place.value = "is-docked";
-        return;
-      }
-      el.classList.add("is-at");
-      el.classList.remove("is-docked");
-      el.classList.toggle("from-map", at.from === "map");
-      place.value = at.from === "map" ? "is-at from-map" : "is-at";
-      const shown = el.classList.contains("is-on");
-      if (!origin || !shown) measure();
-      const right = origin.x + at.x > window.innerWidth - 300;
-      const low = origin.y + at.y > window.innerHeight - 260;
-      tx = origin.x + (right ? at.x - size.w - 16 : at.x + 16);
-      ty = origin.y + (low ? at.y - size.h - 16 : at.y + 16);
-      // A card that was hidden appears where it belongs; a shown one glides there.
-      if (!shown) x = null;
-      if (!raf) raf = requestAnimationFrame(tick);
-    });
-    return () => {
-      stop();
-      cancelAnimationFrame(raf);
-      ro?.disconnect();
-      window.removeEventListener("resize", forget);
-    };
-  }, []);
-  return place;
 }
 
 export const hoveredCounty = signal("");

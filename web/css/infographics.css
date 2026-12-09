@@ -272,3 +272,716 @@
     white-space: normal;
   }
 }
+
+/* ---------- The State screen's results, one column (screens/state.js `StateResults`) ----------
+   Cards with one clear number at the top, then tall, labelled charts, the ranked counties and
+   a few short bullets. Body text is 14 px or more; small labels 12 px; one accent colour.
+   Only transform and opacity move (bars grow once); nothing under reduced motion. */
+.pv-results {
+  gap: 10px;
+}
+
+.pv-results .pv-card {
+  gap: 4px;
+  padding: 12px 14px 14px;
+}
+
+.pv-results .pv-value {
+  font-size: 22px;
+}
+
+.pv-results .pv-sub {
+  font-size: var(--text-md);
+}
+
+/* Two or three facts under the headline, one per line: the words on the left, the value on
+   the right, a hairline between. */
+.pv-facts {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0 2px;
+  padding: 2px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.pv-fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 6px 0;
+}
+
+.pv-fact + .pv-fact {
+  border-top: 1px solid var(--line);
+}
+
+.pv-fact-label {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+.pv-fact-value {
+  flex: none;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Permits by year (grey) beside the years ahead (purple, with the likely range as a thin
+   line). Labels live in the key below the columns. */
+.pv-years-chart {
+  margin: 0;
+}
+
+.py-plot {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 128px;
+  margin-top: 10px;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.py-col {
+  position: relative;
+  flex: 1 1 0;
+  height: 100%;
+}
+
+.py-bar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 100%;
+  border-radius: 3px 3px 0 0;
+  transform-origin: bottom center;
+  transform: scaleY(var(--h, 0));
+  animation: year-grow var(--dur-bar, 520ms) var(--spring-fold, ease-out) backwards;
+}
+
+.py-col.is-past .py-bar {
+  background: var(--line-strong);
+}
+
+.py-col.is-ahead .py-bar {
+  background: var(--accent);
+}
+
+.py-col.is-gap .py-bar {
+  transform: none;
+  height: 100%;
+  animation: none;
+  border-radius: 3px;
+  background: repeating-linear-gradient(135deg, var(--surface-3) 0 3px, transparent 3px 6px);
+}
+
+.py-range {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--lo) * 100%);
+  z-index: 1;
+  width: 2px;
+  height: calc((var(--hi) - var(--lo)) * 100%);
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--accent-strong);
+  opacity: 0.5;
+}
+
+.py-axis {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.py-axis > span {
+  flex: var(--n, 1) 1 0;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.py-key {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-md);
+  line-height: 1.4;
+}
+
+.py-key li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.py-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  transform: translateY(1px);
+}
+
+.py-key .is-past .py-swatch {
+  background: var(--line-strong);
+}
+
+.py-key .is-ahead .py-swatch {
+  background: var(--accent);
+}
+
+.py-key .is-gap {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.py-key .is-gap .py-swatch {
+  background: repeating-linear-gradient(135deg, var(--line-strong) 0 2px, transparent 2px 4px);
+}
+
+.py-likely {
+  color: var(--text-muted);
+}
+
+/* Homes added each year: the shared year columns (ui/charts.js `YearBars`), taller. */
+.pv-chart .chart-title {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-quiet);
+}
+
+.pv-chart .year-col {
+  height: 140px;
+  background: var(--surface);
+}
+
+.pv-chart .year-fill {
+  background: var(--accent);
+}
+
+.pv-chart .year-value {
+  font-size: var(--text-xs);
+}
+
+.pv-chart .year-label {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* The top counties: rank, name, value and a bar, all in view; the range in small type. */
+.pv-rank-what {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.pv-rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pv-rank-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 6px 6px 7px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pv-rank-row:hover,
+.pv-rank-list li.is-hot .pv-rank-row {
+  background: var(--surface);
+}
+
+.pv-rank-row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.pv-rank-n {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.pv-rank-name {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pv-rank-value {
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  color: var(--accent-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pv-rank-bar {
+  grid-column: 2 / -1;
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+}
+
+.pv-rank-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(var(--w, 0));
+  animation: pv-grow 520ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+
+.pv-rank-list li:not(:first-child) .pv-rank-bar > span {
+  opacity: 0.72;
+}
+
+.pv-rank-range {
+  grid-column: 2 / -1;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The card's foot: the county table's button, in plain words. */
+.pv-card-foot {
+  display: flex;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.pv-table-btn {
+  gap: 6px;
+}
+
+/* A few short bullets. */
+.pv-point-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pv-point-list li {
+  position: relative;
+  padding-left: 16px;
+  font-size: var(--text-md);
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.pv-point-list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.pv-point-list strong {
+  font-weight: var(--weight-bold);
+}
+
+/* One reform's funnel, taller than in a small card. */
+.pv-results .pv-funnel-list {
+  gap: 8px;
+}
+
+.pv-results .pv-funnel-list li {
+  font-size: var(--text-sm);
+}
+
+.pv-results .pv-funnel-list .pv-row-bar {
+  height: 8px;
+}
+
+/* The state's basics: three groups of two tiles, each with a dot among the states. */
+.sb-group {
+  margin-top: 8px;
+}
+
+.sb-group-title {
+  margin: 0 0 4px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.sb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sb-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 92px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.sb-name {
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+.sb-value {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.sb-value.is-gap {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular, 400);
+}
+
+.sb-strip {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin-top: auto;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--surface-3), var(--line-strong));
+}
+
+.sb-strip.is-empty {
+  background: var(--surface-3);
+}
+
+.sb-dot {
+  position: absolute;
+  top: 50%;
+  left: var(--x);
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.sb-rank {
+  min-height: 1.3em;
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+.sb-skel {
+  display: block;
+  width: 70%;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+
+.sb-foot,
+.sb-none {
+  margin: 8px 0 0;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .py-bar,
+  .pv-rank-bar > span {
+    animation: none;
+  }
+}
+
+.pv-chart-key {
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* One plain link at the end of an Answer section, to the view that says more (ui/preview.js
+   `NextLink`). A hover changes colour only. */
+.pv-next {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin: -2px 0 4px 2px;
+  color: var(--accent-strong);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.pv-next:hover {
+  text-decoration: underline;
+}
+
+.pv-next:focus-visible {
+  outline: none;
+  border-radius: 6px;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 767px) {
+  .pv-next {
+    min-height: 44px;
+  }
+}
+
+/* The Answer's short lines (ui/answer-lines.js): one line each, a bold lead, a link at the end. */
+.al-line {
+  margin: 0;
+  padding: 0 2px;
+  font-size: var(--text-md);
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.al-line.is-wait {
+  color: var(--text-quiet);
+}
+
+.al-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--accent-strong);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.al-link:hover {
+  text-decoration: underline;
+}
+
+.al-link:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: var(--focus-ring);
+}
+
+.al-thin {
+  color: var(--text-muted);
+}
+
+.al-near {
+  min-height: 1.45em;
+}
+
+.pv-card .al-line {
+  padding: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* The chance of at least N homes, under the headline. */
+.al-chances {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+}
+
+.al-chance {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--text-md);
+}
+
+.al-chance dt {
+  color: var(--text-muted);
+}
+
+.al-chance dd {
+  margin: 0;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A tiny map (ui/tiny-map.js): a state's counties, small and plain, with a short caption. */
+.tiny-map {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: var(--tw, 120px);
+  margin: 0;
+}
+
+.tiny-map svg {
+  display: block;
+  width: 100%;
+  height: var(--th, 74px);
+  overflow: visible;
+}
+
+.tiny-map path {
+  stroke: var(--surface);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.tiny-map path.is-marked {
+  stroke: var(--accent-strong);
+  stroke-width: 1;
+}
+
+.tiny-map figcaption {
+  max-width: 100%;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.tiny-map-wait {
+  display: block;
+  width: 100%;
+  height: var(--th, 74px);
+  border-radius: 6px;
+  background: var(--surface-3);
+}
+
+.pv-rank-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pv-rank-head > div {
+  min-width: 0;
+}
+
+.pv-rank-head .tiny-map {
+  flex: none;
+}
+
+.al-law {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.al-law > .al-line {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.al-law > .tiny-map {
+  flex: none;
+}
+
+/* Is the rate plausible: our range (accent) beside the rates seen elsewhere (grey). */
+.al-plaus {
+  display: grid;
+  gap: 6px;
+}
+
+.al-strip {
+  position: relative;
+  height: 10px;
+  margin: 2px 2px 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+}
+
+.al-strip-band,
+.al-strip-ours {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 3px;
+  border-radius: var(--radius-pill);
+}
+
+.al-strip-band {
+  background: color-mix(in srgb, var(--line-strong) 45%, var(--surface));
+}
+
+.al-strip-ours {
+  background: var(--accent);
+  opacity: 0.55;
+}
+
+.al-strip-mid {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--accent-strong);
+  transform: translateX(-1px);
+}
+
+.al-strip-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0 2px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.al-strip-key .is-ours {
+  color: var(--accent-strong);
+  font-weight: var(--weight-medium);
+}

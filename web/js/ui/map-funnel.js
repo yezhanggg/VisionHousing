@@ -27,6 +27,7 @@ import { reformById } from "../content/reforms.js";
 import { api, scenarioQuery } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { plain } from "../lib/format.js";
+import { signal } from "@preact/signals";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { Icon } from "./icons.js";
 import { dialView, mainMap, mapFunnel, view3d, yearView } from "./map-state.js";
@@ -65,6 +66,72 @@ function maxByUnit(steps, level, pick = null) {
 
 /** The word for a stage unit in a sentence ("units" are homes). */
 export const unitWord = (u) => UNIT_WORDS[u] || u;
+
+/**
+ * Each stage's short plain name, by the reply's own stage words: the four checks a lot passes
+ * on its way to a permit. A stage the list does not know keeps the reply's words.
+ */
+const STAGE_NAMES = {
+  "lots in scope": "In scope",
+  "acres in scope": "In scope",
+  "physically fit": "Fits",
+  "financially feasible": "Pays off",
+  "expected permits": "Permit",
+};
+export const stageName = (s) => STAGE_NAMES[String(s?.words || "").toLowerCase()] || s?.words || "";
+
+/**
+ * What the map's one hover circle needs while a funnel stage shades the map (MapFunnelLayer
+ * sets it; ui/hover-ring.js reads it): the reply, the reform, the stage shown and the tract
+ * under the pointer (when the open county's tracts are drawn). Null while no stage is on.
+ * The circle then shows the place's value at the stage shown; there is no second card.
+ */
+export const funnelHover = signal(null);
+
+/**
+ * Each stage in plain words for the hover circle's one line, by the reply's own stage words
+ * ("lots with room to build"). A stage the list does not know keeps its short name.
+ */
+const STAGE_LINES = {
+  "lots in scope": (u) => `${u} the reform covers`,
+  "acres in scope": (u) => `${u} the reform covers`,
+  "physically fit": (u) => `${u} with room to build`,
+  "financially feasible": (u) => `${u} where building pays off`,
+  "expected permits": () => "homes expected to get a permit",
+};
+export function stageLine(s) {
+  const say = STAGE_LINES[String(s?.words || "").toLowerCase()];
+  return say ? say(unitWord(s.unit)) : `${unitWord(s?.unit)} at "${stageName(s)}"`;
+}
+
+/**
+ * The hover circle's face for a place at the stage shown, as simple as the county card: the
+ * place, its value at that stage (large, the middle estimate as the API rounded it) and one
+ * plain line saying what it counts and which step it is. The ring has one part per stage,
+ * filled up to the stage shown, so the steps still read round the circle.
+ * `level` is "tracts" or "counties"; `id` the tract GEOID or county FIPS.
+ */
+export function funnelFace(fh, level, id, name, sub = "") {
+  const steps = stagesOf(fh?.reply, fh?.reform);
+  const ids = level === "tracts" ? fh?.reply?.geoids || [] : fh?.reply?.counties || [];
+  const k = ids.indexOf(id);
+  if (!steps.length || k < 0) return null;
+  const i = Math.min(Math.max(fh.step, 0), steps.length - 1);
+  const val = (s) => s[level]?.p50?.[k];
+  const now = steps[i];
+  return {
+    name,
+    sub,
+    big: plain(val(now)),
+    line: `${stageLine(now)} (step ${i + 1} of ${steps.length})`,
+    lineId: "funnel-hover-line",
+    ring: {
+      kind: "steps",
+      zones: steps.map((_, j) => ({ t0: j / steps.length, t1: (j + 1) / steps.length, colour: "--seq-5", fill: j <= i ? 1 : 0 })),
+    },
+    said: `Stage ${i + 1} of ${steps.length}, ${stageName(now)}: ${plain(val(now))} ${unitWord(now.unit)}, middle.`,
+  };
+}
 /** How many step selectors show each reform (two can: the Reform panel and a county panel). */
 const users = new Map();
 
@@ -145,14 +212,14 @@ export function MapFunnelSteps({ state, reform, overrides = {}, fips = "", count
   if (!steps.length) return html`<p class="card-sub map-funnel-wait" role="status">Loading the funnel on the map…</p>`;
   const i = Math.min(f.reform === reform ? f.step : -1, steps.length - 1);
   const step = i >= 0 ? steps[i] : null;
-  const tabs = [{ id: "-1", label: "Homes added" }, ...steps.map((s, k) => ({ id: String(k), label: `${k + 1}. ${s.words}` }))];
+  const tabs = [{ id: "-1", label: "Homes added" }, ...steps.map((s, k) => ({ id: String(k), label: `${k + 1} ${stageName(s)}` }))];
   const ci = fips ? (reply.data.counties || []).indexOf(fips) : -1;
   const cty = ci >= 0 && step ? step.counties : null;
   const say = (r, k) => (r ? `${plain(r.p10[k])} to ${plain(r.p90[k])} ${unitWord(step.unit)}` : "—");
   const changed = i > 0 && steps[i - 1].unit !== step.unit;
   return html`<div class="map-funnel" data-step=${i}>
     <div class="map-funnel-head">
-      <p class="field-label">On the map: ${reformById(reform)?.short || reform}, stage by stage</p>
+      <p class="map-funnel-title">${reformById(reform)?.short || reform}: how a lot becomes a home</p>
       ${!reducedMotion() &&
       html`<button type="button" class="btn btn-quiet btn-xs map-funnel-play" aria-pressed=${playing ? "true" : "false"}
           onClick=${(e) => {
@@ -162,6 +229,7 @@ export function MapFunnelSteps({ state, reform, overrides = {}, fips = "", count
           }} onPointerDown=${(e) => e.stopPropagation()}>
         <${Icon} name=${playing ? "pause" : "play"} size=${13} /><span>${playing ? "Pause" : "Play"}</span></button>`}
     </div>
+    <p class="map-funnel-how">Each lot must pass four checks: ${steps.map((x) => stageName(x).toLowerCase()).join(" → ")}. Pick one to colour the map by it.</p>
     <${Tabs} group=${`map-funnel-${fips || "state"}`} label="Funnel stage shown on the map" tabs=${tabs} current=${String(i)}
       onChange=${(id) => (mapFunnel.value = { ...mapFunnel.peek(), reform, step: Number(id) })} />
     ${step
@@ -169,7 +237,7 @@ export function MapFunnelSteps({ state, reform, overrides = {}, fips = "", count
           <div><dt>${countyName || "County"}</dt><dd>${fips ? html`<${Ticker} text=${say(cty, ci)} />` : html`<span class="tick">Open a county to see its tracts</span>`}</dd></div>
           <div><dt>State</dt><dd><${Ticker} text=${step.state?.shown ? `${step.state.shown.p10} to ${step.state.shown.p90}` : "—"} live=${true} /></dd></div>
         </dl>
-        <p class="card-sub map-funnel-label">${step.label}. Likely range (P10 to P90).${changed ? html` <strong class="map-funnel-unit">Scale changes: now ${unitWord(step.unit)}, not ${unitWord(steps[i - 1].unit)}.</strong>` : ""}</p>`
+        <p class="card-sub map-funnel-label">${stageName(step)}: ${step.label}. Likely range (P10 to P90).${changed ? html` <strong class="map-funnel-unit">Scale changes: now ${unitWord(step.unit)}, not ${unitWord(steps[i - 1].unit)}.</strong>` : ""}</p>`
       : html`<p class="card-sub map-funnel-label" data-testid="funnel-homes-added">The map shows the homes this reform adds, county by county. Press a stage to shade the map by it instead.</p>`}
   </div>`;
 }
@@ -249,8 +317,8 @@ function firstLon(geometry) {
 
 /**
  * The map side of the funnel: shades the counties by the stage (statewide) and, when a
- * county is open, its tracts (added once per county). Also the tract hover card with a small
- * bar per stage.
+ * county is open, its tracts (added once per county). The tract under the pointer goes to the
+ * map's one hover circle (`funnelHover`).
  */
 export function MapFunnelLayer({ sc, picked, outlines }) {
   const map = mainMap.value;
@@ -350,33 +418,14 @@ export function MapFunnelLayer({ sc, picked, outlines }) {
     cancelAnimationFrame(raf.current.t.current);
   }, []);
 
-  if (!on || !hot || view3d.value) return null;
-  return html`<${TractFunnelCard} reply=${reply.data} reform=${f.reform} hot=${hot} step=${i} />`;
-}
-
-/** The tract hover card on the funnel map: the tract and a small bar for each stage. */
-function TractFunnelCard({ reply, reform, hot, step }) {
-  const steps = stagesOf(reply, reform);
-  const k = (reply.geoids || []).indexOf(hot.id);
-  if (k < 0) return null;
-  const maxes = maxByUnit(steps, "tracts", [k]);
-  const flip = hot.x > window.innerWidth - 300;
-  const style = `transform: translate3d(${Math.round(flip ? hot.x - 268 : hot.x + 16)}px, ${Math.round(hot.y + 16)}px, 0)`;
-  return html`<div class="col-card is-on funnel-card" aria-hidden="true" style=${style}>
-    <strong class="map-hover-name">Tract ${hot.id}</strong>
-    <ol class="mini-funnel">
-      ${steps.map((s, j) => {
-        const v = s.tracts.p50[k];
-        const w = maxes[s.unit] ? (100 * (v || 0)) / maxes[s.unit] : 0;
-        return html`<li class=${j === step ? "is-on" : ""}>
-          <span class="mini-funnel-label">${s.words}</span>
-          <span class="mini-funnel-bar"><span class="is-tf" style=${`--s: ${(Math.max(1, w) / 100).toFixed(3)}`}></span></span>
-          <span class="mini-funnel-value">${plain(v)} ${unitWord(s.unit)}</span>
-        </li>`;
-      })}
-    </ol>
-    <span class="map-hover-hint">Middle estimates. Bars compare stages of the same unit only.</span>
-  </div>`;
+  // The one hover circle (ui/hover-ring.js) shows the stage values; this layer only says what
+  // it needs: the reply, the stage and the tract under the pointer.
+  const tract = on && hot && !view3d.value ? hot.id : "";
+  useEffect(() => {
+    funnelHover.value = on && reply.data ? { reply: reply.data, reform: f.reform, step: i, tract } : null;
+  }, [on, reply.data, f.reform, i, tract]);
+  useEffect(() => () => (funnelHover.value = null), []);
+  return null;
 }
 
 /** Point at a row of the Reform screen's funnel card: that stage shows on the map. */

@@ -1,6 +1,7 @@
 /**
- * The county atlas on the home page: one map of every county in the 50 states and DC, shaded
- * by the national county model, a check on the baseline that never feeds an estimate.
+ * The county atlas on the Methods & GitHub page (screens/method.js, under the County model
+ * check card, drawn once that part opens): one map of every county in the 50 states and DC,
+ * shaded by the national county model, a check on the baseline that never feeds an estimate.
  *
  * What it shows (all of it the server's: GET /context/county-model, or US/county_model.json on
  * the static site, through `countyModel()` in lib/api.js). Under the lede: the server's verdict
@@ -38,9 +39,9 @@
  * first focus anywhere on the page starts the load); "Show … on the map" brings the map and the
  * panel into view, moves focus to the panel and offers "Back to the table".
  *
- * `CountyAtlas({ st, known, simple })`: `st` is the state the home page shows (its outline is
- * marked and the table opens on it); nothing is asked for until `known` is true. `simple`
- * (the home page) shows the map, its key, a one-line caption and the county table button
+ * `CountyAtlas({ st, known, simple })`: `st` is the state in view (its outline is marked and
+ * the table opens on it); nothing is asked for until `known` is true. `simple` (the Methods
+ * page) shows the map, its key, a one-line caption and the county table button
  * (the keyboard and screen-reader path), and puts the other views, the verdict and "How this
  * was tested" in one closed fold under the map.
  */
@@ -48,7 +49,7 @@ import "../../css/county-atlas.css";
 import { countyModel } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
-import { hrefFor, scenario, setPanelWide } from "../state/store.js";
+import { hrefFor, scenario } from "../state/store.js";
 import { reducedMotion } from "./motion.js";
 
 /* ------------------------------------------------------------------ copy */
@@ -827,8 +828,6 @@ export function CountyAtlas({ st = "", known = true, simple = false } = {}) {
   const testedHref = hrefFor("method", "", st ? { ...scenario.value, state: st } : scenario.value);
   const openTested = (e) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    // The county model card is part of the Methods screen's full detail: open it wide.
-    setPanelWide(true);
     focusCardOnArrival();
   };
   const about = html`<div class="ca-verdict" data-testid="ca-verdict">${verdict.map((t) => html`<p>${t}</p>`)}</div>

@@ -249,7 +249,7 @@ def test_state_picker_tags_thin_states(browser, base_url, tmp_path, monkeypatch)
     )
     page.goto(f"{base_url}#/state?v=1&s=TL")
     shell.wait_results(page)
-    # The state chooser (ui/state-chooser.js): one wheel row per listed state, with its tag.
+    # The state chooser (ui/state-chooser.js): one list row per listed state, with its tag.
     picker = page.get_by_test_id("state-chooser")
     expect(picker.locator(".sc-row")).to_have_count(len(states))
     for s in states:
@@ -277,6 +277,8 @@ def test_picker_says_what_thin_data_means(browser, base_url):
     )
     page.goto(f"{base_url}#/state?v=1&s=TL")
     shell.wait_results(page)
+    # On a phone the sheet opens on the results; the picker is under "Change".
+    shell.open_controls(page)
     note = page.get_by_test_id("thin-note")
     expect(note).to_be_visible()
     expect(note).to_contain_text("hold-out study")

@@ -1,4 +1,7 @@
-"""Browser checks for the county atlas (home page) and the county model card (Method & data).
+"""Browser checks for the county atlas and the county model card (both on Methods & GitHub).
+
+The atlas sits in the Methods & GitHub page's County model check part, under the card, and is
+drawn once that part's "Details" fold is opened (the page opens it here, as a reader would).
 
 The national county model is a check on the baseline that never feeds an estimate. Until its
 first real fit there is no real reply, so the "built" checks answer the page's request with a
@@ -25,7 +28,7 @@ as left out, as the real model lists them. Checks:
   request to another host; frame gaps while the views switch stay short;
 - the words the context layer bans never appear in the atlas or the card.
 
-Screenshots go to ``nopush/logs/shots/`` (or ``$VH_SHOTS``).
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations
@@ -51,6 +54,8 @@ SHAPES = ROOT / "web" / "js" / "content" / "us-counties.json"
 OUT = Path(os.environ.get("VH_SHOTS") or SHOTS)
 ROUTE = "**/api/v1/context/county-model*"
 NOT_BUILT = "The county model is not in this build."
+# The page that holds the atlas: Methods & GitHub, in its County model check part.
+ATLAS_PAGE = "#/method?v=1&s=TL"
 
 # Census divisions and regions of the states (the Census Bureau's fixed classification;
 # identifiers for the test reply, not measured values).
@@ -167,14 +172,22 @@ def shot(page: Page, name: str) -> None:
     page.screenshot(path=str(OUT / f"county-atlas-{name}.png"), full_page=False)
 
 
-def open_home(
+def open_part(page: Page) -> None:
+    """Open the County model check part's "Details" fold (the atlas is drawn when it opens)."""
+    fold = page.get_by_test_id("mp-more-county-model")
+    expect(fold).to_be_attached(timeout=30000)
+    if not fold.evaluate("el => el.open"):
+        fold.locator(":scope > summary").click()
+
+
+def open_page(
     browser,
     url: str,
     *,
     reply: dict | None = None,
     viewport=DESKTOP,
     reduced: bool = True,
-    hash_: str = "",
+    hash_: str = ATLAS_PAGE,
     **options,
 ):
     context = browser.new_context(
@@ -195,6 +208,8 @@ def open_home(
             ),
         )
     page.goto(f"{url}{hash_}")
+    if hash_.startswith("#/method"):
+        open_part(page)
     return context, page, watch, asked
 
 
@@ -242,7 +257,7 @@ def canvas_inked(page: Page) -> int:
 
 
 def test_map_draws_and_a_county_shows_the_reply_values(browser, base_url, reply, shapes):
-    context, page, watch, _ = open_home(browser, base_url, reply=reply)
+    context, page, watch, _ = open_page(browser, base_url, reply=reply)
     atlas = to_atlas(page)
     expect(atlas).to_have_attribute("data-status", "ok")
     # The map in the middle of the window, clear of the fixed top bar.
@@ -279,7 +294,7 @@ def test_map_draws_and_a_county_shows_the_reply_values(browser, base_url, reply,
 
 @pytest.mark.perf_budget
 def test_views_switch_and_the_held_out_view_prints_the_reply(browser, base_url, reply):
-    context, page, watch, _ = open_home(browser, base_url, reply=reply, reduced=False)
+    context, page, watch, _ = open_page(browser, base_url, reply=reply, reduced=False)
     atlas = to_atlas(page)
     page.wait_for_timeout(800)
     page.evaluate(
@@ -344,7 +359,7 @@ def test_views_switch_and_the_held_out_view_prints_the_reply(browser, base_url, 
 
 
 def test_county_table_by_keyboard(browser, base_url, reply):
-    context, page, watch, _ = open_home(browser, base_url, reply=reply)
+    context, page, watch, _ = open_page(browser, base_url, reply=reply)
     atlas = to_atlas(page)
     button = atlas.get_by_role("button", name="County table")
     button.focus()
@@ -376,7 +391,7 @@ def test_county_table_by_keyboard(browser, base_url, reply):
 
 
 def test_method_card_sets_the_two_ranges_side_by_side(browser, base_url, reply):
-    context, page, watch, _ = open_home(browser, base_url, reply=reply, hash_="#/method?v=1&s=TL")
+    context, page, watch, _ = open_page(browser, base_url, reply=reply, hash_="#/method?v=1&s=TL")
     card = page.locator("#county-model")
     expect(card.get_by_test_id("cm-body")).to_be_visible(timeout=30000)
     b = next(x for x in reply["beside"] if x["state"] == "TL")
@@ -406,7 +421,7 @@ def test_not_built_live_says_so_and_shows_no_number(browser, base_url):
     from visionhousing.context.county_model.settings import load_settings
 
     body = pl.not_built(load_settings()["words"])
-    context, page, watch, asked = open_home(browser, base_url, reply=body)
+    context, page, watch, asked = open_page(browser, base_url, reply=body)
     atlas = to_atlas(page)
     expect(atlas).to_have_attribute("data-status", "not_built")
     expect(page.get_by_test_id("ca-status")).to_have_text(NOT_BUILT)
@@ -425,7 +440,7 @@ def test_not_built_live_says_so_and_shows_no_number(browser, base_url):
 
 
 def test_static_site_without_the_file_asks_for_nothing(browser, static_url):
-    context, page, watch, asked = open_home(browser, static_url)
+    context, page, watch, asked = open_page(browser, static_url)
     missing: list[str] = []
     page.on("response", lambda r: r.status >= 400 and missing.append(f"{r.status} {r.url}"))
     atlas = to_atlas(page)
@@ -442,7 +457,7 @@ def test_static_site_without_the_file_asks_for_nothing(browser, static_url):
 
 @pytest.mark.parametrize("width", [360, 390])
 def test_phone_widths_keep_the_page_still_sideways(browser, base_url, reply, width):
-    context, page, watch, _ = open_home(
+    context, page, watch, _ = open_page(
         browser, base_url, reply=reply, viewport={"width": width, "height": 780}
     )
     atlas = to_atlas(page)
@@ -459,7 +474,7 @@ def test_phone_widths_keep_the_page_still_sideways(browser, base_url, reply, wid
 
 
 def test_reduced_motion_runs_nothing(browser, base_url, reply):
-    context, page, watch, _ = open_home(browser, base_url, reply=reply, reduced=True)
+    context, page, watch, _ = open_page(browser, base_url, reply=reply, reduced=True)
     atlas = to_atlas(page)
     atlas.locator('.ca-view[data-view="type"]').click()
     page.wait_for_timeout(500)
@@ -500,7 +515,7 @@ def _big(reply: dict, years=(2030, 2034)) -> dict:
 
 
 def test_lede_prints_the_verdict_and_coverage_and_links_to_the_test(browser, base_url, reply):
-    context, page, watch, _ = open_home(browser, base_url, reply=reply)
+    context, page, watch, _ = open_page(browser, base_url, reply=reply)
     atlas = to_atlas(page)
     named = reply["named_model"]
     lines = atlas.get_by_test_id("ca-verdict").locator("p")
@@ -521,7 +536,7 @@ def test_lede_prints_the_verdict_and_coverage_and_links_to_the_test(browser, bas
 
 def test_years_and_counts_come_from_the_reply(browser, base_url, reply):
     big = _big(reply)
-    context, page, watch, _ = open_home(browser, base_url, reply=big)
+    context, page, watch, _ = open_page(browser, base_url, reply=big)
     atlas = to_atlas(page)
     c = big["counties"]
     j = next(i for i, f in enumerate(c["fips"]) if f.startswith("20"))
@@ -545,7 +560,7 @@ def test_years_and_counts_come_from_the_reply(browser, base_url, reply):
 def test_held_out_panel_prints_the_band_and_the_shipped_rule_beside(
     browser, base_url, reply, width
 ):
-    context, page, watch, _ = open_home(
+    context, page, watch, _ = open_page(
         browser, base_url, reply=reply, viewport={"width": width, "height": 900}
     )
     atlas = to_atlas(page)
@@ -593,7 +608,7 @@ def test_held_out_panel_prints_the_band_and_the_shipped_rule_beside(
 
 
 def test_method_card_puts_the_named_verdict_under_the_two_sentences(browser, base_url, reply):
-    context, page, watch, _ = open_home(browser, base_url, reply=reply, hash_="#/method?v=1&s=TL")
+    context, page, watch, _ = open_page(browser, base_url, reply=reply, hash_="#/method?v=1&s=TL")
     card = page.locator("#county-model")
     expect(card.get_by_test_id("cm-body")).to_be_visible(timeout=30000)
     named = reply["named_model"]
@@ -624,8 +639,8 @@ def in_view(page: Page, selector: str) -> bool:
 
 
 def test_tab_reaches_the_atlas_on_a_phone_the_first_time(browser, base_url, reply):
-    """The atlas's fold is in the Tab order from the start (the first focus starts the load)."""
-    context, page, watch, _ = open_home(
+    """The atlas's fold is in the Tab order once its part is open (Tab from the part's fold)."""
+    context, page, watch, _ = open_page(
         browser, base_url, reply=reply, viewport={"width": 390, "height": 844}, reduced=False
     )
     page.wait_for_timeout(500)
@@ -645,7 +660,7 @@ def test_tab_reaches_the_atlas_on_a_phone_the_first_time(browser, base_url, repl
 
 def test_county_table_opens_into_view_and_show_on_map_keeps_focus_seen(browser, base_url, reply):
     for viewport in (DESKTOP, {"width": 768, "height": 1024}, {"width": 390, "height": 844}):
-        context, page, watch, _ = open_home(browser, base_url, reply=reply, viewport=viewport)
+        context, page, watch, _ = open_page(browser, base_url, reply=reply, viewport=viewport)
         atlas = to_atlas(page)
         button = atlas.locator(".ca-table-btn")
         button.click()
@@ -688,7 +703,7 @@ def test_county_table_opens_into_view_and_show_on_map_keeps_focus_seen(browser, 
 
 
 def test_touch_hint_points_to_the_table(browser, base_url, reply):
-    context, page, watch, _ = open_home(
+    context, page, watch, _ = open_page(
         browser,
         base_url,
         reply=reply,
@@ -710,7 +725,7 @@ def test_thin_record_is_explained_in_the_panel(browser, base_url, reply, shapes)
     )
     if j is None:
         pytest.fail("the example reply has no thin county")
-    context, page, watch, _ = open_home(browser, base_url, reply=reply)
+    context, page, watch, _ = open_page(browser, base_url, reply=reply)
     to_atlas(page)
     page.mouse.click(*point_of(page, shapes, c["fips"][j]))
     expect(page.get_by_test_id("ca-county")).to_contain_text(reply["counties_meta"]["thin_text"])
@@ -723,7 +738,8 @@ def test_map_label_says_loading_while_the_reply_is_on_its_way(browser, base_url,
     page = context.new_page()
     held: list = []
     page.route(ROUTE, lambda route: held.append(route))
-    page.goto(base_url)
+    page.goto(f"{base_url}{ATLAS_PAGE}")
+    open_part(page)
     atlas = page.get_by_test_id("county-atlas")
     atlas.scroll_into_view_if_needed()
     page.wait_for_function("() => document.querySelector('.ca-map')")

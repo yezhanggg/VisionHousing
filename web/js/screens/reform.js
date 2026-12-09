@@ -6,19 +6,19 @@
  *                stepper for the map (ui/map-funnel.js) and the assumptions (Range / Low /
  *                Central / High / Custom).
  *                What the map shows is picked in the panel's "Map" section (ui/map-shows.js).
- *   right panel  the results. Header: Expand / Collapse, Present (the story), Share and
- *                export, County table. Preview (the default, narrow): homes added, the change,
- *                the verdict, the top counties, one line of why and one of limits
- *                (`ReformPreview`). Expanded (wide, in columns): tabs Decision (the headline
- *                with its evidence-grade chip, the five-step briefing of ui/decision.js with
- *                the folded brief preview in its step 5, the paired readouts, the lever and
- *                plausibility cards, the Current law card of ui/current-law.js (what this
- *                law changes, transit status, implementation, the bills as what-ifs), then
- *                the closed Variants section, "never the headline": Alternatives, the "How
- *                much reform?" policy dial (ui/dials.js, asked for only when opened), Budget
- *                and target for ADU, an extra scenario's records) · Funnel (eligible lots to homes built, and the binding
- *                constraint) · Why and limits (the tornado, "What would narrow the range", the
- *                limits) · Evidence. A picked county opens in the right panel instead.
+ *   right panel  the results, all of them at once in one column (`WhyParts`), with a row of
+ *                jump links on top (Decision · Steps · Drivers and limits · Evidence; never a
+ *                second row of tabs). Header: Story, Share and export. Decision: the headline
+ *                with its evidence-grade chip, "All counties (table)", the five-step briefing
+ *                of ui/decision.js with the folded brief preview in its step 5, the paired
+ *                readouts, the lever and plausibility cards, the Current law card of
+ *                ui/current-law.js (what this law changes, transit status, implementation, the
+ *                bills as what-ifs), then the closed Variants section, "never the headline":
+ *                Alternatives, the "How much reform?" policy dial (ui/dials.js, asked for only
+ *                when opened), Budget and target for ADU, an extra scenario's records · Steps
+ *                (eligible lots to homes built, and the binding constraint) · Drivers and
+ *                limits (the tornado, "What would narrow the range", the limits) · Evidence
+ *                (drawn when it comes near). A picked county opens in the right panel instead.
  * What each part holds:
  *   - the headline: homes added and the change from the baseline, with the verdict;
  *   - the funnel (eligible lots → fit → feasible → built in five years);
@@ -38,7 +38,7 @@ import { api, IS_STATIC, LOCAL_ONLY } from "../lib/api.js";
 import { learn, numberOf, useJson, useRun } from "../lib/data.js";
 import { withUnit } from "../lib/format.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
-import { hrefFor, panelWide, prefs, route, scenario, setPref, toggleReform, updateScenario } from "../state/store.js";
+import { hrefFor, prefs, route, scenario, setPref, toggleReform, updateScenario } from "../state/store.js";
 import { Card, Empty, RangeBar, scaleOf, Status } from "../ui/bits.js";
 import { BriefFold } from "../ui/brief.js";
 import { About } from "../ui/charts.js";
@@ -48,13 +48,13 @@ import { PlausibilityCard } from "../ui/plausibility.js";
 import { CountyPanel } from "../ui/county-panel.js";
 import { CountyTable } from "../ui/county-table.js";
 import { Icon } from "../ui/icons.js";
-import { Dock, ResultActions } from "../ui/dock.js";
-import { ExpandHint, OneLine, PreviewCard, TopCounties } from "../ui/preview.js";
+import { Dock, ResultActions, TableButton } from "../ui/dock.js";
 import { dur, play, Ticker } from "../ui/motion.js";
-import { MapFunnelSteps, previewStage, stageOfRow, stagesOf, unitWord, useFunnelPreview, useTractFunnel } from "../ui/map-funnel.js";
+import { MapFunnelSteps, previewStage, stageName, stageOfRow, stagesOf, unitWord, useFunnelPreview, useTractFunnel } from "../ui/map-funnel.js";
+import { rampClass, TinyMap } from "../ui/tiny-map.js";
 import "../../css/funnel.css";
-import { PanelHead, panelProps, Tabs, UnitLine } from "../ui/panel.js";
-import { HowSureLink } from "../ui/how-sure.js";
+import "../../css/look.css";
+import { scrollInPanel, whyJump } from "../ui/preview.js";
 import { Explain, Num, Term } from "../ui/popover.js";
 import { PolicyDial } from "../ui/dials.js";
 import { ComparisonFold } from "../ui/comparisons.js";
@@ -358,6 +358,101 @@ const KIND_WORDS = {
   judgement: "Team judgement, no direct source",
 };
 
+/**
+ * Where a group's ranges come from, and how many are still to be checked, as one plain line
+ * (the counts of the group's own rows), so the same two chips are not repeated on every row.
+ * Returns the line and the group's most common kind and status: a row shows a chip only where
+ * it differs from them.
+ */
+function groupStatus(list) {
+  const count = (key) => list.reduce((m, p) => m.set(p[key], (m.get(p[key]) || 0) + 1), new Map());
+  const kinds = [...count("kind").entries()].sort((x, y) => y[1] - x[1]);
+  const drafts = list.filter((p) => p.status === "draft").length;
+  const from = kinds.map(([k, n]) => `${(KIND_WORDS[k] || k).toLowerCase()} (${n})`).join(", ");
+  const check = drafts === 0 ? "All checked against a source." : drafts === list.length ? "All still to be checked." : `${drafts} of ${list.length} still to be checked.`;
+  return { line: `Where the ranges come from: ${from}. ${check}`, kind: kinds[0]?.[0], draftMost: drafts * 2 >= list.length };
+}
+
+/**
+ * One group of assumptions as a table that reads as a list of small rows in the narrow left
+ * panel: the assumption's name (its ledger id under it, shown on hover or focus), then its low,
+ * central and high values on one line, each with its own small label, then (live app) the
+ * reader's choice. Where the ranges come from is one line for the group (`groupStatus`); a row
+ * carries a chip only where it differs. The table keeps its roles (set explicitly, since the
+ * rows are laid out as blocks) so a screen reader still reads it as a table.
+ */
+function AssumptionTable({ kind, title, note, list, family, shown, overrides }) {
+  const cap = `as-cap-${kind}`;
+  const st = groupStatus(list);
+  // The ranged group is open; the fixed values (read less often) wait in a closed fold.
+  return html`<details class="as-group" data-group=${kind} open=${kind === "ranged"}>
+    <summary><span class="as-group-title" id=${cap}>${title} (${list.length})<span class="as-group-note">${note}</span></span></summary>
+    <p class="as-status" data-testid="as-status">${st.line}</p>
+    <table class="table as-table" role="table" aria-labelledby=${cap}>
+      <caption class="visually-hidden">${title}: assumptions of ${family}, with low, central and high values</caption>
+      <thead class="visually-hidden" role="rowgroup"><tr role="row">
+        <th scope="col" role="columnheader">Assumption</th><th scope="col" role="columnheader" class="num">Low</th>
+        <th scope="col" role="columnheader" class="num">Central</th><th scope="col" role="columnheader" class="num">High</th>
+        <th scope="col" role="columnheader">Your choice</th><th scope="col" role="columnheader">Tag</th>
+      </tr></thead>
+      <tbody role="rowgroup">
+        ${list.map((p) => {
+          const sh = shown[p.id]?.shown;
+          const mine = overrides[p.id] !== undefined;
+          const draft = p.status === "draft";
+          return html`<tr class=${`as-row ${mine ? "is-yours" : ""}`} role="row">
+            <th scope="row" role="rowheader" class="as-name"><span class="param-label">${p.label}</span>
+              <code class="param-id">${p.id}</code>
+              ${mine && html`<span class="tag tag-yours">Yours</span>`}</th>
+            <td class="num as-val" role="cell" data-label="Low">${sh?.low || withUnit(p.low, p.unit)}</td>
+            <td class="num as-val is-central" role="cell" data-label="Central">${sh?.central || withUnit(p.central, p.unit)}</td>
+            <td class="num as-val" role="cell" data-label="High">${sh?.high || withUnit(p.high, p.unit)}</td>
+            <td class="as-choice" role="cell"><${ChoiceCell} key=${p.id} p=${p} /></td>
+            <td class="as-tag" role="cell">
+              <span class=${`tag ${p.kind === st.kind ? "visually-hidden" : ""}`} data-kind=${p.kind}>${KIND_WORDS[p.kind] || p.kind}</span>
+              ${draft && html` <span class=${`tag ${st.draftMost ? "visually-hidden" : ""}`} data-status="draft">Draft, to be checked</span>`}
+              ${!draft && st.draftMost && html` <span class="tag" data-status="checked">Checked against a source</span>`}</td>
+          </tr>`;
+        })}
+      </tbody>
+    </table>
+  </details>`;
+}
+
+/**
+ * The short view: the assumptions that move this reform's result most, in the engine's own
+ * driver order (`explanation.drivers.<reform>.items`, each moved alone from low to high), each
+ * as its name and a small low – central – high range. Empty when the run has no drivers.
+ */
+function TopAssumptions({ id, run, params, shown, overrides }) {
+  const items = run.data?.explanation?.drivers?.[id]?.items || [];
+  const byId = new Map(params.map((p) => [p.id, p]));
+  const top = items.map((x) => byId.get(x.parameter)).filter(Boolean);
+  if (!top.length) return null;
+  return html`<section class="as-top" aria-labelledby="as-top-title" data-testid="assumptions-top">
+    <p class="as-group-title" id="as-top-title">What moves this result most (${top.length})<span class="as-group-note">each moved alone from low to high</span></p>
+    <ol class="as-top-list">
+      ${top.map((p, k) => {
+        const sh = shown[p.id]?.shown;
+        const lo = sh?.low || withUnit(p.low, p.unit);
+        const mid = sh?.central || withUnit(p.central, p.unit);
+        const hi = sh?.high || withUnit(p.high, p.unit);
+        const span = p.high - p.low;
+        const t = span ? Math.min(1, Math.max(0, (p.central - p.low) / span)) : 0.5;
+        return html`<li class=${`as-top-row ${overrides[p.id] !== undefined ? "is-yours" : ""}`} key=${p.id}>
+          <span class="as-top-name"><span class="as-top-n" aria-hidden="true">${k + 1}</span>${p.label}</span>
+          <span class="as-mini" aria-label=${`low ${lo}, central ${mid}, high ${hi}`}>
+            <span class="as-mini-lo" aria-hidden="true">${lo}</span>
+            <span class="as-mini-track" aria-hidden="true"><span class="as-mini-dot" style=${`--t: ${t.toFixed(3)}`}></span></span>
+            <span class="as-mini-hi" aria-hidden="true">${hi}</span>
+            <span class="as-mini-mid" aria-hidden="true">central ${mid}</span>
+          </span>
+        </li>`;
+      })}
+    </ol>
+  </section>`;
+}
+
 function Assumptions({ id, run }) {
   const family = reformById(id)?.family || id;
   const detail = useJson(`reform:${id}`, () => api.reform(id));
@@ -366,8 +461,9 @@ function Assumptions({ id, run }) {
   const params = detail.data?.parameters || [];
   const ranged = params.filter((p) => p.low !== p.high);
   const yours = Object.keys(overrides).length;
+  const hasTop = (run.data?.explanation?.drivers?.[id]?.items || []).length > 0;
   return html`<${Card} id="assumptions" title="Assumptions"
-      sub=${html`Each comes from the <${Term} id="ledger">Assumption Ledger<//> with a low, central and high value; the tag says where the range comes from (a published source, a calibration to data, the handbook, or team judgement with no direct source). By default the model draws each across its range.`}
+      sub=${html`Each has a low, central and high value in the <${Term} id="ledger">Assumption Ledger<//>.`}
       action=${yours > 0 &&
       html`<button type="button" class="btn btn-quiet" onClick=${() => updateScenario({ overrides: {} })}>Reset all (${yours})</button>`}>
     ${IS_STATIC &&
@@ -376,38 +472,24 @@ function Assumptions({ id, run }) {
       : html`<p class="static-inline" role="note">${LOCAL_ONLY} This site shows the default assumptions.</p>`)}
     <${CycleChoice} />
     <${Status} state=${detail} what="the assumptions" />
-    ${detail.data?.definition &&
-    html`<div class="definition">
-      <p>${detail.data.definition.handbook_text || detail.data.definition.description}</p>
-      ${detail.data.definition.handbook_text && html`<p class="card-sub">${detail.data.definition.description}</p>`}
-    </div>`}
+    <${TopAssumptions} id=${id} run=${run} params=${params} shown=${shown} overrides=${overrides} />
     ${params.length > 0 &&
-    html`<div class="table-wrap">
-      <table class="table table-wrapcells">
-        <caption class="visually-hidden">Assumptions of ${family}, with low, central and high values</caption>
-        <thead><tr>
-          <th scope="col">Assumption</th><th scope="col" class="num">Low</th><th scope="col" class="num">Central</th>
-          <th scope="col" class="num">High</th><th scope="col">Your choice</th><th scope="col">Tag</th>
-        </tr></thead>
-        <tbody>
-          ${[...ranged, ...params.filter((p) => p.low === p.high)].map((p) => {
-            const sh = shown[p.id]?.shown;
-            const mine = overrides[p.id] !== undefined;
-            return html`<tr class=${mine ? "is-yours" : ""}>
-              <th scope="row"><span class="param-label">${p.label}</span>
-                <code class="param-id">${p.id}</code>
-                ${mine && html`<span class="tag tag-yours">Yours</span>`}</th>
-              <td class="num">${sh?.low || withUnit(p.low, p.unit)}</td>
-              <td class="num">${sh?.central || withUnit(p.central, p.unit)}</td>
-              <td class="num">${sh?.high || withUnit(p.high, p.unit)}</td>
-              <td><${ChoiceCell} key=${p.id} p=${p} /></td>
-              <td><span class="tag" data-kind=${p.kind} title=${p.kind}>${KIND_WORDS[p.kind] || p.kind}</span>
-                ${p.status === "draft" && html` <span class="tag" data-status="draft">Draft, to be checked</span>`}</td>
-            </tr>`;
-          })}
-        </tbody>
-      </table>
-    </div>`}
+    html`<details class="as-all" data-testid="assumptions-all" open=${!hasTop || yours > 0}>
+      <summary><span class="as-all-title">All assumptions (${params.length})</span><span class="as-all-note">names, values and where each comes from</span></summary>
+      <p class="card-sub as-about">The tag says where a range comes from: a published source, a calibration to data, the handbook, or team judgement with no direct source. By default the model draws each across its range.</p>
+      ${detail.data?.definition &&
+      html`<div class="definition">
+        <p>${detail.data.definition.handbook_text || detail.data.definition.description}</p>
+        ${detail.data.definition.handbook_text && html`<p class="card-sub">${detail.data.definition.description}</p>`}
+      </div>`}
+      <div class="as-groups">
+        ${[
+          ["ranged", "Drawn across a range", "the model draws a value between low and high", ranged],
+          ["fixed", "Fixed values", "one value, the same in every draw", params.filter((p) => p.low === p.high)],
+        ].map(([key, title, note, list]) => list.length > 0 && html`<${AssumptionTable} key=${key} kind=${key} title=${title}
+            note=${note} list=${list} family=${family} shown=${shown} overrides=${overrides} />`)}
+      </div>
+    </details>`}
   <//>`;
 }
 
@@ -443,15 +525,109 @@ function Evidence({ id }) {
 }
 
 /**
- * Four tabs (were six): Drivers and Limits are one tab, "Why and limits"; the brief preview
- * moved under the Decision view's step 5 "Use it". Nothing was removed.
+ * The parts of the right panel, in reading order, each a section of one column; the row of
+ * jump links at the top names them (no second row of tabs). The brief preview sits under the
+ * Decision view's step 5 "Use it". Nothing was removed.
  */
-const SIDE_TABS = [
+const WHY_PARTS = [
   { id: "decision", label: "Decision" },
-  { id: "funnel", label: "Funnel" },
-  { id: "why", label: "Why and limits" },
+  { id: "funnel", label: "Steps" },
+  { id: "why", label: "Drivers and limits" },
   { id: "evidence", label: "Evidence" },
 ];
+
+/** Bring a part of the right panel into view and put the keyboard on its first heading. */
+function jumpTo(part) {
+  const el = document.getElementById(`reform-side-panel-${part}`);
+  if (!el) return;
+  // Under the sticky row of jump links (on a phone, under the sheet's tab row).
+  scrollInPanel(el, { offset: 56 });
+  const head = el.querySelector("h2, h3");
+  head?.setAttribute("tabindex", "-1");
+  head?.focus({ preventScroll: true });
+}
+
+/**
+ * The biggest loss, in one line at the top of Why: the stage the decision block names as the
+ * binding constraint, the share lost there and who can act on it (the map reply's own words),
+ * with links to the steps and to what would move it (the Variants).
+ */
+function BiggestLoss({ map, id }) {
+  const bc = decisionOf(map, id)?.binding;
+  const b = bc?.binding;
+  if (!b?.name) return null;
+  const stage = (bc.stages || []).find((s) => s.name === b.name) || null;
+  const lost = stage?.lost_text || "";
+  const actor = stage?.actor_word || "";
+  const openVariants = (e) => {
+    e.preventDefault();
+    const fold = document.getElementById("spine-variants");
+    if (fold && "open" in fold) fold.open = true;
+    scrollInPanel(fold, { offset: 56 });
+  };
+  return html`<p class="why-loss" data-testid="why-loss">
+    <strong>Biggest loss:</strong> ${b.name}${lost ? ` (${lost} lost)` : ""}${actor ? ` · who can act: ${actor}` : ""}.
+    <a class="al-link" href="#reform-side-panel-funnel" onClick=${(e) => {
+      e.preventDefault();
+      jumpTo("funnel");
+    }}>See the steps</a>
+    <a class="al-link" href="#spine-variants" onClick=${openVariants}>What would move it</a>
+  </p>`;
+}
+
+/**
+ * Where each step keeps its lots: one tiny map per stage of the reform's funnel, each county
+ * shaded by its value at that stage on a four-step ramp of the stage's own largest value (the
+ * tract-funnel reply's county values; drawing only, the values are in the steps below and in
+ * the map's own funnel mode). Only for a reform that works tract by tract; drawn when near.
+ */
+function StageMaps({ sc, id }) {
+  const reply = useTractFunnel(sc.state, id, sc.overrides).data;
+  const steps = stagesOf(reply, id);
+  const fips = reply?.counties || [];
+  if (steps.length < 2 || !fips.length) return null;
+  return html`<section class="why-stages" data-testid="why-stage-maps" aria-label="Where each step keeps its lots">
+    <p class="look-kicker">Where each step keeps lots</p>
+    <ol class="why-stage-list">
+      ${steps.map((st, i) => {
+        const vals = st.counties?.p50 || [];
+        const top = Math.max(0, ...vals.filter(Number.isFinite));
+        const classes = Object.fromEntries(fips.map((f, k) => [f, rampClass(vals[k], top)]));
+        const name = stageName(st);
+        return html`<li key=${i}><${TinyMap} state=${sc.state} classes=${classes} w=${70} testid="tiny-map-stage"
+          caption=${`${i + 1} ${name}`} label=${`Step ${i + 1}, ${name}: each county shaded by its ${unitWord(st.unit)} at this step, darker is more`} /></li>`;
+      })}
+    </ol>
+    <p class="why-stage-key">Darker: more at that step, in each map's own scale.</p>
+  </section>`;
+}
+
+/** The row of jump links over the parts: plain links, one line, sticky under the summary. */
+function WhyJump() {
+  return html`<nav class="why-jump" aria-label="Parts of this view" data-testid="why-jump">
+    ${WHY_PARTS.map((t) => html`<a class="why-jump-link" href=${`#reform-side-panel-${t.id}`} data-part=${t.id}
+        onClick=${(e) => {
+          e.preventDefault();
+          jumpTo(t.id);
+        }}>${t.label}</a>`)}
+  </nav>`;
+}
+
+/**
+ * Draw `children` once the section comes near the screen (the evidence cards ask for their own
+ * reply), so opening the view asks only for what is in sight. The section keeps its place.
+ */
+function WhenNear({ children }) {
+  const ref = useRef(null);
+  const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (near || !ref.current) return undefined;
+    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setNear(true), { rootMargin: "400px 0px" });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [near]);
+  return html`<div ref=${ref}>${near ? children : null}</div>`;
+}
 
 /** The assumptions are controls: they sit in the left panel. Open it and go to them. */
 function goToAssumptions() {
@@ -488,22 +664,36 @@ function Variants({ run, id, hidden }) {
 }
 
 /**
- * The right panel's full detail (Expanded). Tabs: Decision (the headline, the transit status
- * table, the decision view), Funnel (from eligible sites to homes built, and the binding
- * constraint), Why and limits (the drivers, what would narrow the range, the limits) and
- * Evidence. Funnel and Why and limits stay in the page when hidden (printing shows them all);
- * the evidence is drawn when its tab is open, the brief preview when its fold is opened.
+ * The right panel: every part in one column, in reading order, with a row of jump links on top
+ * (`WhyJump`): Decision (the headline, the transit status table, the decision view, how sure,
+ * the lever and plausibility cards, the current law, the variants), Steps (from eligible sites
+ * to homes built, and the binding constraint), Drivers and limits (the drivers, what would
+ * narrow the range, the limits) and Evidence (drawn when it comes near, `WhenNear`). The brief
+ * preview is drawn when its fold is opened. `tableButton` sits under the headline.
  */
-function SideTabs({ run, withDrivers, best, id, map, lawOn = false }) {
-  const [tab, setTab] = useState("decision");
+function WhyParts({ run, withDrivers, best, id, map, lawOn = false, tableButton = null }) {
   const bestRun = { ...run, data: best };
+  // Arriving from an Answer link ("What moves this number"): bring its part into view once the
+  // parts above it are drawn.
+  useEffect(() => {
+    const part = whyJump.peek();
+    if (!part || !best) return undefined;
+    whyJump.value = "";
+    const t = setTimeout(() => jumpTo(part), 120);
+    return () => clearTimeout(t);
+  }, [Boolean(best)]);
   const hidden = hiddenView(best, id);
   const sc = scenario.value;
-  const openTab = (to) => (to === "assumptions" ? goToAssumptions() : setTab(to));
-  return html`<div class="side-tabs">
-    <${Tabs} group="reform-side" label="Reform details" tabs=${SIDE_TABS} current=${tab} onChange=${setTab} />
-    <div ...${panelProps("reform-side", "decision", tab)}>
+  const openTab = (to) => (to === "assumptions" ? goToAssumptions() : jumpTo(to));
+  const part = (key) => ({ id: `reform-side-panel-${key}`, class: "why-part", "data-part": key, "aria-labelledby": `reform-side-head-${key}` });
+  const head = (key) => html`<h2 class="why-part-head" id=${`reform-side-head-${key}`}>${WHY_PARTS.find((t) => t.id === key).label}</h2>`;
+  return html`<div class="side-tabs why-parts" data-testid="why-parts">
+    <${WhyJump} />
+    <${BiggestLoss} map=${map} id=${id} />
+    <section ...${part("decision")}>
+      ${head("decision")}
       <${Headline} run=${bestRun} id=${id} map=${map} />
+      ${tableButton}
       ${!best && html`<${Status} state=${run} what="the decision view">Running the engine… A large state can take a minute.<//>`}
       <${DecisionView} run=${bestRun} map=${map} id=${id} onTab=${openTab}
         use=${html`<${BriefFold} run=${withDrivers.data ? withDrivers : bestRun} />`} />
@@ -514,52 +704,23 @@ function SideTabs({ run, withDrivers, best, id, map, lawOn = false }) {
       <${CurrentLawCard} state=${sc.state} id=${id} run=${best} lawOn=${lawOn}
         names=${Object.fromEntries((map.data?.counties || []).map((c) => [c.fips, c.name]))} />
       <${Variants} run=${best} id=${id} hidden=${hidden} />
-    </div>
-    <div ...${panelProps("reform-side", "funnel", tab)}>
+    </section>
+    <section ...${part("funnel")}>
+      ${head("funnel")}
+      <${StageMaps} sc=${sc} id=${id} />
       <${Funnel} run=${bestRun} id=${id} sc=${sc} map=${map} />
       <${BindingCard} map=${map} id=${id} />
-    </div>
-    <div ...${panelProps("reform-side", "why", tab)}>
+    </section>
+    <section ...${part("why")}>
+      ${head("why")}
       <${Drivers} run=${withDrivers} id=${id} />
       <${Narrowing} run=${bestRun} id=${id} />
       <${Limits} run=${{ ...run, data: best }} id=${id} />
-    </div>
-    <div ...${panelProps("reform-side", "evidence", tab)}>${tab === "evidence" && html`<${Evidence} id=${id} />`}</div>
-  </div>`;
-}
-
-/**
- * The right panel's Preview on Reform: homes added and the change from the baseline (or the
- * transit status), the verdict, the top counties, one line of why and one of limits.
- */
-function ReformPreview({ run, best, id, map, onPick }) {
-  const e = best?.explanation;
-  // The cards wait for the map reply too (the top counties), so nothing moves under the reader.
-  const held = Boolean(map?.loading) && !map?.data;
-  if (!best || held) return html`<${Status} state=${held && best ? { ...run, data: null, loading: true } : run} what="the results" lines=${3}>Running the engine… A large state can take a minute.<//>`;
-  const head = Object.fromEntries((e?.headline?.numbers || []).map((x) => [x.key, x.shown]));
-  const added = head.added || numberOf(best, `reform_results.${id}.added`)?.shown;
-  const pct = head.pct_change || numberOf(best, `reform_results.${id}.pct_change`)?.shown;
-  const hidden = hiddenView(best, id);
-  const verdict = e?.verdicts?.[id];
-  const limit = e?.limits?.reforms?.[id]?.items?.[0]?.text || e?.limits?.general?.items?.[0]?.text || "";
-  const lead = (e?.headline?.numbers || []).find((x) => x.key === "added");
-  return html`<div class="pv">
-    <${PanelHead} of="answer" />
-    ${hidden
-      ? html`<${HiddenRange} view=${hidden} />`
-      : added && html`<${PreviewCard} label="Homes added alone, likely range" text=${`${added.p10} to ${added.p90}`} sub=${`middle ${added.p50}`} live=${true} testid="pv-lead">
-          <${UnitLine} label=${lead?.label?.text} span=${e?.span} /><${EvidenceChip} map=${map} /><//>`}
-    ${!hidden && pct && html`<${PreviewCard} label="Change vs baseline" text=${`${pct.p10} to ${pct.p90}`} sub=${`middle ${pct.p50}`} testid="pv-change" />`}
-    ${verdict && !hidden && html`<${PreviewCard} label="Verdict" text=${verdict.word} sub=${verdict.why.text} testid="pv-verdict" />`}
-    ${map.data?.counties?.length > 0 && html`<${PanelHead} of="where" />`}
-    <${TopCounties} map=${map.data} onPick=${onPick} />
-    <${PanelHead} of="why" />
-    <${OneLine} label="" text=${hidden ? hidden.text : e?.headline?.sentence?.text} testid="pv-why" />
-    <${PanelHead} of="sure" />
-    <${OneLine} label="Limits" text=${limit} testid="pv-limits" />
-    <${HowSureLink} />
-    <${ExpandHint} />
+    </section>
+    <section ...${part("evidence")}>
+      ${head("evidence")}
+      <${WhenNear}><${Evidence} id=${id} /><//>
+    </section>
   </div>`;
 }
 
@@ -575,9 +736,12 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
   // "What this law changes" stays on across reforms and switches off when the screen closes.
   useEffect(() => () => (lawView.value = { ...lawView.peek(), on: false }), []);
   const lawOn = lawView.value.on && LAW_REFORMS.includes(id);
-  const actions = html`<${ResultActions} table=${reform ? { open: table, onToggle: toggleTable, ready: Boolean(map.data) || lawView.value.on } : null} />`;
+  const actions = html`<${ResultActions} />`;
+  // The county table opens from the results ("All counties (table)"), not from the header.
+  const tableButton = reform && html`<div class="pv-card-foot pv-table-foot"><${TableButton} open=${table} onToggle=${toggleTable}
+    ready=${Boolean(map.data) || lawView.value.on} /></div>`;
   if (!reform) {
-    return html`<${Dock} side="left" mode="reform" title="Scenario" ownTitle="We do not know that reform: pick one below">
+    return html`<${Dock} side="left" mode="reform" title="Controls" ownTitle="We do not know that reform: pick one below">
         <${ReformPicker} current="" state=${sc.state} catalog=${catalog} />
       <//>
       <${Dock} side="right" mode="reform" title="Details" icon="chart" actions=${actions}>
@@ -590,8 +754,8 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
   const why = on ? "" : overlapReason(catalog.blockers(reform.id, sc.reforms));
   const best = withDrivers.data || run.data;
   const row = map.data?.counties.find((c) => c.fips === picked);
-  return html`<${Dock} side="left" mode=${`reform-${reform.id}`} title="Scenario" busy=${run.loading}
-      ownTitle=${`How it works: ${reform.short || reform.name}, alone`}>
+  return html`<${Dock} side="left" mode=${`reform-${reform.id}`} title="Controls" busy=${run.loading}
+      ownTitle=${`Why: ${reform.short || reform.name}, alone`}>
       <${ReformPicker} current=${reform.id} state=${sc.state} catalog=${catalog} />
       <p class="page-lead">${(reform.group === "extra" && catalog.description(reform.id)) || reform.line}</p>
       <button type="button" class=${`btn btn-xs ${on || why ? "btn-quiet" : "btn-primary"}`}
@@ -605,8 +769,8 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
         countyName=${row?.name || ""} />
       <${Assumptions} id=${reform.id} run=${{ ...run, data: best }} />
     <//>
-    <${Dock} side="right" mode=${picked ? "county" : table ? "table" : "reform"} title=${picked ? "County" : "Decision, and how sure"} icon="chart"
-      sub=${picked ? `${reform.name}, alone` : "Answer, why, drivers and limits"}
+    <${Dock} side="right" mode=${picked ? "county" : table ? "table" : "reform"} title="Results" icon="chart"
+      sub=${picked ? `${row?.name || "County"} · ${reform.name}, alone` : `Decision, and how sure · ${reform.short || reform.name}, alone`}
       chip=${withDrivers.data ? "Drivers ready" : "Drivers"} busy=${withDrivers.loading} actions=${actions}>
       ${picked && lawOn
         ? html`<${LawCard} key=${`law-${picked}`} state=${sc.state} reform=${reform.id} fips=${picked} onClose=${close} />`
@@ -621,8 +785,7 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
           ? html`<${CountyTable} map=${map.data} onOpen=${pick} selected=${picked} />
             <div class="dock-foot"><button type="button" class="btn btn-quiet btn-xs" onClick=${() => setTable(false)}>
               <${Icon} name="chevronLeft" size=${15} /><span>Back to the decision view</span></button></div>`
-          : panelWide.value
-            ? html`<${SideTabs} run=${run} withDrivers=${withDrivers} best=${best} id=${reform.id} map=${map} lawOn=${lawOn} />`
-            : html`<${ReformPreview} run=${run} best=${best} id=${reform.id} map=${map} onPick=${pick} />`}
+          : html`<${WhyParts} run=${run} withDrivers=${withDrivers} best=${best} id=${reform.id} map=${map} lawOn=${lawOn}
+              tableButton=${tableButton} />`}
     <//>`;
 }

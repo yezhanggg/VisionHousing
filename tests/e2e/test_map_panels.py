@@ -18,8 +18,8 @@ On Testland, in a headless browser, live (the back end) unless named static:
   (`scope_label`), never the scope id;
 - a baseline-card row with no sources prints no stray "0";
 - the compact Share and export menu is aligned by its CSS class, not an inline style;
-- static: the State screen says "On this site: one reform, or all five"; a switch whose press
-  would make an unsaved mix is greyed from the start, its reason the line above the switches.
+- static: a switch whose press would make an unsaved mix is greyed from the start, its reason
+  ("Not on this site: ...") its tooltip and description, never a line in the panel.
 
 Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
 import test_shell as shell
@@ -356,10 +357,11 @@ def test_compact_export_menu_is_aligned_by_css(browser, base_url):
 def test_static_state_says_what_it_holds_and_greys_unsaved_mixes(browser, static_url):
     context, page, watch = open_route(browser, static_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
-    expect(page.get_by_test_id("static-mixes")).to_have_text(
-        "On this site: one reform, or all five. Other mixes run only in the local app, "
-        "so their switches are greyed here."
-    )
+    # The reason is the greyed switches' tooltip and description, not a line in the panel.
+    why = "Not on this site: this mix of reforms runs only in the local app."
+    expect(page.get_by_test_id("static-mixes")).to_have_text(why)
+    expect(page.get_by_test_id("static-mixes")).to_have_class(re.compile(r"\bvisually-hidden\b"))
+    shell.open_controls(page)
     left = page.locator('[data-zone="left"]')
     fees = left.locator('.switch[data-reform="fees"]')
     expect(left.locator('[data-unsaved="true"] .switch[data-reform="fees"]')).to_have_count(
@@ -370,9 +372,10 @@ def test_static_state_says_what_it_holds_and_greys_unsaved_mixes(browser, static
         f'.switch[data-reform="{r}"] .switch-why'
         for r in ("adu", "missing_middle", "tod", "parking", "fees")
     )
-    # Greyed from the start, before any focus; its reason is the line above (described by it).
+    # Greyed from the start, before any focus; its reason is its tooltip (described by it).
     expect(left.locator(bench)).to_have_count(0)
     expect(fees).to_have_attribute("aria-disabled", "true")
+    expect(fees).to_have_attribute("title", why)
     assert "static-mixes-why" in (fees.get_attribute("aria-describedby") or "").split()
     fees.focus()
     expect(fees).to_have_attribute("aria-disabled", "true")

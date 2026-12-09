@@ -3,7 +3,8 @@
 On the static build with the committed exports (Pennsylvania, Oregon, Maine), this checks:
 
 - the right panel's sections carry the left panel's title style ("1 The answer", "2 Where",
-  "3 Why", "4 How sure") on the four tool screens, at 1440 x 900 and 390 x 844;
+  "3 Why", "4 How sure") on The answer and How it works, at 1440 x 900 and 390 x 844; the
+  other two Look closer views (Compare, One place) lead with one plain headline instead;
 - the right panel's sticky one-line summary shows once the panel scrolls, and its range and
   middle are the headline's text, which is the saved run's own text;
 - on a phone the sheet opens on a 72 px results peek above the controls, with the same text;
@@ -122,13 +123,22 @@ SCREENS = {
     "compare": "#/compare?v=1&s={st}&r=" + FIVE,
     "place": "#/place/42003?v=1&s={st}&r=" + FIVE,
 }
-# Each screen's sections (the Place profile is "where" and "how sure"; Compare has no map list).
+# Each screen's sections. Compare and One place lead with one headline (`.look-head`) and no
+# numbered sections.
 WANT_HEADS = {
     "answer": ["The answer", "Where", "Why", "How sure"],
     "how": ["The answer", "Where", "Why", "How sure"],
-    "compare": ["The answer", "Why", "How sure"],
-    "place": ["Where"],
+    "compare": [],
+    "place": [],
 }
+
+
+def wait_heads(page, screen: str) -> None:
+    """Wait for the screen's first section title, or its one headline."""
+    sel = ".rp-head" if WANT_HEADS[screen] else ".look-head"
+    expect(page.locator(f"[data-zone=right] {sel}").first).to_be_attached(timeout=60000)
+
+
 TOUR_SEEN = "try { localStorage.setItem('vh.tour.seen.v1', '1'); } catch (e) {}"
 LOAD_CLS = 0.05
 CHANGE_CLS = 0.02
@@ -222,7 +232,7 @@ def quiet(page, ms: int = 1200) -> None:
 def test_right_panel_sections_mirror_the_left_panel(browser, site_url, screen, size):
     need("PA")
     context, page, watch = open_page(browser, site_url, size, SCREENS[screen].format(st="PA"))
-    expect(page.locator("[data-zone=right] .rp-head").first).to_be_attached(timeout=60000)
+    wait_heads(page, screen)
     quiet(page)
     heads = page.evaluate(HEADS_JS)
     texts = [h["text"] for h in heads]
@@ -241,7 +251,7 @@ def test_expanded_panel_keeps_the_section_titles(browser, site_url, screen):
     context, page, watch = open_page(
         browser, site_url, DESKTOP, SCREENS[screen].format(st="PA"), wide=True
     )
-    expect(page.locator("[data-zone=right] .rp-head").first).to_be_attached(timeout=60000)
+    wait_heads(page, screen)
     quiet(page)
     texts = [h["text"] for h in page.evaluate(HEADS_JS)]
     assert texts == WANT_HEADS[screen], (screen, texts)
@@ -293,6 +303,7 @@ def test_phone_peek_unit_lines_and_tap_targets(browser, site_url, st):
     quiet(page)
     box = peek.bounding_box()
     assert abs(box["height"] - 72) <= 1, box
+    shell.open_controls(page)
     reforms = page.locator('.hud-sheet [data-testid="ctl-reforms"]').bounding_box()
     assert box["y"] + box["height"] <= reforms["y"], (box, reforms)
     # The sheet, folded, shows the peek whole.
@@ -321,7 +332,7 @@ def test_nothing_scrolls_sideways(browser, site_url, width):
     size = {"width": width, "height": 844 if width < 768 else 900}
     for screen in ("answer", "compare"):
         context, page, watch = open_page(browser, site_url, size, SCREENS[screen].format(st="PA"))
-        expect(page.locator("[data-zone=right] .rp-head").first).to_be_attached(timeout=60000)
+        wait_heads(page, screen)
         quiet(page, 600)
         shell.no_sideways_scroll(page, width)
         assert watch.problems == []
@@ -382,9 +393,9 @@ def test_reduced_motion_runs_nothing_and_lands_final(browser, site_url, st):
     for press in (
         lambda: page.get_by_role("button", name="Back to baseline").click(),
         lambda: page.locator(".ctl-reforms .switch").first.click(),
-        lambda: page.locator(".show-row[data-show=compare]").click(),
-        lambda: page.locator(".show-row[data-show=how]").click(),
-        lambda: page.locator(".show-row[data-show=answer]").click(),
+        lambda: page.locator(".result-tab[data-show=compare]").click(),
+        lambda: page.locator(".result-tab[data-show=how]").click(),
+        lambda: page.locator(".result-tab[data-show=answer]").click(),
     ):
         press()
         # A press may start a run that keeps the page busy for a moment: every animation it

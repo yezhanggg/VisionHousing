@@ -165,3 +165,256 @@ a.site-link:focus-visible {
     display: none !important;
   }
 }
+
+/* ---------- On the tool: the bar tucked into a dash (ui/topbar.js `SiteBar`) ----------
+   A short dash in a small rounded outline (the ring) at the top. Hover (after a short pause),
+   keyboard focus or a tap opens the bar: the ring grows into the glass pill, the dash fades,
+   and the links fade and slide in one after another. Leaving closes it after a short pause, in
+   reverse. The pill keeps its own box the whole time (only its opacity changes) and the ring is
+   an overlay inside the fixed bar, so nothing under it moves. While tucked, the ring draws the
+   bar's glass surface and the pill draws only the links.
+
+   The moves are set on `.is-armed` only (added two frames after the bar tucks), so arriving on
+   or leaving the tool is instant. Timing: open after 80 ms on hover (0 on focus or a tap);
+   close after 180 ms. */
+.site-bar.is-tucked {
+  --bar-open-delay: 80ms;
+  --bar-close-delay: 180ms;
+  --bar-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.site-bar.is-tucked:focus-within,
+.site-bar.is-tucked.is-open {
+  --bar-open-delay: 0ms;
+}
+
+/* The ring: closed, a 64 x 26 outline around the dash; open, the bar's glass pill. */
+.bar-ring {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  z-index: 0;
+  width: 64px;
+  height: 26px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.86);
+  box-shadow: 0 4px 12px -6px rgb(52 40 88 / 0.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* The dash's button: no outline of its own (the ring draws it); it takes the tap. */
+.bar-tab {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 26px;
+  margin-left: -32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.bar-dash {
+  width: 22px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--text-muted);
+}
+
+/* Tucked: the pill is see-through, its links hidden a little above their place. With a mouse
+   the hidden pill still takes the pointer: pointing where the bar is opens it. */
+.site-bar.is-tucked .site-pill {
+  position: relative;
+  z-index: 1;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  opacity: 0;
+}
+
+.site-bar.is-tucked .site-links > li {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+/* Open: on hover (a mouse), on keyboard focus, or after a tap on the dash. */
+.site-bar.is-tucked:focus-within .site-pill,
+.site-bar.is-tucked.is-open .site-pill {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.site-bar.is-tucked:focus-within .site-links > li,
+.site-bar.is-tucked.is-open .site-links > li {
+  opacity: 1;
+  transform: none;
+}
+
+.site-bar.is-tucked:focus-within .bar-ring,
+.site-bar.is-tucked.is-open .bar-ring {
+  top: 0;
+  width: var(--pill-w, 360px);
+  height: var(--pill-h, var(--site-bar-h));
+  border-color: rgb(255 255 255 / 0.7);
+  background: rgb(255 255 255 / 0.78);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 10px 30px -12px rgb(52 40 88 / 0.28),
+    0 2px 8px rgb(52 40 88 / 0.08);
+}
+
+.site-bar.is-tucked:focus-within .bar-dash,
+.site-bar.is-tucked.is-open .bar-dash {
+  opacity: 0;
+  transform: scaleX(0.3);
+}
+
+.site-bar.is-tucked:focus-within .bar-tab,
+.site-bar.is-tucked.is-open .bar-tab {
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .site-bar.is-tucked:hover .site-pill {
+    opacity: 1;
+  }
+  .site-bar.is-tucked:hover .site-links > li {
+    opacity: 1;
+    transform: none;
+  }
+  .site-bar.is-tucked:hover .bar-ring {
+    top: 0;
+    width: var(--pill-w, 360px);
+    height: var(--pill-h, var(--site-bar-h));
+    border-color: rgb(255 255 255 / 0.7);
+    background: rgb(255 255 255 / 0.78);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.9),
+      0 10px 30px -12px rgb(52 40 88 / 0.28),
+      0 2px 8px rgb(52 40 88 / 0.08);
+  }
+  .site-bar.is-tucked:hover .bar-dash {
+    opacity: 0;
+    transform: scaleX(0.3);
+  }
+  .site-bar.is-tucked:hover .bar-tab {
+    pointer-events: none;
+  }
+}
+
+/* A touch screen: the hidden pill takes no tap (a tap there would follow a link unseen); the
+   dash takes it, with a 44 px tall target, and opens the bar. */
+@media (hover: none) {
+  .site-bar.is-tucked:not(.is-open):not(:focus-within) .site-pill {
+    pointer-events: none;
+  }
+  .bar-tab {
+    height: 44px;
+    top: -12px;
+  }
+}
+
+/* ---- The moves (armed only). Closing: the links go first, then the ring shrinks back and
+   the dash returns. Opening: the ring grows, then the links come in one by one. ---- */
+.site-bar.is-armed .bar-ring {
+  transition:
+    top 300ms var(--bar-ease) calc(var(--bar-close-delay) + 60ms),
+    width 340ms var(--bar-ease) calc(var(--bar-close-delay) + 60ms),
+    height 300ms var(--bar-ease) calc(var(--bar-close-delay) + 60ms),
+    border-color 260ms ease calc(var(--bar-close-delay) + 60ms),
+    background-color 260ms ease calc(var(--bar-close-delay) + 60ms),
+    box-shadow 260ms ease calc(var(--bar-close-delay) + 60ms);
+}
+
+.site-bar.is-armed .bar-dash {
+  transition:
+    opacity 200ms ease calc(var(--bar-close-delay) + 240ms),
+    transform 260ms var(--bar-ease) calc(var(--bar-close-delay) + 200ms);
+}
+
+.site-bar.is-armed .site-pill {
+  transition: opacity 160ms ease var(--bar-close-delay);
+}
+
+.site-bar.is-armed .site-links > li {
+  transition:
+    opacity 120ms ease var(--bar-close-delay),
+    transform 160ms ease var(--bar-close-delay);
+}
+
+.site-bar.is-armed:focus-within .bar-ring,
+.site-bar.is-armed.is-open .bar-ring {
+  transition:
+    top 360ms var(--bar-ease) var(--bar-open-delay),
+    width 440ms var(--bar-ease) var(--bar-open-delay),
+    height 360ms var(--bar-ease) var(--bar-open-delay),
+    border-color 300ms ease var(--bar-open-delay),
+    background-color 300ms ease var(--bar-open-delay),
+    box-shadow 300ms ease var(--bar-open-delay);
+}
+
+.site-bar.is-armed:focus-within .bar-dash,
+.site-bar.is-armed.is-open .bar-dash {
+  transition:
+    opacity 120ms ease var(--bar-open-delay),
+    transform 200ms ease var(--bar-open-delay);
+}
+
+.site-bar.is-armed:focus-within .site-pill,
+.site-bar.is-armed.is-open .site-pill {
+  transition: opacity 200ms ease calc(var(--bar-open-delay) + 80ms);
+}
+
+.site-bar.is-armed:focus-within .site-links > li,
+.site-bar.is-armed.is-open .site-links > li {
+  transition:
+    opacity 260ms ease calc(var(--bar-open-delay) + 120ms + var(--i, 0) * 50ms),
+    transform 380ms var(--bar-ease) calc(var(--bar-open-delay) + 120ms + var(--i, 0) * 50ms);
+}
+
+@media (hover: hover) {
+  .site-bar.is-armed:hover .bar-ring {
+    transition:
+      top 360ms var(--bar-ease) var(--bar-open-delay),
+      width 440ms var(--bar-ease) var(--bar-open-delay),
+      height 360ms var(--bar-ease) var(--bar-open-delay),
+      border-color 300ms ease var(--bar-open-delay),
+      background-color 300ms ease var(--bar-open-delay),
+      box-shadow 300ms ease var(--bar-open-delay);
+  }
+  .site-bar.is-armed:hover .bar-dash {
+    transition:
+      opacity 120ms ease var(--bar-open-delay),
+      transform 200ms ease var(--bar-open-delay);
+  }
+  .site-bar.is-armed:hover .site-pill {
+    transition: opacity 200ms ease calc(var(--bar-open-delay) + 80ms);
+  }
+  .site-bar.is-armed:hover .site-links > li {
+    transition:
+      opacity 260ms ease calc(var(--bar-open-delay) + 120ms + var(--i, 0) * 50ms),
+      transform 380ms var(--bar-ease) calc(var(--bar-open-delay) + 120ms + var(--i, 0) * 50ms);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-bar.is-armed .bar-ring,
+  .site-bar.is-armed .bar-dash,
+  .site-bar.is-armed .site-pill,
+  .site-bar.is-armed .site-links > li {
+    transition: none !important;
+  }
+}

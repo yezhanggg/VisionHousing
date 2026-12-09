@@ -15,16 +15,25 @@
  *   - the counties' classes for the year (the export's fixed classes, the same breaks as the
  *     history, so the colour change from 2025 to 2027 is real, not a rescale); counties whose
  *     evidence coverage is Thin (the map reply's `coverage`) are hatched;
- *   - `TimeBar` under the map: the statewide line (history, then the baseline band, then the
- *     reform's line), the hatched carried year, the law ticks and reform starts with a chip
- *     once the slider passes one, the slider (arrow keys, Home, End), step buttons and Play
- *     (any key stops it; with reduced motion there is no Play and no animation, only the steps);
+ *   - `TimeBar` at the bottom centre of the map's free area: the year in view in large type,
+ *     a timeline of slim columns (the statewide homes each year: history grey, model years in
+ *     the map's colours with the baseline's likely range), the hatched carried year, the law
+ *     ticks and reform starts with a chip once the slider passes one, the slider (arrow keys,
+ *     Home, End), step buttons and Play (any key stops it; with reduced motion there is no Play
+ *     and no animation, only the steps);
  *   - `YearCard` at the top of the right panel: the year, the model, the homes so far with the
  *     likely range, the top counties (the export's ranks), the file's note, the back-test
- *     sentence (when the export has one), the Thin counties;
+ *     sentence (when the export has one; the time bar does not repeat it), the Thin counties;
  *     in difference mode the paired share ("A adds more here in X% of paired draws");
- *   - `ProjectionKey` in the legend (classes, the hatch, the tract note when zoomed in);
- *   - `ProjectionHoverLines` in the hover card (the year's middle and P10-P90).
+ *   - `ProjectionKey` in the legend (classes, the hatch, the tract note when zoomed in) and,
+ *     above them, the running total for the year in view: the export's statewide figure for
+ *     the year (homes so far, or this year) rolling to the next year's text as the year moves,
+ *     and the five projected years as small bars that fill one by one (bar heights are drawing
+ *     positions of the export's middles; the only number shown is the export's text);
+ *   - motion while the year moves (Play or the slider): the counties move to the year's class
+ *     as a quick wave and the ones that cross the most class steps pulse (ui/map.js), the
+ *     year's column takes the accent as the slider moves; none of it with reduced motion;
+ *   - the hover card's lines for the year shown are drawn by ui/hover-ring.js (helpers exported here).
  *
  * Data (the exporter is the source of truth; api/projection.py): ST/projection/index.json
  * (`models[{key,kind,name,file}]`, `years`, `classes`, `law_ticks`, `starts`, `history`,
@@ -41,12 +50,13 @@ import { useJson } from "../lib/data.js";
 import { html, useEffect, useLayoutEffect, useState } from "../lib/html.js";
 import { Icon } from "./icons.js";
 import { mainMap, mapZoom, projView, view3d, yearView } from "./map-state.js";
-import { reducedMotion } from "./motion.js";
+import { reducedMotion, Ticker } from "./motion.js";
 import { usePermitYears, yearCell } from "./years.js";
 import { TRACT_LEGEND_ZOOM } from "./columns.js";
 import { token } from "./map.js";
 
-const PLAY_MS = 900;
+/** One year of Play: long enough for the map's year wave and pulse and the total's roll to land. */
+const PLAY_MS = 1100;
 
 /** The words of the four "Show" choices. */
 export const SHOW_WORDS = {
@@ -151,7 +161,7 @@ export function useProjection(state, scReforms, on, mapReply = null) {
 }
 
 /** The model's name (from the index). */
-function nameOf(p, key) {
+export function nameOf(p, key) {
   return (p.index.models || []).find((m) => m.key === key)?.name || key;
 }
 
@@ -182,12 +192,12 @@ function seriesOf(p) {
 const countKey = (p) => (p.set.count === "cum" ? "cumulative" : "year");
 
 /** The pair entry for A vs B, or null (the export may lack the pair or the whole file). */
-function pairOf(p) {
+export function pairOf(p) {
   return (p.pairs?.pairs || []).find((x) => x.a === p.set.a && x.b === p.set.b) || null;
 }
 
 /** "this year" or "since 2027" in words, for titles. */
-function countWords(p) {
+export function countWords(p) {
   return p.set.count === "cum" ? `since ${p.index.years[0]}` : "this year";
 }
 
@@ -201,7 +211,7 @@ export function modelLine(p) {
 }
 
 /** What one year is: "history", "model" (2027-2031) or "diff" (difference mode, projected years). */
-function kindOf(p, year) {
+export function kindOf(p, year) {
   if (!p.index.years.includes(year)) return "history";
   return p.set.show === "diff" ? "diff" : "model";
 }
@@ -210,7 +220,7 @@ function kindOf(p, year) {
  * One county's cell in the series in view for the year: the numbers and their words (the
  * export's words, or the numbers formatted when the file is lean).
  */
-function cellOf(p, fips, year) {
+export function cellOf(p, fips, year) {
   const { file, key } = sourceOf(p);
   const s = file?.series?.[key];
   const i = (file?.counties || []).indexOf(fips);
@@ -258,40 +268,12 @@ export function thinCounties(p) {
 }
 
 /** A pair row's words (the export's, or formatted from its numbers when lean). */
-function pairWords(row) {
+export function pairWords(row) {
   return {
     share: row.shown?.share ?? fmtShare(row.share),
     diff_p50: row.shown?.diff_p50 ?? fmtSigned(row.p50),
     diff_range: row.shown?.diff_range ?? `${fmtSigned(row.p10).replace(/ homes$/, "")} to ${fmtSigned(row.p90)}`,
   };
-}
-
-/** The hover card's lines for a county in the year shown. */
-export function ProjectionHoverLines({ p, fips }) {
-  if (p?.status !== "ok" || !fips) return null;
-  const year = yearOf(p);
-  const kind = kindOf(p, year);
-  if (kind === "history") {
-    const row = (p.history?.counties || []).find((c) => c.fips === fips);
-    const c = row && yearCell(p.history, row, year);
-    return c && html`<span class="map-hover-value">${year}: ${c.units}${c.imputed ? " (estimated)" : ""}</span>
-      <span class="map-hover-value">Per 1,000 homes: ${c.rate}</span>`;
-  }
-  if (kind === "diff") {
-    const pr = pairOf(p);
-    const row = pr?.counties?.find((c) => c.fips === fips);
-    if (!row) return null;
-    const w = pairWords(row);
-    return html`${pr.paired
-      ? html`<span class="map-hover-value" data-testid="proj-hover-share">${nameOf(p, p.set.a)} adds more here in ${w.share} of paired draws</span>
-        <span class="map-hover-value">Difference, ${p.pairs.span}: ${w.diff_range}</span>`
-      : html`<span class="map-hover-value">Difference of middles, ${p.pairs?.span || ""}: ${w.diff_p50}</span>`}`;
-  }
-  const c = cellOf(p, fips, year);
-  if (!c) return null;
-  return html`<span class="map-hover-value" data-testid="proj-hover-mid">${year} (${countWords(p)}): ${c.units}</span>
-    <span class="map-hover-value">${c.rate}${c.pct ? ` · ${c.pct} of baseline` : ""}</span>
-    ${(p.thin || []).includes(fips) && html`<span class="map-hover-value">Evidence: Thin</span>`}`;
 }
 
 /** Radio chips (one fieldset); an option [id, label, why] with a reason is greyed. */
@@ -389,28 +371,23 @@ function usePlay(years, start) {
 }
 
 /**
- * The statewide line over the bar: the past years' homes permitted, the baseline's band and
- * middle, and the reform's middle on top (counts per year, whatever the Count switch says, so
- * history and projection share one scale). x and y are drawing positions only.
+ * The statewide homes of each year on the bar, as one column per slider stop: the past years'
+ * homes permitted, then the model years' middle (the reform's when one is shown, else the
+ * baseline's) with the baseline's likely range as a thin line. Heights are drawing positions
+ * only (each on the largest value drawn); no number is printed here.
  */
-function StateLine({ p, x, year }) {
-  const past = p.history?.state_past || [];
-  const base = p.files.baseline?.series?.baseline?.state?.year || [];
-  const ref = p.set.show !== "baseline" ? p.files[p.set.a]?.series?.total?.state?.year || [] : [];
-  const top = Math.max(1e-9, ...past.map((r) => r.units), ...base.map((r) => r.p90), ...ref.map((r) => r.p50));
-  const y = (v) => 40 - (36 * v) / top;
-  const path = (rows, k) => rows.map((r, i) => `${i ? "L" : "M"}${x(r.year).toFixed(1)},${y(r[k]).toFixed(1)}`).join("");
-  const band = base.length
-    ? `${base.map((r, i) => `${i ? "L" : "M"}${x(r.year).toFixed(1)},${y(r.p90).toFixed(1)}`).join("")}${[...base].reverse().map((r) => `L${x(r.year).toFixed(1)},${y(r.p10).toFixed(1)}`).join("")}Z`
-    : "";
-  const label = `Homes permitted in the state each year, ${past[0]?.year || ""} to ${past[past.length - 1]?.year || ""}, then the baseline's likely range${ref.length ? ` and ${nameOf(p, p.set.a)}'s middle` : ""}, ${p.index.years[0]} to ${p.index.years[p.index.years.length - 1]}. The year card has the values.`;
-  return html`<g class="proj-line" role="img" aria-label=${label}>
-    ${past.length > 0 && html`<path class="proj-past" d=${path(past, "units")} />`}
-    ${band && html`<path class="proj-band" d=${band} />`}
-    ${base.length > 0 && html`<path class="proj-base" d=${path(base, "p50")} />`}
-    ${ref.length > 0 && html`<path class="proj-reform" d=${path(ref, "p50")} />`}
-    <line class="proj-now" x1=${x(year)} x2=${x(year)} y1="2" y2="62" />
-  </g>`;
+function columnsOf(p, years) {
+  const past = new Map((p.history?.state_past || []).map((r) => [r.year, r.units]));
+  const base = new Map((p.files.baseline?.series?.baseline?.state?.year || []).map((r) => [r.year, r]));
+  const ref = p.set.show !== "baseline" ? new Map((p.files[p.set.a]?.series?.total?.state?.year || []).map((r) => [r.year, r.p50])) : new Map();
+  const rows = years.map((y) => {
+    if (past.has(y)) return { year: y, kind: "past", v: past.get(y) };
+    const b = base.get(y);
+    return { year: y, kind: "ahead", v: ref.has(y) ? ref.get(y) : b?.p50, lo: b?.p10, hi: b?.p90 };
+  });
+  const top = Math.max(1e-9, ...rows.flatMap((r) => [r.v || 0, r.hi || 0]));
+  const h = (v) => (Number.isFinite(v) ? Math.max(0.04, Math.min(1, v / top)).toFixed(4) : "0");
+  return rows.map((r) => ({ ...r, h: h(r.v), lo: h(r.lo), hi: h(r.hi), ranged: Number.isFinite(r.lo) && Number.isFinite(r.hi) }));
 }
 
 /**
@@ -426,9 +403,15 @@ function ticksOf(p) {
 }
 
 /**
- * The time bar under the map: the statewide line, the observed years, the hatched carried
- * year, the projected years' band, the ticks (a chip once the slider passes one), the slider,
- * the step buttons and Play.
+ * The time bar, at the bottom centre of the map's free area: a calm card. On top, the year in
+ * view in large type and what it is (homes permitted, or the model's projection); under it the
+ * timeline: one slim column per year (the statewide homes, past years grey, model years in the
+ * map's colours with the baseline's likely range as a thin line), the year in view in the
+ * accent, the law ticks and reform starts as small diamonds, the carried year as a hatched
+ * notch, a few year labels, then the slider (arrow keys, Home, End) over the columns with the
+ * step buttons and Play beside it (any key stops it; with reduced motion there is no Play and
+ * no animation, only the steps). A chip names a law or start once the year passes it. The
+ * back-test sentence is the year card's (not repeated here).
  */
 export function TimeBar({ p }) {
   if (p?.status !== "ok") {
@@ -449,63 +432,72 @@ function TimeBarOn({ p }) {
   }, [years.join(",")]);
   const pick = (y) => (yearView.value = { on: true, year: y });
   const idx = Math.max(0, years.indexOf(year));
-  const lo = years[0];
-  const hi = years[years.length - 1];
-  const W = 600;
-  const x = (y) => 6 + ((W - 12) * (y - lo)) / Math.max(1, hi - lo);
+  const n = Math.max(1, years.length - 1);
+  // Each stop's place on the track, as the slider puts its thumb (the thumb's own width is
+  // kept as padding on the columns, so a column sits right under its stop).
+  const at = (i) => `${((100 * i) / n).toFixed(3)}%`;
   const carried = p.index.history?.carried_year;
   const carryText = carried ? `${carried} is carried at today's pace, not counted.` : "";
+  const carryAt = carried ? years.findIndex((y) => y > carried) : -1;
   const projected = p.index.years.includes(year);
   const ticks = ticksOf(p);
   const passed = ticks.filter((t) => year >= t.year);
   const still = reducedMotion();
+  const cols = columnsOf(p, years);
+  const aheadFrom = years.indexOf(first);
+  const last = years[years.length - 1];
+  // A few labels: the first year, each new decade before the model years, and the model years
+  // as one span.
+  const labels = years.map((y, i) => ({ y, i })).filter(({ y, i }) => i === 0 || (y < first && y % 10 === 0 && i > 2 && i < aheadFrom - 2));
   const valueText = projected ? `${year}, ${modelLine(p)}, projected` : `${year}, homes permitted`;
+  const label = `Homes each year in the state, ${years[0]} to ${last}: homes permitted before ${first}, then ${modelLine(p)}, with the baseline's likely range. The year card has the values.`;
   return html`<div class="proj-timebar" data-testid="proj-timebar" data-year=${year} data-still=${still ? "" : undefined}>
-    <svg class="proj-bar" viewBox=${`0 0 ${W} 80`} preserveAspectRatio="none" aria-hidden="false">
-      <defs>
-        <pattern id="proj-carry" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="6" class="proj-hatch-line" />
-        </pattern>
-      </defs>
-      <${StateLine} p=${p} x=${x} year=${year} />
-      <rect class="proj-observed" x=${x(lo)} y="66" width=${Math.max(0, x(p.history?.latest || lo) - x(lo))} height="6" />
-      ${carried && html`<rect class="proj-carry" x=${x(carried) - 4} y="64" width="8" height="10" fill="url(#proj-carry)">
-        <title>${carryText}</title></rect>`}
-      <rect class="proj-range" x=${x(first)} y="64" width=${Math.max(0, x(hi) - x(first))} height="10" />
-      ${ticks.map((t) => html`<g class=${`proj-tick ${year >= t.year ? "is-passed" : ""}`} key=${t.id}>
-        <path d=${`M${x(t.year)},58 l4,4 -4,4 -4,-4z`} /><title>${t.label}</title></g>`)}
-    </svg>
-    <div class="proj-axis" aria-hidden="true">
-      <span>${lo}</span><span class="proj-axis-carry">${carried || ""}</span><span>${hi}</span>
+    <div class="tb-head">
+      <output class="year-out" aria-hidden="true">${year}</output>
+      <span class=${`tb-kind ${projected ? "is-ahead" : ""}`}>${projected ? html`<span class="tb-dot" aria-hidden="true"></span>${modelLine(p)}, projected` : "Homes permitted"}</span>
     </div>
     <div class="year-row proj-controls">
       <button type="button" class="btn btn-quiet btn-xs proj-step" data-testid="proj-prev" disabled=${idx <= 0}
         onClick=${() => pick(years[idx - 1])} title="Previous year">
-        <${Icon} name="chevronLeft" size=${13} /><span class="visually-hidden">Previous year</span></button>
-      <label class="year-slider proj-slider">
-        <span class="visually-hidden">Year shown on the map</span>
-        <input type="range" min="0" max=${years.length - 1} step="1" value=${idx} data-testid="proj-slider"
-          aria-valuetext=${valueText} onInput=${(e) => pick(years[Number(e.currentTarget.value)])} />
-      </label>
+        <${Icon} name="chevronLeft" size=${14} /><span class="visually-hidden">Previous year</span></button>
+      <div class="tb-track">
+        <div class="tb-cols" role="img" aria-label=${label} style=${`--n: ${years.length}`}>
+          ${carryAt > 0 && html`<span class="tb-carry" style=${`--x: calc(${at(carryAt - 0.5)})`} title=${carryText}></span>`}
+          ${cols.map((c, i) => html`<span key=${c.year} class=${`tb-col is-${c.kind} ${i === idx ? "is-now" : ""} ${i < idx ? "is-before" : ""}`}
+              style=${`--x: ${at(i)}; --h: ${c.h}; --lo: ${c.lo}; --hi: ${c.hi}`} title=${String(c.year)}>
+            ${c.ranged && html`<span class="tb-range"></span>`}<span class="tb-bar"></span></span>`)}
+          ${ticks.filter((t) => years.includes(t.year)).map((t) => html`<span key=${t.id} class=${`tb-tick ${year >= t.year ? "is-passed" : ""}`}
+              style=${`--x: ${at(years.indexOf(t.year))}`} title=${t.chip}></span>`)}
+        </div>
+        <label class="year-slider proj-slider tb-slider">
+          <span class="visually-hidden">Year shown on the map</span>
+          <input type="range" min="0" max=${years.length - 1} step="1" value=${idx} data-testid="proj-slider"
+            aria-valuetext=${valueText} onInput=${(e) => pick(years[Number(e.currentTarget.value)])} />
+        </label>
+        <div class="tb-labels" aria-hidden="true">
+          ${labels.map(({ y, i }) => html`<span key=${y} style=${`--x: ${at(i)}`}>${y}</span>`)}
+          ${aheadFrom >= 0 && html`<span class="is-ahead" style=${`--x: ${at((aheadFrom + n) / 2)}`}>${first}–${last}</span>`}
+        </div>
+      </div>
       <button type="button" class="btn btn-quiet btn-xs proj-step" data-testid="proj-next" disabled=${idx >= years.length - 1}
         onClick=${() => pick(years[idx + 1])} title="Next year">
-        <${Icon} name="chevronRight" size=${13} /><span class="visually-hidden">Next year</span></button>
-      <output class="year-out" aria-hidden="true">${year}</output>
+        <${Icon} name="chevronRight" size=${14} /><span class="visually-hidden">Next year</span></button>
       ${!still &&
-      html`<button type="button" class="btn btn-quiet btn-xs year-play" aria-pressed=${playing ? "true" : "false"}
+      html`<button type="button" class="btn btn-xs year-play" aria-pressed=${playing ? "true" : "false"}
           onPointerDown=${(e) => e.stopPropagation()} onClick=${(e) => {
             e.stopPropagation();
             toggle();
           }}>
         <${Icon} name=${playing ? "pause" : "play"} size=${13} /><span>${playing ? "Pause" : "Play"}</span></button>`}
     </div>
-    <p class="proj-bar-note">
-      ${carried && html`<span class="proj-carry-key"><span class="proj-swatch is-carry" aria-hidden="true"></span>${carryText}</span>`}
-      ${p.index.backtest?.shown && html`<span class="proj-backtest" data-testid="proj-backtest">${p.index.backtest.shown}</span>`}
-    </p>
-    ${passed.length > 0 && html`<ul class="proj-chips" role="status" data-testid="proj-law-chips">
-      ${passed.map((t) => html`<li class="proj-chip" key=${t.id}>◆ ${t.chip}</li>`)}
-    </ul>`}
+    ${carried && html`<p class="proj-bar-note"><span class="proj-carry-key"><span class="proj-swatch is-carry" aria-hidden="true"></span>${carryText}</span></p>`}
+    ${ticks.length > 0 &&
+    html`<div class="proj-chips-slot">
+      <ul class="proj-chips is-ghost" aria-hidden="true">${ticks.map((t) => html`<li class="proj-chip" key=${t.id}>◆ ${t.chip}</li>`)}</ul>
+      ${passed.length > 0 && html`<ul class="proj-chips" role="status" data-testid="proj-law-chips">
+        ${passed.map((t) => html`<li class="proj-chip" key=${t.id}>◆ ${t.chip}</li>`)}
+      </ul>`}
+    </div>`}
   </div>`;
 }
 
@@ -617,6 +609,7 @@ export function ProjectionKey({ p }) {
   const zoomed = mapZoom.value >= TRACT_LEGEND_ZOOM;
   return html`<div class="year-key proj-key" data-testid="proj-key">
     <h2 class="key-title" id="map-key-title">${title}</h2>
+    ${kind !== "diff" && html`<${YearTotal} p=${p} year=${year} kind=${kind} />`}
     ${rows.length > 0 && html`<ol class="key-ramp" aria-label=${title}>
       ${rows.map(([id, label], i) => html`<li class="key-step" style=${`--i: ${i}`} key=${id}>
         <span class="key-chip is-static"><span class="key-swatch" style=${`background: var(${DIFF_COLOURS[id] || PROJ_SEQ[id] || "--no-data"})`}></span>
@@ -630,6 +623,48 @@ export function ProjectionKey({ p }) {
 }
 
 const PROJ_SEQ = { q1: "--seq-2", q2: "--seq-3", q3: "--seq-5", q4: "--seq-6" };
+
+/**
+ * The running total in the key: the export's statewide figure for the year in view (projected
+ * years: the series in view, "since 2027" or "this year"; past years: the homes permitted that
+ * year) and one small bar per projected year, filled up to the year in view. The text is the
+ * export's (`state.<count>[h].shown`, `state_past[].shown`; formatted only for a lean file);
+ * when it changes, its digits roll to the new text (`Ticker`). The bars' heights are the
+ * export's middles as drawing positions; they are hidden from screen readers.
+ */
+function YearTotal({ p, year, kind }) {
+  const s = seriesOf(p);
+  const rows = s?.state?.[countKey(p)] || [];
+  const h = p.index.years.indexOf(year);
+  let lead;
+  let text;
+  let range = "";
+  if (kind === "history") {
+    const r = (p.history?.state_past || []).find((x) => x.year === year);
+    if (!r) return null;
+    lead = `Homes permitted in ${year}`;
+    text = r.shown ?? fmtCount(r.units);
+  } else {
+    const st = rows[h];
+    if (!st) return null;
+    const y0 = p.index.years[0];
+    const span = p.set.count === "cum" && year !== y0 ? `, ${y0} to ${year}` : ` in ${year}`;
+    lead = `${p.set.show === "added" ? "Homes added" : "Homes permitted"}${span}`;
+    text = st.shown?.p50 ?? fmtCount(st.p50);
+    range = st.shown?.range ?? `${fmtCount(st.p10)} to ${fmtCount(st.p90)}`;
+  }
+  const top = Math.max(1e-9, ...rows.map((r) => (Number.isFinite(r?.p50) ? r.p50 : 0)));
+  return html`<div class="proj-total" data-testid="proj-total" data-kind=${kind}>
+    <p class="proj-total-lead">${lead}</p>
+    <p class="proj-total-line"><${Ticker} text=${text} className="tick proj-total-num" />
+      ${range && html` <span class="proj-total-range">likely ${range}</span>`}</p>
+    ${rows.length > 0 && html`<ol class="proj-total-bars" aria-hidden="true">
+      ${p.index.years.map((y, i) => html`<li key=${y} class=${`proj-total-year ${kind !== "history" && y <= year ? "is-on" : ""} ${y === year ? "is-now" : ""}`}
+          style=${`--h: ${Math.max(0.04, (Number.isFinite(rows[i]?.p50) ? rows[i].p50 : 0) / top).toFixed(3)}`}>
+        <span class="proj-total-bar"><span class="proj-total-fill"></span></span><span class="proj-total-y">${String(y).slice(2)}</span></li>`)}
+    </ol>`}
+  </div>`;
+}
 
 /** A small diagonal hatch for the Thin counties, drawn once per map. */
 function hatchImage() {

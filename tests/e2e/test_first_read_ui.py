@@ -1,9 +1,8 @@
 """End-to-end: what a first reader meets on the five-minute path (Testland, live and static).
 
-- static, State, all five on: no switch shows the local-app-only line and none is greyed; the
-  line "On this site: one reform, or all five" stays above the list; a switch whose press would
-  leave the saved set shows the note as its hint only once it is focused or pressed, and the
-  press changes nothing;
+- static, State, all five on: every switch is greyed from the start, with no line under a row
+  and no line above the list; the reason ("Not on this site: ...") is each greyed switch's
+  tooltip and description, and a press changes nothing;
 - live, State, all five on: one scope note (the reform with a headline-scope setting, ADUs),
   not one per reform;
 - live, Reform, ADU: the lever card names the old financing variants "uncapped" exactly once,
@@ -15,9 +14,9 @@
   its figures are saved runs;
 - the introduction is plain: a hero of words only (the title and the two buttons, shown at
   once; no opening animation, no card, no other drawing), the engine's figures, how it works
-  as three open steps and the trust line, the county map with its fold, and the closing
-  button; no Method & data tiles (that content is on the Methods & GitHub screen), no
-  separate questions or trust sections; no sideways scroll from 360 to 1440 pixels; headings
+  as three open steps and the trust line, and the closing button; no county map and no
+  Method & data tiles (both are on the Methods & GitHub screen), no separate questions or
+  trust sections; no sideways scroll from 360 to 1440 pixels; headings
   in order; the old "#method" address opens the Methods & GitHub screen;
 - with motion allowed on a wide window, the first screen shows only the hero's words, every
   wheel step moves the page by its full amount (nothing holds the scroll), and a section fades
@@ -30,7 +29,7 @@
 - live, Method: the report card's Coverage column never prints a share strictly between 0 and 1
   as 0% or 100% (the report card's own rule: 0.9988 is "99.9%").
 
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations
@@ -51,7 +50,7 @@ browser = shell.browser
 OUT = Path(os.environ.get("VH_SHOTS") or SHOTS)
 BENCHMARKS = ("adu", "missing_middle", "tod", "parking", "fees")
 ALL_FIVE = f"v=1&s=TL&r={','.join(BENCHMARKS)}"
-NOT_SAVED = "Other mixes run only in the local app"  # the static-mixes line (ui/controls.js)
+NOT_SAVED = "this mix of reforms runs only in the local app"  # the greyed switches' reason
 # The benchmark switches' reason lines (an extra scenario's switch says the same words).
 BENCH_WHY = ", ".join(f'.switch[data-reform="{r}"] .switch-why' for r in BENCHMARKS)
 UNCAPPED = ("adu_financing_access", "adu_both")
@@ -73,9 +72,11 @@ def test_static_all_five_greys_the_switches_from_the_start_with_one_plain_reason
     context, page, watch = open_route(browser, static_url, "state", DESKTOP, query=ALL_FIVE)
     wait_results(page)
     left = page.locator('[data-zone="left"]')
+    # The reason is kept out of sight: the greyed switches' tooltip and description.
     note = left.get_by_test_id("static-mixes")
-    expect(note).to_contain_text("On this site: one reform, or all five")
+    expect(note).to_contain_text("Not on this site")
     expect(note).to_contain_text(NOT_SAVED)
+    expect(note).to_have_class(re.compile(r"\bvisually-hidden\b"))
     note_id = note.get_attribute("id")
     # The saved-mix check has run: each benchmark switch knows its press leaves the saved set.
     fees = left.locator('.switch[data-reform="fees"]')
@@ -85,13 +86,14 @@ def test_static_all_five_greys_the_switches_from_the_start_with_one_plain_reason
     expect(left.locator('[data-unsaved="true"]')).to_have_count(
         left.locator("[data-unsaved]").count()
     )
-    # Greyed from the start (not only once focused), each one still on, and its reason is the
-    # one line above the switches: no line is added under a row, so nothing moves.
+    # Greyed from the start (not only once focused), each one still on, and its reason is its
+    # tooltip and description: no line is added under a row, so nothing moves.
     for r in BENCHMARKS:
         sw = left.locator(f'.switch[data-reform="{r}"]')
         expect(sw).to_have_class(re.compile("is-blocked"))
         expect(sw).to_have_attribute("aria-disabled", "true")
         expect(sw).to_have_attribute("aria-pressed", "true")
+        expect(sw).to_have_attribute("title", re.compile(NOT_SAVED))
         assert note_id in (sw.get_attribute("aria-describedby") or "").split()
     expect(left.locator(BENCH_WHY)).to_have_count(0)
     shot(page, "static-all-five-greyed")
@@ -113,7 +115,7 @@ def test_static_all_five_greys_the_switches_from_the_start_with_one_plain_reason
 def test_all_five_show_one_scope_note(browser, base_url):
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query=ALL_FIVE)
     wait_results(page)
-    expect(page.locator(".verdict-list")).to_be_visible(timeout=60000)
+    expect(page.get_by_test_id("pv-why")).to_be_visible(timeout=60000)
     notes = page.get_by_test_id("scope-note")
     expect(notes).to_have_count(1)
     expect(notes).to_have_attribute("data-reform", "adu")
@@ -244,9 +246,10 @@ def test_intro_is_plain_sections_at_every_width(browser, base_url):
         expect(intro.locator(".intro-how .intro-step")).to_have_count(3)
         expect(intro.locator(".intro-how details")).to_have_count(0)
         expect(page.get_by_test_id("intro-trust")).to_contain_text("No AI in the estimate")
-        # Method & data is not on the home page (it is the Methods & GitHub screen).
+        # Method & data and the county map are not on the home page (both are on the Methods
+        # & GitHub screen).
         expect(intro.locator(".intro-tile, #method")).to_have_count(0)
-        expect(intro.get_by_test_id("ca-more")).to_be_attached()
+        expect(intro.get_by_test_id("county-atlas")).to_have_count(0)
         # The old questions and trust sections are gone.
         expect(intro.locator(".intro-q, .intro-trust-list")).to_have_count(0)
         levels = intro.locator("h1, h2").evaluate_all("els => els.map(e => e.tagName)")
@@ -353,7 +356,7 @@ def test_static_rule_changed_says_why_and_how(browser, static_url):
     )
     from test_law_changes_ui import _open_county_card, turn_on
 
-    expect(page.get_by_test_id("law-mode")).to_be_visible(timeout=30000)
+    expect(page.get_by_test_id("law-mode")).to_be_enabled(timeout=30000)
     turn_on(page)
     card = _open_county_card(page, d["counties"][0]["name"])
     opener = card.locator(".rule-changed-open")

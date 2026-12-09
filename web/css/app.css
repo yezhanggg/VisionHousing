@@ -1413,8 +1413,11 @@ a.menu-item {
   }
 
   /* State screen: the cards become one bottom sheet over the map. */
+  /* Placed on the small viewport height (svh), which never changes while the page loads (a
+     dynamic height, dvh, can, and moved this note 10 px under the reader). */
   .map-empty {
-    top: calc(88px + (48dvh - var(--bar-h) - 88px) / 2);
+    top: calc(88px + (48vh - var(--bar-h) - 88px) / 2);
+    top: calc(88px + (48svh - var(--bar-h) - 88px) / 2);
   }
   .map-key {
     left: var(--gutter);
@@ -2921,29 +2924,6 @@ button.pill {
   background-color: #f4f3ef;
 }
 
-.map-hover {
-  position: absolute;
-  top: calc(var(--bar-h) + var(--space-4));
-  left: 50%;
-  z-index: 4;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px var(--space-3);
-  max-width: min(600px, calc(100% - 2 * (var(--card-w) + var(--gutter) + var(--space-4))));
-  padding: 6px var(--space-4);
-  border: 1px solid rgb(255 255 255 / 0.7);
-  border-radius: var(--radius-pill);
-  background: rgb(255 255 255 / 0.88);
-  box-shadow: var(--shadow-2);
-  font-size: var(--text-sm);
-  transform: translateX(-50%);
-  pointer-events: none;
-  -webkit-backdrop-filter: blur(12px) saturate(1.5);
-  backdrop-filter: blur(12px) saturate(1.5);
-}
-
 .map-hover-class {
   display: inline-flex;
   align-items: center;
@@ -3041,17 +3021,12 @@ button.pill {
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .float-card,
-  .centre-col .map-key,
-  .map-hover {
+  .centre-col .map-key {
     background: rgb(255 255 255 / 0.97);
   }
 }
 
 @media (max-width: 767px) {
-  .map-hover {
-    top: calc(var(--bar-h) + var(--space-2));
-    max-width: calc(100% - 2 * var(--gutter));
-  }
   .basemap-credit {
     right: 6px;
     bottom: calc(52dvh + 4px);
@@ -3975,51 +3950,7 @@ button.pill {
   margin-top: var(--space-3);
 }
 
-/* ---------- Hover card on the map ---------- */
-.map-hover {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 3px;
-  width: 248px;
-  max-width: calc(100vw - 32px);
-  padding: 10px 12px;
-  border-radius: var(--radius);
-}
-
-/* One card stays mounted: it shows and hides with opacity, and glides with transform
-   (ui/panel.js useHoverFollow sets the transform; nothing here moves it by left / top). */
-.map-hover {
-  opacity: 0;
-  visibility: hidden;
-  scale: 0.96;
-  transition:
-    opacity 140ms var(--ease-out),
-    scale 140ms var(--ease-out),
-    visibility 0s linear 140ms;
-}
-
-.map-hover.is-on {
-  opacity: 1;
-  visibility: visible;
-  scale: 1;
-  transition:
-    opacity 160ms var(--ease-out),
-    scale 260ms var(--spring-tab),
-    visibility 0s linear 0s;
-}
-
-.map-hover.is-docked {
-  top: calc(var(--bar-h) + 210px);
-}
-
-.map-hover.is-at {
-  top: 0;
-  left: 0;
-  transform-origin: 0 0;
-  will-change: transform;
-}
-
+/* ---------- Hover card on the map (the card itself: css/hover-ring.css) ---------- */
 .map-hover-in {
   display: flex;
   flex-direction: column;
@@ -4217,14 +4148,6 @@ button.pill {
   }
   .key-chip {
     padding: 2px;
-  }
-  .map-hover.is-at,
-  .map-hover.is-docked {
-    top: auto;
-    left: 50%;
-    bottom: calc(52dvh + var(--space-3));
-    transform: translateX(-50%);
-    width: min(320px, calc(100% - 2 * var(--gutter)));
   }
   .results-head .scenario-actions .btn {
     min-height: 44px;
@@ -4984,14 +4907,6 @@ details[open] > :not(summary) {
   flex-direction: column;
   align-items: flex-end;
   margin: 0;
-}
-
-/* Static site: what the State screen's switches can show on this site. */
-.static-mixes {
-  margin: var(--space-2) 0 0;
-  font-size: var(--text-xs);
-  line-height: 1.35;
-  color: var(--text-quiet);
 }
 
 /* ---------- State, nothing on: the five benchmarks as rows (screens/state.js FiveChooser) ---------- */

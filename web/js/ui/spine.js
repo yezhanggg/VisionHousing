@@ -68,7 +68,7 @@ export function nextOf(name) {
     case "state":
       return { label: "where do the homes go?", answer: "One place", href: hrefFor("place") };
     case "place":
-      return { label: "why this many?", answer: "How it works", href: hrefFor("reform", defaultReform()) };
+      return { label: "why this many?", answer: "Why", href: hrefFor("reform", defaultReform()) };
     case "reform":
     case "compare":
       return { label: "how sure are we?", answer: "Methods", href: hrefFor("method"), jump: "confidence" };

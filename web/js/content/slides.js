@@ -5,8 +5,15 @@
  * slide per reform, the top drivers (a reform run alone), the package waterfall (several
  * reforms) and the limits. Each slide carries its title, a big likely range, a chart spec,
  * body sentences and its sources; every number in them is cited to a run record. This module
- * only turns that spec into the plain shape the Slides view draws. It adds words, no numbers.
+ * only turns that spec into the plain shape the Slides view draws. It adds words, no numbers
+ * (a range measured as adding none reads "0 (measured)", never "0–0").
  */
+
+/** What a range measured and found to add none reads (never "0–0"); as on the Results panel. */
+export const MEASURED_ZERO = "0 (measured)";
+
+/** A count range (not a % of the baseline) whose low, middle and high are all exactly 0. */
+const zero = (big) => big.unit !== "% of baseline" && big.p10 === 0 && big.p50 === 0 && big.p90 === 0;
 
 /** The stamp printed in every slide footer: the run's three fingerprints. */
 export function stampOf(run) {
@@ -62,7 +69,9 @@ export function deckOf(run) {
       big: off
         ? { label: off.hidden_word, text: (off.version >= 2 && off.measured?.text) || off.not_shown, middle: off.label }
         : s.big
-          ? { label: s.big.label?.text || "", text: s.big.text?.text || "", middle: s.big.middle?.text || "" }
+          ? zero(s.big)
+            ? { label: s.big.label?.text || "", text: MEASURED_ZERO, middle: "" }
+            : { label: s.big.label?.text || "", text: s.big.text?.text || "", middle: s.big.middle?.text || "" }
           : null,
       chart: off ? null : chart,
       body: off

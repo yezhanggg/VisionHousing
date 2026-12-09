@@ -142,33 +142,108 @@
 }
 
 /*
- * The first-visit offer (js/ui/shell.js `TourOffer`): a small note under the mode switcher,
- * in the middle column, so it never sits over the chat box or the legend.
+ * The first-visit offer (js/ui/tour.js `TourOffer`, put by ui/topbar.js just under the top
+ * bar, in the middle of the window, over the map): one friendly line, Start tour, No thanks
+ * and a close button, on the bar's white glass. It slides down and fades in; it lifts and
+ * fades out when answered. Reduced motion: it simply appears and goes.
  */
 .tour-offer {
+  position: fixed;
+  top: calc(var(--site-bar-space) + 12px);
+  left: 50%;
+  z-index: 31;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  max-width: min(460px, 100%);
-  margin: 0;
-  padding: 6px 6px 6px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.9);
   color: var(--text);
-  box-shadow: var(--shadow-2);
-  font-size: var(--text-sm);
-  pointer-events: auto;
-  animation: tour-in var(--dur) var(--ease-out);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 14px 36px -14px rgb(52 40 88 / 0.32),
+    0 2px 8px rgb(52 40 88 / 0.08);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  font-family: var(--font-sans);
+  transform: translateX(-50%);
+  animation: tour-offer-in 420ms var(--ease-out) both;
 }
 
-.tour-offer-text {
-  flex: 1;
+.tour-offer.is-leaving {
+  animation: tour-offer-out 180ms ease-in both;
+}
+
+@keyframes tour-offer-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(0.97);
+  }
+}
+
+@keyframes tour-offer-out {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(0.98);
+  }
+}
+
+.tour-offer-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 16px;
+  font-weight: var(--weight-bold);
+}
+
+.tour-offer-title {
   min-width: 0;
+  margin: 0 4px 0 0;
+  font-size: 15px;
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+}
+
+.tour-offer-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
 }
 
 .tour-offer .btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+}
+
+.tour-offer-x {
+  display: inline-grid;
   flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.tour-offer-x:hover {
+  background: var(--surface-3);
+  color: var(--text);
 }
 
 .tour-offer button:focus-visible {
@@ -176,18 +251,39 @@
   box-shadow: var(--focus-ring);
 }
 
+/* Phone: the words on top, the two buttons under them; 44 px targets. */
 @media (max-width: 767px) {
   .tour-offer {
-    max-width: 100%;
+    top: calc(var(--site-bar-space) + 8px);
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    width: calc(100vw - 32px);
+    padding: 12px 8px 10px 14px;
+    border-radius: var(--radius-lg);
   }
-  .hud .tour-offer-close {
+  .tour-offer-title {
+    flex: 1 1 0;
+    align-self: center;
+  }
+  .tour-offer-actions {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+  .tour-offer .btn,
+  .tour-offer-x {
+    min-height: 44px;
     min-width: 44px;
-    justify-content: center;
+  }
+  .tour-offer-x {
+    order: 2;
+    margin: -4px -2px -4px 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tour-offer {
+  .tour-offer,
+  .tour-offer.is-leaving {
     animation: none;
   }
 }

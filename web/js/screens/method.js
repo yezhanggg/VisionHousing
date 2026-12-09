@@ -1,18 +1,24 @@
 /**
  * The Methods & GitHub page (#/method; `MethodPage`): a plain scrolling page with no map and
- * no panels, edge to edge with the tool's side gutter: a title, one line, the contents as a
- * row of pills, then a grid of cards (3 columns wide, 2 on a tablet, 1 on a phone). "Code on
- * GitHub" (the repository and each full document, new tab) comes first, then how the numbers
- * are made (one key number; the bars behind "Details"), then "How sure" (ui/how-sure.js: the
- * baseline back-test, the richer forecasts tried, the facts behind the inputs and the kind of a
- * reform's range, one short row each, read from the saved files), then one card per part, in the order
- * of answer 4, "How sure" (`SECTIONS`): evidence grade (the confidence signals) → back-test
- * (validation, the baseline rule contest, error by kind of place, the baseline card) → what is
- * judgement (the Assumption Ledger, take-up beside the record, the data report card) → what
- * would flip it (the sparse-data test and the ADU take-up x cost grid from ui/comparisons.js,
- * asked for only when opened) → second opinions (the county model check), then the sources,
- * the glossary and downloads. The spine strip (ui/spine.js) sits on top, "Next question" at
- * the end; a grade chip in the tool lands on the Evidence grade part (`methodJump`).
+ * no panels, edge to edge with the tool's side gutter. It opens with what we do, in plain
+ * words, for an everyday reader: a title, one line, a "View the code on GitHub" button, then
+ * four short parts (`ABOUT`: Data we use, Methods, Baseline, Model and techniques), each a few
+ * bullets and one link to the full document in the repository. Nothing there is a number: the
+ * words summarise the repository's documents, and every number is the engine's own, below.
+ *
+ * Under them, "The full detail" for the state in view: the contents as a row of pills, then a
+ * grid of cards (3 columns wide, 2 on a tablet, 1 on a phone). How the numbers are made (one key
+ * number; the bars behind "Details"), then "How sure" (ui/how-sure.js: the baseline back-test,
+ * the richer forecasts tried, the facts behind the inputs and the kind of a reform's range, one
+ * short row each, read from the saved files), then one card per part, in the order of answer 4,
+ * "How sure" (`SECTIONS`): evidence grade (the confidence signals) → back-test (validation, the
+ * baseline rule contest, error by kind of place, the baseline card) → what is judgement (the
+ * Assumption Ledger, take-up beside the record, the data report card) → what would flip it (the
+ * sparse-data test and the ADU take-up x cost grid from ui/comparisons.js, asked for only when
+ * opened) → second opinions (the county model check, and the county atlas drawn once its part
+ * is opened), then the sources, the glossary and downloads. No run strip and no steps bar sit on
+ * top (the page is read, not worked); "Next question" is at the end; a grade chip in the tool
+ * lands on the Evidence grade part (`methodJump`).
  * Each card shows a short heading, one plain line and at most three bullets; the full part
  * (tables, long text, source lists) is behind a "Details" fold, closed by default.
  * The in-page contents list uses buttons that scroll, not "#" links, because the address
@@ -27,7 +33,7 @@
  * entries, backtest errors) are only rounded for display (lib/format.js).
  *
  * The cards (`Validation`, `Contest`, `Provenance`, `ReportCard`, `Ledger`, `Glossary`,
- * `Downloads`, `CodeCard`) and `SECTIONS`, `METHOD_LEAD` are exported for other screens.
+ * `Downloads`) and `SECTIONS`, `ABOUT`, `METHOD_LEAD` are exported for other screens.
  */
 import "../../css/method-page.css";
 import { Gap } from "../ui/gap.js";
@@ -65,7 +71,8 @@ import { AblationCard, ComparisonFold, TakeupCostMatrix } from "../ui/comparison
 import { BaselineCard } from "../ui/baseline-card.js";
 import { CountyModelCard } from "../ui/county-model-card.js";
 import { TakeupCard } from "../ui/takeup-card.js";
-import { methodJump, NextQuestion, SpineStrip } from "../ui/spine.js";
+import { methodJump, NextQuestion } from "../ui/spine.js";
+import { CountyAtlas } from "../ui/county-atlas.js";
 import { HOW_SURE_ID, HowSureCard } from "../ui/how-sure.js";
 
 /**
@@ -105,14 +112,71 @@ export const SECTIONS = [
     points: ["Each file is stamped with the code, data and assumption fingerprints."] },
 ];
 
-/** The full documents, in the public repository (opened in a new tab). */
-const DOCUMENTS = [
-  ["Model and assumptions", "docs/MODEL_AND_ASSUMPTIONS.md"],
-  ["Technical appendix", "docs/TECHNICAL_APPENDIX.md"],
-  ["Policy scenario comparison", "docs/POLICY_SCENARIO_COMPARISON.md"],
-  ["User guide", "docs/USER_GUIDE.md"],
-  ["Architecture", "docs/ARCHITECTURE.md"],
+/**
+ * What we do, in four short parts for an everyday reader (the top of the page). Words only,
+ * summarised from the repository's documents; `doc` is the one document that holds the detail
+ * (path in the repository, opened on GitHub in a new tab). Keep each part to a few short
+ * bullets, one idea per line, and no numbers (the engine's numbers are in the full detail).
+ */
+export const ABOUT = [
+  {
+    id: "data",
+    title: "Data we use",
+    icon: "layers",
+    points: [
+      "Only public data, almost all downloaded by script from the publisher.",
+      "Building permits for every county and year, from the U.S. Census Bureau. These are what we count.",
+      "Homes, rents, home values and incomes by neighbourhood, from the Census Bureau's survey.",
+      "Maps, home prices, mortgage rates, rent levels, transit stops and walking streets.",
+      "State laws and town zoning rules, read by a person and cited.",
+    ],
+    doc: { label: "Every dataset, its publisher and licence", path: "DATA_PROVENANCE.md" },
+  },
+  {
+    id: "methods",
+    title: "Methods",
+    icon: "funnel",
+    points: [
+      "We count new homes approved by building permits from 2027 to 2031.",
+      "First, the baseline: the homes current law would bring.",
+      "Then the homes each reform would add, place by place.",
+      "With several reforms on, no home is counted twice.",
+      "Thousands of runs with different reasonable inputs give a low, middle and high value.",
+    ],
+    doc: { label: "Model and Assumptions Overview", path: "docs/MODEL_AND_ASSUMPTIONS.md" },
+  },
+  {
+    id: "baseline",
+    title: "Baseline",
+    icon: "chart",
+    points: [
+      "What would be permitted under current law, with no reform.",
+      "Each county's recent permits are carried forward with a simple rule.",
+      "Seven simple rules were tested on past years they had not seen.",
+      "The rule for picking the winner was set before scoring; later changes are on record.",
+      "Its range comes from how far the rule missed in the past.",
+      "In those tests the ranges caught the real total less often than hoped. We say so.",
+    ],
+    doc: { label: "How the baseline is built", path: "docs/TECHNICAL_APPENDIX.md#b-the-baseline-in-full" },
+  },
+  {
+    id: "model",
+    title: "Model and techniques",
+    icon: "code",
+    points: [
+      "New permission: lots where a reform makes a home legal, then the share that fit and pay off.",
+      "Lower cost: when fees or rules cost less, some homes start to pay off.",
+      "How many owners act is the biggest unknown, so its range is wide on purpose.",
+      "Every value the data cannot give sits in one public list, with a low, middle and high value.",
+      "Monte Carlo (many random draws) turns those ranges into a likely range.",
+      "Plain rules in open code: nothing is trained as you use it, and no AI makes a number.",
+    ],
+    doc: { label: "Technical appendix", path: "docs/TECHNICAL_APPENDIX.md" },
+  },
 ];
+
+/** A document in the public repository, on GitHub. */
+const docHref = (path) => `${GITHUB_HREF}/blob/main/${path}`;
 
 /** "Open all details", kept for this browser tab (sessionStorage), like the tool's panel choices. */
 const DETAILS_KEY = "visionhousing.method.details";
@@ -503,28 +567,56 @@ export function Downloads({ state }) {
   <//>`;
 }
 
-/** The one-line lead of the Method & data screen (the intro page's method section reuses it). */
+/** The one-line lead of the Methods & GitHub page, under its title. */
 export const METHOD_LEAD =
-  "Every number in this tool comes from one engine run, with its formula, sources and assumptions. This is decision support, not a forecast.";
+  "What we do, in plain words. Every number comes from public data and open code. These are estimates, not a forecast.";
 
 /**
- * "Code on GitHub": the project's public repository (code, tests, documents and the commands
- * that rebuild every number) and a link to each full document, opened in a new tab. The top
+ * The button to the project's public code on GitHub (new tab), with one quiet line. The top
  * bar's "Methods & GitHub" link opens this page, so the method and the code sit together.
  */
-export function CodeCard() {
-  return html`<section class="code-card mp-card" id="code-card" aria-labelledby="code-card-title" data-testid="code-card">
-    <h2 class="code-card-title" id="code-card-title"><${Icon} name="code" size=${16} />Code on GitHub</h2>
-    <p class="code-card-text">All the code, tests and documents are public.</p>
-    <a class="btn btn-quiet btn-xs code-card-link" href=${GITHUB_HREF} target="_blank" rel="noopener noreferrer">
-      <span>Open the repository</span><span class="visually-hidden"> (opens in a new tab)</span><${Icon} name="chevronRight" size=${14} />
+function GitHubButton() {
+  return html`<div class="mp-gh" data-testid="code-card">
+    <a class="btn btn-primary mp-gh-btn" href=${GITHUB_HREF} target="_blank" rel="noopener noreferrer" data-testid="github-button">
+      <${Icon} name="code" size=${16} /><span>View the code on GitHub</span><span class="visually-hidden"> (opens in a new tab)</span>
     </a>
-    <ul class="mp-docs" data-testid="mp-docs">
-      ${DOCUMENTS.map(
-        ([label, path]) => html`<li><a href=${`${GITHUB_HREF}/blob/main/${path}`} target="_blank" rel="noopener noreferrer">${label}<span class="visually-hidden"> (opens in a new tab)</span></a></li>`,
-      )}
-    </ul>
-  </section>`;
+    <p class="mp-gh-note">The code, the tests and every document are public.</p>
+  </div>`;
+}
+
+/** The four short parts at the top (`ABOUT`), each with one link to its full document. */
+function WhatWeDo() {
+  return html`<div class="mp-about" data-testid="mp-about">
+    ${ABOUT.map(
+      (a) => html`<section class="mp-about-card" key=${a.id} id=${`about-${a.id}`} aria-labelledby=${`about-${a.id}-h`} data-about=${a.id}>
+        <h2 class="mp-about-h" id=${`about-${a.id}-h`}><span class="mp-about-icon" aria-hidden="true"><${Icon} name=${a.icon} size=${18} /></span>${a.title}</h2>
+        <ul class="mp-about-points">${a.points.map((t) => html`<li>${t}</li>`)}</ul>
+        <a class="mp-about-doc" href=${docHref(a.doc.path)} target="_blank" rel="noopener noreferrer" data-testid="mp-doc">
+          <span>${a.doc.label}</span><span class="visually-hidden"> (opens in a new tab)</span><${Icon} name="chevronRight" size=${14} />
+        </a>
+      </section>`,
+    )}
+  </div>`;
+}
+
+/**
+ * Draws its children only once the "Details" fold around it is open, and keeps them drawn
+ * after: the county atlas asks for its map and its reply only when someone opens its part.
+ */
+function WhenOpen({ children }) {
+  const ref = useRef(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const fold = ref.current?.closest("details");
+    if (!fold || fold.open) {
+      setOpen(true);
+      return undefined;
+    }
+    const on = () => fold.open && setOpen(true);
+    fold.addEventListener("toggle", on);
+    return () => fold.removeEventListener("toggle", on);
+  }, []);
+  return html`<div class="mp-atlas" ref=${ref}>${open ? children : null}</div>`;
 }
 
 /** A search box with its visually hidden label (the ledger's and the glossary's). */
@@ -574,12 +666,13 @@ function Part({ sec, open, children }) {
 
 /**
  * The Methods & GitHub page (#/method): a plain scrolling page, no map and no panels, edge to
- * edge with the tool's side gutter. On top: the title, one line, and the contents as a row of
- * pills (with "Open all details"). Then a grid of cards (3 columns wide, 2 on a tablet, 1 on a
- * phone): "Code on GitHub" with the full documents first, how the numbers are made (the
- * baseline rule's back-test miss as one key number; the bars behind "Details"), then one card
- * per part (`SECTIONS`). Each card is a heading, one line and up to three bullets; the full part
- * (tables, long text, source lists) is behind its closed "Details" fold.
+ * edge with the tool's side gutter. On top: the title, one line, the GitHub button and the four
+ * short parts (`ABOUT`). Then "The full detail" for the state in view: the contents as a row of
+ * pills (with "Open all details") and a grid of cards (3 columns wide, 2 on a tablet, 1 on a
+ * phone): how the numbers are made (the baseline rule's back-test miss as one key number; the
+ * bars behind "Details"), then one card per part (`SECTIONS`). Each card is a heading, one line
+ * and up to three bullets; the full part (tables, long text, source lists) is behind its closed
+ * "Details" fold.
  *
  * "How sure" needs two replies (the state's validation and how-sure.json). It and every card
  * after it (and "Next question") are drawn once both have answered, in one go, so the card
@@ -630,7 +723,8 @@ export function MethodPage() {
   const parts = {
     validation: html`<${Validation} state=${state} />`,
     "baseline-card": html`<${BaselineCard} state=${state} />`,
-    "county-model": html`<${CountyModelCard} state=${state} />`,
+    "county-model": html`<${CountyModelCard} state=${state} />
+      <${WhenOpen}><${CountyAtlas} st=${state} simple=${true} /><//>`,
     takeup: html`<${TakeupCard} state=${state} />`,
     confidence: html`<${ConfidencePanel} state=${state} reform=${scenario.value.reforms.length === 1 ? scenario.value.reforms[0] : ""} />`,
     "stress-tests": html`<${ComparisonFold} id="stress-tests" title="Sparse-data test and ADU sensitivity"
@@ -647,45 +741,49 @@ export function MethodPage() {
     downloads: html`<${Downloads} state=${state} />`,
   };
   return html`<main id="main" class="screen method-page" tabindex="-1" data-testid="method-page">
-    <${SpineStrip} name="method" />
     <header class="mp-head">
-      <p class="mp-kicker">${stateName(state)}</p>
       <h1 class="mp-title">Methods & GitHub</h1>
       <p class="mp-lede">${METHOD_LEAD}</p>
+      <${GitHubButton} />
     </header>
-    <nav class="mp-toc" aria-label="On this page">
-      <ul>
-        <li><button type="button" class="toc-link" onClick=${() => jump("code-card")}>Code on GitHub</button></li>
-        <li><button type="button" class="toc-link" onClick=${() => jump("method-brief")}>How the numbers are made</button></li>
-        <li><button type="button" class="toc-link" onClick=${() => jump(HOW_SURE_ID)}>How sure</button></li>
-        ${SECTIONS.map((sec) => html`<li key=${sec.id}><button type="button" class="toc-link" onClick=${() => jump(sec.id)}>${sec.label}</button></li>`)}
-        <li><button type="button" class="toc-link toc-all" aria-pressed=${all ? "true" : "false"} data-testid="mp-open-all"
-          onClick=${toggleAll}>${all ? "Close all details" : "Open all details"}</button></li>
-      </ul>
-    </nav>
-    <div class="mp-grid">
-      <${CodeCard} />
-      <section class="mp-card mp-brief" id="method-brief" aria-labelledby="method-brief-title">
-        <h2 class="mp-h2" id="method-brief-title">How the numbers are made</h2>
-        <p class="mp-line">One engine run makes every number; the baseline rule is picked by its back-test miss.</p>
-        <${Status} state=${val} what="the back-test" />
-        ${usedRow &&
-        html`<div class="lead" data-testid="method-lead"><p class="lead-label">Baseline rule (${view.usedName}): ${view.measure.toLowerCase()} in the back-test</p>
-          <p class="lead-number">${usedRow.text || percent(usedRow.value)}</p></div>`}
-        ${(bars.length > 1 || view?.note) &&
-        html`<details class="mp-more" open=${all} data-testid="mp-more-method-brief">
-          <summary class="mp-more-head">Details</summary>
-          <div class="mp-more-body">
-            ${bars.length > 1 &&
-            html`<${HBars} title=${`Each projection rule's ${view.measure.toLowerCase()} in the back-test (lower is better)`} items=${bars}
-              note=${`${view.measure}: ${view.measureHelp}. The same measure as "Miss" in the rule contest.`} />`}
-            ${view?.note && html`<p class="decision-hint" data-testid="method-rule-note">${view.note}</p>`}
-          </div>
-        </details>`}
-      </section>
-      ${ready && html`<${HowSureCard} validation=${val} file=${hs} onJump=${jump} />`}
-      ${ready && SECTIONS.map((sec) => html`<${Part} key=${sec.id} sec=${sec} open=${all}>${parts[sec.id]}<//>`)}
-    </div>
+    <${WhatWeDo} />
+    <section class="mp-detail" aria-labelledby="mp-detail-title">
+      <div class="mp-detail-head">
+        <h2 class="mp-detail-title" id="mp-detail-title">The full detail</h2>
+        <p class="mp-detail-line">For readers who want to check: the tests, tables and files behind every number, for ${stateName(state)}.</p>
+      </div>
+      <nav class="mp-toc" aria-label="On this page">
+        <ul>
+          <li><button type="button" class="toc-link" onClick=${() => jump("method-brief")}>How the numbers are made</button></li>
+          <li><button type="button" class="toc-link" onClick=${() => jump(HOW_SURE_ID)}>How sure</button></li>
+          ${SECTIONS.map((sec) => html`<li key=${sec.id}><button type="button" class="toc-link" onClick=${() => jump(sec.id)}>${sec.label}</button></li>`)}
+          <li><button type="button" class="toc-link toc-all" aria-pressed=${all ? "true" : "false"} data-testid="mp-open-all"
+            onClick=${toggleAll}>${all ? "Close all details" : "Open all details"}</button></li>
+        </ul>
+      </nav>
+      <div class="mp-grid">
+        <section class="mp-card mp-brief" id="method-brief" aria-labelledby="method-brief-title">
+          <h2 class="mp-h2" id="method-brief-title">How the numbers are made</h2>
+          <p class="mp-line">One engine run makes every number; the baseline rule is picked by its back-test miss.</p>
+          <${Status} state=${val} what="the back-test" />
+          ${usedRow &&
+          html`<div class="lead" data-testid="method-lead"><p class="lead-label">Baseline rule (${view.usedName}): ${view.measure.toLowerCase()} in the back-test</p>
+            <p class="lead-number">${usedRow.text || percent(usedRow.value)}</p></div>`}
+          ${(bars.length > 1 || view?.note) &&
+          html`<details class="mp-more" open=${all} data-testid="mp-more-method-brief">
+            <summary class="mp-more-head">Details</summary>
+            <div class="mp-more-body">
+              ${bars.length > 1 &&
+              html`<${HBars} title=${`Each projection rule's ${view.measure.toLowerCase()} in the back-test (lower is better)`} items=${bars}
+                note=${`${view.measure}: ${view.measureHelp}. The same measure as "Miss" in the rule contest.`} />`}
+              ${view?.note && html`<p class="decision-hint" data-testid="method-rule-note">${view.note}</p>`}
+            </div>
+          </details>`}
+        </section>
+        ${ready && html`<${HowSureCard} validation=${val} file=${hs} onJump=${jump} />`}
+        ${ready && SECTIONS.map((sec) => html`<${Part} key=${sec.id} sec=${sec} open=${all}>${parts[sec.id]}<//>`)}
+      </div>
+    </section>
     ${ready && html`<${NextQuestion} name="method" />`}
   </main>`;
 }

@@ -19,57 +19,127 @@
  *   tour again next time. `tourSeen()` reads that flag, `forgetTour()` clears it.
  *
  * The words hold no numbers: every number the reader sees is on the tool's own screens.
- * `TOUR_STEPS` is the default path: the five answers (the question, the answer, where and
- * why, how sure, use it). The Background drawer on Place is not on it. The shell decides
- * where to mount it; see docs/modules/web.md.
+ * `TOUR_STEPS` is the tool guide: Controls, State, Reforms, Show, the map and its circle,
+ * Results, the drag edge (wide screens) and Present / Share. The shell mounts it, starts it
+ * from the "?" by the map buttons and from the left panel's Tour (and when `tour=1` is in the
+ * address), and puts the tool back as it was when it ends; see docs/modules/web.md.
+ *
+ * The guide never starts by itself. On a person's first visit to the tool, `TourOffer` (put
+ * under the top bar by ui/topbar.js) asks: "New here? Take a 1-minute tour", with Start tour,
+ * No thanks and a close button. The answer is kept in localStorage (inside try/catch), so the
+ * offer is made once; it is not made where the tour was already seen. An automated browser
+ * (navigator.webdriver) never sees it unless the address asks (`tour=offer`, for tests).
  */
 import "../../css/tour.css";
 import { html, useEffect, useId, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { reducedMotion } from "./motion.js";
 
 export const TOUR_KEY = "vh.tour.seen.v1";
+/** The answer to the first-visit offer ("start" or "no"), kept so it is asked only once. */
+export const OFFER_KEY = "vh.tour.offer.v1";
 
 /** Room kept between the element and its spotlight edge, and between spotlight and card. */
 const PAD = 8;
 const GAP = 14;
 const EDGE = 12;
 
-/** The default path: the five answers, in the order every screen uses. Words only; no numbers. */
+/**
+ * The tool guide: one plain line per part of the screen, in the order a first-time reader
+ * meets them. Words only; no numbers. A step may act on the tool (`enter(ctx)`): it switches a
+ * reform on where none is, opens the results, points at a county so its circle shows, or (on a
+ * phone) lowers or raises the sheet. The shell puts the tool back exactly as it was when the
+ * guide ends (ui/shell.js `useGuide`). `wide` / `phone` keep a step to one kind of screen.
+ */
 export const TOUR_STEPS = [
   {
-    id: "question",
-    selector: ['[data-zone="left"] [data-testid="ctl-reforms"]', '[data-zone="left"] .switch', '[data-zone="left"]'],
-    phoneSelector: ['[data-zone="left"] [data-testid="ctl-reforms"] .switch', '[data-zone="left"] .switch', '[data-zone="left"]'],
-    title: "1. The question",
-    body: "Switch a reform on (1 Reforms), then turn the wheel to a state (2 State). Each row shows what that reform alone adds there. Homes permitted over five years are counted; More says what current law already allows, and the panel's foot gives the date the law and data were frozen.",
+    id: "controls",
+    selector: ['[data-zone="left"]'],
+    phoneSelector: ['[data-zone="left"] .dock-head', '[data-zone="left"]'],
+    title: "Controls",
+    body: "Everything you can change sits here, on the left. A short guide: Next, Back, or Esc to close.",
+    enter: (ctx) => ctx.sheet(true),
   },
   {
-    id: "answer",
-    selector: ['[data-zone="right"] .lead', '[data-zone="right"] .headline', '[data-zone="right"] .dock-body'],
-    title: "2. The answer",
-    body: "The homes added, as a likely range and a middle, against the baseline under current law. Read the middle with its range, never alone.",
+    id: "state",
+    selector: ['[data-zone="left"] [data-testid="state-chooser"]', '[data-zone="left"] .ctl-state'],
+    title: "1 State",
+    body: "Pick a state. The map moves to it.",
+    enter: (ctx) => ctx.sheet(true),
   },
   {
-    id: "where-why",
-    selector: ['[data-zone="layers"] .ms-summary', '[data-zone="layers"]', ".hud-legend"],
-    phoneSelector: ['[data-zone="layers"] .map-section-title', '[data-zone="layers"]', ".hud-legend"],
-    title: "3. Where and why",
-    body: "The map shows which counties gain; press a county for its numbers. For why, pick How it works under Show: the funnel names the step that stops most homes, and the drivers show which input moves the answer most.",
+    id: "reforms",
+    selector: ['[data-zone="left"] [data-testid="ctl-reforms"]', '[data-zone="left"] .switch'],
+    phoneSelector: ['[data-zone="left"] [data-testid="ctl-reforms"] .switches', '[data-zone="left"] .switch'],
+    title: "2 Reforms",
+    body: "Switch a reform on to see the homes it adds. The guide has switched one on for you.",
+    enter: (ctx) => (ctx.sheet(true), ctx.reformOn()),
   },
   {
-    id: "how-sure",
-    selector: ['[data-zone="right"] .grade-chip', '[data-zone="right"] .explain-btn', '[data-zone="right"] .num-btn'],
-    title: "4. How sure",
-    body: "Each number carries an evidence grade. Press it, or any underlined number, to see the formula, the sources, what is team judgement, and how often past ranges caught the real result. Compare reforms (under Show) says when two reforms are too close to call.",
+    id: "show",
+    selector: ['[data-zone="left"] [data-testid="map-fold"]'],
+    title: "3 Map",
+    body: "Pick what the map colours by. Over time plays the years; Districts shows the state's districts.",
+    enter: (ctx) => ctx.sheet(true),
+  },
+  {
+    id: "map",
+    selector: [".shell > .hover-ring"],
+    title: "The map",
+    body: "Point at a county to see its circle; click it for its own numbers.",
+    enter: (ctx) => (ctx.sheet(false), ctx.pointAt()),
+  },
+  {
+    id: "results",
+    selector: ['[data-zone="right"]'],
+    phoneSelector: ['[data-zone="right"] .dock-head', '[data-zone="right"]'],
+    title: "Results",
+    body: "The answer for what you picked. The tabs on top: Answer, Compare, Why, Place.",
+    enter: (ctx) => (ctx.sheet(true), ctx.results()),
+  },
+  {
+    id: "edge",
+    wide: true,
+    selector: ['[data-testid="panel-grip"]'],
+    title: "Make it wider",
+    body: "Drag this edge to widen or narrow the results. A double-click puts it back.",
+    enter: (ctx) => ctx.results(),
   },
   {
     id: "use",
-    selector: ['[data-zone="right"] .dock-actions .share-menu > button', '[data-zone="right"] .dock-actions'],
-    text: "Share and export",
-    title: "5. Use it",
-    body: "Share and export gives a brief, a hearing brief, a table, slides and a link. All come from the same dated run, with its limits.",
+    selector: ['[data-zone="right"] .dock-actions'],
+    title: "Story and share",
+    body: "Story plays the answer as short pages; Share and export gives a link, briefs and a table.",
+    enter: (ctx) => (ctx.sheet(true), ctx.results()),
   },
 ];
+
+/** The steps for this screen: the drag edge is a wide-screen step only. */
+export function stepsFor(phone) {
+  return TOUR_STEPS.filter((s) => !(phone && s.wide) && !(!phone && s.phone));
+}
+
+/**
+ * True when the first-visit offer should show: a person who has neither answered it nor seen
+ * the tour. An automated browser counts as a person only when the address asked (`asked`,
+ * `tour=offer`), so a test can check the offer and that the answer is kept.
+ */
+export function offerFirstVisit(asked = false) {
+  try {
+    if (!asked && typeof navigator !== "undefined" && navigator.webdriver) return false;
+    return !tourSeen() && !window.localStorage.getItem(OFFER_KEY);
+  } catch {
+    return Boolean(asked);
+  }
+}
+
+/** Remember the answer to the offer ("start" or "no"; ignored where storage is blocked). */
+export function answerOffer(choice) {
+  try {
+    window.localStorage.setItem(OFFER_KEY, choice);
+  } catch {
+    /* storage blocked: the offer may come again next time */
+  }
+}
 
 /** True when this browser has finished or skipped the tour before. */
 export function tourSeen() {
@@ -89,10 +159,11 @@ export function markTourSeen() {
   }
 }
 
-/** Forget the flag, so the tour is offered again. */
+/** Forget the flags, so the tour is offered again. */
 export function forgetTour() {
   try {
     window.localStorage.removeItem(TOUR_KEY);
+    window.localStorage.removeItem(OFFER_KEY);
   } catch {
     /* storage blocked: nothing to forget */
   }
@@ -164,7 +235,7 @@ export function placeCard(hole, card, view) {
 }
 
 /** The coach-mark tour. `steps` defaults to TOUR_STEPS; `onClose(finished)` is called once. */
-export function Tour({ steps = TOUR_STEPS, onClose, start = 0 }) {
+export function Tour({ steps = TOUR_STEPS, onClose, start = 0, ctx = null }) {
   const [i, setI] = useState(Math.min(Math.max(start, 0), steps.length - 1));
   const [geo, setGeo] = useState(null);
   const card = useRef(null);
@@ -193,6 +264,11 @@ export function Tour({ steps = TOUR_STEPS, onClose, start = 0 }) {
       if (el && el.isConnected && typeof el.focus === "function") el.focus();
     };
   }, []);
+
+  // What the step does to the tool, when it opens (before it is measured).
+  useLayoutEffect(() => {
+    if (ctx && step?.enter) step.enter(ctx);
+  }, [i, steps]);
 
   // Measure the step's element and place the spotlight and the card; again on resize/scroll.
   useLayoutEffect(() => {
@@ -328,5 +404,46 @@ export function Tour({ steps = TOUR_STEPS, onClose, start = 0 }) {
       </div>
       <p class="tour-keys">Enter or → next · ← back · Esc closes</p>
     </div>
+  </div>`;
+}
+
+/**
+ * The first-visit offer, just under the top bar: "New here? Take a 1-minute tour", with
+ * Start tour, No thanks and a close button. It does not take the focus (the reader may already
+ * be working); Esc inside it means No thanks. It slides in and out (instantly with reduced
+ * motion). `onAnswer(start)` is called once, after the exit.
+ */
+export function TourOffer({ onAnswer }) {
+  const [leaving, setLeaving] = useState(false);
+  const done = useRef(false);
+  const id = useId();
+  const answer = (start) => {
+    if (done.current) return;
+    done.current = true;
+    answerOffer(start ? "start" : "no");
+    if (reducedMotion()) {
+      onAnswer(start);
+      return;
+    }
+    setLeaving(true);
+    setTimeout(() => onAnswer(start), 180);
+  };
+  const onKey = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      answer(false);
+    }
+  };
+  return html`<div class=${`tour-offer ${leaving ? "is-leaving" : ""}`} role="dialog" aria-modal="false"
+      aria-labelledby=${`${id}-t`} data-testid="tour-offer" onKeyDown=${onKey}>
+    <span class="tour-offer-icon" aria-hidden="true">?</span>
+    <p class="tour-offer-title" id=${`${id}-t`} aria-live="polite">New here? Take a 1-minute tour</p>
+    <div class="tour-offer-actions">
+      <button type="button" class="btn btn-primary btn-xs tour-offer-start" data-testid="tour-offer-start" onClick=${() => answer(true)}>Start tour</button>
+      <button type="button" class="btn btn-ghost btn-xs tour-offer-no" data-testid="tour-offer-no" onClick=${() => answer(false)}>No thanks</button>
+    </div>
+    <button type="button" class="tour-offer-x" aria-label="Close" data-testid="tour-offer-close" onClick=${() => answer(false)}>
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+    </button>
   </div>`;
 }

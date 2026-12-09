@@ -13,8 +13,35 @@ import { signal } from "@preact/signals";
 /** The main MapLibre map once it has loaded (null before, and on the compact maps). */
 export const mainMap = signal(null);
 
-/** True in the 3D view (columns), false in the flat 2D map (the default). */
+/** True in the 3D view (the counties raised as their own shapes), false on the 2D map. */
 export const view3d = signal(false);
+
+/**
+ * The 2D map's camera: tilted (true, the default: the map leans back by `TILT` degrees, the
+ * basemap and counties in perspective) or flat (false, after "2D"). Kept for this browser tab.
+ * Ctrl-drag (or a right-drag) tilts and turns the map by hand either way (MapLibre's own).
+ */
+export const TILT = 45;
+const TILT_KEY = "visionhousing.map.tilt";
+export const mapTilt = signal(
+  typeof window === "undefined"
+    ? true
+    : (() => {
+        try {
+          return window.sessionStorage.getItem(TILT_KEY) !== "0";
+        } catch {
+          return true;
+        }
+      })(),
+);
+export function setMapTilt(on) {
+  mapTilt.value = Boolean(on);
+  try {
+    window.sessionStorage.setItem(TILT_KEY, on ? "1" : "0");
+  } catch {
+    // Storage blocked: for this page only.
+  }
+}
 /** Whether the columns show their likely range as a glass cap (P50 to P90). Default on. */
 export const showRange = signal(true);
 /** The map's bearing in degrees (for the "North up" button). */

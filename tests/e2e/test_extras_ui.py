@@ -100,9 +100,7 @@ def test_an_extra_runs_alone_and_greys_out_its_benchmark(browser, base_url):
     expect(page.locator(".lead-number").first).to_have_text(
         f"{added['shown']['p10']} to {added['shown']['p90']}", timeout=60000
     )
-    expect(page.get_by_test_id("headline-sentence")).to_have_text(
-        reply["explanation"]["headline"]["sentence"]["text"]
-    )
+    expect(page.get_by_test_id("headline-middle")).to_have_text(f"middle {added['shown']['p50']}")
     fees = page.locator('.switch[data-reform="fees"]')
     expect(fees).to_have_attribute("aria-disabled", "true")
     expect(fees.locator(".switch-why")).to_contain_text(f"Not with {title}")

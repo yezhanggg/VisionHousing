@@ -20,18 +20,18 @@
  * the screen's own controls, the folded "Map" section (what the map colours the counties by,
  * ui/map-shows.js `MapSection`, handed to every left dock through `MapSectionSlot`), the
  * folded More, and a foot with the run's frozen-at date and id and the tour. The right
- * column holds the right panel, which holds every result: Preview (a narrow column of summary
- * cards, the default) or Expanded (wide, the full detail in columns), switched by the
- * "Expand" button in its header (`panelWide`, ui/dock.js). Its header also holds the buttons
- * that act on the results: Present (the story, played inside the panel, ui/story.js), Share and export, and on State
- * and Reform the county table. The right column stacks the results panel, then the legend
+ * column holds the right panel, which holds every result in one column of one width; a Look
+ * closer view (Compare reforms, How it works, One place) ends its short view with "Expand",
+ * which opens the full detail under it in the same panel (`lookMore`, ui/preview.js
+ * `LookMore`): the panel keeps its size and the reader scrolls. Its header holds the buttons
+ * that act on the results: Story (played inside the panel, ui/story.js) and Share and export.
+ * The right column stacks the results panel, then the legend
  * (`useKeyColumn` sets `--keycol-h`), then the camera row (zoom, fit, 2D / 3D, north), flush
  * with the 16 px right gutter. The middle column is the map's free area. On a wide screen the panels start at the top menu bar's own top edge (the
- * bar never moves), in one row with it, in Preview and Expanded alike (`placeBar`). The legend
- * only explains. A panel that is folded into its box, or a right panel in Preview, makes its
- * column narrower, and the map's free area grows. The shell measures the zones and tells the
- * map (`mapInsets`), so the state, or a picked county, is fitted inside the free area, and
- * the map fits again when the right panel expands or collapses.
+ * bar never moves), in one row with it (`placeBar`). The legend only explains. A panel that is
+ * folded into its box makes its column narrower, and the map's free area grows. The shell
+ * measures the zones and tells the map (`mapInsets`), so the state, or a picked county, is
+ * fitted inside the free area, and the map fits again when a panel folds or is resized.
  *
  * Modes (the routes #/state, #/reform/<id>, #/compare and #/place/<geoid>) only change
  * what the two panels hold and what the map shades; the map is never drawn again from
@@ -69,7 +69,7 @@
  * pulls the sheet up first. The story (ui/story.js) plays inside the right panel (ui/dock.js)
  * while `storyOpen` is set; on a phone the sheet comes up for it. Nothing sits over the top of
  * the map but the site bar: the state, the scenario, the frozen-at date and the run id are in
- * the left panel (its line and its foot). On the State screen a first-visit note at the top of the map offers the tour (`TourOffer`) until this browser has seen the tour; it never starts by itself.
+ * the left panel (its line and its foot). The tool guide never starts by itself: a first visit gets a small offer under the top bar (ui/topbar.js, ui/tour.js `TourOffer`); `tour=1` in the address starts it (`useGuide`), and so do the "?" by the map buttons and the left panel's Tour; when it ends the tool goes back as it was.
  */
 import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
@@ -77,23 +77,24 @@ import { api } from "../lib/api.js";
 import { useJson, useMap, useRun } from "../lib/data.js";
 import { html, useEffect, useId, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { useMemo } from "preact/hooks";
-import { navigate, panelWide, prefs, route, scenario, setPanelWide, startTour, storyOpen, tourOpen } from "../state/store.js";
-import { RangeBar, scaleOf, useMedia } from "./bits.js";
+import { engage, engaged, hash, legendMin, lookMore, navigate, setLegendMin, panelSize, prefs, route, scenario, setLookMore, setReforms, startTour, storyOpen, tourAsked, tourOpen } from "../state/store.js";
+import { useMedia } from "./bits.js";
 import { AskBox } from "./ask.js";
 import { Icon } from "./icons.js";
-import { ColumnPatch, columnScale, DialHoverLines, DialKey, levelValues, MapColumns, TRACT_LEGEND_ZOOM } from "./columns.js";
+import { ColumnPatch, columnScale, DialKey, levelValues, MapColumns, TRACT_LEGEND_ZOOM } from "./columns.js";
 import { DistrictFind, DistrictKey, DistrictLayer } from "./districts-layer.js";
 import { DistrictPanel } from "./district-panel.js";
-import { CLASS_COLOURS, classesFor, ERROR_COLOURS, MAP_COLOURS, MapLegend, mapInsets, MapView, MEASURE_COLOURS, openingMeasure, stateFrame } from "./map.js";
+import { classesFor, ERROR_COLOURS, MAP_COLOURS, MapLegend, mapInsets, MapView, openingMeasure, stateFrame } from "./map.js";
 import { FunnelKey, MapFunnelLayer, useFunnelShown } from "./map-funnel.js";
 import { dialView, districtView, mapFunnel, mapZoom, view3d, yearView } from "./map-state.js";
-import { focusClass, hoveredCounty, hoverPoint, mapMeasure, measurePicked, useHoverFollow } from "./panel.js";
-import { ProjectionHatch, ProjectionHoverLines, ProjectionKey, projectionClasses, TimeBar, useProjection, YearCard, yearOf } from "./projection.js";
+import { focusClass, hoveredCounty, hoverPoint, mapMeasure, measurePicked } from "./panel.js";
+import { HoverRing, ringSentence } from "./hover-ring.js";
+import { ProjectionHatch, ProjectionKey, projectionClasses, TimeBar, useProjection, YearCard, yearOf } from "./projection.js";
 import { CameraStack, LAYER_WORDS, layerOf, MapSection, UNITS } from "./map-shows.js";
-import { FindSlot, MapSectionSlot, YearCardSlot } from "./dock.js";
+import { FindSlot, MapSectionSlot, phoneChange, YearCardSlot } from "./dock.js";
 import { StaticNote } from "./static-note.js";
 import { mapNotMeasured } from "./tod-status.js";
-import { markTourSeen, Tour, tourSeen } from "./tour.js";
+import { stepsFor, Tour } from "./tour.js";
 import { LAW_REFORMS, LawKey, lawClasses, lawView, useLawChanges } from "./law-changes.js";
 
 /** The scenario the map shades in each mode. */
@@ -107,9 +108,9 @@ function mapScenario(name, param, sc) {
 /**
  * The top menu bar and the panels' top edge. The bar never moves (it is the same box on every
  * page, centred 16 px from the top). On a wide screen the panels start at the bar's own top
- * edge, in one row with it (`body.bar-in-row`, css/shell.css), in Preview and in Expanded
- * alike. Where a panel reaches under the bar (the wide Expanded panel does), the bar sits over
- * that panel's header, and the header keeps its words clear of it: `--bar-clear` is the room
+ * edge, in one row with it (`body.bar-in-row`, css/shell.css). Where a panel reaches under the
+ * bar (a panel dragged wide can), the bar sits over that panel's header, and the header keeps
+ * its words clear of it: `--bar-clear` is the room
  * the bar takes there (padding on the side the bar is on). Only when the bar would cover most
  * of a panel's width do the panels start under the bar instead. Measured from the panels'
  * laid-out boxes (their entrance animation moves them with transforms only).
@@ -251,7 +252,21 @@ function useKeyColumn(hud) {
     const box = hud.current;
     const foot = box?.querySelector(".hud-keycol");
     if (!box || !foot) return undefined;
+    // While the map reply for a new state or scenario is on its way the legend shows fewer,
+    // grey rows; it keeps the height it had (a min-height pin), so the legend's top edge and
+    // the right panel's bottom edge above it do not jump up and back down. The pin is lifted
+    // when the reply is in.
+    let settled = 0;
     const write = () => {
+      const key = foot.querySelector(".map-legend");
+      if (key) {
+        if (key.classList.contains("is-pending")) {
+          if (settled && !key.style.minHeight) key.style.minHeight = `${settled}px`;
+        } else {
+          if (key.style.minHeight) key.style.minHeight = "";
+          settled = key.offsetHeight;
+        }
+      }
       const h = Math.ceil(foot.getBoundingClientRect().height);
       const was = box.style.getPropertyValue("--keycol-h");
       if (was !== `${h}px`) box.style.setProperty("--keycol-h", `${h}px`);
@@ -259,8 +274,37 @@ function useKeyColumn(hud) {
     write();
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(write);
     ro?.observe(foot);
-    return () => ro?.disconnect();
+    // The pending mark comes and goes without a size change of its own: watch it too.
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(write);
+    mo?.observe(foot, { subtree: true, attributes: true, attributeFilter: ["class"], childList: true });
+    return () => {
+      ro?.disconnect();
+      mo?.disconnect();
+    };
   }, []);
+}
+
+/**
+ * The right panel's dragged widths (state/store.js `panelSize`, set by the grip on its left
+ * edge, ui/dock.js `PanelGrip`) as custom properties on the grid; css/shell.css turns them into
+ * the column's width, capped so the map keeps its free area. Written as properties (not a style
+ * string), so `--keycol-h` and the grip's own writes during a drag are left alone.
+ */
+function usePanelSize(hud) {
+  const size = panelSize.value;
+  useLayoutEffect(() => {
+    const box = hud.current;
+    if (!box) return;
+    for (const [form, prop, attr] of [["preview", "--rw-user-narrow", "data-rw-narrow"]]) {
+      if (size[form]) {
+        box.style.setProperty(prop, `${size[form]}px`);
+        box.setAttribute(attr, "");
+      } else {
+        box.style.removeProperty(prop);
+        box.removeAttribute(attr);
+      }
+    }
+  }, [size.preview]);
 }
 
 /**
@@ -276,50 +320,6 @@ function useEnteredOnce() {
     return () => clearTimeout(t);
   }, []);
   return entered;
-}
-
-/**
- * The hover card: the county pointed at, on the map or in a list, with the engine's likely
- * range for it and a small range bar on the scale of every county. It follows the pointer
- * (or sits on the county's middle when a list row is pointed at) and flips to stay on screen.
- */
-function HoverCard({ map, measure = "change", proj = null }) {
-  const hot = view3d.value ? "" : hoveredCounty.value;
-  const card = useRef(null);
-  const place = useHoverFollow(card);
-  const row = hot && map?.counties?.find((c) => c.fips === hot);
-  const any = map?.reforms?.length > 0;
-  const field = any ? "added" : "baseline";
-  const n = row?.[field];
-  const word = row && map.classes.find((c) => c.id === row.class)?.word;
-  const [lo, hi] = row ? scaleOf(map.counties.map((c) => c[field])) : [0, 0];
-  // A policy dial level on the map (ui/columns.js): the card shows that level's values.
-  const dv = dialView.value;
-  return html`<div class=${`map-hover ${place.value} ${row ? "is-on" : ""}`} aria-hidden="true" ref=${card}>
-    ${row && dv &&
-    html`<div class="map-hover-in" key=${`dial-${hot}`}>
-      <strong class="map-hover-name">${row.name}</strong>
-      <${DialHoverLines} dv=${dv} fips=${hot} />
-      <span class="map-hover-hint">Click to centre the county</span>
-    </div>`}
-    ${row && !dv &&
-    html`<div class="map-hover-in" key=${hot}>
-      <strong class="map-hover-name">${row.name}</strong>
-      ${measure === "coverage" && row.coverage
-        ? html`<span class="map-hover-class"><span class="key-swatch" style=${`background: var(${MEASURE_COLOURS[row.coverage.class]})`}></span>Evidence coverage: ${row.coverage.word}</span>
-          <span class="map-hover-value">${row.coverage.checks.map((k) => `${k.met ? "✓" : "–"} ${k.label}`).join(" · ")}</span>`
-        : any && word && html`<span class="map-hover-class"><span class="key-swatch" style=${`background: var(${CLASS_COLOURS[row.class]})`}></span>${word}</span>`}
-      ${proj && html`<${ProjectionHoverLines} p=${proj} fips=${hot} />`}
-      ${measure === "per_1000" && row.per_1000?.shown && html`<span class="map-hover-value">Per 1,000 homes: ${row.per_1000.shown.p50}</span>`}
-      ${n?.not_measured
-        ? html`<span class="map-hover-value" data-testid="hover-not-measured">Homes added: ${n.shown.p50}</span>`
-        : n?.shown && html`<span class="map-hover-value">${any ? "Homes added" : "Baseline homes"}: ${n.shown.p10} to ${n.shown.p90}</span>`}
-      ${any && row.no_base && html`<span class="map-hover-value">${row.no_base.text}</span>`}
-      ${row.no_records && html`<span class="map-hover-value" data-testid="hover-no-records">${row.no_records.text}</span>`}
-      ${n?.shown && !n.not_measured && html`<span class="map-hover-bar"><${RangeBar} label=${row.name} n=${n} lo=${lo} hi=${hi} /></span>`}
-      <span class="map-hover-hint">Click to centre the county</span>
-    </div>`}
-  </div>`;
 }
 
 /**
@@ -393,8 +393,8 @@ function MapFind({ counties = [], onFind }) {
 }
 
 /**
- * Step through the counties by rank with Left / Right while the map has focus (the hover card
- * follows); Enter opens the county; Esc lets go.
+ * Step through the counties by rank with Left / Right while the map has focus (the hover ring,
+ * ui/hover-ring.js, follows); Enter opens the county; Esc lets go.
  */
 function useRankKeys(map, pick, say) {
   useEffect(() => {
@@ -411,10 +411,10 @@ function useRankKeys(map, pick, say) {
         const next = e.key === "ArrowRight" ? (at + 1) % ranked.length : at <= 0 ? ranked.length - 1 : at - 1;
         const row = ranked[next];
         hoveredCounty.value = row.fips;
-        // Say the county reached (the hover card is drawing only): its name and the engine's
-        // likely range, once per key press.
+        // Say the county reached (the hover card is drawing only): its name, the engine's
+        // likely range and what the card's ring shows (ui/hover-ring.js), once per key press.
         const n = any ? row.added : row.baseline;
-        say(`${row.name}, ${next + 1} of ${ranked.length}${n?.shown ? `. ${any ? "Homes added" : "Baseline homes"}: ${n.shown.p10} to ${n.shown.p90}` : ""}. Enter opens it.`);
+        say(`${row.name}, ${next + 1} of ${ranked.length}${n?.shown ? `. ${any ? "Homes added" : "Baseline homes"}: ${n.shown.p10} to ${n.shown.p90}` : ""}. ${ringSentence(row.fips)}Enter opens it.`);
       } else if (e.key === "Enter" && at >= 0) {
         e.preventDefault();
         pick(ranked[at].fips);
@@ -571,13 +571,13 @@ export function Shell({ modes, hidden = false }) {
   const hud = useRef(null);
   useInsets(hud);
   useKeyColumn(hud);
+  usePanelSize(hud);
   const entered = useEnteredOnce();
-  // The bar joins the panels' row before the first paint, and again when a panel changes width.
-  const wideNow = panelWide.value;
+  // The bar joins the panels' row before the first paint, and again when a panel folds.
   const folds = `${prefs.value.leftMin}|${prefs.value.rightMin}`;
   useLayoutEffect(() => {
     placeBar(hud.current, !hidden);
-  }, [hidden, wideNow, folds, name]);
+  }, [hidden, folds, name]);
   useEffect(() => () => placeBar(null, false), []);
   useZoneTab(!phone && !hidden);
   const sheetDrag = useSheetDrag(hud, sheet, setSheet);
@@ -674,23 +674,23 @@ export function Shell({ modes, hidden = false }) {
     box.addEventListener("focusin", onFocus);
     return () => box.removeEventListener("focusin", onFocus);
   }, [phone, sheet]);
-  // Expand on a phone pulls the sheet up to full height; Collapse lets it back down.
-  const wide = panelWide.value;
-  const wideSeen = useRef(wide);
-  useLayoutEffect(() => {
-    if (wideSeen.current === wide) return;
-    wideSeen.current = wide;
-    if (phone) setSheet(wide);
-  }, [wide]);
-  // The tour on a phone pulls the sheet up too, so the panels it points at are on screen.
+  // The tool guide (ui/tour.js): its steps act on the tool through `guide`, and the tool goes
+  // back exactly as it was when it ends.
   const touring = tourOpen.value && !hidden;
-  useLayoutEffect(() => {
-    if (touring && phone) setSheet(true);
-    // The tour points at the results' tabs: it opens the right panel's full detail first.
-    if (touring && !panelWide.peek()) setPanelWide(true);
-  }, [touring]);
+  const guide = useGuide({ touring, hidden, phone, sheet, setSheet, map: map.data });
+  const guideSteps = useMemo(() => stepsFor(phone), [phone]);
+  // "Year by year" belongs to the answer (the State screen): leaving it for another view turns
+  // the year layer off, so its year card no longer heads that view's results.
+  const firstName = useRef(name);
+  useEffect(() => {
+    if (firstName.current === name) return;
+    firstName.current = name;
+    if (name !== "state" && yearView.peek().on) yearView.value = { ...yearView.peek(), on: false };
+  }, [name]);
 
   const pick = (fips) => {
+    // Picking a county on the map or in a list is an action: the results open on it.
+    engage();
     if (name === "place") navigate("place", fips);
     else {
       setPicked(fips);
@@ -727,7 +727,10 @@ export function Shell({ modes, hidden = false }) {
   const shows = layerOf({ name, measure });
   const unitWord = shows === "homes" && any ? UNITS.find(([id]) => id === measure)?.[1] || "" : "";
   const level = view3d.value && any ? "county and tract columns" : shows === "districts" ? "by district" : "by county";
-  const legendLayer = !any && !mapPending && shows === "homes" ? "" : [LAYER_WORDS[shows], unitWord, level].filter(Boolean).join(" · ");
+  // On Compare the map shows all five reforms together: the key says so, so it is never read
+  // as one reform's map.
+  const scope = name === "compare" && shows === "homes" && any ? "all five reforms together" : "";
+  const legendLayer = !any && !mapPending && shows === "homes" ? "" : [LAYER_WORDS[shows], scope, unitWord, level].filter(Boolean).join(" · ");
   const Mode = modes[name];
   const legend = bp
     ? html`<${MapLegend} title="Back-test: the baseline's typical error by county" classes=${bp.map_classes}
@@ -760,7 +763,7 @@ export function Shell({ modes, hidden = false }) {
     <${MapView} stateName=${place} outlines=${outlines.data} classes=${classes} palette=${MAP_COLOURS}
       selected=${selected} onSelect=${pick} focusPoint=${focusPoint}
       label=${bp ? `Back-test error map of ${place}. The county error table in the right panel has the same values.` : lawOn ? `Map of what this law changes in ${place}. The table in the right panel (open it from the legend) has the same values.` : ""} />
-    ${!bp && html`<${HoverCard} map=${map.data} measure=${measure} proj=${yearsOn ? proj : null} />`}
+    ${!bp && html`<${HoverRing} map=${map.data} measure=${measure} proj=${yearsOn ? proj : null} />`}
     ${!bp && html`<${MapColumns} state=${sc.state} outlines=${outlines.data} mapReply=${map.data} classes=${classesFor(map.data, measure === "coverage" || any ? measure : "change")}
       tracts=${tractsOn ? tr3.data : null} points=${pts3.data} onPick=${(f) => !districtView.peek().on && pick(f)} frameState=${() => (selected ? null : stateFrame(outlines.data))} />`}
     ${!bp && html`<${MapFunnelLayer} sc=${mapSc} picked=${selected} outlines=${outlines.data} />`}
@@ -770,7 +773,6 @@ export function Shell({ modes, hidden = false }) {
         data-entered=${entered ? "" : undefined}>
       <div class="hud-top">
         <${StaticNote} />
-        ${name === "state" && !hidden && html`<${TourOffer} />`}
       </div>
       <div class="hud-sheet">
         ${phone &&
@@ -793,43 +795,107 @@ export function Shell({ modes, hidden = false }) {
       <div class="hud-tools">
         ${yearsOn && html`<div class="hud-timebar" data-zone="timebar"><${TimeBar} p=${proj} /></div>`}
         <div class="hud-keycol">
-          <div class="hud-legend">${legend}</div>
+          <div class="hud-legend">${legendMin.value ? html`<${LegendChip} layer=${legendLayer} />` : legend}</div>
           <div class="hud-camera"><${CameraStack} years=${yearsOn} /></div>
         </div>
       </div>
       <div class="hud-chat"><${AskBox} county=${selected} /></div>
       <p class="visually-hidden" role="status">${said}</p>
-      ${touring && html`<${Tour} onClose=${() => { tourOpen.value = false; }} />`}
+      ${touring && html`<${Tour} steps=${guideSteps} ctx=${guide.ctx} onClose=${guide.close} />`}
     </main>
   </div>`;
 }
 
 /**
- * The first-visit offer: a small note at the top of the map, "New here? Take the tour",
- * shown on the State screen until this browser has seen the tour (the tour's own flag,
- * `tourSeen()`). It never opens the tour by itself. "Not now" sets the same flag, so it
- * shows once. Starting from here puts focus on the left panel's "Take the tour" button
- * first, so focus lands there when the tour closes.
+ * The legend folded into a small chip (state/store.js `legendMin`, kept for the tab): "Legend"
+ * and what the map shows; a press opens it again and puts the focus on its fold button.
  */
-function TourOffer() {
-  const [gone, setGone] = useState(tourSeen);
-  if (gone || tourOpen.value) return null;
-  const take = () => {
-    document.querySelector('.hud .tour-btn')?.focus({ preventScroll: true });
-    setGone(true);
-    startTour();
+function LegendChip({ layer = "" }) {
+  return html`<button type="button" class="legend-chip" data-testid="legend-chip" aria-expanded="false"
+      title="Open the legend" onClick=${() => {
+        setLegendMin(false);
+        requestAnimationFrame(() => document.querySelector('[data-testid="legend-fold"]')?.focus({ preventScroll: true }));
+      }}>
+    <span class="legend-chip-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="legend-chip-name">Legend</span>${layer && html`<span class="legend-chip-layer">${layer}</span>`}
+    <${Icon} name="chevronLeft" size=${13} />
+  </button>`;
+}
+
+/**
+ * The tool guide's host. It starts the guide when the address asked for it (`tour=1`); a first
+ * visit only gets the offer under the top bar (ui/topbar.js). When the guide opens it notes how
+ * the tool looks (the address, so the screen, state and reforms; whether the results were
+ * open; Preview or Expanded; the phone sheet); its steps may switch a reform on, open the
+ * results, point at a county or move the sheet (`ctx`); when it closes, everything goes back as
+ * it was.
+ */
+function useGuide({ touring, hidden, phone, sheet, setSheet, map }) {
+  const before = useRef(null);
+  const live = useRef({});
+  live.current = { sheet, setSheet, phone, map };
+  // `tour=1`: start once the tool is on screen.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (hidden || asked.current) return undefined;
+    asked.current = true;
+    if (!tourAsked) return undefined;
+    const t = setTimeout(() => startTour(), 700);
+    return () => clearTimeout(t);
+  }, [hidden]);
+  // Note how the tool looks when the guide opens.
+  useLayoutEffect(() => {
+    if (touring && !before.current) {
+      before.current = { hash: location.hash, engaged: engaged.peek(), more: lookMore.peek(), sheet: live.current.sheet, hover: hoveredCounty.peek() };
+    }
+  }, [touring]);
+  const pointed = useRef(false);
+  const ctx = {
+    sheet: (up) => {
+      if (!live.current.phone) return;
+      live.current.setSheet(up);
+      // The controls fold into the sheet's "Change" line on a phone: the guide opens them.
+      if (up) phoneChange.value = true;
+    },
+    reformOn: () => {
+      if (!scenario.peek().reforms.length) setReforms(["adu"]);
+    },
+    results: () => engage(),
+    // The county with the most homes added (the map reply's own ranking), so its circle shows.
+    pointAt: () => {
+      const m = live.current.map;
+      const list = m?.counties || [];
+      const best = [...list].sort((a, b) => (b.added?.p50 ?? b.baseline?.p50 ?? 0) - (a.added?.p50 ?? a.baseline?.p50 ?? 0))[0];
+      if (best) {
+        pointed.current = true;
+        hoveredCounty.value = best.fips;
+      }
+    },
   };
-  const dismiss = () => {
-    markTourSeen();
-    setGone(true);
+  // Any other step lets go of the county the guide pointed at.
+  const wrap = Object.fromEntries(Object.entries(ctx).map(([k, f]) => [k, (...a) => {
+    if (k !== "pointAt" && pointed.current) {
+      pointed.current = false;
+      hoveredCounty.value = "";
+    }
+    return f(...a);
+  }]));
+  const close = () => {
+    tourOpen.value = false;
+    const b = before.current;
+    before.current = null;
+    if (pointed.current) hoveredCounty.value = b?.hover || "";
+    pointed.current = false;
+    if (!b) return;
+    if (location.hash !== b.hash) {
+      history.replaceState(null, "", b.hash);
+      hash.value = location.hash;
+    }
+    if (engaged.peek() !== b.engaged) engaged.value = b.engaged;
+    if (lookMore.peek() !== b.more) setLookMore(b.more);
+    if (live.current.phone && live.current.sheet !== b.sheet) live.current.setSheet(b.sheet);
   };
-  return html`<aside class="tour-offer" aria-label="Guided tour">
-    <span class="tour-offer-text">New here? A short tour shows how to read the results.</span>
-    <button type="button" class="btn btn-primary btn-xs tour-offer-take" onClick=${take}>Take the tour</button>
-    <button type="button" class="btn btn-ghost btn-xs tour-offer-close" onClick=${dismiss}>
-      <${Icon} name="close" size=${14} /><span class="visually-hidden">Not now</span>
-    </button>
-  </aside>`;
+  return { ctx: wrap, close };
 }
 
 /**

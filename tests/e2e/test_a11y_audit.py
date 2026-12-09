@@ -14,13 +14,14 @@ On the static build with the committed exports (Pennsylvania, Maine, Vermont), t
 - on a phone, keyboard focus that moves into the closed sheet pulls the sheet up (a tap on the
   handle still opens and closes it);
 - on the static site a switch whose press would make a mix the site does not hold is greyed out
-  (aria-disabled) from the start, not only once focused, and its reason is the plain line above
-  the switches (no developer command), read as its description;
+  (aria-disabled) from the start, not only once focused, and its reason is a short plain line
+  (no developer command) kept out of sight: the greyed switch's tooltip and description;
 - the story's baseline row says "Baseline: homes permitted under current law, likely range",
   with no back-test jargon in the label or the bar's name;
 - the two lightest map classes: their legend swatches carry a dark edge at least 3:1 against
   the map's background and the legend card, and the ramp keeps its light-to-dark order;
-- the state wheel's rows are 44 px tall on a phone, with the band and the snap on the same row;
+- the state wheel's rows are drawn 44 px tall on a phone (no tilt shrinks them), with the band
+  and the snap on the picked row (and on the row the arrow keys reach);
 - under reduced motion no CSS transition is created at all (the phone sheet coming up used to
   leave the legend's labels "running" a 0.01 ms visibility transition).
 """
@@ -83,13 +84,12 @@ HIT_JS = """(el) => { el.scrollIntoView({ block: 'center' }); const r = el.getBo
 
 
 @pytest.mark.parametrize("st", ["PA", "ME", "VT"])
-def test_reform_switch_name_is_its_label_and_the_estimate_is_described(browser, site_url, st):
+def test_reform_switch_name_is_its_label_and_controls_carry_no_figure(browser, site_url, st):
     ds.need(st)
     context, page, watch = ds.open_page(browser, site_url, DESKTOP, f"#/state?v=1&s={st}&r=adu")
     reforms = page.get_by_test_id("ctl-reforms")
     expect(reforms.locator(".switch")).to_have_count(5, timeout=60000)
     ds.quiet(page)
-    expect(reforms.locator(".switch-value").first).not_to_have_text("", timeout=30000)
     for rid, label in LABELS.items():
         sw = reforms.get_by_role("button", name=label, exact=True)
         expect(sw).to_have_count(1)
@@ -97,16 +97,13 @@ def test_reform_switch_name_is_its_label_and_the_estimate_is_described(browser, 
         said = sw.evaluate(DESCRIBED_JS)
         caption = sw.locator(".switch-caption").inner_text().strip()
         assert said.startswith(caption), (rid, said)
-        value = sw.locator(".switch-value").inner_text().strip()
-        if value == "Not measured":
-            # A reform not measured statewide (Maine's transit reform): its chip is read with
-            # the server's status words, never a figure.
+        value = sw.locator(".switch-value")
+        # No figures in Controls (they are results). A reform not measured statewide (Maine's
+        # transit reform) keeps its "Not measured" chip, read with the server's status words.
+        if value.count():
+            assert value.inner_text().strip() == "Not measured", (rid, value.inner_text())
             assert "not measured" in said.lower(), (rid, said)
-            assert not re.search(r"middle estimate|homes added", said), (rid, said)
-        elif value and value != "n/a":
-            # The figure is read with its words, never bare.
-            assert "middle estimate" in said, (rid, said)
-            assert value not in said.split(" | "), (rid, said)
+        assert not re.search(r"middle estimate|homes added", said), (rid, said)
     # The snapshot a screen reader gets: five pressed-or-not buttons named by their labels.
     snap = reforms.get_by_role("group", name="Reforms").aria_snapshot()
     for label in LABELS.values():
@@ -225,15 +222,19 @@ def test_phone_keyboard_focus_in_the_sheet_pulls_it_up(browser, site_url, st):
 def test_static_unsaved_switches_are_greyed_from_the_start_with_a_plain_reason(browser, site_url):
     ds.need("PA")
     context, page, watch = ds.open_page(browser, site_url, DESKTOP, "#/state?v=1&s=PA&r=adu")
+    from test_shell import open_controls  # on a phone the controls fold behind "Change"
+
+    open_controls(page)
     reforms = page.get_by_test_id("ctl-reforms")
+    # The reason is not a line in the panel: it is kept out of sight, as the greyed switches'
+    # description for screen readers and their tooltip.
     note = page.get_by_test_id("static-mixes")
     expect(note).to_have_text(
-        "On this site: one reform, or all five. Other mixes run only in the local app,"
-        " so their switches are greyed here.",
-        timeout=60000,
+        "Not on this site: this mix of reforms runs only in the local app.", timeout=60000
     )
+    expect(note).to_have_class(re.compile(r"\bvisually-hidden\b"))
     ds.quiet(page)
-    assert "make app" not in note.inner_text()
+    assert "make app" not in note.text_content()
     note_id = note.get_attribute("id")
     assert note_id
     fees = reforms.locator('.switch[data-reform="fees"]')
@@ -244,9 +245,11 @@ def test_static_unsaved_switches_are_greyed_from_the_start_with_a_plain_reason(b
     expect(fees).to_have_class(re.compile("is-blocked"))
     assert note_id in (fees.get_attribute("aria-describedby") or "").split()
     said = fees.evaluate(DESCRIBED_JS)
-    assert said.endswith(note.inner_text().strip()), said
-    # The switch that is on is not greyed; it goes back to the baseline.
+    assert said.endswith(note.text_content().strip()), said
+    expect(fees).to_have_attribute("title", note.text_content().strip())
+    # The switch that is on is not greyed (and has no such tooltip); it goes back to the baseline.
     expect(adu).not_to_have_attribute("aria-disabled", "true")
+    expect(adu).not_to_have_attribute("title", note.text_content().strip())
     # Focus changes nothing: the same state and the same description.
     fees.focus()
     expect(fees).to_have_attribute("aria-disabled", "true")
@@ -336,9 +339,13 @@ def test_phone_wheel_rows_are_44px_and_the_band_still_centres(browser, site_url)
     expect(page.locator(".sheet-handle")).to_be_visible(timeout=60000)
     ds.quiet(page)
     page.locator(".sheet-handle").click()
+    from test_shell import open_controls  # on a phone the controls fold behind "Change"
+
+    open_controls(page)
     chooser = page.get_by_test_id("state-chooser")
     expect(chooser).to_be_visible()
     page.wait_for_timeout(600)
+    # Drawn heights (getBoundingClientRect, after any transform): what a finger can hit.
     geo = chooser.evaluate(
         """(c) => { const rows = [...c.querySelectorAll('.sc-row')]
             .map((r) => r.getBoundingClientRect().height);
@@ -346,14 +353,16 @@ def test_phone_wheel_rows_are_44px_and_the_band_still_centres(browser, site_url)
           const on = c.querySelector('.sc-row.is-band').getBoundingClientRect();
           const box = c.querySelector('.sc-wheel-box').getBoundingClientRect();
           return { rows, band: [band.top, band.height], on: [on.top, on.height], box: box.height,
-            snap: getComputedStyle(c.querySelector('.sc-wheel')).scrollSnapType }; }"""
+            snap: getComputedStyle(c.querySelector('.sc-wheel')).scrollSnapType,
+            code: c.querySelector('.sc-row.is-band').dataset.code }; }"""
     )
     assert geo["rows"] and min(geo["rows"]) >= 44, geo["rows"]
     assert abs(geo["band"][1] - 44) < 0.5 and abs(geo["box"] - 5 * 44) <= 2, geo
-    assert abs(geo["band"][0] - geo["on"][0]) < 1.5, geo
+    assert all(abs(a - b) < 1.5 for a, b in zip(geo["band"], geo["on"], strict=True)), geo
     assert "mandatory" in geo["snap"], geo
+    assert geo["code"] == "PA", geo
     # ArrowDown turns the wheel one row; the new row is in the band.
-    wheel = chooser.locator(".sc-wheel")
+    wheel = chooser.get_by_role("listbox", name="Pick a state")
     first = chooser.locator(".sc-row.is-band").get_attribute("data-code")
     wheel.focus()
     page.keyboard.press("ArrowDown")

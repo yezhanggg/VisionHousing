@@ -66,11 +66,11 @@ def not_clipped(page, selector: str) -> None:
 def test_explain_popover_stays_in_the_window_from_both_panels(browser, base_url):
     for width in (1920, 1280):
         context, page, watch = open_route(
-            browser, base_url, "state", {"width": width, "height": 900}, query="v=1&s=TL&r=adu"
+            browser, base_url, "reform", {"width": width, "height": 900}, query="v=1&s=TL&r=adu"
         )
         wait_results(page)
-        # Right panel: a number in the key figures.
-        num = page.locator("[data-zone=right] .headline-row .num-btn").first
+        # Right panel: a number in How it works (the State results show no number buttons).
+        num = page.locator("[data-zone=right] .num-btn").first
         num.scroll_into_view_if_needed()
         num.focus()
         page.keyboard.press("Enter")
@@ -149,7 +149,7 @@ def test_switching_state_drops_the_old_numbers_at_once(browser, base_url):
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
     expect(page.locator(".map-canvas canvas")).to_have_count(1, timeout=15000)
     wait_results(page)
-    old = page.get_by_test_id("headline-sentence").inner_text()
+    old = page.locator("[data-testid=pv-lead] .lead-number").inner_text()
 
     # Hold every request for the next state: the screen must not wait for it to clear.
     def hold(route):
@@ -162,7 +162,7 @@ def test_switching_state_drops_the_old_numbers_at_once(browser, base_url):
     page.evaluate("location.hash = location.hash.replace('s=TL', 's=VT')")
     right = page.locator("[data-zone=right]")
     expect(right.locator(".status-line.is-loading")).to_be_visible(timeout=2000)
-    expect(page.get_by_test_id("headline-sentence")).to_have_count(0)
+    expect(page.get_by_test_id("pv-lead")).to_have_count(0)
     assert old not in right.inner_text()
     shot(page, "state-switch-loading")
     context.close()
@@ -207,7 +207,9 @@ def test_funnel_card_stacks_in_the_narrow_panel(browser, base_url):
     )
     wait_results(page)
     # The funnel is a result: the right panel's Funnel tab, in one of its columns.
-    page.locator("[data-zone=right]").get_by_role("tab", name="Funnel").click()
+    page.locator("[data-zone=right] .why-jump").get_by_role(
+        "link", name="Steps", exact=True
+    ).click()
     steps = page.locator("[data-zone=right] #funnel .funnel-step")
     expect(steps.first).to_be_visible(timeout=60000)
     steps.first.scroll_into_view_if_needed()

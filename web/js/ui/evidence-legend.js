@@ -6,8 +6,10 @@
  *   EvidenceLegend   the six labels with their marks; with `counts`, each label's count; with
  *                    `onPick`, each label is a filter button (the Methods ledger)
  *   EvidenceStrip    for the scenario on screen: each reform's counts of its inputs by class
- *                    (the run reply's `evidence.reforms.<key>.evidence_mix`), the class of its
- *                    top three drivers, and the kind of its likely range; a press on a count
+ *                    (the run reply's `evidence.reforms.<key>.evidence_mix`), its top three
+ *                    drivers by name with the homes at each one's low and high value (the run's
+ *                    drivers, when it carries them; else each driver's class), and the kind of
+ *                    its likely range; a press on a count
  *                    opens the Methods ledger filtered to that class
  *   EvidencePortal   draws the strip into the right panel's evidence slot (`data-slot="evidence"`)
  *
@@ -93,6 +95,11 @@ export function EvidenceLegend({ words, counts = null, onPick = null, active = "
   return html`<ul class="ev-legend" data-testid=${testid} aria-label="Evidence classes">${EVIDENCE_CLASSES.map(item)}</ul>`;
 }
 
+/** The shown text of a cited field in a driver's sentence ("about 29 homes" -> "29"). */
+function cited(item, field) {
+  return item?.text?.cites?.find((c) => c.field === field)?.shown || "";
+}
+
 /** Open the Methods ledger filtered to `cls`. */
 function openLedger(cls) {
   ledgerClass.value = cls;
@@ -117,9 +124,22 @@ function StripRow({ k, ev, run, named, words }) {
     </span>
     ${mix.top_inputs?.length > 0 &&
     html`<span class="ev-top" data-testid="ev-top">
-      <span class="ev-top-head">Top drivers</span>
-      ${mix.top_inputs.map((t, i) => html`<span key=${i} class="ev-top-item" data-class=${t.evidence_class || ""} title=${labelOf(t.parameter)}>
-        <${EvidenceMark} cls=${t.evidence_class} />${words[t.evidence_class]?.label || "—"}</span>`)}
+      <span class="ev-top-head">What moves it most</span>
+      <ol class="ev-top-list">
+        ${mix.top_inputs.map((t, i) => {
+          // The driver's own name and its homes at the input's low and high value (the run's
+          // drivers, when it carries them); else the class word, as before.
+          const d = drivers.find((x) => x.parameter === t.parameter);
+          const lo = d ? cited(d, "total_low") : "";
+          const hi = d ? cited(d, "total_high") : "";
+          const cls = words[t.evidence_class]?.label || "—";
+          return html`<li key=${i} class="ev-top-item" data-class=${t.evidence_class || ""} title=${`${labelOf(t.parameter)} (${cls})`}>
+            <${EvidenceMark} cls=${t.evidence_class} />
+            <span class="ev-top-name">${d ? d.label : cls}</span>
+            ${lo && hi && html`<span class="ev-top-range" data-testid="ev-top-range">${lo} homes at its low end, ${hi} at its high end</span>`}
+          </li>`;
+        })}
+      </ol>
     </span>`}
   </li>`;
 }

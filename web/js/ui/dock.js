@@ -6,44 +6,59 @@
  *   - "Minimise" folds a dock into a small box: its icon, its title and one key number (the
  *     engine's text). The dock's outline glides from the panel's size to the box's size (and
  *     back when the box is pressed); the content fades. The choice is kept in this browser.
- *   - The left dock holds the controls; the right dock holds the results. The right dock has
- *     two forms (`panelWide` in state/store.js): Preview, a narrow column of summary cards
- *     (the default), and Expanded, a wide panel with the full detail in columns. The
- *     "Expand" / "Collapse" button in its header switches; the choice lasts for this browser
- *     tab. Each screen decides what each form holds (screens/*.js). The width itself is CSS
- *     (`--rw` in css/shell.css); the map's free area follows through `mapInsets`.
+ *   - The left dock holds the controls; the right dock holds the results, always one column of
+ *     the same width (`--rw` in css/shell.css; the map's free area follows through
+ *     `mapInsets`). The Look closer views (Compare reforms, How it works, One place) end their
+ *     short view with "Expand" (ui/preview.js `LookMore`): the full detail opens under it in the
+ *     same panel, which keeps its size; the reader scrolls down. "Show less" folds it again.
  *   - The left dock is the same panel on every screen of the tool (ui/controls.js `Controls`):
- *     1 Reforms, 2 State (with the county search, `FindSlot`), 3 Show (what to see: the
+ *     1 State (with the county search, `FindSlot`), 2 Reforms, 3 Show (what to see: the
  *     screens), then the screen's own controls (the dock's children, "Settings for this
  *     view"), the shell's "Map" section (ui/map-shows.js `MapSection`, folded by default; the
  *     shell hands both down), More, and a foot with the run's frozen-at date and id and the
- *     tour. Its title is always "Scenario" and its line says the state and the scenario.
- *   - "Present" (ui/story.js) plays the story inside the right dock: while `storyOpen` is set
+ *     tour. Its title is always "Controls" and its line says the state and the scenario.
+ *   - The right dock's title is always "Results" (its line says what the results are for).
+ *     Until the reader acts on the left (state/store.js `engaged`) it holds no results: one
+ *     calm line, "Pick a state on the left to see results", and no numbers, buttons or
+ *     loading marks (`ResultsWait`).
+ *   - The right dock's left edge is a grip (`PanelGrip`, a focusable separator): drag it, or
+ *     use the arrow keys on it, to make the panel wider or narrower (`panelSize` in
+ *     state/store.js); a double-click (or Enter) gives the panel its own width back. The map's
+ *     free area never gets narrower than `--map-min`.
+ *   - "Story" (ui/story.js) plays the story inside the right dock: while `storyOpen` is set
  *     the story takes the place of the dock's results; Esc or x brings them back.
- *   - The right dock ends with "Next question" (ui/spine.js `NextQuestion`): a link to the
- *     screen that owns the next of the five answers.
- *   - On a phone the docks are parts of one bottom sheet (ui/shell.js), so they never fold;
- *     Expand there pulls the sheet up to full height.
+ *   - The right dock holds results only: the controls (which reform, which view) stay in the
+ *     left dock, so the results end with their last card.
+ *   - Under the right dock's header, one row of tabs picks the result to read: Answer · Compare
+ *     · Why · Place (ui/controls.js `ResultTabs`, links to the four views).
+ *   - On a phone the docks are parts of one bottom sheet (ui/shell.js), so they never fold. The
+ *     sheet opens on the results: the controls fold into one line at its top, "<State> ·
+ *     <reforms>  Change" (`phoneChange`), which opens the state list and the reform switches;
+ *     the four tabs stay at the top of the sheet while it scrolls.
  *   - The answer in one line (`ResultSummary`): state · scenario · likely range · middle, the
  *     same engine text as the screen's headline (the same run, so no second request). In the
  *     right panel it stays at the top while the results scroll (sticky; it takes no room and
  *     only shows once the panel has scrolled, so nothing moves). On a phone it heads the
  *     sheet as a 72 px results peek above the controls; a press scrolls to the results.
+ *   - The county table opens from the results themselves ("All counties (table)", under the
+ *     top counties: `TableButton`), not from the header.
  *
  * With reduced motion every change is instant.
  */
 import { createContext, html, useContext, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
-import { panelWide, prefs, route, scenario, setPanelWide, setPref, storyOpen } from "../state/store.js";
+import { engaged, prefs, route, scenario, setPanelSize, setPref, storyOpen } from "../state/store.js";
 import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
 import { useRun } from "../lib/data.js";
 import { useMedia } from "./bits.js";
 import { Icon } from "./icons.js";
-import { Controls, reformsOnWords } from "./controls.js";
+import { MEASURED_ZERO, measuredZero } from "./explain.js";
+import { Controls, ResultTabs, reformsOnWords } from "./controls.js";
+import { signal } from "@preact/signals";
 import { stateName } from "../content/states.js";
-import { PresentButton, Story } from "./story.js";
+import { StoryButton, Story } from "./story.js";
 import { ScenarioActions } from "./actions.js";
 import { reducedMotion, SPRING, Ticker } from "./motion.js";
-import { NextQuestion, scenarioWords } from "./spine.js";
+import { scenarioWords } from "./spine.js";
 
 /** The shell's "Map" section, handed to every left dock (ui/shell.js provides it). */
 export const MapSectionSlot = createContext(null);
@@ -79,6 +94,7 @@ function headlineTexts(data, reforms = []) {
   if (view && view.shown === false) return { range: view.not_shown || view.hidden_word, middle: "", word: "" };
   const items = data?.explanation?.headline?.numbers || [];
   const lead = items.find((x) => x.key === "added");
+  if (lead?.shown && measuredZero(lead)) return { range: MEASURED_ZERO, middle: "", word: "" };
   if (lead?.shown) return { range: `${lead.shown.p10} to ${lead.shown.p90}`, middle: lead.shown.p50, word: "middle" };
   const base = items.find((x) => x.key === "baseline");
   if (base?.shown) return { range: base.shown.p50, middle: `${base.shown.p10} to ${base.shown.p90}`, word: "likely" };
@@ -95,13 +111,15 @@ export function ResultSummary({ peek = false }) {
   const sc = scenario.value;
   const shown = headlineScenario(sc);
   const run = useRun(shown, { skip: route.value.name === "reform" && !shown.reforms.length });
-  const t = headlineTexts(run.data, shown.reforms);
-  const where = `${stateName(sc.state)} · ${scenarioWords(shown.reforms)}`;
+  // Before the reader picks anything the summary carries no numbers either.
+  const t = engaged.value ? headlineTexts(run.data, shown.reforms) : null;
+  const phone = useMedia("(max-width: 767px)");
+  const where = engaged.value ? `${stateName(sc.state)} · ${scenarioWords(shown.reforms)}` : phone ? WAIT_WORDS_PHONE : WAIT_WORDS;
   const body = html`<span class="rs-where">${where}</span>
     ${t
       ? html`<span class="rs-range" data-testid="summary-range"><${Ticker} text=${t.range} /></span>
         ${t.middle && html`<span class="rs-mid">${t.word} <${Ticker} text=${t.middle} /></span>`}`
-      : html`<span class="rs-mid">${run.loading ? "Running…" : "No result yet"}</span>`}`;
+      : engaged.value && html`<span class="rs-mid">${run.loading ? "Running…" : "No result yet"}</span>`}`;
   if (peek) {
     const toResults = () => document.querySelector('[data-zone="right"]')?.scrollIntoView({ block: "start", behavior: "smooth" });
     return html`<button type="button" class="rs-peek" data-testid="results-peek" onClick=${toResults}
@@ -157,47 +175,30 @@ function StickySummary() {
   return html`<div class=${`rs-sticky ${stuck ? "is-stuck" : ""}`} ref=${ref}><${ResultSummary} /></div>`;
 }
 
-/** The right dock's Expand / Collapse button (Preview <-> Expanded). */
-export function WideToggle() {
-  const wide = panelWide.value;
-  return html`<button type="button" class="btn btn-quiet btn-xs dock-wide ra-btn" aria-pressed=${wide ? "true" : "false"}
-      data-testid="panel-expand" title=${wide ? "Back to the narrow preview" : "Open the full detail in a wide panel"}
-      onClick=${() => setPanelWide(!wide)}>
-    <${Icon} name=${wide ? "collapse" : "expand"} size=${15} /><span class="btn-label">${wide ? "Collapse" : "Expand"}</span>
-  </button>`;
-}
-
 /**
- * The county table's button (State and Reform): it acts on the results, so it sits in the
- * right panel's header. `open` says whether the table is shown; `onToggle` is the shell's
- * `toggleTable`.
+ * The county table's button (State and Reform), in plain words: "All counties (table)". It
+ * sits in the results, under the top counties, so it reads as part of them. `open` says
+ * whether the table is shown; `onToggle` is the shell's `toggleTable`.
  */
 export function TableButton({ open = false, onToggle, ready = true }) {
   if (!onToggle) return null;
-  // Drawn from the start (disabled until the map reply is in), so the header never grows.
-  return html`<button type="button" class="btn btn-quiet btn-xs ra-btn" aria-pressed=${open ? "true" : "false"}
+  // Drawn from the start (disabled until the map reply is in), so nothing below it moves.
+  return html`<button type="button" class="btn btn-quiet btn-xs pv-table-btn" aria-pressed=${open ? "true" : "false"}
       data-testid="county-table-button" disabled=${!ready} onClick=${onToggle}
       title=${open ? "Hide the county table" : "Every county as a table (the map's twin)"}>
-    <${Icon} name="rank" size=${15} /><span class="btn-label">${open ? "Hide table" : "County table"}</span>
+    <${Icon} name="rank" size=${15} /><span>${open ? "Hide the table" : "All counties (table)"}</span>
   </button>`;
 }
 
 /**
- * The right panel's header buttons, the same on every screen and in this order: the one clear
- * primary action, "Present" (the story); then a compact group of secondary buttons, each an
- * icon with its label: Expand (or Collapse), the county table (State and Reform), any button
- * the screen adds (`extra`, Place's print); then the one "Share & export" menu. One row, one
- * height; where the panel is narrow (the Preview column), the secondary labels drop to icons
- * with tooltips (css/shell.css, a container query) and their names stay for screen readers.
- * `table` is the TableButton's props, or null where the screen has no county table.
+ * The right panel's header buttons, as few as possible and the same on every screen: the one
+ * primary action, "Story"; any button the screen adds (`extra`, Place's print); then the one
+ * "Share & export" menu. One row, one height. (The county table opens from the results, and a
+ * Look closer view's full detail from "Expand" at the end of its short view.)
  */
-export function ResultActions({ table = null, extra = null }) {
-  return html`<${PresentButton} />
-    <span class="ra-group" role="group" aria-label="Results view">
-      <${WideToggle} />
-      ${table && html`<${TableButton} ...${table} />`}
-      ${extra}
-    </span>
+export function ResultActions({ extra = null }) {
+  return html`<${StoryButton} />
+    ${extra && html`<span class="ra-group" role="group" aria-label="Results view">${extra}</span>`}
     <${ScenarioActions} compact=${true} />`;
 }
 
@@ -248,8 +249,206 @@ function useMorph(ref, key) {
 }
 
 /**
- * One side panel. `side` is "left" or "right"; `title`, `sub` and `icon` name it; `chip` is
- * the key number shown in its folded box (the engine's text); `actions` sit in its header.
+ * The words of the empty right panel, before the reader has picked anything. On a phone the
+ * controls sit below the results' peek in one sheet, so the peek says "below".
+ */
+export const WAIT_WORDS = "Pick a state on the left to see results";
+export const WAIT_WORDS_PHONE = "Pick a state below to see results";
+/** On a phone the results sit under the controls in the sheet: there the line says "above". */
+const WAIT_WORDS_UNDER = "Pick a state above to see results";
+
+/** The right panel before the reader acts: one calm line, no numbers, no loading marks. */
+function ResultsWait() {
+  const phone = useMedia("(max-width: 767px)");
+  return html`<div class="results-wait" data-testid="results-wait">
+    <svg class="rw-art" viewBox="0 0 120 72" width="120" height="72" aria-hidden="true" focusable="false">
+      <rect x="6" y="10" width="40" height="52" rx="10" class="rw-art-panel" />
+      <rect x="13" y="20" width="22" height="4" rx="2" class="rw-art-line" />
+      <rect x="13" y="30" width="26" height="4" rx="2" class="rw-art-line" />
+      <rect x="13" y="40" width="18" height="4" rx="2" class="rw-art-line is-on" />
+      <rect x="74" y="10" width="40" height="52" rx="10" class="rw-art-empty" />
+      <path d="M68 36 H52 m6 -6 l-6 6 l6 6" class="rw-art-arrow" />
+    </svg>
+    <p class="rw-line">${phone ? WAIT_WORDS_UNDER : WAIT_WORDS}</p>
+  </div>`;
+}
+
+/**
+ * On a phone, whether the controls are open in the sheet (the "Change" line at its top). Kept
+ * across views, since each view mounts its own left dock.
+ */
+export const phoneChange = signal(false);
+
+/**
+ * The phone sheet's top line: the state and the scenario, and "Change" to open the controls.
+ * Before the reader has picked anything the controls start open (there is nothing to read
+ * yet); once open they stay open until "Done", so a first pick never folds them away.
+ */
+function PhoneChange({ id }) {
+  const sc = scenario.value;
+  useLayoutEffect(() => {
+    if (!engaged.peek()) phoneChange.value = true;
+  }, []);
+  const open = phoneChange.value;
+  return html`<button type="button" class="phone-change" aria-expanded=${open ? "true" : "false"} aria-controls=${`${id}-body`}
+      data-testid="phone-change" onClick=${() => (phoneChange.value = !open)}>
+    <span class="pc-where">${stateName(sc.state)} · ${scenarioWords(sc.reforms)}</span>
+    <span class="pc-act">${open ? "Done" : "Change"}<${Icon} name=${open ? "chevronUp" : "chevronDown"} size=${14} /></span>
+  </button>`;
+}
+
+/** The grip's limits at this window width: [min, max] in px. */
+function gripLimits() {
+  const css = getComputedStyle(document.documentElement);
+  const px = (name, d) => parseFloat(css.getPropertyValue(name)) || d;
+  const hud = document.querySelector(".hud");
+  const hs = hud ? getComputedStyle(hud) : css;
+  const lw = document.querySelector('.hud [data-zone="left"]')?.offsetWidth ?? px("--lw", 400);
+  const room = window.innerWidth - lw - px("--map-min", 360) - 2 * (parseFloat(hs.paddingRight) || 16) - 2 * px("--hud-gap", 12);
+  const min = 320;
+  const max = Math.max(min, Math.floor(Math.min(640, room)));
+  return [min, max];
+}
+
+/**
+ * The right panel's left edge: drag it (or focus it and use the arrow keys) to resize the panel.
+ * A separator in ARIA terms: its value is the panel's width in pixels; a double-click or Enter
+ * gives the panel its own width back. While dragging, the width is written straight to the grid
+ * (no render per move); it is kept when the drag ends. Desktop only (from 1100 px; css/shell.css
+ * hides it below).
+ */
+function PanelGrip({ panel }) {
+  const form = "preview";
+  const [now, setNow] = useState(0);
+  const drag = useRef(null);
+  const read = () => panel.current?.offsetWidth || 0;
+  useLayoutEffect(() => setNow(read()));
+  // A new window size moves the limits: read them again.
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const on = () => redraw((n) => n + 1);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  const apply = (w) => {
+    const hud = panel.current?.closest(".hud");
+    if (!hud) return w;
+    const [lo, hi] = gripLimits();
+    const v = Math.round(Math.min(hi, Math.max(lo, w)));
+    hud.style.setProperty("--rw-user-narrow", `${v}px`);
+    hud.setAttribute("data-rw-narrow", "");
+    return v;
+  };
+  const keep = (w) => {
+    setPanelSize(form, w);
+    setNow(w);
+  };
+  const reset = () => {
+    setPanelSize(form, null);
+    requestAnimationFrame(() => setNow(read()));
+  };
+  const down = (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture?.(e.pointerId);
+    drag.current = { x: e.clientX, w: read(), v: read() };
+    document.documentElement.classList.add("is-resizing");
+  };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    d.v = apply(d.w + (d.x - e.clientX));
+    setNow(d.v);
+  };
+  const up = () => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    document.documentElement.classList.remove("is-resizing");
+    if (Math.abs(d.v - d.w) >= 1) keep(d.v);
+  };
+  const key = (e) => {
+    const step = e.shiftKey ? 64 : 16;
+    const [lo, hi] = gripLimits();
+    const w = read();
+    let to = null;
+    // The grip sits on the panel's left edge: Left makes the panel wider, Right narrower.
+    if (e.key === "ArrowLeft") to = w + step;
+    else if (e.key === "ArrowRight") to = w - step;
+    else if (e.key === "Home") to = lo;
+    else if (e.key === "End") to = hi;
+    else if (e.key === "Enter") {
+      e.preventDefault();
+      reset();
+      return;
+    }
+    if (to === null) return;
+    e.preventDefault();
+    keep(apply(to));
+  };
+  const [lo, hi] = typeof window === "undefined" ? [0, 0] : gripLimits();
+  return html`<div class="panel-grip" role="separator" tabindex="0" aria-orientation="vertical"
+      aria-label="Resize the results panel" aria-controls="dock-right-body" data-testid="panel-grip"
+      aria-valuenow=${now} aria-valuemin=${lo} aria-valuemax=${Math.max(lo, hi)} aria-valuetext=${`${now} pixels wide`}
+      title="Drag to resize the results panel. Double-click for its own width."
+      onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
+      onLostPointerCapture=${up} onDblClick=${reset} onKeyDown=${key}>
+    <span class="panel-grip-bar" aria-hidden="true"></span>
+  </div>`;
+}
+
+/**
+ * While the right panel loads, its body keeps the height it had (a phone sheet would otherwise
+ * fold up to the placeholder and grow again; a desktop panel scrolls inside, so nothing moves
+ * there either way). The pin is lifted when the reply is in.
+ */
+function useHoldHeight(ref, busy) {
+  const last = useRef(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (busy) {
+      if (last.current) el.style.minHeight = `${last.current}px`;
+    } else {
+      el.style.minHeight = "";
+      last.current = el.offsetHeight;
+    }
+  }, [busy]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => {
+      if (!el.style.minHeight) last.current = el.offsetHeight;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+}
+
+/**
+ * The left panel's scroll position, kept across screens. Each screen mounts its own left dock,
+ * so a Show row pressed low in the panel used to bring a fresh panel scrolled to the top: the
+ * whole Controls panel jumped up under the reader. The new panel opens where the old one was.
+ */
+let leftScroll = 0;
+function useKeepScroll(ref, on) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return undefined;
+    if (leftScroll) el.scrollTop = leftScroll;
+    const save = () => {
+      leftScroll = el.scrollTop;
+    };
+    el.addEventListener("scroll", save, { passive: true });
+    return () => el.removeEventListener("scroll", save);
+  }, [on]);
+}
+
+/**
+ * One side panel. `side` is "left" or "right"; `title` and `sub` name it; `chip` is the key
+ * number shown in its folded box (the engine's text); `actions` sit in its header. The open
+ * panel's title row is words only ("Controls", "Results"); `icon` shows only on the folded box.
  * `mode` is the screen it belongs to, so a new screen's content slides in.
  */
 export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions = null, busy = false, mode = "", children, label = "", ownTitle = "" }) {
@@ -257,10 +456,20 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
   // The left dock is one panel on every screen: its title, line and folded key are the scenario's.
   if (side === "left") {
     const sc = scenario.value;
-    title = "Scenario";
+    title = "Controls";
     icon = "sliders";
     sub = `${stateName(sc.state)} · ${scenarioWords(sc.reforms)}`;
     chip = reformsOnWords(sc.reforms.length);
+  }
+  // Every screen's right panel is "Results"; its line says what the results are for.
+  if (side === "right") title = "Results";
+  // Nothing picked on the left yet: the right panel waits, empty (state/store.js `engaged`).
+  const quiet = side === "right" && !engaged.value;
+  if (quiet) {
+    sub = "Nothing picked yet";
+    chip = "";
+    actions = null;
+    busy = false;
   }
   const key = side === "left" ? "leftMin" : "rightMin";
   const min = !phone && prefs.value[key];
@@ -272,7 +481,9 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
   const mapSection = useContext(MapSectionSlot);
   const find = useContext(FindSlot);
   const yearCard = useContext(YearCardSlot);
-  const wide = side === "right" && panelWide.value;
+  const body = useRef(null);
+  useHoldHeight(body, side === "right" && busy);
+  useKeepScroll(body, side === "left" && !min);
   // Keep the keyboard where the reader is: the box after folding, the panel after opening.
   const toggle = (to) => {
     setPref({ [key]: to });
@@ -292,19 +503,16 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       </button>
     </section>`;
   }
-  // "Next question" is left out while the panel loads: the parts above it are short then, so
-  // the line would ride up into view and back down (a layout shift); it returns as the last
-  // line once the reply is in.
-  return html`<section class=${`dock dock-${side} ${busy ? "is-busy" : ""} ${wide ? "is-wide" : ""}`} data-zone=${side} ref=${ref}
-      aria-labelledby=${`${id}-title`} data-form=${side === "right" ? (wide ? "expanded" : "preview") : undefined}>
-    ${side === "left" && phone && html`<${ResultSummary} peek=${true} />`}
-    <header class="dock-head">
-      <span class="dock-icon" aria-hidden="true"><${Icon} name=${icon} size=${16} /></span>
+  return html`<section class=${`dock dock-${side} ${busy ? "is-busy" : ""} ${quiet ? "is-quiet" : ""}`} data-zone=${side} ref=${ref}
+      aria-labelledby=${`${id}-title`}>
+    ${side === "right" && !phone && html`<${PanelGrip} panel=${ref} />`}
+    ${side === "left" && phone && html`<${ResultSummary} peek=${true} /><${PhoneChange} id=${id} />`}
+    <header class="dock-head is-plain" hidden=${side === "left" && phone && !phoneChange.value}>
       <div class="dock-titles">
         <h2 class="dock-title" id=${`${id}-title`}>${title}</h2>
         ${sub && html`<p class="dock-sub" title=${sub}>${sub}</p>`}
       </div>
-      ${(actions || side === "right") && html`<div class="dock-actions">${actions || (side === "right" && html`<${WideToggle} />`)}</div>`}
+      ${!quiet && actions && html`<div class="dock-actions">${actions}</div>`}
       ${!phone &&
       html`<button type="button" class="btn btn-ghost btn-xs dock-fold" ref=${fold} aria-expanded="true"
           aria-controls=${`${id}-body`} onClick=${() => toggle(true)} title="Fold into a small box">
@@ -312,15 +520,17 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       </button>`}
       <span class=${`load-bar ${busy ? "is-on" : ""}`} aria-hidden="true"><span></span></span>
     </header>
+    ${side === "right" && html`<${ResultTabs} />`}
     ${side === "left"
-      ? html`<div class="dock-body" id=${`${id}-body`} key="controls">
+      ? html`<div class="dock-body" id=${`${id}-body`} key="controls" ref=${body} hidden=${phone && !phoneChange.value}>
           <${Controls} own=${children} ownTitle=${ownTitle} find=${find} mapSection=${mapSection} mode=${mode} />
         </div>`
-      : html`<div class=${`dock-body ${storyOpen.value ? "has-story" : ""}`} id=${`${id}-body`} key=${mode}>
+      : quiet
+        ? html`<div class="dock-body is-wait" id=${`${id}-body`} key="wait" ref=${body}><${ResultsWait} /></div>`
+        : html`<div class=${`dock-body ${storyOpen.value ? "has-story" : ""}`} id=${`${id}-body`} key=${mode} ref=${body}>
           ${!storyOpen.value && html`<${StickySummary} />`}
           ${!storyOpen.value && yearCard}
           ${storyOpen.value ? html`<${Story} />` : children}
-          ${!storyOpen.value && !busy && html`<${NextQuestion} />`}
         </div>`}
   </section>`;
 }

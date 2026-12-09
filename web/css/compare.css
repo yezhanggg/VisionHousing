@@ -1,23 +1,117 @@
-/* Compare screen: the paired-draw line under the bars (js/screens/compare.js PairLine).
+/* Compare screen (js/screens/compare.js): the bars, their key, the top two under them.
    Tokens only. */
 
+/* The top two sit in the "Each reform alone" card, under a thin rule. */
 .pair-box {
   display: grid;
   gap: var(--space-2);
-  margin-top: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  margin-top: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+/* While the ranking is read, the line keeps about the room of the box, so nothing jumps. */
+.pair-line.pair-wait {
+  min-height: 72px;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+/* All five together: the range stays on one line at every panel width. */
+.look .cmp-lead {
+  margin: 0;
+  font-size: clamp(20px, 7cqi, 30px);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.cmp-total {
+  container-type: inline-size;
+}
+
+/* The key: a band for the likely range, a tick for the middle. */
+.cmp-each-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.bars-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.bars-key-band {
+  display: inline-block;
+  width: 22px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--seq-4);
+}
+
+.bars-key-mid {
+  display: inline-block;
+  width: 2px;
+  height: 12px;
+  margin-left: var(--space-2);
+  background: var(--seq-6);
+}
+
+.look .bars > .bar-row:first-child {
+  border-top: 0;
+}
+
+@media (min-width: 768px) {
+  .look .bar-row {
+    grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) auto;
+    gap: 6px var(--space-3);
+  }
+}
+
+.look .bar-row .bar-label {
+  font-size: var(--text-md);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A status tag gets its own line under the row: it never runs into the bar or the number. */
+.look .bar-row .bar-tags,
+.look .bar-row > .bar-tag {
+  grid-column: 1 / -1;
+}
+
+.bar-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.bar-tag {
+  justify-self: start;
+  font-size: var(--text-xs);
+}
+
+/* The table: a row's note sits under its name, so the number columns stay in view. */
+.cmp-table th[scope="row"] .headline-sub {
+  display: block;
+  max-width: 28ch;
+  white-space: normal;
+  font-weight: var(--weight-regular);
 }
 
 .pair-line {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   line-height: var(--leading);
-  color: var(--text);
-  font-weight: var(--weight-medium);
+  color: var(--text-muted);
 }
 
 .pair-line.is-quiet {
@@ -66,16 +160,7 @@
   box-shadow: var(--focus-ring);
 }
 
-/* Bars first (the comparison is the first thing seen at 1280 x 720): a one-line caption
-   above the bars; the long headline sentence and the scale note follow the pair line. */
-.bars-caption {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-/* The section title above the lead ("1 The answer") takes about 40 px, so on a desktop the
-   rows in the panel take a little less padding and all five bars still show at 1280 x 720. */
+/* On a desktop the rows take a little less padding, so all five bars still show at 1280 x 720. */
 @media (min-width: 768px) {
   .dock .bars > .bar-row {
     padding-block: var(--space-2);
@@ -83,8 +168,8 @@
 }
 
 .dock .sentence.compare-sentence {
-  margin-top: var(--space-3);
-  font-size: var(--text-sm);
+  margin: 0;
+  font-size: var(--text-md);
 }
 
 /* The share of paired draws as a split bar (PairLine SplitBar): the leader's part fills to the
@@ -135,33 +220,6 @@
   color: var(--text-muted);
 }
 
-/* The two reforms of the pair on one scale; bands slide when the pair changes. */
-.pair-ranges {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pair-range {
-  display: grid;
-  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-xs);
-}
-
-.pair-range-name {
-  font-weight: var(--weight-bold);
-  color: var(--text);
-}
-
-.pair-range-text {
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-}
-
 /* Flip points: each a marked line with the engine's words. */
 .pair-flip-box {
   display: grid;
@@ -191,18 +249,26 @@
   padding-top: var(--space-2);
 }
 
-@media (max-width: 767px) {
-  .pair-range {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .pair-range .range {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .pair-split-fill {
     transition: none;
   }
+}
+
+/* The table fits the panel: short names, short column titles, a little less padding. */
+.cmp-table th,
+.cmp-table td {
+  padding-inline: var(--space-2);
+}
+
+/* A bill's row while its run is on its way: the same height as the finished row. */
+.bar-row.is-pending .bar-label,
+.bar-wait {
+  color: var(--text-quiet);
+}
+
+.bar-wait {
+  font-size: var(--text-sm);
+  text-align: right;
+  white-space: nowrap;
 }

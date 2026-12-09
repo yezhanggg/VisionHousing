@@ -2,12 +2,12 @@
 
 On Testland, live (the back end), in a headless browser:
 
-- Compare, first view (nothing opened): one line under the bars for the leading pair of the
-  ranking part's benchmark order. Its text is exactly the server's paired win-share sentence
-  (`pairs[].text`, "in X% of the modeled draws (Monte Carlo standard error ...)"), on the
-  headline permit scope;
-- the scope buttons switch the line to the server's sentence for another ADU scope
-  (`pairs[].by_scope.<scope>.text`) and back, with `aria-pressed` following;
+- Compare, first view (nothing opened): the top two under the bars for the leading pair of
+  the ranking part's benchmark order, in plain words built from the server's share text; in
+  "More detail" the server's paired win-share sentence, word for word (`pairs[].text`, "in X%
+  of the modeled draws (Monte Carlo standard error ...)"), on the headline permit scope;
+- the scope buttons (in "More detail") switch the sentence to the server's sentence for
+  another ADU scope (`pairs[].by_scope.<scope>.text`) and back, with `aria-pressed` following;
 - "What would reverse it" lists exactly the tested input ends whose case swaps the two, and
   its button opens "More comparisons" on the ranking card;
 - a reform the replies mark not measured (``reform_results.<k>.not_measured``,
@@ -68,7 +68,14 @@ def test_pair_line_on_the_first_view_equals_the_api(browser, base_url):
     wait_results(page)
     box = page.get_by_test_id("pair-line")
     expect(box).to_be_visible(timeout=SLOW)
-    line = box.get_by_test_id("pair-line-text")
+    # In view: plain words with the server's own share text.
+    expect(box.get_by_test_id("pair-plain")).to_contain_text(pair["share_text"])
+    # "More detail" (one fold, closed at first) holds the sentence and the controls.
+    detail = page.get_by_test_id("cmp-detail")
+    expect(detail).not_to_have_attribute("open", "")
+    detail.locator("summary").first.click()
+    more = page.get_by_test_id("pair-detail")
+    line = more.get_by_test_id("pair-line-text")
     # The headline scope: the server's sentence, word for word, with its standard error.
     expect(line).to_have_text(pair["text"])
     assert "of the modeled draws" in pair["text"] and "standard error" in pair["text"]
@@ -84,10 +91,10 @@ def test_pair_line_on_the_first_view_equals_the_api(browser, base_url):
     # The other scopes, one press away, and back.
     others = {s: v for s, v in (pair.get("by_scope") or {}).items() if v.get("text")}
     assert others, "Testland's leading pair holds an ADU reform, so it has other scopes"
-    head = box.locator(".pair-scopes .seg").first
+    head = more.locator(".pair-scopes .seg").first
     expect(head).to_have_attribute("aria-pressed", "true")
     for scope, v in others.items():
-        btn = box.locator(f'.pair-scopes .seg[data-scope="{scope}"]')
+        btn = more.locator(f'.pair-scopes .seg[data-scope="{scope}"]')
         # Short words on the button, the long label as its title (both the server's).
         expect(btn).to_have_text(rank["by_scope"][scope]["short"])
         expect(btn).to_have_attribute("title", rank["by_scope"][scope]["label"])
@@ -97,7 +104,7 @@ def test_pair_line_on_the_first_view_equals_the_api(browser, base_url):
         expect(head).to_have_attribute("aria-pressed", "false")
         expect(line).to_have_text(v["text"])
         expect(box).to_have_attribute("data-scope", scope)
-    box.scroll_into_view_if_needed()
+    more.scroll_into_view_if_needed()
     shot(page, "compare-other-scope")
     head.click()
     expect(line).to_have_text(pair["text"])
@@ -105,10 +112,10 @@ def test_pair_line_on_the_first_view_equals_the_api(browser, base_url):
     # What would reverse it: the cases that swap the two, then the ranking card.
     flips = swaps(rank, pair)
     if flips:
-        expect(box.get_by_test_id("pair-flips").locator("li")).to_have_text(flips)
+        expect(more.get_by_test_id("pair-flips").locator("li")).to_have_text(flips)
     else:
-        expect(box.get_by_test_id("pair-flips-none")).to_be_visible()
-    box.get_by_test_id("pair-open-ranking").click()
+        expect(more.get_by_test_id("pair-flips-none")).to_be_visible()
+    more.get_by_test_id("pair-open-ranking").click()
     expect(page.get_by_test_id("cmp-more")).to_have_attribute("open", "")
     card = page.get_by_test_id("cmp-ranking")
     rows = card.locator(".cmp-rank-row")
@@ -329,7 +336,7 @@ def test_not_settled_note_only_for_a_near_tie(browser, base_url):
             expect(box).to_contain_text("not settled")
             expect(box.get_by_test_id("pair-not-settled")).to_have_count(1)
         else:
-            expect(box.get_by_test_id("pair-line-text")).to_be_visible()
+            expect(box.get_by_test_id("pair-plain")).to_be_visible()
             expect(box).not_to_contain_text("not settled")
         box.scroll_into_view_if_needed()
         shot(page, f"compare-not-settled-{'tie' if tie else 'apart'}")

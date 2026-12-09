@@ -1,11 +1,13 @@
 /*
  * The story (js/ui/story.js), played inside the right panel (ui/dock.js): it takes the place
- * of the panel's results, and the map stays in view beside it. In Preview it is a narrow,
- * tall page; in Expanded it fills the wide panel. The slide face (js/ui/slide-face.js) is
- * drawn in its "story" layout as readable text, sized to the panel's width (one logical unit
- * is the width over 420, kept between 0.95 and 1.25 px), and the page scrolls on its own
- * between the pinned top (bars, counter, close) and the pinned foot (one footer line, Back and
- * Next), so no row runs into the next. On a phone the text is plain body size (16 px).
+ * of the panel's results, and the map stays in view beside it. The slide face
+ * (js/ui/slide-face.js) is drawn in its "story" layout as readable text, sized to the panel's
+ * width (one logical unit is the width over 420, kept between 0.95 and 1.25 px). A page never
+ * scrolls: its title is pinned at the top, its sources at the bottom, and the big number, the
+ * sentences (as bullets) and the chart share the space between. When they do not fit, the
+ * page tightens step by step (`data-fit`, set by story.js `useFit`). Around the page: the bars,
+ * counter and close at the top; one footer line, Back and Next at the bottom. On a phone the
+ * text is plain body size (16 px).
  * Motion (page slide, bar fill, entry) is played from script (js/ui/story.js and
  * js/ui/slide-face.js) with the tokens of tokens.css and slides.css; only transform and
  * opacity move. Tokens only.
@@ -113,13 +115,11 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  /* A page fits its box: no scroll, sideways or up and down. */
+  overflow: hidden;
   cursor: pointer;
   touch-action: pan-y;
   container-type: inline-size;
-  scrollbar-width: thin;
 }
 
 .story-wait {
@@ -127,20 +127,19 @@
 }
 
 .story-face {
-  flex: none;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-/* What the page is: scenario and state, frozen-at date, fingerprints and run id. */
+/* What the page is (scenario and state, frozen-at date, fingerprints and run id): one quiet
+   run of text in the footer line, after the disclaimer; the whole of it is the line's tooltip. */
 .story-stamp {
-  margin: 0;
-  padding: 0 16px 12px;
-  font-size: 11px;
-  line-height: 1.45;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--text-quiet);
-  overflow-wrap: anywhere;
-  cursor: default;
 }
 
 /* The bars of a page draw in from script (slide-face.js `useEntry`), not by the shared
@@ -151,24 +150,36 @@
 
 .story-end {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 0 16px 16px;
+  padding: 0 16px 12px;
   cursor: default;
 }
 
 /* One line under the page: the disclaimer (the code, data and assumption stamps in its
    tooltip; the full stamp is on the slides and in the brief). */
 .story-foot {
+  display: flex;
   flex: none;
+  gap: 6px;
   margin: 0;
   padding: 6px 16px 0;
   border-top: 1px solid var(--line);
   overflow: hidden;
   font-size: 11px;
+  line-height: 1.5;
   color: var(--text-quiet);
   white-space: nowrap;
-  text-overflow: ellipsis;
+}
+
+.story-foot-say {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.story-foot-say::after {
+  content: " ·";
 }
 
 .story-nav {
@@ -200,72 +211,211 @@
   cursor: default;
 }
 
-/* The slide face, stacked. */
+/* The slide face, stacked: title on top, sources at the bottom, the rest between. */
 .slide--story {
   /* One logical unit: the page is 420 units wide; the text never drops below a readable size. */
   --u: clamp(0.95px, calc(100cqw / 420), 1.25px);
-  flex: none;
+  flex: 1 1 auto;
   height: auto;
   min-height: 0;
   aspect-ratio: auto;
   border-top: 0;
-  padding: calc(18 * var(--u)) calc(22 * var(--u)) calc(16 * var(--u));
-  font-size: calc(17 * var(--u));
-  overflow: visible;
+  padding: calc(14 * var(--u)) calc(22 * var(--u)) calc(10 * var(--u));
+  font-size: calc(16 * var(--u));
+  overflow: hidden;
 }
 
 .slide--story .slide-kicker {
-  font-size: calc(13 * var(--u));
+  flex: none;
+  font-size: calc(12 * var(--u));
 }
 
 .slide--story .slide-title {
+  flex: none;
   max-width: none;
-  font-size: calc(30 * var(--u));
+  margin-top: calc(4 * var(--u));
+  font-size: calc(27 * var(--u));
+  line-height: 1.12;
 }
 
+/* The middle of the page: the big number and the bullets, then the chart. */
 .slide--story .slide-split {
-  flex: none;
+  flex: 1 1 0;
   min-height: 0;
-  overflow: visible;
+  overflow: hidden;
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
-  gap: calc(18 * var(--u));
-  margin-top: calc(18 * var(--u));
+  gap: calc(14 * var(--u));
+  margin-top: calc(14 * var(--u));
 }
 
 .slide--story .slide-left,
 .slide--story .slide-right {
   flex: none;
+  gap: calc(10 * var(--u));
+}
+
+/* The chart sits on its own card, under a hairline, so it reads as the page's picture. */
+.slide--story .slide-right {
+  padding: calc(10 * var(--u)) calc(12 * var(--u));
+  border-radius: var(--radius-sm, 10px);
+  background: var(--surface-2);
+}
+
+.slide--story .slide-big {
+  gap: calc(2 * var(--u));
 }
 
 .slide--story .slide-big-value {
-  font-size: calc(44 * var(--u));
+  font-size: calc(40 * var(--u));
 }
 
 .slide--story .slide-stat-label {
   font-size: calc(14 * var(--u));
 }
 
+/* The sentences read as short bullets. */
 .slide--story .slide-text,
 .slide--story .slide-bullets {
-  font-size: calc(15 * var(--u));
   max-width: none;
+  margin: 0;
+  font-size: calc(14.5 * var(--u));
+  line-height: 1.42;
+  color: var(--text);
+}
+
+.slide--story .slide-text {
+  position: relative;
+  padding-left: calc(16 * var(--u));
+}
+
+.slide--story .slide-text::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.6em;
+  width: calc(6 * var(--u));
+  height: calc(6 * var(--u));
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.slide--story .slide-bullets {
+  gap: calc(8 * var(--u));
+}
+
+.slide--story .slide-bullets li {
+  padding-left: calc(16 * var(--u));
+}
+
+.slide--story .slide-bullets li::before {
+  top: 0.55em;
+  width: calc(6 * var(--u));
+  height: calc(6 * var(--u));
+  border-radius: 50%;
 }
 
 .slide--story .slide-chart-row {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) auto;
+  grid-template-columns: minmax(0, 1.4fr) minmax(32px, 0.6fr) auto;
   align-items: center;
   font-size: calc(13 * var(--u));
 }
 
 .slide--story .slide-chart {
-  gap: calc(10 * var(--u));
+  gap: calc(8 * var(--u));
 }
 
+/* The sources, pinned at the bottom of the page under a hairline. */
 .slide--story .slide-sources {
-  margin-top: calc(18 * var(--u));
+  flex: none;
+  margin: calc(10 * var(--u)) 0 0;
+  padding-top: calc(8 * var(--u));
+  border-top: 1px solid var(--line);
   font-size: calc(11.5 * var(--u));
+  line-height: 1.4;
+}
+
+/* ---------- Fitting a page (story.js `useFit`): each step keeps the ones before ---------- */
+/* While the steps are tried, nothing transitions (fitting is measuring, not motion). */
+.slide--story.is-fitting,
+.slide--story.is-fitting * {
+  transition: none !important;
+}
+
+.slide--story:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .slide-title {
+  font-size: calc(22 * var(--u));
+}
+
+.slide--story:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .slide-big-value {
+  font-size: calc(32 * var(--u));
+}
+
+.slide--story:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .slide-split {
+  gap: calc(10 * var(--u));
+  margin-top: calc(10 * var(--u));
+}
+
+/* Step 2: the first sentence only on screen; the others stay for screen readers. */
+.slide--story:is([data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .slide-left > .slide-text ~ .slide-text,
+.slide--story:is([data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .slide-bullets li ~ li {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Step 3: that sentence held to three lines (its whole text stays in the page). */
+.slide--story:is([data-fit="3"], [data-fit="4"], [data-fit="5"]) :is(.slide-text, .slide-bullets li) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* Step 4: a tighter chart, each label on one line. */
+.slide--story:is([data-fit="4"], [data-fit="5"]) .slide-chart {
+  gap: calc(4 * var(--u));
+}
+
+.slide--story:is([data-fit="4"], [data-fit="5"]) .slide-chart-row {
+  font-size: calc(12 * var(--u));
+}
+
+/* In a narrow page the bars give their room to the words: label and value stay. */
+.slide--story:is([data-fit="4"], [data-fit="5"]) .slide-chart-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.slide--story:is([data-fit="4"], [data-fit="5"]) .slide-chart-row > :nth-child(2) {
+  display: none;
+}
+
+.slide--story:is([data-fit="4"], [data-fit="5"]) .slide-chart-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.slide--story:is([data-fit="4"], [data-fit="5"]) .slide-right {
+  padding-block: calc(6 * var(--u));
+}
+
+/* Step 5: the sentence held to two lines, the second big-number line dropped from view. */
+.slide--story[data-fit="5"] :is(.slide-text, .slide-bullets li) {
+  -webkit-line-clamp: 2;
+}
+
+.slide--story[data-fit="5"] .slide-big .slide-stat-label + .slide-stat-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 @keyframes story-rise {
@@ -300,6 +450,9 @@
   .slide--story .slide-text,
   .slide--story .slide-bullets {
     font-size: 16px;
+  }
+  .slide--story:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .slide-title {
+    font-size: 22px;
   }
   .slide--story .slide-stat-label,
   .slide--story .slide-chart-row {

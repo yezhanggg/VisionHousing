@@ -1,7 +1,8 @@
 """End-to-end: the Results tab as a live infographic (web/js/ui/infographics.js).
 
 On the static site with the committed exports (Pennsylvania, Oregon, Maine) and on the live
-app (Testland, the engine on the test server), with the right panel Expanded, this checks:
+app (Testland, the engine on the test server), in the State screen's one-column results, this
+checks:
 
 - the parts are there, top to bottom: the headline (range, middle, a range bar that grows from
   its middle mark), each reform alone as bars, the package steps, the gross and net strip, the
@@ -19,8 +20,7 @@ app (Testland, the engine on the test server), with the right panel Expanded, th
 - with reduced motion: nothing runs 100 ms after the new numbers land and they land final;
 - on the phone with a 4x slower processor, no long task over 100 ms begins within 50 ms of an
   animation start;
-- a tab change crossfades: a copy of the old panel fades out over the new one, hidden from
-  assistive technology, and is gone afterwards;
+- the State results are one column: no tabs, the top counties in view;
 - at 390 and 320 px wide nothing scrolls sideways.
 """
 
@@ -118,8 +118,9 @@ def expected(reply: dict, reforms: list[str]) -> dict:
             ("net", gn["net_stock"]["name"], net),
             ("removed", gn["removed"]["name"], rem),
         ]
+    # The yearly middles (one reform's own years, or the package's), as the run wrote them.
     years = []
-    if len(reforms) > 1:
+    if reforms:
         series = (reply.get("annual") or {}).get("package") or {}
         years = [
             nums[f"annual.package.state.{i}"]["shown"]["p50"]
@@ -212,13 +213,14 @@ def test_parts_show_the_reply_text(browser, site_url, st, size):
     check_parts(got, want, PACKAGE)
     # Missing middle and transit-oriented density remove homes in both states.
     assert {g["key"] for g in got["gross"]} == {"missing_middle", "tod"}, got["gross"]
-    # One reform that removes homes: its strip alone, no package parts.
+    # One reform that removes homes: its strip and its own years, no package parts.
     one = saved(st, "missing_middle")
     w1 = expected(one, ["missing_middle"])
     land(page, site_url, st, ["missing_middle"], w1["lead"])
     got1 = page.evaluate(PARTS_JS)
     check_parts(got1, w1, ["missing_middle"])
-    assert got1["bars"] == [] and got1["steps"] == [] and got1["years"] == [], got1
+    assert got1["bars"] == [] and got1["steps"] == [], got1
+    assert got1["years"] == w1["years"] and len(got1["years"]) == 5, got1["years"]
     assert watch.problems == []
     context.close()
 
@@ -363,29 +365,14 @@ def test_phone_long_tasks_do_not_start_with_an_animation(browser, site_url, st):
     context.close()
 
 
-def test_tab_change_crossfades(browser, site_url):
+def test_results_are_one_column_without_tabs(browser, site_url):
+    """The State results show everything at once: no tabs to change (so nothing to crossfade)."""
     want = expected(saved("PA", "package"), PACKAGE)
     context, page = open_page(browser, DESKTOP)
     watch = Watch(page, site_url)
     land(page, site_url, "PA", PACKAGE, want["lead"])
-    tab = page.get_by_role("tab", name="Counties")
-    tab.focus()
-    mid = page.evaluate("""() => new Promise((done) => {
-      const t = [...document.querySelectorAll('[role=tab]')]
-        .find((x) => x.textContent.trim() === 'Counties');
-      t.click();
-      requestAnimationFrame(() => { const g = document.querySelector('.results-tabs > .ig-ghost');
-        done(g ? { hidden: g.getAttribute('aria-hidden'), inert: g.hasAttribute('inert'),
-          ids: g.querySelectorAll('[id]').length,
-          anims: g.getAnimations().map((a) => a.effect.getKeyframes().map((k) => k.opacity)) }
-          : null); });
-    })""")
-    assert mid and mid["hidden"] == "true" and mid["inert"] and mid["ids"] == 0, mid
-    assert [[float(v) for v in a] for a in mid["anims"]] == [[1, 0]], mid
-    # Gone once its fade ends (the map may hold the page for a moment while it draws).
-    expect(page.locator(".ig-ghost")).to_have_count(0, timeout=10000)
-    # Focus stays on the tab row, not moved by the fade.
-    assert page.evaluate("document.activeElement.getAttribute('role')") == "tab"
+    expect(page.locator("[data-zone=right] [role=tab]")).to_have_count(0)
+    expect(page.get_by_test_id("pv-top-counties")).to_be_visible()
     assert watch.problems == []
     context.close()
 

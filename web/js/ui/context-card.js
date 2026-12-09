@@ -27,6 +27,11 @@
  * templates with the server's own ranks. A withheld or missing value is printed as such
  * through one component, ContextGap, and is grey, never "last". The panel is context: it is
  * never shown on the State, Reform or Compare screens and never read by the estimate.
+ *
+ * `StateBasics` is the one small exception, on the State screen's results: six of the state's
+ * own values (homes, costs, people) as small tiles, each with a dot for where the state sits
+ * among the states, under the server's own badge ("not used in the estimate"). Same reply,
+ * same texts, same gap component; it adds no number.
  */
 import { api, LocalOnlyError } from "../lib/api.js";
 import { html, useEffect, useId, useRef, useState } from "../lib/html.js";
@@ -517,5 +522,66 @@ export function ContextPanel({ state, level = "state", geoid = "", names = null,
         <${PatternsView} state=${state} />
       </section>`}
     </div>`}
+  </section>`;
+}
+
+/**
+ * The state's basics on the State screen's results: three pairs of the state's own values
+ * (homes, costs, people). Each tile: a plain name, the server's text, and a short strip with a
+ * dot for where the state sits among the states (the server's rank and fifth; drawing only),
+ * the server's rank words under it. A value the reply does not hold reads as a gap, never 0.
+ */
+const BASICS = [
+  { id: "homes", title: "Homes", items: [["acs_median_home_value", "Typical home value"], ["acs_median_gross_rent", "Typical rent"]] },
+  { id: "costs", title: "Costs", items: [["acs_home_value_to_family_income", "Home price, in years of income"], ["acs_rent_to_household_income", "Rent, share of income"]] },
+  { id: "people", title: "People", items: [["acs_median_household_income", "Typical household income"], ["mig_domestic_rate_5y", "Moving in from other states, net"]] },
+];
+
+function BasicTile({ id, name, reply }) {
+  const def = reply.indicators.find((d) => d.id === id);
+  const e = entry(reply.values.state?.[id], null);
+  const panel = reply.panel;
+  const has = e && HAS_VALUE.has(e.state);
+  const ranked = has && e.usRank != null && e.usOf > 1;
+  // Rank 1 is the highest value: the dot sits at the right for 1, at the left for the last.
+  const at = ranked ? 1 - (e.usRank - 1) / (e.usOf - 1) : null;
+  const rank = ranked && e.usBin != null ? fill(panel.rank_words.state, { rank: e.usRank, of: e.usOf, bin: panel.bin_words[e.usBin] }) : "";
+  const tip = [def?.what, e?.period && `${e.period}`].filter(Boolean).join(" ");
+  return html`<li class="sb-tile" data-indicator=${id} title=${tip || undefined}>
+    <span class="sb-name">${name}</span>
+    ${has
+      ? html`<span class="sb-value" data-testid="sb-value">${e.text}</span>`
+      : html`<span class="sb-value is-gap"><${ContextGap} kind=${e ? gapKind(e.state) : "missing"}>${e?.text || panel.words.empty_value}<//></span>`}
+    ${ranked
+      ? html`<span class="sb-strip" aria-hidden="true"><span class="sb-dot" data-bin=${e.usBin ?? "none"} style=${`--x: ${(100 * at).toFixed(2)}%`}></span></span>
+        <span class="sb-rank">${rank}</span>`
+      : html`<span class="sb-strip is-empty" aria-hidden="true"></span><span class="sb-rank">${panel.no_rank}</span>`}
+  </li>`;
+}
+
+export function StateBasics({ state, name = "" }) {
+  const st = useContext(state, "", true);
+  const reply = st.data;
+  // While the reply is on its way the tiles keep their places (no layout shift when it lands).
+  const tiles = (g) =>
+    g.items.map(([id, label]) =>
+      reply
+        ? html`<${BasicTile} key=${id} id=${id} name=${label} reply=${reply} />`
+        : html`<li class="sb-tile is-wait" key=${id} aria-hidden="true"><span class="sb-name">${label}</span>
+            <span class="sb-skel"></span><span class="sb-strip is-empty"></span><span class="sb-rank"> </span></li>`,
+    );
+  if (!st.loading && !reply) {
+    return html`<section class="pv-card sb" data-testid="state-basics">
+      <p class="pv-label">About ${name || state}</p>
+      <p class="sb-none"><${ContextGap} kind=${st.local ? "not_built" : "missing"}>${st.local ? "the state's background facts are not in this build" : "no background facts for this state"}<//></p>
+    </section>`;
+  }
+  return html`<section class="pv-card sb" data-testid="state-basics" aria-busy=${st.loading ? "true" : "false"}>
+    <p class="pv-label">About ${name || state}</p>
+    ${BASICS.map((g) => html`<div class="sb-group" key=${g.id} data-group=${g.id}>
+      <p class="sb-group-title">${g.title}</p>
+      <ul class="sb-grid">${tiles(g)}</ul>
+    </div>`)}
+    <p class="sb-foot">The dot: where the state sits among all states, low to high. Background facts, not used in the estimate.</p>
   </section>`;
 }

@@ -4,18 +4,20 @@ The right column holds the results, then the legend, then the camera row; this a
 legend's rows, the results header's buttons, and the left panel's screen switch staying still.
 
 On the built front end (the same Testland server as tests/e2e/test_shell.py), this checks that:
-- at 1280, 1440, 1920 and 2576 px wide, with the results panel open (Preview), folded into its
-  box and Expanded, the legend and the camera row sit at the bottom right, flush with the right
-  gutter (16 px); the camera row is directly under the legend; the results panel (or its box)
-  is in the same column, ends above the legend and never covers it; open, the legend has the
-  panel's width; the map's free area ends at the panel's left edge;
+- at 1280, 1440, 1920 and 2576 px wide, with the results panel open, folded into its box and
+  with a view's full detail open (Compare, "Expand": the panel keeps its width), the legend
+  and the camera row sit at the bottom right,
+  flush with the right gutter (16 px); the camera row is directly under the legend; the
+  results panel (or its box) is in the same column, ends above the legend and never covers
+  it; open, the legend has the panel's width; the map's free area ends at the panel's left
+  edge;
 - the legend reads "Legend", one line of what is shaded, the classes as rows (swatch, word,
   range: the map reply's own labels) and, below a hairline, the special classes ("Unknown";
   "Nothing picked" with no reform on); the long notes open from its "i";
-- the results header is one row of equal-height buttons in the same order on every screen:
-  Present first (the primary action), then Expand (and the county table where there is one),
-  then the Share & export menu; in the narrow Preview the secondary labels drop to icons but
-  keep their names;
+- the results header is one short row of equal-height buttons on every screen: Story first
+  (the only primary action), then the Share & export menu; no Expand, no Collapse and no
+  county table (the table opens from the results, the full detail from "Expand" in them);
+  under it, one row of tabs (Answer, Compare, Why, Place);
 - the left panel's glitches stay fixed: a screen switch no longer plays the panels' entrance
   again and the screen switch does not move (the pressed tab keeps the focus); unfolding does
   not slide in on top of its glide; a fold glides from the panel's real size; the folded box
@@ -44,6 +46,9 @@ GUTTER = 16
 WIDTHS = {1280: 800, 1440: 900, 1920: 1080, 2576: 1430}
 FORMS = ("open", "folded", "expanded")
 STATE = "#/state?v=1&s=TL&r=adu"
+# The State screen has one form; the wide form is checked on a screen that still has one.
+REFORM = "#/reform/adu?v=1&s=TL"
+COMPARE = "#/compare?v=1&s=TL"
 PREFS_KEY = "visionhousing.layout.v1"
 WIDE_KEY = "visionhousing.panel.wide"
 
@@ -91,7 +96,8 @@ def open_form(browser, base: str, width: int, form: str, route: str = STATE):
 def test_legend_and_camera_stick_to_the_bottom_right_under_the_results(browser, base_url, width):
     height = WIDTHS[width]
     for form in FORMS:
-        context, page, watch = open_form(browser, base_url, width, form)
+        route = COMPARE if form == "expanded" else STATE
+        context, page, watch = open_form(browser, base_url, width, form, route)
         b = page.evaluate(BOXES_JS)
         right, legend, cam = b["right"], b["legend"], b["camera"]
         where = (width, form, b)
@@ -109,10 +115,9 @@ def test_legend_and_camera_stick_to_the_bottom_right_under_the_results(browser, 
             # The panel ends one gap above the legend (it scrolls inside instead).
             assert legend["t"] - right["b"] <= 14, where
         if form == "expanded":
-            assert right["w"] > legend["w"] + 100, where
-            assert (
-                page.locator('[data-zone="right"]').first.get_attribute("data-form") == "expanded"
-            )
+            # The full detail opens in place: the panel keeps the legend's width.
+            assert abs(legend["w"] - right["w"]) <= 1, where
+            expect(page.get_by_test_id("look-expand")).to_have_attribute("aria-expanded", "true")
         if form == "folded":
             expect(page.locator('[data-zone="right"].is-min')).to_have_count(1)
         # Nothing scrolls sideways.
@@ -215,15 +220,15 @@ HEADER_JS = """() => {
 
 
 @pytest.mark.parametrize(
-    "route,table",
+    "route,has_wide",
     [
-        ("#/state?v=1&s=TL&r=adu", True),
+        ("#/state?v=1&s=TL&r=adu", False),
         ("#/reform/adu?v=1&s=TL", True),
-        ("#/compare?v=1&s=TL", False),
-        ("#/place/99001?v=1&s=TL", False),
+        ("#/compare?v=1&s=TL", True),
+        ("#/place/99001?v=1&s=TL", True),
     ],
 )
-def test_results_header_is_one_ordered_row(browser, base_url, route, table):
+def test_results_header_is_one_ordered_row(browser, base_url, route, has_wide):
     for wide in (False, True):
         context = browser.new_context(viewport=DESKTOP)
         flag = "1" if wide else "0"
@@ -237,26 +242,24 @@ def test_results_header_is_one_ordered_row(browser, base_url, route, table):
         page.wait_for_timeout(600)
         buttons = page.evaluate(HEADER_JS)
         ids = [b["testid"] for b in buttons]
-        # Present first and the only primary; Expand next; the menu last.
+        # Story first and the only primary; the menu last; no Expand, no county table.
         assert ids[0] == "present-button" and buttons[0]["primary"], buttons
-        assert ids[1] == "panel-expand", buttons
+        assert buttons[0]["name"] == "Story", buttons
         assert ids[-1] == "share-menu-button", buttons
         assert sum(b["primary"] for b in buttons) == 1, buttons
-        assert ("county-table-button" in ids) is table, buttons
+        assert "county-table-button" not in ids, buttons
+        # No Expand or Collapse in the header, whatever the full detail's state.
+        assert "panel-expand" not in ids, buttons
         # One row, one height (the group's buttons sit inside its pill, 4 px shorter).
         assert len({b["top"] + b["h"] / 2 for b in buttons}) <= 2, buttons
         mids = [b["top"] + b["h"] / 2 for b in buttons]
         assert max(mids) - min(mids) <= 1, buttons
         assert max(b["h"] for b in buttons) <= 32 and min(b["h"] for b in buttons) >= 28, buttons
-        # Narrow Preview: the secondary labels drop to icons, their names stay; wide: all shown.
         assert buttons[0]["shown"], buttons
-        if wide:
-            assert all(b["shown"] for b in buttons), buttons
-        else:
-            assert not any(b["shown"] for b in buttons[1:]), buttons
         expect(page.get_by_role("button", name="Share and export")).to_be_visible()
-        expect(page.get_by_test_id("panel-expand")).to_have_accessible_name(
-            "Collapse" if wide else "Expand"
+        # Under the header, the four tabs.
+        expect(page.get_by_test_id("results-tabs").locator(".result-tab")).to_have_text(
+            ["Answer", "Compare", "Why", "Place"]
         )
         assert watch.problems == [], (route, wide, watch.problems)
         context.close()
@@ -294,18 +297,17 @@ def test_left_panel_glitches_stay_fixed(browser, base_url):
     expect(page.locator(".map-legend .key-step").first).to_be_visible(timeout=60000)
     expect(page.locator(".hud[data-entered]")).to_have_count(1, timeout=5000)
     left = '[data-zone="left"]'
-    nav = page.locator(f"{left} .show-nav")
+    tabs = '[data-zone="right"]'
+    nav = page.locator(f"{tabs} .result-tabs")
     before = nav.bounding_box()
     # 1. A screen switch keeps the panels still: no entrance replay, no fade, the switch stays.
     start_sampling(page, left)
-    page.locator(f'{left} .show-row[data-show="compare"]').click()
+    page.locator(f'{tabs} .result-tab[data-show="compare"]').click()
     got = samples(page)
     assert got and all(s["o"] == 1 for s in got), got
     assert all("slide-from-left" not in s["anims"] for s in got), got
     assert all(abs(s["x"] - 16) <= 1 for s in got), got
-    expect(page.locator(f'{left} .show-row[aria-current="page"] .show-label')).to_have_text(
-        "Compare reforms"
-    )
+    expect(page.locator(f'{tabs} .result-tab[aria-current="page"]')).to_have_text("Compare")
     after = nav.bounding_box()
     assert abs(after["y"] - before["y"]) <= 1 and abs(after["x"] - before["x"]) <= 1, (
         before,
@@ -315,10 +317,8 @@ def test_left_panel_glitches_stay_fixed(browser, base_url):
     focused = page.evaluate("document.activeElement && document.activeElement.dataset.show")
     assert focused == "compare", focused
     # The panel's one-line header keeps one height on both screens.
-    page.locator(f'{left} .show-row[data-show="answer"]').click()
-    expect(page.locator(f'{left} .show-row[aria-current="page"] .show-label')).to_have_text(
-        "The answer"
-    )
+    page.locator(f'{tabs} .result-tab[data-show="answer"]').click()
+    expect(page.locator(f'{tabs} .result-tab[aria-current="page"]')).to_have_text("Answer")
     assert abs(nav.bounding_box()["y"] - before["y"]) <= 1
     # 2. Fold: the glide starts from the panel's real size (no jump at the start).
     full = page.locator(left).evaluate("el => [el.offsetWidth, el.offsetHeight]")

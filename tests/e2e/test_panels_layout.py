@@ -1,22 +1,25 @@
 """End-to-end: controls on the left, results on the right, the map tools, and the story.
 
 On the built front end (the same Testland server as tests/e2e/test_shell.py), this checks:
-- on State, Reform, Compare and Place, in the right panel's Preview and Expanded
-  forms: no text box, list box or slider sits in the right panel, and no result card sits in
-  the left panel;
+- on State, Reform, Compare and Place, in the right panel's default and wide forms (the
+  State screen has one form): no text box, list box or slider sits in the right panel, and no
+  result card sits in the left panel; the header holds Story and Share & export, and the
+  county table opens from the results ("All counties (table)");
 - the "Map" section is in the left panel; its radios change what the map shades (the key
   says so) and its "Show as" row only shows while "Homes added" is on;
 - the legend sits at the bottom right of the map's free area, just left of the right panel,
   and the camera row sits directly under it; zoom in and out and 2D / 3D work;
 - on a wide screen the panels start at the top menu bar's own top edge and the bar sits
   between them, covering neither;
-- Expand widens the right panel and moves the map's free area; Collapse restores both; the
-  choice lasts across a reload in the same browser tab;
-- "Present" plays the story inside the right panel (the map stays in view): it counts the
+- no screen widens the right panel any more: on a Look closer view (Compare, One place)
+  "Expand" opens the full detail under the short view in the same panel (the panel keeps its
+  width and the map does not move), and "Show less" folds it; the choice lasts across a
+  reload in the same browser tab;
+- "Story" plays the story inside the right panel (the map stays in view): it counts the
   engine's slides, moves forward and back by key and by click, offers the full slides on its
   last page, and Esc brings the results back and gives focus back;
-- at 390 px nothing scrolls sideways, Expand pulls the sheet up, and the story plays in the
-  pulled-up sheet.
+- at 390 px nothing scrolls sideways, the handle pulls the sheet up, and the story plays in
+  the pulled-up sheet.
 
 Since the layout review it also checks that:
 - the left panel reads, top to bottom: the screen switch, the one county search, the state
@@ -29,8 +32,9 @@ Since the layout review it also checks that:
   of the wide panel's header;
 - a picked county stays in the map's free area when the right panel expands (the map fits
   again to the free area);
-- a story page scrolls between the pinned top and the pinned foot (one page counter, a
-  one-line footer, Back / Next), so no row runs into the next part;
+- a story page never scrolls: its title is at the top, its sources at the bottom, and it
+  fits between the pinned top and the pinned foot (one page counter, a one-line footer,
+  Back / Next), so no row runs into the next part;
 - on a phone the story is readable text (15 px or more) in a full-height sheet with Back /
   Next on screen, and the screen switch is always at the top of the sheet;
 - the two web fonts are loaded and used on Home, Tool and Methods & GitHub.
@@ -87,7 +91,10 @@ def settle_screen(page: Page, name: str) -> None:
             0, timeout=60000
         )
         expect(
-            page.locator('[data-zone="right"] .lead, [data-zone="right"] .pv-card').first
+            page.locator(
+                '[data-zone="right"] .lead, [data-zone="right"] .pv-card,'
+                ' [data-zone="right"] .look-card'
+            ).first
         ).to_be_visible(timeout=60000)
     elif name == "place":
         expect(page.locator("#ctl-own")).not_to_have_text(
@@ -105,7 +112,7 @@ def test_controls_left_results_right_on_every_screen(browser, base_url):
             settle_screen(page, name)
             right = page.locator('[data-zone="right"]')
             left = page.locator('[data-zone="left"]')
-            expect(right).to_have_attribute("data-form", "expanded" if form else "preview")
+            expect(right).not_to_have_class(re.compile(r"\bis-wide\b"))
             inputs = right.locator(CONTROLS)
             assert inputs.count() == 0, (
                 name,
@@ -121,17 +128,20 @@ def test_controls_left_results_right_on_every_screen(browser, base_url):
                 form,
                 [cards.nth(i).evaluate("e => e.className") for i in range(cards.count())],
             )
-            # The header holds the buttons that act on the results.
+            # The header holds as few buttons as possible: Story and Share & export; the county
+            # table opens from the results, the full detail from "Expand" in them.
             head = right.locator(".dock-head")
-            expect(head.get_by_test_id("panel-expand")).to_be_visible()
+            expect(head.get_by_test_id("panel-expand")).to_have_count(0)
             expect(head.get_by_test_id("share-menu-button")).to_be_visible()
-            if name in ("state", "reform", "compare", "place"):
-                expect(head.get_by_test_id("present-button")).to_be_visible()
+            expect(head.get_by_test_id("present-button")).to_have_text("Story")
+            expect(head.get_by_test_id("county-table-button")).to_have_count(0)
             if name in ("state", "reform"):
-                expect(head.get_by_test_id("county-table-button")).to_be_visible()
-            # The screens are the left panel's Show rows; the tour sits in its foot.
-            expect(left.locator(".show-nav .show-label")).to_have_text(
-                ["The answer", "Compare reforms", "How it works", "One place", "Year by year"]
+                expect(right.get_by_test_id("county-table-button")).to_contain_text(
+                    "All counties (table)"
+                )
+            # The views are the Results panel's tabs; the tour sits in the left panel's foot.
+            expect(right.locator(".result-tabs .result-tab")).to_have_text(
+                ["Answer", "Compare", "Why", "Place"]
             )
             expect(left.locator(".ctl-foot .tour-btn")).to_be_attached()
             shoot(page, f"layout-{name}-{'expanded' if form else 'preview'}")
@@ -140,10 +150,10 @@ def test_controls_left_results_right_on_every_screen(browser, base_url):
 
 
 def test_left_panel_order_search_first_map_folded(browser, base_url):
-    """The same panel on every screen.
+    """The same panel on every screen, inputs only.
 
-    Order: 1 Reforms, 2 State (the chooser, then the search), 3 Show, the screen's own
-    settings, then the folded Map section.
+    Order: 1 State (the chooser, then the search), 2 Reforms, 3 Map (open), then the screen's
+    own settings. No "Show" rows: the views are the Results panel's tabs.
     """
     for name, route in SCREENS.items():
         context, page, watch = open_page(browser, base_url, route)
@@ -158,7 +168,7 @@ def test_left_panel_order_search_first_map_folded(browser, base_url):
             """(el) => {
               const y = (sel) => { const n = el.querySelector(sel);
                 return n ? Math.round(n.getBoundingClientRect().top) : null; };
-              return { nav: y('.show-nav'), find: y('input[type=search]'),
+              return { nav: y('.map-section'), find: y('input[type=search]'),
                 state: y('[data-testid=state-chooser]'),
                 switches: y('[data-testid=ctl-reforms] .switch'),
                 own: y('[data-testid=ctl-own]'), map: y('.map-section') };
@@ -166,7 +176,8 @@ def test_left_panel_order_search_first_map_folded(browser, base_url):
         )
         # On One place the search is the place search, in that view's own settings.
         find_at = "own" if name == "place" else "nav"
-        assert tops["switches"] < tops["state"] < tops["nav"] < tops["map"], (name, tops)
+        assert tops["state"] < tops["switches"] < tops["map"], (name, tops)
+        expect(left.locator(".result-tabs")).to_have_count(0)
         assert (
             (tops["find"] < tops["nav"]) if find_at == "nav" else (tops["own"] <= tops["find"])
         ), (
@@ -174,12 +185,10 @@ def test_left_panel_order_search_first_map_folded(browser, base_url):
             tops,
         )
         if tops["own"] is not None:
-            assert tops["nav"] < tops["own"] < tops["map"], (name, tops)
-        # The Map section is folded: its title line says what the map shows.
-        fold = left.get_by_test_id("map-fold")
-        expect(fold).not_to_have_attribute("open", "")
-        expect(left.locator("input[name=map-layer]").first).to_be_hidden()
-        expect(left.locator(".ms-summary-now")).to_contain_text("Homes added")
+            assert tops["map"] < tops["own"], (name, tops)
+        # 3 Map is open: "Colour by" says what the map shows.
+        expect(left.get_by_test_id("map-colour")).to_be_visible()
+        expect(left.get_by_test_id("map-colour")).to_have_value("homes")
         assert watch.problems == [], (name, watch.problems)
         context.close()
 
@@ -189,19 +198,19 @@ def test_map_section_is_in_the_left_panel(browser, base_url):
     settle_screen(page, "state")
     section = page.locator('[data-zone="left"] .map-section')
     expect(section).to_be_visible()
-    # Folded by default; its title opens it, and it stays open for the browser tab.
-    section.locator(".ms-summary").click()
-    expect(section.get_by_test_id("map-fold")).to_have_attribute("open", "")
-    # Every layer is listed openly (none behind a menu); the floating bar is gone.
-    expect(section.locator("input[name=map-layer]")).to_have_count(7)
+    # 3 Map: "Colour by" (one select of five colours), the Over time and Districts switches;
+    # the floating bar is gone.
+    colour = section.get_by_test_id("map-colour")
+    expect(colour.locator("option")).to_have_count(5)
+    expect(section.locator("input[role=switch]")).to_have_count(2)
     expect(page.locator(".map-shows")).to_have_count(0)
     key = page.locator(".map-legend")
     expect(section.get_by_test_id("map-units")).to_be_visible(timeout=30000)
-    section.get_by_role("radio", name="Evidence coverage").check()
+    colour.select_option("coverage")
     expect(key.get_by_test_id("key-layer")).to_have_text("Evidence coverage · by county")
     expect(section.get_by_test_id("map-units")).to_have_count(0)
     expect(section.get_by_test_id("map-now")).to_contain_text("evidence coverage")
-    section.get_by_role("radio", name="Homes added").check()
+    colour.select_option("homes")
     section.get_by_role("radio", name="Number of homes").check()
     expect(key.get_by_test_id("key-layer")).to_have_text(
         "Homes added · Number of homes · by county"
@@ -209,7 +218,7 @@ def test_map_section_is_in_the_left_panel(browser, base_url):
     # A layer that does not apply here is greyed, with its reason in words.
     law = section.get_by_test_id("law-mode")
     expect(law).to_be_disabled()
-    expect(section.locator("#ms-why-law")).to_contain_text("Reform screen")
+    expect(law).to_contain_text("open Why for one reform")
     assert watch.problems == []
     context.close()
 
@@ -290,30 +299,39 @@ def test_legend_and_camera_at_the_bottom_right(browser, base_url):
 
 
 def test_expand_and_collapse_move_the_map_area(browser, base_url):
+    """Expand opens the full detail in place: the panel keeps its width, the map stays still."""
+    # The State screen has no Expand.
     context, page, watch = open_page(browser, base_url, SCREENS["state"])
     settle_screen(page, "state")
+    expect(page.get_by_test_id("panel-expand")).to_have_count(0)
+    expect(page.get_by_test_id("look-expand")).to_have_count(0)
+    context.close()
+    # A Look closer view (Compare) opens its full detail under the short view.
+    context, page, watch = open_page(browser, base_url, SCREENS["compare"])
+    settle_screen(page, "compare")
     right = page.locator('[data-zone="right"]')
     narrow = right.bounding_box()["width"]
     page.wait_for_timeout(600)
     centre = page.locator(".map-canvas").get_attribute("data-center")
-    expect(right.locator(".pv-card").first).to_be_visible()
-    page.get_by_test_id("panel-expand").click()
-    expect(right).to_have_attribute("data-form", "expanded")
-    page.wait_for_timeout(1500)
-    wide = right.bounding_box()["width"]
-    assert wide > narrow + 150, (narrow, wide)
-    expect(right.get_by_role("tab", name="Why and limits")).to_be_visible()
-    # The map's free area shrank, so the state was fitted again: its middle moved.
-    assert page.locator(".map-canvas").get_attribute("data-center") != centre
-    assert shell.no_overlaps(page)
-    # The choice lasts for this browser tab.
-    page.reload()
-    expect(right).to_have_attribute("data-form", "expanded", timeout=30000)
-    page.get_by_test_id("panel-expand").click()
-    expect(right).to_have_attribute("data-form", "preview")
-    page.wait_for_timeout(1500)
-    assert abs(right.bounding_box()["width"] - narrow) < 4
+    toggle = right.get_by_test_id("look-expand")
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    expect(toggle).to_contain_text("Expand")
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-expanded", "true")
+    expect(toggle).to_contain_text("Show less")
+    expect(right.get_by_test_id("cmp-sum")).to_be_visible(timeout=30000)
+    page.wait_for_timeout(800)
+    assert abs(right.bounding_box()["width"] - narrow) < 1, (narrow, right.bounding_box())
     assert page.locator(".map-canvas").get_attribute("data-center") == centre
+    assert shell.no_overlaps(page)
+    # The choice lasts for this browser tab; "Show less" at the end folds it again.
+    page.reload()
+    toggle = right.get_by_test_id("look-expand")
+    expect(toggle).to_have_attribute("aria-expanded", "true", timeout=30000)
+    right.get_by_test_id("look-less").click()
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    expect(toggle).to_be_focused()
+    expect(right.get_by_test_id("cmp-sum")).to_have_count(0)
     assert watch.problems == []
     context.close()
 
@@ -355,11 +373,15 @@ def test_story_opens_moves_and_closes(browser, base_url):
     foot = story.get_by_test_id("story-foot")
     expect(foot).to_be_visible()
     assert foot.evaluate("el => el.getBoundingClientRect().height") <= 24
-    # The page scrolls on its own above the pinned foot: scrolled to its end, its last row
-    # ends above the foot and nothing in it runs into the next row.
+    # The page never scrolls: it fits above the pinned foot, its title at the top and its
+    # sources at the bottom, and nothing in it runs into the next row.
     pg = story.locator(".story-page")
-    pg.evaluate("el => { el.scrollTop = el.scrollHeight; }")
-    page.wait_for_timeout(200)
+    assert pg.evaluate("el => el.scrollHeight <= el.clientHeight + 1"), "the page scrolls"
+    assert pg.evaluate("el => getComputedStyle(el).overflowY") == "hidden"
+    split = story.locator(".slide-split")
+    assert split.evaluate("el => el.scrollHeight <= el.clientHeight + 1"), "the page overflows"
+    title = story.locator(".slide-title").bounding_box()
+    assert title["y"] < pg.bounding_box()["y"] + 80, (title, pg.bounding_box())
     last = story.locator(".story-face > .slide > *").last.bounding_box()
     fb = foot.bounding_box()
     assert last["y"] + last["height"] <= fb["y"] + 1, (last, fb)
@@ -371,7 +393,6 @@ def test_story_opens_moves_and_closes(browser, base_url):
     sources = story.locator(".slide-sources")
     if sources.count() and rows:
         assert rows[-1][1] <= sources.bounding_box()["y"] + 0.5, (rows, sources.bounding_box())
-    pg.evaluate("el => { el.scrollTop = 0; }")
     # A click on the right half goes on, on the left half goes back.
     box = story.locator(".story-page").bounding_box()
     page.mouse.click(box["x"] + box["width"] * 0.85, box["y"] + box["height"] / 2)
@@ -394,16 +415,6 @@ def test_story_opens_moves_and_closes(browser, base_url):
     expect(story).to_have_count(0)
     expect(right.locator(".pv-card").first).to_be_visible()
     expect(button).to_be_focused()
-    # In the wide panel the story uses the wide panel.
-    page.get_by_test_id("panel-expand").click()
-    button.click()
-    wide = right.get_by_test_id("story")
-    expect(wide).to_be_visible()
-    page.wait_for_timeout(600)
-    assert wide.bounding_box()["width"] > sb["width"] + 150
-    shoot(page, "story-expanded")
-    page.keyboard.press("Escape")
-    expect(wide).to_have_count(0)
     assert watch.problems == []
     context.close()
 
@@ -416,11 +427,11 @@ def test_phone_layout_sheet_and_story(browser, base_url):
     no_sideways_scroll(page, PHONE["width"])
     handle = page.locator(".sheet-handle")
     expect(handle).to_have_attribute("aria-expanded", "false")
-    page.get_by_test_id("panel-expand").click()
+    expect(page.get_by_test_id("panel-expand")).to_have_count(0)
+    handle.click()
     expect(handle).to_have_attribute("aria-expanded", "true")
-    expect(page.locator('[data-zone="right"]')).to_have_attribute("data-form", "expanded")
     no_sideways_scroll(page, PHONE["width"])
-    page.get_by_test_id("panel-expand").click()
+    handle.click()
     expect(handle).to_have_attribute("aria-expanded", "false")
     # The Map section is in the sheet with the other controls.
     expect(page.locator(".hud-sheet .map-section")).to_be_attached()
@@ -453,7 +464,7 @@ def test_phone_layout_sheet_and_story(browser, base_url):
 
 
 def test_preview_numbers_are_the_engine_text(browser, base_url):
-    """The Preview cards print the engine's own text for the same scenario."""
+    """The State results print the engine's own text for the same scenario."""
     context, page, watch = open_page(browser, base_url, SCREENS["state"])
     settle_screen(page, "state")
     run = run_of(base_url, ["adu"])
@@ -462,29 +473,39 @@ def test_preview_numbers_are_the_engine_text(browser, base_url):
     expect(lead.locator(".pv-value")).to_have_text(
         f"{nums['added']['p10']} to {nums['added']['p90']}"
     )
-    change = page.get_by_test_id("pv-change")
-    expect(change.locator(".pv-value")).to_have_text(
-        f"{nums['pct_change']['p10']} to {nums['pct_change']['p90']}"
-    )
-    expect(page.get_by_test_id("pv-why")).to_contain_text(
-        run["explanation"]["headline"]["sentence"]["text"]
-    )
+    expect(lead.get_by_test_id("headline-middle")).to_have_text(f"middle {nums['added']['p50']}")
+    # The facts under it: the change from the baseline (middle) and the years.
+    facts = page.get_by_test_id("pv-facts")
+    expect(facts).to_contain_text(nums["pct_change"]["p50"])
+    expect(facts).to_contain_text(run["explanation"]["span"])
+    # Why: the verdict and its reason, as a bullet.
+    verdict = run["explanation"]["verdicts"]["adu"]
+    expect(page.get_by_test_id("pv-why")).to_contain_text(verdict["word"])
+    expect(page.get_by_test_id("pv-why")).to_contain_text(verdict["why"]["text"])
+    # The top counties: the map reply's first ranking, all in view, with their values.
     reply = api(base_url, "states/TL/map?s=TL&r=adu")
-    top = max(reply["counties"], key=lambda c: c["added"]["p50"])
-    first = page.get_by_test_id("pv-top-counties").locator(".pv-row").first
-    expect(first).to_contain_text(top["name"])
+    ranked = reply["rankings"][0]["rows"]
+    rows = page.get_by_test_id("pv-top-counties").locator(".pv-rank-row")
+    expect(rows).to_have_count(min(5, len(ranked)))
+    first = rows.first
+    expect(first).to_be_visible()
+    expect(first).to_contain_text(ranked[0]["name"])
+    expect(first).to_contain_text(ranked[0]["value"]["shown"]["p50"])
     expect(first).to_contain_text(
-        f"{top['added']['shown']['p10']} to {top['added']['shown']['p90']}"
+        f"likely {ranked[0]['value']['shown']['p10']} to {ranked[0]['value']['shown']['p90']}"
     )
     assert watch.problems == []
     context.close()
 
 
 def test_methods_page_is_a_plain_document(browser, base_url):
-    """Methods & GitHub: a plain page, edge to edge, with short cards in a grid.
+    """Methods & GitHub: a plain page, edge to edge: what we do on top, the full detail below.
 
-    No map, no panels; a pill row of contents, the GitHub card first, cards in 3 / 2 / 1
-    columns with their detail behind closed "Details" folds; a pill opens its part.
+    No map, no panels, no run strip or steps bar; the title, one line and a "View the code on
+    GitHub" button; four short parts (Data we use, Methods, Baseline, Model and techniques),
+    each a few bullets and one link to its document on GitHub. Then the full detail: a pill row
+    of contents and cards in 3 / 2 / 1 columns with their detail behind closed "Details" folds;
+    a pill opens its part.
     """
     for viewport, cols in ((DESKTOP, 3), ({"width": 900, "height": 1000}, 2), (PHONE, 1)):
         context = browser.new_context(viewport=viewport)
@@ -494,17 +515,31 @@ def test_methods_page_is_a_plain_document(browser, base_url):
         doc = page.get_by_test_id("method-page")
         expect(doc).to_be_visible(timeout=30000)
         expect(page.locator(".hud, .map-canvas, .dock")).to_have_count(0)
+        expect(page.get_by_test_id("spine-strip")).to_have_count(0)
         expect(doc.locator("h1")).to_have_text("Methods & GitHub")
         gh = doc.get_by_test_id("code-card").get_by_role(
-            "link", name=re.compile("Open the repository")
+            "link", name=re.compile("View the code on GitHub")
         )
         expect(gh).to_have_attribute("href", "https://github.com/yezhanggg/VisionHousing")
         expect(gh).to_have_attribute("target", "_blank")
-        docs = doc.get_by_test_id("mp-docs").get_by_role("link")
-        expect(docs.first).to_have_attribute("href", re.compile(r"MODEL_AND_ASSUMPTIONS\.md$"))
-        # The GitHub card is the first card of the grid.
+        # What we do, in four short parts, each with one link to its full document.
+        about = doc.get_by_test_id("mp-about")
+        expect(about.locator("h2")).to_have_text(
+            ["Data we use", "Methods", "Baseline", "Model and techniques"]
+        )
+        for card in about.locator(".mp-about-card").all():
+            assert 3 <= card.locator("li").count() <= 6
+            expect(card.get_by_test_id("mp-doc")).to_have_count(1)
+        docs = about.get_by_test_id("mp-doc")
+        expect(docs.first).to_have_attribute("href", re.compile(r"/DATA_PROVENANCE\.md$"))
+        expect(docs.nth(1)).to_have_attribute("href", re.compile(r"MODEL_AND_ASSUMPTIONS\.md$"))
+        expect(docs.first).to_have_attribute("target", "_blank")
+        # Body text of at least 14 px.
+        size = about.locator("li").first.evaluate("el => parseFloat(getComputedStyle(el).fontSize)")
+        assert size >= 14, size
+        # The full detail starts with how the numbers are made.
         first = doc.locator(".mp-grid > *").first
-        expect(first).to_have_attribute("data-testid", "code-card")
+        expect(first).to_have_attribute("id", "method-brief")
         for part in ("validation", "provenance", "report-card", "ledger", "glossary", "downloads"):
             expect(doc.locator(f"#{part}")).to_be_attached(timeout=30000)
         # Edge to edge with the tool's gutter (16 px on a phone, 40 px on a wide screen).
@@ -581,7 +616,10 @@ def test_expanded_panels_keep_the_bar_row(browser, base_url):
 
 
 def test_expand_refits_the_picked_place(browser, base_url):
-    """On Place, the picked county stays in the map's free area when the panel expands."""
+    """On Place, Expand (in place) does not move the picked county.
+
+    The county stays in the middle of the map's free area; the panel keeps its width.
+    """
     context, page, watch = open_page(browser, base_url, SCREENS["place"], wide=False)
     settle_screen(page, "place")
 
@@ -595,12 +633,13 @@ def test_expand_refits_the_picked_place(browser, base_url):
         )
 
     page.wait_for_timeout(1500)
-    page.get_by_test_id("panel-expand").click()
-    expect(page.locator('[data-zone="right"]')).to_have_attribute("data-form", "expanded")
+    before = county_x()
+    page.locator('[data-zone="right"]').get_by_test_id("look-expand").first.click()
     page.wait_for_timeout(2000)
     left = page.locator('[data-zone="left"]').bounding_box()
     right = page.locator('[data-zone="right"]').bounding_box()
     x = county_x()
+    assert abs(x - before) <= 2, (x, before)
     assert left["x"] + left["width"] < x < right["x"], (x, left, right)
     # Middle of the free area, give or take a little.
     mid = (left["x"] + left["width"] + right["x"]) / 2
@@ -611,23 +650,26 @@ def test_expand_refits_the_picked_place(browser, base_url):
 
 
 def test_phone_sheet_reads_like_the_wide_panel(browser, base_url):
-    """On a phone the sheet holds the same panel, in the same order.
+    """On a phone the sheet opens on the results.
 
-    Order: 1 Reforms, 2 State, 3 Show, above the results, with one Show nav on the page.
+    Order: the "<State> · <reforms>  Change" line (the controls folded behind it), then the
+    results with their four tabs, one row of tabs on the page; "Change" opens the controls.
     """
     for name in ("state", "reform", "compare", "place"):
         context, page, watch = open_page(
             browser, base_url, SCREENS[name], viewport=PHONE, is_mobile=True, has_touch=True
         )
-        nav = page.locator(".hud-sheet .show-nav")
+        nav = page.locator(".hud-sheet .result-tabs")
         expect(nav).to_be_attached(timeout=30000)
-        expect(nav.locator(".show-label")).to_have_text(
-            ["The answer", "Compare reforms", "How it works", "One place", "Year by year"]
-        )
-        expect(page.locator(".show-nav")).to_have_count(1)
-        # The reforms are the first thing in the sheet; the controls come before the results.
-        reforms = page.locator('.hud-sheet [data-testid="ctl-reforms"]').bounding_box()
-        assert reforms and reforms["y"] < PHONE["height"], (name, reforms)
+        expect(nav.locator(".result-tab")).to_have_text(["Answer", "Compare", "Why", "Place"])
+        expect(page.locator(".result-tabs")).to_have_count(1)
+        # The controls are folded behind the Change line; it opens them (the reforms first).
+        change = page.get_by_test_id("phone-change")
+        expect(change).to_have_attribute("aria-expanded", "false")
+        expect(page.locator('.hud-sheet [data-testid="ctl-reforms"]')).to_be_hidden()
+        change.click()
+        expect(change).to_have_attribute("aria-expanded", "true")
+        expect(page.locator('.hud-sheet [data-testid="ctl-reforms"]')).to_be_visible()
         left = page.locator('[data-zone="left"]').bounding_box()
         right = page.locator('[data-zone="right"]').bounding_box()
         if left and right:

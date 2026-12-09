@@ -1,59 +1,68 @@
 /**
- * Mode 3, Compare. The map shades the counties by all five reforms together.
- *   left panel   the shared left panel (ui/controls.js; "Compare reforms" is marked under
- *                Show). The reforms switched on are marked in the bars.
- *   right panel  the results: "Which reform does the most?". Header: Expand / Collapse,
- *                Present (the story), Share and export. Preview (the default, narrow): all
- *                five together (likely range), every reform alone as likely-range bars on one
- *                scale, one line of why and one of limits. Expanded (wide, in columns): the
- *                same lead and bars, the paired-draw line, the headline sentence and the scale
- *                note, then the package waterfall (each reform alone added up, minus lots
- *                counted twice, plus savings that feed another reform, equals all five
- *                together) and the table behind both, with a CSV download. A picked county
- *                opens there instead.
+ * Mode 3, Compare ("Compare reforms" under Show). The map shades the counties by all five
+ * reforms together.
+ *   left panel   the shared left panel (ui/controls.js). The reforms switched on are marked in
+ *                the bars.
+ *   right panel  one headline, "Which reform adds the most homes?", then one message per card:
+ *                  - Each reform alone: likely-range bars on one scale (short names; a status
+ *                    tag such as a bill that did not pass sits on its own line), with a key,
+ *                    then the top two (`PairLine`): a split bar of how often the leader adds
+ *                    more, and one or two plain points (first, so all five bars are in view
+ *                    at 1280 x 720);
+ *                  - All five reforms together: the likely range (the waterfall's total);
+ *                The short view (the default) stops after the bars with "Expand"
+ *                (ui/preview.js `LookMore`); pressed, the full detail opens under it in the
+ *                same panel (the panel keeps its width):
+ *                  - How the five add up: the package waterfall (each reform alone added up,
+ *                    minus lots counted twice, plus savings that feed another reform, equals
+ *                    all five together);
+ *                then one closed "More detail" fold (`cmp-detail`): the top two
+ *                in detail (other ADU counts, what would reverse the order, where it flips,
+ *                the ranking test), the engine's sentence and the waterfall's own words, the
+ *                table with its CSV, "More comparisons" (ui/comparisons.js, asked for only
+ *                when opened) and "Budget and target (ADUs)" (ui/budget-target.js; the ADU
+ *                Decision tab's link opens it, and "More detail" with it). A picked county
+ *                opens in the right panel instead.
  *
- * Under the bars, the paired-draw line (`PairLine`): how often the leading reform adds more
- * than the runner-up in the same modeled draws, the server's own sentence from the ranking
- * part's `pairs[]` (on the headline permit scope), with the other ADU scopes one press away
- * (`pairs[].by_scope.<scope>.text`) and "What would reverse it": the tested inputs whose
- * range end swaps the two (the ranking part's `cases`), with a button that opens the ranking
- * card. Verdict words alone never carry the comparison. A reform not measured statewide
+ * The top two (`PairLine`) read the server's paired win-share records (the ranking part's
+ * `pairs[]`, on the headline permit scope, or `pairs[].by_scope.<scope>`): the plain point is
+ * built from the record's `share_text` and `near_tie` only; the server's own sentence
+ * (`pairs[].text`) is in "More detail". A reform not measured statewide
  * (`reform_results.<k>.not_measured`, `comparisons.ranking.not_measured`) carries the label
  * "not measured" in the bars and the table, is never the "Most" chip or one of the pair, and
- * its mark is said under the line.
- *
- * Below the table, "More comparisons" (folded; drawn and asked for only when opened) holds the
- * interaction accounting (ui/comparisons.js InteractionWaterfall: the reforms alone, each named
- * overlap or saving, the package; last in vs alone) and the ranking check (RankingStability).
- * Below it, "Budget and target (ADUs)" (ui/budget-target.js, folded, asked for only when opened;
- * the ADU Decision tab's link opens it): which tested option reaches a target within a budget,
- * and the demo path.
+ * its mark is said under the split bar.
  *
  * Data: one POST /run of the five benchmark reforms together (each reform is also run alone
  * inside it) and, for Pennsylvania, one run per state bill (a bill reaches the same lots as
- * the ADU reform, so it cannot join the package). The table is the text twin of the charts:
- * same rows, same order, same engine text. The folded cards ask
- * GET /states/ST/comparisons?part=interactions and ?part=ranking (static: only when exported).
+ * the ADU reform, so it cannot join the package). The table is the text twin of the bars:
+ * same rows, same order, same engine text. GET /states/ST/comparisons?part=ranking feeds the
+ * top two; the folded cards ask ?part=interactions as well (static: only when exported).
  */
 import { GapMark } from "../ui/gap.js";
 import { BENCHMARK_IDS, BILL_STATUS, REFORMS, reformById, reformsFor } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
-import { learn, numberOf, useRun } from "../lib/data.js";
+import { learn, numberOf, useMap, useRun } from "../lib/data.js";
 import { downloadCsv } from "../lib/exports.js";
+import "../../css/look.css";
 import "../../css/compare.css";
+import { signal } from "@preact/signals";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
-import { panelWide, scenario } from "../state/store.js";
-import { Card, RangeBar, scaleOf, Status } from "../ui/bits.js";
+import { useMemo } from "preact/hooks";
+import { lookMore, scenario, setLookMore } from "../state/store.js";
+import { RangeBar, scaleOf, Status } from "../ui/bits.js";
 import { CountyPanel } from "../ui/county-panel.js";
 import { Dock, ResultActions } from "../ui/dock.js";
-import { ExpandHint, OneLine } from "../ui/preview.js";
+import { LookMore, scrollInPanel } from "../ui/preview.js";
 import { Ticker, useGrow } from "../ui/motion.js";
 import { Icon } from "../ui/icons.js";
+import { MEASURED_ZERO, measuredZero } from "../ui/explain.js";
 import { Num, Term } from "../ui/popover.js";
 import { ComparisonFold, InteractionWaterfall, RankingStability, useComparison } from "../ui/comparisons.js";
-import { BudgetFold } from "../ui/budget-target.js";
-import { PanelHead } from "../ui/panel.js";
+import { BudgetFold, budgetOpen } from "../ui/budget-target.js";
 import { PackageNotes, statusView } from "../ui/tod-status.js";
+import { TinyMap } from "../ui/tiny-map.js";
+import { WhenNear } from "../ui/answer-lines.js";
+import { classesFor, MAP_COLOURS } from "../ui/map.js";
 
 const BILL_IDS = REFORMS.filter((r) => r.group === "bill").map((r) => r.id);
 
@@ -87,28 +96,87 @@ function Bars({ rows: all, current }) {
   // A reform not measured statewide is listed apart, after the measured ones, never ranked.
   const rows = [...all.filter((r) => !(r.nm && !r.hidden)), ...all.filter((r) => r.nm && !r.hidden)];
   const [lo, hi] = scaleOf(rows.filter((r) => !r.hidden && !r.nm).map((r) => r.added));
+  // The short name keeps every row on one line; the full name is the row's tooltip and the
+  // bar's spoken label. A status tag (a bill that did not pass, a partial footprint) gets a
+  // line of its own under the row, so it never runs into the bar or the number.
+  const nameOf = (r) => reformById(r.key)?.short || reformById(r.key)?.name || r.key;
+  const fullOf = (r) => reformById(r.key)?.name || r.key;
   return html`<ul class="bars">
     ${rows.map((r, i) => {
-      const name = reformById(r.key)?.name || r.key;
+      const name = nameOf(r);
+      const full = fullOf(r);
+      if (r.pending) {
+        // A state bill's own run is still on its way: its row keeps its place (and height), so
+        // nothing under the bars moves when the numbers arrive.
+        return html`<li class="bar-row is-pending" data-key=${r.key} data-pending="true" aria-busy="true">
+          <span class="bar-label" title=${full}>${name}</span>
+          <span class="range"><span class="range-track"></span></span>
+          <span class="bar-wait">Running…</span>
+          <span class="bar-tags"><span class="tod-badge bar-tag">Bill: ${BILL_STATUS}</span></span>
+        </li>`;
+      }
       if (r.nm && !r.hidden) {
         return html`<li class=${`bar-row stagger is-apart ${current.includes(r.key) ? "is-on" : ""}`} data-key=${r.key} data-hidden="true" style=${`--i: ${i}`}>
-          <span class="bar-label">${name} <span class="tod-badge" title=${r.nm.text} data-testid="not-measured-label" data-gap="unknown"><${GapMark} kind="unknown" /> ${r.nm.label}</span></span>
-          <span class="headline-sub">${r.nm.text}</span>
+          <span class="bar-label" title=${full}>${name}</span>
+          <span class="tod-badge bar-tag" title=${r.nm.text} data-testid="not-measured-label" data-gap="unknown"><${GapMark} kind="unknown" /> ${r.nm.label}</span>
         </li>`;
       }
       if (r.hidden) {
         return html`<li class=${`bar-row stagger ${current.includes(r.key) ? "is-on" : ""}`} data-key=${r.key} data-hidden="true" style=${`--i: ${i}`}>
-          <span class="bar-label">${name}${r.nm && html` <span class="tod-badge" title=${r.nm.text} data-testid="not-measured-label" data-gap="unknown"><${GapMark} kind="unknown" /> ${r.nm.label}</span>`}</span>
-          <span class="tod-badge" data-testid="tod-compare-hidden" title=${r.hidden.label || undefined}>${r.hidden.hidden_word}</span>
+          <span class="bar-label" title=${full}>${name}</span>
+          <span class="tod-badge bar-tag" data-testid="tod-compare-hidden" title=${r.hidden.label || undefined}>${r.hidden.hidden_word}</span>
+          ${r.nm && html`<span class="tod-badge bar-tag" title=${r.nm.text} data-testid="not-measured-label" data-gap="unknown"><${GapMark} kind="unknown" /> ${r.nm.label}</span>`}
         </li>`;
       }
+      const bill = reformById(r.key)?.group === "bill";
       return html`<li class=${`bar-row stagger ${current.includes(r.key) ? "is-on" : ""}`} data-key=${r.key} style=${`--i: ${i}`}>
-        <span class="bar-label">${name}${reformById(r.key)?.group === "bill" && html` <span class="tod-badge" data-testid="bill-status">${BILL_STATUS}</span>`}${r.view?.partial && html` <span class="tod-badge" title=${r.view.label} data-testid="tod-compare-partial">${r.view.badge}</span>`}</span>
-        <${RangeBar} label=${name} n=${r.added} lo=${lo} hi=${hi} />
-        <${Num} of=${`${name}: homes added`} n=${r.added} text=${r.added.shown.p50} />
+        <span class="bar-label" title=${full}>${name}</span>
+        <${RangeBar} label=${full} n=${r.added} lo=${lo} hi=${hi} />
+        <${Num} of=${`${full}: homes added`} n=${r.added} text=${measuredZero(r.added) ? MEASURED_ZERO : r.added.shown.p50} />
+        ${(bill || r.view?.partial) && html`<span class="bar-tags">
+          ${bill && html`<span class="tod-badge bar-tag" data-testid="bill-status">Bill: ${BILL_STATUS}</span>`}
+          ${r.view?.partial && html`<span class="tod-badge bar-tag" title=${r.view.label} data-testid="tod-compare-partial">${r.view.badge}</span>`}
+        </span>`}
       </li>`;
     })}
   </ul>`;
+}
+
+/** One reform alone as a tiny map: its own map reply's classes (% of baseline, the map's scale). */
+function ReformTiny({ sc, k }) {
+  const m = useMap({ state: sc.state, reforms: [k], overrides: sc.overrides, preset: sc.preset });
+  const classes = useMemo(() => (m.data ? classesFor(m.data, "change") : null), [m.data]);
+  const name = reformById(k)?.short || k;
+  return html`<li class="cmp-tiny-item" data-key=${k}>
+    <${TinyMap} state=${sc.state} classes=${classes} w=${88} caption=${name} testid="tiny-map-reform"
+      label=${`${reformById(k)?.name || k}, alone: each county coloured by the homes it adds as a share of its baseline, as on the map`} />
+  </li>`;
+}
+
+/**
+ * Where each reform adds homes: one tiny map per measured reform, each from that reform's own
+ * map reply, all on the one scale (the share of each county's baseline, the map's verdict
+ * classes), with the scale's words under them (the reply's own labels). Drawn when it comes near.
+ */
+function WhereEach({ sc, keys }) {
+  const first = useMap({ state: sc.state, reforms: keys.slice(0, 1), overrides: sc.overrides, preset: sc.preset });
+  const scale = (first.data?.classes || []).filter((c) => MAP_COLOURS[c.id] && c.id !== "nodata");
+  if (!keys.length) return null;
+  return html`<section class="look-card cmp-where" data-testid="cmp-where">
+    <p class="look-kicker">Where each one adds homes</p>
+    <ul class="cmp-tiny">${keys.map((k) => html`<${ReformTiny} key=${k} sc=${sc} k=${k} />`)}</ul>
+    ${scale.length > 0 && html`<ul class="cmp-tiny-key" aria-label="Colours: homes added as a share of each county's baseline">
+      ${scale.map((c) => html`<li key=${c.id}><span class="cmp-tiny-swatch" style=${`background: var(${MAP_COLOURS[c.id]})`}></span>${c.label?.text || c.label || c.word || c.id}</li>`)}
+    </ul>`}
+  </section>`;
+}
+
+/** The bars' key: what the band and the line mean, in a few words. */
+function BarsKey() {
+  return html`<p class="bars-key" data-testid="bars-key">
+    <span class="bars-key-band" aria-hidden="true"></span><${Term} id="range">likely range<//>
+    <span class="bars-key-mid" aria-hidden="true"></span><span>middle</span>
+  </p>`;
 }
 
 function Waterfall({ run }) {
@@ -125,16 +193,22 @@ function Waterfall({ run }) {
           <span class="headline-sub">middle ${st.shown.p50}</span>
         </li>`,
       )}
-    </ol>
-    <p class="card-sub">${w.text.text}</p>
+    </ol>`;
+}
+
+/** The waterfall's own words and its savings list (in "More detail"). */
+function WaterfallNotes({ run }) {
+  const w = run?.explanation?.waterfall;
+  if (!w) return null;
+  return html`<p class="card-sub" data-testid="waterfall-note">${w.text.text}</p>
     ${w.interactions?.some((x) => x.p50 !== 0) &&
-    html`<details class="tract-details"><summary>Savings that feed another reform</summary>
-      <ul class="verdict-list">
-        ${w.interactions.map(
-          (x) => html`<li class="verdict"><span>${x.label.text}</span>
-            <${Num} of=${x.label.text} n=${{ ...numberOf(run, x.ref), shown: x.shown }} text=${`${x.shown.p10} to ${x.shown.p90}`} /></li>`,
-        )}
-      </ul></details>`}`;
+    html`<p class="pair-sub">Savings that feed another reform</p>
+    <ul class="verdict-list" aria-label="Savings that feed another reform">
+      ${w.interactions.map(
+        (x) => html`<li class="verdict"><span>${x.label.text}</span>
+          <${Num} of=${x.label.text} n=${{ ...numberOf(run, x.ref), shown: x.shown }} text=${`${x.shown.p10} to ${x.shown.p90}`} /></li>`,
+      )}
+    </ul>`}`;
 }
 
 /**
@@ -179,6 +253,8 @@ function reversals(rank, pair) {
 function openRanking(state) {
   const fold = document.getElementById("cmp-more");
   if (!fold) return;
+  const outer = document.getElementById("cmp-detail");
+  if (outer) outer.open = true;
   fold.open = true;
   const id = `cmp-ranking-${String(state || "").toUpperCase()}`;
   let tries = 0;
@@ -186,8 +262,8 @@ function openRanking(state) {
     const card = document.getElementById(id) || document.querySelector(`[id="cmp-ranking-${state}"]`);
     if (card) {
       // Twice: once now, once after the card's body has drawn (its height moves the page).
-      card.scrollIntoView({ block: "start" });
-      setTimeout(() => card.scrollIntoView({ block: "start" }), 120);
+      scrollInPanel(card, { offset: 48 });
+      setTimeout(() => scrollInPanel(card, { offset: 48 }), 120);
       const head = card.querySelector(".card-title");
       if (head) {
         head.setAttribute("tabindex", "-1");
@@ -218,26 +294,6 @@ function SplitBar({ share, shareText, pairKey, higher, lower }) {
   </div>`;
 }
 
-/**
- * The two reforms of the pair as likely-range bars on one scale. Keyed by place (first,
- * second), so when the pair changes the bands slide to their new positions.
- */
-function PairRanges({ run, pair }) {
-  const rows = [pair.higher, pair.lower].map((k) => ({ k, n: numberOf(run, `reform_results.${k}.added`) }));
-  if (rows.some((r) => !r.n?.shown)) return null;
-  const [lo, hi] = scaleOf(rows.map((r) => r.n));
-  return html`<ul class="pair-ranges" data-testid="pair-ranges">
-    ${rows.map(({ k, n }, i) => {
-      const name = reformById(k)?.name || k;
-      return html`<li key=${`slot-${i}`} class="pair-range" data-key=${k}>
-        <span class="pair-range-name">${name}</span>
-        <${RangeBar} label=${name} n=${n} lo=${lo} hi=${hi} />
-        <span class="pair-range-text"><${Ticker} text=${`${n.shown.p10} to ${n.shown.p90}`} /></span>
-      </li>`;
-    })}
-  </ul>`;
-}
-
 /** Flip points of the pair (the ranking part's `flip_points`), each a marked line with the engine's words. */
 function FlipPoints({ rank, pair }) {
   const pts = (rank?.flip_points || []).filter(
@@ -252,73 +308,99 @@ function FlipPoints({ rank, pair }) {
   </div>`;
 }
 
+
+/** Which ADU count the top-two line reads ("" = the headline count): the line and its buttons share it. */
+const pairScope = signal("");
+
+/** The pair's record for the count in view: the headline record, or one of `pairs[].by_scope`. */
+function scopedPair(pair) {
+  const others = Object.entries(pair.by_scope || {}).filter(([, v]) => v?.text);
+  const shown = others.find(([s]) => s === pairScope.value);
+  return { others, shown, rec: shown ? shown[1] : pair };
+}
+
 /**
- * One plain line for the leading pair, from the server's paired win-share records: the share
- * of modeled draws in which the leader adds more, with its Monte Carlo standard error, on the
- * headline permit scope; the other ADU scopes are one press away. Every word with a number is
- * the server's text (`pairs[].text`, `pairs[].by_scope.<scope>.text`).
+ * The top two in plain words, built from the server's own fields only: its share text (the
+ * engine's "51%") and its near-tie flag. With no share text, the server's sentence stands in.
  */
-export function PairLine({ state, run, canOpen = true, compact = false }) {
+function plainPair(pair, rec) {
+  const top = reformById(pair.higher)?.short || pair.higher;
+  const next = reformById(pair.lower)?.short || pair.lower;
+  if (!rec.share_text) return rec.text;
+  return rec.near_tie === true
+    ? `Too close to call: ${top} comes out ahead in ${rec.share_text} of model runs.`
+    : `${top} comes out ahead of ${next} in ${rec.share_text} of model runs.`;
+}
+
+/**
+ * The top two reforms, under the bars: a split bar (how often the leader adds more, the
+ * server's paired win share) and one or two plain points. Verdict words alone never carry
+ * the comparison. A reform not measured statewide is never
+ * one of the two; its mark is said here. The other ADU counts, what would reverse the order
+ * and the ranking test sit in "More detail" (`PairDetail`).
+ */
+export function PairLine({ state, run, compact = false }) {
   const st = useComparison(state, "ranking");
-  const [scope, setScope] = useState("");
   const rank = st.data?.ranking;
   const skip = unmeasured(rank, run);
   const pair = leadingPair(rank, skip);
   if (st.localOnly) return null;
   if (st.loading || st.error) {
-    return html`<p class="pair-line is-quiet" data-testid="pair-line-wait" aria-live="polite">${st.loading
-      ? "Working out how often the leading reform adds more than the next, draw by draw…"
-      : "The paired-draw comparison could not be read; see More comparisons."}</p>`;
+    return html`<p class="pair-line is-quiet pair-wait" data-testid="pair-line-wait" aria-live="polite">${st.loading
+      ? "Checking how often the top reform comes out ahead…"
+      : "The top-two check could not be read."}</p>`;
   }
   if (!pair) return null;
-  const others = Object.entries(pair.by_scope || {}).filter(([, v]) => v?.text);
-  const adu = [pair.higher, pair.lower].find((k) => run?.reform_results?.[k]?.accounting?.headline?.setting);
-  // The headline scope's own words are long ("detached ADUs, which the permit survey counts") and
-  // wrap in the left panel, so the button says "Headline count" and carries the words as its
-  // title and description; the other buttons print the server's `short` words the same way.
-  const headLabel = run?.reform_results?.[adu]?.accounting?.headline?.scope_label || "";
-  const shown = others.find(([s]) => s === scope);
-  const text = shown ? shown[1].text : pair.text;
-  const flips = reversals(rank, pair);
-  if (compact) {
-    // The folded Compare panel: the verdict, whether it is settled, and the first thing that
-    // would reverse it, without the scope buttons ("Show the full detail" has those).
-    return html`<section class="pair-box is-compact" data-testid="pair-line" data-compact="true"
-        data-higher=${pair.higher} data-lower=${pair.lower} aria-label="How often the leading reform adds more">
-      <${SplitBar} share=${pair.share_draws_higher_adds_more} shareText=${pair.share_text} pairKey=${`${pair.higher}:${pair.lower}`}
-        higher=${reformById(pair.higher)?.short || pair.higher} lower=${reformById(pair.lower)?.short || pair.lower} />
-      <p class="pair-line" data-testid="pair-line-text" aria-live="polite">${pair.text}</p>
-      ${pair.near_tie === true &&
-      html`<p class="pair-note" data-testid="pair-not-settled">Their likely ranges overlap, so the order between these two is not settled.</p>`}
-      ${flips.length > 0 &&
-      html`<p class="pair-note" data-testid="pair-flip-first"><span class="pair-sub">What would reverse it:</span> ${flips[0].text}</p>`}
-    </section>`;
-  }
-  return html`<section class="pair-box" data-testid="pair-line" data-higher=${pair.higher} data-lower=${pair.lower}
-      data-scope=${shown ? shown[0] : rank.scope || ""} aria-label="How often the leading reform adds more">
-    <${PairRanges} run=${run} pair=${pair} />
-    <${SplitBar} share=${shown ? shown[1].share_draws_higher_adds_more : pair.share_draws_higher_adds_more}
-      shareText=${shown ? shown[1].share_text : pair.share_text} pairKey=${`${pair.higher}:${pair.lower}`}
+  // The plain words and the split bar read the headline count; the other counts' sentences
+  // are in "More detail" (their records carry no share text of their own).
+  const { shown } = scopedPair(pair);
+  const rec = pair;
+  return html`<section class=${`pair-box ${compact ? "is-compact" : ""}`} data-testid="pair-line" data-compact=${compact ? "true" : undefined}
+      data-higher=${pair.higher} data-lower=${pair.lower} data-scope=${shown ? shown[0] : rank.scope || ""}
+      aria-label="The top two reforms">
+    <p class="look-kicker">Top two</p>
+    <${SplitBar} share=${rec.share_draws_higher_adds_more} shareText=${rec.share_text} pairKey=${`${pair.higher}:${pair.lower}`}
       higher=${reformById(pair.higher)?.short || pair.higher} lower=${reformById(pair.lower)?.short || pair.lower} />
-    <p class="pair-line" data-testid="pair-line-text" aria-live="polite">${text}</p>
-    ${(shown ? shown[1].near_tie : pair.near_tie) === true &&
-    html`<p class="pair-note" data-testid="pair-not-settled">Their likely ranges overlap, so the order between these two is not settled.</p>`}
-    ${Object.entries(skip).map(([k, u]) => html`<p class="pair-note" key=${k} data-testid="pair-not-measured" data-key=${k}>
-      <span class="tod-badge">${u.label}</span> ${u.text}</p>`)}
+    <ul class="look-points">
+      <li data-testid="pair-plain">${plainPair(pair, rec)}</li>
+      ${rec.near_tie === true && html`<li class="pair-note" data-testid="pair-not-settled">Their ranges overlap, so the order is not settled.</li>`}
+      ${Object.entries(skip).map(([k, u]) => html`<li class="pair-note" key=${k} data-testid="pair-not-measured" data-key=${k}>
+        <span class="tod-badge">${u.label}</span> ${u.text}</li>`)}
+    </ul>
+  </section>`;
+}
+
+/**
+ * "More detail" for the top two: the server's own sentence with its standard error
+ * (`pairs[].text`, or `pairs[].by_scope.<scope>.text`), the other ADU counts (the server's short words on each
+ * button, its long label as title and description), the tested inputs whose range end swaps
+ * the two, where the order flips, and a button that opens the ranking test.
+ */
+function PairDetail({ state, run }) {
+  const st = useComparison(state, "ranking");
+  const rank = st.data?.ranking;
+  const pair = leadingPair(rank, unmeasured(rank, run));
+  if (!pair) return null;
+  const { others, shown, rec } = scopedPair(pair);
+  const adu = [pair.higher, pair.lower].find((k) => run?.reform_results?.[k]?.accounting?.headline?.setting);
+  const headLabel = run?.reform_results?.[adu]?.accounting?.headline?.scope_label || "";
+  const flips = reversals(rank, pair);
+  return html`<section class="look-sub pair-detail" data-testid="pair-detail" aria-labelledby="pair-detail-title">
+    <h4 class="look-sub-title" id="pair-detail-title">The top two</h4>
+    <p class="pair-line" data-testid="pair-line-text" aria-live="polite">${rec.text}</p>
     ${others.length > 0 &&
     html`<div class="seg-row pair-scopes" role="group" aria-labelledby="pair-scopes-label">
       <span class="pair-sub" id="pair-scopes-label">Which ADUs to count</span>
       <button type="button" class="seg" data-scope=${rank.scope || "headline"} aria-pressed=${shown ? "false" : "true"}
         title=${headLabel || undefined} aria-describedby=${headLabel ? "pair-scope-head-words" : undefined}
-        onClick=${() => setScope("")}>Headline count</button>
+        onClick=${() => (pairScope.value = "")}>Headline count</button>
       ${headLabel && html`<span class="visually-hidden" id="pair-scope-head-words">${headLabel}</span>`}
       ${others.map(([s]) => {
-        // The server's short words on the button; its long label as title and description.
         const words = rank.by_scope?.[s] || {};
         const label = words.label || s;
         const id = `pair-scope-words-${s}`;
         return html`<button type="button" class="seg" data-scope=${s} aria-pressed=${shown?.[0] === s ? "true" : "false"}
-          title=${label} aria-describedby=${id} onClick=${() => setScope(s)}>${words.short || label}</button>
+          title=${label} aria-describedby=${id} onClick=${() => (pairScope.value = s)}>${words.short || label}</button>
           <span class="visually-hidden" id=${id}>${label}</span>`;
       })}
     </div>`}
@@ -328,10 +410,61 @@ export function PairLine({ state, run, canOpen = true, compact = false }) {
         ? html`<ul class="pair-flips" data-testid="pair-flips">${flips.slice(0, 3).map((f) => html`<li key=${f.key}>${f.text}</li>`)}</ul>`
         : html`<p class="pair-note" data-testid="pair-flips-none">No tested input, moved alone to either end of its range, swaps these two.</p>`}
       <${FlipPoints} rank=${rank} pair=${pair} />
-      ${canOpen &&
-      html`<button type="button" class="btn btn-quiet btn-xs" data-testid="pair-open-ranking" onClick=${() => openRanking(state)}>
-        Open the ranking test</button>`}
+      <button type="button" class="btn btn-quiet btn-xs" data-testid="pair-open-ranking" onClick=${() => openRanking(state)}>
+        Open the ranking test</button>
     </div>
+  </section>`;
+}
+
+/** The table behind the bars (the same rows, the engine's text), with its CSV download. */
+function CompareTable({ bench, pkgScenario }) {
+  return html`<section class="look-sub" id="table" aria-labelledby="cmp-table-title">
+    <div class="look-sub-head">
+      <h4 class="look-sub-title" id="cmp-table-title">Table</h4>
+      <button type="button" class="btn btn-quiet btn-xs" onClick=${() => downloadCsv(pkgScenario)}>
+        <${Icon} name="download" size=${15} /><span>Download CSV</span></button>
+    </div>
+    <div class="table-wrap">
+      <table class="table cmp-table">
+        <caption class="visually-hidden">Homes added by reform, each alone: likely range and change from the baseline</caption>
+        <thead><tr>
+          <th scope="col">Reform</th><th scope="col" class="num" title="P10">Low</th><th scope="col" class="num" title="P50">Middle</th>
+          <th scope="col" class="num" title="P90">High</th><th scope="col" class="num" title="Change from the baseline, middle">Change</th><th scope="col">Verdict</th>
+        </tr></thead>
+        <tbody>
+          ${bench.map((r) => {
+            const name = reformById(r.key)?.name || r.key;
+            const short = reformById(r.key)?.short || name;
+            if (r.nm && !r.hidden) {
+              return html`<tr data-key=${r.key} data-hidden="true">
+                <th scope="row" title=${name}>${short}<span class="headline-sub">${r.nm.text}</span></th>
+                <td class="num" colspan="4">${r.nm.label}</td>
+                <td data-testid="not-measured-verdict">${r.nm.label}</td>
+              </tr>`;
+            }
+            if (r.hidden) {
+              return html`<tr data-key=${r.key} data-hidden="true">
+                <th scope="row" title=${name}>${short}<span class="headline-sub">${r.hidden.label}</span></th>
+                <td class="num">${r.hidden.not_shown}</td>
+                <td class="num">${r.hidden.not_shown}</td>
+                <td class="num">${r.hidden.not_shown}</td>
+                <td class="num">${r.hidden.not_shown}</td>
+                <td data-testid=${r.nm ? "not-measured-verdict" : null}>${r.nm ? r.nm.label : r.hidden.hidden_word}</td>
+              </tr>`;
+            }
+            return html`<tr data-key=${r.key}>
+              <th scope="row" title=${name}>${short}${r.view?.partial && html`<span class="headline-sub" data-testid="tod-compare-partial-label">${r.view.label}</span>`}</th>
+              <td class="num"><${Num} of=${`${name}: low`} n=${r.added} text=${r.added.shown.p10} /></td>
+              <td class="num"><${Num} of=${`${name}: middle`} n=${r.added} text=${r.added.shown.p50} /></td>
+              <td class="num"><${Num} of=${`${name}: high`} n=${r.added} text=${r.added.shown.p90} /></td>
+              <td class="num"><${Num} of=${`${name}: change`} n=${r.pct} text=${r.pct?.shown.p50} /></td>
+              <td>${r.verdict?.word || "—"}</td>
+            </tr>`;
+          })}
+        </tbody>
+      </table>
+    </div>
+    <p class="card-sub">The CSV holds every state and county record of the five-reform run.</p>
   </section>`;
 }
 
@@ -340,6 +473,12 @@ export function CompareMode({ map, mapScenario, picked, close }) {
   const pkgScenario = { state: sc.state, reforms: [...BENCHMARK_IDS], overrides: sc.overrides, preset: sc.preset };
   const run = useRun(pkgScenario);
   useEffect(() => learn(run.data), [run.data]);
+  // "Budget and target" asked for from another screen opens the full detail and "More detail"
+  // with it.
+  const [detailOpen] = useState(() => budgetOpen.peek());
+  useEffect(() => {
+    if (detailOpen && !lookMore.peek()) setLookMore(true);
+  }, []);
   // Each state bill is its own run (it cannot join the package). The ids are fixed, so the
   // hooks are always called; a state without bills skips the requests.
   const offered = reformsFor(sc.state).some((r) => r.group === "bill");
@@ -351,105 +490,77 @@ export function CompareMode({ map, mapScenario, picked, close }) {
     ...BENCHMARK_IDS.map((k) => rowOf(run.data, k)),
     ...billRuns.map(([id, r]) => rowOf(r.data, id)),
   ].filter(Boolean);
+  // Offered bills whose own run is not in yet: a placeholder row each, under the bars.
+  const pending = offered ? billRuns.filter(([, r]) => !r.data && !r.error).map(([id]) => ({ key: id, pending: true })) : [];
   const total = run.data?.explanation?.waterfall?.steps?.find((st) => st.kind === "total");
+  const span = run.data?.explanation?.span || "";
   // "Most" is read among measured reforms only: not measured is never a zero, nor a winner.
   const best = [...bench].filter((r) => !r.nm).sort((a, b) => (b.added.p50 ?? 0) - (a.added.p50 ?? 0))[0];
+  // When the server's paired draws call the top two a near tie, the folded box says so
+  // instead of naming one (the same record as the top-two line; asked once, cached).
+  const ranking = useComparison(sc.state, "ranking").data?.ranking;
+  const tie = leadingPair(ranking, unmeasured(ranking, run.data))?.near_tie === true;
   const row = map.data?.counties.find((c) => c.fips === picked);
-  const which = run.data &&
-    html`<p class="bars-caption" data-testid="bars-caption">Homes added over five years, each reform alone:
-        <${Term} id="range">likely range<//>, one scale.</p>
-      <${Bars} rows=${bench} current=${sc.reforms} />`;
-  const lead = total &&
-    html`<div class="lead"><p class="lead-label">All five together, likely range</p>
-      <p class="lead-number"><${Ticker} text=${`${total.shown.p10} to ${total.shown.p90}`} /></p></div>`;
-  return html`<${Dock} side="left" mode="compare" title="Scenario" />
-    <${Dock} side="right" mode=${picked ? "county" : panelWide.value ? "compare" : "compare-preview"}
-      title=${picked ? "County" : "Which reform does the most?"} icon="compare"
-      sub=${picked ? "All five reforms together" : `${stateName(sc.state)} · each alone, then all five`}
-      chip=${best ? `Most: ${reformById(best.key)?.short || best.key}` : total ? `${total.shown.p10} to ${total.shown.p90}` : ""} busy=${run.loading}
+  const more = lookMore.value;
+  // One headline; one message per card: each alone (with the top two), then all five together
+  // (the bars answer the question first, all five in view at 1280 x 720).
+  // "Expand" opens how the five add up under them; the rest waits in one "More detail" fold.
+  const view = run.data &&
+    html`<div class="look" data-view="compare">
+      <h3 class="look-head" data-testid="look-head">Which reform adds the most homes?</h3>
+      <section class="look-card cmp-each" data-testid="cmp-each">
+        <div class="cmp-each-head"><p class="look-kicker">Each reform alone</p><${BarsKey} /></div>
+        <${Bars} rows=${[...bench, ...pending]} current=${sc.reforms} />
+        <${PairLine} state=${sc.state} run=${run.data} compact=${!more} />
+      </section>
+      ${total &&
+      html`<section class="look-card cmp-total" data-testid="cmp-total">
+        <p class="look-kicker">All five reforms together${span ? `, ${span}` : ""}</p>
+        <p class="lead-number cmp-lead"><${Ticker} text=${`${total.shown.p10} to ${total.shown.p90}`} /></p>
+      </section>`}
+      <${WhenNear} margin="200px"><${WhereEach} sc=${sc} keys=${bench.filter((r) => !r.hidden && !r.nm).map((r) => r.key)} /><//>
+      <${LookMore} id="cmp-full" what="How the five add up, the top two in detail, the table">
+        ${run.data.explanation?.waterfall &&
+        html`<section class="look-card cmp-sum" id="package" data-testid="cmp-sum">
+          <p class="look-kicker">How the five add up</p>
+          <ul class="look-points">
+            <li>Lots that two reforms both reach count once.</li>
+            <li>One reform's savings can help another.</li>
+          </ul>
+          <${Waterfall} run=${run.data} />
+        </section>`}
+        <details class="look-more" id="cmp-detail" data-testid="cmp-detail" open=${detailOpen}>
+          <summary class="look-more-head">More detail</summary>
+          <div class="look-more-body">
+            <${PairDetail} state=${sc.state} run=${run.data} />
+            <section class="look-sub" aria-labelledby="cmp-words-title">
+              <h4 class="look-sub-title" id="cmp-words-title">In words</h4>
+              <p class="sentence compare-sentence" data-testid="compare-sentence">${run.data.explanation?.headline?.sentence?.text}</p>
+              <${WaterfallNotes} run=${run.data} />
+              <${PackageNotes} run=${run.data} />
+            </section>
+            <${CompareTable} bench=${bench} pkgScenario=${pkgScenario} />
+            <${ComparisonFold} id="cmp-more" title="More comparisons"
+                sub="How the reforms add up, and whether their order holds. Worked out when opened (up to a minute).">
+              <${InteractionWaterfall} state=${sc.state} h=${3}
+                hidden=${Object.fromEntries(bench.filter((r) => r.hidden).map((r) => [r.key, r.hidden]))} />
+              <${RankingStability} state=${sc.state} h=${3} />
+            <//>
+            <${BudgetFold} state=${sc.state} />
+          </div>
+        </details>
+      <//>
+    </div>`;
+  return html`<${Dock} side="left" mode="compare" title="Controls" />
+    <${Dock} side="right" mode=${picked ? "county" : "compare"}
+      title="Results" icon="compare"
+      sub=${picked ? `${row?.name || "County"} · all five reforms together` : `Compare reforms · ${stateName(sc.state)}`}
+      chip=${tie ? "Too close to call" : best ? `Most: ${reformById(best.key)?.short || best.key}` : total ? `${total.shown.p10} to ${total.shown.p90}` : ""} busy=${run.loading}
       actions=${html`<${ResultActions} />`}>
-      ${!picked && html`<${Status} state=${run} what="the comparison">Running all five reforms… A large state can take a few minutes.<//>`}
-      ${!picked && !panelWide.value && run.data &&
-      html`<div class="pv">
-        <${PanelHead} of="answer" />
-        ${lead}
-        ${which}
-        <${PairLine} state=${sc.state} run=${run.data} canOpen=${false} compact=${true} />
-        <${PanelHead} of="why" />
-        <${OneLine} label="" text=${run.data.explanation?.headline?.sentence?.text} testid="compare-sentence" />
-        <${PanelHead} of="sure" />
-        <${OneLine} label="Limits" text=${run.data.explanation?.limits?.general?.items?.[0]?.text} testid="pv-limits" />
-        <${ExpandHint} />
-      </div>`}
+      ${!picked && html`<${Status} state=${run} what="the comparison" ghost=${more ? 0 : 2}>Running all five reforms… A large state can take a few minutes.<//>`}
       ${picked
         ? html`<${CountyPanel} key=${picked} sc=${mapScenario} fips=${picked} row=${row} ids=${map.data?.ids}
             run=${run.data} onClose=${close} />`
-        : run.data && panelWide.value &&
-          html`<${PanelHead} of="answer" />
-          ${lead}
-          ${which}
-          <${PairLine} state=${sc.state} run=${run.data} canOpen=${!picked} />
-          <${PanelHead} of="why" />
-          <p class="sentence compare-sentence" data-testid="compare-sentence">${run.data.explanation?.headline?.sentence?.text}</p>
-          <p class="card-sub">Each bar is against the <${Term} id="baseline">baseline<//>: the bar runs from P10 to P90 and
-            the mark is the middle (P50). Every bar uses the same scale.</p>
-          <${PackageNotes} run=${run.data} />
-          <${Card} id="package" title="How the package adds up"
-              sub=${html`Reforms that open the same lots <${Term} id="overlap">overlap<//>; one reform's savings can help another.
-                These steps are averages over the modeled draws, so their total is not the middle estimate above: quote the likely range and its middle.`}>
-            <${Waterfall} run=${run.data} />
-          <//>
-          <${Card} id="table" title="Table"
-              action=${html`<button type="button" class="btn btn-primary btn-xs" onClick=${() => downloadCsv(pkgScenario)}>
-                <${Icon} name="download" size=${15} /><span>Download CSV</span></button>`}>
-            <div class="table-wrap">
-              <table class="table">
-                <caption class="visually-hidden">Homes added by reform, each alone: likely range and change from the baseline</caption>
-                <thead><tr>
-                  <th scope="col">Reform</th><th scope="col" class="num">Low (P10)</th><th scope="col" class="num">Middle (P50)</th>
-                  <th scope="col" class="num">High (P90)</th><th scope="col" class="num">Change, middle</th><th scope="col">Verdict</th>
-                </tr></thead>
-                <tbody>
-                  ${bench.map((r) => {
-                    const name = reformById(r.key)?.name || r.key;
-                    if (r.nm && !r.hidden) {
-                      return html`<tr data-key=${r.key} data-hidden="true">
-                        <th scope="row">${name}<span class="headline-sub">${r.nm.text}</span></th>
-                        <td class="num" colspan="4">${r.nm.label}</td>
-                        <td data-testid="not-measured-verdict">${r.nm.label}</td>
-                      </tr>`;
-                    }
-                    if (r.hidden) {
-                      return html`<tr data-key=${r.key} data-hidden="true">
-                        <th scope="row">${name}<span class="headline-sub">${r.hidden.label}</span></th>
-                        <td class="num">${r.hidden.not_shown}</td>
-                        <td class="num">${r.hidden.not_shown}</td>
-                        <td class="num">${r.hidden.not_shown}</td>
-                        <td class="num">${r.hidden.not_shown}</td>
-                        <td data-testid=${r.nm ? "not-measured-verdict" : null}>${r.nm ? r.nm.label : r.hidden.hidden_word}</td>
-                      </tr>`;
-                    }
-                    return html`<tr data-key=${r.key}>
-                      <th scope="row">${name}${r.view?.partial && html`<span class="headline-sub" data-testid="tod-compare-partial-label">${r.view.label}</span>`}</th>
-                      <td class="num"><${Num} of=${`${name}: low`} n=${r.added} text=${r.added.shown.p10} /></td>
-                      <td class="num"><${Num} of=${`${name}: middle`} n=${r.added} text=${r.added.shown.p50} /></td>
-                      <td class="num"><${Num} of=${`${name}: high`} n=${r.added} text=${r.added.shown.p90} /></td>
-                      <td class="num"><${Num} of=${`${name}: change`} n=${r.pct} text=${r.pct?.shown.p50} /></td>
-                      <td>${r.verdict?.word || "—"}</td>
-                    </tr>`;
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <p class="card-sub">The CSV holds every state and county record of the five-reform run, each stamped with the code, data and assumption fingerprints.</p>
-          <//>
-          <${PanelHead} of="sure" />
-          <${ComparisonFold} id="cmp-more" title="More comparisons"
-              sub="How the reforms add up (last in vs alone), and whether their order holds. Computed when opened; the first time can take about a minute.">
-            <${InteractionWaterfall} state=${sc.state} h=${3}
-              hidden=${Object.fromEntries(bench.filter((r) => r.hidden).map((r) => [r.key, r.hidden]))} />
-            <${RankingStability} state=${sc.state} h=${3} />
-          <//>
-          <${BudgetFold} state=${sc.state} />`}
+        : view}
     <//>`;
 }

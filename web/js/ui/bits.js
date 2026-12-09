@@ -92,7 +92,19 @@ export function scaleOf(records) {
  * failure: why it did not load. The skeleton waits 150 ms before it shows (CSS), so a quick
  * reply never flashes it.
  */
-export function Status({ state, what, children, lines = 3 }) {
+export function Status({ state, what, children, lines = 3, ghost = 0 }) {
+  // `ghost`: the right panel's Preview cards as quiet outlines of the cards that will land
+  // (label, number, middle, bar), drawn at once and still. A fast reply then reads as the
+  // numbers changing in place, not as a blank panel, a flash of grey bars and the cards again.
+  if (state.loading && ghost) {
+    return html`<div class="skeleton is-ghost" aria-busy="true">
+      <p class="status-line is-loading" role="status" data-gap="working"><${GapMark} kind="working" />${children || `Loading ${what}…`}</p>
+      ${Array.from({ length: ghost }, (_, i) => html`<div class=${`ghost-card ${i ? "" : "is-lead"}`} aria-hidden="true">
+        <span class="skel ghost-label"></span><span class="skel ghost-value"></span>
+        <span class="skel ghost-sub"></span><span class="skel ghost-bar"></span>
+      </div>`)}
+    </div>`;
+  }
   if (state.loading) {
     return html`<div class="skeleton" aria-busy="true">
       <p class="status-line is-loading" role="status" data-gap="working"><${GapMark} kind="working" />${children || `Loading ${what}…`}</p>

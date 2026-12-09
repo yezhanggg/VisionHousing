@@ -2,8 +2,8 @@
 
 The no-glitch rule for loading: layout shift without recent input, from navigation to network
 idle plus two seconds, sums to at most 0.0047, at 1440, 1024, 768, 390 and 360 wide, on the live
-and the static Testland builds, with the guided-tour offer showing (a first visit) and the Ask
-assistant off. Each part that waits for a reply keeps the size it will have:
+and the static Testland builds, on a first visit (no guide starts in an automated browser) and
+the Ask assistant off. Each part that waits for a reply keeps the size it will have:
 
 - the right panel's width is CSS only (Preview, the default; ``css/shell.css``), so the middle
   column, the key and the camera row never jump;
@@ -22,7 +22,7 @@ shared "open Expanded" set-up in tests/e2e/conftest.py. It keeps the shared "Map
 set-up, so the held "Show as" row is in view and measured.
 
 The second test holds the map reply back and checks the held sizes against the final ones.
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations
@@ -104,7 +104,9 @@ def test_tool_page_does_not_move_while_it_loads(browser, base_url, static_url, b
     context, page, watch = open_fresh(browser, base, width)
     page.goto(f"{base}#/state?{QUERY}")
     total, shifts = settle_and_sum(page)
-    expect(page.locator(".tour-offer")).to_be_visible()
+    # The first-visit tour offer comes for a person only, never in an automated browser, so
+    # nothing floats in over the map while the page loads.
+    expect(page.locator(".tour-offer, .tour")).to_have_count(0)
     expect(page.locator(".map-key.is-shaded:not(.is-pending)")).to_have_count(1)
     shot(page, f"{build}-{width}")
     assert total <= LIMIT, f"layout shift {total:.4f} at {width} ({build}): {shifts}"
@@ -134,6 +136,7 @@ def test_held_parts_keep_the_size_they_get(browser, base_url, width):
     expect(page.locator("[data-testid=pv-lead]")).to_have_count(0)
     page.wait_for_timeout(1500)
     expect(page.locator("[data-testid=pv-lead]")).to_have_count(0)
+    shell.open_controls(page)
     units_before = page.evaluate(BOX_JS, ".map-section .ms-units")
     key_before = page.evaluate(BOX_JS, "section.map-key")
     shot(page, f"held-{width}")

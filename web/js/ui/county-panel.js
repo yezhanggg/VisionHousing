@@ -12,6 +12,7 @@
  * also prints. Class breaks come with the reply and stay the same while the reform shown
  * changes.
  */
+import { stateName } from "../content/states.js";
 import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
 import { api, IS_STATIC, scenarioQuery } from "../lib/api.js";
 import { numberOf, useJson } from "../lib/data.js";
@@ -27,8 +28,8 @@ import { Ladder, statusView } from "./tod-status.js";
 
 const TRACT_SWATCHES = ["--seq-2", "--seq-3", "--seq-4", "--seq-5", "--seq-6"];
 
-/** SVG path text for the tract outlines, projected to fit a `w` wide box. */
-function project(features, w = 320) {
+/** SVG path text for outlines (tracts, or a state's counties), projected to fit a `w` wide box. */
+export function project(features, w = 320) {
   const pts = [];
   const walk = (c) => (typeof c[0] === "number" ? pts.push(c) : c.forEach(walk));
   features.forEach((f) => f.geometry && walk(f.geometry.coordinates));
@@ -56,7 +57,7 @@ function tractClass(p50, breaks) {
   return i;
 }
 
-function TractMap({ county, reformKey }) {
+export function TractMap({ county, reformKey }) {
   const tr = county.tract_results;
   const res = tr?.reforms?.[reformKey];
   const shapes = (county.boundaries?.features || []).filter((f) => String(f.properties?.geoid).length === 11);
@@ -128,14 +129,21 @@ export function CountyPanel({ sc, fips, row, ids, run, onClose, funnel = true })
   // Opened from the map or the table: focus moves to the panel, so the next Tab is inside it.
   const card = useRef(null);
   useEffect(() => card.current?.focus({ preventScroll: true }), []);
+  // The results show the state until a county is picked; this panel is that county, with the
+  // way back to the state's results first in it (Esc does the same).
+  const back = `Back to ${stateName(sc.state)}`;
   return html`<section class="card county-panel" aria-labelledby="county-title" tabindex="-1" ref=${card}>
+    <nav class="county-crumb" aria-label="Where you are">
+      <button type="button" class="btn btn-quiet btn-xs county-back" onClick=${onClose} title="Back to the state's results (Esc)"
+          data-testid="county-back">
+        <${Icon} name="chevronLeft" size=${15} /><span>${back}</span></button>
+      <span class="county-crumb-here" aria-current="location">${name}</span>
+    </nav>
     <header class="card-head">
       <div>
         <h2 class="card-title" id="county-title">${name}</h2>
         <p class="card-sub">County ${fips} · the next five years</p>
       </div>
-      <button type="button" class="btn btn-quiet btn-xs" onClick=${onClose} title="Close (Esc)">
-        <${Icon} name="close" size=${16} /><span>Close panel</span></button>
     </header>
     <div class="card-body">
       <dl class="county-numbers">

@@ -43,10 +43,10 @@ def changes(base: str) -> dict:
 
 
 def turn_on(page) -> None:
-    toggle = page.get_by_test_id("law-mode")
-    expect(toggle).not_to_be_checked()
-    toggle.check()
-    expect(toggle).to_be_checked()
+    colour = page.get_by_test_id("map-colour")
+    expect(colour).not_to_have_value("law")
+    colour.select_option("law")
+    expect(colour).to_have_value("law")
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=60000)
 
 
@@ -72,7 +72,7 @@ def test_mode_switch_key_and_values(browser, base_url):
     key.get_by_role("button", name="Units authorized").click()
     expect(total).to_contain_text(units["p10"])
     # Off again (back to Homes added): the usual key comes back.
-    page.get_by_test_id("layer-homes").check()
+    page.get_by_test_id("map-colour").select_option("homes")
     expect(page.get_by_test_id("law-key")).to_have_count(0)
     assert watch.problems == []
     context.close()
@@ -170,8 +170,8 @@ def test_static_needs_local_app(browser, static_url):
     context, page, _watch = open_route(
         browser, static_url, "reform", DESKTOP, query="v=1&s=TL&r=adu"
     )
-    expect(page.get_by_test_id("law-mode")).to_be_visible(timeout=30000)
-    page.get_by_test_id("law-mode").click()
+    expect(page.get_by_test_id("law-mode")).to_be_enabled(timeout=30000)
+    page.get_by_test_id("map-colour").select_option("law")
     expect(page.get_by_test_id("law-key")).to_contain_text(
         "Runs in the local app only", timeout=30000
     )
@@ -353,7 +353,7 @@ def test_rule_changed_on_the_static_site_needs_the_local_app(browser, static_url
         "**/data/TL/law_changes/adu.json",
         lambda route: route.fulfill(status=200, content_type="application/json", body=body),
     )
-    expect(page.get_by_test_id("law-mode")).to_be_visible(timeout=30000)
+    expect(page.get_by_test_id("law-mode")).to_be_enabled(timeout=30000)
     turn_on(page)
     card = _open_county_card(page, d["counties"][0]["name"])
     opener = card.locator(".rule-changed-open")

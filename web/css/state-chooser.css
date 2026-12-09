@@ -77,26 +77,36 @@
   overflow: hidden;
 }
 
-/* Rows fade toward the top and bottom edges, as on a turning wheel. */
-.sc-wheel-box::before,
-.sc-wheel-box::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: calc(1.6 * var(--sc-row));
-  pointer-events: none;
-  z-index: 2;
+/* No faded bars over the names (the old top and bottom fades read as white bars): the list is
+   continuous. The turning-wheel feel comes from the rows themselves: where the browser supports
+   scroll-driven animations, a row tilts and dims a little as it moves away from the band
+   (transform and opacity only; nothing under reduced motion). Not on a phone: there every row
+   is a 44 px touch target, and a tilted row is drawn shorter than that. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
+    .sc-wheel-box {
+      perspective: 420px;
+    }
+    .sc-row {
+      animation: sc-turn linear both;
+      animation-timeline: view(block);
+    }
+  }
 }
 
-.sc-wheel-box::before {
-  top: 0;
-  background: linear-gradient(var(--surface), color-mix(in srgb, var(--surface) 0%, transparent));
-}
-
-.sc-wheel-box::after {
-  bottom: 0;
-  background: linear-gradient(color-mix(in srgb, var(--surface) 0%, transparent), var(--surface));
+@keyframes sc-turn {
+  0% {
+    opacity: 0.45;
+    transform: rotateX(42deg);
+  }
+  50% {
+    opacity: 1;
+    transform: rotateX(0deg);
+  }
+  100% {
+    opacity: 0.45;
+    transform: rotateX(-42deg);
+  }
 }
 
 .sc-band {
@@ -106,7 +116,7 @@
   top: calc(2 * var(--sc-row));
   height: var(--sc-row);
   border-radius: 7px;
-  background: rgb(20 20 20 / 0.88);
+  background: var(--accent);
   pointer-events: none;
   z-index: 0;
 }

@@ -5,7 +5,7 @@
   the package while the engine runs;
 - a scenario with several reforms carries a grade chip ("see each reform") that opens Methods;
 - the folded Compare panel shows the leading pair's verdict line, equal to the server's text,
-  without "Show the full detail".
+  without opening its full detail ("Expand").
 """
 
 from __future__ import annotations
@@ -59,16 +59,19 @@ def test_package_headline_has_a_grade_chip(browser, base_url):
 def test_folded_compare_shows_the_pair_verdict(browser, base_url):
     rank = api(base_url, "states/TL/comparisons?part=ranking")["ranking"]
     context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query=MANY)
-    # Browser contexts open with the right panel Expanded (tests/e2e/conftest.py); fold it to
-    # the Preview a reader sees first, with the same toggle the reader presses.
-    expect(page.locator(".dock-right")).to_have_attribute("data-form", "expanded", timeout=30000)
-    page.get_by_test_id("panel-expand").click()
-    expect(page.locator(".dock-right")).to_have_attribute("data-form", "preview", timeout=30000)
+    # Browser contexts open with the full detail shown (tests/e2e/conftest.py); fold it to the
+    # short view a reader sees first, with the same button the reader presses ("Show less").
+    toggle = page.get_by_test_id("look-expand")
+    expect(toggle).to_have_attribute("aria-expanded", "true", timeout=30000)
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-expanded", "false", timeout=30000)
     box = page.locator("[data-testid=pair-line][data-compact=true]")
     expect(box).to_be_visible(timeout=240000)
     pairs = rank.get("pairs") or []
-    texts = [p.get("text") for p in pairs if p.get("text")]
-    if texts:
-        assert box.get_by_test_id("pair-line-text").inner_text() in texts
+    shares = [p.get("share_text") for p in pairs if p.get("share_text")]
+    if shares:
+        # The folded panel says the top two in plain words, with the server's share text.
+        plain = box.get_by_test_id("pair-plain").inner_text()
+        assert any(s in plain for s in shares), plain
     assert watch.problems == []
     context.close()

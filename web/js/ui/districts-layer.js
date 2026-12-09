@@ -31,7 +31,8 @@ import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { Icon } from "./icons.js";
 import { mapInsets, MEASURE_COLOURS } from "./map.js";
 import { districtView, mainMap, showRange, view3d } from "./map-state.js";
-import { hoveredCounty, hoverPoint, useHoverFollow } from "./panel.js";
+import { hoveredCounty, hoverPoint } from "./panel.js";
+import { RingCard, splitNum } from "./hover-ring.js";
 import { reducedMotion } from "./motion.js";
 
 /** Chamber ids and their names on screen. */
@@ -400,22 +401,37 @@ export function DistrictLayer({ sc }) {
   return view.on ? html`<${DistrictHover} row=${row} reply=${reply.data} />` : null;
 }
 
-/** The hover card of the district pointed at: its name, the server's range text and the caveat. */
+/**
+ * The hover card of the district pointed at: its name, the server's range text and the caveat,
+ * as the round hover card (ui/hover-ring.js). Its ring is the district's class of homes added
+ * per 1,000 homes (the reply's four classes, filled up to the district's own).
+ */
 function DistrictHover({ row, reply }) {
-  const card = useRef(null);
-  const place = useHoverFollow(card);
+  return html`<${RingCard} face=${row ? districtFace(row, reply) : null} id=${row?.id || ""} className="map-hover district-hover" />`;
+}
+
+/** What the district card shows (every value is the reply's text). */
+function districtFace(row, reply) {
   const r = shownRange(row);
-  const cls = row && reply?.classes?.classes?.find((c) => c.id === row.class);
-  return html`<div class=${`map-hover district-hover ${place.value} ${row ? "is-on" : ""}`} aria-hidden="true" ref=${card}>
-    ${row &&
-    html`<div class="map-hover-in" key=${row.id}>
-      <strong class="map-hover-name">${row.name}</strong>
-      ${cls && html`<span class="map-hover-class"><span class="key-swatch" style=${`background: var(${DISTRICT_COLOURS[row.class]})`}></span>${row.per_1000 && row.headline?.per_1000?.shown ? `${row.headline.per_1000.shown.p50} (middle)` : cls.label}</span>`}
-      ${r?.shown && html`<span class="map-hover-value">${row.headline ? `Homes added (${row.headline.title})` : "Baseline homes"}: ${r.shown.p10} to ${r.shown.p90}</span>`}
-      ${row.caveat && html`<span class="map-hover-value district-caveat-badge"><span class="key-swatch is-hatch"></span>Split-share caveat: ${row.split_share_shown} of its homes are in shared tracts</span>`}
-      <span class="map-hover-hint">Click to open the district brief</span>
-    </div>`}
-  </div>`;
+  const list = reply?.classes?.classes || [];
+  const cls = list.find((c) => c.id === row.class);
+  const at = list.findIndex((c) => c.id === row.class);
+  const per = row.per_1000 && row.headline?.per_1000?.shown ? `${row.headline.per_1000.shown.p50} (middle)` : cls?.label || "";
+  return {
+    name: row.name,
+    big: r?.shown ? splitNum(r.shown.p50).num : "—",
+    unit: `${row.headline ? "homes added" : "baseline homes"}, middle`,
+    range: r?.shown ? { text: `likely ${r.shown.p10} to ${r.shown.p90}` } : null,
+    cls: cls ? { colour: DISTRICT_COLOURS[row.class], text: per } : null,
+    extra: row.caveat
+      ? [{ className: "district-caveat-badge", node: html`<span class="key-swatch is-hatch"></span>Split-share caveat: ${row.split_share_shown} of its homes are in shared tracts` }]
+      : [],
+    ring:
+      at >= 0
+        ? { kind: "steps", zones: list.map((c, i) => ({ t0: i / list.length, t1: (i + 1) / list.length, colour: DISTRICT_COLOURS[c.id] || "--no-data", fill: i <= at ? 1 : 0 })) }
+        : { kind: "empty", zones: [{ t0: 0, t1: 1, colour: "--no-data" }] },
+    cap: at >= 0 ? `Ring: class ${at + 1} of ${list.length}` : "",
+  };
 }
 
 /**

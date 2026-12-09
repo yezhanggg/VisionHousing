@@ -8,7 +8,10 @@ On the built front end (the same Testland server as tests/e2e/test_shell.py), th
   project's code on GitHub (new tab); the slides have no entry and are reached from the
   results;
 - the bar is the same pixel box on Home, Tool and Methods & GitHub (desktop and phone), with no
-  animation, the labels always shown, and no movement on hover;
+  animation when the page changes, the labels always shown, and no movement on hover;
+- on the tool the bar is tucked into a dash: pointing at it opens it smoothly after a short
+  pause (the ring grows into the pill, the links fade in one after another) with nothing under
+  it moving; passing by does not open it; with reduced motion it opens at once;
 - the tool's screen switch (State, Reform, Compare, Place) and the tour button sit at the top
   of the left panel, and the tour button opens the tour;
 - on a phone the bar shows short labels (Home, Tool, Methods), each a 44 px target, and
@@ -86,9 +89,9 @@ def test_bar_on_every_page_marks_the_page_in_view(browser, base_url):
     )
     bar.locator('[data-page="method"]').click()
     expect(page).to_have_url(re.compile(r"#/method\?"))
-    # One page: the method and the code. Its GitHub link opens in a new tab.
+    # One page: the method and the code. Its GitHub button opens in a new tab.
     gh = page.get_by_test_id("code-card").get_by_role(
-        "link", name=re.compile("Open the repository")
+        "link", name=re.compile("View the code on GitHub")
     )
     expect(gh).to_have_attribute("href", "https://github.com/yezhanggg/VisionHousing")
     expect(gh).to_have_attribute("target", "_blank")
@@ -154,23 +157,101 @@ def test_bar_is_the_same_box_on_the_three_pages(browser, base_url, viewport):
     context.close()
 
 
+PANELS_JS = """() => ['left', 'right'].map((z) => {
+  const r = document.querySelector(`[data-zone="${z}"]`).getBoundingClientRect();
+  return [r.x, r.y, r.width, r.height]; })"""
+
+
+def _tucked_tool(browser, base_url, motion="no-preference"):
+    context = browser.new_context(viewport=DESKTOP, reduced_motion=motion)
+    context.add_init_script("localStorage.setItem('vh.tour.seen.v1', '1')")  # no tour offer
+    page = context.new_page()
+    page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
+    expect(page.locator(".site-bar")).to_have_class(re.compile(r"\bis-armed\b"), timeout=30000)
+    expect(page.locator(".result-tabs")).to_be_visible(timeout=30000)
+    page.mouse.move(5, 500)
+    page.wait_for_timeout(600)
+    return context, page
+
+
+def test_tucked_bar_opens_smoothly_without_moving_the_page(browser, base_url):
+    context, page = _tucked_tool(browser, base_url)
+    pill = page.locator(".site-pill")
+    ring = page.locator(".bar-ring")
+    box = pill.bounding_box()
+    small = ring.bounding_box()
+    assert small["width"] < 80 and small["height"] < 40, small
+    panels = page.evaluate(PANELS_JS)
+    # Passing by quickly does not open it (a short pause comes first).
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.move(5, 500)
+    page.wait_for_timeout(700)
+    assert ring.bounding_box()["width"] < 80
+    expect(pill).to_have_css("opacity", "0")
+    # Pointing at it: the ring grows and the links fade in, one after another.
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.wait_for_timeout(160)
+    moving = page.evaluate(
+        "document.querySelector('.site-bar').getAnimations({subtree: true})"
+        ".map((a) => [a.transitionProperty, a.effect.getComputedTiming().delay])"
+    )
+    props = {p for p, _ in moving}
+    assert {"width", "height", "opacity", "transform"} <= props, moving
+    delays = sorted({d for p, d in moving if p == "transform"})
+    assert len(delays) >= 3, moving  # the links' own stagger
+    page.wait_for_timeout(900)
+    big = ring.bounding_box()
+    for k in ("x", "y", "width", "height"):
+        assert abs(big[k] - box[k]) <= 1.5, (big, box)
+    expect(pill).to_have_css("opacity", "1")
+    expect(page.locator(".site-links > li").last).to_have_css("opacity", "1")
+    # Nothing under the bar moved, and the pill kept its box.
+    assert page.evaluate(PANELS_JS) == panels
+    assert pill.bounding_box() == box
+    shoot(page, "topbar-tool-open")
+    # Leaving: it closes after a short pause, back to the dash.
+    page.mouse.move(5, 500)
+    expect(pill).to_have_css("opacity", "0")
+    page.wait_for_timeout(900)
+    assert ring.bounding_box()["width"] < 80
+    left = page.evaluate(
+        "document.querySelector('.site-bar').getAnimations({subtree: true}).length"
+    )
+    assert left == 0, left
+    context.close()
+
+
+def test_tucked_bar_opens_at_once_with_reduced_motion(browser, base_url):
+    context, page = _tucked_tool(browser, base_url, motion="reduce")
+    pill = page.locator(".site-pill")
+    box = pill.bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    running = page.evaluate(
+        "document.querySelector('.site-bar').getAnimations({subtree: true}).length"
+    )
+    assert running == 0
+    expect(pill).to_have_css("opacity", "1")
+    big = page.locator(".bar-ring").bounding_box()
+    assert abs(big["width"] - box["width"]) <= 1.5, (big, box)
+    context.close()
+
+
 def test_screen_switch_and_tour_sit_in_the_left_panel(browser, base_url):
     context = browser.new_context(viewport=DESKTOP)
     page = context.new_page()
     watch = Watch(page, base_url)
     page.goto(f"{base_url}#/reform/adu?v=1&s=TL")
-    nav = page.locator('[data-zone="left"] .show-nav')
-    expect(nav.locator(".show-label")).to_have_text(
-        ["The answer", "Compare reforms", "How it works", "One place", "Year by year"]
-    )
+    nav = page.locator('[data-zone="right"] .result-tabs')
+    expect(nav.locator(".result-tab")).to_have_text(["Answer", "Compare", "Why", "Place"])
     expect(nav.locator('[aria-current="page"]')).to_have_attribute("data-show", "how")
     # The bar does not list the screens, and nothing sits over the top of the map (no strip).
     expect(page.locator(".site-bar").get_by_role("link", name="Compare reforms")).to_have_count(0)
     expect(page.get_by_test_id("spine-strip")).to_have_count(0)
     nav.get_by_role("link", name="Compare reforms").click()
     expect(page).to_have_url(re.compile(r"#/compare\?"))
+    # The guide starts on the screen in view (it no longer jumps to State).
     page.locator('[data-zone="left"] .tour-btn').click()
-    expect(page).to_have_url(re.compile(r"#/state\?"))
+    expect(page).to_have_url(re.compile(r"#/compare\?"))
     expect(page.locator(".tour-card")).to_be_visible(timeout=30000)
     page.keyboard.press("Escape")
     expect(page.locator(".tour-card")).to_have_count(0)
@@ -212,11 +293,12 @@ def test_tab_goes_from_skip_link_to_the_bar_then_the_screens(browser, base_url):
     context.add_init_script("localStorage.setItem('vh.tour.seen.v1', '1')")  # no tour offer
     page = context.new_page()
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
-    expect(page.locator(".show-nav")).to_be_visible(timeout=30000)
+    expect(page.locator(".result-tabs")).to_be_visible(timeout=30000)
     page.locator(".skip-link").focus()
     seen = []
-    # The bar, then the left panel: 1 Reforms, 2 State, 3 Show.
-    for _ in range(24):
+    # The bar, then the left panel (1 State, 2 Reforms, 3 Map), then the Results panel with
+    # its four tabs.
+    for _ in range(160):
         page.keyboard.press("Tab")
         seen.append(
             page.evaluate(
@@ -224,7 +306,6 @@ def test_tab_goes_from_skip_link_to_the_bar_then_the_screens(browser, base_url):
             )
         )
     assert seen[:2] == ["home", "method"], seen
-    # Then the left panel: its fold button, the reforms, the state wheel, the search, then the
-    # five Show rows in order.
-    assert [x for x in seen[2:] if x][:5] == ["answer", "compare", "how", "place", "years"], seen
+    # Then, after the left panel's controls, the four result tabs in order.
+    assert [x for x in seen[2:] if x][:4] == ["answer", "compare", "how", "place"], seen
     context.close()

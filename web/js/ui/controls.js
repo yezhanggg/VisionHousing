@@ -1,39 +1,44 @@
 /**
- * The left panel: every control of the tool, one panel shared by every tool screen, read top to
- * bottom as "pick reforms → pick a state → choose what to see".
+ * The left panel ("Controls"): every control of the tool, one panel shared by every tool screen,
+ * holding the inputs only, read top to bottom as "pick a state → pick reforms → pick what the map
+ * shows". Each section has a number, a name and one short line saying what it is for; the three
+ * numbered sections each sit in their own rounded card with a light border (css/controls.css
+ * `.ctl-card`). Which result to read (Answer, Compare, Why, Place) is a row of tabs at the top of
+ * the Results panel (`ResultTabs`, drawn by ui/dock.js), not a control here.
  *
- *   1 Reforms   the five benchmark reforms as switch rows; each row shows that reform's middle
- *               estimate of homes added in the state in view (alone, against the baseline: the
- *               server's ranking check, the same records the Compare screen's ranking card and
- *               the results' five rows show). "All five" and "Clear" sit on the title line.
- *   2 State     the US as small squares beside a wheel of the covered states
+ *   1 State     the US as small squares beside the turning wheel of every covered state
  *               (ui/state-chooser.js), then the county search.
- *   3 Show      what the map and the results panel show: The answer (the State screen),
- *               Compare reforms (Compare), How it works (Reform: the funnel and assumptions of
- *               the first reform on, else ADU), One place (Place), Year by year (the Projection
- *               layer on the answer). Each row is a link to the same address as before, so
- *               Back, a new tab and a shared link work as they did.
- *   Settings for this view   the screen's own controls (Reform: the reform picker, its funnel
- *               steps and assumptions; Place: the place search), only where it has some.
- *   Map         the shell's folded "Map" section (ui/map-shows.js).
+ *   2 Reforms   the five benchmark reforms as one-line switch rows: the name, the switch and a
+ *               small "i" that opens the reform's short card (`ReformInfo`). No figures here:
+ *               the homes a reform adds are results, at the top of the Results panel. Each
+ *               reform's short description is its row's
+ *               accessible description, shown as a small tip under the row on keyboard focus,
+ *               and its whole description is the row's tooltip. "All five" and "Clear" sit on
+ *               the title line.
+ *   3 Map       the shell's "Map" section (ui/map-shows.js): Colour by, Show as, the Over time
+ *               and Districts switches, the basemap.
+ *   Settings for this view   the view's own inputs (Why: the reform picker, its funnel steps
+ *               and assumptions; Place: the place search), only where it has some.
  *   More        folded: Current law (the baseline), the state's bills and extra scenarios
  *               (never the headline), Score a bill (live app with the assistant on).
  *   foot        one grey line: frozen at <as-of> · run <id> (the same run id the exports and
  *               the question box print), and the guided tour.
  *
- * Nothing here makes a number: the middles are the engine's own text.
+ * Nothing here shows or makes a number.
  */
 import "../../css/controls.css";
 import { BENCHMARK_IDS, BILL_STATUS, reformById, reformsFor } from "../content/reforms.js";
-import { asOf, canShow, IS_STATIC, rankingStability } from "../lib/api.js";
+import { api, asOf, canShow, IS_STATIC, rankingStability } from "../lib/api.js";
 import { BENCHMARKS, presetOf, runId, runKey } from "../lib/answers.js";
 import { shortRun } from "../lib/ask-links.js";
-import { useRun } from "../lib/data.js";
+import { useJson, useRun } from "../lib/data.js";
+import { createPortal } from "preact/compat";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import {
   attention,
   backToBaseline,
   defaultReform,
+  engage,
   hrefFor,
   prefs,
   route,
@@ -48,19 +53,18 @@ import { useComparison } from "./comparisons.js";
 import { CurrentLawNote } from "./current-law.js";
 import { ExtraSwitches, overlapReason, useCatalog } from "./extras.js";
 import { Icon } from "./icons.js";
-import { showYears } from "./map-shows.js";
-import { yearView } from "./map-state.js";
 import { EvidencePortal } from "./evidence-legend.js";
 import { StateChooser } from "./state-chooser.js";
 import { openTour, tabHref } from "./topbar.js";
 
 /**
- * Static site: what it holds, in plain words. The line is on screen from the start, and every
- * switch whose press would make a mix this site does not hold is greyed out with this line as
- * its reason (`aria-describedby` on `STATIC_MIXES_ID`), so the reason never appears only on
- * focus and nothing changes under a screen reader.
+ * Static site: why a switch is greyed. Every switch whose press would make a mix this site
+ * does not hold is greyed out from the start; this short reason is its tooltip (on the greyed
+ * switches only) and, for screen readers, its description (`aria-describedby` on
+ * `STATIC_MIXES_ID`, a line kept out of sight), so nothing is added to the panel and nothing
+ * changes on focus.
  */
-export const STATIC_MIXES_NOTE = "On this site: one reform, or all five. Other mixes run only in the local app, so their switches are greyed here.";
+export const STATIC_MIXES_NOTE = "Not on this site: this mix of reforms runs only in the local app.";
 const STATIC_MIXES_ID = "static-mixes-why";
 
 /** The folded panel's key words: "Baseline", "1 reform on", "3 reforms on". */
@@ -103,50 +107,106 @@ function useUnsaved(sc, ids) {
 }
 
 /**
- * Each benchmark reform's middle estimate alone in this state ("+4,570"), from the ranking
- * check. Empty while it loads or where this build has none, so a row never changes height.
+ * The benchmark reforms not measured statewide here (the ranking check's `not_measured`, e.g.
+ * transit-oriented density in Maine): their row keeps the hatched "Not measured" chip, a word,
+ * never a figure, with the server's status text as its tooltip. Every other row shows no
+ * figure: the homes a reform adds are results (the Results panel).
  */
-function useMiddles(state) {
+function useNotMeasured(state) {
   const st = useComparison(state, "ranking");
   const r = rankingStability(st.data);
-  const ranges = r?.benchmark?.ranges || {};
-  const notMeasured = new Map((r?.not_measured || []).map((m) => (typeof m === "string" ? [m, null] : [m?.key || m?.reform, m])));
   const out = {};
-  for (const id of BENCHMARK_IDS) {
-    // Not measured statewide (transit status): the hatched chip, never a numeral; the server's
-    // status text is its tooltip. The switch itself stays switchable.
-    if (notMeasured.has(id)) {
-      const m = notMeasured.get(id);
-      out[id] = { text: html`<span class="not-measured" data-testid="not-measured">Not measured</span>`, title: m?.text || m?.reason || m?.label || "" };
-    }
-    else if (ranges[id]?.shown?.p50) {
-      const mid = ranges[id].shown.p50;
-      out[id] = {
-        text: /^0(\.0+)?$/.test(String(mid)) ? "0" : `+${mid}`,
-        title: `Alone, middle estimate: ${mid} homes added (likely ${ranges[id].likely || "range not read"})`,
-      };
-    }
+  for (const m of r?.not_measured || []) {
+    const id = typeof m === "string" ? m : m?.key || m?.reform;
+    if (!BENCHMARK_IDS.includes(id)) continue;
+    out[id] = { text: html`<span class="not-measured" data-testid="not-measured">Not measured</span>`, title: (typeof m === "object" && (m?.text || m?.reason || m?.label)) || "" };
   }
   return out;
 }
 
-/** A section's title: a small grey number, then the name. */
-function Head({ n, id, children, quick = null }) {
+/**
+ * A section's title: a small grey number, then the name; `note` is the one short line under it
+ * that says what the section is for.
+ */
+function Head({ n, id, children, quick = null, note = "" }) {
   return html`<div class="ctl-head">
     <h3 class="ctl-title" id=${id}>${n && html`<span class="ctl-n" aria-hidden="true">${n}</span>`}${children}</h3>
     ${quick && html`<span class="group-quick">${quick}</span>`}
-  </div>`;
+  </div>
+  ${note && html`<p class="ctl-note">${note}</p>`}`;
 }
 
-/** 1 Reforms: the five switches, with each one's middle estimate in the state in view. */
+/**
+ * A reform's short card: a centred dialog over the page (dimmed, with a still blur behind it,
+ * never an animated one), saying what the reform is in the app's own words: its one-line
+ * description, and the reform's definition from the engine (`GET /reforms/KEY`: the handbook
+ * text and the ledger's description). A link opens How it works for it. Esc, the close button
+ * or a press outside closes it, and the focus goes back to the "i" that opened it; Tab stays
+ * inside while it is open.
+ */
+function ReformInfo({ reform, onClose }) {
+  const detail = useJson(`reform:${reform.id}`, () => api.reform(reform.id));
+  const box = useRef(null);
+  const close = useRef(null);
+  useEffect(() => {
+    const back = document.activeElement;
+    close.current?.focus({ preventScroll: true });
+    const key = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      } else if (e.key === "Tab") {
+        const f = [...(box.current?.querySelectorAll("button, [href]") || [])];
+        if (!f.length) return;
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) {
+          e.preventDefault();
+          f[f.length - 1].focus();
+        } else if (!e.shiftKey && i === f.length - 1) {
+          e.preventDefault();
+          f[0].focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", key, true);
+    return () => {
+      document.removeEventListener("keydown", key, true);
+      if (back && back.isConnected) back.focus({ preventScroll: true });
+    };
+  }, []);
+  const d = detail.data?.definition;
+  return createPortal(
+    html`<div class="ri-veil" data-testid="reform-info-veil" onClick=${(e) => e.target === e.currentTarget && onClose()}>
+      <div class="ri-card" role="dialog" aria-modal="true" aria-labelledby="ri-title" aria-describedby="ri-line" ref=${box}
+          data-testid="reform-info">
+        <div class="ri-head">
+          <h2 class="ri-title" id="ri-title">${reform.name}</h2>
+          <button type="button" class="btn btn-ghost btn-xs ri-close" ref=${close} onClick=${onClose}>
+            <${Icon} name="close" size=${16} /><span class="visually-hidden">Close</span></button>
+        </div>
+        <p class="ri-line" id="ri-line">${reform.line}</p>
+        ${d && html`<div class="ri-def">
+          ${d.handbook_text && html`<p>${d.handbook_text}</p>`}
+          ${d.description && html`<p class="ri-sub">${d.description}</p>`}
+        </div>`}
+        ${detail.loading && html`<p class="ri-sub" role="status">Loading the reform's definition…</p>`}
+        <a class="btn btn-quiet btn-xs ri-more" href=${hrefFor("reform", reform.id)} onClick=${onClose}>
+          Why: every step, the drivers, the evidence <${Icon} name="chevronRight" size=${14} /></a>
+      </div>
+    </div>`,
+    document.body,
+  );
+}
+
+/** 2 Reforms: the five switches, with each one's middle estimate in the state in view. */
 function ReformSwitches({ sc, catalog, unsaved }) {
   const offered = reformsFor(sc.state);
   const bench = offered.filter((r) => r.group === "benchmark");
   const allFive = BENCHMARK_IDS.every((id) => sc.reforms.includes(id)) && sc.reforms.length === BENCHMARK_IDS.length;
-  const middles = useMiddles(sc.state);
   const card = useRef(null);
   const press = (id) => !unsaved.has(id) && toggleReform(id);
-  // "Choose in Scenario" (the results' prompt): open the panel, flash the reforms, focus the first switch.
+  // "Choose on the left" (the results' prompt): open the panel, flash the reforms, focus the first switch.
   const ask = attention.value;
   useEffect(() => {
     if (ask.id !== "scenario") return undefined;
@@ -161,22 +221,34 @@ function ReformSwitches({ sc, catalog, unsaved }) {
     }, 80);
     return () => clearTimeout(t);
   }, [ask.n]);
-  const row = (r) => html`<div key=${r.id} data-unsaved=${IS_STATIC ? String(unsaved.has(r.id)) : undefined}>
-    <${Switch} on=${sc.reforms.includes(r.id)} label=${r.name} caption=${r.hint || r.line} tip=${r.line}
-      id=${r.id} onToggle=${() => press(r.id)} value=${middles[r.id]?.text || ""} valueTip=${middles[r.id]?.title || ""}
+  // A long name keeps one line: when its row is too narrow for the name beside the figure
+  // (a five-digit figure, or the "Not measured" chip), the reform's short name shows instead
+  // (css/controls.css); the full name stays the switch's name for screen readers.
+  const name = (r) =>
+    r.short && r.short !== r.name && r.name.length > 20
+      ? html`<span class="sw-long">${r.name}</span><span class="sw-short" aria-hidden="true">${r.short}</span>`
+      : r.name;
+  const [info, setInfo] = useState("");
+  const nm = useNotMeasured(sc.state);
+  const row = (r) => html`<div key=${r.id} class="sw-row" data-unsaved=${IS_STATIC ? String(unsaved.has(r.id)) : undefined}>
+    <${Switch} on=${sc.reforms.includes(r.id)} label=${name(r)} caption=${r.hint || r.line} tip=${unsaved.has(r.id) ? STATIC_MIXES_NOTE : r.line}
+      id=${r.id} onToggle=${() => press(r.id)} value=${nm[r.id] ? nm[r.id].text : null} valueTip=${nm[r.id]?.title || ""}
       reason=${(sc.reforms.includes(r.id) ? "" : overlapReason(catalog.blockers(r.id, sc.reforms))) || ""}
       reasonId=${unsaved.has(r.id) ? STATIC_MIXES_ID : ""} />
+    <button type="button" class="sw-info" data-testid="reform-info-button" aria-haspopup="dialog"
+        aria-label=${`What is ${r.name}?`} onClick=${() => setInfo(r.id)}>
+      <${Icon} name="info" size=${15} /></button>
   </div>`;
-  return html`<section class="ctl-sec ctl-reforms scenario-body" ref=${card} aria-labelledby="ctl-reforms" data-testid="ctl-reforms">
-    <${Head} n="1" id="ctl-reforms" quick=${html`
+  return html`<section class="ctl-sec ctl-card ctl-reforms scenario-body" ref=${card} aria-labelledby="ctl-reforms" data-testid="ctl-reforms">
+    <${Head} n="2" id="ctl-reforms" quick=${html`
       <button type="button" class="btn btn-ghost btn-xs" aria-label="All five reforms" title="Switch on all five benchmark reforms"
         onClick=${() => setReforms([...BENCHMARK_IDS])} disabled=${allFive}>All five</button>
       <button type="button" class="btn btn-ghost btn-xs" aria-label="Back to baseline" title="Switch every reform off (current law)"
         onClick=${backToBaseline} disabled=${sc.reforms.length === 0 && Object.keys(sc.overrides).length === 0}>
         <${Icon} name="reset" size=${13} /><span>Clear</span></button>`}>Reforms<//>
-    ${IS_STATIC && html`<p class="static-mixes" id=${STATIC_MIXES_ID} data-testid="static-mixes">${STATIC_MIXES_NOTE}</p>`}
-    <p class="ctl-hint">Homes added 2027–2031, each alone (middle estimate)</p>
-    <div class="switches is-compact" role="group" aria-labelledby="ctl-reforms">${bench.map(row)}</div>
+    ${IS_STATIC && html`<span class="visually-hidden" id=${STATIC_MIXES_ID} data-testid="static-mixes">${STATIC_MIXES_NOTE}</span>`}
+    <div class="switches is-compact is-tidy" role="group" aria-labelledby="ctl-reforms">${bench.map(row)}</div>
+    ${info && reformById(info) && html`<${ReformInfo} reform=${reformById(info)} onClose=${() => setInfo("")} />`}
   </section>`;
 }
 
@@ -186,7 +258,7 @@ function MoreScenarios({ sc, bills, catalog, unsaved }) {
   if (!n) return null;
   const anyOn = [...bills, ...catalog.extras].some((x) => sc.reforms.includes(x.id));
   const row = (r) => html`<div key=${r.id} data-unsaved=${IS_STATIC ? String(unsaved.has(r.id)) : undefined}>
-    <${Switch} on=${sc.reforms.includes(r.id)} label=${r.name} caption=${r.hint || r.line} tip=${r.line}
+    <${Switch} on=${sc.reforms.includes(r.id)} label=${r.name} caption=${r.hint || r.line} tip=${unsaved.has(r.id) ? STATIC_MIXES_NOTE : r.line}
       id=${r.id} onToggle=${() => !unsaved.has(r.id) && toggleReform(r.id)}
       reason=${(sc.reforms.includes(r.id) ? "" : overlapReason(catalog.blockers(r.id, sc.reforms))) || ""}
       reasonId=${unsaved.has(r.id) ? STATIC_MIXES_ID : ""} />
@@ -217,64 +289,64 @@ function MoreFold({ sc, catalog, unsaved }) {
   </details>`;
 }
 
-/** The rows of "Show", in order. `screen` is the route; `hint` the one grey line under the name. */
-export const SHOW_ROWS = [
-  { id: "answer", screen: "state", label: "The answer", hint: "State total and counties" },
-  { id: "compare", screen: "compare", label: "Compare reforms", hint: "Which adds the most" },
-  { id: "how", screen: "reform", label: "How it works", hint: "Funnel and assumptions" },
-  { id: "place", screen: "place", label: "One place", hint: "A county's profile" },
-  { id: "years", screen: "state", label: "Year by year", hint: "The map, 2027 to 2031" },
+/**
+ * The results' four views, in order: the tabs at the top of the Results panel (ui/dock.js).
+ * `screen` is the route; `show` the old row id (kept as `data-show`, so saved paths still hold);
+ * `hint` the tab's tooltip.
+ */
+export const RESULT_TABS = [
+  { id: "answer", screen: "state", label: "Answer", show: "answer", hint: "The state's homes added, and where" },
+  { id: "compare", screen: "compare", label: "Compare", show: "compare", hint: "Which reform adds the most" },
+  { id: "why", screen: "reform", label: "Why", show: "how", hint: "Every step, the drivers, the evidence" },
+  { id: "place", screen: "place", label: "Place", show: "place", hint: "One county: its result and profile" },
 ];
 
-/** The Show row in view: the screen, and on the answer screen the Projection layer. */
-export function showRowNow(name = route.value.name) {
-  if (name === "state") return yearView.value.on ? "years" : "answer";
-  return { compare: "compare", reform: "how", place: "place" }[name] || "";
+/** The tab in view: the screen's (the Answer holds Over time too). */
+export function tabNow(name = route.value.name) {
+  return { state: "answer", compare: "compare", reform: "why", place: "place" }[name] || "";
 }
 
-function showHref(row, sc) {
-  if (row.screen === "reform") {
-    const first = sc.reforms.find((id) => BENCHMARK_IDS.includes(id)) || defaultReform();
+/** A tab's address: Why opens the first reform on (else ADU); Place the county last open. */
+export function tabLink(id, sc = scenario.value) {
+  const t = RESULT_TABS.find((x) => x.id === id);
+  if (!t) return hrefFor("state");
+  if (t.screen === "reform") {
+    const first = sc.reforms.find((k) => BENCHMARK_IDS.includes(k)) || defaultReform();
     return hrefFor("reform", first);
   }
-  if (row.screen === "place") return tabHref("place");
-  return hrefFor(row.screen);
+  if (t.screen === "place") return tabHref("place");
+  return hrefFor(t.screen);
 }
 
-/** The Show row pressed with the focus on it: a new screen mounts a new panel, so it takes the focus back. */
-let refocusShow = "";
+/** The tab pressed with the keyboard on it: a new screen mounts a new panel, so it takes the focus back. */
+let refocusTab = "";
 
-/** 3 Show: plain links, one per view, the one in view marked. */
-function ShowNav({ sc }) {
-  const now = showRowNow();
+/**
+ * The row of tabs at the top of the Results panel: Answer · Compare · Why · Place. Each is a link
+ * to its view's address (Back, a new tab and a shared link work); the one in view is marked.
+ * One row, never a second row under it.
+ */
+export function ResultTabs() {
+  const sc = scenario.value;
+  const now = tabNow();
   const nav = useRef(null);
   useLayoutEffect(() => {
-    if (!refocusShow) return;
-    const el = nav.current?.querySelector(`[data-show="${refocusShow}"]`);
-    refocusShow = "";
+    if (!refocusTab) return;
+    const el = nav.current?.querySelector(`[data-tab="${refocusTab}"]`);
+    refocusTab = "";
     el?.focus({ preventScroll: true });
   }, [now]);
-  return html`<section class="ctl-sec ctl-show" aria-labelledby="ctl-show">
-    <${Head} n="3" id="ctl-show">Show<//>
-    <nav class="show-nav" aria-label="Show" data-testid="show-nav" ref=${nav}>
-      <ul class="show-rows">
-        ${SHOW_ROWS.map((row) => {
-          const on = row.id === now;
-          return html`<li key=${row.id}>
-            <a class=${`show-row ${on ? "is-now" : ""}`} href=${showHref(row, sc)} data-show=${row.id} data-screen=${row.screen}
-                aria-label=${row.label} title=${row.hint} aria-current=${on ? "page" : undefined}
-                onClick=${(e) => {
-                  if (e.currentTarget.contains(document.activeElement)) refocusShow = row.id;
-                  showYears(row.id === "years");
-                }}>
-              <span class="show-dot" aria-hidden="true"></span>
-              <span class="show-text"><span class="show-label">${row.label}</span><span class="show-hint">${row.hint}</span></span>
-            </a>
-          </li>`;
-        })}
-      </ul>
-    </nav>
-  </section>`;
+  return html`<nav class="result-tabs" aria-label="Results views" data-testid="results-tabs" ref=${nav}>
+    ${RESULT_TABS.map((t) => {
+      const on = t.id === now;
+      return html`<a key=${t.id} class=${`result-tab ${on ? "is-now" : ""}`} href=${tabLink(t.id, sc)} data-tab=${t.id}
+          data-show=${t.show} data-screen=${t.screen} title=${t.hint} aria-current=${on ? "page" : undefined}
+          onClick=${(e) => {
+            if (e.currentTarget.contains(document.activeElement)) refocusTab = t.id;
+            engage();
+          }}>${t.label}</a>`;
+    })}
+  </nav>`;
 }
 
 /** The scenario this screen's numbers are for: on Reform (How it works), the reform alone. */
@@ -319,18 +391,17 @@ export function Controls({ own = null, ownTitle = "", find = null, mapSection = 
   // The run's own evidence words for this state (older exports: none).
   const baseWords = run.data?.state === sc.state ? run.data?.evidence?.baseline?.range_words || "" : "";
   return html`<div class="controls" data-testid="controls">
-    <${ReformSwitches} sc=${sc} catalog=${catalog} unsaved=${unsaved} />
-    <section class="ctl-sec ctl-state" aria-labelledby="ctl-state">
-      <${Head} n="2" id="ctl-state">State<//>
+    <section class="ctl-sec ctl-card ctl-state" aria-labelledby="ctl-state">
+      <${Head} n="1" id="ctl-state">State<//>
       <${StateChooser} state=${sc.state} words=${baseWords} />
       ${find}
     </section>
-    <${ShowNav} sc=${sc} />
+    <${ReformSwitches} sc=${sc} catalog=${catalog} unsaved=${unsaved} />
+    ${mapSection}
     ${own && html`<section class="ctl-sec ctl-own" key=${mode} aria-labelledby="ctl-own" data-testid="ctl-own">
       <${Head} id="ctl-own">${ownTitle || "Settings for this view"}<//>
       ${own}
     </section>`}
-    ${mapSection}
     <${MoreFold} sc=${sc} catalog=${catalog} unsaved=${unsaved} />
     <${Foot} shown=${shown} run=${run} />
     <${EvidencePortal} run=${run.data} reforms=${shown.reforms} />

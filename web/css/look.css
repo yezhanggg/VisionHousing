@@ -1,0 +1,451 @@
+/* The "Look closer" views in the right panel (js/screens/compare.js, js/screens/place.js):
+   one headline, one message per card, short points, and at most one "More detail" fold.
+   Tokens only. */
+
+.look {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.look-head {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.look-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) 14px;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+
+.look-kicker {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-quiet);
+}
+
+.look-note {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.look-points {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-left: 1.1em;
+  list-style: disc;
+  font-size: var(--text-md);
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.look-points .pair-note {
+  font-size: var(--text-md);
+  color: var(--text-muted);
+}
+
+/* The one fold of a view. */
+.look-more {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-2);
+}
+
+.look-more-head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 6px 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  color: var(--accent-strong);
+  cursor: pointer;
+}
+
+.look-more-head:focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--focus-ring);
+}
+
+.look-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+}
+
+.look-sub {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.look-sub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.look-sub-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+/* "Expand" at the end of a Look closer view's short view (ui/preview.js `LookMore`): one calm,
+   full-width button; pressed, the full detail opens under it in the same column (the panel keeps
+   its width) and it reads "Show less". The detail fades in (opacity only, so nothing moves);
+   reduced motion shows it at once. */
+.look-more-zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.look-expand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+
+.look-expand:hover {
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
+}
+
+.look-expand:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.look-expand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.look-expand-label {
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  color: var(--accent-strong);
+}
+
+.look-expand-what {
+  font-size: var(--text-md);
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.look-expand-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.look-full {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.look-full[hidden] {
+  display: none;
+}
+
+.look-full:not([hidden]) {
+  animation: look-full-in var(--dur-slow) var(--ease-out) both;
+}
+
+@keyframes look-full-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.look-less {
+  align-self: center;
+}
+
+@media (max-width: 767px) {
+  .look-expand {
+    min-height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .look-full:not([hidden]),
+  .look-expand {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* How it works ("Why", js/screens/reform.js): every part in one column, in reading order, with
+   a row of jump links on top, held under the results' summary line while the panel scrolls. */
+/* On Why the jump row is the one sticky line (the summary line steps aside). */
+.dock-body:has(.why-jump) > .rs-sticky {
+  display: none;
+}
+
+.why-jump {
+  position: sticky;
+  top: -14px;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  margin: -14px -14px 0;
+  padding: 6px 10px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  scrollbar-width: none;
+}
+
+.why-jump-link {
+  flex: none;
+  padding: 5px 7px;
+  border-radius: var(--radius-pill);
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.why-jump-link:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.why-jump-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.why-part {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-margin-top: 48px;
+}
+
+.why-part + .why-part {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.why-part-head {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-quiet);
+}
+
+@media (max-width: 767px) {
+  .why-jump {
+    position: static;
+    margin: 0;
+    padding: 0 0 8px;
+  }
+  .why-part {
+    scroll-margin-top: 16px;
+  }
+}
+
+/* Compare: one tiny map per reform, on one scale, with the scale's words under them. */
+.cmp-tiny {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmp-tiny-item {
+  flex: none;
+}
+
+.cmp-tiny-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  list-style: none;
+}
+
+.cmp-tiny-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cmp-tiny-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+/* Place: the scenario's result for the county, a tiny map of where it is, its tracts. */
+.pr-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pr-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pr-big {
+  margin: 0;
+  color: var(--accent-strong);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-unit {
+  color: var(--text-muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.pr-sub {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-md);
+}
+
+.pr-tracts {
+  display: grid;
+  gap: 6px;
+}
+
+.pr-tracts .tract-map {
+  width: 100%;
+  height: auto;
+}
+
+/* Your district: the House and Senate districts that cover the county. */
+.pd-chamber {
+  display: grid;
+  gap: 4px;
+}
+
+.pd-word {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+}
+
+.pd-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-list li {
+  display: grid;
+  gap: 1px;
+  font-size: var(--text-md);
+}
+
+.pd-name {
+  font-weight: var(--weight-medium);
+}
+
+.pd-share,
+.pd-homes,
+.pd-more {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.why-loss {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-card);
+  background: var(--accent-soft);
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+
+.why-loss .al-link {
+  margin-left: 8px;
+}
+
+/* Why: one tiny map per step of the funnel. */
+.why-stages {
+  display: grid;
+  gap: 6px;
+}
+
+.why-stage-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.why-stage-key {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}

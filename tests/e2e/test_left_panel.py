@@ -1,18 +1,20 @@
 """End-to-end: the left panel (ui/controls.js), its state wheel, and the concise Preview.
 
 On the built front end (the same Testland server as tests/e2e/test_shell.py), this checks that:
-- the panel reads 1 Reforms, 2 State, 3 Show; the state chooser is the US as small squares
-  (the states on the server's list coloured, the rest grey) beside a wheel with every state on
-  that list (real states by name, the demo state last), with its "thin data" tag; a state
-  added to the list (Oregon here) appears by itself; the wheel is one Tab stop (a listbox),
-  the arrows turn it and the pick waits for a pause, so a turn starts one run, not one per row;
-  a row or a square picks at once; on a phone the squares are left out and each row is a
-  40 px target;
-- the reform switches are compact rows (name and one short line, the whole description in the
-  row's tooltip) with the reform's middle estimate here (the ranking check's own text), the
-  quick buttons sit on the section's title line, and the Pennsylvania bills and the extra
-  scenarios wait in the closed More fold;
-- at 1440 x 900 the five benchmark switches, the quick buttons and the wheel are in view
+- the panel reads 1 State, 2 Reforms, 3 Map (State first), each in its own rounded card with
+  a light border; the state
+  chooser is the US as small squares (the states on the server's list coloured, the rest grey)
+  beside a turning wheel with every state on that list (real states by name, the demo state
+  last), with its "thin data" tag; a state added to the list (Oregon here) appears by itself;
+  the wheel is one Tab stop (a listbox), the arrows turn it and the pick waits for a pause, so
+  a turn starts one run, not one per row; a row or a square picks at once; on a phone the
+  squares are left out and each row is a 40 px target;
+- the reform switches are one-line rows (the name, the reform's middle estimate here, the
+  ranking check's own text, and the switch) under a small column header; the short
+  description is the switch's description, out of view until keyboard focus, and the whole
+  description is the row's tooltip; the quick buttons sit on the section's title line, and
+  the Pennsylvania bills and the extra scenarios wait in the closed More fold;
+- at 1440 x 900 the five benchmark switches, the quick buttons and the state list are in view
   without scrolling the panel, and the Show section starts in view;
 - the Preview's "Why" shows the engine's first sentence held to three lines, the rest one
   press ("More") away; every card is a label, one number line and at most one short line.
@@ -73,13 +75,26 @@ def test_state_chooser_lists_every_state_on_the_list(browser, base_url):
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
     chooser = page.locator(f"{LEFT} [data-testid=state-chooser]")
     expect(chooser).to_be_visible(timeout=30000)
-    # The panel reads top to bottom: 1 Reforms, 2 State (the chooser, then the search), 3 Show.
+    # The panel reads top to bottom: 1 State (the chooser, then the search), 2 Reforms, 3 Map,
+    # and the section numbers say so.
     order = page.locator(LEFT).evaluate(
-        """(el) => ['[data-testid=ctl-reforms] .switch', '[data-testid=state-chooser]',
-            'input[type=search]', '[data-testid=show-nav]']
+        """(el) => ['[data-testid=state-chooser]', 'input[type=search]',
+            '[data-testid=ctl-reforms] .switch', '[data-testid=map-fold]']
           .map((s) => Math.round(el.querySelector(s).getBoundingClientRect().top))"""
     )
     assert order == sorted(order), order
+    heads = page.locator(f"{LEFT} .ctl-sec > .ctl-head .ctl-title").evaluate_all(
+        "els => els.map((e) => e.textContent.trim())"
+    )
+    assert heads[:3] == ["1State", "2Reforms", "3Map"], heads
+    # Each of the three sits in its own rounded card with a light border.
+    cards = page.locator(f"{LEFT} .controls > .ctl-card").evaluate_all(
+        """els => els.map((e) => { const s = getComputedStyle(e);
+          return [e.querySelector('.ctl-title').textContent.trim(),
+            parseFloat(s.borderTopLeftRadius), s.borderTopWidth, s.borderTopStyle]; })"""
+    )
+    assert [c[0] for c in cards] == ["1State", "2Reforms", "3Map"], cards
+    assert all(c[1] >= 12 and c[2] == "1px" and c[3] == "solid" for c in cards), cards
     rows = chooser.locator(".sc-row")
     expect(rows).to_have_count(len(states))
     # The real states by name, then the demo state, named as such.
@@ -160,6 +175,7 @@ def test_state_chooser_on_a_phone_is_the_wheel(browser, base_url):
     with_states(page, states)
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
     page.get_by_role("button", name="Open the controls and results").click()
+    shell.open_controls(page)
     chooser = page.locator("[data-testid=state-chooser]")
     expect(chooser).to_be_visible(timeout=30000)
     expect(chooser.locator(".sc-tiles")).to_be_hidden()
@@ -184,16 +200,36 @@ def test_switches_are_compact_and_more_holds_the_variants(browser, base_url):
     left = page.locator(LEFT)
     bench = left.get_by_test_id("ctl-reforms").locator(".switch")
     expect(bench).to_have_count(5, timeout=30000)
-    # Each row: the name, one short line on one line, the whole description as its tooltip,
-    # and a slot for the reform's middle estimate here (drawn from the start).
+    # Each row is one line: the name and the switch, all rows one height, with no figure (the
+    # homes a reform adds are results). The short description is not drawn in the
+    # row: it is the switch's description (out of view until keyboard focus) and the whole
+    # description is the row's tooltip.
     rows = bench.evaluate_all(
-        """els => els.map((e) => { const c = e.querySelector('.switch-caption');
-          const lh = parseFloat(getComputedStyle(c).lineHeight);
-          return { tip: e.title, one: c.getBoundingClientRect().height <= lh + 1,
-            h: e.getBoundingClientRect().height, value: !!e.querySelector('.switch-value') }; })"""
+        """els => els.map((e) => { const l = e.querySelector('.switch-label');
+          const c = e.querySelector('.switch-caption');
+          const lh = parseFloat(getComputedStyle(l).lineHeight);
+          return { tip: e.title, one: l.getBoundingClientRect().height <= lh + 1,
+            hidden: getComputedStyle(c).opacity === '0'
+              && getComputedStyle(c).position === 'absolute',
+            described: (e.getAttribute('aria-describedby') || '').split(' ').includes(c.id),
+            caption: c.textContent.trim(),
+            h: Math.round(e.getBoundingClientRect().height),
+            value: !!e.querySelector('.switch-value') }; })"""
     )
-    assert all(r["tip"] and r["one"] and r["value"] for r in rows), rows
-    assert max(r["h"] for r in rows) <= 48, rows
+    assert all(r["tip"] and r["one"] and not r["value"] for r in rows), rows
+    assert all(r["hidden"] and r["described"] and r["caption"] for r in rows), rows
+    assert len({r["h"] for r in rows}) == 1 and rows[0]["h"] <= 40, rows
+    # No figures, so no column header for them; each row has its "i".
+    expect(left.get_by_test_id("ctl-cols")).to_have_count(0)
+    expect(left.get_by_test_id("ctl-reforms").get_by_test_id("reform-info-button")).to_have_count(5)
+    # Keyboard focus shows the short description as a tip under the row.
+    bench.nth(1).focus()
+    page.keyboard.press("Shift+Tab")
+    page.keyboard.press("Tab")
+    tip = bench.nth(1).locator(".switch-caption")
+    expect(tip).to_have_css("opacity", "1")
+    page.keyboard.press("Tab")
+    expect(tip).to_have_css("opacity", "0")
     # The quick buttons sit on the section's title line.
     head = left.get_by_test_id("ctl-reforms").locator(".ctl-head")
     expect(head.get_by_role("button", name="All five reforms")).to_be_visible()
@@ -222,26 +258,50 @@ def test_switches_are_compact_and_more_holds_the_variants(browser, base_url):
     context.close()
 
 
-def test_reform_rows_show_each_middle_estimate(browser, base_url):
-    """Each benchmark row shows the reform's middle estimate alone here.
+def test_reform_info_opens_a_card_and_controls_show_no_figures(browser, base_url):
+    """Controls carry no homes figures; each reform's "i" opens its short card.
 
-    The text is the ranking check's own (the same records as the results' five rows).
+    The card is a modal dialog with the reform's own words (its one line and the engine's
+    definition); Esc or a press outside closes it and the focus goes back to the "i". The
+    headline figure is at the top of the Results panel.
     """
     context = browser.new_context(viewport=DESKTOP)
     page = context.new_page()
-    page.goto(f"{base_url}#/state?v=1&s=TL")
-    ranking = api(base_url, "states/TL/comparisons?part=ranking")["ranking"]["benchmark"]["ranges"]
-    values = page.get_by_test_id("ctl-reforms").locator(".switch-value")
-    expect(values.first).not_to_have_text("", timeout=90000)
-    for rid, r in ranking.items():
-        mid = r["shown"]["p50"]
-        cell = page.locator(f'[data-testid=ctl-reforms] .switch[data-reform="{rid}"] .switch-value')
-        expect(cell).to_have_text("0" if mid in ("0", "0.0") else f"+{mid}")
+    watch = Watch(page, base_url)
+    page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
+    reforms = page.get_by_test_id("ctl-reforms")
+    expect(reforms.locator(".switch")).to_have_count(5, timeout=30000)
+    page.wait_for_timeout(1500)
+    assert not re.search(r"\d", reforms.locator(".switches").inner_text()), reforms.inner_text()
+    lead = page.locator('[data-zone="right"] .dock-body').get_by_test_id("pv-lead")
+    expect(lead).to_be_visible(timeout=30000)
+    detail = api(base_url, "reforms/adu")
+    button = reforms.get_by_role("button", name="What is Accessory dwelling units?")
+    button.click()
+    card = page.get_by_role("dialog", name="Accessory dwelling units")
+    expect(card).to_be_visible()
+    expect(card).to_have_attribute("aria-modal", "true")
+    words = detail.get("definition") or {}
+    if words.get("description"):
+        expect(card).to_contain_text(words["description"][:40])
+    # Focus stays in the card; Esc closes it and the focus is back on the "i".
+    for _ in range(3):
+        page.keyboard.press("Tab")
+        assert page.evaluate("!!document.activeElement.closest('[data-testid=reform-info]')")
+    page.keyboard.press("Escape")
+    expect(card).to_have_count(0)
+    expect(button).to_be_focused()
+    # A press outside closes it too.
+    button.click()
+    expect(card).to_be_visible()
+    page.mouse.click(5, 5)
+    expect(card).to_have_count(0)
+    assert watch.problems == []
     context.close()
 
 
 def test_main_controls_fit_at_1440x900(browser, base_url):
-    """The five switches, the quick buttons and the state wheel need no scrolling.
+    """The five switches, the quick buttons and the state list need no scrolling.
 
     The Show section starts in view.
     """
@@ -258,7 +318,7 @@ def test_main_controls_fit_at_1440x900(browser, base_url):
           const last = b.querySelector('[data-testid=ctl-reforms] .switches').lastElementChild
             .getBoundingClientRect();
           const wheel = b.querySelector('[data-testid=state-wheel]').getBoundingClientRect();
-          const show = b.querySelector('[data-testid=show-nav]').getBoundingClientRect();
+          const show = b.querySelector('[data-testid=map-fold]').getBoundingClientRect();
           return { scroll: b.scrollTop, bottom: box.bottom, last: last.bottom,
             wheel: wheel.bottom, show: show.top }; }"""
     )
@@ -301,39 +361,43 @@ def test_preview_is_concise(browser, base_url):
 
 
 def test_show_rows_switch_the_view_and_year_by_year(browser, base_url):
-    """The Show rows replace the old screen switch.
+    """The Results panel's tabs (Answer, Compare, Why, Place) replace the old Show rows.
 
-    Each row is a link to the same address as before; "Year by year" is the answer with the
-    Projection layer on, and "The answer" turns it off again.
+    Each tab is a link to the same address as before; Over time (the left panel's "3 Map")
+    is the Answer with the Projection layer on, and switching it off turns the layer off.
     """
     context = browser.new_context(viewport=DESKTOP)
     page = context.new_page()
     watch = Watch(page, base_url)
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
-    nav = page.get_by_test_id("show-nav")
+    nav = page.get_by_test_id("results-tabs")
     expect(nav).to_be_visible(timeout=30000)
-    expect(nav.locator('[aria-current="page"]')).to_have_attribute("data-show", "answer")
-    for row, address in [
+    expect(page.locator(f"{LEFT} [data-testid=results-tabs]")).to_have_count(0)
+    expect(nav.locator('[aria-current="page"]')).to_have_attribute("data-tab", "answer")
+    expect(nav.locator(".result-tab")).to_have_text(["Answer", "Compare", "Why", "Place"])
+    titles = nav.locator(".result-tab").evaluate_all("els => els.map((e) => e.title)")
+    assert all(titles), titles
+    for tab, address in [
         ("compare", r"#/compare\?"),
-        ("how", r"#/reform/adu\?"),
+        ("why", r"#/reform/adu\?"),
         ("place", r"#/place"),
     ]:
-        nav = page.get_by_test_id("show-nav")
-        nav.locator(f'.show-row[data-show="{row}"]').click()
+        page.get_by_test_id("results-tabs").locator(f'.result-tab[data-tab="{tab}"]').click()
         expect(page).to_have_url(re.compile(address))
-        expect(page.get_by_test_id("show-nav").locator('[aria-current="page"]')).to_have_attribute(
-            "data-show", row
-        )
-    page.get_by_test_id("show-nav").locator('.show-row[data-show="years"]').click()
+        expect(
+            page.get_by_test_id("results-tabs").locator('[aria-current="page"]')
+        ).to_have_attribute("data-tab", tab)
+    # Over time from another view opens the Answer with the Projection layer on.
+    page.get_by_test_id("layer-years").check()
     page.wait_for_function("() => location.hash.startsWith('#/state')")
     expect(page.locator('[data-zone="layers"]')).to_have_attribute("data-layer", "years")
-    expect(page.get_by_test_id("show-nav").locator('[aria-current="page"]')).to_have_attribute(
-        "data-show", "years"
+    expect(page.get_by_test_id("results-tabs").locator('[aria-current="page"]')).to_have_attribute(
+        "data-tab", "answer"
     )
-    page.get_by_test_id("show-nav").locator('.show-row[data-show="answer"]').click()
+    page.get_by_test_id("layer-years").uncheck()
     expect(page.locator('[data-zone="layers"]')).not_to_have_attribute("data-layer", "years")
-    # The screen's own settings appear under their own title on How it works only.
-    page.get_by_test_id("show-nav").locator('.show-row[data-show="how"]').click()
-    expect(page.get_by_test_id("ctl-own")).to_contain_text("How it works")
+    # The view's own settings appear under their own title on Why only.
+    page.get_by_test_id("results-tabs").locator('.result-tab[data-tab="why"]').click()
+    expect(page.get_by_test_id("ctl-own")).to_contain_text("Why")
     assert watch.problems == []
     context.close()

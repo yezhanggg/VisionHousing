@@ -1,0 +1,190 @@
+/**
+ * Short lines for the Answer (and Why) that bring a piece of the exported record up to where the
+ * reader looks, one line each, with the detail one link away. Plain words; every figure is the
+ * export's own text (`shown`, or a count the export states); nothing is worked out here.
+ *
+ *   `Chances`       under the headline: the chance of at least N homes (the run's readouts,
+ *                   `explanation.readouts.<reform>.chances`: the engine's threshold and share)
+ *   `LawLine`       what the rule in force already allows, statewide: already allowed, allowed
+ *                   with a changed condition, newly allowed, unknown (the law-changes reply's
+ *                   `statewide` shares), with a tiny map of each county's answer. Where the
+ *                   engine applies state law itself (`engine_rule`), the law and its share of
+ *                   lots already allowed (the reply's text); where no county has a verified rule
+ *                   and no state law applies, it says so plainly.
+ *                   Drawn once it comes near the screen (the reply is large)
+ *   `DataLine`      "Data in <State>: N inputs used · N assumed · N missing" (the data report
+ *                   card's counts) and, where few inputs have state data, a thin-data note
+ *   `BacktestLine`  next to the baseline: the back-test's own sentence (how often past ranges
+ *                   caught the real total, `validation.reliability`), and what the likely range
+ *                   aims at (eight times in ten)
+ *   `PlausibilityLine`  is the reform's rate plausible: our likely rate beside the rates seen
+ *                   elsewhere as a thin strip, and the plausibility card's own sentence
+ *   `WhenNear`      draw its children once the box comes near the screen
+ */
+import { api, plausibilityCard } from "../lib/api.js";
+import { useJson } from "../lib/data.js";
+import { html, useEffect, useRef, useState } from "../lib/html.js";
+import { stateName } from "../content/states.js";
+import { reformById } from "../content/reforms.js";
+import { hrefFor } from "../state/store.js";
+import { Icon } from "./icons.js";
+import { LAW_REFORMS, lawClassId, useLawChanges } from "./law-changes.js";
+import { TinyMap } from "./tiny-map.js";
+import { methodJump } from "./spine.js";
+
+/** The shown text of a cited field ("99" for the share), or "". */
+function cite(text, refEnd, field) {
+  return (text?.cites || []).find((x) => x.ref.endsWith(refEnd) && x.field === field)?.shown || "";
+}
+
+/** The chance of at least N homes, for one reform (the run's readouts), as a short row. */
+export function Chances({ run, k }) {
+  const rows = (run?.explanation?.readouts?.[k]?.chances || [])
+    .map((c) => {
+      const name = String(c.ref || "").split(".").pop();
+      const at = cite(c.text, c.parameter, "central");
+      const pct = cite(c.text, name, "value");
+      return at && pct ? { key: c.ref, at, pct } : null;
+    })
+    .filter(Boolean);
+  if (!rows.length) return null;
+  return html`<dl class="al-chances" data-testid="pv-chances">
+    ${rows.map((r) => html`<div class="al-chance" key=${r.key}>
+      <dt>Chance of at least ${r.at} homes</dt>
+      <dd>${r.pct}%</dd>
+    </div>`)}
+  </dl>`;
+}
+
+/** Draw `children` once this box comes near the screen (the box keeps its place meanwhile). */
+export function WhenNear({ children, margin = "400px" }) {
+  const ref = useRef(null);
+  const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (near || !ref.current) return undefined;
+    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setNear(true), { rootMargin: `${margin} 0px` });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [near]);
+  return html`<div ref=${ref} class="al-near">${near ? children : null}</div>`;
+}
+
+/** One line with a lead word and a link at its end. */
+function Line({ lead, children, href = "", link = "", onLink = null, testid = "" }) {
+  return html`<p class="al-line" data-testid=${testid || undefined}>
+    ${lead && html`<strong>${lead}</strong> `}${children}
+    ${href && html` <a class="al-link" href=${href} onClick=${onLink}>${link}<${Icon} name="chevronRight" size=${13} /></a>`}
+  </p>`;
+}
+
+/** The law-changes reply's statewide answer of one reform, in one line. */
+function LawLineOn({ state, reform, why }) {
+  const law = useLawChanges(state, reform);
+  const d = law.data;
+  if (!d) return law.loading ? html`<p class="al-line is-wait">Reading the rules in force…</p>` : null;
+  const sw = d.statewide || {};
+  const share = (id) => sw.classes?.[id]?.share?.shown || "";
+  const unknown = sw.unresolved_share;
+  const lots = d.denominator?.label || "lots";
+  const who = reformById(reform)?.short || reform;
+  // A state where the engine applies state law tract by tract (the reply's `engine_rule`): say
+  // what the run did, in the reply's own words and figures; town rules are not read there.
+  const rule = d.engine_rule;
+  if (rule) {
+    const sh = rule.already_legal_share?.shown;
+    const law = rule.law || "State law";
+    return html`<${Line} lead="Current law:" testid="law-line" href=${why} link="Details">
+      <span title=${rule.text || undefined}>${law} ${sh?.low && sh?.high
+        ? `already allows the benchmark on ${sh.low} to ${sh.high} of the lots in scope`
+        : "applies where it reaches"}; town rules are not read.</span><//>`;
+  }
+  // No verified rule anywhere: say so plainly (the fallback is an assumption, not a reading).
+  if (unknown && Number(unknown.value) >= 0.9995 && !d.state_law) {
+    return html`<${Line} lead="Current law:" testid="law-line" href=${why} link="Details">
+      ${stateName(state)}'s local rules for ${who} are not read yet: every county is unresolved, so the
+      model uses its statewide range instead.<//>`;
+  }
+  const parts = [
+    share("already_allowed") && `already allowed on ${share("already_allowed")} of ${lots}`,
+    share("changed_condition") && `allowed with a changed condition on ${share("changed_condition")}`,
+    share("newly_allowed") && `newly allowed on ${share("newly_allowed")}`,
+    unknown?.shown && `unknown on ${unknown.shown}`,
+  ].filter(Boolean);
+  if (!parts.length) return null;
+  // The same answers by county, as a tiny map (the reply's own answer for each county).
+  const classes = Object.fromEntries((d.counties || []).map((c) => [c.fips, lawClassId(c.answer)]));
+  return html`<div class="al-law">
+    <${Line} lead="Current law:" testid="law-line" href=${why} link="Details">${parts.join(" · ")}.<//>
+    <${TinyMap} state=${state} classes=${classes} w=${92} testid="tiny-map-law" caption="Darker: newly allowed"
+      label=${`Each county by what its rule in force already allows for ${who}: lighter where it is already allowed, darker where the reform newly allows it, grey where unknown`} />
+  </div>`;
+}
+
+/** What the rule in force already allows for one reform, statewide (drawn when near). */
+export function LawLine({ state, reform, why = "" }) {
+  if (!LAW_REFORMS.includes(reform)) return null;
+  return html`<${WhenNear}><${LawLineOn} state=${state} reform=${reform} why=${why || hrefFor("reform", reform)} /><//>`;
+}
+
+/** The data report card's counts for the state, in one line, and a thin-data note. */
+export function DataLine({ state }) {
+  const card = useJson(`report-card:${state}`, () => api.reportCard(state));
+  const n = card.data?.counts;
+  if (!n) return null;
+  const thin = Number.isFinite(n.available) && Number.isFinite(n.used) && n.available < n.used;
+  return html`<${Line} lead=${`Data in ${stateName(state)}:`} testid="data-line" href=${hrefFor("method")} link="Details"
+      onLink=${() => (methodJump.value = "report-card")}>
+    ${n.used} inputs used · ${n.assumed} assumed · ${n.missing} missing.
+    ${thin && html` <span class="al-thin" data-testid="thin-data">Thin data: ${n.available} of the ${n.used} inputs have data for this state.</span>`}<//>`;
+}
+
+/** The back-test in plain words, next to the baseline (the validation export's own sentence). */
+export function BacktestLine({ state, data = undefined }) {
+  // The caller may hand the reply in (it waits for it, so the line never lands late).
+  const v = useJson(data === undefined ? `validation:${state}` : "", () => api.validation(state));
+  const reply = data === undefined ? v.data : data;
+  const said = reply?.reliability?.county_ranges?.sentence || reply?.reliability?.state_range?.sentence || "";
+  if (!said) return null;
+  return html`<${Line} lead="Checked against the past:" testid="backtest-line" href=${hrefFor("method")} link="How"
+      onLink=${() => (methodJump.value = "validation")}>
+    ${said} The likely range aims to catch the real total eight times in ten.<//>`;
+}
+
+/** A value's place on the plausibility axis, 0 to 1 (log when the axis says so); drawing only. */
+function along(v, axis) {
+  const f = axis?.log ? (x) => Math.log(Math.max(x, 1e-12)) : (x) => x;
+  const lo = f(axis.lo);
+  const hi = f(axis.hi);
+  return Math.min(1, Math.max(0, hi > lo ? (f(v) - lo) / (hi - lo) : 0.5));
+}
+
+/**
+ * Is the rate plausible? One reform's first plausibility measure (the plausibility card's
+ * export): our likely rate beside the rates observed elsewhere as a thin strip (our range in
+ * the accent, the observed span in grey, on the card's own axis), then the card's sentence
+ * (its "Why"). Drawn when it comes near.
+ */
+function PlausibilityOn({ state, reform }) {
+  const card = useJson(`plausibility:${state}:${reform}`, () => plausibilityCard(state, reform));
+  const r = card.data?.reforms?.[reform];
+  const m = r?.measures?.[0];
+  if (!m?.model?.shown || !m.axis) return r?.note ? html`<${Line} lead="Is the rate plausible?" testid="plausibility-line">${r.note}<//>` : null;
+  const a = m.axis;
+  const pos = (v) => `${(100 * along(v, a)).toFixed(2)}%`;
+  const band = m.band;
+  return html`<div class="al-plaus" data-testid="plausibility-line">
+    <p class="al-line"><strong>Is the rate plausible?</strong> ${m.sentence}</p>
+    <div class="al-strip" role="img" aria-label=${`Our likely rate ${m.model.shown.p10} to ${m.model.shown.p90} ${m.label}; observed elsewhere ${band?.shown ? `${band.shown.low} to ${band.shown.high}` : ""}`}>
+      ${band?.shown && html`<span class="al-strip-band" style=${`left: ${pos(band.low)}; width: calc(${pos(band.high)} - ${pos(band.low)})`}></span>`}
+      <span class="al-strip-ours" style=${`left: ${pos(m.model.p10)}; width: calc(${pos(m.model.p90)} - ${pos(m.model.p10)})`}></span>
+      <span class="al-strip-mid" style=${`left: ${pos(m.model.p50)}`}></span>
+    </div>
+    <p class="al-strip-key" aria-hidden="true"><span class="is-ours">Ours ${m.model.shown.p10} to ${m.model.shown.p90}</span>
+      ${band?.shown && html`<span class="is-band">Elsewhere ${band.shown.low} to ${band.shown.high}</span>`}<span>${m.label}</span></p>
+  </div>`;
+}
+
+/** The plausibility line of one reform (drawn when it comes near). */
+export function PlausibilityLine({ state, reform }) {
+  return html`<${WhenNear}><${PlausibilityOn} state=${state} reform=${reform} /><//>`;
+}

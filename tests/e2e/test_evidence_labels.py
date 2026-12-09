@@ -293,6 +293,7 @@ def test_maine_tod_switch_reads_not_measured(browser, site_url, size):
     assert "tod" in nm
     # From the baseline, so a press leaves TOD alone (a mix the static site has saved).
     context, page, watch = open_page(browser, site_url, size, "#/state?v=1&s=ME&r=")
+    shell.open_controls(page)
     sw = page.locator('[data-testid=ctl-reforms] .switch[data-reform="tod"]')
     if size is PHONE:
         page.locator(".sheet-handle").click()
@@ -313,16 +314,18 @@ def test_vermont_tod_is_measured_not_hidden(browser, site_url):
     need("VT")
     ranking = saved("VT", "comparisons/ranking.json")["ranking"]
     assert "tod" not in {m["reform"] for m in ranking.get("not_measured") or []}
-    mid = ranking["benchmark"]["ranges"]["tod"]["shown"]["p50"]
-    context, page, watch = open_page(browser, site_url, DESKTOP, "#/state?v=1&s=VT&r=adu")
-    value = page.locator('[data-testid=ctl-reforms] .switch[data-reform="tod"] .switch-value')
-    expect(value).not_to_have_text("", timeout=60000)
-    text = value.inner_text().strip()
-    assert text in (mid, f"+{mid}") or (re.fullmatch(r"0(\.0+)?", str(mid)) and text == "0"), (
-        text,
-        mid,
+    want = saved("VT", "runs/tod.json")["explanation"]["headline"]["numbers"]
+    added = next(x for x in want if x["key"] == "added")["shown"]
+    # Controls carry no figures; the measured range is a result: the headline of TOD alone.
+    context, page, watch = open_page(browser, site_url, DESKTOP, "#/state?v=1&s=VT&r=tod")
+    sw = page.locator('[data-testid=ctl-reforms] .switch[data-reform="tod"]')
+    expect(sw).to_be_visible(timeout=60000)
+    assert sw.get_by_test_id("not-measured").count() == 0
+    lead = page.locator('[data-zone="right"] [data-testid=pv-lead]')
+    expect(lead.get_by_test_id("headline-middle")).to_have_text(
+        f"middle {added['p50']}", timeout=60000
     )
-    assert value.get_by_test_id("not-measured").count() == 0
+    assert "Not measured" not in lead.inner_text()
     assert watch.problems == []
     context.close()
 
@@ -364,6 +367,53 @@ def test_maine_no_figure_for_statewide_tod(browser, site_url, route):
     bad = [
         r for r in rows if UNITS.search(r) and "Not measured" not in r and "not measured" not in r
     ]
+    assert bad == [], bad
+    assert watch.problems == []
+    context.close()
+
+
+def need_me_tod_measured_zero() -> None:
+    """Skip unless Maine's export carries TOD as measured and adding none (likely 0 to 0)."""
+    need("ME")
+    run = run_of("ME", "tod")
+    view = (run.get("status_views") or {}).get("tod") or {}
+    lead = next(x for x in run["explanation"]["headline"]["numbers"] if x["key"] == "added")
+    if view.get("shown") is False or (lead["p10"], lead["p50"], lead["p90"]) != (0, 0, 0):
+        pytest.skip("Maine's TOD is not a measured zero in this export")
+
+
+ZERO_RANGE = re.compile(r"(?<![\d,.])0(\s*units|\s*homes)?\s*(to|\u2013|-)\s*0(?![\d,.%])")
+
+
+@pytest.mark.parametrize(
+    "route",
+    ["state?v=1&s=ME&r=tod", f"state?v=1&s=ME&r={FIVE}", f"compare?v=1&s=ME&r={FIVE}",
+     "slides?v=1&s=ME&r=tod"],
+    ids=["state-tod", "state-five", "compare-five", "slides-tod"],
+)  # fmt: skip
+def test_maine_measured_zero_tod_reads_0_measured(browser, site_url, route):
+    """Maine's TOD, measured and adding none, reads "0 (measured)": never "0 to 0" or "0-0"."""
+    need_me_tod_measured_zero()
+    context, page, watch = open_page(browser, site_url, DESKTOP, f"#/{route}")
+    if route.startswith("slides"):
+        big = page.locator(".slide-big-value").first
+        expect(big).to_have_text("0 (measured)", timeout=60000)
+        texts = [page.locator(".slide-big").first.inner_text()]
+    elif route.startswith("compare"):
+        cell = page.locator('[data-testid=cmp-each] .bar-row[data-key="tod"]')
+        expect(cell).to_contain_text("0 (measured)", timeout=60000)
+        texts = [cell.inner_text()]
+    elif route.endswith("r=tod"):
+        lead = page.locator('[data-zone="right"] [data-testid=pv-lead] .lead-number')
+        expect(lead).to_have_text("0 (measured)", timeout=60000)
+        texts = [page.locator('[data-zone="right"] [data-testid=pv-lead]').inner_text()]
+    else:
+        row = page.locator('[data-zone="right"] [data-testid=each-alone] [data-reform="tod"]')
+        expect(row.get_by_test_id("reform-value")).to_have_text("0 (measured)", timeout=60000)
+        texts = [row.inner_text()]
+    quiet(page)
+    texts += page.evaluate(TOD_ROWS_JS, "Transit-oriented density")
+    bad = [t for t in texts if ZERO_RANGE.search(t)]
     assert bad == [], bad
     assert watch.problems == []
     context.close()

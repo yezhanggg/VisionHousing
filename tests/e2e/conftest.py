@@ -1,16 +1,14 @@
 """Shared set-up for the browser tests.
 
-The right panel has two forms: Preview (a narrow column of summary cards, the default a
-reader sees) and Expanded (the full detail: tabs, cards, tables). Most browser tests check the
-full detail, so every browser context opens with the panel Expanded (the same choice a reader
-makes with the "Expand" button, kept for the browser tab in sessionStorage). A test module
-that checks the default Preview sets ``PREVIEW_PANEL = True`` at its top
+The Look closer views (Compare, One place) show a short view first; "Expand" at its end opens
+the full detail under it in the same panel (the panel keeps its width). Most browser tests
+check the full detail, so every browser context opens with it open (the same choice a reader
+makes with "Expand", kept for the browser tab in sessionStorage under the key below). A test
+module that checks the short view sets ``PREVIEW_PANEL = True`` at its top
 (tests/e2e/test_panels_layout.py, tests/e2e/test_load_shift.py).
 
-The left panel's "Map" section is folded by default (under the scenario's own controls). Most
-browser tests switch map layers, so every browser context also opens with that section open
-(the reader's own choice, kept for the browser tab). A module that checks the folded default
-sets ``MAP_FOLDED = True`` (tests/e2e/test_panels_layout.py, tests/e2e/test_load_shift.py).
+The left panel's "3 Map" section is always open now; ``MAP_FOLDED`` and its key are kept so
+older modules still run (the key does nothing).
 
 The Methods & GitHub page shows each part as a short card with its full detail behind a closed
 "Details" fold. Most browser tests read that detail, so every context also opens with "Open all

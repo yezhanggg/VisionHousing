@@ -486,8 +486,9 @@ def test_scenario_change_keeps_still_and_shows_the_engine_text(browser, site_url
             "[data-testid=pv-lead] .pv-sub, [data-testid=pv-lead] p"
         ).all_inner_texts()
         assert any(f"middle {want['added']['p50']}" in t for t in sub), sub
-        change = page.evaluate(own_text_js("[data-testid=pv-change] .pv-value"))
-        assert change == f"{want['pct_change']['p10']} to {want['pct_change']['p90']}", change
+        # The change from the baseline is a fact under the headline (its middle).
+        facts = page.locator("[data-testid=pv-lead] [data-testid=pv-facts]").inner_text()
+        assert want["pct_change"]["p50"] in facts, facts
     after = page.evaluate(
         "document.activeElement && document.activeElement.outerHTML.slice(0, 120)"
     )

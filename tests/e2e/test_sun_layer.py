@@ -96,8 +96,13 @@ def open_place(chromium, base: str, reply: dict | None, pattern: str, viewport=D
 
 
 def sun_item(page: Page):
-    """The "Sunny yard" radio in the left panel's "Map" section."""
+    """The "Sunny yard" option of "Colour by" in the left panel's "3 Map"."""
     return page.get_by_test_id("layer-sun")
+
+
+def pick_sun(page: Page) -> None:
+    """Colour the map by the sunny yard (the "Colour by" select)."""
+    page.get_by_test_id("map-colour").select_option("sun")
 
 
 def expected_classes(reply: dict, ident: str) -> dict[str, str]:
@@ -168,10 +173,10 @@ def test_layer_on_day_switched_key_colours_and_hover(browser, base_url):
     context, page, watch = open_place(browser, base_url, reply, r"/api/v1/states/TL/context$")
     item = sun_item(page)
     expect(item).to_be_enabled(timeout=30000)
-    item.check()
+    pick_sun(page)
     shows = page.locator(".map-section")
     expect(shows).to_have_attribute("data-layer", "sun")
-    expect(page.get_by_test_id("layer-sun")).to_be_checked()
+    expect(page.get_by_test_id("map-colour")).to_have_value("sun")
     ids = sun_ids(reply)
     labels = page.get_by_test_id("sun-days").locator(".ms-chip")
     expect(labels).to_have_count(len(ids))
@@ -219,8 +224,8 @@ def test_layer_on_day_switched_key_colours_and_hover(browser, base_url):
     hover_equals(page, reply, ids[1])
     shoot(page, "sun-layer-day-2")
     # Picking "Homes added" switches the layer off.
-    page.get_by_test_id("layer-homes").check()
-    expect(page.get_by_test_id("layer-homes")).to_be_checked()
+    page.get_by_test_id("map-colour").select_option("homes")
+    expect(page.get_by_test_id("map-colour")).to_have_value("homes")
     expect(page.get_by_test_id("ctx-key")).to_have_count(0)
     expect(page.get_by_test_id("sun-days")).to_have_count(0)
     expect(page.locator(".map-area:not(.is-compact)")).not_to_have_attribute(
@@ -257,15 +262,15 @@ def test_keyboard_and_phone(browser, base_url):
     expect(page.locator(".map-section")).to_be_visible()
     item = sun_item(page)
     expect(item).to_be_enabled(timeout=30000)
-    # The layers are one radio group: Up from "Homes added" wraps to the last, "Sunny yard".
-    page.get_by_test_id("layer-homes").focus()
-    page.keyboard.press("ArrowUp")
-    expect(item).to_be_focused()
-    expect(item).to_be_checked()
+    # "Colour by" is one select: picked by keys, it switches the layer on.
+    colour = page.get_by_test_id("map-colour")
+    colour.focus()
+    colour.select_option("sun")
+    expect(colour).to_be_focused()
+    expect(colour).to_have_value("sun")
     expect(page.get_by_test_id("ctx-key")).to_be_visible()
-    # Tab reaches the day row (one stop, the day on); an arrow picks the next day.
+    # Tab reaches the day row next (one stop, the day on); an arrow picks the next day.
     days = page.get_by_test_id("sun-days").locator(".ms-chip")
-    page.keyboard.press("Tab")
     page.keyboard.press("Tab")
     expect(days.nth(0).locator("input")).to_be_focused()
     page.keyboard.press("ArrowRight")
@@ -277,9 +282,11 @@ def test_keyboard_and_phone(browser, base_url):
     context, page, watch = open_place(
         browser, base_url, None, "", viewport=PHONE, is_mobile=True, has_touch=True
     )
+    # On a phone the controls fold into the sheet's "Change" line.
+    page.get_by_test_id("phone-change").click()
     item = sun_item(page)
     expect(item).to_be_enabled(timeout=30000)
-    item.check()
+    pick_sun(page)
     expect(page.get_by_test_id("ctx-key")).to_be_attached()
     days = page.get_by_test_id("sun-days").locator(".ms-chip")
     expect(days).to_have_count(len(sun_ids(reply)))
@@ -300,7 +307,7 @@ def test_static_site_hover_equals_context_json(browser, static_url):
     context, page, watch = open_place(browser, static_url, None, "")
     item = sun_item(page)
     expect(item).to_be_enabled(timeout=30000)
-    item.check()
+    pick_sun(page)
     ids = sun_ids(saved)
     days = page.get_by_test_id("sun-days").locator(".ms-chip")
     check_day(page, saved, ids[0], days.nth(0).inner_text())
@@ -371,7 +378,7 @@ def test_assumed_tag_gap_reason_borrowed_words_and_few_counties(browser, base_ur
     # The legend: one county with a value is too few for fifths; it says so, once.
     item = sun_item(page)
     expect(item).to_be_enabled(timeout=30000)
-    item.check()
+    pick_sun(page)
     key = page.get_by_test_id("ctx-key")
     expect(key).to_have_attribute("data-day", ids[0])
     expect(key.locator(".key-step")).to_have_count(0)

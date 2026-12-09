@@ -135,10 +135,33 @@ button.ev-item[aria-pressed="true"] {
   color: var(--text-quiet);
 }
 
+.ev-top {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.ev-top-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .ev-top-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 6px;
+  font-size: var(--text-md);
+  color: var(--text);
+}
+
+.ev-top-range {
+  grid-column: 2;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .ev-kind {

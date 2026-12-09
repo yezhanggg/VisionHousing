@@ -87,8 +87,12 @@ def test_compare_shows_the_waterfall_and_the_ranking(browser, base_url):
     rank = api(base_url, "states/TL/comparisons?part=ranking")["ranking"]
     context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL")
     asked = comparisons_requests(page)
+    # "More comparisons" sits in Compare's one "More detail" fold.
+    detail = page.get_by_test_id("cmp-detail")
+    expect(detail).to_be_visible(timeout=120000)
+    detail.locator("summary").first.click()
     fold = page.get_by_test_id("cmp-more")
-    expect(fold).to_be_visible(timeout=120000)
+    expect(fold).to_be_visible()
     # The paired-draw line under the bars asks for the ranking part on the first view
     # (test_compare_pair_line.py); every other part waits for the section to open.
     expect(page.get_by_test_id("pair-line")).to_be_visible(timeout=SLOW)
@@ -170,6 +174,7 @@ def test_static_site_reads_the_saved_comparisons(browser, static_url):
     card = page.get_by_test_id("policy-dial")
     expect(card.locator(".dial-num strong")).to_have_text(levels[bench]["record"]["shown"]["p50"])
     page.goto(f"{static_url}#/compare?v=1&s=TL")
+    page.get_by_test_id("cmp-detail").locator("summary").first.click()
     page.get_by_test_id("cmp-more").locator("summary").click()
     wf = page.get_by_test_id("cmp-interactions")
     expect(wf.locator(".ec-line")).to_have_text(inter["headline"])
@@ -200,6 +205,7 @@ def test_static_site_says_the_comparisons_need_the_local_app(browser, static_url
     expect(page.get_by_test_id("policy-dial")).to_contain_text(NOTE)
     shot(page, "static-reform-note")
     page.goto(f"{static_url}#/compare?v=1&s=TL")
+    page.get_by_test_id("cmp-detail").locator("summary").first.click()
     page.get_by_test_id("cmp-more").locator("summary").click()
     expect(page.get_by_test_id("cmp-interactions")).to_contain_text(NOTE)
     expect(page.get_by_test_id("cmp-ranking")).to_contain_text(NOTE)
@@ -219,10 +225,6 @@ def plain(v: float) -> str:
         return "0"
     r = float(f"{v:.3g}")
     return f"{r:,.6f}".rstrip("0").rstrip(".")
-
-
-def dial_text(row: list) -> str:
-    return f"likely {plain(row[1])} to {plain(row[3])}, middle {plain(row[2])}"
 
 
 def u10_shot(page, name: str) -> None:
@@ -265,11 +267,14 @@ def test_dial_level_shows_on_the_map_and_back(browser, base_url):
     expect(chip).to_be_visible()
     expect(chip).to_contain_text(f"Showing: Accessory dwelling units at {level['label']} (dial)")
     expect(page.locator(".map-legend .dial-key")).to_be_visible()
-    # The hover card names the dial level's value for the county pointed at.
+    # The hover circle shows the dial level's middle for the county pointed at, as its one
+    # number, and its one plain line names the level.
     page.locator(".map-canvas canvas").focus()
     page.keyboard.press("ArrowRight")  # one press: the first county, with the card on it
     hover = page.get_by_test_id("dial-hover-value")
-    expect(hover).to_have_text(f"Homes added: {dial_text(by_fips[first['fips']])}")
+    expect(hover).to_have_text(f"homes added at {level['label']} (dial)")
+    big = page.locator(".map-hover.is-on .hr-big")
+    expect(big).to_have_attribute("aria-label", plain(by_fips[first["fips"]][2]))
     u10_shot(page, "dial-2d")
     # 3D: the county column's card shows the same level.
     legend = shell.camera(page)
@@ -278,7 +283,7 @@ def test_dial_level_shows_on_the_map_and_back(browser, base_url):
     page.locator(".map-canvas canvas").focus()
     page.keyboard.press("ArrowRight")
     page.keyboard.press("ArrowLeft")
-    col = page.locator(".col-card.is-on .map-hover-value")
+    col = page.locator(".col-card.is-on .hr-line")
     expect(col).to_contain_text(f"at {level['label']} (dial)")
     u10_shot(page, "dial-3d")
     legend.get_by_role("button", name="2D", exact=True).click()
@@ -290,15 +295,17 @@ def test_dial_level_shows_on_the_map_and_back(browser, base_url):
     page.keyboard.press("ArrowLeft")
     page.keyboard.press("ArrowRight")
     expect(hover).to_have_count(0)
-    shown = page.locator(".map-hover.is-on .map-hover-value").first
-    expect(shown).to_contain_text(first["added"]["shown"]["p10"])
+    shown = page.locator(".map-hover.is-on")
+    middle = first["added"]["shown"]["p50"].split(" ")[0]
+    expect(shown.locator(".hr-big")).to_have_attribute("aria-label", middle)
+    expect(shown.locator(".hr-line")).to_contain_text("homes added by this reform")
     u10_shot(page, "back-to-scenario")
     # Moving the dial again shows it again; leaving the Reform screen puts the scenario back.
     card.locator(".dial-range").focus()
     page.keyboard.press(key)
     page.keyboard.press("ArrowLeft" if key == "ArrowRight" else "ArrowRight")
     expect(chip).to_be_visible()
-    page.locator(".show-nav").get_by_role("link", name="The answer", exact=True).click()
+    page.locator(".result-tabs").get_by_role("link", name="Answer", exact=True).click()
     expect(chip).to_have_count(0)
     assert watch.problems == []
     context.close()

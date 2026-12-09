@@ -66,24 +66,11 @@ def test_maine_state_screen_and_counties_read_not_measured(browser, site_url):
     assert not ZERO.search(text), ZERO.findall(text)
     context.close()
 
-    # Expanded: headline rows, Counties tab, county table, a county page.
+    # The county table (opened from the results) and a county page.
     context, page, watch = ev.open_page(browser, site_url, DESKTOP, "#/state?v=1&s=ME&r=tod")
     right = page.locator("[data-zone=right]")
-    expect(right.get_by_test_id("headline-not-measured").first).to_have_text(
-        v["not_shown"], timeout=60000
-    )
+    expect(right.get_by_test_id("tod-hidden").first).to_be_visible(timeout=60000)
     ev.quiet(page)
-    rows = right.locator(".headline-row[data-hidden=true]")
-    assert rows.count() >= 1
-    for i in range(rows.count()):
-        assert not ZERO.search(rows.nth(i).inner_text()), rows.nth(i).inner_text()
-    assert not ZERO.search(screen_text(page))
-    page.locator("#results-tab-counties").click()
-    expect(right.get_by_test_id("rankings-not-measured")).to_be_visible()
-    bars = right.locator(".hbar")
-    assert bars.count() > 0
-    for i in range(bars.count()):
-        assert "Not measured" in bars.nth(i).inner_text(), bars.nth(i).inner_text()
     assert not ZERO.search(screen_text(page))
     page.get_by_test_id("county-table-button").first.click()
     table = page.locator(".county-table tbody tr")
@@ -108,13 +95,13 @@ def test_measured_zero_state_shows_its_range(browser, site_url, st):
     assert v["measured"] is None
     context, page, watch = ev.open_page(browser, site_url, DESKTOP, f"#/state?v=1&s={st}&r=tod")
     right = page.locator("[data-zone=right]")
-    expect(right.locator(".headline-row[data-key=added]").first).to_be_visible(timeout=60000)
+    expect(right.locator("[data-testid=pv-lead] .lead-number")).to_be_visible(timeout=60000)
     ev.quiet(page)
     assert right.get_by_test_id("tod-hidden").count() == 0
     assert right.get_by_test_id("headline-not-measured").count() == 0
     assert right.get_by_test_id("tod-measured").count() == 0
     assert right.get_by_test_id("pv-counties-not-measured").count() == 0
-    added = right.locator(".headline-row[data-key=added]").first.inner_text()
+    added = right.locator("[data-testid=pv-lead] .lead-number").inner_text()
     assert " to " in added and "Not measured" not in added, added
     assert watch.problems == []
     context.close()

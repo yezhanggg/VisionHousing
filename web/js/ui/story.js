@@ -1,13 +1,16 @@
 /**
  * The story: the results of the scenario on screen as a few tall pages, one after another,
- * like a phone story. "Present", in the right panel's header, opens it INSIDE the right
+ * like a phone story. "Story", in the right panel's header, opens it INSIDE the right
  * panel: the story takes the place of the results, and the map stays in view beside it.
  *
- *   - In Preview it is a narrow, tall page; in Expanded it uses the wide panel. The page is
- *     set as readable text (sized to the panel's width, never smaller than body text on a
- *     phone) and scrolls on its own between the pinned top (thin progress bars, one page
- *     counter, close) and the pinned bottom (a one-line footer, Back and Next), so nothing is
- *     cut off or runs into the next part.
+ *   - Each page fits the panel: it never scrolls. The title is pinned at the top and the
+ *     sources at the bottom; the big number, the sentences and the chart share the space
+ *     between. When they do not fit, the page tightens step by step (`useFit`): smaller
+ *     title and number, then one sentence, then shorter sentences, then a tighter chart. The
+ *     words are never cut from the page: a shortened sentence keeps its whole text (its
+ *     tooltip and screen readers read it all). Around the page: thin progress bars, one page
+ *     counter and close at the top; one footer line (the disclaimer and the run's stamp),
+ *     Back and Next at the bottom.
  *   - Forward: a click or tap on the right half of the page, the Right arrow or Space.
  *     Back: a click or tap on the left half, or the Left arrow. On a touch screen the page
  *     follows the finger and, let go past 40 px, the next (or previous) page snaps in.
@@ -43,25 +46,85 @@ import { px, SlideFace, stampFor, stampLine, useEntry } from "./slide-face.js";
 const STOPS = 'a[href], button, [tabindex]:not([tabindex="-1"])';
 const covers = (el) => el.getBoundingClientRect().width >= window.innerWidth - 2;
 
-/** The right panel's "Present" button: opens the story of the scenario on screen. */
-export function PresentButton() {
+/** The right panel's "Story" button: opens the story of the scenario on screen. */
+export function StoryButton() {
   return html`<button type="button" class="btn btn-primary btn-xs ra-btn ra-present" data-testid="present-button"
-      title="Present the results as a story, one page at a time"
+      title="Play the results as a short story, one page at a time"
       onClick=${(e) => (storyOpen.value = e.currentTarget)}>
-    <${Icon} name="present" size=${15} /><span>Present</span>
+    <${Icon} name="present" size=${15} /><span>Story</span>
   </button>`;
+}
+
+/** The old name, kept for modules that still import it. */
+export const PresentButton = StoryButton;
+
+/**
+ * The fit steps of a story page, tried in order until the page's middle part fits between its
+ * pinned title and sources (css/story.css `[data-fit]`): 0 as designed; 1 smaller title and
+ * big number; 2 the first sentence only (the others stay in the page for screen readers);
+ * 3 that sentence held to three lines; 4 a tighter chart; 5 the sentence held to two lines.
+ * Past step 5 (a very short panel) the middle part is zoomed down as a whole until it fits.
+ */
+const FIT_STEPS = 5;
+
+/**
+ * Fit the page in `ref` (a `.story-face`) to its box: set `data-fit` on its slide to the first
+ * step at which nothing overflows. Read before paint, and again when the panel changes size.
+ */
+function useFit(ref, key) {
+  useLayoutEffect(() => {
+    const face = ref.current;
+    const slide = face?.querySelector(".slide--story");
+    if (!slide) return undefined;
+    const main = slide.querySelector(".slide-split");
+    const parts = main ? [...main.children] : [];
+    const over = () => main && main.scrollHeight > main.clientHeight + 1;
+    const steps = () => {
+      for (const c of parts) c.style.zoom = "";
+      for (let step = 0; step <= FIT_STEPS; step += 1) {
+        slide.dataset.fit = String(step);
+        if (!over()) return;
+      }
+      // Still too tall (a very short panel): the middle shrinks as a whole, in proportion,
+      // until it fits; the title and the sources keep their size.
+      let z = main.clientHeight / main.scrollHeight;
+      for (let i = 0; i < 6 && over(); i += 1) {
+        for (const c of parts) c.style.zoom = String(Math.max(0.5, z));
+        z *= 0.94;
+      }
+    };
+    // Fitting is measuring, not motion: no transition may start while the sizes are tried.
+    const fit = () => {
+      slide.classList.add("is-fitting");
+      steps();
+      void slide.offsetHeight;
+      slide.classList.remove("is-fitting");
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    let last = face.clientHeight;
+    let lastW = face.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (face.clientHeight === last && face.clientWidth === lastW) return;
+      last = face.clientHeight;
+      lastW = face.clientWidth;
+      fit();
+    });
+    ro.observe(face);
+    return () => ro.disconnect();
+  }, [key]);
 }
 
 const SWIPE = 40;
 
-/** One page: the slide face, its stamp line and (last page) the ways on. */
+/** One page: the slide face, fitted to the panel, and (last page) the ways on. */
 function StoryFace({ slide, index, total, stamp, seen, deckKey, faceRef, onShow, children }) {
-  // The page's own move first (it is the one that must play), then its entry.
+  // The page fits first (before paint), then its own move, then its entry.
+  useFit(faceRef, `${deckKey}:${index}`);
   useLayoutEffect(() => onShow(faceRef.current), []);
   useEntry(faceRef, { active: true, seen, key: deckKey });
   return html`<div class="story-face" ref=${faceRef} data-testid="story-face">
     <${SlideFace} slide=${slide} index=${index} total=${total} stamp=${stamp} layout="story" />
-    <p class="story-stamp" data-testid="story-stamp">${stampLine(stamp)}</p>
     ${children}
   </div>`;
 }
@@ -248,7 +311,8 @@ export function Story() {
         <//>`}
       </div>
       ${total > 0 && html`<p class="story-foot" data-testid="story-foot" title=${`VisionHousing · ${stamp.disclaimer ? `${stamp.disclaimer} · ` : ""}${stampLine(stamp)}`}>
-        ${stamp.disclaimer || "VisionHousing"}</p>`}
+        <span class="story-foot-say">${stamp.disclaimer || "VisionHousing"}</span>
+        <span class="story-stamp" data-testid="story-stamp">${stampLine(stamp)}</span></p>`}
       <div class="story-nav">
         <button type="button" class="story-step" onClick=${() => go(-1)} disabled=${page === 0} data-testid="story-back">
           <${Icon} name="chevronLeft" size=${16} /><span>Back</span></button>

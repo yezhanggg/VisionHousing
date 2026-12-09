@@ -1,6 +1,6 @@
 /*
- * The county atlas on the home page (js/ui/county-atlas.js, rules under `.ca`, inside the
- * intro page's `.intro`, so it uses the intro's local tokens) and the county model card on
+ * The county atlas (js/ui/county-atlas.js, rules under `.ca`, on the Methods & GitHub page
+ * inside `.mp-atlas`, which gives it the intro's local tokens) and the county model card on
  * the Method & data screen (js/ui/county-model-card.js, rules under `.cm-card`, using the
  * tool's tokens).
  *

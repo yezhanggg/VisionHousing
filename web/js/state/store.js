@@ -10,6 +10,25 @@ import { decodeScenario, encodeScenario, parseRoute } from "./codec.js";
 
 const KNOWN = { states: STATE_CODES, reforms: REFORM_IDS, aliases: REFORM_ALIASES };
 
+/**
+ * `tour=1` in the address starts the tool guide (ui/tour.js) once, even in an automated
+ * browser; `tour=offer` shows its first-visit offer (for tests). The flag is read and taken out
+ * of the address before anything else reads the address, so the router never sees it and a
+ * reload does not start the guide again.
+ */
+const tourFlag = (() => {
+  const m = typeof location === "undefined" ? null : /[?&]tour=(1|offer)\b/.exec(location.hash);
+  if (!m) return "";
+  try {
+    history.replaceState(null, "", location.hash.replace(/([?&])tour=(?:1|offer)(&|$)/, (_, a, b) => (b ? a : "")));
+  } catch {
+    // No history: the flag stays in the address, harmless.
+  }
+  return m[1];
+})();
+export const tourAsked = tourFlag === "1";
+export const tourOfferAsked = tourFlag === "offer";
+
 /** The raw address hash. Updated on every `hashchange`. */
 export const hash = signal(typeof location === "undefined" ? "" : location.hash);
 
@@ -52,8 +71,30 @@ function replaceHash(next) {
   }
 }
 
-/** Change part of the scenario. Replaces the history entry, so toggles do not flood Back. */
-export function updateScenario(patch) {
+/**
+ * Has the reader asked for results yet? The right panel stays empty ("Pick a state on the left
+ * to see results") until they act: pick a state or a reform, press a Show row, or pick a county
+ * on the map or in the table. A link that names a scenario (a shared link, a bookmark, a reload
+ * of a page already in use: any address with `s=`, `r=` or `a=`, or a Compare, Reform or Place
+ * address) opens with its results at once. Moving from the home page into the tool is not an
+ * action on the left, so the panel waits there too. Per page load; never stored.
+ */
+export const engaged = signal(
+  typeof location === "undefined" || /[?&](s|r|a)=|^#\/(reform|compare|place|slides)\b/.test(location.hash || ""),
+);
+
+/** The reader acted: show the results from now on. */
+export function engage() {
+  if (!engaged.peek()) engaged.value = true;
+}
+
+/**
+ * Change part of the scenario. Replaces the history entry, so toggles do not flood Back.
+ * A change made by the page itself (`{ auto: true }`, the local app moving to a state it holds)
+ * is not the reader's action, so it does not open the results.
+ */
+export function updateScenario(patch, { auto = false } = {}) {
+  if (!auto) engage();
   const next = { ...scenario.value, ...patch };
   replaceHash(hrefFor(route.value.name, route.value.param, next));
 }
@@ -77,11 +118,10 @@ export function setReforms(reforms) {
 }
 
 /**
- * Open the guided tour on the screen in view. With no reform on, the ADU reform is switched
- * on first, so the range and drivers steps have something to show.
+ * Open the tool guide on the screen in view. Its own steps switch a reform on and open the
+ * results where they need to, and the shell puts everything back when it ends.
  */
 export function startTour() {
-  if (!scenario.value.reforms.length) setReforms(["adu"]);
   tourOpen.value = true;
 }
 
@@ -154,7 +194,7 @@ export function showToast(text, ms = 1800) {
 const PREFS_KEY = "visionhousing.layout.v1";
 /**
  * leftMin / rightMin: the side panel is folded into its small box. chatOpen: the chat box is
- * open. (The right panel's width is no longer dragged: see `panelWide` below.)
+ * open. (The right panel's width is dragged by its edge: see `panelSize` below.)
  */
 const PREF_DEFAULTS = { scenarioOpen: true, resultsOpen: true, leftMin: false, rightMin: false, chatOpen: false };
 
@@ -186,26 +226,83 @@ export function setPref(patch) {
 }
 
 /**
- * The right panel's two forms: Preview (false, the default: a narrow column of summary cards)
- * and Expanded (true: a wide panel with the full detail in columns). The choice lasts for this
- * browser tab (sessionStorage), so a new visit opens on Preview again.
+ * The Look closer views' full detail (Compare reforms, How it works, One place): false (the
+ * default) shows the short view; true ("Expand", the button at its end) shows the full detail
+ * under it, in the same panel. The panel never changes width: the reader scrolls down. One
+ * choice for every view, kept for this browser tab (sessionStorage), so a new visit opens on
+ * the short view again. The storage key keeps its earlier name, so a tab's choice carries over.
  */
-const WIDE_KEY = "visionhousing.panel.wide";
+const MORE_KEY = "visionhousing.panel.wide";
 
-function readWide() {
+function readMore() {
   try {
-    return window.sessionStorage.getItem(WIDE_KEY) === "1";
+    return window.sessionStorage.getItem(MORE_KEY) === "1";
   } catch {
     return false;
   }
 }
 
-export const panelWide = signal(typeof window === "undefined" ? false : readWide());
+export const lookMore = signal(typeof window === "undefined" ? false : readMore());
 
-export function setPanelWide(on) {
-  panelWide.value = Boolean(on);
+export function setLookMore(on) {
+  lookMore.value = Boolean(on);
   try {
-    window.sessionStorage.setItem(WIDE_KEY, on ? "1" : "0");
+    window.sessionStorage.setItem(MORE_KEY, on ? "1" : "0");
+  } catch {
+    // Storage blocked: the choice lasts for this page only.
+  }
+}
+
+/**
+ * The right panel's dragged width ({ preview }, px, or null for its own width). The reader
+ * drags the panel's left edge (ui/dock.js `PanelGrip`); a double-click on the edge (or Enter on
+ * it) gives the panel its own width back. Kept for this browser tab, like `lookMore`;
+ * css/shell.css caps it so the map keeps its free area.
+ */
+const SIZE_KEY = "visionhousing.panel.size";
+
+function readSize() {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(SIZE_KEY) || "{}");
+    const ok = (n) => (Number.isFinite(n) && n > 0 && n < 4000 ? Math.round(n) : null);
+    return { preview: ok(saved.preview) };
+  } catch {
+    return { preview: null };
+  }
+}
+
+export const panelSize = signal(typeof window === "undefined" ? { preview: null } : readSize());
+
+export function setPanelSize(form, px) {
+  panelSize.value = { ...panelSize.value, [form]: Number.isFinite(px) ? Math.round(px) : null };
+  try {
+    window.sessionStorage.setItem(SIZE_KEY, JSON.stringify(panelSize.value));
+  } catch {
+    // Storage blocked: the width lasts for this page only.
+  }
+}
+
+/**
+ * The legend folded into a small chip (true) or open (false, the default). Kept for this
+ * browser tab, like `lookMore`.
+ */
+const LEGEND_KEY = "visionhousing.legend.min";
+export const legendMin = signal(
+  typeof window === "undefined"
+    ? false
+    : (() => {
+        try {
+          return window.sessionStorage.getItem(LEGEND_KEY) === "1";
+        } catch {
+          return false;
+        }
+      })(),
+);
+
+export function setLegendMin(on) {
+  legendMin.value = Boolean(on);
+  try {
+    window.sessionStorage.setItem(LEGEND_KEY, on ? "1" : "0");
   } catch {
     // Storage blocked: the choice lasts for this page only.
   }

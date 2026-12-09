@@ -35,9 +35,19 @@
  * ahead when the browser is idle. Clicking a county (or pressing Enter on its row in the table) opens the
  * county panel: a ring ripples out from the click, the rest of the state dims, and the view
  * eases to the county (and back to the whole state when the panel closes).
- * When the classes change (a reform switched on or off), the counties that change fill in
- * as a wave from west to east. Picking a class in the legend fades the others.
- * Every movement is skipped when the reader asks for less motion.
+ * The state is the map's subject (ui/map-motion.js builds the data and runs the motion):
+ * everything outside it sits under a veil (the basemap's places stay faintly legible; with no
+ * basemap the plain background is veiled the same way), and its outline is drawn over the
+ * counties. Picking a state flies the camera from the old state to the new one (the old
+ * state's counties fade as it leaves), fitted to the free area between the panels (above the
+ * sheet on a phone); the first state pushes in the same way. When the state arrives it lights
+ * up once: its outline draws on as a glowing stroke and the counties fill in from its middle.
+ * When the classes change (a reform switched on or off, a year of the Projection layer), each
+ * county that changes moves from its old class's colour to its new one as a wave from west to
+ * east, and the counties that moved the most class steps pulse. Picking a class in the legend
+ * fades the others.
+ * Every movement is skipped when the reader asks for less motion: the view jumps and the veil
+ * and the outline are drawn at once.
  * On the Place screen "Map shows" can switch on the context layer ("Sunny yard",
  * ui/context-layer.js): the counties are then shaded by the server's fifth for the day picked,
  * the key and the hover card are the layer's own, and a county with no value is hatched.
@@ -49,7 +59,10 @@ import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { Gap, GapMark } from "./gap.js";
 import { Icon } from "./icons.js";
 import { reducedMotion, useHeightMorph } from "./motion.js";
-import { contextLayer, contextView, districtView, mainMap, view3d } from "./map-state.js";
+import { contextLayer, contextView, districtView, mainMap, mapTilt, TILT, view3d, yearView } from "./map-state.js";
+import { setLegendMin } from "../state/store.js";
+import { changesOf, drawnTo, EMPTY_FC, flightMs, motionFor, pulledBack, stateShape, WAVE, WAVE_YEAR, withAlpha } from "./map-motion.js";
+import "../../css/map-motion.css";
 import { CONTEXT_COLOURS, contextClasses, ContextHover, ContextKey } from "./context-layer.js";
 import { focusClass, hoveredCounty, hoverPoint } from "./panel.js";
 
@@ -286,13 +299,43 @@ function joined(outlines, classes) {
  */
 const CLS = ["to-string", ["coalesce", ["feature-state", "cls"], ["get", "cls"]]];
 const HOVER = ["boolean", ["feature-state", "hover"], false];
+/** The class a county is coming from while the class wave runs (`p` goes 0 to 1; 1 at rest). */
+const PCLS = ["to-string", ["coalesce", ["feature-state", "pcls"], ["feature-state", "cls"], ["get", "cls"]]];
+const P = ["to-number", ["coalesce", ["feature-state", "p"], 1]];
+const STATE_NUM = (k) => ["to-number", ["coalesce", ["feature-state", k], 0]];
 
-function fillColour(palette) {
-  const fill = ["match", CLS];
+function matchColour(cls, palette) {
+  const fill = ["match", cls];
   Object.entries(palette).forEach(([k, v]) => fill.push(k, token(v)));
   fill.push(token("--no-data"));
   return fill;
 }
+
+/** Each county's class colour; during the class wave, its old class's colour blends into it. */
+function fillColour(palette) {
+  return ["interpolate-lab", ["linear"], P, 0, matchColour(PCLS, palette), 1, matchColour(CLS, palette)];
+}
+
+/**
+ * The veil over everything outside the state (`--map-veil`, css/map-motion.css): lighter on
+ * the plain background, a little stronger over the basemap so its streets recede.
+ */
+const VEIL = { base: 0.26, plain: 0.18 };
+const veilOpacity = (withBase) => (withBase ? VEIL.base : VEIL.plain);
+
+/** The state outline's three strokes: a soft light halo, the glow that draws on, the crisp edge. */
+function edgeLook() {
+  const accent = token("--accent");
+  return {
+    layers: ["state-halo", "state-glow", "state-edge"],
+    glow: "state-glow",
+    colours: { "state-halo": token("--surface"), "state-glow": withAlpha(accent, 0.5), "state-edge": token("--text") },
+    head: withAlpha(accent, 0.95),
+  };
+}
+
+/** How far the first state's camera starts pulled back (zoom levels) before it pushes in. */
+const INTRO_DZ = 0.75;
 
 /**
  * The ramp's lightest fills are under 3:1 against the map's background (WCAG 1.4.11): a county
@@ -369,16 +412,18 @@ function countyLayers(data, picked, withBase, palette = CLASS_COLOURS, focus = "
       },
       {
         // The dark edge of the lightest classes (`LIGHT_FILLS`), over the white county lines.
+        // It comes in with the county's fill while the state lights up (`k`).
         id: "class-edge",
         type: "line",
         source: "counties",
-        paint: { "line-color": edgeColour(palette, focus), "line-width": 1 },
+        paint: { "line-color": edgeColour(palette, focus), "line-width": 1, "line-opacity": ["to-number", ["coalesce", ["feature-state", "k"], 1]] },
       },
       {
+        // Pointing raises a county; the light-up (`lit`) and a pulse (`flash`) flash it briefly.
         id: "hover-fill",
         type: "fill",
         source: "counties",
-        paint: { "fill-color": surface, "fill-opacity": ["case", HOVER, 0.2, 0] },
+        paint: { "fill-color": surface, "fill-opacity": ["max", ["case", HOVER, 0.2, 0], STATE_NUM("lit"), STATE_NUM("flash")] },
       },
       {
         id: "hover-glow",
@@ -406,8 +451,63 @@ function countyLayers(data, picked, withBase, palette = CLASS_COLOURS, focus = "
         filter: ["==", ["get", "geoid"], picked || ""],
         paint: { "line-color": token("--text"), "line-width": 2.5 },
       },
+      {
+        // The class wave's pulse (ui/map-motion.js): a ring grows and fades on the edge of a
+        // county that moved the most class steps (`pulse` 0-1, `pw` its strength).
+        id: "pulse",
+        type: "line",
+        source: "counties",
+        paint: {
+          "line-color": accent,
+          "line-width": ["+", 1.5, ["*", 9, STATE_NUM("pulse")]],
+          "line-blur": ["*", 5, STATE_NUM("pulse")],
+          "line-opacity": ["case", [">", STATE_NUM("pulse"), 0], ["*", STATE_NUM("pw"), ["-", 1, STATE_NUM("pulse")]], 0],
+        },
+      },
     ],
   };
+}
+
+/**
+ * The state in focus (ui/map-motion.js): the still copy of the state before (`prev`, fading
+ * out under the veil while the camera flies), the two veils over everything outside the state
+ * (they take turns), and the state's outline (halo, glow, edge; `lineMetrics` lets the outline
+ * draw on along its length). Every layer starts empty or clear.
+ */
+function focusSources() {
+  return {
+    prev: { type: "geojson", data: EMPTY_FC },
+    "mask-a": { type: "geojson", data: EMPTY_FC },
+    "mask-b": { type: "geojson", data: EMPTY_FC },
+    "state-edge": { type: "geojson", data: EMPTY_FC, lineMetrics: true },
+  };
+}
+
+/** The still copy of the state before, under the counties (`prev-fill`, `prev-line`). */
+function prevLayers(palette) {
+  const edge = ["==", ["get", "kind"], "edge"];
+  return [
+    { id: "prev-fill", type: "fill", source: "prev", filter: ["!", edge], paint: { "fill-color": matchColour(["to-string", ["get", "cls"]], palette), "fill-opacity": 0, "fill-opacity-transition": NOW } },
+    { id: "prev-line", type: "line", source: "prev", filter: ["!", edge], paint: { "line-color": token("--surface"), "line-width": 1, "line-opacity": 0, "line-opacity-transition": NOW } },
+  ];
+}
+
+/** No paint transition: these values are moved frame by frame (ui/map-motion.js `tween`). */
+const NOW = { duration: 0, delay: 0 };
+
+/** The veils, the old outline and the state's outline: above the counties and the labels. */
+function focusLayers() {
+  const veil = token("--map-veil");
+  const look = edgeLook();
+  const full = (l) => drawnTo(1, look.colours[l]);
+  return [
+    { id: "mask-a", type: "fill", source: "mask-a", paint: { "fill-color": veil, "fill-opacity": 0, "fill-opacity-transition": NOW } },
+    { id: "mask-b", type: "fill", source: "mask-b", paint: { "fill-color": veil, "fill-opacity": 0, "fill-opacity-transition": NOW } },
+    { id: "prev-edge", type: "line", source: "prev", filter: ["==", ["get", "kind"], "edge"], paint: { "line-color": token("--text"), "line-width": 1.6, "line-opacity": 0, "line-opacity-transition": NOW } },
+    { id: "state-halo", type: "line", source: "state-edge", layout: { "line-join": "round" }, paint: { "line-width": 7, "line-blur": 5, "line-opacity": 0.55, "line-gradient": full("state-halo") } },
+    { id: "state-glow", type: "line", source: "state-edge", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-width": 12, "line-blur": 8, "line-opacity": 0, "line-opacity-transition": NOW, "line-gradient": full("state-glow") } },
+    { id: "state-edge", type: "line", source: "state-edge", layout: { "line-join": "round" }, paint: { "line-width": 1.6, "line-opacity": 0.72, "line-gradient": full("state-edge") } },
+  ];
 }
 
 /**
@@ -445,16 +545,21 @@ function buildStyle(data, picked, palette, focus = "") {
   const own = countyLayers(data, picked, false, palette, focus);
   return {
     version: 8,
-    sources: { counties: own.source },
-    layers: [{ id: "background", type: "background", paint: { "background-opacity": 0 } }, ...own.layers],
+    sources: { counties: own.source, ...focusSources() },
+    layers: [{ id: "background", type: "background", paint: { "background-opacity": 0 } }, ...prevLayers(palette), ...own.layers, ...focusLayers()],
   };
 }
 
+/** The first county-side layer: the basemap's ground goes under it. */
+const GROUND_UNDER = "prev-fill";
+/** The first veil: the basemap's labels go under it, so the places outside the state recede. */
+const LABELS_UNDER = "mask-a";
+
 /**
  * Add the basemap's sources and layers into the running map, once: its ground layers under
- * the counties, its place labels above them. Ids get a "bm-" prefix so they never clash with
- * the county layers. Turning the basemap off or on later only flips their visibility, so the
- * map never goes blank while it restyles.
+ * the counties, its place labels above them (and under the veil outside the state). Ids get a
+ * "bm-" prefix so they never clash with the county layers. Turning the basemap off or on later
+ * only flips their visibility, so the map never goes blank while it restyles.
  */
 function addBase(map, base) {
   if (base.glyphs) map.setGlyphs(base.glyphs);
@@ -470,21 +575,23 @@ function addBase(map, base) {
     if (l.source) layer.source = `bm-${l.source}`;
     if (l.type === "symbol") layer.paint = { ...l.paint, "text-opacity": 0.78, "icon-opacity": 0.6 };
     if (map.getLayer(layer.id)) continue;
-    // Ground layers go under the county fill; labels go on top of everything.
-    map.addLayer(layer, l.type === "symbol" ? undefined : "fill");
+    // Ground layers go under the counties; labels go over them, under the veil.
+    const under = l.type === "symbol" ? LABELS_UNDER : GROUND_UNDER;
+    map.addLayer(layer, map.getLayer(under) ? under : undefined);
     ids.push(layer.id);
   }
   return ids;
 }
 
-/** Show or hide the basemap layers and restyle the counties for it. */
-function showBase(map, ids, on) {
+/** Show or hide the basemap layers and restyle the counties (and the veil) for it. */
+function showBase(map, ids, on, veil = "") {
   for (const id of ids) {
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
   }
   map.setPaintProperty("fill", "fill-opacity", fillOpacity(on));
   map.setPaintProperty("line", "line-width", on ? 0.8 : 1);
   map.setPaintProperty("line", "line-opacity", on ? 0.85 : 1);
+  if (veil && map.getLayer(veil) && map.getPaintProperty(veil, "fill-opacity") > 0) map.setPaintProperty(veil, "fill-opacity", veilOpacity(on));
 }
 
 /** Fetch the basemap style (with a time limit). Rejects on any failure. */
@@ -515,44 +622,6 @@ function ripple(container, point) {
   dot.addEventListener("animationend", () => dot.remove());
   area.appendChild(dot);
   setTimeout(() => dot.remove(), 1200);
-}
-
-const WAVE_SPREAD = 520;
-const WAVE_EACH = 460;
-const WAVE_FROM = 0.12;
-
-/**
- * Fill the counties whose class changed as a wave from west to east: each one's `k` feature
- * state runs from faint to 1, starting later the further east it lies. Only the drawing
- * changes; the colours are the engine's classes from the first frame.
- */
-function fillWave(map, ids, boxes, raf) {
-  cancelAnimationFrame(raf.current);
-  const list = ids.filter((id) => boxes[id]);
-  if (!list.length) return;
-  const xs = list.map((id) => (boxes[id][0][0] + boxes[id][1][0]) / 2);
-  const x0 = Math.min(...xs);
-  const span = Math.max(...xs) - x0 || 1;
-  const delay = Object.fromEntries(list.map((id, i) => [id, ((xs[i] - x0) / span) * WAVE_SPREAD]));
-  const set = (id, k) => {
-    try {
-      map.setFeatureState({ source: "counties", id }, { k });
-    } catch {
-      // The map is going away: nothing to draw.
-    }
-  };
-  list.forEach((id) => set(id, WAVE_FROM));
-  const t0 = performance.now();
-  const step = (now) => {
-    let busy = false;
-    for (const id of list) {
-      const t = Math.min(1, Math.max(0, (now - t0 - delay[id]) / WAVE_EACH));
-      if (t < 1) busy = true;
-      set(id, WAVE_FROM + (1 - WAVE_FROM) * (1 - (1 - t) ** 3));
-    }
-    if (busy) raf.current = requestAnimationFrame(step);
-  };
-  raf.current = requestAnimationFrame(step);
 }
 
 /**
@@ -626,11 +695,17 @@ function silhouette(outlines) {
   return { paths, vb: `0 0 1000 ${(h * s).toFixed(1)}` };
 }
 
-function MapSilhouette({ shape, classes, palette, pad, gone }) {
+/**
+ * `unlit`: the still drawing stands for the map before its light-up, so it is drawn faint and
+ * as far pulled back as the camera starts (`INTRO_DZ`), and the map takes over from it without
+ * a jump (css/map-motion.css).
+ */
+function MapSilhouette({ shape, classes, palette, pad, gone, unlit = false }) {
   if (!shape) return null;
   const p = typeof pad === "number" ? { top: pad, right: pad, bottom: pad, left: pad } : pad;
-  return html`<svg class=${`map-silhouette ${gone ? "is-gone" : ""}`} viewBox=${shape.vb} aria-hidden="true"
-      preserveAspectRatio="xMidYMid meet" style=${`inset: ${p.top}px ${p.right}px ${p.bottom}px ${p.left}px`}>
+  const scale = unlit ? ` --sil-scale: ${(2 ** -INTRO_DZ).toFixed(3)};` : "";
+  return html`<svg class=${`map-silhouette ${gone ? "is-gone" : ""} ${unlit ? "is-unlit" : ""}`} viewBox=${shape.vb} aria-hidden="true"
+      preserveAspectRatio="xMidYMid meet" style=${`inset: ${p.top}px ${p.right}px ${p.bottom}px ${p.left}px;${scale}`}>
     ${shape.paths.map((x) => html`<path d=${x.d} fill=${`var(${palette[classes[x.id]] || "--no-data"})`} />`)}
   </svg>`;
 }
@@ -694,9 +769,8 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
   // Pointer on the map (true) or a row in a list (false) is what the reader points with.
   const fromMap = useRef(false);
   const boxes = useRef({});
-  // Each county's class last drawn, to know which ones change (the fill wave).
+  // Each county's class last drawn, to know which ones change (the class wave).
   const lastCls = useRef(null);
-  const wave = useRef(0);
   // The padding the whole state was fitted with, reused when the view eases back to it.
   const fitPad = useRef(12);
   // The basemap layers once added, and whether they are showing.
@@ -707,18 +781,57 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
   focusRef.current = focusPoint;
   const sel = useRef(selected);
   sel.current = selected;
+  // The motion controller (ui/map-motion.js), once the map has loaded.
+  const motion = useRef(null);
+  // The state on the map: {key, outlines, shape, name}; the veil showing now ("mask-a"/"mask-b").
+  const onMap = useRef(null);
+  const veil = useRef("mask-a");
+  // While the code flies the camera: when that flight ends (the panels moving meanwhile re-aim
+  // it with the time left). `intro` holds the first state's push-in until the map has drawn.
+  const flight = useRef(null);
+  const intro = useRef(null);
+  const drawnNow = useRef(false);
+  const lightTimer = useRef(0);
+  /**
+   * Fly (or jump, with reduced motion) to a box in the free area, and say where the view will
+   * rest (`data-center`, for the browser checks) from the start.
+   */
+  const aim = (map, target, opts, duration) => {
+    const o = { ...opts, duration: reducedMotion() ? 0 : duration, essential: true, pitch: map.getPitch(), bearing: map.getBearing() };
+    try {
+      const cam = map.cameraForBounds(target, o);
+      const c = cam?.center;
+      if (c && box.current) box.current.dataset.center = `${Number(c.lng ?? c[0]).toFixed(5)},${Number(c.lat ?? c[1]).toFixed(5)}`;
+    } catch {
+      // No camera for this box: the view's own rest writes the centre.
+    }
+    try {
+      map.fitBounds(target, o);
+      flight.current = o.duration > 0 ? { until: performance.now() + o.duration } : null;
+      moved.current = false;
+    } catch {
+      // A view the map cannot fit (an empty county): stay where it is.
+    }
+  };
+  // "Tilted" and "2D" (the camera row): lean the map back or lay it flat; not in 3D, where
+  // ui/columns.js owns the camera, and at once with reduced motion.
+  const tiltNow = mapTilt.value;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || compact || view3d.peek()) return;
+    try {
+      map.easeTo({ pitch: tiltNow ? TILT : 0, bearing: tiltNow ? map.getBearing() : 0, duration: reducedMotion() ? 0 : 500, essential: true });
+    } catch {
+      // The map is going away.
+    }
+  }, [tiltNow]);
   /** Frame the picked county (at the true middle of the screen) or the whole state. */
   const frame = (map, duration) => {
     const picked = sel.current;
     const target = picked ? boxes.current[picked] : bounds(now.current.outlines || { features: [] });
     if (!target) return;
-    const opts = { padding: fitPadding(box.current, compact, Boolean(picked)), duration: reducedMotion() ? 0 : duration, essential: true, pitch: map.getPitch(), bearing: map.getBearing() };
-    try {
-      map.fitBounds(target, picked ? { ...opts, maxZoom: 9.2 } : opts);
-      moved.current = false;
-    } catch {
-      // A view the map cannot fit (an empty county): stay where it is.
-    }
+    const padding = fitPadding(box.current, compact, Boolean(picked));
+    aim(map, target, picked ? { padding, maxZoom: 9.2 } : { padding }, duration);
   };
 
   useEffect(() => {
@@ -736,17 +849,27 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
             center: [-77.6, 40.9],
             zoom: 6,
             attributionControl: false,
-            // Rotating and tilting are for the 3D view only (ui/columns.js turns them on).
-            dragRotate: false,
+            // The map opens leaning back (`mapTilt`, "2D" lays it flat); Ctrl-drag or a
+            // right-drag tilts and turns it by hand (MapLibre's own).
+            pitch: !compact && mapTilt.peek() ? TILT : 0,
+            dragRotate: !compact,
             maxPitch: 60,
           });
           // The canvas is the map's keyboard stop: say what the keys do there.
           map.getCanvas().setAttribute("aria-label", compact
             ? "County map."
             : "County map. Left and Right step through the counties by rank; Enter opens the county named; Up and Down move the map; plus and minus zoom.");
-          map.touchPitch.disable();
-          map.keyboard.disableRotation();
-          map.touchZoomRotate.disableRotation();
+          if (compact) {
+            map.touchPitch.disable();
+            map.keyboard.disableRotation();
+            map.touchZoomRotate.disableRotation();
+          }
+          // Each time the map comes to rest, say so (`data-idle`, a count), so the browser
+          // checks can wait on the map itself rather than on a timer.
+          let rests = 0;
+          map.on("idle", () => {
+            if (box.current) box.current.dataset.idle = String((rests += 1));
+          });
           map.on("error", (e) => {
             const fromBase = base.current.ids && (e?.sourceId ? e.sourceId !== "counties" : true);
             if (fromBase) {
@@ -789,16 +912,23 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
           });
           // Where the view rests (the middle of the screen), and where each county's middle
           // is drawn in map pixels (the point the hover card sits by), for the browser tests.
-          map.on("moveend", () => {
-            const c = map.getCenter();
-            if (!box.current) return;
-            box.current.dataset.center = `${c.lng.toFixed(5)},${c.lat.toFixed(5)}`;
-            const pts = {};
-            for (const [id, b] of Object.entries(boxes.current)) {
-              const p = map.project([(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2]);
-              pts[id] = [Math.round(p.x), Math.round(p.y)];
-            }
-            box.current.dataset.countyPoints = JSON.stringify(pts);
+          // Written only once the view is really still: a flight cut short by the next one
+          // (the panels moved) ends a move but not the motion. The first state's pulled-back
+          // start (`vhIntro`) is not a rest.
+          map.on("moveend", (e) => {
+            if (e?.vhIntro) return;
+            requestAnimationFrame(() => {
+              if (!box.current || gone || map.isMoving()) return;
+              flight.current = null;
+              const c = map.getCenter();
+              box.current.dataset.center = `${c.lng.toFixed(5)},${c.lat.toFixed(5)}`;
+              const pts = {};
+              for (const [id, b] of Object.entries(boxes.current)) {
+                const p = map.project([(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2]);
+                pts[id] = [Math.round(p.x), Math.round(p.y)];
+              }
+              box.current.dataset.countyPoints = JSON.stringify(pts);
+            });
           });
           if (!compact) {
             camera.zoomIn = () => map.zoomIn({ duration: reducedMotion() ? 0 : 300 });
@@ -808,6 +938,7 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
           }
           map.on("load", () => {
             mapRef.current = map;
+            motion.current = motionFor(map);
             try {
               addGapHatch(map);
             } catch {
@@ -819,11 +950,35 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
             const show = () => {
               if (done || gone) return;
               done = true;
+              drawnNow.current = true;
               setDrawn(1);
               setTimeout(() => !gone && setDrawn(2), 420);
+              // The first state's push-in and light-up start as the map shows.
+              const go = intro.current;
+              intro.current = null;
+              go?.();
             };
-            map.once("idle", show);
-            setTimeout(show, 1500);
+            // A basemap on its way is waited for (up to 2 s more), so the first push-in plays
+            // over the finished map rather than under tiles arriving; the still drawing stays
+            // until then.
+            let waiting = false;
+            const whenBase = () => {
+              if (done || gone || waiting) return;
+              if (compact || !basemapWanted.peek() || basemapState.peek() !== "loading") {
+                show();
+                return;
+              }
+              waiting = true;
+              const stop = effect(() => {
+                if (basemapState.value === "loading") return;
+                setTimeout(() => stop());
+                map.once("idle", show);
+                setTimeout(show, 900);
+              });
+              setTimeout(show, 2000);
+            };
+            map.once("idle", whenBase);
+            setTimeout(whenBase, 1500);
           });
         } catch {
           setStatus("nogl");
@@ -832,6 +987,9 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
       .catch(() => setStatus("missing"));
     return () => {
       gone = true;
+      clearTimeout(lightTimer.current);
+      motion.current?.stop();
+      motion.current = null;
       mapRef.current = null;
       if (!compact && mainMap.peek() === map) mainMap.value = null;
       if (map) map.remove();
@@ -846,7 +1004,8 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
     const set = (on) => {
       b.on = on;
       try {
-        if (b.ids) showBase(map, b.ids, on);
+        motion.current?.cancel(`${veil.current}:fill-opacity`);
+        if (b.ids) showBase(map, b.ids, on, compact ? "" : veil.current);
       } catch {
         // The map is going away.
       }
@@ -885,10 +1044,13 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
     };
   }, [status, wanted, baseState === "failed"]);
 
-  // New outlines: set the shapes (once per state) and fit the view to them.
+  // New outlines: set the shapes (once per state), put the state in focus and bring the view to
+  // it. A new state flies in and lights up; the same state again (or reduced motion) jumps.
   useEffect(() => {
     const map = mapRef.current;
     if (status !== "ready" || !map) return;
+    const was = onMap.current;
+    const wasCls = lastCls.current;
     map.getSource("counties")?.setData(joined(outlines, now.current.classes));
     lastCls.current = null;
     if (!hasShapes) return;
@@ -896,13 +1058,103 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
     const padding = fitPadding(box.current, compact);
     boxes.current = boxesOf(outlines);
     fitPad.current = padding;
-    const picked = now.current.selected && boxesOf(outlines)[now.current.selected];
-    try {
-      if (picked) map.fitBounds(picked, { padding: fitPadding(box.current, compact, true), maxZoom: 9.2, animate: false });
-      else if (b) map.fitBounds(b, { padding, animate: false });
-    } catch {
-      // A view the map cannot fit: stay where it is.
+    const picked = now.current.selected && boxes.current[now.current.selected];
+    const target = picked || b;
+    const fitOf = () => (picked ? { padding: fitPadding(box.current, compact, true), maxZoom: 9.2 } : { padding: fitPadding(box.current, compact) });
+    const jump = () => {
+      try {
+        if (target) map.fitBounds(target, { ...fitOf(), animate: false });
+      } catch {
+        // A view the map cannot fit: stay where it is.
+      }
+      moved.current = false;
+    };
+    const m = motion.current;
+    if (compact || !m) {
+      jump();
+      return;
     }
+    const shape = stateShape(outlines);
+    onMap.current = { key: shape?.key, outlines, shape, name: stateName };
+    const fresh = !was || was.key !== shape?.key;
+    const look = edgeLook();
+    map.getSource("state-edge")?.setData(shape?.lines || EMPTY_FC);
+    clearTimeout(lightTimer.current);
+    const still = reducedMotion();
+    // The veils take turns: the new state's fades in as the old one fades out.
+    const showVeil = (ms) => {
+      const old = veil.current;
+      const next = fresh ? (old === "mask-a" ? "mask-b" : "mask-a") : old;
+      veil.current = next;
+      map.getSource(next)?.setData(shape?.mask || EMPTY_FC);
+      const to = shape?.mask ? veilOpacity(base.current.on) : 0;
+      if (next !== old) m.tween(old, "fill-opacity", Number(map.getPaintProperty(old, "fill-opacity")) || 0, 0, ms);
+      m.tween(next, "fill-opacity", fresh ? Number(map.getPaintProperty(next, "fill-opacity")) || 0 : to, to, still ? 0 : ms);
+    };
+    if (!fresh || still || !target) {
+      showVeil(0);
+      m.cancel("light");
+      for (const id of Object.keys(boxes.current)) m.set(id, { k: 1, lit: 0 });
+      for (const l of look.layers) m.paint(l, "line-gradient", drawnTo(1, look.colours[l]));
+      m.paint(look.glow, "line-opacity", 0);
+      jump();
+      return;
+    }
+    // Each county's distance from the state's middle (0-1), for the light-up's outward wave.
+    const mid = shape?.centre || [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
+    const kx = Math.cos((mid[1] * Math.PI) / 180);
+    const far = {};
+    let most = 1e-9;
+    for (const [id, bx] of Object.entries(boxes.current)) {
+      const d = Math.hypot(((bx[0][0] + bx[1][0]) / 2 - mid[0]) * kx, (bx[0][1] + bx[1][1]) / 2 - mid[1]);
+      far[id] = d;
+      most = Math.max(most, d);
+    }
+    for (const id of Object.keys(far)) far[id] /= most;
+    m.unlit(Object.keys(far), look);
+    // The state before: a still copy of its counties and outline fades out as the camera leaves.
+    // (The map keeps drawing the old counties' tiles for a moment while the new ones are made,
+    // and may draw old tiles of other zoom levels during the flight: once the copy has taken
+    // over, the old counties are made clear, so only the copy shows them.)
+    if (was?.outlines) {
+      const copy = joined(was.outlines, wasCls || {});
+      map.getSource("prev")?.setData({ type: "FeatureCollection", features: [...copy.features, ...(was.shape?.lines?.features || [])] });
+      m.tween("prev-fill", "fill-opacity", base.current.on ? 0.74 : 0.92, 0, 480, 180);
+      m.tween("prev-line", "line-opacity", base.current.on ? 0.85 : 1, 0, 480, 180);
+      m.tween("prev-edge", "line-opacity", 0.72, 0, 480, 180);
+      const old = (was.outlines.features || []).map((f) => String(f.properties?.geoid));
+      setTimeout(() => {
+        if (onMap.current?.outlines !== outlines) return;
+        for (const id of old) if (!boxes.current[id]) m.set(id, { k: 0 });
+      }, 260);
+    }
+    const go = () => {
+      if (onMap.current?.outlines !== outlines) return;
+      const ms = was ? flightMs(map, target) : 1150;
+      showVeil(was ? 700 : 900);
+      aim(map, target, fitOf(), ms);
+      // The light-up starts as the camera settles, so flight and light-up read as one move.
+      lightTimer.current = setTimeout(() => m.lightUp(far, look), was ? Math.max(ms * 0.55, ms - 620) : 360);
+    };
+    if (!was && !drawnNow.current && picked) {
+      // The first view opens on a county (One place): it is framed at once, and lights up as
+      // the map shows.
+      jump();
+      intro.current = () => {
+        if (onMap.current?.outlines !== outlines) return;
+        showVeil(900);
+        lightTimer.current = setTimeout(() => m.lightUp(far, look), 200);
+      };
+    } else if (!was && !drawnNow.current) {
+      // The first state: start pulled back (hidden until the map has drawn), push in as it shows.
+      try {
+        const cam = map.cameraForBounds(target, fitOf());
+        if (cam) map.jumpTo(pulledBack({ zoom: cam.zoom }, target, fitOf().padding, INTRO_DZ), { vhIntro: true });
+      } catch {
+        // No camera for this box: the push-in starts from where the map is.
+      }
+      intro.current = go;
+    } else go();
     moved.current = false;
   }, [status, outlines]);
 
@@ -921,6 +1173,10 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
   useEffect(
     () =>
       safely((map) => {
+        // A new state is picked but its outlines are still on their way: the old state keeps
+        // its colours until it flies away (its classes are the new state's, not yet its own).
+        const held = onMap.current;
+        if (!compact && held && held.outlines === outlines && held.name !== stateName) return;
         // Only feature state changes: the shapes stay tiled, so the wave starts at once.
         const next = {};
         for (const f of outlines?.features || []) {
@@ -939,10 +1195,12 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
         for (const [id, cls] of Object.entries(next)) {
           if (!before || before[id] !== cls) map.setFeatureState({ source: "counties", id }, { cls });
         }
-        if (!before || compact || reducedMotion()) return;
-        fillWave(map, Object.keys(next).filter((id) => before[id] !== next[id]), boxes.current, wave);
+        if (!before || compact) return;
+        // Each changed county moves from its old class's colour to its new one (instant with
+        // reduced motion); a year step of the Projection layer moves faster than a new scenario.
+        motion.current?.wave(changesOf(before, next, boxes.current), yearView.peek().on ? WAVE_YEAR : WAVE);
       }),
-    [status, outlines, clsKey],
+    [status, outlines, clsKey, stateName],
   );
   useEffect(
     () =>
@@ -993,14 +1251,19 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
       clearTimeout(t);
       t = setTimeout(() => {
         const map = mapRef.current;
-        if (!map || moved.current) return;
+        // The first state's push-in has not started yet: it fits the panels as they are then.
+        if (!map || moved.current || intro.current) return;
         if (focusRef.current) {
           try {
             map.easeTo({ center: focusRef.current, padding: fitPadding(box.current, compact, true), duration: reducedMotion() ? 0 : 600 });
           } catch {
             // The map is going away.
           }
-        } else frame(map, 600);
+        } else {
+          // A flight still on its way is re-aimed at the new free area in the time it has left.
+          const left = flight.current ? flight.current.until - performance.now() : 0;
+          frame(map, left > 150 ? Math.max(450, left) : 600);
+        }
       }, 140);
     });
     return () => {
@@ -1045,8 +1308,6 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
       }),
     [status, focus],
   );
-  useEffect(() => () => cancelAnimationFrame(wave.current), []);
-
   const shown = status === "ready" && !hasShapes ? "noshapes" : status;
   const message = shown === "ready" || (shown === "loading" && hasShapes) ? "" : MESSAGES[shown];
   // For the browser checks: the context layer's day and each county's class while it is on.
@@ -1055,7 +1316,7 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
       data-ctx-classes=${ctxOn ? JSON.stringify(classes) : undefined}>
     ${hasShapes && drawn < 2 && (shown === "loading" || shown === "ready") &&
     html`<${MapSilhouette} shape=${sil.current.shape} classes=${classes} palette=${palette}
-      pad=${fitPadding(box.current, compact)} gone=${drawn === 1} />`}
+      pad=${fitPadding(box.current, compact)} gone=${drawn === 1} unlit=${!compact && !selected} />`}
     <div class="map-canvas" ref=${box} role="region"
       aria-label=${label || `County map of ${stateName}. The county table has the same values.`}></div>
     ${message &&
@@ -1156,10 +1417,18 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
     <div class="key-head">
       <h2 class="key-name" id="map-key-title">Legend${wait ? html`<span class="visually-hidden">: loading</span>` : null}</h2>
       ${wait
-        ? html`<span class="key-info-btn is-held" aria-hidden="true">i</span>`
-        : infoBits.length > 0 && html`<button type="button" class="key-info-btn" aria-expanded=${info ? "true" : "false"}
+        ? html`<span class="key-info-btn is-held" aria-hidden="true" key="info">i</span>`
+        : infoBits.length > 0
+          ? html`<button type="button" class="key-info-btn" key="info" aria-expanded=${info ? "true" : "false"}
             aria-controls="map-key-info" data-testid="key-info" title="About this legend, and the map credits"
-            onClick=${() => setInfo(!info)}><span aria-hidden="true">i</span><span class="visually-hidden">About this legend, and the map credits</span></button>`}
+            onClick=${() => setInfo(!info)}><span aria-hidden="true">i</span><span class="visually-hidden">About this legend, and the map credits</span></button>`
+          : html`<span class="key-info-btn is-held is-void" aria-hidden="true" key="info"></span>`}
+      <button type="button" class="key-min-btn" key="min" aria-expanded="true" data-testid="legend-fold" title="Fold the legend into a small chip"
+          onClick=${() => {
+            setLegendMin(true);
+            requestAnimationFrame(() => document.querySelector('[data-testid="legend-chip"]')?.focus({ preventScroll: true }));
+          }}>
+        <${Icon} name="minimise" size=${14} /><span class="visually-hidden">Fold the legend</span></button>
     </div>
     ${layer
       ? html`<p class="key-layer" data-testid="key-layer">${layer}</p>`

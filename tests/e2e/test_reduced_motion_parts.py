@@ -79,6 +79,7 @@ def test_switch_tabs_and_bars_do_not_animate(browser, site_url, size):
     moved(page)
 
     # The switch: no transition declared, and on / off starts nothing.
+    shell.open_controls(page)
     switch = page.get_by_test_id("ctl-reforms").locator(".switch").nth(1)
     knob = switch.locator(".switch-knob")
     assert knob.evaluate("(e) => getComputedStyle(e).transitionProperty") == "none"
@@ -87,14 +88,14 @@ def test_switch_tabs_and_bars_do_not_animate(browser, site_url, size):
         page.wait_for_timeout(50)
     assert moved(page) == []
 
-    # The tabs and the Binding constraint bars.
-    funnel = page.get_by_role("tab", name="Funnel", exact=True).first
+    # The jump links and the Binding constraint bars.
+    funnel = page.locator(".why-jump").get_by_role("link", name="Steps", exact=True)
     funnel.hover()
     funnel.click()
     expect(page.locator("#binding .hbar-fill").first).to_be_visible()
     page.wait_for_timeout(100)
     assert moved(page) == []
-    page.get_by_role("tab", name="Why and limits", exact=True).first.click()
+    page.locator(".why-jump").get_by_role("link", name="Drivers and limits", exact=True).click()
     page.wait_for_timeout(100)
     assert moved(page) == []
 

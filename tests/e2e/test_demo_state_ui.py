@@ -107,9 +107,9 @@ def _ridge_card(browser, base: str, name: str):
     context, page, watch = open_route(
         browser, base, "#/reform/parking", DESKTOP, query=f"v=1&s={STATE}&r=parking"
     )
-    toggle = page.get_by_test_id("law-mode")
-    expect(toggle).to_be_visible(timeout=30000)
-    toggle.click()
+    colour = page.get_by_test_id("map-colour")
+    expect(colour.locator("option[value=law]")).to_be_enabled(timeout=30000)
+    colour.select_option("law")
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=60000)
     page.get_by_role("button", name="County table").click()
     table = page.get_by_test_id("law-table")

@@ -56,13 +56,24 @@ def test_user_guide_names_the_full_brief():
     assert "Full brief" in text
 
 
+def open_compare_detail(page) -> None:
+    """Open Compare's "More detail" fold (the Expanded panel; a phone opens it the same way)."""
+    fold = page.get_by_test_id("cmp-detail")
+    expect(fold).to_be_attached(timeout=SLOW)
+    fold.locator("summary").first.scroll_into_view_if_needed()
+    fold.locator("summary").first.click()
+    expect(fold).to_have_attribute("open", "")
+
+
 def check_scope_button(browser, base_url, viewport, name, **kw):
     api(base_url, "states/TL/comparisons?part=ranking")  # the page then reads the kept part
     context, page, watch = open_route(
         browser, base_url, "compare", viewport, query="v=1&s=TL", **kw
     )
-    box = page.get_by_test_id("pair-line")
-    expect(box).to_be_attached(timeout=SLOW)
+    expect(page.get_by_test_id("pair-line")).to_be_attached(timeout=SLOW)
+    # The scope buttons sit in Compare's one "More detail" fold.
+    open_compare_detail(page)
+    box = page.get_by_test_id("pair-detail")
     head = box.locator(".pair-scopes .seg").first
     expect(head).to_be_attached()
     head.scroll_into_view_if_needed()
@@ -97,8 +108,9 @@ def test_compare_other_scope_buttons_say_the_short_words(browser, base_url):
     scopes = {s: v for s, v in (rank.get("by_scope") or {}).items() if v.get("short")}
     assert scopes, "the ranking reply carries no short scope words"
     context, page, watch = open_route(browser, base_url, "compare", WIDE, query="v=1&s=TL")
-    box = page.get_by_test_id("pair-line")
-    expect(box).to_be_attached(timeout=SLOW)
+    expect(page.get_by_test_id("pair-line")).to_be_attached(timeout=SLOW)
+    open_compare_detail(page)
+    box = page.get_by_test_id("pair-detail")
     seen = 0
     for scope, v in scopes.items():
         btn = box.locator(f'.pair-scopes .seg[data-scope="{scope}"]')
@@ -113,7 +125,7 @@ def test_compare_other_scope_buttons_say_the_short_words(browser, base_url):
         described = btn.get_attribute("aria-describedby")
         assert described, m
         assert page.locator(f"#{described}").inner_text().strip() == v["label"]
-    assert seen, "no other scope button on the pair box"
+    assert seen, "no other scope button in the top two's detail"
     shot(page, "compare-scope-short")
     assert watch.problems == []
     context.close()

@@ -73,7 +73,7 @@ function FallbackNote({ sc, wrap = false }) {
     if (!instead) return;
     moved.from = sc.state;
     moved.to = instead;
-    updateScenario({ state: instead });
+    updateScenario({ state: instead }, { auto: true });
   }, [instead]);
   if (!moved.from || sc.state !== moved.to) return null;
   const from = stateName(moved.from);

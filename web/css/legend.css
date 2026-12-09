@@ -189,3 +189,99 @@
     display: none;
   }
 }
+
+/* ---------- The legend folds into a small chip (ui/shell.js `LegendChip`) ---------- */
+.key-head {
+  gap: 6px;
+}
+
+.key-min-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-left: 2px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.key-min-btn:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.hud-legend:has(.legend-chip) {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.legend-chip-swatches {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.legend-chip-swatches i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--seq-2);
+}
+
+.legend-chip-swatches i + i {
+  background: var(--seq-4);
+}
+
+.legend-chip-swatches i + i + i {
+  background: var(--seq-6);
+}
+
+.legend-chip-name {
+  font-weight: var(--weight-bold);
+}
+
+.legend-chip-layer {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 767px) {
+  .legend-chip,
+  .key-min-btn {
+    min-height: 44px;
+  }
+  .key-min-btn {
+    width: 44px;
+  }
+}
+
+/* The "i" keeps its place even when a key has nothing behind it, so the fold button beside it
+   never moves while the key loads. */
+.key-info-btn.is-void {
+  visibility: hidden;
+}

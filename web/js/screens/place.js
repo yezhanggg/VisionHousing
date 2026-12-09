@@ -1,37 +1,45 @@
 /**
- * Mode "Place": a plain profile of one county (or one census tract) for market research.
+ * Mode "Place" ("One place" under Show): a plain profile of one county (or one census tract).
  *   left panel   the shared left panel (ui/controls.js; "One place" is marked under Show),
- *                with this screen's own part: search a county, pick a tract, open the state context
- *   right panel  the results. Preview (the default, narrow): the place in brief, a compact
- *                grid of key figures, one tile per section (its first fact, the profile's own
- *                text). Expanded (wide, in columns): the same brief, then the state context,
- *                the profile: how the county ranks among the state's counties, then each
- *                section led by its headline and up to three summary points, its charts
- *                (ui/charts.js, from the API's `charts` list), and its facts folded below
- * Clicking a county on the map opens its profile; the place is centred on the map.
+ *                with this screen's own part: search a county, pick a tract, open the
+ *                background facts
+ *   right panel  one headline, "<place> at a glance", and up to six key figures (people, homes,
+ *                permits, cost, transit, places like this one: each tile is a section's first
+ *                fact). The short view (the default) stops there with "Expand" (ui/preview.js
+ *                `LookMore`); pressed, the full detail opens under it in the same panel (the
+ *                panel keeps its width; the reader scrolls): how the place ranks among the
+ *                state's counties, the sections
+ *                with a chart or summary points as cards (headline, up to three points, up to
+ *                three charts from ui/charts.js), what is not measured here, and one closed
+ *                "More detail" fold: every section's facts with their sources (and the charts
+ *                past the first three), the "Is the rule in force?" cards, how sure, the
+ *                source list and the background facts.
+ * Clicking a county on the map opens its profile; the place is centred on the map. Pressing a
+ * key figure opens the full profile at that section.
  * The state context (ui/context-card.js: sun and shade, migration, jobs at large firms,
  * housing costs, buyers, growth rank, the patterns) sits in the closed Background drawer,
- * "Background facts (not in the estimate)", at the end of the right panel: off the default
- * path and off the tour. "Background facts" in the left panel opens it.
+ * "Background facts (not in the estimate)", at the end of "More detail": off the default
+ * path and off the tour. "Background facts" in the left panel opens both.
  *
  *   #/place?v=1&s=PA            search a county by name
  *   #/place/42003?v=1&s=PA      that county's profile
  *   #/place/42003020100?v=1&s=PA one tract's profile (picked from its county)
  *
  * A section with no data for the place is not drawn as an empty block: it is listed under
- * "Not measured for this place" with the source it is built from and what that source covers.
+ * "Not measured here" with what its sources cover, so it is never read as zero.
  *
- * Each section is a card: the one-sentence summary on top, the facts below. Every fact shows
- * its source on hover (title) or tap (a short note under it), and a numbered footnote that
- * matches the source list at the end. Nothing here computes a number: the text comes from
+ * Every fact shows its source on hover (title) or tap (a short note under it), and a numbered
+ * footnote that matches the source list. Nothing here computes a number: the text comes from
  * the profile endpoint, through lib/api.js (the back end, or the exported files on the static
  * site). "Share link" (with Slides and Export, ui/actions.js) copies the address, which holds
- * the state and the place; "Print / save PDF" prints the page with the print rules in app.css.
+ * the state and the place; "Print / save PDF" opens the full detail and prints it with the
+ * print rules in app.css. With no place picked, "Expand" holds the state's background facts.
  */
 import printCss from "../../css/place-print.css?url";
 import { api, IS_STATIC, LOCAL_LINE } from "../lib/api.js";
+import { signal } from "@preact/signals";
 import { html, useEffect, useState } from "../lib/html.js";
-import { navigate, panelWide, route, scenario, setPanelWide } from "../state/store.js";
+import { lookMore, navigate, route, scenario, setLookMore } from "../state/store.js";
 import { BENCHMARK_IDS } from "../content/reforms.js";
 import { ConfidencePanel } from "../ui/confidence.js";
 import { ContextPanel } from "../ui/context-card.js";
@@ -40,11 +48,17 @@ import { Empty } from "../ui/bits.js";
 import { ProfileChart, RankRows } from "../ui/charts.js";
 import { Dock, ResultActions } from "../ui/dock.js";
 import { Icon } from "../ui/icons.js";
-import { reducedMotion } from "../ui/motion.js";
-import { ExpandHint } from "../ui/preview.js";
+import { LookMore, scrollInPanel } from "../ui/preview.js";
+import { TinyMap } from "../ui/tiny-map.js";
+import { TractMap } from "../ui/county-panel.js";
+import { CHAMBERS, useDistrictReply } from "../ui/districts-layer.js";
+import { scenarioWords } from "../ui/spine.js";
+import { scenarioQuery } from "../lib/api.js";
+import { useJson as useCached } from "../lib/data.js";
+import { reformById } from "../content/reforms.js";
 import { SpineFold } from "../ui/spine.js";
-import { PanelHead } from "../ui/panel.js";
 import "../../css/baseline-card.css";
+import "../../css/look.css";
 
 const MAX_MATCHES = 8;
 
@@ -167,9 +181,12 @@ function headlineOf(section) {
   return h.label ? `${h.label}: ${h.text}${words}` : `${h.text || ""}${words}`;
 }
 
-function SectionCard({ section, notes, sources }) {
+/** Charts a section card shows; the rest wait in "More detail" with the section's facts. */
+const CARD_CHARTS = 3;
+
+function SectionCard({ section, sources }) {
   const head = headlineOf(section);
-  const charts = section.charts || [];
+  const charts = (section.charts || []).slice(0, CARD_CHARTS);
   return html`<section class="card place-card" id=${`sec-${section.key}`} aria-labelledby=${`sec-${section.key}-title`}>
     <header class="card-head"><div>
       <h3 class="card-title" id=${`sec-${section.key}-title`}>${section.title}</h3>
@@ -178,14 +195,25 @@ function SectionCard({ section, notes, sources }) {
     <div class="card-body">
       <${Summary} summary=${section.summary} points=${section.summary_points} />
       ${charts.length > 0 && html`<div class="place-charts">${charts.map((c) => html`<${ProfileChart} key=${c.id} chart=${c} sources=${sources} />`)}</div>`}
-      <details class="place-facts" open=${charts.length === 0}>
-        <summary>All facts (${section.facts.length})</summary>
-        <dl class="facts">
-          ${section.facts.map((f) => html`<${Fact} fact=${f} notes=${notes} sources=${sources} />`)}
-        </dl>
-        ${section.limits && html`<p class="place-limits"><strong>What this cannot tell you:</strong> ${section.limits}</p>`}
-      </details>
     </div>
+  </section>`;
+}
+
+/**
+ * A section's facts, for "More detail": its charts past the card's first three, each fact with
+ * its source number, and what it cannot tell.
+ */
+function FactGroup({ section, notes, sources }) {
+  return html`<section class="look-sub place-fact-group" id=${`facts-${section.key}`} data-section=${section.key}
+      aria-labelledby=${`facts-${section.key}-title`}>
+    <h4 class="look-sub-title" id=${`facts-${section.key}-title`}>${section.title}: facts</h4>
+    ${headlineOf(section) && html`<p class="place-headline">${headlineOf(section)}</p>`}
+    ${(section.charts || []).length > CARD_CHARTS &&
+    html`<div class="place-charts">${section.charts.slice(CARD_CHARTS).map((c) => html`<${ProfileChart} key=${c.id} chart=${c} sources=${sources} />`)}</div>`}
+    <dl class="facts">
+      ${section.facts.map((f) => html`<${Fact} fact=${f} notes=${notes} sources=${sources} />`)}
+    </dl>
+    ${section.limits && html`<p class="place-limits"><strong>What this cannot tell you:</strong> ${section.limits}</p>`}
   </section>`;
 }
 
@@ -201,10 +229,9 @@ function Ranks({ ranks }) {
     direction: r.direction,
     value_text: r.text,
     words: r.words,
-    note: r.note,
   }));
   return html`<section class="card place-card place-ranks" id="sec-ranks" aria-labelledby="sec-ranks-title">
-    <header class="card-head"><div><h3 class="card-title" id="sec-ranks-title">Among the state's counties</h3></div></header>
+    <header class="card-head"><div><h3 class="card-title" id="sec-ranks-title">How it ranks among the state's counties</h3></div></header>
     <div class="card-body"><${RankRows} title="Ranks among counties" items=${items} /></div>
   </section>`;
 }
@@ -236,22 +263,16 @@ function NotMeasured({ sections }) {
   return html`<section class="card place-card place-later" id="sec-later" aria-labelledby="sec-later-title"
       data-testid="not-measured">
     <header class="card-head"><div>
-      <h3 class="card-title" id="sec-later-title">Not measured for this place (${sections.length})</h3>
-      <p class="card-sub">These sections have no data here. Each says which source it is built from and what that source covers.</p>
+      <h3 class="card-title" id="sec-later-title">Not measured here (${sections.length})</h3>
+      <p class="card-sub">No data for this place. Not a zero.</p>
     </div></header>
     <div class="card-body">
       <ul class="coverage-list">
         ${sections.map((s) => {
           const c = table?.sections?.[s.key];
-          const why = s.limits || (Array.isArray(s.summary) ? s.summary.join(" ") : s.summary);
           return html`<li class="coverage-item" data-section=${s.key}>
             <h4>${s.title}</h4>
-            ${why && html`<p>${why}</p>`}
-            ${c ? html`<p data-testid="coverage-text">${c.text}</p>
-                ${c.sources.length > 0 && html`<ul class="coverage-sources" aria-label=${`Sources for ${s.title}`}>
-                  ${c.sources.map((x) => html`<li><code>${x.id}</code>: ${x.covers}</li>`)}
-                </ul>`}`
-              : table && html`<p>No source is registered for this section yet.</p>`}
+            ${c ? html`<p data-testid="coverage-text">${c.text}</p>` : table && html`<p>No source is registered for this section yet.</p>`}
           </li>`;
         })}
       </ul>
@@ -299,57 +320,122 @@ function LocalSections({ state, profile }) {
 function Background({ open, onToggle, children }) {
   return html`<${SpineFold} id="background" title="Background facts (not in the estimate)"
       tag="sun and shade, migration, patterns" open=${open} onToggle=${onToggle}>
-    <p class="card-sub">General facts about the place. None of them feeds the estimate; the sunny-yard share informs ADU feasibility only where the ADU card says so.</p>
+    <ul class="look-points">
+      <li>General facts about the place.</li>
+      <li>Not used in the estimate (the sunny-yard share only where the ADU card says so).</li>
+    </ul>
     ${open && children}
   <//>`;
 }
 
-function Profile({ profile, state }) {
+/** The sections a reader sees first, in this order (the rest follow, then "More detail"). */
+const KEY_SECTIONS = ["people", "housing", "permits", "affordability", "transit", "typology"];
+const KEY_TILES = 6;
+
+/** The ready sections in key order: the key ones first, then the rest in the profile's order. */
+function keyOrder(sections) {
+  const ready = sections.filter((s) => !isEmpty(s) && s.facts?.length);
+  const rank = (s) => (KEY_SECTIONS.includes(s.key) ? KEY_SECTIONS.indexOf(s.key) : KEY_SECTIONS.length);
+  return [...ready].sort((a, b) => rank(a) - rank(b));
+}
+
+/** The section a pressed key figure asks for; the full profile goes there once it is drawn. */
+const placeGo = signal("");
+
+/** Bring a section of the drawn profile into view (its card, or its facts in "More detail"). */
+function goTo(id) {
+  const el = document.getElementById(id);
+  // Drawn and shown (a closed fold's content is in the page but not shown).
+  const seen = el && (typeof el.checkVisibility === "function" ? el.checkVisibility() : el.getClientRects().length > 0);
+  if (!seen) return false;
+  scrollInPanel(el, { offset: 48 });
+  const head = el.querySelector("h3, h4");
+  head?.setAttribute("tabindex", "-1");
+  head?.focus({ preventScroll: true });
+  return true;
+}
+
+/**
+ * The full profile (under "Expand"): how the place ranks, the sections with a chart or summary
+ * points as cards (headline, points, charts), what is not measured here, and one closed "More
+ * detail" fold with every section's facts and sources, the rule-in-force cards, how sure, the
+ * source list and the background facts.
+ */
+function Profile({ profile, state, detailOpen, onDetail, ctxOpen, setCtxOpen, names }) {
   const notes = {};
   Object.keys(profile.sources).forEach((id, i) => {
     notes[id] = i + 1;
   });
   const ready = profile.sections.filter((s) => !isEmpty(s));
+  // A card for each section with a picture or points; a section of plain facts waits in "More detail".
+  const shown = ready.filter((s) => (s.charts || []).length || (s.summary_points || []).length);
   const later = profile.sections.filter(isEmpty);
+  const on = scenario.value.reforms.filter((k) => BENCHMARK_IDS.includes(k));
+  // A pressed key figure: its card, or (a section with no chart) its facts in "More detail",
+  // which opens first. The detail may still be drawing, so it tries for a few frames.
+  const go = placeGo.value;
+  useEffect(() => {
+    if (!go) return undefined;
+    const card = shown.some((s) => s.key === go);
+    if (!card) onDetail(true);
+    let tries = 0;
+    let raf = 0;
+    const step = () => {
+      if (goTo(card ? `sec-${go}` : `facts-${go}`) || tries++ > 40) placeGo.value = "";
+      else raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [go]);
   return html`<div class="place-profile">
-    ${profile.synthetic &&
-    html`<p class="place-banner">Synthetic test state: these numbers are made up for testing and are not real data.</p>`}
     <${Ranks} ranks=${profile.ranks} />
     <div class="place-grid">
-      ${ready.map((s) => html`<${SectionCard} section=${s} notes=${notes} sources=${profile.sources} />`)}
+      ${shown.map((s) => html`<${SectionCard} key=${s.key} section=${s} sources=${profile.sources} />`)}
     </div>
     <${NotMeasured} sections=${later} />
     <${LocalSections} state=${state} profile=${profile} />
-    <section class="card place-card" id="sec-sources" aria-labelledby="sec-sources-title">
-      <header class="card-head"><div><h3 class="card-title" id="sec-sources-title">Sources</h3></div></header>
-      <div class="card-body">
-        <ol class="place-sources">
-          ${Object.entries(profile.sources).map(
-            ([id, src]) => html`<li>${src.name} (${src.publisher}), ${src.vintage}. <code>${id}</code></li>`,
-          )}
-        </ol>
-        ${profile.pack_hash && html`<p class="place-hint">Data pack ${profile.pack_hash}</p>`}
+    <details class="look-more" id="place-detail" data-testid="place-detail" open=${detailOpen}
+        onToggle=${(e) => e.currentTarget.open !== detailOpen && onDetail(e.currentTarget.open)}>
+      <summary class="look-more-head">More detail</summary>
+      <div class="look-more-body">
+        <p class="card-sub">Every fact, by section. Tap a [number] for its source.</p>
+        ${keyOrder(ready).map((s) => html`<${FactGroup} key=${s.key} section=${s} notes=${notes} sources=${profile.sources} />`)}
+        ${(on.length ? on : BENCHMARK_IDS).map((k) => html`<${ImplementationRows} key=${k} state=${state} geoid=${profile.geoid.slice(0, 5)} reform=${k} h=${3} />`)}
+        <${ConfidencePanel} state=${state} h=${3} />
+        <section class="card place-card" id="sec-sources" aria-labelledby="sec-sources-title">
+          <header class="card-head"><div><h3 class="card-title" id="sec-sources-title">Sources</h3></div></header>
+          <div class="card-body">
+            <ol class="place-sources">
+              ${Object.entries(profile.sources).map(
+                ([id, src]) => html`<li>${src.name} (${src.publisher}), ${src.vintage}. <code>${id}</code></li>`,
+              )}
+            </ol>
+            ${profile.pack_hash && html`<p class="place-hint">Data pack ${profile.pack_hash}</p>`}
+          </div>
+        </section>
+        <${Background} open=${ctxOpen} onToggle=${setCtxOpen}>
+          <${ContextPanel} state=${state} level=${profile.level === "tract" ? "tract" : "county"}
+            geoid=${profile.geoid} names=${names} collapsible=${true} open=${ctxOpen} onToggle=${setCtxOpen} /><//>
       </div>
-    </section>
+    </details>
   </div>`;
 }
 
 /**
- * The place in brief, for the left panel: a compact grid of key figures, one tile per ready
- * section (its first fact: the API's text and label). A long value (words, not a number) is
- * set at body size (`is-words`). Pressing a tile scrolls the profile to that section.
+ * The place at a glance: a grid of up to six key figures (the key sections first: people,
+ * homes, permits, cost, transit, places like this one), one tile per section (its first
+ * fact: the API's text and label). A long value (words, not a number) is set at body size
+ * (`is-words`). Pressing a tile opens the full profile at that section.
  */
 function Brief({ profile }) {
-  const ready = profile.sections.filter((s) => !isEmpty(s) && s.facts?.length);
+  const tiles = keyOrder(profile.sections).slice(0, KEY_TILES);
   return html`<ul class="key-grid" aria-label="Key figures">
-    ${ready.map((s, i) => {
+    ${tiles.map((s, i) => {
       const f = s.facts[0];
-      return html`<li class="key-tile stagger" style=${`--i: ${i}`}>
+      return html`<li class="key-tile stagger" style=${`--i: ${i}`} key=${s.key}>
         <button type="button" class="key-tile-btn" title=${headlineOf(s) || s.title} onClick=${() => {
-          const el = document.getElementById(`sec-${s.key}`);
-          el?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
-          el?.querySelector("h3")?.setAttribute("tabindex", "-1");
-          el?.querySelector("h3")?.focus({ preventScroll: true });
+          placeGo.value = s.key;
+          if (!lookMore.peek()) setLookMore(true);
         }}>
           <span class="key-tile-kicker">${s.title}</span>
           <strong class=${`key-tile-value ${String(f.text || "").length > 16 ? "is-words" : ""}`}>${f.text}</strong>
@@ -358,6 +444,75 @@ function Brief({ profile }) {
       </li>`;
     })}
   </ul>`;
+}
+
+/**
+ * The top of Place: the scenario's result for this county (the map reply's own text: homes
+ * added, or the baseline with nothing on, its likely range, its rank among the state's
+ * counties), a tiny map of where the county is in the state, and, with a reform on, the homes
+ * it adds in each census tract (the county panel's tract map, from the county reply).
+ */
+function PlaceResult({ map, sc, fips, county = null }) {
+  const row = map?.data?.counties?.find((c) => c.fips === fips);
+  const ranking = (map?.data?.rankings || [])[0];
+  const rank = ranking?.rows?.find((r) => r.fips === fips);
+  const any = sc.reforms.length > 0;
+  const tractKey = sc.reforms.find((k) => county?.tract_results?.reforms?.[k]);
+  const n = any ? row?.added : row?.baseline;
+  const name = row?.name || fips;
+  const off = any && row?.added?.not_measured;
+  return html`<section class="look-card place-result" data-testid="place-result" aria-labelledby="place-result-title">
+    <div class="pr-head">
+      <div class="pr-text">
+        <p class="look-kicker" id="place-result-title">${any ? `${scenarioWords(sc.reforms)}, ${name}` : `Current law, ${name}`}</p>
+        ${off
+          ? html`<p class="pr-big" data-testid="place-result-value">${row.added.shown.p50}</p>`
+          : n?.shown
+            ? html`<p class="pr-big" data-testid="place-result-value">${n.shown.p50} <span class="pr-unit">${any ? "added, middle" : "permitted, middle"}</span></p>
+              ${n.shown.p10 !== n.shown.p90 && html`<p class="pr-sub">likely ${n.shown.p10} to ${n.shown.p90}</p>`}`
+            : html`<p class="pr-sub">${map?.loading ? "Loading the county's result…" : "No result for this county in this run."}</p>`}
+        ${rank?.rank_text && html`<p class="pr-sub" data-testid="place-result-rank">${rank.rank_text}${ranking.label ? ` by ${ranking.label.toLowerCase()}` : ""}</p>`}
+      </div>
+      <${TinyMap} state=${sc.state} marked=${[fips]} w=${96} testid="tiny-map-place" label=${`Where ${name} is in the state`} />
+    </div>
+    ${tractKey && html`<div class="pr-tracts">
+      <p class="pr-sub">Homes added by ${reformById(tractKey)?.short || tractKey} in each census tract, middle</p>
+      <${TractMap} county=${county} reformKey=${tractKey} />
+    </div>`}
+  </section>`;
+}
+
+/**
+ * "Your district": the State House and Senate districts that cover this county (the district
+ * reply's own rows: their names, the share of the county's 2020 homes in each, and what the
+ * scenario adds there). Only where the state's districts are exported; nothing otherwise.
+ */
+function YourDistricts({ sc, fips, lower, upper }) {
+  const any = sc.reforms.length > 0;
+  const parts = CHAMBERS.map(([id, word], i) => {
+    const reply = i === 0 ? lower : upper;
+    const rows = (reply?.districts || [])
+      .map((d) => ({ d, c: (d.counties_touched || []).find((c) => c.fips === fips) }))
+      .filter((x) => x.c)
+      .sort((a, b) => b.c.weight - a.c.weight);
+    return { id, word, rows: rows.slice(0, 3), more: Math.max(0, rows.length - 3) };
+  }).filter((p) => p.rows.length);
+  if (!parts.length) return null;
+  return html`<section class="look-card place-districts" data-testid="place-districts" aria-labelledby="place-districts-title">
+    <p class="look-kicker" id="place-districts-title">Your district</p>
+    ${parts.map((p) => html`<div class="pd-chamber" key=${p.id}>
+      <p class="pd-word">State ${p.word}</p>
+      <ul class="pd-list">
+        ${p.rows.map(({ d, c }) => {
+          const homes = any ? d.headline?.homes?.shown?.p50 : d.baseline?.shown?.p50;
+          return html`<li key=${d.id}><span class="pd-name">${d.name || d.id}</span>
+            <span class="pd-share">${c.shown}</span>
+            ${homes && html`<span class="pd-homes">${homes} ${any ? "added" : "permitted"} in the whole district, middle</span>`}</li>`;
+        })}
+      </ul>
+      ${p.more > 0 && html`<p class="pd-more">and ${p.more} more</p>`}
+    </div>`)}
+  </section>`;
 }
 
 /** The Place screen's print page link (css/place-print.css), made once and kept. */
@@ -387,7 +542,7 @@ function usePrintPage() {
   }, []);
 }
 
-export function PlaceMode() {
+export function PlaceMode({ map = null } = {}) {
   usePrintPage();
   const state = scenario.value.state;
   const geoid = route.value.param;
@@ -395,29 +550,39 @@ export function PlaceMode() {
   const list = useJson(`counties/${state}`, () => api.places(state, { level: "county", limit: 500 }));
   const prof = useJson(geoid ? `profile/${state}/${geoid}` : "", () => api.profile(state, geoid));
   const profile = prof.data;
-  // The state context (background facts, ui/context-card.js): open on its own when no place
-  // is picked; behind one button on a place's profile.
+  // The state context (background facts, ui/context-card.js): behind one button, at the end of
+  // "More detail" on a place's profile.
   const [ctxOpen, setCtxOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
   const names = Object.fromEntries((list.data?.places || []).map((p) => [p.geoid, p.name]));
-  const wide = panelWide.value;
   const openContext = () => {
-    // The state context is part of the full detail: open the wide panel first.
-    setPanelWide(true);
+    // The state context is part of the full detail: open it ("Expand") and "More detail" first.
+    setLookMore(true);
+    setDetailOpen(true);
     setCtxOpen(true);
     requestAnimationFrame(() => {
       const el = document.getElementById("sec-context");
-      el?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
+      scrollInPanel(el, { offset: 48 });
       el?.querySelector("h3")?.focus({ preventScroll: true });
     });
   };
+  // The top of the profile (the county's result, its tracts, its districts) waits for its
+  // replies with the profile, so nothing lands late and pushes the rest down (no load shift).
+  const sc = scenario.value;
+  const countyReply = useCached(county ? `county:${state}:${county}:${scenarioQuery(sc)}` : "", () => api.county(state, county, scenarioQuery(sc)));
+  const lower = useDistrictReply(sc, "lower", Boolean(county));
+  const upper = useDistrictReply(sc, "upper", Boolean(county));
+  const settled = (r) => !r.loading || r.data || r.error;
+  const topReady = !map?.loading && settled(countyReply) && settled(lower) && settled(upper);
   const actions = html`<${ResultActions} extra=${profile &&
     html`<button type="button" class="btn btn-quiet btn-xs ra-btn" title="Print the full profile, or save it as a PDF" onClick=${() => {
-      // The printed page is the full profile: open the wide panel, let it draw, then print.
-      setPanelWide(true);
+      // The printed page is the full profile: open the full detail and "More detail", let it draw, then print.
+      setLookMore(true);
+      setDetailOpen(true);
       setTimeout(() => window.print(), 300);
     }}>
       <${Icon} name="print" size=${15} /><span class="btn-label">Print / save PDF</span></button>`} />`;
-  return html`<${Dock} side="left" mode="place" title="Scenario" busy=${prof.loading}
+  return html`<${Dock} side="left" mode="place" title="Controls" busy=${prof.loading}
       ownTitle=${profile ? `One place: ${profile.name}` : "One place: people, homes, permits and transit"}>
       <div class="place-tools">
         ${list.error
@@ -431,27 +596,27 @@ export function PlaceMode() {
       ${profile && html`<button type="button" class="btn btn-quiet btn-xs place-context-open" data-testid="open-context" onClick=${openContext}>
           <${Icon} name="info" size=${15} /><span>Background facts (not in the estimate)</span></button>`}
     <//>
-    <${Dock} side="right" mode=${`place-${geoid}`} title="Profile" icon="chart"
-      sub=${profile ? "Facts, ranks and charts, with sources" : "Pick a place to see its profile"}
+    <${Dock} side="right" mode=${`place-${geoid}`} title="Results" icon="chart"
+      sub=${profile ? `One place · ${profile.name}` : "One place · pick a county"}
       chip=${profile ? profile.name : ""} busy=${prof.loading} actions=${actions}>
       ${!geoid && html`<${Empty} kind="none_picked" title="No place picked yet">Search on the left or click a county on the map.<//>
-        ${wide ? html`<${Background} open=${ctxOpen} onToggle=${setCtxOpen}>
-          <${ContextPanel} state=${state} level="state" names=${names} /><//>` : html`<${ExpandHint} />`}`}
-      ${prof.loading && html`<p class="place-hint" role="status">Loading the profile…</p>`}
+        <${LookMore} id="place-full" what="Background facts about the state">
+          <${Background} open=${ctxOpen} onToggle=${setCtxOpen}>
+            <${ContextPanel} state=${state} level="state" names=${names} /><//>
+        <//>`}
+      ${(prof.loading || (profile && !topReady)) && html`<p class="place-hint" role="status">Loading the profile…</p>`}
       ${prof.error && html`<${Empty} kind="unknown" title="No profile for this place">${prof.error}<//>`}
-      ${profile && html`<${PanelHead} of="where" />
-        <p class="card-sub">Compared with the state (a tract: with its county). Tap a [number] for its source.</p>
-        <${Brief} profile=${profile} />`}
-      ${profile && !wide && html`<${ExpandHint} />`}
-      ${profile && wide && html`<${Profile} profile=${profile} state=${state} />`}
-      ${profile && wide && (() => {
-        const on = scenario.value.reforms.filter((k) => BENCHMARK_IDS.includes(k));
-        return html`${(on.length ? on : BENCHMARK_IDS).map((k) => html`<${ImplementationRows} key=${k} state=${state} geoid=${geoid.slice(0, 5)} reform=${k} h=${3} />`)}
-          <${PanelHead} of="sure" />
-          <${ConfidencePanel} state=${state} h=${3} />`;
-      })()}
-      ${profile && wide && html`<${Background} open=${ctxOpen} onToggle=${setCtxOpen}>
-        <${ContextPanel} state=${state} level=${profile.level === "tract" ? "tract" : "county"}
-          geoid=${profile.geoid} names=${names} collapsible=${true} open=${ctxOpen} onToggle=${setCtxOpen} /><//>`}
+      ${profile && topReady && html`<div class="look" data-view="place">
+        <h3 class="look-head" data-testid="look-head">${profile.name} at a glance</h3>
+        ${profile.synthetic &&
+        html`<p class="place-banner">Synthetic test state: these numbers are made up for testing and are not real data.</p>`}
+        <${PlaceResult} map=${map} sc=${sc} fips=${county} county=${countyReply.data} />
+        <${YourDistricts} sc=${sc} fips=${county} lower=${lower.data} upper=${upper.data} />
+        <${Brief} profile=${profile} />
+        <${LookMore} id="place-full" what="How it ranks, charts, every fact and its source">
+          <${Profile} profile=${profile} state=${state} detailOpen=${detailOpen} onDetail=${setDetailOpen}
+            ctxOpen=${ctxOpen} setCtxOpen=${setCtxOpen} names=${names} />
+        <//>
+      </div>`}
     <//>`;
 }

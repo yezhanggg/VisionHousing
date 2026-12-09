@@ -53,11 +53,11 @@ import { effect, signal } from "@preact/signals";
 import { reformById } from "../content/reforms.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { plain } from "../lib/format.js";
-import { RangeBar } from "./bits.js";
 import { mapInsets } from "./map.js";
-import { bearing, columnPoint, dialView, districtView, hoveredTract, mainMap, mapZoom, showRange, view3d, yearView } from "./map-state.js";
+import { bearing, columnPoint, dialView, districtView, hoveredTract, mainMap, mapTilt, mapZoom, showRange, TILT, view3d, yearView } from "./map-state.js";
 import { reducedMotion } from "./motion.js";
 import { hoveredCounty } from "./panel.js";
+import { ColumnRing } from "./hover-ring.js";
 
 const DEG = Math.PI / 180;
 /** Metres per screen pixel at zoom 0 on the equator (MapLibre's 512-pixel tiles). */
@@ -198,10 +198,11 @@ export function footprints(state, outlines, points) {
   const out = { county: [], tract: [] };
   const cside = state === "VT" ? 6000 : 8000;
   const cf = (outlines?.features || [])
-    .map((f) => ({ geoid: String(f.properties?.geoid), at: middleOf(f.geometry) }))
+    .map((f) => ({ geoid: String(f.properties?.geoid), at: middleOf(f.geometry), geom: f.geometry }))
     .filter((f) => f.at);
   const cs = spreads(cf.map((f) => f.at));
-  out.county = cf.map((f, i) => ({ geoid: f.geoid, county: f.geoid, at: f.at, side: cside, ...cs[i] }));
+  // A county stands on its own outline (raised as its real shape), not on a square.
+  out.county = cf.map((f, i) => ({ geoid: f.geoid, county: f.geoid, at: f.at, side: cside, geom: f.geom, ...cs[i] }));
   if (points?.geoids?.length) {
     const lon = points.lon || [];
     const lat = points.lat || [];
@@ -328,6 +329,9 @@ export function dialValues(dv, mapReply) {
 export function dialText(v) {
   return v && Number.isFinite(v.p50) ? `likely ${plain(v.p10)} to ${plain(v.p90)}, middle ${plain(v.p50)}` : "no value";
 }
+
+/** How tall a county block is, as a share of a column's fitted height (counties stand on their shapes). */
+const COUNTY_SHAPE_SCALE = 0.34;
 
 /** Pixels per home that fit a level (see the module note), or 0 with nothing to show. */
 export function fitScale(values, height) {
@@ -906,13 +910,6 @@ export function DialKey({ dv }) {
   </div>`;
 }
 
-/** The hover card's lines for a county while a dial level is shown (the shell's 2D card). */
-export function DialHoverLines({ dv, fips }) {
-  const v = dv.counties[fips];
-  return html`<span class="map-hover-class"><span class="key-swatch" style="background: var(--seq-5)"></span>${dv.reformName} at ${dv.label} (dial)</span>
-    <span class="map-hover-value" data-testid="dial-hover-value">Homes added: ${dialText(v)}</span>`;
-}
-
 /** Add (or re-add) the column layers; `withTracts` sets whether counties sink near zoom 8. */
 function placeLayers(c, withTracts) {
   const { map } = c;
@@ -945,6 +942,7 @@ function featuresOf(c, level, opts) {
       dn: foot.dn,
       at: foot.at,
       side: foot.side,
+      geom: foot.geom,
       a10: was.v10,
       a50: was.v50,
       a90: was.v90,
@@ -961,7 +959,7 @@ function collection(list) {
     features: list.map((f) => ({
       type: "Feature",
       properties: { geoid: f.geoid, county: f.county, lv: f.lv, cls: f.cls, dx: f.dx, dn: f.dn, a10: f.a10, a50: f.a50, a90: f.a90, b10: f.b10, b50: f.b50, b90: f.b90 },
-      geometry: { type: "Polygon", coordinates: square(f.at[0], f.at[1], f.side) },
+      geometry: f.geom || { type: "Polygon", coordinates: square(f.at[0], f.at[1], f.side) },
     })),
   };
 }
@@ -1006,7 +1004,9 @@ function stage(c, { animate = true, intro = false } = {}) {
 /** Fit both levels' scales to the map's height (eased over `ms`). */
 function fitAll(c, ms) {
   const h = c.map.getCanvas().clientHeight;
-  const kc = fitScale(c.fitOn || c.values?.county || {}, h);
+  // A county stands on its whole outline, so it reads as a raised block, not a needle: it is
+  // raised to a third of a column's height (the tallest still clear of the panels).
+  const kc = COUNTY_SHAPE_SCALE * fitScale(c.fitOn || c.values?.county || {}, h);
   const kt = fitScale(c.values?.tract || {}, h);
   c.tw.tween("vh_kc", kc, ms);
   c.tw.tween("vh_kt", kt, ms);
@@ -1063,22 +1063,19 @@ function enter(c, now) {
   map.easeTo({ ...to, pitch, bearing: turn, duration: motion ? (intro ? 1200 : 900) : 0, easing: outCubic, essential: true });
 }
 
-/** Back to 2D: the columns sink (450 ms), then the map flattens (600 ms). */
+/** Back to 2D: the counties sink (450 ms), then the camera goes back to the 2D view (600 ms). */
 function leaveView(c) {
   const { map, tw } = c;
   c.entered = false;
   pointAt(c, null);
   const motion = !reducedMotion();
-  map.dragRotate.disable();
-  map.touchPitch.disable();
-  map.keyboard.disableRotation();
-  map.touchZoomRotate.disableRotation();
   const flatten = () => {
     if (view3d.peek()) return;
     setVisible(c, false);
     map.setPaintProperty("floor3d", "fill-opacity", 0);
     map.setPaintProperty("line", "line-width", 1);
-    map.easeTo({ pitch: 0, bearing: 0, duration: motion ? 600 : 0, easing: outCubic, essential: true });
+    // Back to the 2D camera: leaning back (the default) or flat after "2D".
+    map.easeTo({ pitch: mapTilt.peek() ? TILT : 0, bearing: 0, duration: motion ? 600 : 0, easing: outCubic, essential: true });
     map.once("moveend", () => {
       if (view3d.peek()) return;
       map.setMaxZoom(22);
@@ -1140,31 +1137,12 @@ function place(c) {
 
 /* ------------------------------------------------------------------ card and legend */
 
-/** The hover card on a column's top: place, class, likely range (P10 to P90, middle P50). */
+/**
+ * The hover card on a column's top: place, class, likely range (P10 to P90, middle P50), as
+ * the round hover card of the 2D map (ui/hover-ring.js `ColumnRing`).
+ */
 function ColumnCard({ values }) {
-  const hot = hoveredTract.value;
-  const at = columnPoint.value;
-  const ref = useRef(null);
-  if (!view3d.value || !hot || !at || !values) return html`<div class="col-card" aria-hidden="true" ref=${ref}></div>`;
-  const county = values.county[hot.county];
-  const v = hot.level === "tract" ? values.tract[hot.id] : county;
-  const rec = v?.rec;
-  const isTract = hot.level === "tract";
-  const text = rec
-    ? isTract || !rec.shown
-      ? `likely ${plain(rec.p10)} to ${plain(rec.p90)}, middle ${plain(rec.p50)}`
-      : `likely ${rec.shown.p10} to ${rec.shown.p90}, middle ${rec.shown.p50}`
-    : "no value";
-  const flip = at.x > window.innerWidth - 300;
-  const style = `transform: translate3d(${Math.round(flip ? at.x - 268 : at.x + 14)}px, ${Math.round(Math.max(8, at.y - 18))}px, 0)`;
-  return html`<div class="col-card is-on" aria-hidden="true" ref=${ref} style=${style}>
-    <strong class="map-hover-name">${isTract ? `Tract ${hot.id}` : county?.name || hot.id}</strong>
-    ${isTract && html`<span class="map-hover-value">${county?.name || hot.county}</span>`}
-    <span class="map-hover-class"><span class="key-swatch" style=${`background: var(${COLUMN_COLOURS[v?.cls] || "--no-data"})`}></span>${classWord(v?.cls)}</span>
-    <span class="map-hover-value">${values.dial ? `Homes added at ${values.dial.label} (dial)` : values.any ? "Homes added" : "Baseline homes"}: ${text}</span>
-    ${rec && html`<span class="map-hover-bar"><${RangeBar} label=${isTract ? `Tract ${hot.id}` : county?.name} n=${rec} lo=${0} hi=${Math.max(rec.p90, 1e-9)} /></span>`}
-    <span class="map-hover-hint">Click to open the county</span>
-  </div>`;
+  return html`<${ColumnRing} hot=${hoveredTract.value} at=${columnPoint.value} values=${values} wordOf=${classWord} colours=${COLUMN_COLOURS} src=${columnPoint} />`;
 }
 
 const WORDS = {

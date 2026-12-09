@@ -1,5 +1,5 @@
 /**
- * The state chooser, in section "2 State" of the left panel (ui/controls.js).
+ * The state chooser, in section "1 State" of the left panel (ui/controls.js).
  *
  *   ┌ the US as squares ───────┐  ┌ wheel ────────────────┐
  *   │ one square per state,    │  │   Maine     thin data │
@@ -32,7 +32,7 @@ import { TESTLAND, THIN, stateName } from "../content/states.js";
 import { api } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
-import { updateScenario } from "../state/store.js";
+import { engage, updateScenario } from "../state/store.js";
 import { reducedMotion } from "./motion.js";
 
 /** Each state's square: [code, column, row] on an 11 x 8 grid (Alaska and Hawaii at the left). */
@@ -104,7 +104,18 @@ export function StateChooser({ state, words = "" }) {
   const settle = useRef(null);
   const live = useRef({ rows, state });
   live.current = { rows, state };
-  const pick = (code) => code && code !== live.current.state && updateScenario({ state: code });
+  // A pick of the state already in view still opens its results (the right panel waits for
+  // the reader's first pick; state/store.js `engaged`).
+  // Only the reader's own turn, key or press counts: the wheel turning itself to the state in
+  // view (on load, or after a link) is not a pick.
+  const reader = useRef(false);
+  const pick = (code) => {
+    const mine = reader.current;
+    reader.current = false;
+    if (!code) return;
+    if (code !== live.current.state) updateScenario({ state: code });
+    else if (mine) engage();
+  };
   const rowAt = (el) => clampTo(live.current.rows.length, Math.round(el.scrollTop / rowH(el)));
 
   // Turn the wheel to row `i` (smoothly unless `instant` or reduced motion), without picking.
@@ -160,6 +171,7 @@ export function StateChooser({ state, words = "" }) {
     // A hand on the wheel (mouse wheel, touch, press) takes over from any turn in flight.
     const byHand = () => {
       aim.current = null;
+      reader.current = true;
     };
     const hands = ["wheel", "touchstart", "pointerdown"];
     el.addEventListener("scroll", onScroll, { passive: true });
@@ -173,6 +185,7 @@ export function StateChooser({ state, words = "" }) {
     };
   }, []);
   const onKey = (e) => {
+    reader.current = true;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       settle.current();
@@ -189,6 +202,7 @@ export function StateChooser({ state, words = "" }) {
     timer.current = setTimeout(() => settle.current(), SETTLE_MS + 200);
   };
   const press = (i) => {
+    reader.current = true;
     clearTimeout(timer.current);
     setBand(i);
     turnTo(i);
@@ -203,7 +217,7 @@ export function StateChooser({ state, words = "" }) {
           const style = `grid-column: ${col + 1}; grid-row: ${row + 1}`;
           return s
             ? html`<button type="button" tabindex="-1" class=${`sc-tile is-covered ${code === state ? "is-now" : ""} ${s.thin ? "is-thin" : ""}`}
-                style=${style} data-code=${code} title=${s.tag ? `${s.full}. ${thinTip(s, state, words)}` : s.full} onClick=${() => pick(code)}>${code}</button>`
+                style=${style} data-code=${code} title=${s.tag ? `${s.full}. ${thinTip(s, state, words)}` : s.full} onClick=${() => ((reader.current = true), pick(code))}>${code}</button>`
             : html`<span class="sc-tile" style=${style} data-code=${code} title=${`${stateName(code)}: not covered in this edition`}></span>`;
         })}
       </div>

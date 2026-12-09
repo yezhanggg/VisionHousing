@@ -133,8 +133,15 @@ def open_reform(page, url: str, st: str, reform: str = "adu", reforms: str = "ad
     page.wait_for_load_state("networkidle")
 
 
+# The old tab names and the jump links of How it works ("Why") that replaced them.
+WHY_PARTS = {"Funnel": "Steps", "Why and limits": "Drivers and limits"}
+
+
 def open_tab(page, name: str) -> None:
-    page.get_by_role("tab", name=name, exact=True).first.click()
+    """Bring a part of Why into view (its jump link; the parts were tabs before)."""
+    page.locator(".why-jump").get_by_role(
+        "link", name=WHY_PARTS.get(name, name), exact=True
+    ).click()
 
 
 def funnel_rows(page) -> list[dict]:
@@ -334,7 +341,7 @@ def test_scenario_change_keeps_still(browser, site_url, st, size):
     assert [r["value"] for r in funnel_rows(page)] == [r["value"] for r in before]
     # Compare: ADU alone to all five.
     page.goto(f"{site_url}#/compare?v=1&s={st}&r=adu")
-    expect(page.locator("[data-testid=pair-line-text]").first).to_be_visible(timeout=60000)
+    expect(page.locator("[data-testid=pair-plain]").first).to_be_visible(timeout=60000)
     page.wait_for_load_state("networkidle")
     page.wait_for_timeout(1500)
     cls = shift_after(page, f"#/compare?v=1&s={st}&r={','.join(PACKAGE)}")
@@ -364,8 +371,11 @@ def test_compare_share_is_the_ranking_text(browser, site_url, st, size):
     page.wait_for_timeout(100)
     fill = [d for c, d in page.evaluate("window.__played") if "pair-split-grow" in c]
     assert fill == [520], fill
-    expect(box.locator("[data-testid=pair-line-text]")).to_have_text(pair["text"])
     expect(box.locator("[data-testid=pair-share-text]")).to_have_text(pair["share_text"])
+    # The server's sentence and the flip points sit in "More detail".
+    page.get_by_test_id("cmp-detail").locator("summary").first.click()
+    more = page.get_by_test_id("pair-detail")
+    expect(more.locator("[data-testid=pair-line-text]")).to_have_text(pair["text"])
     s = box.locator(".pair-split-fill").evaluate(
         "(e) => parseFloat(e.style.getPropertyValue('--s'))"
     )
@@ -383,15 +393,7 @@ def test_compare_share_is_the_ranking_text(browser, site_url, st, size):
         if {f["leader"], f["other"]} == {pair["higher"], pair["lower"]}
     ][:4]
     if pts:
-        expect(box.locator("[data-testid=pair-flip-points] li")).to_have_text(pts)
-    # The pair's two likely ranges, the run's own text.
-    reply = run_of(st, "package")
-    want = []
-    for k in (pair["higher"], pair["lower"]):
-        sh = reply["explanation"]["numbers"][f"reform_results.{k}.added"]["shown"]
-        want.append(f"{sh['p10']} to {sh['p90']}")
-    got = box.locator(".pair-range-text .tick").evaluate_all(f"(els) => els.map({OWN_TEXT})")
-    assert got == want
+        expect(more.locator("[data-testid=pair-flip-points] li")).to_have_text(pts)
     page.wait_for_timeout(1500)
     assert page.evaluate(ANIMS_JS, ".pair-split *, .pair-split-grow") == []
     shoot(page, f"compare-{st}-{SIZES[size]['width']}")

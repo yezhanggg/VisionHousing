@@ -7,10 +7,12 @@ One layer control, fewer tabs, one gap component:
   Projection, Funnel stage, Districts, Sunny yard), its layers exclusive; the legend
   only explains (no buttons but its classes); the camera (zoom, fit, 2D / 3D) is one row
   under the key and the search is alone at the bottom.
-- The Reform screen's full detail has four tabs (Decision, Funnel, Why and limits, Evidence;
-  the assumptions are controls, in the left panel) and the State screen three (Results,
-  Counties, Why and limits); everything the old tabs held is still there.
-- With nothing switched on, State lists the five benchmarks as rows, each one press away.
+- The Reform screen (Why) shows four parts at once with one row of jump links (Decision,
+  Steps, Drivers and limits, Evidence; the assumptions are controls, in the left panel); the
+  State screen's results are one column with no tabs (the drivers and the full limits are in
+  Why).
+- With nothing switched on, State shows the baseline, its facts and the state's basics; the
+  reform switches stay in the left panel (they are controls).
 - "No number here" is one component everywhere: six kinds, each with one word and one mark,
   on the legend, in the county table, on a card and in the static law view; counties with no
   data carry the same hatch on the map.
@@ -88,7 +90,9 @@ def test_one_map_layer_control(browser, base_url):
     wait_results(page)
     shows = page.locator('[data-zone="left"] .map-section')
     expect(shows).to_have_count(1)
-    expect(shows.locator("input[name=map-layer]")).to_have_count(7)
+    # "Colour by" (one select of five colours) and the Over time and Districts switches.
+    expect(shows.get_by_test_id("map-colour").locator("option")).to_have_count(5)
+    expect(shows.locator("input[role=switch]")).to_have_count(2)
     # The old switches are gone from everywhere else.
     for old in (
         ".year-toggle",
@@ -101,11 +105,13 @@ def test_one_map_layer_control(browser, base_url):
     expect(page.locator('[data-zone="right"]').get_by_test_id("law-mode")).to_have_count(0)
     key = page.locator(".map-legend")
     # The key only explains: its buttons are its classes and the small "i" that shows its long
-    # words (the county table's button is in the right panel's header).
+    # words (the county table's button is in the results, under the top counties).
     expect(key.locator("button:not(.key-chip):not(.key-info-btn)")).to_have_count(0)
+    right = page.locator('[data-zone="right"]')
+    expect(right.locator(".dock-head").get_by_test_id("county-table-button")).to_have_count(0)
     expect(
-        page.locator('[data-zone="right"] .dock-head').get_by_test_id("county-table-button")
-    ).to_be_visible()
+        right.get_by_test_id("pv-top-counties").get_by_test_id("county-table-button")
+    ).to_have_text("All counties (table)")
     expect(key.get_by_test_id("key-layer")).to_have_text("Homes added · % of baseline · by county")
     # The camera is one row; the search is in the left panel (not over the map).
     cam = page.get_by_role("group", name="Map camera")
@@ -153,62 +159,70 @@ def test_one_map_layer_control(browser, base_url):
 # ---------------------------------------------------------------- tabs
 
 
-def test_reform_has_four_tabs_and_state_three(browser, base_url):
+def test_reform_has_four_tabs_and_state_none(browser, base_url):
+    """Why (How it works) shows every part at once, with one row of jump links (no tabs)."""
     context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL")
     wait_results(page)
     right = page.locator('[data-zone="right"]')
-    expect(right.get_by_role("tab")).to_have_text(
-        ["Decision", "Funnel", "Why and limits", "Evidence"]
+    jump = right.locator(".why-jump")
+    expect(jump.get_by_role("link")).to_have_text(
+        ["Decision", "Steps", "Drivers and limits", "Evidence"]
     )
+    expect(right.get_by_role("tab")).to_have_count(0)
     expect(page.locator('[data-zone="left"] #assumptions')).to_be_visible()
-    # Nothing was dropped: drivers, what would narrow the range and the limits in one tab ...
+    # Nothing was dropped: drivers, what would narrow the range and the limits in one part ...
     run = shell.run_of(base_url, ["adu"])
-    right.get_by_role("tab", name="Why and limits").click()
+    jump.get_by_role("link", name="Drivers and limits").click()
     why = page.locator("#reform-side-panel-why")
     expect(why.locator("#drivers")).to_be_visible()
     expect(why.locator("#limits")).to_be_visible()
     for t in run["explanation"]["limits"]["reforms"]["adu"]["items"]:
         expect(why.locator("#limits")).to_contain_text(t["text"])
     # ... the brief preview under the decision's step 5, drawn when opened.
-    right.get_by_role("tab", name="Decision").click()
+    jump.get_by_role("link", name="Decision").click()
     use = page.get_by_test_id("decision-view").locator("[data-step=use]")
     fold = use.get_by_test_id("brief-fold")
     expect(fold.locator(".brief-card")).to_have_count(0)
     fold.locator("summary").click()
     expect(fold.locator(".brief-card").first).to_be_visible(timeout=60000)
-    # Step 3's link opens the merged tab.
+    # Step 3's link brings the Drivers and limits part into view.
     page.get_by_test_id("decision-view").get_by_role("button", name="Drivers and limits").click()
-    expect(right.get_by_role("tab", name="Why and limits")).to_have_attribute(
-        "aria-selected", "true"
-    )
+    expect(page.locator("#reform-side-panel-why")).to_be_in_viewport()
+    # The State results are one column with no tabs: the drivers and the full limits live in
+    # How it works (above); the answer keeps its first limit as a bullet.
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
     wait_results(page)
-    expect(right.get_by_role("tab")).to_have_text(["Results", "Counties", "Why and limits"])
-    right.get_by_role("tab", name="Why and limits").click()
-    panel = page.locator("#results-panel-why")
-    expect(panel.locator(".driver-list")).to_be_visible(timeout=60000)
-    expect(panel.locator(".limit-group").first).to_be_visible()
-    shoot(page, "part-c-state-tabs")
+    expect(right.get_by_test_id("pv-lead")).to_be_visible(timeout=60000)
+    expect(right.get_by_role("tab")).to_have_count(0)
+    first_limit = run["explanation"]["limits"]["reforms"]["adu"]["items"][0]["text"]
+    expect(right.get_by_test_id("pv-limits")).to_contain_text(first_limit)
+    shoot(page, "part-c-state-one-column")
     assert watch.problems == []
     context.close()
 
 
-def test_state_with_nothing_on_lists_the_five(browser, base_url):
+def test_state_with_nothing_on_shows_the_baseline_and_basics(browser, base_url):
+    """Nothing on: the baseline, its facts and the state's basics; no reform list (a control)."""
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL")
-    expect(page.locator(".num-btn").first).to_be_visible(timeout=30000)
-    chooser = page.get_by_test_id("five-chooser")
-    rows = chooser.locator(".five-row")
-    expect(rows).to_have_count(5)
-    ranking = api(base_url, "states/TL/comparisons?part=ranking")["ranking"]
-    ranges = ranking["benchmark"]["ranges"]
-    for key, rec in ranges.items():
-        row = chooser.locator(f'.five-row[data-reform="{key}"]')
-        expect(row.locator(".five-range")).to_have_text(
-            f"{rec['likely']}, middle {rec['shown']['p50']}", timeout=120000
-        )
-    rows.first.click()
-    expect(page).to_have_url(re.compile(r"r=adu"))
-    shoot(page, "part-c-five-chooser")
+    right = page.locator('[data-zone="right"]')
+    lead = right.get_by_test_id("pv-lead")
+    expect(lead).to_be_visible(timeout=30000)
+    run = shell.run_of(base_url, [])
+    base = next(x for x in run["explanation"]["headline"]["numbers"] if x["key"] == "baseline")
+    expect(lead.locator(".lead-number")).to_have_text(base["shown"]["p50"])
+    expect(lead.get_by_test_id("headline-middle")).to_have_text(
+        f"likely {base['shown']['p10']} to {base['shown']['p90']}"
+    )
+    expect(lead.get_by_test_id("pv-facts")).to_contain_text(run["explanation"]["span"])
+    # The reform switches are controls: they stay in the left panel only.
+    expect(right.get_by_test_id("five-chooser")).to_have_count(0)
+    expect(right).not_to_contain_text("Pick a reform to see")
+    expect(right).not_to_contain_text("Each alone, against the baseline")
+    # The state's basics: background only, never read by the estimate.
+    basics = right.get_by_test_id("state-basics")
+    expect(basics).to_be_visible()
+    expect(basics).to_contain_text("not used in the estimate")
+    shoot(page, "part-c-state-baseline")
     assert watch.problems == []
     context.close()
 
@@ -219,7 +233,7 @@ def test_state_with_nothing_on_lists_the_five(browser, base_url):
 def test_one_gap_component_everywhere(browser, base_url, static_url):
     # Legend with nothing on: "Unknown" for no data and "Nothing picked" for no reform.
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL")
-    expect(page.locator(".num-btn").first).to_be_visible(timeout=30000)
+    expect(page.get_by_test_id("pv-lead")).to_be_visible(timeout=30000)
     key = page.locator(".map-legend")
     expect(key.locator("[data-testid=key-gap][data-gap=unknown] .gap-word")).to_have_text("Unknown")
     expect(key.locator("[data-testid=key-gap][data-gap=none_picked] .gap-word")).to_have_text(
@@ -284,22 +298,25 @@ def test_five_minute_path_in_twelve_clicks(browser, switch_url):
     expect(page.locator("main.intro")).to_be_visible()
     # 1. Open the tool.
     click(page.get_by_role("link", name="Open the tool").first)
-    expect(page.locator(".show-nav")).to_be_visible()
+    expect(page.locator(".result-tabs")).to_be_visible()
     expect(page).to_have_url(re.compile(r"s=TL"))  # the only state this export holds
-    # 2. The five proposals: press the first.
-    chooser = page.get_by_test_id("five-chooser")
-    expect(chooser.locator(".five-row")).to_have_count(5, timeout=30000)
-    click(chooser.locator('.five-row[data-reform="adu"]'))
+    # The results wait, empty, until the reader picks something on the left.
+    expect(page.get_by_test_id("results-wait")).to_be_visible()
+    expect(page.locator('[data-zone="right"] .lead-number')).to_have_count(0)
+    # 2. The five proposals, in the left panel: press the first.
+    switches = page.locator('[data-zone="left"] [data-testid=ctl-reforms] .switch')
+    expect(switches).to_have_count(5, timeout=30000)
+    click(page.locator('[data-zone="left"] .switch[data-reform="adu"]'))
     # Task 1: the statewide outcome and its baseline, as exported.
     run = static_file(switch_url, "TL/runs/adu.json")
     head = {x["key"]: x["shown"] for x in run["explanation"]["headline"]["numbers"]}
     lead = page.locator('[data-zone="right"] .lead-number')
     expect(lead).to_have_text(f"{head['added']['p10']} to {head['added']['p90']}", timeout=30000)
-    base = page.locator('[data-zone="right"] .headline-row[data-key=baseline] .headline-value')
-    expect(base).to_contain_text(head["baseline"]["p50"])
-    expect(page.get_by_test_id("decision-view")).to_be_visible()
+    facts = page.locator('[data-zone="right"] [data-testid=pv-facts]')
+    expect(facts).to_contain_text(head["baseline"]["p50"])
+    expect(page.locator('[data-zone="right"]').get_by_test_id("pv-why")).to_be_visible()
     # 3. The Reform screen (the decision of this reform alone) and 4. its law map.
-    click(page.locator(".show-nav").get_by_role("link", name="How it works"))
+    click(page.locator(".result-tabs").get_by_role("link", name="Why", exact=True))
     expect(page.get_by_test_id("decision-view")).to_be_visible(timeout=30000)
     click(page.get_by_test_id("law-mode"))
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=30000)
@@ -350,7 +367,14 @@ def test_phone_layer_control_and_camera_keep_44px(browser, base_url):
     context, page, watch = open_route(browser, base_url, "state", PHONE, query="v=1&s=TL&r=adu")
     wait_results(page)
     page.get_by_role("button", name="Open the controls and results").click()
-    for sel in (".map-section .ms-option", ".map-section .ms-chip span", ".camera-stack .cam-btn"):
+    shell.open_controls(page)
+    for sel in (
+        ".map-section .ms-option",
+        ".map-section .ms-switch",
+        ".map-section .ms-select",
+        ".map-section .ms-chip span",
+        ".camera-stack .cam-btn",
+    ):
         boxes = page.locator(sel).evaluate_all(
             "(els) => els.filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect())"
             ".map((r) => [r.width, r.height])"

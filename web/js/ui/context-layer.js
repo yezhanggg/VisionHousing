@@ -10,7 +10,8 @@
  *   useContextLayer  called by "Map shows" on the Place screen: loads the context reply and
  *                  writes what the layer can draw into `contextView` (ui/map-state.js)
  *   ContextKey     the legend while the layer is on (ui/map.js MapLegend draws it)
- *   ContextHover   the hover card while the layer is on (ui/map.js MapView draws it)
+ *   ContextHover   the hover card while the layer is on (ui/map.js MapView draws it), as the
+ *                  round hover card of ui/hover-ring.js
  *   CONTEXT_COLOURS  the five fifths' colour tokens, the same as the context panel's swatches
  *
  * The day picker is in "Map shows" (ui/map-shows.js) and shows only while the layer is on.
@@ -29,7 +30,8 @@ import { api } from "../lib/api.js";
 import { html, useEffect, useRef } from "../lib/html.js";
 import { Gap } from "./gap.js";
 import { contextLayer, contextView } from "./map-state.js";
-import { hoveredCounty, useHoverFollow } from "./panel.js";
+import { hoveredCounty } from "./panel.js";
+import { RingCard } from "./hover-ring.js";
 
 /** The context group whose indicators this layer shows. */
 const GROUP = "sun";
@@ -101,6 +103,11 @@ export function sunView(reply, state, names = {}) {
           range: at("range_text", i) || "",
           note: at("note_text", i) || "",
           gap: !has,
+          // The share and its range as numbers, for the hover ring (ui/hover-ring.js).
+          value: has ? at("value", i) : null,
+          low: has ? at("low", i) : null,
+          high: has ? at("high", i) : null,
+          bin: has && fifths ? at("bin", i) : null,
         };
       });
       return {
@@ -219,24 +226,48 @@ export function ContextKey({ keyRef = null }) {
   </section>`;
 }
 
-/** The hover card while the layer is on: the county, the day, the server's value and range. */
+/**
+ * The hover card while the layer is on: the county, the day, the server's value and range, as
+ * the round hover card (ui/hover-ring.js). Its ring is the value itself (a share of lots, 0 to
+ * 1) in the county's fifth colour, with the server's low-to-high range as the thin inner arc;
+ * the map's fifth is named under the number.
+ */
 export function ContextHover() {
-  const card = useRef(null);
-  const place = useHoverFollow(card);
   const view = contextView.value;
   const day = dayOf(view);
   const hot = hoveredCounty.value;
   const row = day && hot ? day.rows[hot] : null;
   const name = (hot && view?.names?.[hot]) || hot;
-  return html`<div class=${`map-hover ctx-hover ${place.value} ${day && hot ? "is-on" : ""}`} aria-hidden="true" ref=${card}
-      data-testid="ctx-hover" data-fips=${hot || ""}>
-    ${day && hot && html`<div class="map-hover-in" key=${`${day.id}-${hot}`}>
-      <strong class="map-hover-name">${name}</strong>
-      <span class="map-hover-class">Sunny yard, ${day.label}</span>
-      ${row && !row.gap
-        ? html`<span class="map-hover-value" data-testid="ctx-hover-text">${row.text}</span>
-          ${row.range && html`<span class="map-hover-value" data-testid="ctx-hover-range">${row.range}</span>`}`
-        : html`<span class="map-hover-value"><${Gap} kind="unknown">${row?.text || view.empty}<//></span>`}
-    </div>`}
-  </div>`;
+  const face = day && hot ? sunFace(view, day, row, name) : null;
+  return html`<${RingCard} face=${face} id=${`${day?.id}-${hot}`} className="map-hover ctx-hover" testid="ctx-hover" fips=${hot || ""} />`;
+}
+
+/** What the sunny-yard card shows (no number is made: the ring places the server's share). */
+function sunFace(view, day, row, name) {
+  const colour = CONTEXT_COLOURS[row?.cls];
+  const fifth = row && Number.isInteger(row.bin) ? view.bins?.[row.bin] || "" : "";
+  if (!row || row.gap) {
+    return {
+      name,
+      bigNode: html`<span class="map-hover-value"><${Gap} kind="unknown">${row?.text || view.empty}<//></span>`,
+      cls: { text: `Sunny yard, ${day.label}` },
+      ring: { kind: "empty", zones: [{ t0: 0, t1: 1, colour: "--no-data" }] },
+      cap: "No ring: no value",
+    };
+  }
+  const share = Number(row.value);
+  const isShare = Number.isFinite(share) && share >= 0 && share <= 1 && /%$/.test(row.text);
+  const band = isShare && Number.isFinite(row.low) && Number.isFinite(row.high) ? [Number(row.low), Number(row.high)] : null;
+  return {
+    name,
+    big: row.text,
+    bigId: "ctx-hover-text",
+    unit: fifth,
+    range: row.range ? { text: row.range, testid: "ctx-hover-range" } : null,
+    cls: { colour, text: `Sunny yard, ${day.label}` },
+    ring: isShare
+      ? { kind: "gauge", zones: [{ t0: 0, t1: 1, colour: colour || "--seq-4" }], t: share, band, ticks: [] }
+      : { kind: "empty", zones: [{ t0: 0, t1: 1, colour: "--no-data" }] },
+    cap: isShare ? "Ring: share of lots" : "",
+  };
 }

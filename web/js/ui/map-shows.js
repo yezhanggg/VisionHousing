@@ -4,9 +4,10 @@
  * The section is "3 Map" in every screen's left panel, after 1 State and 2 Reforms, always open
  * (the left panel holds the inputs only):
  *
- *   Colour by     [Homes added ▾]  one list: Homes added, What the law changes, Evidence
- *                 coverage, Funnel stage, Sunny yard (a layer that does not apply here is
- *                 greyed in the list, with its reason)
+ *   Colour by     [Homes added ▾]  a list box (ColourPicker): Homes added, What the law
+ *                 changes, Evidence coverage, Funnel stage, Sunny yard, each a row with its
+ *                 legend's swatch, its name and one plain line on what it shows (a layer that
+ *                 does not apply here is greyed, with its reason as that line)
  *   Show as       ( ) % of baseline  ( ) Per 1,000 homes  ( ) Number of homes
  *   [switch]      Over time: the map year by year, 2000 to 2031, with its time bar
  *   [switch]      Districts: the state's legislative districts (where they are exported)
@@ -43,7 +44,7 @@
  */
 import "../../css/map-shows.css";
 import { reformById } from "../content/reforms.js";
-import { html } from "../lib/html.js";
+import { html, useEffect, useId, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { Icon } from "./icons.js";
 import { basemapState, basemapWanted, camera, setBasemap } from "./map.js";
 import { bearing, contextLayer, contextView, dialView, districtView, mapFunnel, mapTilt, setMapTilt, showRange, view3d, yearView } from "./map-state.js";
@@ -156,6 +157,169 @@ function pickUnit(id) {
 /** The colours the list offers (the two map modes, Over time and Districts, are switches). */
 const COLOURS = ["homes", "law", "coverage", "funnel", "sun"];
 
+/** One plain line per colour: what the map shows with it on (the option's second line). */
+export const COLOUR_NOTES = {
+  homes: "Homes each county adds with the reforms on",
+  law: "Where the reform is already or newly allowed",
+  coverage: "How much local data backs each county",
+  funnel: "Each county at one step, lots to permits",
+  sun: "Yard sun on one day; background only",
+};
+
+/** Each colour's swatch: the legend's own fill tokens (ui/map.js MEASURE_COLOURS, CLASS_COLOURS). */
+const SWATCHES = {
+  homes: ["--seq-2", "--seq-4", "--seq-6"],
+  law: ["--no-data", "--seq-2", "--seq-5", "--seq-6"],
+  coverage: ["--seq-1", "--seq-3", "--seq-5"],
+  funnel: ["--seq-1", "--seq-2", "--seq-3", "--seq-4", "--seq-5", "--seq-6"],
+  sun: ["--seq-2", "--seq-3", "--seq-4", "--seq-5", "--seq-6"],
+};
+
+function Swatch({ id }) {
+  const fills = SWATCHES[id];
+  return html`<span class="mc-swatch" aria-hidden="true">${fills.map((f) => html`<span key=${f} style=${`background: var(${f})`}></span>`)}</span>`;
+}
+
+/**
+ * "Colour by": a button that shows the colour on, and a list box under it (over it when the
+ * panel has no room below), drawn in the panel's own look. Keys: arrows, Home and End move;
+ * Enter or Space picks; Escape closes and gives focus back to the button; a letter jumps to the
+ * next colour that starts with it. A greyed colour cannot be picked; its line says why.
+ * `value` the colour shown; `why` the reason per colour ("" when it can be picked); `onPick`.
+ */
+function ColourPicker({ value, why, testids, onPick }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(value);
+  const [place, setPlace] = useState({ up: false, max: 0 });
+  const wrap = useRef(null);
+  const btn = useRef(null);
+  const list = useRef(null);
+  const uid = useId();
+  const ids = { label: `${uid}-label`, list: `${uid}-list`, now: `${uid}-now`, opt: (id) => `${uid}-opt-${id}` };
+  const can = COLOURS.filter((id) => !why[id]);
+  const close = (refocus) => {
+    setOpen(false);
+    if (refocus) btn.current?.focus();
+  };
+  const show = (at) => {
+    setActive(at || (can.includes(value) ? value : can[0] || value));
+    setOpen(true);
+  };
+  const pick = (id) => {
+    if (why[id]) return;
+    close(true);
+    if (id !== value) onPick(id);
+  };
+  // Placed where it fits: under the button, or over it when the panel (or the screen) has no
+  // room below; never past the panel's visible edge (it scrolls inside itself instead).
+  useLayoutEffect(() => {
+    if (!open || !wrap.current || !list.current) return;
+    let top = 0;
+    let bottom = window.visualViewport?.height || window.innerHeight;
+    let scroller = null;
+    for (let el = wrap.current.parentElement; el && el !== document.body; el = el.parentElement) {
+      const flow = getComputedStyle(el).overflowY;
+      if (/(auto|scroll|hidden|clip)/.test(flow)) {
+        const r = el.getBoundingClientRect();
+        top = Math.max(top, r.top);
+        bottom = Math.min(bottom, r.bottom);
+        if (!scroller && /(auto|scroll)/.test(flow)) scroller = el;
+      }
+    }
+    const need = list.current.scrollHeight;
+    let b = btn.current.getBoundingClientRect();
+    // No room on either side (a short sheet on a phone): the panel scrolls the button up first.
+    if (scroller && bottom - b.bottom - 10 < need && b.top - top - 10 < need) {
+      scroller.scrollTop += b.top - top - 8;
+      b = btn.current.getBoundingClientRect();
+    }
+    const below = bottom - b.bottom - 10;
+    const above = b.top - top - 10;
+    const up = below < need && above > below;
+    setPlace({ up, max: Math.max(96, Math.floor(up ? above : below)) });
+    list.current.focus({ preventScroll: true });
+  }, [open]);
+  // The active row stays in view as the keys move it.
+  useEffect(() => {
+    if (open) document.getElementById(ids.opt(active))?.scrollIntoView?.({ block: "nearest" });
+  }, [open, active, place]);
+  // A press anywhere else closes the list (focus stays where the press put it).
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => {
+      if (!wrap.current?.contains(e.target)) close(false);
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [open]);
+  const step = (by) => {
+    if (!can.length) return;
+    const k = can.indexOf(active);
+    setActive(can[k < 0 ? 0 : Math.min(can.length - 1, Math.max(0, k + by))]);
+  };
+  const onListKey = (e) => {
+    const k = e.key;
+    if (k === "ArrowDown" || k === "ArrowUp") step(k === "ArrowDown" ? 1 : -1);
+    else if (k === "Home" || k === "PageUp") setActive(can[0] || active);
+    else if (k === "End" || k === "PageDown") setActive(can[can.length - 1] || active);
+    else if (k === "Enter" || k === " ") pick(active);
+    else if (k === "Escape") close(true);
+    else if (k === "Tab") {
+      // Tab leaves from the button, so focus goes on to what follows it.
+      close(true);
+      return;
+    } else if (k.length === 1 && /\S/.test(k)) {
+      const from = can.indexOf(active);
+      const order = [...can.slice(from + 1), ...can.slice(0, from + 1)];
+      const hit = order.find((id) => LAYER_WORDS[id].toLowerCase().startsWith(k.toLowerCase()));
+      if (hit) setActive(hit);
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const onButtonKey = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      show(e.key === "ArrowUp" && !can.includes(value) ? can[can.length - 1] : null);
+    }
+  };
+  return html`<div class="ms-row ms-colour">
+    <span class="ms-legend" id=${ids.label}>Colour by</span>
+    <div class="mc-wrap" ref=${wrap}
+      onFocusOut=${(e) => {
+        if (open && e.relatedTarget && !wrap.current?.contains(e.relatedTarget)) close(false);
+      }}>
+      <button type="button" ref=${btn} class="mc-button" data-testid="map-colour" data-value=${value}
+          aria-haspopup="listbox" aria-expanded=${open ? "true" : "false"} aria-controls=${ids.list}
+          aria-labelledby=${`${ids.label} ${ids.now}`} aria-describedby="map-now"
+          onClick=${() => (open ? close(true) : show())} onKeyDown=${onButtonKey}>
+        <${Swatch} id=${value} />
+        <span class="mc-button-name" id=${ids.now}>${LAYER_WORDS[value]}</span>
+        <${Icon} name="chevronDown" size=${14} />
+      </button>
+      <div class=${`mc-list ${place.up ? "is-up" : ""}`} role="listbox" id=${ids.list} ref=${list} tabindex="-1"
+          data-testid="map-colour-list" aria-labelledby=${ids.label} aria-activedescendant=${open ? ids.opt(active) : undefined}
+          hidden=${!open} style=${place.max ? `max-height: ${place.max}px` : ""} onKeyDown=${onListKey}>
+        ${COLOURS.map((id) => {
+          const off = Boolean(why[id]);
+          return html`<div key=${id} id=${ids.opt(id)} role="option" data-value=${id} data-testid=${testids[id]}
+              class=${`mc-option ${off ? "is-off" : ""} ${active === id ? "is-active" : ""}`}
+              aria-selected=${value === id ? "true" : "false"} aria-disabled=${off ? "true" : undefined}
+              onPointerMove=${() => !off && active !== id && setActive(id)}
+              onClick=${() => pick(id)}>
+            <${Swatch} id=${id} />
+            <span class="ms-option-text">
+              <span class="ms-option-name">${LAYER_WORDS[id]}</span>
+              <span class="ms-why mc-why">${why[id] || COLOUR_NOTES[id]}</span>
+            </span>
+            <span class="mc-check" aria-hidden="true">${value === id && html`<${Icon} name="check" size=${16} />`}</span>
+          </div>`;
+        })}
+      </div>
+    </div>
+  </div>`;
+}
+
 /** The colour the list shows: the layer in view, or Homes added while a switch is on. */
 let lastColour = "homes";
 
@@ -218,20 +382,7 @@ export function MapSection({ name, param, map, measure, opening, state, override
       <h3 class="ctl-title" id="map-section-title"><span class="ctl-n" aria-hidden="true">3</span>Map</h3>
     </div>
     <p class="ctl-note">What the map shows.</p>
-    <label class="ms-row ms-colour">
-      <span class="ms-legend">Colour by</span>
-      <span class="ms-select-wrap">
-        <select class="ms-select" data-testid="map-colour" aria-describedby="map-now"
-            onChange=${(e) => {
-              const id = e.currentTarget.value;
-              if (!why[id]) switchTo(id, how);
-            }}>
-          ${COLOURS.map((id) => html`<option key=${id} value=${id} data-testid=${testids[id]} selected=${colour === id}
-              disabled=${Boolean(why[id])}>${LAYER_WORDS[id]}${why[id] ? ` (${why[id]})` : ""}</option>`)}
-        </select>
-        <${Icon} name="chevronDown" size=${14} />
-      </span>
-    </label>
+    <${ColourPicker} value=${colour} why=${why} testids=${testids} onPick=${(id) => switchTo(id, how)} />
     ${colour === "homes" && !yearsOn && !districtsOn && units.length > 1 && (held
       ? html`<fieldset class="ms-field ms-units is-held" disabled aria-hidden="true" data-testid="units-held">
         <legend class="ms-legend">Show as</legend>

@@ -29,6 +29,7 @@ import time
 
 import test_exports_follow_screen as efs
 import test_shell as shell
+from colour_picker import colour_options, expect_colour, pick_colour
 from playwright.sync_api import Page, expect
 from test_shell import (
     DESKTOP,
@@ -90,8 +91,8 @@ def test_one_map_layer_control(browser, base_url):
     wait_results(page)
     shows = page.locator('[data-zone="left"] .map-section')
     expect(shows).to_have_count(1)
-    # "Colour by" (one select of five colours) and the Over time and Districts switches.
-    expect(shows.get_by_test_id("map-colour").locator("option")).to_have_count(5)
+    # "Colour by" (a list of five colours) and the Over time and Districts switches.
+    expect(colour_options(shows)).to_have_count(5)
     expect(shows.locator("input[role=switch]")).to_have_count(2)
     # The old switches are gone from everywhere else.
     for old in (
@@ -124,24 +125,23 @@ def test_one_map_layer_control(browser, base_url):
         expect(cam.get_by_role("button", name=name, exact=True)).to_have_count(1)
     expect(page.locator(".hud-controls")).to_have_count(0)
     expect(page.locator('[data-zone="left"] .panel-find input[type=search]')).to_have_count(1)
-    # Layers are exclusive ("Colour by" is one select): the law map, then coverage, which
+    # Layers are exclusive ("Colour by" is one list): the law map, then coverage, which
     # switches the law map off.
-    colour = shows.get_by_test_id("map-colour")
     shell.map_layer(page, "What the law changes")
-    expect(colour).to_have_value("law")
+    expect_colour(shows, "law")
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=60000)
     shell.map_layer(page, "Evidence coverage")
-    expect(colour).to_have_value("coverage")
+    expect_colour(shows, "coverage")
     expect(page.get_by_test_id("law-key")).to_have_count(0)
     expect(key.get_by_test_id("key-layer")).to_have_text("Evidence coverage · by county")
     # The funnel stage is a colour too; the left panel's stage tabs follow it.
     shell.map_layer(page, "Funnel stage")
-    expect(colour).to_have_value("funnel")
+    expect_colour(shows, "funnel")
     expect(page.locator(".map-funnel").get_by_role("tab").nth(1)).to_have_attribute(
         "aria-selected", "true"
     )
     shell.map_layer(page, "Homes added")
-    expect(colour).to_have_value("homes")
+    expect_colour(shows, "homes")
     shoot(page, "part-c-map-shows")
     # Over time (it replaced Permits by year) is a switch, and it belongs to the Answer:
     # switched on here, it opens the Answer with the projection.
@@ -156,7 +156,8 @@ def test_one_map_layer_control(browser, base_url):
     wait_results(page)
     law = page.get_by_test_id("law-mode")
     expect(law).to_be_disabled()
-    expect(law).to_have_text("What the law changes (open Why for one reform)")
+    expect(law.locator(".ms-option-name")).to_have_text("What the law changes")
+    expect(law.locator(".ms-why")).to_have_text("open Why for one reform")
     assert no_overlaps(page)
     assert watch.problems == []
     context.close()
@@ -174,7 +175,14 @@ def test_reform_has_four_tabs_and_state_none(browser, base_url):
     expect(jump.get_by_role("link")).to_have_text(
         ["Decision", "Steps", "Drivers and limits", "Evidence"]
     )
-    expect(right.get_by_role("tab")).to_have_count(0)
+    # The only tabs are the Results panel's four views; Why's parts are not behind tabs.
+    expect(right.locator(".result-tabs").get_by_role("tab")).to_have_count(4)
+    assert (
+        right.get_by_role("tab").evaluate_all(
+            "(els) => els.filter((e) => !e.closest('.result-tabs')).length"
+        )
+        == 0
+    )
     expect(page.locator('[data-zone="left"] #assumptions')).to_be_visible()
     # Nothing was dropped: drivers, what would narrow the range and the limits in one part ...
     run = shell.run_of(base_url, ["adu"])
@@ -199,7 +207,12 @@ def test_reform_has_four_tabs_and_state_none(browser, base_url):
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
     wait_results(page)
     expect(right.get_by_test_id("pv-lead")).to_be_visible(timeout=60000)
-    expect(right.get_by_role("tab")).to_have_count(0)
+    assert (
+        right.get_by_role("tab").evaluate_all(
+            "(els) => els.filter((e) => !e.closest('.result-tabs')).length"
+        )
+        == 0
+    )
     first_limit = run["explanation"]["limits"]["reforms"]["adu"]["items"][0]["text"]
     expect(right.get_by_test_id("pv-limits")).to_contain_text(first_limit)
     shoot(page, "part-c-state-one-column")
@@ -306,16 +319,19 @@ def test_five_minute_path_in_twelve_clicks(browser, switch_url):
     click(page.get_by_role("link", name="Open the tool").first)
     expect(page.locator(".result-tabs")).to_be_visible()
     expect(page).to_have_url(re.compile(r"s=TL"))  # the only state this export holds
-    # The results wait, empty, until the reader picks something on the left.
-    expect(page.get_by_test_id("results-wait")).to_be_visible()
-    expect(page.locator('[data-zone="right"] .lead-number')).to_have_count(0)
+    # The address names the state, so the results open on its baseline (never "Pick a
+    # state"): the lead number is the exported baseline's middle.
+    run = static_file(switch_url, "TL/runs/adu.json")
+    head = {x["key"]: x["shown"] for x in run["explanation"]["headline"]["numbers"]}
+    expect(page.get_by_test_id("results-wait")).to_have_count(0, timeout=30000)
+    expect(page.locator('[data-zone="right"] .lead-number')).to_have_text(
+        head["baseline"]["p50"], timeout=30000
+    )
     # 2. The five proposals, in the left panel: press the first.
     switches = page.locator('[data-zone="left"] [data-testid=ctl-reforms] .switch')
     expect(switches).to_have_count(5, timeout=30000)
     click(page.locator('[data-zone="left"] .switch[data-reform="adu"]'))
     # Task 1: the statewide outcome and its baseline, as exported.
-    run = static_file(switch_url, "TL/runs/adu.json")
-    head = {x["key"]: x["shown"] for x in run["explanation"]["headline"]["numbers"]}
     lead = page.locator('[data-zone="right"] .lead-number')
     expect(lead).to_have_text(f"{head['added']['p10']} to {head['added']['p90']}", timeout=30000)
     facts = page.locator('[data-zone="right"] [data-testid=pv-facts]')
@@ -324,9 +340,9 @@ def test_five_minute_path_in_twelve_clicks(browser, switch_url):
     # 3. The Reform screen (the decision of this reform alone) and 4. its law map.
     click(page.locator(".result-tabs").get_by_role("tab", name="Why", exact=True))
     expect(page.get_by_test_id("decision-view")).to_be_visible(timeout=30000)
-    # One pick in the left panel's "Colour by" (a select: one action, counted as one click).
-    page.get_by_test_id("map-colour").select_option("law")
-    click.n += 1
+    # One pick in the left panel's "Colour by": open its list, press the law map (two clicks).
+    pick_colour(page, "law")
+    click.n += 2
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=30000)
     # 5. Task 2: one uncertainty that could change the decision, moved to its high value.
     saved = static_file(switch_url, "TL/switch-ranges/adu.json")
@@ -379,7 +395,7 @@ def test_phone_layer_control_and_camera_keep_44px(browser, base_url):
     for sel in (
         ".map-section .ms-option",
         ".map-section .ms-switch",
-        ".map-section .ms-select",
+        ".map-section .mc-button",
         ".map-section .ms-chip span",
         ".camera-stack .cam-btn",
     ):

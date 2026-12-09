@@ -21,6 +21,7 @@ import os
 from pathlib import Path
 
 import test_shell as shell
+from colour_picker import expect_colour, pick_colour
 from playwright.sync_api import expect
 from test_shell import DESKTOP, SHOTS, api, open_route, wait_results
 
@@ -43,10 +44,9 @@ def changes(base: str) -> dict:
 
 
 def turn_on(page) -> None:
-    colour = page.get_by_test_id("map-colour")
-    expect(colour).not_to_have_value("law")
-    colour.select_option("law")
-    expect(colour).to_have_value("law")
+    expect(page.get_by_test_id("map-colour")).not_to_have_attribute("data-value", "law")
+    pick_colour(page, "law")
+    expect_colour(page, "law")
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=60000)
 
 
@@ -72,7 +72,7 @@ def test_mode_switch_key_and_values(browser, base_url):
     key.get_by_role("button", name="Units authorized").click()
     expect(total).to_contain_text(units["p10"])
     # Off again (back to Homes added): the usual key comes back.
-    page.get_by_test_id("map-colour").select_option("homes")
+    pick_colour(page, "homes")
     expect(page.get_by_test_id("law-key")).to_have_count(0)
     assert watch.problems == []
     context.close()
@@ -171,7 +171,7 @@ def test_static_needs_local_app(browser, static_url):
         browser, static_url, "reform", DESKTOP, query="v=1&s=TL&r=adu"
     )
     expect(page.get_by_test_id("law-mode")).to_be_enabled(timeout=30000)
-    page.get_by_test_id("map-colour").select_option("law")
+    pick_colour(page, "law")
     expect(page.get_by_test_id("law-key")).to_contain_text(
         "Runs in the local app only", timeout=30000
     )

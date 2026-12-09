@@ -2772,9 +2772,10 @@ def capture_screens(
                 page.get_by_role("button", name="3D", exact=True).first.click()
                 _settle(page, timeout_s)
             elif sc.step == "law":
-                # "Colour by" is a select in the Map section; "What the law changes" is its
-                # option ``law``.
-                page.get_by_test_id("map-colour").first.select_option("law")
+                # "Colour by" in the Map section is a button that opens a list; "What the law
+                # changes" is its option ``law`` (test id law-mode).
+                page.get_by_test_id("map-colour").first.click()
+                page.get_by_test_id("law-mode").first.click()
                 page.get_by_test_id("law-key").first.wait_for(state="visible", timeout=60_000)
                 _settle(page, timeout_s)
             elif sc.step == "why":

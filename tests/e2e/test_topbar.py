@@ -98,14 +98,17 @@ def test_bar_on_every_page_marks_the_page_in_view(browser, base_url):
     expect(gh).to_have_attribute("rel", re.compile("noopener"))
     # The slides are one press away from the results. (Opened as a fresh visit: a session that
     # began on the home page shows results only once the reader picks something.)
-    page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
-    page.wait_for_load_state("networkidle")  # a reload would cut the page's own requests off
-    page.reload()
-    page.get_by_test_id("share-menu-button").click()
-    expect(page.get_by_role("menuitem", name=re.compile("Open slides"))).to_have_attribute(
+    # A new tab, so no request of this page (the engine runs the pages above started; they can
+    # take longer than a wait for the network to be idle) is cut off by a reload.
+    fresh = context.new_page()
+    fresh_watch = Watch(fresh, base_url)
+    fresh.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
+    fresh.get_by_test_id("share-menu-button").click()
+    expect(fresh.get_by_role("menuitem", name=re.compile("Open slides"))).to_have_attribute(
         "href", re.compile(r"^#/slides\?")
     )
-    page.keyboard.press("Escape")
+    fresh.keyboard.press("Escape")
+    assert fresh_watch.problems == []
     # "Tool" goes back to the screen last in view.
     page.goto(f"{base_url}#/compare?v=1&s=TL")
     bar.locator('[data-page="method"]').click()
@@ -299,8 +302,8 @@ def test_tab_goes_from_skip_link_to_the_bar_then_the_screens(browser, base_url):
     expect(page.locator(".result-tabs")).to_be_visible(timeout=30000)
     page.locator(".skip-link").focus()
     seen = []
-    # The bar, then the left panel (1 State, 2 Reforms, 3 Map), then the Results panel with
-    # its four tabs.
+    # The bar, then the left panel (1 State, 2 Reforms, 3 Map), then the Results panel's row
+    # of four tabs: one Tab stop, on the tab in view (a tablist; the arrows move along it).
     for _ in range(160):
         page.keyboard.press("Tab")
         seen.append(
@@ -309,6 +312,15 @@ def test_tab_goes_from_skip_link_to_the_bar_then_the_screens(browser, base_url):
             )
         )
     assert seen[:2] == ["home", "method"], seen
-    # Then, after the left panel's controls, the four result tabs in order.
-    assert [x for x in seen[2:] if x][:4] == ["answer", "compare", "how", "place"], seen
+    # Then, after the left panel's controls, the row of result tabs, entered on the one in view.
+    tabs = [x for x in seen[2:] if x in ("answer", "compare", "how", "place")]
+    assert tabs and set(tabs) == {"answer"}, seen
+    # Right moves along the row in order (round the end); the tab in view stays in view.
+    page.locator(".result-tab[data-tab=answer]").focus()
+    order = []
+    for _ in range(4):
+        page.keyboard.press("ArrowRight")
+        order.append(page.evaluate("document.activeElement.dataset.show || ''"))
+    assert order == ["compare", "how", "place", "answer"], order
+    expect(page).to_have_url(re.compile(r"#/state\?"))
     context.close()

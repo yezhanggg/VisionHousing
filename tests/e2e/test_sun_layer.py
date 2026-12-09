@@ -26,6 +26,7 @@ import json
 import re
 
 import test_shell as shell
+from colour_picker import expect_colour, pick_colour
 from playwright.sync_api import Page, expect
 from test_shell import DESKTOP, PHONE, Watch, api, no_sideways_scroll, shoot, static_file
 
@@ -101,8 +102,8 @@ def sun_item(page: Page):
 
 
 def pick_sun(page: Page) -> None:
-    """Colour the map by the sunny yard (the "Colour by" select)."""
-    page.get_by_test_id("map-colour").select_option("sun")
+    """Colour the map by the sunny yard (the "Colour by" list)."""
+    pick_colour(page, "sun")
 
 
 def expected_classes(reply: dict, ident: str) -> dict[str, str]:
@@ -176,7 +177,7 @@ def test_layer_on_day_switched_key_colours_and_hover(browser, base_url):
     pick_sun(page)
     shows = page.locator(".map-section")
     expect(shows).to_have_attribute("data-layer", "sun")
-    expect(page.get_by_test_id("map-colour")).to_have_value("sun")
+    expect_colour(page, "sun")
     ids = sun_ids(reply)
     labels = page.get_by_test_id("sun-days").locator(".ms-chip")
     expect(labels).to_have_count(len(ids))
@@ -224,8 +225,8 @@ def test_layer_on_day_switched_key_colours_and_hover(browser, base_url):
     hover_equals(page, reply, ids[1])
     shoot(page, "sun-layer-day-2")
     # Picking "Homes added" switches the layer off.
-    page.get_by_test_id("map-colour").select_option("homes")
-    expect(page.get_by_test_id("map-colour")).to_have_value("homes")
+    pick_colour(page, "homes")
+    expect_colour(page, "homes")
     expect(page.get_by_test_id("ctx-key")).to_have_count(0)
     expect(page.get_by_test_id("sun-days")).to_have_count(0)
     expect(page.locator(".map-area:not(.is-compact)")).not_to_have_attribute(
@@ -240,8 +241,10 @@ def test_greyed_off_place_and_without_records(browser, base_url):
     page.goto(f"{base_url}#/state?v=1&s=TL")
     item = sun_item(page)
     expect(item).to_be_disabled()
-    # The option says why it is greyed, in its own words ("Colour by" is one select).
-    expect(item).to_have_text("Sunny yard (open Place)")
+    # The option says why it is greyed, in its own words, as its second line (no brackets).
+    expect(item.locator(".ms-option-name")).to_have_text("Sunny yard")
+    expect(item.locator(".ms-why")).to_have_text("open Place")
+    expect(item).not_to_contain_text("(")
     context.close()
     # A state whose reply has no sun records: greyed with its reason.
     reply = copy.deepcopy(api(base_url, "states/TL/context"))
@@ -251,11 +254,11 @@ def test_greyed_off_place_and_without_records(browser, base_url):
     item = sun_item(page)
     expect(item).to_be_disabled(timeout=30000)
     expect(item).to_contain_text("No sunny-yard records for this state")
-    # Picked anyway (the select's value forced, as a script could): nothing switches on.
-    page.get_by_test_id("map-colour").evaluate(
-        "(s) => { s.value = 'sun'; s.dispatchEvent(new Event('change', { bubbles: true })); }"
-    )
+    # Picked anyway (a click forced on the greyed option, as a script could): nothing
+    # switches on.
+    item.dispatch_event("click")
     expect(page.get_by_test_id("ctx-key")).to_have_count(0)
+    expect_colour(page, "homes")
     assert watch.problems == []
     context.close()
 
@@ -266,12 +269,16 @@ def test_keyboard_and_phone(browser, base_url):
     expect(page.locator(".map-section")).to_be_visible()
     item = sun_item(page)
     expect(item).to_be_enabled(timeout=30000)
-    # "Colour by" is one select: picked by keys, it switches the layer on.
+    # "Colour by" is a list: picked by keys (open, End to the last colour, Enter), it switches
+    # the layer on and gives focus back to its button.
     colour = page.get_by_test_id("map-colour")
     colour.focus()
-    colour.select_option("sun")
+    page.keyboard.press("ArrowDown")
+    expect(colour).to_have_attribute("aria-expanded", "true")
+    page.keyboard.press("End")
+    page.keyboard.press("Enter")
     expect(colour).to_be_focused()
-    expect(colour).to_have_value("sun")
+    expect_colour(page, "sun")
     expect(page.get_by_test_id("ctx-key")).to_be_visible()
     # Tab reaches the day row next (one stop, the day on); an arrow picks the next day.
     days = page.get_by_test_id("sun-days").locator(".ms-chip")

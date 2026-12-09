@@ -102,6 +102,13 @@ def test_compare_tiny_map_failure_says_so(browser, base_url):
         # Testland does not measure this reform: nothing to fail here.
         context.close()
         return
+    # The maps are asked for one after another: each one before it loads first (each an
+    # engine run of its own), then this one fails and says so.
+    keys = where.locator(".cmp-tiny-item").evaluate_all("(els) => els.map((e) => e.dataset.key)")
+    for k in keys[: keys.index("tod")]:
+        expect(where.locator(f'.cmp-tiny-item[data-key="{k}"]')).to_have_attribute(
+            "data-state", "ready", timeout=SLOW
+        )
     expect(item).to_have_attribute("data-state", "failed", timeout=SLOW)
     expect(item.get_by_test_id("tiny-map-failed")).to_contain_text("Did not load")
     # The other tiny maps still load, one after another.
@@ -348,22 +355,27 @@ def test_year_by_year_legend_select_and_unit(browser, base_url):
     )
     assert fit["scroll"] <= fit["client"] + 1, fit
     assert fit["bottom"] <= fit["edge"], fit
-    # The reform picker is the panel's select (same class, look and width as "Colour by").
+    # The reform picker is the panel's select (.ms-select, css/map-shows.css): no native
+    # look, its own chevron, the panel's corner radius, full height and the panel's width.
     pick = page.get_by_test_id("proj-a")
     looks = pick.evaluate(
         """(el) => {
           const c = getComputedStyle(el);
-          const ref = document.querySelector('[data-testid=map-colour]');
-          const r = getComputedStyle(ref);
-          return { cls: el.className, appearance: c.appearance, radius: c.borderRadius,
-                   refRadius: r.borderRadius, height: el.offsetHeight, refHeight: ref.offsetHeight,
-                   width: el.offsetWidth, chevron: Boolean(el.parentElement.querySelector('svg')) };
+          const probe = document.createElement('div');
+          probe.style.borderRadius = 'var(--radius-sm)';
+          document.body.appendChild(probe);
+          const radius = getComputedStyle(probe).borderTopLeftRadius;
+          probe.remove();
+          return { cls: el.className, appearance: c.appearance, radius: c.borderTopLeftRadius,
+                   want: radius, height: el.offsetHeight, width: el.offsetWidth,
+                   room: el.closest('.proj-show').offsetWidth,
+                   chevron: Boolean(el.parentElement.querySelector('svg')) };
         }"""
     )
     assert looks["cls"] == "ms-select", looks
     assert looks["appearance"] == "none" and looks["chevron"], looks
-    assert looks["radius"] == looks["refRadius"] and looks["height"] == looks["refHeight"], looks
-    assert looks["width"] >= 200, looks
+    assert looks["radius"] == looks["want"] and looks["height"] >= 40, looks
+    assert looks["width"] >= looks["room"] - 24 - 1, looks
     # One unit: the heading names the export's rate unit, the unit the map shades.
     unit = proj.fixture("adu.json")["rate_unit"]
     heading = page.get_by_test_id("proj-top-basis")

@@ -71,6 +71,7 @@ from pathlib import Path
 
 import pytest
 import uvicorn
+from colour_picker import expect_colour, pick_colour
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
 from visionhousing.api import create_app
@@ -375,7 +376,7 @@ def open_route(
     return context, page, watch
 
 
-# The colours of "Colour by" (one select) and the map modes that are switches, in 3 Map.
+# The colours of "Colour by" (a list box) and the map modes that are switches, in 3 Map.
 COLOUR_VALUES = {
     "Homes added": "homes",
     "What the law changes": "law",
@@ -393,13 +394,13 @@ SWITCH_LAYERS = {
 def map_layer(page: Page, name: str) -> None:
     """Pick what the map shows in the left panel's "3 Map".
 
-    A colour in "Colour by" (one select), or the Over time / Districts switch.
+    A colour in "Colour by" (a list box), or the Over time / Districts switch.
     """
     section = page.locator(".map-section")
     if name in SWITCH_LAYERS:
         section.get_by_test_id(SWITCH_LAYERS[name]).check()
     else:
-        section.get_by_test_id("map-colour").select_option(COLOUR_VALUES[name])
+        pick_colour(section, COLOUR_VALUES[name])
 
 
 def open_controls(page: Page) -> None:
@@ -593,7 +594,7 @@ def test_top_bar_is_keyboard_reachable_in_order(browser, base_url):
     )
     # Skip link, the top menu bar's links (the page in view is not a link), then the left
     # panel (1 State, 2 Reforms, 3 Map), then the right panel: its Share and export button,
-    # then its four tabs.
+    # then its row of tabs, one Tab stop on the tab in view (a tablist: the arrows move along).
     for _ in range(140):
         page.keyboard.press("Tab")
         seen.append(page.evaluate(name))
@@ -603,7 +604,20 @@ def test_top_bar_is_keyboard_reachable_in_order(browser, base_url):
     later = [s for s in seen if s in BUTTONS]
     assert later[: len(BUTTONS)] == BUTTONS, seen
     tabs = [s for s in seen[seen.index(BUTTONS[-1]) :] if s in TABS]
-    assert tabs[: len(TABS)] == TABS, seen
+    assert tabs and set(tabs) == {"Compare"}, seen
+    # Right / Left (round the ends), Home and End move along the row; only Enter opens.
+    row = page.locator(".result-tabs")
+    row.get_by_role("tab", name="Compare", exact=True).focus()
+    walked = []
+    for _ in range(len(TABS)):
+        page.keyboard.press("ArrowRight")
+        walked.append(page.evaluate(name))
+    assert walked == ["Why", "Place", "Answer", "Compare"], walked
+    page.keyboard.press("End")
+    assert page.evaluate(name) == TABS[-1]
+    page.keyboard.press("Home")
+    assert page.evaluate(name) == TABS[0]
+    expect(page).to_have_url(re.compile(r"#/compare\?"))
     # A focused tab shows a visible focus ring.
     page.locator(".result-tabs").get_by_role("tab", name="Why", exact=True).focus()
     ring = page.evaluate(
@@ -641,13 +655,15 @@ def test_keyboard_only_path(browser, base_url):
     page.keyboard.press("Enter")
     expect(page.locator(".county-panel")).to_be_visible()
     expect(page.locator(".tract-map path").first).to_be_visible(timeout=30000)
-    page.keyboard.press("Shift+Tab")
-    page.keyboard.press("Shift+Tab")
+    # Back up from the county panel to the row of result tabs: one Tab stop, on the tab in
+    # view (Answer); Right moves to Compare.
     for _ in range(80):
         page.keyboard.press("Shift+Tab")
-        here = "document.activeElement"
-        if page.evaluate(f"{here}.matches('.result-tab[data-tab=compare]')"):
+        if page.evaluate("document.activeElement.matches('.result-tab')"):
             break
+    expect(page.locator(".result-tab[data-tab=answer]")).to_be_focused()
+    page.keyboard.press("ArrowRight")
+    expect(page.locator(".result-tab[data-tab=compare]")).to_be_focused()
     page.keyboard.press("Enter")
     expect(page).to_have_url(re.compile(r"#/compare\?"))
     wait_results(page)
@@ -1201,11 +1217,16 @@ def check_place(page: Page) -> None:
     tracts.select_option(tract)
     expect(page).to_have_url(re.compile(rf"#/place/{tract}\?"))
     expect(title).not_to_have_text(county)
-    search = page.get_by_role("searchbox")
-    search.fill("990")
-    expect(page.locator(".place-match").first).to_be_visible()
+    # The left panel's "Find a county" (the same search as on every screen) is the only one on
+    # Place; a county found there opens on Place.
+    search = page.get_by_role("combobox", name=re.compile("^Find a county"))
+    expect(page.locator("[data-zone=left] input[type=search]")).to_have_count(1)
+    other = page.locator("#map-find-list option").last
+    expect(other).to_be_attached(timeout=15000)
+    search.fill(other.get_attribute("value"))
     search.press("Enter")
     expect(page).to_have_url(re.compile(r"#/place/990\d\d\?"))
+    expect(title).to_contain_text(other.get_attribute("value"))
 
 
 def test_place_route_loads_a_testland_profile(browser, base_url):
@@ -1342,7 +1363,14 @@ def test_results_show_the_ranked_counties_at_once(browser, base_url):
         browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu", reduced_motion="reduce"
     )
     wait_results(page)
-    expect(page.get_by_role("tab")).to_have_count(0)
+    # The only tabs are the Results panel's four views; the top counties are not behind one.
+    expect(page.locator(".result-tabs [role=tab]")).to_have_count(len(TABS))
+    assert (
+        page.locator("[role=tab]").evaluate_all(
+            "(els) => els.filter((e) => !e.closest('.result-tabs')).length"
+        )
+        == 0
+    )
     ranking = api(base_url, "states/TL/map?s=TL&r=adu")["rankings"]
     top = page.get_by_test_id("pv-top-counties")
     rows = top.locator("li")
@@ -2102,18 +2130,21 @@ def test_keyboard_path_through_the_zones_and_the_map_tools(browser, base_url):
     page.keyboard.press("Home")
     play = bar.locator(".year-play")
     tab_until(page, "el.matches('.year-play')")
+    # The button names its action (Play / Pause) and carries its state in data-playing.
     page.keyboard.press("Space")
-    expect(play).to_have_attribute("aria-pressed", "true")
+    expect(play).to_have_attribute("data-playing", "true")
+    expect(play).to_have_accessible_name("Pause")
     page.keyboard.press("Space")
-    expect(play).to_have_attribute("aria-pressed", "false")
+    expect(play).to_have_attribute("data-playing", "false")
+    expect(play).to_have_accessible_name("Play")
     page.keyboard.press("Enter")  # Enter toggles too
-    expect(play).to_have_attribute("aria-pressed", "true")
+    expect(play).to_have_attribute("data-playing", "true")
     page.keyboard.press("Escape")  # any other key stops it
-    expect(play).to_have_attribute("aria-pressed", "false")
+    expect(play).to_have_attribute("data-playing", "false")
     tab_until(page, switch, key="Shift+Tab", limit=400)
     page.keyboard.press("Space")
     expect(page.get_by_test_id("layer-years")).not_to_be_checked()
-    expect(page.get_by_test_id("map-colour")).to_have_value("homes")
+    expect_colour(page, "homes")
     expect(slider).to_have_count(0)
     # The funnel on the map: open the county from the map by keyboard, then its stages.
     tab_until(page, "el.matches('.map-canvas canvas')", key="Shift+Tab")

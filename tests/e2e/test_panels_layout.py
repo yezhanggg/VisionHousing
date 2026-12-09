@@ -49,6 +49,7 @@ import itertools
 import re
 
 import test_shell as shell
+from colour_picker import colour_options, expect_colour, pick_colour
 from playwright.sync_api import Page, expect
 from test_shell import DESKTOP, PHONE, Watch, api, no_sideways_scroll, run_of, shoot
 
@@ -73,11 +74,13 @@ RESULTS = (
 WIDE_KEY = "visionhousing.panel.wide"
 
 
-def open_page(browser, base: str, route: str, viewport=DESKTOP, wide=None, **ctx):
+def open_page(browser, base: str, route: str, viewport=DESKTOP, wide=None, on_page=None, **ctx):
     context = browser.new_context(viewport=viewport, **ctx)
     if wide is not None:
         context.add_init_script(f"sessionStorage.setItem('{WIDE_KEY}', '{'1' if wide else '0'}')")
     page = context.new_page()
+    if on_page is not None:
+        on_page(page)  # before the first request (a request watcher, say)
     watch = Watch(page, base)
     page.goto(f"{base}{route}")
     expect(page.locator("main#main")).to_be_visible()
@@ -174,21 +177,16 @@ def test_left_panel_order_search_first_map_folded(browser, base_url):
                 own: y('[data-testid=ctl-own]'), map: y('.map-section') };
             }"""
         )
-        # On One place the search is the place search, in that view's own settings.
-        find_at = "own" if name == "place" else "nav"
+        # The same "Find a county" in 1 State on every screen, One place included.
         assert tops["state"] < tops["switches"] < tops["map"], (name, tops)
         expect(left.locator(".result-tabs")).to_have_count(0)
-        assert (
-            (tops["find"] < tops["nav"]) if find_at == "nav" else (tops["own"] <= tops["find"])
-        ), (
-            name,
-            tops,
-        )
+        expect(left.locator('[data-testid="panel-find"] input[type="search"]')).to_have_count(1)
+        assert tops["state"] < tops["find"] < tops["switches"], (name, tops)
         if tops["own"] is not None:
             assert tops["map"] < tops["own"], (name, tops)
         # 3 Map is open: "Colour by" says what the map shows.
         expect(left.get_by_test_id("map-colour")).to_be_visible()
-        expect(left.get_by_test_id("map-colour")).to_have_value("homes")
+        expect_colour(left, "homes")
         assert watch.problems == [], (name, watch.problems)
         context.close()
 
@@ -198,19 +196,19 @@ def test_map_section_is_in_the_left_panel(browser, base_url):
     settle_screen(page, "state")
     section = page.locator('[data-zone="left"] .map-section')
     expect(section).to_be_visible()
-    # 3 Map: "Colour by" (one select of five colours), the Over time and Districts switches;
-    # the floating bar is gone.
-    colour = section.get_by_test_id("map-colour")
-    expect(colour.locator("option")).to_have_count(5)
+    # 3 Map: "Colour by" (a button and a list of five colours), the Over time and Districts
+    # switches; the floating bar is gone.
+    expect(section.get_by_test_id("map-colour")).to_have_attribute("aria-haspopup", "listbox")
+    expect(colour_options(section)).to_have_count(5)
     expect(section.locator("input[role=switch]")).to_have_count(2)
     expect(page.locator(".map-shows")).to_have_count(0)
     key = page.locator(".map-legend")
     expect(section.get_by_test_id("map-units")).to_be_visible(timeout=30000)
-    colour.select_option("coverage")
+    pick_colour(section, "coverage")
     expect(key.get_by_test_id("key-layer")).to_have_text("Evidence coverage · by county")
     expect(section.get_by_test_id("map-units")).to_have_count(0)
     expect(section.get_by_test_id("map-now")).to_contain_text("evidence coverage")
-    colour.select_option("homes")
+    pick_colour(section, "homes")
     section.get_by_role("radio", name="Number of homes").check()
     expect(key.get_by_test_id("key-layer")).to_have_text(
         "Homes added · Number of homes · by county"
@@ -307,7 +305,15 @@ def test_expand_and_collapse_move_the_map_area(browser, base_url):
     expect(page.get_by_test_id("look-expand")).to_have_count(0)
     context.close()
     # A Look closer view (Compare) opens its full detail under the short view.
-    context, page, watch = open_page(browser, base_url, SCREENS["compare"])
+    # Requests in flight, from the first one (the reload below must not cut one off).
+    flying: set = set()
+
+    def track(p):
+        p.on("request", lambda r: flying.add(r))
+        p.on("requestfinished", lambda r: flying.discard(r))
+        p.on("requestfailed", lambda r: flying.discard(r))
+
+    context, page, watch = open_page(browser, base_url, SCREENS["compare"], on_page=track)
     settle_screen(page, "compare")
     right = page.locator('[data-zone="right"]')
     narrow = right.bounding_box()["width"]
@@ -333,9 +339,16 @@ def test_expand_and_collapse_move_the_map_area(browser, base_url):
     assert page.locator(".map-canvas").get_attribute("data-center") == centre
     assert shell.no_overlaps(page)
     # The choice lasts for this browser tab; "Show less" at the end folds it again. The
-    # reload waits for the requests in flight (the tiny maps load one after another), so
-    # none of them is cut off by it.
-    page.wait_for_load_state("networkidle", timeout=120000)
+    # reload waits for the requests in flight (the tiny maps load one after another, each
+    # once the one before is in), so none of them is cut off by it. (A wait for "networkidle"
+    # returns at once when the page was idle before the tiny maps began.)
+    for _ in range(240):
+        if not flying:
+            page.wait_for_timeout(500)
+            if not flying:
+                break
+        page.wait_for_timeout(500)
+    assert not flying, [r.url for r in flying]
     page.reload()
     toggle = right.get_by_test_id("look-expand")
     expect(toggle).to_have_attribute("aria-expanded", "true", timeout=30000)

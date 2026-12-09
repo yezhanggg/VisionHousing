@@ -294,9 +294,14 @@
     margin: 0;
   }
   /* The results peek is for the sheet at rest; pulled up, the answer card under it says the
-     same, so the headline shows once. */
-  .hud.sheet-up .rs-peek {
+     same, so the headline shows once. A peek that holds the keyboard focus (Tab into the
+     closed sheet pulls it up) stays until the focus moves on, so the focus is never lost. */
+  .hud.sheet-up .rs-peek:not(:focus-visible) {
     display: none;
+  }
+  /* The left panel's "More" fold is a 44 px target on a phone, like every other control. */
+  .hud .ctl-more > summary {
+    min-height: 44px;
   }
   /* The basemap credit sits at the top right of the map, under the top bar, where no map
      button, legend or sheet ever covers it. */

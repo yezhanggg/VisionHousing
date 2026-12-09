@@ -445,7 +445,10 @@ function districtFace(row, reply) {
  * offer "Districts".
  */
 export function useDistrictsAvailable(state) {
-  const probe = useJson(IS_STATIC ? "" : `district-outlines:${state}`, () => api.districtOutlines(state, "lower"));
+  // The probe (a large file) waits until the county map has started, so on a first load it does
+  // not compete with the county outlines and the map library the answer map paints from.
+  const ready = Boolean(mainMap.value);
+  const probe = useJson(IS_STATIC || !ready ? "" : `district-outlines:${state}`, () => api.districtOutlines(state, "lower"));
   useEffect(() => setDistricts({ on: false, picked: "" }), [state]);
   return IS_STATIC || (probe.data?.features?.length || 0) > 0;
 }

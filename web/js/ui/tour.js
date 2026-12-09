@@ -54,7 +54,7 @@ export const TOUR_STEPS = [
   {
     id: "controls",
     selector: ['[data-zone="left"]'],
-    phoneSelector: ['[data-zone="left"] .dock-head', '[data-zone="left"]'],
+    phoneSelector: ['[data-zone="left"] [data-testid="phone-change"]', '[data-zone="left"] .dock-head', '[data-zone="left"]'],
     title: "Controls",
     body: "Everything you can change sits here, on the left. A short guide: Next, Back, or Esc to close.",
     enter: (ctx) => ctx.sheet(true),

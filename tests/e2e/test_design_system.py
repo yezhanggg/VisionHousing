@@ -153,13 +153,14 @@ OWN_JS = """(sel) => { const el = document.querySelector(sel); if (!el) return n
   const c = el.cloneNode(true); c.querySelectorAll('.tick-roll').forEach((n) => n.remove());
   return c.textContent.replace(/\\s+/g, ' ').trim(); }"""
 
-# Where the headline's range text shows on screen (in view, not hidden): "pv-lead" for the
+# Where the headline's range text shows (laid out, not hidden or see-through): "pv-lead" for the
 # answer card, "peek" for the phone sheet's peek, "summary" for the sticky one-line summary.
-SHOWN_RANGES_JS = """(want) => [...document.querySelectorAll('.pv-value, [data-testid=summary-range]')]
+SHOWN_RANGES_JS = """(want) => [
+  ...document.querySelectorAll('.pv-value, [data-testid=summary-range]')]
   .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
-  .filter((el) => { const r = el.getBoundingClientRect();
-    return r.bottom > 0 && r.top < innerHeight && r.width > 0; })
-  .filter((el) => { const c = el.cloneNode(true); c.querySelectorAll('.tick-roll').forEach((n) => n.remove());
+  .filter((el) => el.getBoundingClientRect().width > 0)
+  .filter((el) => { const c = el.cloneNode(true);
+    c.querySelectorAll('.tick-roll').forEach((n) => n.remove());
     return c.textContent.replace(/\\s+/g, ' ').trim() === want; })
   .map((el) => el.closest('[data-testid=results-peek]') ? 'peek'
     : el.closest('[data-testid=pv-lead]') ? 'pv-lead' : 'summary')"""
@@ -346,9 +347,9 @@ def test_phone_peek_unit_lines_and_tap_targets(browser, site_url, st):
     page.locator(".sheet-handle").click()
     page.wait_for_timeout(700)
     expect(peek).to_be_hidden()
-    assert page.evaluate(shell.SMALL_TARGETS_JS) == []
     page.locator(".hud-mode").evaluate("(el) => el.scrollTo(0, 0)")
     page.wait_for_timeout(300)
+    assert page.evaluate(shell.SMALL_TARGETS_JS) == []
     shown = page.evaluate(SHOWN_RANGES_JS, f"{want['p10']} to {want['p90']}")
     assert shown == ["pv-lead"], shown
     # The open sheet fits the screen: its top under the top bar, its foot on the screen's foot.

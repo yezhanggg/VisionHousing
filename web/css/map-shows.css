@@ -57,6 +57,205 @@
   transform: translateY(-50%);
 }
 
+/* "Colour by" (ColourPicker): a button the size and look of .ms-select (the Year-by-year
+   pickers keep the native select), and a list box of rows under it: the legend's swatch, the
+   name and one plain line (.ms-option-name / .ms-why), a check on the colour shown. */
+.mc-wrap {
+  position: relative;
+}
+
+.mc-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.mc-button:hover,
+.mc-button[aria-expanded="true"] {
+  border-color: var(--line-strong);
+}
+
+.mc-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.mc-button-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-button > svg {
+  flex: none;
+  color: var(--text-muted);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.mc-button[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+
+/* The swatch: the layer's legend fills, side by side, in a small rounded tile. */
+.mc-swatch {
+  display: inline-flex;
+  flex: none;
+  width: 22px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+
+.mc-swatch > span {
+  flex: 1;
+}
+
+.mc-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  transform-origin: top center;
+  animation: mc-open var(--dur-fast) var(--ease-out, var(--ease));
+}
+
+.mc-list.is-up {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform-origin: bottom center;
+  animation-name: mc-open-up;
+}
+
+.mc-list[hidden] {
+  display: none;
+}
+
+.mc-list:focus {
+  outline: none;
+}
+
+.mc-list:focus-visible {
+  box-shadow: var(--shadow-3), var(--focus-ring);
+}
+
+@keyframes mc-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@keyframes mc-open-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+.mc-option {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.mc-option .mc-swatch {
+  align-self: start;
+  margin-top: 3px;
+}
+
+.mc-option.is-active {
+  background: var(--surface-2);
+}
+
+.mc-option[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.mc-option[aria-selected="true"].is-active {
+  box-shadow: inset 0 0 0 1px var(--accent-ring, var(--accent));
+}
+
+.mc-option .mc-why {
+  display: block;
+}
+
+/* A reason reads as a sentence (the words themselves stay as the code gives them). */
+.mc-option .mc-why::first-letter {
+  text-transform: uppercase;
+}
+
+.mc-option[aria-selected="true"] .mc-why {
+  color: var(--text-muted);
+}
+
+.mc-option.is-off {
+  color: var(--text-quiet);
+  cursor: not-allowed;
+}
+
+.mc-option.is-off .mc-swatch {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.mc-check {
+  display: flex;
+  color: var(--accent-strong);
+}
+
+@media (max-width: 767px) {
+  .mc-button {
+    min-height: 44px;
+  }
+  .mc-option {
+    min-height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-list,
+  .mc-list.is-up {
+    animation: none;
+  }
+  .mc-button,
+  .mc-button > svg {
+    transition: none;
+  }
+}
+
 /* Over time and Districts: two switch rows (a check box drawn as a switch). */
 .ms-switches {
   display: grid;

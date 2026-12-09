@@ -26,6 +26,7 @@ from pathlib import Path
 
 import pytest
 import test_shell as shell
+from colour_picker import colour_option, pick_colour
 from playwright.sync_api import expect
 from test_shell import DESKTOP, SHOTS, QuietHandler, open_route, static_file, vite_build
 
@@ -107,9 +108,8 @@ def _ridge_card(browser, base: str, name: str):
     context, page, watch = open_route(
         browser, base, "#/reform/parking", DESKTOP, query=f"v=1&s={STATE}&r=parking"
     )
-    colour = page.get_by_test_id("map-colour")
-    expect(colour.locator("option[value=law]")).to_be_enabled(timeout=30000)
-    colour.select_option("law")
+    expect(colour_option(page, "law")).to_be_enabled(timeout=30000)
+    pick_colour(page, "law")
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=60000)
     page.get_by_role("button", name="All counties (table)").click()
     table = page.get_by_test_id("law-table")

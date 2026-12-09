@@ -273,10 +273,13 @@ def test_play_runs_and_any_key_stops_it(browser, base_url):
     go_to_year(page, 2027)
     play = page.locator(".proj-timebar .year-play")
     play.click()
-    expect(play).to_have_attribute("aria-pressed", "true")
+    # The button names its action (Play / Pause) and carries its state in data-playing.
+    expect(play).to_have_attribute("data-playing", "true")
+    expect(play).to_have_accessible_name("Pause")
     expect(page.get_by_test_id("proj-timebar")).to_have_attribute("data-year", "2028", timeout=5000)
     page.keyboard.press("Escape")
-    expect(play).to_have_attribute("aria-pressed", "false")
+    expect(play).to_have_attribute("data-playing", "false")
+    expect(play).to_have_accessible_name("Play")
     assert watch.problems == []
     context.close()
 

@@ -69,7 +69,11 @@ def open_form(browser, base: str, width: int, form: str, route: str = STATE):
     watch = Watch(page, base)
     page.goto(f"{base}{route}")
     expect(page.locator('[data-zone="right"]').first).to_be_visible(timeout=30000)
-    expect(page.locator(".map-legend .key-step").first).to_be_visible(timeout=60000)
+    # The key's own classes: while the map reply is still on its way the key holds three blank
+    # steps (`.is-pending`, nothing in it to tab to), which must not count as drawn.
+    expect(page.locator(".map-legend:not(.is-pending) .key-step").first).to_be_visible(
+        timeout=60000
+    )
     page.wait_for_timeout(900)  # the panels' entrance and any glide end
     return context, page, watch
 

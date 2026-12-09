@@ -34,6 +34,9 @@ static_url = shell.static_url
 browser = shell.browser
 
 PLACE = "#/place?v=1&s=TL"
+# The county map reply (live: GET /states/TL/map; static: an exported TL/maps/ file). Left and
+# Right on the map step through the counties in its order.
+MAP_REPLY = re.compile(r"/states/TL/map\?|/TL/maps/[^/?]+\.json$")
 
 
 def sun_block(reply: dict) -> dict:
@@ -78,7 +81,11 @@ def open_place(chromium, base: str, reply: dict | None, pattern: str, viewport=D
     page.on("response", lambda r: r.status == 404 and watch.missing.append(r.url))
     if reply is not None:
         answer(page, pattern, reply)
-    page.goto(f"{base}{PLACE}")
+    # The context reply may be answered at once (`answer`) while the county map reply is still
+    # being run by a cold server; the keyboard steps need that one too.
+    with page.expect_response(lambda r: r.ok and MAP_REPLY.search(r.url), timeout=60000) as got:
+        page.goto(f"{base}{PLACE}")
+    got.value.finished()
     expect(page.locator(".map-canvas canvas")).to_have_count(1, timeout=30000)
     page.wait_for_function(
         """() => Object.keys(JSON.parse(

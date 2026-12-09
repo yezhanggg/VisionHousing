@@ -337,7 +337,10 @@ def open_route(
         expect(page.locator(".show-nav")).to_be_attached()
     expect(page.locator("main#main")).to_be_visible()
     if route == "state":
-        expect(page.locator(".map-canvas canvas")).to_have_count(1, timeout=15000)
+        # The canvas comes with the map library's own chunk: on a busy runner (a test before
+        # this one may leave the server running its runs) that can take longer than 15 s, as
+        # the map's own load below can (30 s).
+        expect(page.locator(".map-canvas canvas")).to_have_count(1, timeout=30000)
         expect(page.locator(".map-area")).not_to_have_attribute(
             "data-map-status", "loading", timeout=30000
         )

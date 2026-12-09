@@ -17,7 +17,8 @@
  * sparse-data test and the ADU take-up x cost grid from ui/comparisons.js, asked for only when
  * opened) → second opinions (the county model check, and the county atlas drawn once its part
  * is opened), then the sources, the glossary and downloads. No run strip and no steps bar sit on
- * top (the page is read, not worked); "Next question" is at the end; a grade chip in the tool
+ * top (the page is read, not worked), and no "Next question" pill at its end (the contents list
+ * at the top is the way around); a grade chip in the tool
  * lands on the Evidence grade part (`methodJump`).
  * Each card shows a short heading, one plain line and at most three bullets; the full part
  * (tables, long text, source lists) is behind a "Details" fold, closed by default.
@@ -71,7 +72,7 @@ import { AblationCard, ComparisonFold, TakeupCostMatrix } from "../ui/comparison
 import { BaselineCard } from "../ui/baseline-card.js";
 import { CountyModelCard } from "../ui/county-model-card.js";
 import { TakeupCard } from "../ui/takeup-card.js";
-import { methodJump, NextQuestion } from "../ui/spine.js";
+import { methodJump } from "../ui/spine.js";
 import { CountyAtlas } from "../ui/county-atlas.js";
 import { HOW_SURE_ID, HowSureCard } from "../ui/how-sure.js";
 
@@ -675,7 +676,7 @@ function Part({ sec, open, children }) {
  * "Details" fold.
  *
  * "How sure" needs two replies (the state's validation and how-sure.json). It and every card
- * after it (and "Next question") are drawn once both have answered, in one go, so the card
+ * after it are drawn once both have answered, in one go, so the card
  * never grows and pushes the page while the reader looks (layout shift). From then on they
  * stay drawn (a state change refreshes them in place). A jump that arrives before that
  * (a grade chip, the right panel's "How sure" link) waits for them.
@@ -701,7 +702,7 @@ export function MethodPage() {
   useEffect(() => {
     document.body.classList.add("is-method-page");
     window.scrollTo(0, 0);
-    // Arrived from a grade chip or "Next question": open the Evidence grade part.
+    // Arrived from a grade chip: open the Evidence grade part.
     const to = methodJump.peek();
     if (to) {
       methodJump.value = "";
@@ -784,6 +785,5 @@ export function MethodPage() {
         ${ready && SECTIONS.map((sec) => html`<${Part} key=${sec.id} sec=${sec} open=${all}>${parts[sec.id]}<//>`)}
       </div>
     </section>
-    ${ready && html`<${NextQuestion} name="method" />`}
   </main>`;
 }

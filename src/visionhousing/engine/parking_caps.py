@@ -131,6 +131,7 @@ def in_reach_caps(
         labels=(label,),
         words=words,
         source_ids=tuple(cov.sources),
+        ids=tuple(cov.ids),
     ), tuple(notes)
 
 

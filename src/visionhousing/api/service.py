@@ -333,11 +333,18 @@ def reform_list() -> list[dict[str, str]]:
     ``kind`` is the scenario kind in ``assumptions/scenarios.yaml``: ``benchmark``
     (the five Handbook reforms), ``state`` (bills) or ``extra`` (named scenarios
     beyond the benchmarks). Screens that show the benchmarks by default keep to
-    ``kind == "benchmark"``.
+    ``kind == "benchmark"``. ``states`` lists the states a reform may run in (a state
+    bill; ``engine.registry.REFORM_STATES``); empty means every state.
     """
     kinds = _scenario_kinds()
     return [
-        {"key": s.key, "title": s.title, "family": s.family, "kind": kinds.get(s.key, "state")}
+        {
+            "key": s.key,
+            "title": s.title,
+            "family": s.family,
+            "kind": kinds.get(s.key, "state"),
+            "states": list(s.states),
+        }
         for s in REGISTRY.values()
     ]
 

@@ -179,6 +179,24 @@ body {
   opacity: 1;
 }
 
+/* The pinned line keeps the state's name and the range readable: in a narrow panel the
+   middle steps aside (it is the first line of the results under it), and the place words
+   keep room for the state's name before they shorten. */
+.rs-sticky > .rs-bar {
+  container-type: inline-size;
+}
+
+.rs-sticky .rs-where {
+  flex: 0 1 auto;
+  min-width: min(9.5em, 40%);
+}
+
+@container (max-width: 480px) {
+  .rs-sticky .rs-mid {
+    display: none;
+  }
+}
+
 /* In the wide panel the tab row is sticky too: it sits under the line while the line shows. */
 .dock-body:has(> .rs-sticky.is-stuck) .seg-tabs {
   top: 24px;

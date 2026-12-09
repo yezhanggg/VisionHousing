@@ -111,6 +111,9 @@ function darkTheme() {
   return scheme.includes("dark") && (!scheme.includes("light") || window.matchMedia("(prefers-color-scheme: dark)").matches);
 }
 
+/** How long the map waits for outlines that have not come (and not failed) before it says so. */
+const OUTLINE_WAIT_MS = 30000;
+
 const MESSAGES = {
   loading: "Loading the map…",
   missing: "The map library did not load. The county table below has the same values.",
@@ -735,9 +738,10 @@ warmMapLibrary();
  * Optional props (the State screen uses none of them): `palette` maps class ids to colour
  * tokens (default CLASS_COLOURS); `compact` fits the view with small margins, for a map that
  * sits inside a card (the Method screen's back-test error map); `label` replaces the region's
- * accessible name.
+ * accessible name; `outlinesFailed` says the outlines request failed (until then a map with no
+ * outlines yet says "Loading the map…", not "No county outlines").
  */
-export function MapView({ stateName, outlines, classes = {}, selected = "", onSelect, palette = CLASS_COLOURS, compact = false, label = "", focusPoint = null }) {
+export function MapView({ stateName, outlines, outlinesFailed = false, classes = {}, selected = "", onSelect, palette = CLASS_COLOURS, compact = false, label = "", focusPoint = null }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const pick = useRef(onSelect);
@@ -748,6 +752,16 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
   const sil = useRef({ of: null, shape: null });
   if (sil.current.of !== outlines) sil.current = { of: outlines, shape: outlines?.features?.length ? silhouette(outlines) : null };
   const hasShapes = Boolean(outlines?.features?.length);
+  // No outlines yet (`outlines` null): still "Loading the map…", never "No county outlines",
+  // until the outlines request has failed (`outlinesFailed`) or OUTLINE_WAIT_MS have passed.
+  const [outlineWaitOver, setOutlineWaitOver] = useState(false);
+  useEffect(() => {
+    setOutlineWaitOver(false);
+    if (outlines != null || outlinesFailed) return undefined;
+    const t = setTimeout(() => setOutlineWaitOver(true), OUTLINE_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [outlines == null, outlinesFailed]);
+  const outlinesPending = outlines == null && !outlinesFailed && !outlineWaitOver;
   const wanted = basemapWanted.value;
   const baseState = basemapState.value;
   const focus = compact ? "" : focusClass.value;
@@ -1308,7 +1322,7 @@ export function MapView({ stateName, outlines, classes = {}, selected = "", onSe
       }),
     [status, focus],
   );
-  const shown = status === "ready" && !hasShapes ? "noshapes" : status;
+  const shown = status === "ready" && !hasShapes ? (outlinesPending ? "loading" : "noshapes") : status;
   const message = shown === "ready" || (shown === "loading" && hasShapes) ? "" : MESSAGES[shown];
   // For the browser checks: the context layer's day and each county's class while it is on.
   return html`<div class=${compact ? "map-area is-compact" : "map-area"} data-map-status=${shown} data-basemap=${baseState}

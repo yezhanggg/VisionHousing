@@ -9,9 +9,10 @@ On the static build with the committed exports, transit-oriented density (TOD) a
   "Not measured" where a figure would be, with the server's one line on the measured part
   (``status_views.tod.measured.text``, "Measured part only (… bus stops, … agencies): …") as
   the only secondary line; the top-counties card, the Counties tab's rows, the county table and
-  a county page read "Not measured"; no "0 units" anywhere on the screen;
+  a county page read "Not measured"; no "0 homes" (or "0 units") anywhere on the screen;
 - Vermont and Wyoming (``shown`` true: measured as zero): the headline shows the engine's own
-  range, no "Not measured" in its place and no measured-part line.
+  range, or "0 (measured)" where it adds none (never "0 to 0"), no "Not measured" in its place
+  and no measured-part line.
 
 What the screen shows follows the status each export carries, never a state named in code.
 """
@@ -29,7 +30,7 @@ if __name__ != "__main__":
     browser = ev.browser
     site_url = ev.site_url
 
-ZERO = re.compile(r"(?<![\d,.])0 units\b")
+ZERO = re.compile(r"(?<![\d,.])0 (?:units|homes)\b")
 DESKTOP = {"width": 1440, "height": 900}
 
 
@@ -102,6 +103,15 @@ def test_measured_zero_state_shows_its_range(browser, site_url, st):
     assert right.get_by_test_id("tod-measured").count() == 0
     assert right.get_by_test_id("pv-counties-not-measured").count() == 0
     added = right.locator("[data-testid=pv-lead] .lead-number").inner_text()
-    assert " to " in added and "Not measured" not in added, added
+    assert "Not measured" not in added, added
+    # Its own figure: the likely range, or "0 (measured)" where it is measured as adding none
+    # (never "0 to 0").
+    lead = next(
+        x for x in ev.run_of(st, "tod")["explanation"]["headline"]["numbers"] if x["key"] == "added"
+    )
+    if (lead["p10"], lead["p50"], lead["p90"]) == (0, 0, 0):
+        assert added == "0 (measured)", added
+    else:
+        assert added == f"{lead['shown']['p10']} to {lead['shown']['p90']}", added
     assert watch.problems == []
     context.close()

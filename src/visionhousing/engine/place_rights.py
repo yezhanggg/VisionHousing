@@ -122,6 +122,8 @@ class Coverage:
         places: Names of the incorporated places reached in some year, largest first.
         groups: Tract-level groups used (``statewide``, ``growth_area_stand_in``).
         sources: Registry ids: the records' sources, and the place tables' when used.
+        ids: Ledger ids the coverage read (the window years, and the growth-area
+            shares when that group is used), for the records' ``assumption_ids``.
     """
 
     key: str
@@ -132,6 +134,7 @@ class Coverage:
     groups: tuple[str, ...]
     sources: tuple[str, ...]
     count: Mapping[str, Any] | None = None
+    ids: tuple[str, ...] = ()
 
     @property
     def mean(self) -> np.ndarray:
@@ -283,6 +286,7 @@ def coverage(
     share = np.zeros((len(years), n))
     places: tuple[str, ...] = ()
     used: list[str] = []
+    read: list[str] = list(YEAR_PARAMS)
     sources = _record_sources(state.state, ids, records)
     areas = list(part.get("areas") or ())
     if uses_place_tables(part):
@@ -322,6 +326,8 @@ def coverage(
                     share, np.tile(_growth_share(state, app, ledger), (len(years), 1))
                 )
                 used.append(g)
+                spec = app["growth_area_stand_in"]
+                read += [str(spec["in_urban"]), str(spec["in_rural"])]
     share = share * live[:, None]
     return Coverage(
         key=key,
@@ -332,6 +338,7 @@ def coverage(
         groups=tuple(dict.fromkeys(used)),
         sources=tuple(sorted(sources)),
         count=rule or None,
+        ids=tuple(dict.fromkeys(read)),
     )
 
 
@@ -518,22 +525,26 @@ def parking_reach(
     records: Any = None,
     as_of: Any = "run",
     population_count: str | None = None,
-) -> tuple[np.ndarray | None, tuple[str, ...]]:
+    with_ids: bool = False,
+) -> tuple[Any, ...]:
     """County factors ``1 - q x (homes-weighted reached share)``, or ``(None, ())``.
 
     ``population_count``: a named variant's state estimate for the place sizes.
+    ``with_ids``: also return the ledger ids read (``q`` and the coverage's ids), as a
+    third item, so the parking records can list them in ``assumption_ids``.
     """
+    none: tuple[Any, ...] = (None, (), ()) if with_ids else (None, ())
     app, part = _part(state, "parking", rights)
     count_rule(app, population_count)  # an unknown option stops here
     if part is None:
-        return None, ()
+        return none
     q_id = str((part.get("delivered") or {}).get("param", ""))
     if not q_id or q_id not in ledger:
-        return None, ()
+        return none
     cov = coverage(state, "parking", ledger, rights=rights, records=records, as_of=as_of,
                    population_count=population_count)  # fmt: skip
     if cov is None:
-        return None, ()
+        return none
     q = float(ledger[q_id].central)
     tracts = state.tracts
     homes = pd.to_numeric(tracts.get("housing_units"), errors="coerce").fillna(0.0).to_numpy(float)
@@ -556,7 +567,8 @@ def parking_reach(
         "effect the state law already delivers where it applies)."
     )
     notes.append(COUNTED_NOWHERE)
-    return np.clip(factor, 0.0, 1.0), (" ".join(notes),)
+    out = np.clip(factor, 0.0, 1.0), (" ".join(notes),)
+    return (*out, tuple(dict.fromkeys((q_id, *cov.ids)))) if with_ids else out
 
 
 # ---------------------------------------------------------------- transit-oriented density

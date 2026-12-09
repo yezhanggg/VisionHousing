@@ -140,6 +140,14 @@ def test_results_wait_until_the_reader_picks(browser, base_url):
     context = browser.new_context(viewport=DESKTOP)
     page = context.new_page()
     watch = Watch(page, base_url)
+    # The bare address opens the default state (Pennsylvania); this server has no pack for it,
+    # so the tool opens Testland instead (as in test_first_run). Its first requests for the
+    # missing state answer 404: recorded here, and the only problems allowed.
+    missing: list[str] = []
+    page.on(
+        "response",
+        lambda r: r.status == 404 and missing.append(f"{r.url} {r.request.post_data or ''}"),
+    )
     page.goto(f"{base_url}#/state")
     wait = page.get_by_test_id("results-wait")
     expect(wait).to_have_text(WAIT, timeout=30000)
@@ -154,7 +162,13 @@ def test_results_wait_until_the_reader_picks(browser, base_url):
     expect(wait).to_have_count(0)
     expect(right.locator(".pv")).to_be_visible(timeout=30000)
     expect(right.locator(".dock-actions")).to_be_visible()
-    assert watch.problems == []
+    expect(page).to_have_url(re.compile(r"s=TL"))
+    for hit in missing:
+        assert "/api/v1/states/PA/" in hit or ("/api/v1/run" in hit and '"PA"' in hit), hit
+    lines = [p for p in watch.problems if p.endswith("status of 404 (Not Found)")]
+    assert len(lines) <= len(missing), (lines, missing)
+    real = [p for p in watch.problems if p not in lines]
+    assert real == [], real
     context.close()
 
 
@@ -206,7 +220,9 @@ def test_the_right_panel_edge_resizes_it(browser, base_url):
     expect(page.locator(RIGHT)).not_to_have_attribute("data-form", "expanded")
     page.wait_for_timeout(500)
     assert width() == wide_preview
-    # It lasts for the browser tab.
+    # It lasts for the browser tab. (The page's own requests, the ranking and the map's
+    # worker, finish first: a reload would cut them off and Watch would list them as failed.)
+    page.wait_for_load_state("networkidle")
     page.reload()
     expect(page.get_by_role("separator", name="Resize the results panel")).to_be_visible(
         timeout=30000
@@ -242,10 +258,10 @@ def test_assumptions_are_grouped_and_readable(browser, base_url):
     )
     fold = box.get_by_test_id("assumptions-all")
     expect(fold).not_to_have_attribute("open", "")
-    expect(fold.locator("summary")).to_contain_text(
-        f"All assumptions ({len(detail['parameters'])})"
-    )
-    fold.locator("summary").click()
+    # The fold's own summary (the groups inside it have theirs).
+    head = fold.locator(":scope > summary")
+    expect(head).to_contain_text(f"All assumptions ({len(detail['parameters'])})")
+    head.click()
     ranged = [p for p in detail["parameters"] if p["low"] != p["high"]]
     expect(box.locator('.as-group[data-group="ranged"] .as-row')).to_have_count(len(ranged))
     expect(box.locator('.as-group[data-group="ranged"]')).to_have_attribute("open", "")

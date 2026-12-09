@@ -12,8 +12,10 @@
 # static schedule address by script; "read: false" means the feed is only recorded as
 # discovered. The legal fields record what was checked and when. Legal status words:
 # usable (read), forbidden (terms forbid reuse; never read), host_refused (the host's
-# robots.txt or a bot check refuses scripts; never read), terms_unclear and not_reviewed
-# (not read). "attribution" is the notice the feed's terms ask derived data to carry.
+# robots.txt or a bot check refuses scripts; never read; the rule is strict: a robots.txt
+# the host will not serve, such as HTTP 403, or that redirects counts as not allowed, while
+# a host with no robots.txt at all, HTTP 404, does not refuse), terms_unclear and
+# not_reviewed (not read). "attribution" is the notice the feed's terms ask derived data to carry.
 # Agencies searched for in the catalogue but not found there are listed under
 # not_found; they have no feed, so their bus stops stay "frequency unknown".
 

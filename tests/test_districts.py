@@ -233,7 +233,7 @@ def test_reply_is_dressed_for_the_screens(client):
     }
     breaks = [0.5, 2, 5]
     for d in body["districts"]:
-        assert d["baseline"]["shown"]["p50"].endswith("units")
+        assert d["baseline"]["shown"]["p50"].endswith("homes")  # unit "units", shown as homes
         assert set(d["reforms"]["adu"]["shown"]) == {"p10", "p50", "p90"}
         head = d["headline"]
         assert head["key"] == "package" and head["homes"]["p50"] == d["package"]["p50"]

@@ -176,7 +176,7 @@ export function Term({ id, children }) {
   <//>`;
 }
 
-/** "34 units to 170 units (middle 84 units)" from a payload's text forms. */
+/** "34 homes to 170 homes (middle 84 homes)" from a payload's text forms. */
 export function rangeText(n) {
   const sh = n?.shown;
   if (!sh) return "";
@@ -269,7 +269,7 @@ export function Explain({ of, n = null }) {
 }
 
 /**
- * A number that explains itself: the engine's text (for example "34 to 170 units") as a
+ * A number that explains itself: the engine's text (for example "34 to 170 homes") as a
  * button; pressing it opens the same panel as Explain. When the scenario changes, its changed
  * digits roll from the old text to the new one (`Ticker`) and end on the engine's exact text.
  */

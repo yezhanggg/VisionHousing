@@ -236,7 +236,7 @@ def test_not_measured_county_card_shows_the_ladder(browser, base_url):
     context, page, watch = open_not_measured(browser, base_url, "#/reform/tod", "v=1&s=TL&r=tod")
     expect(page.locator("#headline").get_by_test_id("tod-hidden")).to_be_visible(timeout=SLOW)
     # Open the county from the county table (the map's text twin).
-    page.get_by_role("button", name="County table").click()
+    page.get_by_role("button", name="All counties (table)").click()
     page.locator(f'.county-table tr[data-fips="{unknown}"] .link-btn').click()
     ladder = page.locator(f".county-panel [data-testid=tod-ladder][data-geoid='{unknown}']")
     expect(ladder).to_be_visible(timeout=120000)

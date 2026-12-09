@@ -321,12 +321,19 @@ export function tabLink(id, sc = scenario.value) {
 /** The tab pressed with the keyboard on it: a new screen mounts a new panel, so it takes the focus back. */
 let refocusTab = "";
 
+/** A result tab's element id (the Results panel's body is labelled by the tab in view). */
+export const resultTabId = (id) => `result-tab-${id}`;
+
 /**
- * The row of tabs at the top of the Results panel: Answer · Compare · Why · Place. Each is a link
- * to its view's address (Back, a new tab and a shared link work); the one in view is marked.
- * One row, never a second row under it.
+ * The row of tabs at the top of the Results panel: Answer · Compare · Why · Place. They are
+ * tabs to a screen reader (a tablist; the one in view is selected and labels the panel under
+ * it, `panel` the id of the Results panel's body) and to the keyboard: Tab reaches the row
+ * once, on the tab in view; Left / Right (round the ends), Home and End move along it; Enter
+ * or Space opens the tab with the keyboard on it (each one is an engine run, so the arrows
+ * only move). Each is still a link to its view's address (Back, a new tab and a shared link
+ * work). One row, never a second row under it.
  */
-export function ResultTabs() {
+export function ResultTabs({ panel = "" }) {
   const sc = scenario.value;
   const now = tabNow();
   const nav = useRef(null);
@@ -336,17 +343,38 @@ export function ResultTabs() {
     refocusTab = "";
     el?.focus({ preventScroll: true });
   }, [now]);
-  return html`<nav class="result-tabs" aria-label="Results views" data-testid="results-tabs" ref=${nav}>
+  // With no tab in view (not a results screen), the first one takes the Tab stop.
+  const stop = RESULT_TABS.some((t) => t.id === now) ? now : RESULT_TABS[0].id;
+  const move = (e) => {
+    const tabs = [...(nav.current?.querySelectorAll("[role=tab]") || [])];
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    if (e.key === " " || e.key === "Spacebar") {
+      e.preventDefault();
+      tabs[i].click();
+      return;
+    }
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    tabs[(to + tabs.length) % tabs.length].focus();
+  };
+  // The row stays inside its "Results views" navigation landmark (laid out as if it were not there).
+  return html`<nav aria-label="Results views" style="display: contents">
+    <div class="result-tabs" role="tablist" aria-label="Results views" data-testid="results-tabs" ref=${nav}
+      onKeyDown=${move}>
     ${RESULT_TABS.map((t) => {
       const on = t.id === now;
-      return html`<a key=${t.id} class=${`result-tab ${on ? "is-now" : ""}`} href=${tabLink(t.id, sc)} data-tab=${t.id}
-          data-show=${t.show} data-screen=${t.screen} title=${t.hint} aria-current=${on ? "page" : undefined}
+      return html`<a key=${t.id} id=${resultTabId(t.id)} role="tab" class=${`result-tab ${on ? "is-now" : ""}`}
+          href=${tabLink(t.id, sc)} data-tab=${t.id} data-show=${t.show} data-screen=${t.screen} title=${t.hint}
+          aria-selected=${on ? "true" : "false"} aria-current=${on ? "page" : undefined}
+          aria-controls=${panel || undefined} tabindex=${t.id === stop ? "0" : "-1"}
           onClick=${(e) => {
             if (e.currentTarget.contains(document.activeElement)) refocusTab = t.id;
             engage();
           }}>${t.label}</a>`;
     })}
-  </nav>`;
+  </div></nav>`;
 }
 
 /** The scenario this screen's numbers are for: on Reform (How it works), the reform alone. */

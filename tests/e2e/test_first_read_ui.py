@@ -188,7 +188,8 @@ def test_question_box_takes_focus_and_closes_on_escape(browser, base_url):
 
 
 def test_decision_view_calls_the_long_brief_full_brief(browser, base_url):
-    context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
+    # The decision view is the first part of the Why tab (the How it works screen).
+    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     use = page.get_by_test_id("decision-view").locator("[data-step=use]")
     expect(use.get_by_role("button", name="Full brief")).to_be_visible(timeout=60000)

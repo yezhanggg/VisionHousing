@@ -1,6 +1,6 @@
 # Take-up card: judgement beside the record
 
-Code: `src/visionhousing/api/takeup_card.py`. Words: `assumptions/validation_takeup.yaml`, block `words.card` (outside both pre-registered blocks). Numbers: `assumptions/calibration/takeup_fit.yaml` (written by `uv run visionhousing validate-takeup`) and the state's Assumption Ledger. API: `GET /api/v1/validation?state=XX` returns the card in `takeup_fit`; the static site holds it in `XX/validation.json`. Screen: `web/js/ui/takeup-card.js` on Method & data and in the home page's "Validation (back-test)" part. Tests: `tests/test_takeup_card.py`, `tests/e2e/test_alternatives_fitted.py`.
+Code: `src/visionhousing/api/takeup_card.py`. Words: `assumptions/validation_takeup.yaml`, block `words.card` (outside both pre-registered blocks). Numbers: `assumptions/calibration/takeup_fit.yaml` (written by `uv run visionhousing validate-takeup`) and the state's Assumption Ledger. API: `GET /api/v1/validation?state=XX` returns the card in `takeup_fit`; the static site holds it in `XX/validation.json`. Screen: `web/js/ui/takeup-card.js` on Methods & GitHub and in the home page's "Validation (back-test)" part. Tests: `tests/test_takeup_card.py`, `tests/e2e/test_alternatives_fitted.py`.
 
 ## What it is for
 

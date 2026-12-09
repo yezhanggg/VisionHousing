@@ -96,8 +96,11 @@ def test_bar_on_every_page_marks_the_page_in_view(browser, base_url):
     expect(gh).to_have_attribute("href", "https://github.com/yezhanggg/VisionHousing")
     expect(gh).to_have_attribute("target", "_blank")
     expect(gh).to_have_attribute("rel", re.compile("noopener"))
-    # The slides are one press away from the results.
+    # The slides are one press away from the results. (Opened as a fresh visit: a session that
+    # began on the home page shows results only once the reader picks something.)
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
+    page.wait_for_load_state("networkidle")  # a reload would cut the page's own requests off
+    page.reload()
     page.get_by_test_id("share-menu-button").click()
     expect(page.get_by_role("menuitem", name=re.compile("Open slides"))).to_have_attribute(
         "href", re.compile(r"^#/slides\?")
@@ -247,7 +250,7 @@ def test_screen_switch_and_tour_sit_in_the_left_panel(browser, base_url):
     # The bar does not list the screens, and nothing sits over the top of the map (no strip).
     expect(page.locator(".site-bar").get_by_role("link", name="Compare reforms")).to_have_count(0)
     expect(page.get_by_test_id("spine-strip")).to_have_count(0)
-    nav.get_by_role("link", name="Compare reforms").click()
+    nav.get_by_role("tab", name="Compare", exact=True).click()
     expect(page).to_have_url(re.compile(r"#/compare\?"))
     # The guide starts on the screen in view (it no longer jumps to State).
     page.locator('[data-zone="left"] .tour-btn').click()

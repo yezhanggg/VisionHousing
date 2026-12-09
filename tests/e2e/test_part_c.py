@@ -104,14 +104,19 @@ def test_one_map_layer_control(browser, base_url):
         expect(page.locator(old)).to_have_count(0)
     expect(page.locator('[data-zone="right"]').get_by_test_id("law-mode")).to_have_count(0)
     key = page.locator(".map-legend")
-    # The key only explains: its buttons are its classes and the small "i" that shows its long
-    # words (the county table's button is in the results, under the top counties).
-    expect(key.locator("button:not(.key-chip):not(.key-info-btn)")).to_have_count(0)
+    # The key only explains: its buttons are its classes, the small "i" that shows its long
+    # words and its own fold (into a small chip); the county table's button is in the results.
+    expect(key.locator("button:not(.key-chip):not(.key-info-btn):not(.key-min-btn)")).to_have_count(
+        0
+    )
+    expect(key.get_by_test_id("legend-fold")).to_have_count(1)
     right = page.locator('[data-zone="right"]')
     expect(right.locator(".dock-head").get_by_test_id("county-table-button")).to_have_count(0)
-    expect(
-        right.get_by_test_id("pv-top-counties").get_by_test_id("county-table-button")
-    ).to_have_text("All counties (table)")
+    # On Why it sits under the headline ("What it adds, alone"), one button.
+    expect(right.locator(".pv-table-foot").get_by_test_id("county-table-button")).to_have_text(
+        "All counties (table)"
+    )
+    expect(right.get_by_test_id("county-table-button")).to_have_count(1)
     expect(key.get_by_test_id("key-layer")).to_have_text("Homes added · % of baseline · by county")
     # The camera is one row; the search is in the left panel (not over the map).
     cam = page.get_by_role("group", name="Map camera")
@@ -119,38 +124,39 @@ def test_one_map_layer_control(browser, base_url):
         expect(cam.get_by_role("button", name=name, exact=True)).to_have_count(1)
     expect(page.locator(".hud-controls")).to_have_count(0)
     expect(page.locator('[data-zone="left"] .panel-find input[type=search]')).to_have_count(1)
-    # Layers are exclusive: the law map, then coverage switches the law map off.
-    law = page.get_by_test_id("law-mode")
-    law.check()
-    expect(law).to_be_checked()
+    # Layers are exclusive ("Colour by" is one select): the law map, then coverage, which
+    # switches the law map off.
+    colour = shows.get_by_test_id("map-colour")
+    shell.map_layer(page, "What the law changes")
+    expect(colour).to_have_value("law")
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=60000)
     shell.map_layer(page, "Evidence coverage")
-    expect(law).not_to_be_checked()
+    expect(colour).to_have_value("coverage")
     expect(page.get_by_test_id("law-key")).to_have_count(0)
     expect(key.get_by_test_id("key-layer")).to_have_text("Evidence coverage · by county")
-    # Projection (it replaced Permits by year), then back to Homes added.
-    from test_projection_map import serve_fixture  # the projection files (fixture until exported)
-
-    serve_fixture(page.context)
-    shell.map_layer(page, "Projection")
-    expect(page.get_by_test_id("layer-years")).to_be_checked()
-    expect(shows.get_by_role("radio", name="Evidence coverage")).not_to_be_checked()
-    shell.map_layer(page, "Homes added")
-    expect(shows.get_by_role("radio", name="Homes added")).to_be_checked()
-    # The funnel stage is a layer too; the left panel's stage tabs follow it.
+    # The funnel stage is a colour too; the left panel's stage tabs follow it.
     shell.map_layer(page, "Funnel stage")
+    expect(colour).to_have_value("funnel")
     expect(page.locator(".map-funnel").get_by_role("tab").nth(1)).to_have_attribute(
         "aria-selected", "true"
     )
+    shell.map_layer(page, "Homes added")
+    expect(colour).to_have_value("homes")
     shoot(page, "part-c-map-shows")
+    # Over time (it replaced Permits by year) is a switch, and it belongs to the Answer:
+    # switched on here, it opens the Answer with the projection.
+    from test_projection_map import serve_fixture  # the projection files (fixture until exported)
+
+    serve_fixture(page.context)
+    shell.map_layer(page, "Over time")
+    expect(page.get_by_test_id("layer-years")).to_be_checked()
+    expect(page).to_have_url(re.compile(r"#/state\?"))
     # On State the law map is offered but greyed, with its reason.
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
     wait_results(page)
     law = page.get_by_test_id("law-mode")
     expect(law).to_be_disabled()
-    expect(page.locator("#ms-why-law")).to_have_text(
-        "Open one reform (Reform screen) to see what its law changes"
-    )
+    expect(law).to_have_text("What the law changes (open Why for one reform)")
     assert no_overlaps(page)
     assert watch.problems == []
     context.close()
@@ -261,7 +267,7 @@ def test_one_gap_component_everywhere(browser, base_url, static_url):
     context, page, watch = open_route(
         browser, static_url, "reform", DESKTOP, query="v=1&s=TL&r=adu"
     )
-    page.get_by_test_id("law-mode").check()
+    shell.map_layer(page, "What the law changes")
     gap = page.get_by_test_id("law-key").locator(".gap[data-gap=not_built]")
     expect(gap.locator(".gap-word")).to_have_text("Not in this build", timeout=30000)
     expect(gap).to_contain_text("Runs in the local app only")
@@ -316,9 +322,11 @@ def test_five_minute_path_in_twelve_clicks(browser, switch_url):
     expect(facts).to_contain_text(head["baseline"]["p50"])
     expect(page.locator('[data-zone="right"]').get_by_test_id("pv-why")).to_be_visible()
     # 3. The Reform screen (the decision of this reform alone) and 4. its law map.
-    click(page.locator(".result-tabs").get_by_role("link", name="Why", exact=True))
+    click(page.locator(".result-tabs").get_by_role("tab", name="Why", exact=True))
     expect(page.get_by_test_id("decision-view")).to_be_visible(timeout=30000)
-    click(page.get_by_test_id("law-mode"))
+    # One pick in the left panel's "Colour by" (a select: one action, counted as one click).
+    page.get_by_test_id("map-colour").select_option("law")
+    click.n += 1
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=30000)
     # 5. Task 2: one uncertainty that could change the decision, moved to its high value.
     saved = static_file(switch_url, "TL/switch-ranges/adu.json")

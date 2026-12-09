@@ -167,6 +167,28 @@ export function SiteBar() {
     return () => document.removeEventListener("pointerdown", away, true);
   }, [open]);
   useEffect(() => setOpen(false), [now, route.value.name]);
+  // Esc closes the bar opened by the pointer or a tap, without moving the pointer (it stays
+  // shut until the pointer leaves and comes back); with the keyboard in it, Esc sends the
+  // keyboard on to the page's main content, which also closes it.
+  const [hushed, setHushed] = useState(false);
+  useEffect(() => {
+    if (!tool) return undefined;
+    const onKey = (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const box = head.current;
+      if (!box) return;
+      const inside = box.contains(document.activeElement);
+      if (!inside && !open && !box.matches(":hover")) return;
+      setOpen(false);
+      setHushed(true);
+      if (inside) {
+        e.preventDefault();
+        document.getElementById("main")?.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [tool, open]);
   // The open and close moves are switched on two frames after the bar tucks (css/topbar.css
   // `.is-armed`), so arriving on the tool never plays them.
   const [armed, setArmed] = useState(false);
@@ -211,8 +233,9 @@ export function SiteBar() {
     return () => ro?.disconnect();
   }, []);
   const offer = useTourOffer(tool);
-  const cls = ["site-bar", tool && "is-tucked", tool && armed && "is-armed", tool && open && "is-open"].filter(Boolean).join(" ");
-  return html`<header class=${cls} ref=${head}>
+  const cls = ["site-bar", tool && "is-tucked", tool && armed && "is-armed", tool && open && "is-open", tool && hushed && "is-hushed"]
+    .filter(Boolean).join(" ");
+  return html`<header class=${cls} ref=${head} onPointerLeave=${() => setHushed(false)}>
     ${tool && html`<span class="bar-ring" aria-hidden="true"></span>`}
     ${tool && html`<button type="button" class="bar-tab" tabindex="-1" aria-hidden="true" data-testid="bar-tab"
         onClick=${() => setOpen(!open)}><span class="bar-dash"></span></button>`}

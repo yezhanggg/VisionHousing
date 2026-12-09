@@ -41,7 +41,8 @@
 import { GapMark } from "../ui/gap.js";
 import { BENCHMARK_IDS, BILL_STATUS, REFORMS, reformById, reformsFor } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
-import { learn, numberOf, useMap, useRun } from "../lib/data.js";
+import { learn, numberOf, useJson, useMap, useRun } from "../lib/data.js";
+import { api, runBody } from "../lib/api.js";
 import { downloadCsv } from "../lib/exports.js";
 import "../../css/look.css";
 import "../../css/compare.css";
@@ -115,6 +116,16 @@ function Bars({ rows: all, current }) {
           <span class="bar-tags"><span class="tod-badge bar-tag">Bill: ${BILL_STATUS}</span></span>
         </li>`;
       }
+      if (r.failed) {
+        // A state bill's own run failed (a time limit, a busy back end): say so, offer Retry.
+        return html`<li class="bar-row is-failed" data-key=${r.key} data-failed="true" data-testid="bar-failed">
+          <span class="bar-label" title=${full}>${name}</span>
+          <span class="bar-fail" role="note" title=${r.error}>Did not run</span>
+          <button type="button" class="btn btn-ghost btn-xs bar-retry" data-testid="bar-retry" onClick=${r.retry}
+            aria-label=${`Run ${full} again`}>Retry</button>
+          <span class="bar-tags"><span class="tod-badge bar-tag">Bill: ${BILL_STATUS}</span></span>
+        </li>`;
+      }
       if (r.nm && !r.hidden) {
         return html`<li class=${`bar-row stagger is-apart ${current.includes(r.key) ? "is-on" : ""}`} data-key=${r.key} data-hidden="true" style=${`--i: ${i}`}>
           <span class="bar-label" title=${full}>${name}</span>
@@ -143,13 +154,25 @@ function Bars({ rows: all, current }) {
 }
 
 /** One reform alone as a tiny map: its own map reply's classes (% of baseline, the map's scale). */
-function ReformTiny({ sc, k }) {
-  const m = useMap({ state: sc.state, reforms: [k], overrides: sc.overrides, preset: sc.preset });
+function ReformTiny({ sc, k, go = true, onDone = null }) {
+  const one = { state: sc.state, reforms: [k], overrides: sc.overrides, preset: sc.preset };
+  // Asked for only when `go` (one tiny map after another; see `WhereEach`).
+  // A failed map is never left blank without a word: it says so and offers Retry (a new key).
+  const [tries, setTries] = useState(0);
+  const m = useJson(go ? `map:${JSON.stringify(runBody(one))}${tries ? `#${tries}` : ""}` : "", () => api.map(one), sc.state);
   const classes = useMemo(() => (m.data ? classesFor(m.data, "change") : null), [m.data]);
+  const done = Boolean(m.data || m.error);
+  useEffect(() => {
+    if (done) onDone?.();
+  }, [done]);
   const name = reformById(k)?.short || k;
-  return html`<li class="cmp-tiny-item" data-key=${k}>
+  return html`<li class="cmp-tiny-item" data-key=${k} data-state=${m.error ? "failed" : m.data ? "ready" : "waiting"}>
     <${TinyMap} state=${sc.state} classes=${classes} w=${88} caption=${name} testid="tiny-map-reform"
       label=${`${reformById(k)?.name || k}, alone: each county coloured by the homes it adds as a share of its baseline, as on the map`} />
+    ${m.error && !m.localOnly &&
+    html`<p class="cmp-tiny-fail" role="note" data-testid="tiny-map-failed" title=${m.error}>Did not load
+      <button type="button" class="btn btn-ghost btn-xs" onClick=${() => setTries((n) => n + 1)}
+        aria-label=${`Load the ${name} map again`}>Retry</button></p>`}
   </li>`;
 }
 
@@ -161,10 +184,16 @@ function ReformTiny({ sc, k }) {
 function WhereEach({ sc, keys }) {
   const first = useMap({ state: sc.state, reforms: keys.slice(0, 1), overrides: sc.overrides, preset: sc.preset });
   const scale = (first.data?.classes || []).filter((c) => MAP_COLOURS[c.id] && c.id !== "nodata");
+  // The maps are asked for one after another, not all at once: each is an engine run, and the
+  // screen's own runs come first (the back end's run queue is short).
+  const [ready, setReady] = useState(1);
+  const at = `${sc.state}|${keys.join(",")}|${JSON.stringify(sc.overrides)}|${sc.preset}`;
+  useEffect(() => setReady(1), [at]);
   if (!keys.length) return null;
   return html`<section class="look-card cmp-where" data-testid="cmp-where">
     <p class="look-kicker">Where each one adds homes</p>
-    <ul class="cmp-tiny">${keys.map((k) => html`<${ReformTiny} key=${k} sc=${sc} k=${k} />`)}</ul>
+    <ul class="cmp-tiny">${keys.map((k, i) => html`<${ReformTiny} key=${k} sc=${sc} k=${k} go=${i < ready}
+      onDone=${() => setReady((n) => Math.max(n, i + 2))} />`)}</ul>
     ${scale.length > 0 && html`<ul class="cmp-tiny-key" aria-label="Colours: homes added as a share of each county's baseline">
       ${scale.map((c) => html`<li key=${c.id}><span class="cmp-tiny-swatch" style=${`background: var(${MAP_COLOURS[c.id]})`}></span>${c.label?.text || c.label || c.word || c.id}</li>`)}
     </ul>`}
@@ -435,7 +464,17 @@ function CompareTable({ bench, pkgScenario }) {
           ${bench.map((r) => {
             const name = reformById(r.key)?.name || r.key;
             const short = reformById(r.key)?.short || name;
-            if (r.nm && !r.hidden) {
+            if (r.failed) {
+        // A state bill's own run failed (a time limit, a busy back end): say so, offer Retry.
+        return html`<li class="bar-row is-failed" data-key=${r.key} data-failed="true" data-testid="bar-failed">
+          <span class="bar-label" title=${full}>${name}</span>
+          <span class="bar-fail" role="note" title=${r.error}>Did not run</span>
+          <button type="button" class="btn btn-ghost btn-xs bar-retry" data-testid="bar-retry" onClick=${r.retry}
+            aria-label=${`Run ${full} again`}>Retry</button>
+          <span class="bar-tags"><span class="tod-badge bar-tag">Bill: ${BILL_STATUS}</span></span>
+        </li>`;
+      }
+      if (r.nm && !r.hidden) {
               return html`<tr data-key=${r.key} data-hidden="true">
                 <th scope="row" title=${name}>${short}<span class="headline-sub">${r.nm.text}</span></th>
                 <td class="num" colspan="4">${r.nm.label}</td>
@@ -471,7 +510,10 @@ function CompareTable({ bench, pkgScenario }) {
 export function CompareMode({ map, mapScenario, picked, close }) {
   const sc = scenario.value;
   const pkgScenario = { state: sc.state, reforms: [...BENCHMARK_IDS], overrides: sc.overrides, preset: sc.preset };
-  const run = useRun(pkgScenario);
+  // Retry after a failed run asks again (state/data.js `useRun` `retry`).
+  const [tries, setTries] = useState(0);
+  const [billTries, setBillTries] = useState({});
+  const run = useRun(pkgScenario, { retry: tries });
   useEffect(() => learn(run.data), [run.data]);
   // "Budget and target" asked for from another screen opens the full detail and "More detail"
   // with it.
@@ -483,7 +525,7 @@ export function CompareMode({ map, mapScenario, picked, close }) {
   // hooks are always called; a state without bills skips the requests.
   const offered = reformsFor(sc.state).some((r) => r.group === "bill");
   const billRuns = BILL_IDS.map((id) =>
-    [id, useRun({ state: sc.state, reforms: [id], overrides: sc.overrides, preset: sc.preset }, { skip: !offered || !run.data })],
+    [id, useRun({ state: sc.state, reforms: [id], overrides: sc.overrides, preset: sc.preset }, { skip: !offered || !run.data, retry: billTries[id] || 0 })],
   );
   useEffect(() => billRuns.forEach(([, r]) => learn(r.data)), billRuns.map(([, r]) => r.data));
   const bench = [
@@ -491,7 +533,14 @@ export function CompareMode({ map, mapScenario, picked, close }) {
     ...billRuns.map(([id, r]) => rowOf(r.data, id)),
   ].filter(Boolean);
   // Offered bills whose own run is not in yet: a placeholder row each, under the bars.
-  const pending = offered ? billRuns.filter(([, r]) => !r.data && !r.error).map(([id]) => ({ key: id, pending: true })) : [];
+  // Offered bills whose own run failed: a row that says so, with Retry (never a row that
+  // quietly disappears or says "Running…" for ever).
+  const pending = offered
+    ? billRuns.filter(([, r]) => !r.data && (!r.error || !r.localOnly)).map(([id, r]) =>
+        r.error
+          ? { key: id, failed: true, error: r.error, retry: () => setBillTries((t) => ({ ...t, [id]: (t[id] || 0) + 1 })) }
+          : { key: id, pending: true })
+    : [];
   const total = run.data?.explanation?.waterfall?.steps?.find((st) => st.kind === "total");
   const span = run.data?.explanation?.span || "";
   // "Most" is read among measured reforms only: not measured is never a zero, nor a winner.
@@ -558,6 +607,9 @@ export function CompareMode({ map, mapScenario, picked, close }) {
       chip=${tie ? "Too close to call" : best ? `Most: ${reformById(best.key)?.short || best.key}` : total ? `${total.shown.p10} to ${total.shown.p90}` : ""} busy=${run.loading}
       actions=${html`<${ResultActions} />`}>
       ${!picked && html`<${Status} state=${run} what="the comparison" ghost=${more ? 0 : 2}>Running all five reforms… A large state can take a few minutes.<//>`}
+      ${!picked && run.error && !run.localOnly &&
+      html`<p class="status-retry"><button type="button" class="btn btn-secondary btn-sm" data-testid="compare-retry"
+        onClick=${() => setTries((n) => n + 1)}>Retry the comparison</button></p>`}
       ${picked
         ? html`<${CountyPanel} key=${picked} sc=${mapScenario} fips=${picked} row=${row} ids=${map.data?.ids}
             run=${run.data} onClose=${close} />`

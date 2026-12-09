@@ -40,7 +40,7 @@ def test_map_classes_follow_the_verdict_thresholds(client):
         want = "a_lot" if mid >= lot else "some" if mid >= some else "little"
         assert c["class"] == want
         assert c["change"]["p10"] <= mid <= c["change"]["p90"]
-        assert c["added"]["shown"]["p50"].endswith("units")
+        assert c["added"]["shown"]["p50"].endswith("homes")  # engine unit "units", shown as homes
     assert reply["ids"]["added"]["assumption_ids"]
 
 

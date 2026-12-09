@@ -350,12 +350,16 @@ function ChoiceCell({ p }) {
   </div>`;
 }
 
-/** Where an assumption's range comes from (the ledger's `kind`), in words. */
+/**
+ * Where an assumption's range comes from (the ledger's `kind`), in the documents' words
+ * (docs/MODEL_AND_ASSUMPTIONS.md section 2). Two of them are also evidence labels
+ * (assumptions/evidence_classes.yaml) and use the same words: "Set by the Challenge", "Judgement".
+ */
 const KIND_WORDS = {
-  sourced: "Published source",
-  calibrated: "Calibrated to data",
-  benchmark: "Handbook benchmark",
-  judgement: "Team judgement, no direct source",
+  sourced: "Sourced",
+  calibrated: "Calibrated",
+  benchmark: "Set by the Challenge",
+  judgement: "Judgement",
 };
 
 /**
@@ -476,7 +480,7 @@ function Assumptions({ id, run }) {
     ${params.length > 0 &&
     html`<details class="as-all" data-testid="assumptions-all" open=${!hasTop || yours > 0}>
       <summary><span class="as-all-title">All assumptions (${params.length})</span><span class="as-all-note">names, values and where each comes from</span></summary>
-      <p class="card-sub as-about">The tag says where a range comes from: a published source, a calibration to data, the handbook, or team judgement with no direct source. By default the model draws each across its range.</p>
+      <p class="card-sub as-about">The tag says where a range comes from: sourced (read from a cited publication), calibrated (fitted by a validation job), set by the Challenge, or judgement (the team's documented choice, with a wide range). By default the model draws each across its range.</p>
       ${detail.data?.definition &&
       html`<div class="definition">
         <p>${detail.data.definition.handbook_text || detail.data.definition.description}</p>

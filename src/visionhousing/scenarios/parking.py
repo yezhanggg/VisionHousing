@@ -736,6 +736,8 @@ class StateCaps:
         labels: One plain label per cap group (for records and notes).
         words: The run note for the old minimum.
         source_ids: Registry ids of the statute records and maps used.
+        ids: Ledger ids the caps were worked out from (the coverage's window years
+            and growth-area shares); listed in ``assumption_ids`` with the reach ids.
     """
 
     caps: np.ndarray = field(repr=False)
@@ -745,6 +747,7 @@ class StateCaps:
     labels: tuple[str, ...] = ()
     words: str = ""
     source_ids: tuple[str, ...] = ()
+    ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if self.reading not in CAP_READINGS:
@@ -1250,6 +1253,7 @@ def parking_reform(
     min_share_kept: float = 0.0,
     minimums: MinimumMix | None = None,
     caps: StateCaps | None = None,
+    reach_ids: Sequence[str] = (),
 ) -> ChannelBResult:
     """Benchmark reform 4: added permitted units in 2027-2031 from removing parking minimums.
 
@@ -1289,6 +1293,9 @@ def parking_reform(
         caps: State caps on the old minimum (:class:`StateCaps`; variants
             ``vt_parking_cap`` and ``parking_cap_in_reach``). ``None`` (the
             benchmark) applies none. Not combined with ``minimums``.
+        reach_ids: Ledger ids ``reach`` was worked out from (a state law's
+            delivered share, window and growth-area shares); listed in the
+            ``assumption_ids`` of every record ``reach`` scales.
 
     Returns:
         The result. ``parts`` holds the cost channel and the site-yield term;
@@ -1329,7 +1336,9 @@ def parking_reform(
     if mix is not None and caps is not None:
         raise ValueError("verified minimums and state caps are not combined")
     core = _parking_core(params, based, market, weights, response, min_share_kept, mix, caps)
-    ids = (*model_ids, *TRANSIT_IDS)
+    # The caps' own inputs (window years, growth-area shares) are listed with the reach's.
+    reach_ids = tuple(dict.fromkeys((*reach_ids, *(caps.ids if caps is not None else ()))))
+    ids = tuple(dict.fromkeys((*model_ids, *TRANSIT_IDS, *reach_ids)))
     expression = (
         "baseline units x e x (spaces avoided x cost per space / value per new unit) x k "
         "+ baseline units x site-yield gain x share of spaces avoided"
@@ -1343,8 +1352,9 @@ def parking_reform(
     reached = core["saving"] * np.asarray(params[K])[None, None, :]
     check = proforma_crosscheck(based, reached, market, params)
     cross, cross_share = crosscheck_records(
-        check, based, counties, what=what, ledger=ledger, ids=(*xids, *TRANSIT_IDS)
-    )
+        check, based, counties, what=what, ledger=ledger,
+        ids=tuple(dict.fromkeys((*xids, *TRANSIT_IDS, *reach_ids))),
+    )  # fmt: skip
 
     central = _central(ledger, model_ids)
     c_core = _parking_core(

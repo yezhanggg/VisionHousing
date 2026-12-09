@@ -1372,8 +1372,8 @@ def stress_baselines(
                 "sentence": (
                     f"If the next five years look like the {len(subset)} past {kind} periods "
                     f"(origins {', '.join(str(o) for o in subset)}), the baseline's likely range "
-                    f"is {format_number(st.p10, 'units')} to {format_number(st.p90, 'units')} "
-                    f"(middle {format_number(st.p50, 'units')})."
+                    f"is {format_number(st.p10, 'homes')} to {format_number(st.p90, 'homes')} "
+                    f"(middle {format_number(st.p50, 'homes')})."
                 ),
             }
         )
@@ -1525,8 +1525,8 @@ def alternative_pick(
     out["sentence"] = (
         f"Scored on {words[other]}, the choosing rule picks the {_rule_name(alt)} "
         f"instead of the {_rule_name(contest.winner)}. Under it the baseline's range is "
-        f"{format_number(st.p10, 'units')} to {format_number(st.p90, 'units')} "
-        f"(middle {format_number(st.p50, 'units')}); shown beside the shipped baseline, "
+        f"{format_number(st.p10, 'homes')} to {format_number(st.p90, 'homes')} "
+        f"(middle {format_number(st.p50, 'homes')}); shown beside the shipped baseline, "
         "never subtracted from a reform."
     )
     return out

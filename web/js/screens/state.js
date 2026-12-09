@@ -35,7 +35,7 @@ import { api, baselineCard } from "../lib/api.js";
 import { learn, runningText, useJson, useRun } from "../lib/data.js";
 import { html, useEffect } from "../lib/html.js";
 import { useMemo } from "preact/hooks";
-import { hrefFor, scenario } from "../state/store.js";
+import { engage, hrefFor, scenario } from "../state/store.js";
 import { Status } from "../ui/bits.js";
 import { YearBars } from "../ui/charts.js";
 import { StateBasics } from "../ui/context-card.js";
@@ -44,7 +44,7 @@ import { CountyTable } from "../ui/county-table.js";
 import { EvidenceChip } from "../ui/spine.js";
 import { HiddenRange, hiddenOne, hiddenView, notMeasuredMap, viewText } from "../ui/tod-status.js";
 import { Dock, ResultActions, TableButton } from "../ui/dock.js";
-import { BaselineCard, ScopeNote } from "../ui/baseline-card.js";
+import { BaselineCard, HearingButton, ScopeNote } from "../ui/baseline-card.js";
 import {
   addedFacts, baselineFacts, Facts, KeyPoints, MiniFunnel, NextLink, PermitYears, splitFirst, TopRanked, yearRecords,
 } from "../ui/preview.js";
@@ -62,6 +62,20 @@ import { AiBrief } from "../ui/ai-brief.js";
 // The scenario switches moved to the shared left panel (ui/controls.js); kept here by name for
 // the modules and tests that import them from this screen.
 export { reformsOnWords, STATIC_MIXES_NOTE } from "../ui/controls.js";
+
+/*
+ * An address that names a scenario (`s=`, `r=` or `a=`), followed inside the page (the home
+ * page's "Open the tool", a link pasted into the same tab), opens with its results, just as
+ * it does on a fresh load (state/store.js `engaged`): the state it names is picked, so the
+ * right panel never says "Pick a state on the left" while the left panel names that state.
+ * The page's own address rewrites (history.replaceState) fire no hashchange, so they open
+ * nothing.
+ */
+if (typeof window !== "undefined") {
+  window.addEventListener("hashchange", () => {
+    if (/[?&](s|r|a)=/.test(location.hash || "")) engage();
+  });
+}
 
 /** The baseline card of a state (the permit counts and the gap year), read once per state. */
 function useBaselineCard(state) {
@@ -107,8 +121,10 @@ function limitPoint(e, id = "") {
  *                "in eight of ten runs" line and the first limit as bullets, the evidence
  *                strip (ui/evidence-legend.js) and the link to what has been checked. A reform
  *                that removes homes adds its homes permitted / after homes removed strip.
- *                A baseline card that carries a warning (a nowcast check) shows folded, with
- *                its "Warning" tag, in 1 The answer (nothing on) or 4 How sure (reforms on).
+ *                The baseline card ("What the baseline is built from") sits folded, with its
+ *                tags (a nowcast "Warning", the reconciliation), in 1 The answer (nothing on)
+ *                or 4 How sure (reforms on); the full card is on the Methods page. The last
+ *                line opens the two-page hearing brief (or says why it cannot here).
  *
  * Every number is the engine's text, the map reply's text or the baseline card's count (shown
  * with `plain`, 3 significant figures). The headline card keeps its range bar and its "How we
@@ -129,14 +145,12 @@ function StateResults({ run, map, sc, onPick, table }) {
     // While it loads: the section head and two card outlines where the cards will land.
     return st.loading
       ? html`<div class="pv is-ghost"><${PanelHead} of="answer" /><${Status} state=${st} what="the results" ghost=${2}>${runningText(sc)}<//></div>`
-      : html`<${Status} state=${st} what="the results" lines=${3}>${runningText(sc)}<//>`;
+      : html`<${Status} state=${st} what="the results" lines=${3}>${runningText(sc)}<//>
+        ${st.error && html`<div class="pv-card-foot" data-testid="pv-hearing"><${HearingButton} sc=${sc} /></div>`}`;
   }
   if (!e) return html`<p class="status-line is-error">The engine sent numbers but no explanation (${run.data.explanation_status}).</p>`;
   const items = e.headline?.numbers || [];
   const rec = (k) => items.find((x) => x.key === k);
-  // A warning on the baseline (a nowcast check, say) stays on the results: the baseline card,
-  // folded, with its "Warning" tag. Without one the card is on the Methods page only.
-  const warned = Boolean(card.data?.view?.rows?.some((r) => r.kind === "warning"));
   const hidden = sc.reforms.length === 1 ? hiddenView(run.data, sc.reforms[0]) : null;
   const tableButton = html`<div class="pv-card-foot"><${TableButton} ...${table} /></div>`;
   const name = stateName(sc.state);
@@ -147,7 +161,7 @@ function StateResults({ run, map, sc, onPick, table }) {
       ${base && html`<${Headline} lead=${base} state=${sc.state} span=${e.span} card=${true}>
         <${Facts} items=${baselineFacts(run.data, card.data)} testid="pv-facts" />
         <${BacktestLine} state=${sc.state} data=${val.data || null} />
-        ${warned && html`<${BaselineCard} state=${sc.state} compact=${true} />`}
+        <${BaselineCard} state=${sc.state} compact=${true} />
         <${Explainer} id="baseline" title="Baseline homes" render=${() => html`<${BaselineChain} run=${run.data} state=${sc.state} />`} /><//>`}
       <${PermitYears} run=${run.data} card=${card.data} />
       <${NextLink} href=${hrefFor("compare")} testid="next-compare">Compare all five reforms<//>
@@ -162,6 +176,7 @@ function StateResults({ run, map, sc, onPick, table }) {
       ]} />
       <${DataLine} state=${sc.state} />
       <${StateBasics} state=${sc.state} name=${name} />
+      <div class="pv-card-foot" data-testid="pv-hearing"><${HearingButton} sc=${sc} /></div>
     </div>`;
   }
   const one = sc.reforms.length === 1 ? sc.reforms[0] : "";
@@ -210,11 +225,12 @@ function StateResults({ run, map, sc, onPick, table }) {
       { key: "forecast", lead: "Estimates,", text: "not a forecast." },
     ]} />
     <${EvidenceSlot} />
-    ${warned && html`<${BaselineCard} state=${sc.state} compact=${true} />`}
+    <${BaselineCard} state=${sc.state} compact=${true} />
     ${one && html`<${PlausibilityLine} state=${sc.state} reform=${one} />`}
     <${DataLine} state=${sc.state} />
     <${NextLink} href=${tabLink("why", sc)} part="why" testid="next-drivers">What moves this number<//>
     <${HowSureLink} />
+    <div class="pv-card-foot" data-testid="pv-hearing"><${HearingButton} sc=${sc} /></div>
   </div>`;
 }
 

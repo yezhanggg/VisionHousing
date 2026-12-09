@@ -3,11 +3,14 @@
 On the static build with the committed exports (Pennsylvania, Oregon, Maine), this checks:
 
 - the right panel's sections carry the left panel's title style ("1 The answer", "2 Where",
-  "3 Why", "4 How sure") on The answer and How it works, at 1440 x 900 and 390 x 844; the
-  other two Look closer views (Compare, One place) lead with one plain headline instead;
+  "3 Why", "4 How sure") on The answer, at 1440 x 900 and 390 x 844; Compare and One place
+  lead with one plain headline instead, and Why with its four parts in order (Decision, Steps,
+  Drivers and limits, Evidence);
 - the right panel's sticky one-line summary shows once the panel scrolls, and its range and
   middle are the headline's text, which is the saved run's own text;
 - on a phone the sheet opens on a 72 px results peek above the controls, with the same text;
+  a tap on it brings the results into view; pulled up, the peek hides (the headline's range
+  shows once) and the sheet fits the screen, from under the top bar to the screen's foot;
 - every headline carries its unit line (the record's label, the years, the measure);
 - the gross and net strip uses the glossary's short words, the record's own name as tooltip;
 - phone tap targets are 44 px or more; nothing scrolls sideways at 320, 390, 768 or 1440 px;
@@ -124,18 +127,21 @@ SCREENS = {
     "place": "#/place/42003?v=1&s={st}&r=" + FIVE,
 }
 # Each screen's sections. Compare and One place lead with one headline (`.look-head`) and no
-# numbered sections.
+# numbered sections; Why (the How it works screen) is its four parts, stacked, under its row of
+# jump links (`.why-part-head`), and has no numbered sections either.
 WANT_HEADS = {
     "answer": ["The answer", "Where", "Why", "How sure"],
-    "how": ["The answer", "Where", "Why", "How sure"],
+    "how": [],
     "compare": [],
     "place": [],
 }
+WHY_PARTS = ["Decision", "Steps", "Drivers and limits", "Evidence"]
+LEAD = {"how": ".why-part-head"}
 
 
 def wait_heads(page, screen: str) -> None:
-    """Wait for the screen's first section title, or its one headline."""
-    sel = ".rp-head" if WANT_HEADS[screen] else ".look-head"
+    """Wait for the screen's first section title, or its one headline (Why: its first part)."""
+    sel = ".rp-head" if WANT_HEADS[screen] else LEAD.get(screen, ".look-head")
     expect(page.locator(f"[data-zone=right] {sel}").first).to_be_attached(timeout=60000)
 
 
@@ -146,6 +152,17 @@ CHANGE_CLS = 0.02
 OWN_JS = """(sel) => { const el = document.querySelector(sel); if (!el) return null;
   const c = el.cloneNode(true); c.querySelectorAll('.tick-roll').forEach((n) => n.remove());
   return c.textContent.replace(/\\s+/g, ' ').trim(); }"""
+
+# Where the headline's range text shows on screen (in view, not hidden): "pv-lead" for the
+# answer card, "peek" for the phone sheet's peek, "summary" for the sticky one-line summary.
+SHOWN_RANGES_JS = """(want) => [...document.querySelectorAll('.pv-value, [data-testid=summary-range]')]
+  .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+  .filter((el) => { const r = el.getBoundingClientRect();
+    return r.bottom > 0 && r.top < innerHeight && r.width > 0; })
+  .filter((el) => { const c = el.cloneNode(true); c.querySelectorAll('.tick-roll').forEach((n) => n.remove());
+    return c.textContent.replace(/\\s+/g, ' ').trim() === want; })
+  .map((el) => el.closest('[data-testid=results-peek]') ? 'peek'
+    : el.closest('[data-testid=pv-lead]') ? 'pv-lead' : 'summary')"""
 
 HEADS_JS = """() => [...document.querySelectorAll('[data-zone=right] .rp-head')]
   .filter((h) => h.getClientRects().length)
@@ -241,6 +258,9 @@ def test_right_panel_sections_mirror_the_left_panel(browser, site_url, screen, s
     for h in heads:
         assert h["n"] == str(HEADS.index(h["text"]) + 1), h
         assert (h["size"], h["weight"]) == (left["size"], left["weight"]), (h, left)
+    if screen == "how":
+        parts = page.locator("[data-zone=right] .why-part-head")
+        expect(parts).to_have_text(WHY_PARTS)
     assert watch.problems == []
     context.close()
 
@@ -313,15 +333,28 @@ def test_phone_peek_unit_lines_and_tap_targets(browser, site_url, st):
     expect(unit).to_contain_text(rec["added"]["label"]["text"])
     expect(unit).to_contain_text(rec["_span"])
     expect(unit).to_contain_text("Units authorized by permits")
-    # Tap targets, folded and pulled up.
+    # Folded, a tap on the peek brings the results into the sheet's view.
     assert page.evaluate(shell.SMALL_TARGETS_JS) == []
-    page.locator(".sheet-handle").click()
-    page.wait_for_timeout(700)
-    assert page.evaluate(shell.SMALL_TARGETS_JS) == []
+    expect(peek).to_be_visible()
     peek.click()
     page.wait_for_timeout(1200)
+    sheet = page.locator(".hud-sheet").bounding_box()
     top = page.locator("[data-zone=right]").bounding_box()["y"]
-    assert top < PHONE["height"] / 2, top  # the results came into view
+    assert sheet["y"] <= top < sheet["y"] + 120, (top, sheet)  # the results came into view
+    # Pulled up, the peek is gone and the headline's range shows exactly once (the answer
+    # card's); tap targets stay 44 px.
+    page.locator(".sheet-handle").click()
+    page.wait_for_timeout(700)
+    expect(peek).to_be_hidden()
+    assert page.evaluate(shell.SMALL_TARGETS_JS) == []
+    page.locator(".hud-mode").evaluate("(el) => el.scrollTo(0, 0)")
+    page.wait_for_timeout(300)
+    shown = page.evaluate(SHOWN_RANGES_JS, f"{want['p10']} to {want['p90']}")
+    assert shown == ["pv-lead"], shown
+    # The open sheet fits the screen: its top under the top bar, its foot on the screen's foot.
+    sheet = page.locator(".hud-sheet").bounding_box()
+    assert abs(sheet["y"] + sheet["height"] - PHONE["height"]) <= 1, sheet
+    assert abs(sheet["y"] - 64) <= 1, sheet
     assert watch.problems == []
     context.close()
 

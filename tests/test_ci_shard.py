@@ -62,9 +62,29 @@ def test_a_bad_shard_value_is_an_error(bad):
         ci_shard.parse(bad)
 
 
+def test_slow_tests_measured_one_by_one_are_spread_over_the_shards():
+    # tests/test_c.py: 400 tests, 2,000 s in all, of which ten in a row take 150 s each.
+    slow = [f"tests/test_c.py::test_{n}" for n in range(100, 110)]
+    durations = {"tests/test_c.py": 2000.0} | dict.fromkeys(slow, 150.0)
+    seconds = ci_shard.test_seconds(SAMPLE, durations)
+    assert seconds[slow[0]] == 150.0
+    assert seconds["tests/test_c.py::test_0"] == (2000.0 - 1500.0) / 390
+    shards = ci_shard.plan(SAMPLE, 4, durations)
+    holding = [sum(n in shard for n in slow) for shard in shards]
+    assert max(holding) < len(slow)  # the run of slow tests is cut, not counted as average
+    pieces = [sum(seconds[n] for n in shard if n.startswith("tests/test_c.py")) for shard in shards]
+    assert max(pieces) <= 1.1 * 2000.0 / 3 + 150.0  # three runs of about equal time
+
+
+def test_a_refresh_replaces_a_files_old_per_test_times():
+    old = {"tests/test_a.py": 50.0, "tests/test_a.py::test_1": 30.0, "tests/test_b.py": 5.0}
+    fresh = {"tests/test_a.py": 20.0}
+    assert ci_shard.merge(old, fresh) == {"tests/test_a.py": 20.0, "tests/test_b.py": 5.0}
+
+
 def test_measured_timings_name_real_test_files():
     for path, seconds in ci_shard.load_durations().items():
-        assert (ROOT / path).is_file(), path
+        assert (ROOT / ci_shard.file_of(path)).is_file(), path
         assert seconds >= 0
 
 

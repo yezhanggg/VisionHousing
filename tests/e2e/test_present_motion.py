@@ -25,6 +25,7 @@ and compares strings:
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import itertools
 import re
@@ -34,6 +35,7 @@ from http.server import ThreadingHTTPServer
 
 import pytest
 import test_shell as shell
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from playwright.sync_api import expect
 from test_shell import DESKTOP, PHONE, QuietHandler, Watch, vite_build
 
@@ -435,7 +437,12 @@ def test_story_on_a_phone_follows_the_finger(browser, site_url):
     for dx in (-10, -20, -30):
         touch("touchMove", x0 + dx)
         page.wait_for_timeout(50)
-    moved = page.evaluate("document.querySelector('[data-testid=story-face]').style.transform")
+    # The page draws the finger's last place on its next frame: wait for that frame (a slow
+    # machine may not have drawn it within the 50 ms), then the place must be exact.
+    face_js = "document.querySelector('[data-testid=story-face]').style.transform"
+    with contextlib.suppress(PlaywrightTimeout):
+        page.wait_for_function(f"{face_js} === 'translateX(-30px)'", timeout=2000)
+    moved = page.evaluate(face_js)
     assert moved == "translateX(-30px)", moved
     touch("touchEnd")
     running = page.evaluate(RUNNING_JS)

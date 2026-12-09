@@ -222,7 +222,7 @@ def test_difference_mode_with_paired_draws(browser, base_url):
         for c in shell.api(base_url, "states/TL/permit-years")["counties"]
         if c["fips"] == county["fips"]
     )
-    page.get_by_role("button", name="County table").click()
+    page.get_by_role("button", name="All counties (table)").click()
     page.locator(".county-table .link-btn", has_text=name).first.click()
     expect(page.get_by_test_id("proj-county-pair")).to_contain_text(
         f"{fixture('adu.json')['name']} adds more here in "

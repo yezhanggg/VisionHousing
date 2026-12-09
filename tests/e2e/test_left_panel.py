@@ -335,18 +335,16 @@ def test_preview_is_concise(browser, base_url):
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
     why = page.get_by_test_id("pv-why")
     expect(why).to_be_visible(timeout=60000)
-    sentence = run_of(base_url, ["adu"])["explanation"]["headline"]["sentence"]["text"]
-    # The engine's words, whole, in the page; the first sentence in view, at most three lines.
-    expect(why.locator(".pv-text")).to_contain_text(sentence.split(". ")[0])
-    lines = why.locator(".pv-text").evaluate(
+    verdict = run_of(base_url, ["adu"])["explanation"]["verdicts"]["adu"]
+    # "Why" is one short bullet per reform: the engine's verdict word and its reason, in the
+    # engine's words, at most three lines.
+    bullets = why.locator("li")
+    expect(bullets).to_have_count(1)
+    expect(bullets.first).to_have_text(f"{verdict['word']}. {verdict['why']['text']}")
+    lines = bullets.first.evaluate(
         "el => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)"
     )
     assert lines <= 3.2, lines
-    toggle = why.locator(".pv-toggle")
-    if toggle.count():
-        toggle.click()
-        expect(toggle).to_have_attribute("aria-expanded", "true")
-        expect(toggle).to_have_text("Less")
     # Every card: a label, one number line, at most one short line.
     cards = page.locator('[data-zone="right"] .pv-card').evaluate_all(
         """els => els.map((e) => ({ subs: e.querySelectorAll('.pv-sub').length,

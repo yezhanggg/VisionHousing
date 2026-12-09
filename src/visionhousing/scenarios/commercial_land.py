@@ -319,7 +319,7 @@ def commercial_land_funnel(
         ),
     }
     records: dict[str, Record] = {}
-    acc: list[str] = []
+    acc: list[str] = list(YEARS)  # the window's years set how many baseline years count
     for stage, (name, unit, expr, ids) in texts.items():
         acc += list(ids)
         if stage == "feasible":
@@ -448,7 +448,7 @@ def reuse_funnel(
         ),
     }
     records: dict[str, Record] = {}
-    acc: list[str] = []
+    acc: list[str] = list(YEARS)  # the window's years set how many baseline years count
     for stage, (name, unit, expr, ids) in texts.items():
         acc += list(ids)
         records[stage] = rec.from_draws(

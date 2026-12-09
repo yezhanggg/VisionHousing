@@ -249,9 +249,30 @@ __all__ = [
 API = "/api/v1"
 BENCHMARK_PACKAGE = ("adu", "missing_middle", "tod", "parking", "fees")
 """The five benchmark reforms, in the engine's keys. Together they are the "package"."""
-STATE_BILLS = {"PA": ("pa_hb2186", "pa_sb1346"), "TL": ("pa_hb2186", "pa_sb1346")}
-"""State bills saved as single runs. Each reaches the same lots as the ADU reform, so it is
-never part of the package. Testland carries Pennsylvania's bills so the tests can check them."""
+
+
+def _state_bills() -> dict[str, tuple[str, ...]]:
+    """State bills saved as single runs: ``{"PA": ("pa_hb2186", "pa_sb1346"), "TL": (...)}``.
+
+    Read from the engine's ``registry.REFORM_STATES`` (the engine refuses a bill in any
+    other state), so the export, the live scenario list and the engine agree. Each bill
+    reaches the same lots as the ADU reform, so it is never part of the package. Testland
+    carries Pennsylvania's bills so the tests can check them. Available as the module
+    attribute ``STATE_BILLS``; read on first use so importing this module stays light.
+    """
+    from visionhousing.engine.registry import REFORM_STATES
+
+    states = sorted({s for where in REFORM_STATES.values() for s in where})
+    return {st: tuple(k for k, w in REFORM_STATES.items() if st in w) for st in states}
+
+
+def __getattr__(name: str) -> Any:
+    """``STATE_BILLS`` (see :func:`_state_bills`), worked out when first read."""
+    if name == "STATE_BILLS":
+        return _state_bills()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 STATIC_SCHEMA_VERSION = 2
 """Version of the static file layout, written as ``schema_version`` in every ``ST/index.json``.
 
@@ -1149,7 +1170,7 @@ def export_static(
     w.get(f"{code}/tract-points.json", f"{API}/states/{code}/tract-points", "tract columns")
     w.get(f"{code}/permit-years.json", f"{API}/states/{code}/permit-years", "permit years")
     runs = _scenarios()
-    extra = {key: [key] for key in STATE_BILLS.get(code, ())}
+    extra = {key: [key] for key in _state_bills().get(code, ())}
     if extras:
         extra.update({r["key"]: [r["key"]] for r in reforms["reforms"] if r.get("kind") == "extra"})
     every = {**runs, **extra}

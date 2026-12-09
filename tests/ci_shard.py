@@ -11,8 +11,14 @@ How the parts are made, the same way on every runner:
 - tests are grouped by file, in collection order;
 - each file gets an expected time: the seconds measured on GitHub's runner
   (``tests/ci_durations.json``), else an estimate from its number of tests;
+- a test that took at least ``SLOW_TEST`` seconds also has its own measured time (a key
+  ``file::test`` in the same file); the rest of its file's time is shared evenly by the
+  file's other tests. A few slow tests in a long file (``tests/test_export_static.py``
+  runs a whole static export in about a dozen of its tests) must not all land in one
+  piece that is counted as an average one;
 - a file expected to take longer than one shard's share is cut into a few runs of
-  consecutive tests (the browser file ``tests/e2e/test_shell.py`` is the case today);
+  consecutive tests of about equal expected time (the browser file
+  ``tests/e2e/test_shell.py`` and ``tests/test_export_static.py`` are the cases today);
 - the pieces go, longest first, to the shard with the least expected time.
 
 So each test runs in exactly one shard, and the union of the shards is the full run.
@@ -37,6 +43,8 @@ DURATIONS = Path(__file__).with_name("ci_durations.json")
 UNIT_PER_TEST = 0.75
 BROWSER_PER_TEST = 20.0
 BROWSER_PER_FILE = 30.0  # two Vite builds, the static export and the server, per module
+# A test measured at or above this many seconds keeps its own time in ci_durations.json.
+SLOW_TEST = 10.0
 
 
 def parse(value: str) -> tuple[int, int]:
@@ -68,23 +76,55 @@ def estimate(path: str, count: int, durations: dict[str, float]) -> float:
     return UNIT_PER_TEST * count
 
 
+def test_seconds(nodeids: list[str], durations: dict[str, float]) -> dict[str, float]:
+    """The expected seconds of every test: its own measured time, else a share of its file's.
+
+    A file's measured time, less the time of its tests measured one by one, is shared
+    evenly by its other tests (never less than 0.01 s each, so no test weighs nothing).
+    """
+    files: dict[str, list[str]] = {}
+    for nodeid in nodeids:
+        files.setdefault(file_of(nodeid), []).append(nodeid)
+    seconds: dict[str, float] = {}
+    for path, ids in files.items():
+        weight = estimate(path, len(ids), durations)
+        own = {n: durations[n] for n in ids if n in durations}
+        rest = [n for n in ids if n not in own]
+        each = max(weight - sum(own.values()), 0.0) / len(rest) if rest else 0.0
+        for n in ids:
+            seconds[n] = own.get(n, max(each, 0.01))
+    return seconds
+
+
 def plan(nodeids: list[str], total: int, durations: dict[str, float]) -> list[list[str]]:
     """Split ``nodeids`` (collection order) into ``total`` lists, each in collection order."""
     files: dict[str, list[str]] = {}
     for nodeid in nodeids:
         files.setdefault(file_of(nodeid), []).append(nodeid)
 
-    weights = {path: estimate(path, len(ids), durations) for path, ids in files.items()}
+    seconds = test_seconds(nodeids, durations)
+    weights = {path: sum(seconds[n] for n in ids) for path, ids in files.items()}
     share = sum(weights.values()) / total if total else 0.0
 
     pieces: list[tuple[float, list[str]]] = []
     for path, ids in files.items():
         weight = weights[path]
         cuts = min(len(ids), max(1, math.ceil(weight / share))) if share > 0 else 1
-        size = math.ceil(len(ids) / cuts)
-        for start in range(0, len(ids), size):
-            part = ids[start : start + size]
-            pieces.append((weight * len(part) / len(ids), part))
+        # Consecutive runs of about weight / cuts seconds each: a new run starts where the
+        # next test would carry the current one past its part by more than half that test
+        # (at most ``cuts`` runs; the last one takes what is left).
+        part_target = weight / cuts
+        part: list[str] = []
+        part_weight = 0.0
+        made = 0
+        for nodeid in ids:
+            if part and part_weight + seconds[nodeid] / 2 > part_target and made < cuts - 1:
+                pieces.append((part_weight, part))
+                part, part_weight, made = [], 0.0, made + 1
+            part.append(nodeid)
+            part_weight += seconds[nodeid]
+        if part:
+            pieces.append((part_weight, part))
 
     loads = [0.0] * total
     shards: list[set[str]] = [set() for _ in range(total)]
@@ -98,14 +138,8 @@ def plan(nodeids: list[str], total: int, durations: dict[str, float]) -> list[li
 
 def expected_seconds(nodeids: list[str], total: int, durations: dict[str, float]) -> list[float]:
     """The expected time of each shard (for the log line and the tests)."""
-    files: dict[str, int] = {}
-    for nodeid in nodeids:
-        files[file_of(nodeid)] = files.get(file_of(nodeid), 0) + 1
-    per_test = {path: estimate(path, n, durations) / n for path, n in files.items()}
-    return [
-        sum(per_test[file_of(nodeid)] for nodeid in shard)
-        for shard in plan(nodeids, total, durations)
-    ]
+    seconds = test_seconds(nodeids, durations)
+    return [sum(seconds[nodeid] for nodeid in shard) for shard in plan(nodeids, total, durations)]
 
 
 def apply(config, items) -> None:
@@ -133,20 +167,36 @@ def apply(config, items) -> None:
 
 
 def durations_from_junit(paths: list[str]) -> dict[str, float]:
-    """Seconds per test file, summed from pytest ``--junitxml`` reports."""
+    """Seconds per test file, summed from pytest ``--junitxml`` reports.
+
+    Each test that took at least ``SLOW_TEST`` seconds also gets its own key ``file::test``.
+    """
     import xml.etree.ElementTree as ET
 
     seconds: dict[str, float] = {}
+    slow: dict[str, float] = {}
     for path in paths:
         for case in ET.parse(path).getroot().iter("testcase"):  # noqa: S314
             name = case.get("file")  # written with -o junit_family=xunit1, as CI does
             if not name:
                 continue
-            seconds[name] = seconds.get(name, 0.0) + float(case.get("time", 0))
-    return {k: round(v, 1) for k, v in sorted(seconds.items())}
+            took = float(case.get("time", 0))
+            seconds[name] = seconds.get(name, 0.0) + took
+            if took >= SLOW_TEST:
+                cls = case.get("classname", "").rsplit(".", 1)[-1]
+                inner = "" if cls == Path(name).stem else f"{cls}::"
+                slow[f"{name}::{inner}{case.get('name')}"] = took
+    return {k: round(v, 1) for k, v in sorted((seconds | slow).items())}
+
+
+def merge(old: dict[str, float], fresh: dict[str, float]) -> dict[str, float]:
+    """``old`` with every file in ``fresh`` replaced, its per-test times included."""
+    files = {file_of(key) for key in fresh}
+    kept = {key: value for key, value in old.items() if file_of(key) not in files}
+    return dict(sorted((kept | fresh).items()))
 
 
 if __name__ == "__main__":
-    merged = load_durations() | durations_from_junit(sys.argv[1:])
+    merged = merge(load_durations(), durations_from_junit(sys.argv[1:]))
     DURATIONS.write_text(json.dumps(merged, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"wrote {len(merged)} file timings to {DURATIONS}")
+    print(f"wrote {len(merged)} timings (files and slow tests) to {DURATIONS}")

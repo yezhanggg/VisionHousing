@@ -326,7 +326,8 @@
   gap: calc(8 * var(--u));
 }
 
-/* The sources, pinned at the bottom of the page under a hairline. */
+/* The sources, pinned at the bottom of the page under a hairline: two lines at most (the
+   whole list is the line's tooltip, set by story.js `useFit`, and the Slides screen's). */
 .slide--story .slide-sources {
   flex: none;
   margin: calc(10 * var(--u)) 0 0;
@@ -343,22 +344,22 @@
   transition: none !important;
 }
 
-.slide--story:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .slide-title {
+.slide--story:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-title {
   font-size: calc(22 * var(--u));
 }
 
-.slide--story:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .slide-big-value {
+.slide--story:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-big-value {
   font-size: calc(32 * var(--u));
 }
 
-.slide--story:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .slide-split {
+.slide--story:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-split {
   gap: calc(10 * var(--u));
   margin-top: calc(10 * var(--u));
 }
 
 /* Step 2: the first sentence only on screen; the others stay for screen readers. */
-.slide--story:is([data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .slide-left > .slide-text ~ .slide-text,
-.slide--story:is([data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .slide-bullets li ~ li {
+.slide--story:is([data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-left > .slide-text ~ .slide-text,
+.slide--story:is([data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-bullets li ~ li {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -370,7 +371,7 @@
 }
 
 /* Step 3: that sentence held to three lines (its whole text stays in the page). */
-.slide--story:is([data-fit="3"], [data-fit="4"], [data-fit="5"]) :is(.slide-text, .slide-bullets li) {
+.slide--story:is([data-fit="3"], [data-fit="4"], [data-fit="5"], [data-fit="6"]) :is(.slide-text, .slide-bullets li) {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -378,44 +379,68 @@
 }
 
 /* Step 4: a tighter chart, each label on one line. */
-.slide--story:is([data-fit="4"], [data-fit="5"]) .slide-chart {
+.slide--story:is([data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-chart {
   gap: calc(4 * var(--u));
 }
 
-.slide--story:is([data-fit="4"], [data-fit="5"]) .slide-chart-row {
+.slide--story:is([data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-chart-row {
   font-size: calc(12 * var(--u));
 }
 
 /* In a narrow page the bars give their room to the words: label and value stay. */
-.slide--story:is([data-fit="4"], [data-fit="5"]) .slide-chart-row {
+.slide--story:is([data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-chart-row {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-.slide--story:is([data-fit="4"], [data-fit="5"]) .slide-chart-row > :nth-child(2) {
+.slide--story:is([data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-chart-row > :nth-child(2) {
   display: none;
 }
 
-.slide--story:is([data-fit="4"], [data-fit="5"]) .slide-chart-label {
+.slide--story:is([data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-chart-label {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.slide--story:is([data-fit="4"], [data-fit="5"]) .slide-right {
+.slide--story:is([data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-right {
   padding-block: calc(6 * var(--u));
 }
 
 /* Step 5: the sentence held to two lines, the second big-number line dropped from view. */
-.slide--story[data-fit="5"] :is(.slide-text, .slide-bullets li) {
+.slide--story:is([data-fit="5"], [data-fit="6"]) :is(.slide-text, .slide-bullets li) {
   -webkit-line-clamp: 2;
 }
 
-.slide--story[data-fit="5"] .slide-big .slide-stat-label + .slide-stat-label {
+.slide--story:is([data-fit="5"], [data-fit="6"]) .slide-big .slide-stat-label + .slide-stat-label {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+/* Past step 5: the chart's last rows leave the screen (they stay for screen readers), and a
+   quiet line says how many more rows the full slides show. Nothing is scaled down. */
+.slide--story .slide-chart-row.is-out {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.slide--story .slide-chart[data-more]::after {
+  content: "+ " attr(data-more) " more in the full slides";
+  font-size: calc(12 * var(--u));
+  color: var(--text-quiet);
+}
+
+/* Step 6 (a very short panel, even one chart row too tall): the middle part scrolls. */
+.slide--story[data-fit="6"] .slide-split {
+  overflow-y: auto;
 }
 
 @keyframes story-rise {
@@ -451,7 +476,7 @@
   .slide--story .slide-bullets {
     font-size: 16px;
   }
-  .slide--story:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"]) .slide-title {
+  .slide--story:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-title {
     font-size: 22px;
   }
   .slide--story .slide-stat-label,

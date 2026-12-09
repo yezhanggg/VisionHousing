@@ -336,7 +336,7 @@ def _records(
         ),
     }
     out: dict[str, Record] = {}
-    acc: list[str] = []
+    acc: list[str] = list(YEARS)  # the window's years set how many baseline years count
     for stage, (name, unit, expr, ids) in specs.items():
         acc += list(ids)
         out[stage] = rec.from_draws(

@@ -86,7 +86,7 @@ const CLOSING = {
 /* ------------------------------------------------------------------ helpers */
 
 /**
- * "67,000 units" and "180,000 units" -> "67,000–180,000 units": the engine's two texts with
+ * "67,000 homes" and "180,000 homes" -> "67,000–180,000 homes": the engine's two texts with
  * the shared unit said once. If the texts do not share a unit, both are kept whole.
  */
 function rangeText(shown) {

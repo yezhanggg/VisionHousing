@@ -46,7 +46,9 @@ from visionhousing.engine.adapters import (
     OPTION_WALK,
     _channel_b_inputs,
     _tod_tracts,
+    _transit_rule_ids,
     _variant_notes,
+    _with_ids,
     reform_ledger,
     tod_by_right,
 )
@@ -147,7 +149,10 @@ def infrastructure_adapter(
             "station area is 'unknown' and uses infra.need_share_unknown."
         )
     notes += _variant_notes(KEY_INFRA, options)
-    notes += _draft_note(head.assumption_ids, ledger)
+    # The transit rule's ids (land built from blocks) are counted before the draft note
+    # is written, so the note names every draft input the headline lists.
+    rule_ids = _transit_rule_ids(state)
+    notes += _draft_note(dict.fromkeys((*head.assumption_ids, *rule_ids)), ledger)
     shares = readiness_shares(tracts, infra)
     county_notes = {}
     tc = tracts["county"].astype(str).to_numpy()
@@ -166,7 +171,7 @@ def infrastructure_adapter(
             if infra is not None and ver > 0
             else (),
         )
-    return ReformResult(
+    out = ReformResult(
         reform=KEY_INFRA,
         title=scenario.title,
         level="county",
@@ -185,6 +190,7 @@ def infrastructure_adapter(
         net_stock=np.ascontiguousarray(res.net.T),
         removed=np.ascontiguousarray(res.removed.T),
     )
+    return _with_ids(out, rule_ids)
 
 
 # ---------------------------------------------------------------- commercial land and reuse

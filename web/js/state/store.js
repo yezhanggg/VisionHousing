@@ -4,7 +4,7 @@
  * scenario is written back to it. So a copied link always reopens the same view.
  */
 import { computed, signal } from "@preact/signals";
-import { REFORM_ALIASES, REFORM_IDS, reformById } from "../content/reforms.js";
+import { BILL_STATES, REFORM_ALIASES, REFORM_IDS, reformById } from "../content/reforms.js";
 import { STATE_CODES } from "../content/states.js";
 import { decodeScenario, encodeScenario, parseRoute } from "./codec.js";
 
@@ -96,6 +96,11 @@ export function engage() {
 export function updateScenario(patch, { auto = false } = {}) {
   if (!auto) engage();
   const next = { ...scenario.value, ...patch };
+  // A state bill is another state's law: moving to a state that does not offer it drops it
+  // (the engine refuses it there; engine/registry.py REFORM_STATES).
+  if (patch.state && !BILL_STATES.includes(next.state)) {
+    next.reforms = next.reforms.filter((r) => reformById(r)?.group !== "bill");
+  }
   replaceHash(hrefFor(route.value.name, route.value.param, next));
 }
 

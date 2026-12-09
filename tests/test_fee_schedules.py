@@ -242,3 +242,45 @@ def test_fiscal_split_by_county_matches_the_scalar_identity():
     assert out["fiscal_revenue_after"].p50 == pytest.approx(after)
     assert out["fiscal_revenue_change"].p50 == pytest.approx(after - before)
     assert out["fiscal_net_loss_per_added_home"].p50 == pytest.approx((before - after) / 6)
+
+
+# ------------------------------------------------ page text (CodeQL py/bad-tag-filter)
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        "<p>before</p><script>var secret = 1;</script><p>after</p>",
+        "<p>before</p><script >var secret = 1;</script ><p>after</p>",
+        "<p>before</p><script>var secret = 1;</script\n><p>after</p>",
+        "<p>before</p><SCRIPT type='text/javascript'>var secret = 1;</SCRIPT><p>after</p>",
+        "<p>before</p><Script>var secret = 1;</sCrIpT\t ><p>after</p>",
+        "<p>before</p><style>.secret { color: red }</style ><p>after</p>",
+        "<p>before</p><STYLE media='print'>.secret{}</STYLE\n><p>after</p>",
+        "<p>before</p><script>if (a < b) { x = '</div>secret'; }</script><p>after</p>",
+        "<p>before</p><script><!-- secret = 1; //--></script><p>after</p>",
+        "<p>before</p><!-- secret note --><p>after</p>",
+        "<p>before</p><!-- <script> secret </script> --><p>after</p>",
+        "<!DOCTYPE html><p>before</p><!-- a > b secret --><p>after</p>",
+    ],
+)
+def test_page_text_drops_scripts_styles_and_comments_however_tags_are_written(page):
+    text = fs.html_text(page)
+    assert "secret" not in text
+    assert text.split() == ["before", "after"]
+
+
+def test_page_text_never_keeps_script_text_after_an_odd_end_tag():
+    # An end tag with attributes is not valid HTML. Whatever the parser does with it, no
+    # script text may leak into the searched text.
+    assert "secret" not in fs.html_text("<script>secret()</script foo='>'>tail")
+
+
+def test_page_text_keeps_words_apart_and_decodes_character_references():
+    page = (
+        "<html><head><title>Fees</title></head><body>"
+        "<td>Water&nbsp;tap</td><td>$1,200</td><br/>Sewer &amp; storm &#8220;6&#8221; line"
+        "<p>1 &lt; 2</p></body></html>"
+    )
+    assert fs.html_text(page) == " Fees Water tap $1,200 Sewer & storm “6” line 1 < 2 "
+    assert fs.normalise(fs.html_text(page)).endswith('sewer&storm"6"line1<2')

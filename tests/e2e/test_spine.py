@@ -8,7 +8,8 @@ In a real browser on Testland it checks that:
   reply's own (no number is made in the browser); the Methods page has no strip either (it is
   read, not worked: no run line and no steps bar);
 - the results hold results only: no "Next question" in the right panel (which view comes
-  next is a control, in the left panel's Show section); the Methods page keeps its own;
+  next is a control, in the left panel's Show section); the Methods page has none either (its
+  contents list at the top is the way around);
 - the headline number carries one evidence-grade chip whose words are the map reply's
   coverage words, and it opens the Methods page on its Evidence grade part;
 - the Methods page lists its parts in the order of answer 4: evidence grade, back-test, what
@@ -85,10 +86,12 @@ def test_results_hold_no_next_question(browser, base_url):
         page.goto(f"{base_url}{route}?v=1&s=TL&r=adu")
         page.wait_for_timeout(1500)
         expect(right.get_by_test_id("next-question")).to_have_count(0)
-    # The Methods page keeps its own Next question (it has no left panel).
+    # The Methods page has no "Next question" pill either: it ends with its own parts.
     page.goto(f"{base_url}#/method?v=1&s=TL&r=adu")
-    method_next = page.get_by_test_id("method-page").get_by_test_id("next-question")
-    expect(method_next).to_contain_text("share and export", timeout=30000)
+    method = page.get_by_test_id("method-page")
+    expect(method.get_by_test_id("how-sure-card")).to_be_visible(timeout=30000)
+    expect(page.get_by_test_id("next-question")).to_have_count(0)
+    expect(method).not_to_contain_text("Next question")
     assert watch.problems == []
     context.close()
 

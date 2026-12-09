@@ -153,7 +153,7 @@ A run id reads `ST/<run key>/<code>.<data>.<assumptions>/seed-<n>/draws-<n>`, wi
 
 ## How to add a data source
 
-1. Check the host's `robots.txt` and terms of use before the first download. Do not read a host that forbids automated use.
+1. Check the host's `robots.txt` and terms of use before the first download. Do not read a host that forbids automated use. For a transit schedule feed, a `robots.txt` that cannot be read (for example HTTP 403) or that redirects counts as forbidding; a host with no robots file (HTTP 404) does not (`assumptions/transit_feeds.yaml`).
 2. Add one entry to `src/visionhousing/data/sources.yaml` (publisher, address, edition, licence, geography, tier, access method, cleaning steps). `load_registry()` checks it on load.
 3. Write the reader, `src/visionhousing/data/sources/<name>.py`: download through `data/http.py`, read the published file by its header names, return a tidy table.
 4. Turn it into measures with a pure function in `features/`.

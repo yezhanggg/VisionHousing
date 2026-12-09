@@ -63,7 +63,10 @@ export const PresentButton = StoryButton;
  * pinned title and sources (css/story.css `[data-fit]`): 0 as designed; 1 smaller title and
  * big number; 2 the first sentence only (the others stay in the page for screen readers);
  * 3 that sentence held to three lines; 4 a tighter chart; 5 the sentence held to two lines.
- * Past step 5 (a very short panel) the middle part is zoomed down as a whole until it fits.
+ * Past step 5 (a very short panel) the chart's last rows leave the screen one at a time (the
+ * first row always stays; the others stay in the page for screen readers, and a quiet line
+ * says how many more the full slides show). Nothing is ever scaled down: every word on the
+ * page keeps a readable size. If even that is not enough, the middle part scrolls.
  */
 const FIT_STEPS = 5;
 
@@ -77,21 +80,26 @@ function useFit(ref, key) {
     const slide = face?.querySelector(".slide--story");
     if (!slide) return undefined;
     const main = slide.querySelector(".slide-split");
-    const parts = main ? [...main.children] : [];
     const over = () => main && main.scrollHeight > main.clientHeight + 1;
+    // The sources line holds two lines at most; its whole text is its tooltip.
+    const src = slide.querySelector(".slide-sources");
+    if (src) src.title = src.textContent;
+    const rows = main ? [...main.querySelectorAll(".slide-chart-row")] : [];
+    const chart = main?.querySelector(".slide-chart");
     const steps = () => {
-      for (const c of parts) c.style.zoom = "";
+      for (const r of rows) r.classList.remove("is-out");
+      if (chart) delete chart.dataset.more;
       for (let step = 0; step <= FIT_STEPS; step += 1) {
         slide.dataset.fit = String(step);
         if (!over()) return;
       }
-      // Still too tall (a very short panel): the middle shrinks as a whole, in proportion,
-      // until it fits; the title and the sources keep their size.
-      let z = main.clientHeight / main.scrollHeight;
-      for (let i = 0; i < 6 && over(); i += 1) {
-        for (const c of parts) c.style.zoom = String(Math.max(0.5, z));
-        z *= 0.94;
+      // Still too tall (a very short panel): the chart's last rows leave the screen, one at a
+      // time, until the page fits; the first row stays. The words keep their size.
+      for (let i = rows.length - 1; i >= 1 && over(); i -= 1) {
+        rows[i].classList.add("is-out");
+        chart.dataset.more = String(rows.length - i);
       }
+      if (over()) slide.dataset.fit = String(FIT_STEPS + 1);
     };
     // Fitting is measuring, not motion: no transition may start while the sizes are tried.
     const fit = () => {

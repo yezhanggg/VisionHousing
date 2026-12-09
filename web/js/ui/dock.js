@@ -52,7 +52,7 @@ import { useRun } from "../lib/data.js";
 import { useMedia } from "./bits.js";
 import { Icon } from "./icons.js";
 import { MEASURED_ZERO, measuredZero } from "./explain.js";
-import { Controls, ResultTabs, reformsOnWords } from "./controls.js";
+import { Controls, resultTabId, ResultTabs, reformsOnWords, tabNow } from "./controls.js";
 import { signal } from "@preact/signals";
 import { stateName } from "../content/states.js";
 import { StoryButton, Story } from "./story.js";
@@ -445,6 +445,13 @@ function useKeepScroll(ref, on) {
   }, [on]);
 }
 
+
+/** The Results panel's body as the panel of the tab in view (ui/controls.js `ResultTabs`). */
+function tabPanel() {
+  const now = tabNow();
+  return now ? { role: "tabpanel", "aria-labelledby": resultTabId(now) } : {};
+}
+
 /**
  * One side panel. `side` is "left" or "right"; `title` and `sub` name it; `chip` is the key
  * number shown in its folded box (the engine's text); `actions` sit in its header. The open
@@ -520,14 +527,14 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       </button>`}
       <span class=${`load-bar ${busy ? "is-on" : ""}`} aria-hidden="true"><span></span></span>
     </header>
-    ${side === "right" && html`<${ResultTabs} />`}
+    ${side === "right" && html`<${ResultTabs} panel=${`${id}-body`} />`}
     ${side === "left"
       ? html`<div class="dock-body" id=${`${id}-body`} key="controls" ref=${body} hidden=${phone && !phoneChange.value}>
           <${Controls} own=${children} ownTitle=${ownTitle} find=${find} mapSection=${mapSection} mode=${mode} />
         </div>`
       : quiet
-        ? html`<div class="dock-body is-wait" id=${`${id}-body`} key="wait" ref=${body}><${ResultsWait} /></div>`
-        : html`<div class=${`dock-body ${storyOpen.value ? "has-story" : ""}`} id=${`${id}-body`} key=${mode} ref=${body}>
+        ? html`<div class="dock-body is-wait" id=${`${id}-body`} key="wait" ref=${body} ...${tabPanel()}><${ResultsWait} /></div>`
+        : html`<div class=${`dock-body ${storyOpen.value ? "has-story" : ""}`} id=${`${id}-body`} key=${mode} ref=${body} ...${tabPanel()}>
           ${!storyOpen.value && html`<${StickySummary} />`}
           ${!storyOpen.value && yearCard}
           ${storyOpen.value ? html`<${Story} />` : children}

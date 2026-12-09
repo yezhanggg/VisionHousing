@@ -212,6 +212,7 @@ def test_vt_caps_put_every_lot_under_one_of_the_two_caps(monkeypatch):
 def test_in_reach_caps_read_the_law_terms(monkeypatch):
     cov = SimpleNamespace(
         mean=np.array([1.0, 0.5, 0.0]), records=("", "", ""), sources=("law",), places=(),
+        ids=("baseline.first_year",),
     )  # fmt: skip
     monkeypatch.setattr("visionhousing.engine.place_rights.coverage", lambda *a, **k: cov)
     monkeypatch.setattr("visionhousing.engine.place_rights._common_notes", lambda *a: ["law"])
@@ -227,6 +228,7 @@ def test_in_reach_caps_read_the_law_terms(monkeypatch):
     assert got["WA"].tr[0, 3, 0] == pytest.approx(1.0)
     assert got["WA"].el[1, 3, 0] == 0.0
     assert "parking.wa_state_law_delivered_share" in got["WA"].words
+    assert got["WA"].ids == ("baseline.first_year",)  # the coverage's inputs, listed
     none, _ = parking_caps.in_reach_caps(_state("PA"), ["001"], led, flags)
     assert none is None
 

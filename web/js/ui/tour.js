@@ -409,40 +409,74 @@ export function Tour({ steps = TOUR_STEPS, onClose, start = 0, ctx = null }) {
 
 /**
  * The first-visit offer, just under the top bar: "New here? Take a 1-minute tour", with
- * Start tour, No thanks and a close button. It does not take the focus (the reader may already
- * be working); Esc inside it means No thanks. It slides in and out (instantly with reduced
- * motion). `onAnswer(start)` is called once, after the exit.
+ * Start tour, No thanks and a close button. It is a small non-modal dialog, named by its line
+ * and announced when it comes in. It does not take the focus (the reader may already be
+ * working): it is the next Tab stop after the top bar. Esc means No thanks: inside it, and anywhere else
+ * that Esc means nothing (not in a text box, a menu or another dialog). When it goes, the
+ * keyboard goes back to where it was before it came into the offer (else to the map's guide
+ * button), never lost on the page. It slides in and out (instantly with reduced motion).
+ * `onAnswer(start)` is called once, after the exit.
  */
 export function TourOffer({ onAnswer }) {
   const [leaving, setLeaving] = useState(false);
   const done = useRef(false);
+  const box = useRef(null);
+  const before = useRef(null);
   const id = useId();
   const answer = (start) => {
     if (done.current) return;
     done.current = true;
     answerOffer(start ? "start" : "no");
+    const inside = box.current?.contains(document.activeElement);
+    const back = () => {
+      // The tour takes the keyboard itself; otherwise it goes back where it came from.
+      if (start || !inside) return;
+      const to = before.current?.isConnected ? before.current : document.querySelector("[data-testid=guide-button]");
+      to?.focus?.({ preventScroll: true });
+    };
     if (reducedMotion()) {
+      back();
       onAnswer(start);
       return;
     }
     setLeaving(true);
-    setTimeout(() => onAnswer(start), 180);
+    setTimeout(() => {
+      back();
+      onAnswer(start);
+    }, 180);
   };
+  // Esc anywhere it means nothing else.
+  useEffect(() => {
+    const onDoc = (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const t = e.target;
+      if (box.current?.contains(t)) return;
+      if (t?.closest?.("input, textarea, select, [contenteditable=true], [role=dialog], [role=menu], [role=listbox], dialog")) return;
+      answer(false);
+    };
+    document.addEventListener("keydown", onDoc);
+    return () => document.removeEventListener("keydown", onDoc);
+  }, []);
   const onKey = (e) => {
     if (e.key === "Escape") {
       e.preventDefault();
       answer(false);
     }
   };
+  const onFocusIn = (e) => {
+    if (!before.current && e.relatedTarget && !box.current?.contains(e.relatedTarget)) before.current = e.relatedTarget;
+  };
   return html`<div class=${`tour-offer ${leaving ? "is-leaving" : ""}`} role="dialog" aria-modal="false"
-      aria-labelledby=${`${id}-t`} data-testid="tour-offer" onKeyDown=${onKey}>
+      aria-labelledby=${`${id}-t`} aria-describedby=${`${id}-k`} data-testid="tour-offer" ref=${box}
+      onKeyDown=${onKey} onFocusIn=${onFocusIn}>
     <span class="tour-offer-icon" aria-hidden="true">?</span>
-    <p class="tour-offer-title" id=${`${id}-t`} aria-live="polite">New here? Take a 1-minute tour</p>
+    <p class="tour-offer-title" id=${`${id}-t`} role="status">New here? Take a 1-minute tour</p>
+    <p class="visually-hidden" id=${`${id}-k`}>Esc closes this offer.</p>
     <div class="tour-offer-actions">
       <button type="button" class="btn btn-primary btn-xs tour-offer-start" data-testid="tour-offer-start" onClick=${() => answer(true)}>Start tour</button>
       <button type="button" class="btn btn-ghost btn-xs tour-offer-no" data-testid="tour-offer-no" onClick=${() => answer(false)}>No thanks</button>
     </div>
-    <button type="button" class="tour-offer-x" aria-label="Close" data-testid="tour-offer-close" onClick=${() => answer(false)}>
+    <button type="button" class="tour-offer-x" aria-label="Close the tour offer" data-testid="tour-offer-close" onClick=${() => answer(false)}>
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
     </button>
   </div>`;

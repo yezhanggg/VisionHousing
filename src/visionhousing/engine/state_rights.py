@@ -441,28 +441,31 @@ def parking_reach(
     rights: Mapping[str, Any] | None = None,
     records: Any = None,
     as_of: Any = "run",
-) -> tuple[np.ndarray | None, tuple[str, ...]]:
+    with_ids: bool = False,
+) -> tuple[Any, ...]:
     """County factors where state law already bars parking minimums (0) or not (1).
 
     ``(None, ())`` when the state has no rights block or its parking right is not in
-    force on the read day of the window's first year.
+    force on the read day of the window's first year. ``with_ids``: also return the
+    ledger ids read (the window's first year), as a third item.
     """
     from visionhousing.law.state_rights import application, coastal_counties, right_in_force
 
+    none: tuple[Any, ...] = (None, (), ()) if with_ids else (None, ())
     block = application(state.state, rights)
     if block is None or not block.get("parking"):
-        return None, ()
+        return none
     when = _as_of() if as_of == "run" else as_of
     year = _year(ledger)
     rid, terms = right_in_force(block["parking"], state.state, year, rights=rights,
                                 records=records, as_of=when)  # fmt: skip
     if terms is None:
-        return None, ()
+        return none
     table = _table(state, "counties")
     if table is None:
         table = getattr(state, "counties", None)
     if table is None:
-        return None, ()
+        return none
     coastal = coastal_counties(block, table)
     keep = np.array([1.0 if str(c).zfill(5) in coastal else 0.0 for c in counties], dtype=float)
     k = len(coastal)
@@ -481,4 +484,4 @@ def parking_reach(
             COUNTED_NOWHERE,
         ]
     )
-    return keep, (note,)
+    return (keep, (note,), ("baseline.first_year",)) if with_ids else (keep, (note,))

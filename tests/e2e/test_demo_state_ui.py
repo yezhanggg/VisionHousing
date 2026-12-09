@@ -111,7 +111,7 @@ def _ridge_card(browser, base: str, name: str):
     expect(colour.locator("option[value=law]")).to_be_enabled(timeout=30000)
     colour.select_option("law")
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=60000)
-    page.get_by_role("button", name="County table").click()
+    page.get_by_role("button", name="All counties (table)").click()
     table = page.get_by_test_id("law-table")
     expect(table).to_be_visible(timeout=30000)
     table.get_by_role("button", name=county["name"]).click()

@@ -76,10 +76,14 @@ export function runKeep(sc) {
   return `${sc.state}|${[...(sc.reforms || [])].sort().join(",")}`;
 }
 
-/** The run of a scenario: `POST /run` with its explanation (and, if asked, the top drivers). */
-export function useRun(sc, { drivers = false, explain = true, skip = false } = {}) {
+/**
+ * The run of a scenario: `POST /run` with its explanation (and, if asked, the top drivers).
+ * `retry` (0, 1, 2, ...) asks again after a failure: a failed reply is never cached, and each
+ * new number is a new request.
+ */
+export function useRun(sc, { drivers = false, explain = true, skip = false, retry = 0 } = {}) {
   const body = runBody(sc, { explain, drivers });
-  const key = skip ? "" : `run:${JSON.stringify(body)}`;
+  const key = skip ? "" : `run:${JSON.stringify(body)}${retry ? `#${retry}` : ""}`;
   return useJson(key, () => api.run(body), runKeep(sc));
 }
 

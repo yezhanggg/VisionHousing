@@ -240,7 +240,8 @@ def test_greyed_off_place_and_without_records(browser, base_url):
     page.goto(f"{base_url}#/state?v=1&s=TL")
     item = sun_item(page)
     expect(item).to_be_disabled()
-    expect(page.locator("#ms-why-sun")).to_contain_text("Open Place to see sunny yards by county")
+    # The option says why it is greyed, in its own words ("Colour by" is one select).
+    expect(item).to_have_text("Sunny yard (open Place)")
     context.close()
     # A state whose reply has no sun records: greyed with its reason.
     reply = copy.deepcopy(api(base_url, "states/TL/context"))
@@ -249,8 +250,11 @@ def test_greyed_off_place_and_without_records(browser, base_url):
     context, page, watch = open_place(browser, base_url, reply, r"/api/v1/states/TL/context$")
     item = sun_item(page)
     expect(item).to_be_disabled(timeout=30000)
-    expect(page.locator("#ms-why-sun")).to_contain_text("No sunny-yard records for this state")
-    item.click(force=True)
+    expect(item).to_contain_text("No sunny-yard records for this state")
+    # Picked anyway (the select's value forced, as a script could): nothing switches on.
+    page.get_by_test_id("map-colour").evaluate(
+        "(s) => { s.value = 'sun'; s.dispatchEvent(new Event('change', { bubbles: true })); }"
+    )
     expect(page.get_by_test_id("ctx-key")).to_have_count(0)
     assert watch.problems == []
     context.close()

@@ -24,7 +24,10 @@ Only the latest commit on the `main` branch is supported.
 - **Pinned dependencies.** Python packages are pinned in `uv.lock`; Dependabot
   proposes updates weekly for Python packages, browser libraries and CI actions.
 - **Code scanning.** CodeQL scans the Python and JavaScript code on every push and
-  pull request to `main`, and weekly.
+  pull request to `main`, and weekly. Alert #18 (`py/bad-tag-filter`, high) was fixed in
+  code: `fee_schedules.html_text` now reads pages with the standard library's
+  `html.parser` instead of a regular expression, so script and style end tags written in
+  any form (for example `</script >`) are handled.
 - **No path traversal.** Every request value that becomes part of a file path
   (state codes, saved-run names) goes through `src/visionhousing/paths.py`, which
   accepts plain names only and checks the result stays inside its data folder;

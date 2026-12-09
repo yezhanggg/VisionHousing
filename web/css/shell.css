@@ -3693,8 +3693,12 @@ button.hbar-btn:hover .hbar-fill {
     border-radius: 0 0 12px 12px;
     box-shadow: 0 1px 0 var(--line);
   }
+  /* 44 px touch targets (the project's phone size). */
   .result-tab {
-    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
     padding: 9px 4px;
   }
 }

@@ -113,7 +113,11 @@ def server(tmp_path_factory):
 
 
 def open_more(page):
-    """Score a bill sits in the left panel's More fold (closed while no variant is on)."""
+    """Score a bill sits in the left panel's More fold (closed while no variant is on).
+
+    On a phone the controls fold behind the sheet's "Change" line: it is opened first.
+    """
+    shell.open_controls(page)
     more = page.get_by_test_id("ctl-more")
     expect(more).to_be_attached(timeout=20000)
     if more.get_attribute("open") is None:
@@ -195,8 +199,8 @@ def test_paste_propose_confirm_and_run(browser, server):
         expect(card).to_contain_text("The AI made no number")
         # The results are the engine's usual likely range, and the county table works.
         results = page.locator(".dock-right")
-        expect(results).to_contain_text(re.compile(r"\d+ (?:units )?to \d+"), timeout=60000)
-        page.get_by_role("button", name="County table").click()
+        expect(results).to_contain_text(re.compile(r"\d+ (?:units |homes )?to \d+"), timeout=60000)
+        page.get_by_role("button", name="All counties (table)").click()
         expect(page.locator(".dock-right table tbody tr").first).to_be_visible(timeout=30000)
         shot(page, "result-1440")
         assert watch.problems == []

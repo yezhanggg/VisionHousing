@@ -91,8 +91,9 @@ class Screen:
 
     ``route`` is the address after ``#/`` with ``{st}`` and ``{county}`` filled in. ``step``
     names an extra action after the page settles: ``"3d"`` presses the camera's 3D switch,
-    ``"law"`` picks "What the law changes" in "Map shows", ``"why"`` opens the right panel's
-    "Why and limits" tab, ``"people"`` scrolls the place profile to its first charts.
+    ``"law"`` picks "What the law changes" in the Map section's "Colour by", ``"why"``
+    presses the Why view's "Drivers and limits" jump link in the Results panel, ``"people"``
+    opens the place profile's full detail ("Expand") and scrolls it to its People section.
     ``tries`` is how many times the view is opened before giving up: the tool stops waiting
     for a long run after a set time but keeps working on it, so asking again picks the
     finished run up.
@@ -106,15 +107,15 @@ class Screen:
 
 
 SCREENS: tuple[Screen, ...] = (
-    Screen("state-five", "state?v=1&s={st}", "State: the five proposals, one press each"),
-    Screen("reform-decision", "reform/adu?v=1&s={st}&r=adu", "Reform: the decision, step by step"),
-    Screen("reform-law", "reform/adu?v=1&s={st}&r=adu", "Map shows: what the law changes", "law"),
-    Screen("reform-why", "reform/adu?v=1&s={st}&r=adu", "Why and limits: drivers and gaps", "why"),
+    Screen("state-five", "state?v=1&s={st}", "Answer: the five proposals, one press each"),
+    Screen("reform-decision", "reform/adu?v=1&s={st}&r=adu", "Why: the decision, step by step"),
+    Screen("reform-law", "reform/adu?v=1&s={st}&r=adu", "Map: what the law changes", "law"),
+    Screen("reform-why", "reform/adu?v=1&s={st}&r=adu", "Why: the drivers and limits", "why"),
     Screen("place-profile", "place/{county}?v=1&s={st}&r=adu", "Place: county profile", "people"),
     Screen("compare", "compare?v=1&s={st}", "Compare: each reform alone and together", tries=10),
 )
 """The six pictures follow the five-minute path of the Part C layout: the five proposals,
-the decision, the law map, why and limits, a place, and Compare."""
+the decision, the law map, the drivers and limits, a place, and Compare."""
 
 # A caller answers (method, path, body) with (status, reply bytes), like the exporter's.
 Caller = Callable[[str, str, Any], tuple[int, bytes]]
@@ -694,16 +695,17 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
             "Which rule, which state, what is counted (homes authorized by building permits, "
             f"{span_years}), what current law already allows, and the date the law and data "
             "were frozen",
-            "State screen, left panel",
+            "The left panel, beside the Answer tab",
         ),
         (
             "Homes added: the likely range, the middle, the share of the baseline, and each year",
-            "State or Reform screen, first line of the right panel",
+            "Answer or Why tab, first line of the Results panel",
         ),
         (
             "Which counties gain, the step that stops most homes, and the input that moves the "
             "answer most",
-            "Map and Place screen (where); Reform screen, funnel and drivers (why)",
+            "Answer and Place tabs, on the map (where); Why tab, Steps and Drivers and limits "
+            "(why)",
         ),
         (
             "The evidence grade, how often past ranges caught the real result, what is team "
@@ -1772,14 +1774,14 @@ def _usability_body(screens: Path | None) -> str:
         )
     return (
         '<div class="grid5">'
-        '<div class="card"><h3>State</h3><p>The five proposals, each one press away; the '
+        '<div class="card"><h3>Answer</h3><p>The five proposals, each one press away; the '
         "baseline and its likely range.</p></div>"
-        '<div class="card"><h3>Reform</h3><p>The decision step by step, what the law changes '
-        "on the map, why and limits.</p></div>"
+        '<div class="card"><h3>Why</h3><p>The decision step by step, what the law changes '
+        "on the map, the drivers and limits.</p></div>"
         '<div class="card"><h3>Compare</h3><p>Reforms side by side and together.</p></div>'
         '<div class="card"><h3>Place</h3><p>A county or tract profile, printable on one '
         "page.</p></div>"
-        '<div class="card"><h3>Method &amp; data</h3><p>Back-test, data report card, '
+        '<div class="card"><h3>Methods &amp; GitHub</h3><p>Back-test, data report card, '
         "assumptions and sources.</p></div></div>" + _ul(USABILITY_LINES)
     )
 
@@ -2748,9 +2750,10 @@ def capture_screens(
             # localStorage, and one view must not carry into the next.
             ctx = browser.new_context(viewport=SCREEN_SIZE, reduced_motion="reduce")
             # The layer list sits in the left panel's "Map" section (folded by default) and the
-            # "Why and limits" tab in the right panel's Expanded form (Preview by default): open
-            # them the way a reader does (each choice is kept for the browser tab).
-            keep = {"law": "visionhousing.map.open", "why": "visionhousing.panel.wide"}
+            # place profile's sections under "Expand" (the short view by default; its storage
+            # key keeps the earlier name): open them the way a reader does (each choice is kept
+            # for the browser tab).
+            keep = {"law": "visionhousing.map.open", "people": "visionhousing.panel.wide"}
             if sc.step in keep:
                 ctx.add_init_script(
                     f"try {{ sessionStorage.setItem('{keep[sc.step]}', '1'); }} catch (e) {{}}"
@@ -2769,12 +2772,16 @@ def capture_screens(
                 page.get_by_role("button", name="3D", exact=True).first.click()
                 _settle(page, timeout_s)
             elif sc.step == "law":
-                page.get_by_test_id("law-mode").first.click()
+                # "Colour by" is a select in the Map section; "What the law changes" is its
+                # option ``law``.
+                page.get_by_test_id("map-colour").first.select_option("law")
                 page.get_by_test_id("law-key").first.wait_for(state="visible", timeout=60_000)
                 _settle(page, timeout_s)
             elif sc.step == "why":
-                page.locator('[data-zone="right"]').get_by_role(
-                    "tab", name="Why and limits"
+                # The Why view is one column; its jump links (Decision · Steps · Drivers and
+                # limits · Evidence) bring a part into view.
+                page.locator('[data-zone="right"]').get_by_test_id("why-jump").get_by_role(
+                    "link", name="Drivers and limits", exact=True
                 ).first.click()
                 _settle(page, timeout_s)
             elif sc.step == "people":

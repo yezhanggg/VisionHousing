@@ -78,34 +78,13 @@
 }
 
 /* No faded bars over the names (the old top and bottom fades read as white bars): the list is
-   continuous. The turning-wheel feel comes from the rows themselves: where the browser supports
-   scroll-driven animations, a row tilts and dims a little as it moves away from the band
-   (transform and opacity only; nothing under reduced motion). Not on a phone: there every row
-   is a 44 px touch target, and a tilted row is drawn shorter than that. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
-    .sc-wheel-box {
-      perspective: 420px;
-    }
-    .sc-row {
-      animation: sc-turn linear both;
-      animation-timeline: view(block);
-    }
-  }
-}
-
-@keyframes sc-turn {
-  0% {
-    opacity: 0.45;
-    transform: rotateX(42deg);
-  }
-  50% {
-    opacity: 1;
-    transform: rotateX(0deg);
-  }
-  100% {
-    opacity: 0.45;
-    transform: rotateX(-42deg);
+   continuous. The turning-wheel feel comes from the rows themselves: on a wide screen without
+   reduced motion, ui/state-chooser.js tilts and dims a row a little as it moves away from the
+   band (an inline transform and opacity, set as the wheel scrolls; no running animation). Not
+   on a phone: there every row is a 44 px touch target, and a tilted row is drawn shorter. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
+  .sc-wheel-box {
+    perspective: 420px;
   }
 }
 

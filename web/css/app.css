@@ -2079,7 +2079,9 @@ a.menu-item {
 
 .county-numbers {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  /* A range ("7,890 units to 26,200 units") stays on one line: two figures sit side by side
+     only when each has room for its whole range, else they stack. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5em), 1fr));
   gap: var(--space-3);
 }
 

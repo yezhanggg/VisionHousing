@@ -63,6 +63,7 @@ import socket
 import subprocess
 import threading
 import time
+import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -258,17 +259,41 @@ class Watch:
         return self._problems + [line for url, line in self._busy if url not in self._ok]
 
 
+API_BUSY_RETRIES = 8
+API_BUSY_WAIT_MAX = 15.0
+
+
 def api(base: str, path: str, body: dict | None = None) -> dict:
-    """Ask the same server the page uses, so both see the same (cached) run."""
+    """Ask the same server the page uses, so both see the same (cached) run.
+
+    Like the screens (``retrying`` in web/js/lib/api.js), a full run queue (``503 busy``,
+    left by runs that earlier pages of the module started) is asked again after the
+    server's ``Retry-After`` wait, a few times; any other error, or a queue that stays
+    full, still fails the test.
+    """
     data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(  # noqa: S310 (a local test server)
-        f"{base}api/v1/{path}",
-        data=data,
-        headers={"content-type": "application/json", "accept": "application/json"},
-        method="POST" if body is not None else "GET",
-    )
-    with urllib.request.urlopen(req, timeout=120) as reply:  # noqa: S310
-        return json.loads(reply.read())
+    for attempt in range(API_BUSY_RETRIES + 1):
+        req = urllib.request.Request(  # noqa: S310 (a local test server)
+            f"{base}api/v1/{path}",
+            data=data,
+            headers={"content-type": "application/json", "accept": "application/json"},
+            method="POST" if body is not None else "GET",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=120) as reply:  # noqa: S310
+                return json.loads(reply.read())
+        except urllib.error.HTTPError as err:
+            if err.code != 503 or attempt == API_BUSY_RETRIES:
+                raise
+            try:
+                code = json.loads(err.read()).get("error")
+            except (ValueError, AttributeError):
+                code = None
+            if code != "busy":
+                raise
+            wait = float(err.headers.get("Retry-After") or 2)
+            time.sleep(min(max(wait, 1.0), API_BUSY_WAIT_MAX))
+    raise AssertionError("unreachable")
 
 
 def run_of(base: str, reforms: list[str], **extra) -> dict:
@@ -580,7 +605,7 @@ def test_top_bar_is_keyboard_reachable_in_order(browser, base_url):
     tabs = [s for s in seen[seen.index(BUTTONS[-1]) :] if s in TABS]
     assert tabs[: len(TABS)] == TABS, seen
     # A focused tab shows a visible focus ring.
-    page.locator(".result-tabs").get_by_role("link", name="Why", exact=True).focus()
+    page.locator(".result-tabs").get_by_role("tab", name="Why", exact=True).focus()
     ring = page.evaluate(
         "(() => { const s = getComputedStyle(document.activeElement);"
         " return s.outlineStyle !== 'none' || s.boxShadow !== 'none'; })()"
@@ -752,7 +777,11 @@ def test_custom_assumption_is_marked_and_changes_the_run(browser, base_url):
     context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL")
     wait_results(page)
     pid = "adu.takeup_feasible_annual"
-    # The assumptions are controls: they sit in the left panel.
+    # The assumptions are controls: they sit in the left panel, the run's top drivers first
+    # and every assumption one fold away ("All assumptions").
+    page.locator('[data-zone="left"]').get_by_test_id("assumptions-all").locator(
+        ":scope > summary"
+    ).click()
     rows = page.locator('[data-zone="left"] #assumptions tbody tr')
     row = rows.filter(has=page.locator(f"code:text-is('{pid}')"))
     row.get_by_role("button", name="High", exact=True).click()
@@ -786,8 +815,14 @@ def test_compare_screen_equals_the_api(browser, base_url):
     run = run_of(base_url, PACKAGE)
     e = run["explanation"]
     bills = {k: run_of(base_url, [k])["explanation"] for k in ("pa_hb2186", "pa_sb1346")}
-    expected = [e["numbers"][f"reform_results.{k}.added"]["shown"]["p50"] for k in PACKAGE]
-    expected += [bills[k]["numbers"][f"reform_results.{k}.added"]["shown"]["p50"] for k in bills]
+
+    def middle(rec: dict) -> str:
+        # A reform measured and found to add none reads "0 (measured)", never a bare zero.
+        zero = (rec["p10"], rec["p50"], rec["p90"]) == (0, 0, 0)
+        return "0 (measured)" if zero else rec["shown"]["p50"]
+
+    expected = [middle(e["numbers"][f"reform_results.{k}.added"]) for k in PACKAGE]
+    expected += [middle(bills[k]["numbers"][f"reform_results.{k}.added"]) for k in bills]
     expect(page.locator(".bar-row .num-btn")).to_have_text(expected, timeout=30000)
     rows = page.locator("#table tbody tr")
     expect(rows).to_have_count(len(expected))
@@ -1363,11 +1398,10 @@ def test_bare_address_shows_the_intro_and_opens_the_tool(browser, base_url):
     page.get_by_role("link", name="Open the tool").first.click()
     expect(page).to_have_url(re.compile(r"#/state\?"))
     expect(page.locator(".result-tabs")).to_be_visible()
-    # Coming in from the home page is not a pick: the results wait, with no numbers, until
-    # the reader picks something on the left.
-    expect(page.get_by_test_id("results-wait")).to_have_text(
-        "Pick a state on the left to see results"
-    )
+    # The address names a state (s=), so the state is picked: the results show at once,
+    # never "Pick a state on the left" under a left panel that names the state.
+    expect(page.get_by_test_id("results-wait")).to_have_count(0, timeout=30000)
+    expect(page.locator('[data-zone="right"] .dock-sub')).not_to_have_text("Nothing picked yet")
     # A deep link skips the intro.
     page.goto(f"{base_url}#/compare?v=1&s=TL")
     expect(page.locator("main.intro")).to_have_count(0)
@@ -1491,7 +1525,7 @@ def test_panels_fold_resize_and_the_map_stays(browser, base_url):
     # Changing mode keeps the same map canvas (it is never drawn again from scratch).
     page.locator(".map-canvas canvas").evaluate("el => { el.dataset.kept = 'yes'; }")
     for name in ["Why", "Compare", "Place", "Answer"]:
-        page.locator(".result-tabs").get_by_role("link", name=name, exact=True).click()
+        page.locator(".result-tabs").get_by_role("tab", name=name, exact=True).click()
         expect(page.locator(".map-canvas canvas")).to_have_attribute("data-kept", "yes")
     assert watch.problems == []
     context.close()
@@ -1982,8 +2016,11 @@ ZONE_OF_JS = """() => {
   const hit = zones.find(([, sel]) => el && el.closest(sel));
   return hit ? hit[0] : '';
 }"""
+# The notes over the map (`.hud-top`) hold no control on the live app, so Tab goes from the bar
+# to the left panel. (The first-visit tour offer, when shown, is its own zone right after the
+# bar; an automated browser gets no offer here: tests/e2e/test_round6_a11y.py checks it.)
 ZONE_ORDER = [
-    "skip", "nav", "notes", "left", "map", "right", "legend", "camera", "chat",
+    "skip", "nav", "left", "map", "right", "legend", "camera", "chat",
 ]  # fmt: skip
 
 

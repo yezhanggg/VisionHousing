@@ -58,10 +58,11 @@ running tool (`make app`) answers them. `--comparisons` also asks for the policy
 data-ablation test, which is a long job on a large state.
 
 `--screens` first photographs the tool (`make app`, the static site, or the address in
-`--app`) with headless Chromium, along the path a first-time reader takes: the State screen with
-nothing on (the five proposals), the Reform decision view, its law map ("Map shows: What the law
-changes"), its "Why and limits" tab, the Philadelphia County profile (`--county` picks another)
-and Compare. Compare runs every reform, so on the live tool it can take minutes. The pictures are the tool's own
+`--app`) with headless Chromium, along the path a first-time reader takes: the Answer tab with
+nothing on (the five proposals), the Why tab's decision view, its law map (the Map section's "Colour
+by: What the law changes"), its "Drivers and limits" part (the jump link at the top of the Results panel), the
+Philadelphia County profile with its full detail open ("Expand"; `--county` picks another) and
+Compare. Compare runs every reform, so on the live tool it can take minutes. The pictures are the tool's own
 screens, so every number in them is the tool's own text, as of the run the tool was serving.
 Take them again after the final export:
 

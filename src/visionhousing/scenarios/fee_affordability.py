@@ -342,7 +342,8 @@ def _records(
     }
     channel = (ELASTICITY, FEE_K, *VALUE_IDS)
     base_state = base_all.sum(axis=(0, 1))
-    timing_ids = (FIRST, FULL, DELAY)
+    # The window (first year and length) sets which baseline years the ramp reaches.
+    timing_ids = (FIRST, FULL, DELAY, "baseline.first_year", "baseline.horizon_years")
     limit_words = (
         "HUD income limit (afford_income_limits, 3 people, AMI level / 50% x the 50% limit)"
         if limits_source == "hud"

@@ -84,7 +84,8 @@ def test_paired_effect_is_the_percentiles_of_the_draw_differences():
     want = np.percentile(v - b, [10, 50, 90])
     assert (out["p10"], out["p50"], out["p90"]) == tuple(float(x) for x in want)
     assert out["direction"] == "more"
-    assert out["shown"]["p50"].endswith("units")
+    assert out["shown"]["p50"].endswith("homes")  # the engine unit stays "units"
+    assert out["unit"] == "units"
     with pytest.raises(ValueError):
         paired_effect(v, b[:5], name="x")
 

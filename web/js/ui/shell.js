@@ -179,9 +179,18 @@ function useInsets(hud) {
       const bar = document.querySelector('.site-bar [data-zone="nav"]')?.getBoundingClientRect();
       const barBottom = bar && bar.height ? bar.bottom : 0;
       if (phone) {
-        const low = laid(".hud-sheet");
+        // The map's free area ends at the sheet at rest: a sheet pulled up or being dragged
+        // covers the map for a while and does not refit it (css/layout.css).
+        const sheetEl = box.querySelector(".hud-sheet");
+        if (box.classList.contains("sheet-up") || sheetEl?.style.height) {
+          if (mapInsets.peek()) return;
+        }
+        // The free area also ends above the legend, the camera row and the Ask box, which
+        // sit on the map over the sheet's top: the state is never fitted under them.
+        const tops = [".hud-sheet", ".hud-keycol", ".hud-chat"].map((sel) => laid(sel)?.top).filter((t) => Number.isFinite(t));
+        const low = tops.length ? Math.min(...tops) : null;
         const was = mapInsets.peek();
-        const next = { top: barBottom ? Math.round(barBottom) : 56, bottom: low ? Math.round(H - low.top) : Math.round(H * 0.4), left: 0, right: 0, w: W, h: H };
+        const next = { top: barBottom ? Math.round(barBottom) : 56, bottom: low !== null ? Math.round(H - low) : Math.round(H * 0.4), left: 0, right: 0, w: W, h: H };
         if (!was || Object.keys(next).some((k) => Math.abs(next[k] - (was[k] ?? -99)) > 2)) mapInsets.value = next;
         return;
       }
@@ -437,7 +446,7 @@ function useRankKeys(map, pick, say) {
  * order alone cannot give this, because the map stays mounted outside the panels. Phones
  * keep the DOM order (the panels are one sheet there).
  */
-const ZONES = [".site-bar", ".hud-top", '[data-zone="left"]', ".map-canvas", ".hud-timebar", '[data-zone="right"]', ".hud-legend", ".hud-camera", ".hud-chat"];
+const ZONES = [".site-bar", ".tour-offer", ".hud-top", '[data-zone="left"]', ".map-canvas", ".hud-timebar", '[data-zone="right"]', ".hud-legend", ".hud-camera", ".hud-chat"];
 const TABBABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]';
 
 function tabbables(zone) {
@@ -458,7 +467,7 @@ function useZoneTab(on) {
       const shell = document.querySelector(".shell:not([hidden])");
       if (!shell) return;
       // The top menu bar sits outside the shell (main.js mounts it once for every page).
-      const zones = ZONES.map((sel) => (sel === ".site-bar" ? document : shell).querySelector(sel));
+      const zones = ZONES.map((sel) => (sel === ".site-bar" || sel === ".tour-offer" ? document : shell).querySelector(sel));
       const at = document.activeElement;
       const back = e.shiftKey;
       const go = (from) => {
@@ -761,7 +770,7 @@ export function Shell({ modes, hidden = false }) {
   return html`<div class=${`shell mode-${name}`} hidden=${hidden}>
     <h1 class="visually-hidden">${place}</h1>
     <${MapView} stateName=${place} outlines=${outlines.data} classes=${classes} palette=${MAP_COLOURS}
-      selected=${selected} onSelect=${pick} focusPoint=${focusPoint}
+      selected=${selected} onSelect=${pick} focusPoint=${focusPoint} outlinesFailed=${Boolean(outlines.error)}
       label=${bp ? `Back-test error map of ${place}. The county error table in the right panel has the same values.` : lawOn ? `Map of what this law changes in ${place}. The table in the right panel (open it from the legend) has the same values.` : ""} />
     ${!bp && html`<${HoverRing} map=${map.data} measure=${measure} proj=${yearsOn ? proj : null} />`}
     ${!bp && html`<${MapColumns} state=${sc.state} outlines=${outlines.data} mapReply=${map.data} classes=${classesFor(map.data, measure === "coverage" || any ? measure : "change")}

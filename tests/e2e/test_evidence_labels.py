@@ -15,8 +15,8 @@ checks:
   ``range_tag``; a press on a count opens the Methods ledger filtered to that class;
 - Maine: the TOD switch in the left panel reads "Not measured" in the hatched chip, the
   server's status text as its tooltip, and stays switchable; the State screen's headline and
-  strip read "Not measured" and no "0 units" appears for TOD on the State screen; no TOD row
-  of the Compare or Slides screens shows a figure;
+  strip read "Not measured" and no "0 homes" (or "0 units") appears for TOD on the State
+  screen; no TOD row of the Compare or Slides screens shows a figure;
 - Vermont: TOD is measured, so its switch shows the engine's own figure, not "Not measured";
 - the thin-data tag's tooltip says what it means (the hold-out note and the run's own words
   for the baseline range), never "borrowed";
@@ -342,7 +342,11 @@ def test_maine_state_screen_shows_no_zero_for_tod(browser, site_url):
     ).to_be_visible()
     text = page.locator("main, [data-zone]").all_inner_texts()
     hits = sorted(
-        {m.group(0) for t in text for m in re.finditer(r"(?<![\d,.])0 units\b[^\n]{0,40}", t)}
+        {
+            m.group(0)
+            for t in text
+            for m in re.finditer(r"(?<![\d,.])0 (?:units|homes)\b[^\n]{0,40}", t)
+        }
     )
     assert hits == [], hits
     assert watch.problems == []

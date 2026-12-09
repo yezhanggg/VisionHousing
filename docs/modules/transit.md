@@ -98,7 +98,18 @@ it (`read`) and a legal record (`usable`, `forbidden`, `host_refused`, `terms_un
 `not_reviewed`, with the date checked, the basis and, where the terms ask for one, the notice
 derived data must carry). Only `read: true` feeds whose status is `usable` are fetched, by the
 same reader as every other feed; a feed whose terms forbid reuse, or whose host refuses
-scripts in its `robots.txt` or with a bot check, is never fetched. Agencies searched for and
+scripts in its `robots.txt` or with a bot check, is never fetched. The robots rule is strict:
+a `robots.txt` the host will not serve (for example HTTP 403) or that redirects counts as not
+allowed, so that feed is `host_refused` too; a host with no robots file at all (HTTP 404)
+does not refuse. Since 2026-12-09 this keeps out Pittsburgh Regional Transit's catalogue feed
+(its robots file redirects; listed under `catalog_left_out`) and the Atlas feeds on
+`gtfs.remix.com`, `gtfs.transitportal.org` and `s3.amazonaws.com` (Blue Water Area Transit in
+Michigan, Toledo and four smaller Ohio agencies, and the smaller North Carolina agencies there);
+their bus stops count as frequency unknown. The same day the register gained feeds for Maine
+(Bangor, Lewiston-Auburn, Western Maine, Waldo, Downeast, West's and COAST), Michigan (Bay
+Mills, Big Rapids, Branch, Eastern Upper Peninsula, Houghton and St. Joseph County) and
+Washington (Twin Transit, OCTN and the Spokane Tribe). Each feed's record gives the reason
+and the date checked. Agencies searched for and
 not found in the list are named under `not_found`, so the gap is stated; they are never
 counted as discovered. The cached Atlas rows are read again whenever the list of feeds to read
 changes. The feed itself is never stored: only per-stop departure counts and a note with
@@ -141,23 +152,23 @@ full build makes them; run `visionhousing transit-walk --state WY` after it.
   stops are listed too.
 - `tracts`: the `transit_*` columns listed in the data dictionary.
 
-## Pennsylvania (build of 2026-11-22)
+## Pennsylvania (transit rebuilt 2026-12-09)
 
-The figures below are that build's. Since 2026-12-09 Pittsburgh Regional Transit's feed is not
-read (its address's robots file redirects, which the register treats as refusing scripts), so
-Pittsburgh's bus stops count as frequency unknown; the pack's `transit_feeds` table has the
-current counts.
+The pack's `transit_stops`, `transit_feeds` and tract `transit_*` columns, as rebuilt with the
+feed register. Pittsburgh Regional Transit's feed is not read (its address's robots file
+redirects, which the register treats as refusing scripts), so Pittsburgh's bus stops count as
+frequency unknown.
 
 | Measure | Value |
 |---|---|
-| Stops in the state | 36,790 (964 rail, 35,812 bus, 14 unknown) |
-| Rail stations, platforms within 0.1 mile joined | 413 |
-| Major stops | 7,139 (964 rail, 6,175 frequent bus) |
-| Bus stops with counted departures | 21,521 of 35,812 (60%) |
-| Schedule feeds read | 12 (SEPTA bus and rail, Pittsburgh Regional Transit, Red Rose, BARTA, Beaver, Monroe, PHLASH; Erie, LANTA, CATA and Rabbit Transit only as expired schedules) |
-| 2020 homes within 1/4 / 1/2 / 3/4 mile of a major stop | 16.6% / 22.1% / 25.6% |
-| 2020 homes within the major-stop distance | 19.1% |
-| Transit-rich tracts | 809 of 3,445 |
+| Stops in the state | 36,790 (960 rail, 35,812 bus, 18 unknown) |
+| Rail stations, platforms within 0.1 mile joined | 409 |
+| Major stops | 6,149 (960 rail, 5,189 frequent bus) |
+| Bus stops with counted departures | 28,689 of 35,812 (80%) |
+| Schedule feeds read | 35: 31 current (SEPTA bus and rail, PHLASH, Red Rose, BARTA, Beaver, Monroe and 24 from the register's Transitland Atlas list); Centre Area, and older Erie, LANTA and Rabbit Transit feeds, only as expired schedules |
+| 2020 homes within 1/4 / 1/2 / 3/4 mile of a major stop | 15.0% / 20.4% / 24.3% |
+| 2020 homes within the major-stop distance | 17.6% |
+| Transit-rich tracts | 722 of 3,445 |
 
 ## Wyoming (transit rebuilt 2026-11-25)
 
@@ -182,13 +193,12 @@ the network walksheds there are straight-line fallback.
 
 - Frequency is **scheduled**, not delivered, service, on one weekday.
 - Agencies without a keyless, current feed have no counted bus frequency; their bus stops
-  never count as major, so transit access there is understated. In the Pennsylvania build of
-  2026-11-22 above that was most agencies outside Philadelphia, Pittsburgh, Lancaster and
-  Reading. The feed register now pairs Lehigh and Northampton, Erie, Lackawanna, Luzerne,
-  Altoona, Cambria, Westmoreland, Susquehanna Regional (rabbittransit and Capital Area
-  Transit), River Valley and 14 smaller agencies, and Worcester, Lowell, Attleboro-Taunton
-  and three Wyoming operators; a pack counts them once it is rebuilt. Still without a
-  schedule: Centre Area (its host's `robots.txt` disallows the feed's folder), the Area
+  never count as major, so transit access there is understated. The feed register pairs
+  Lehigh and Northampton, Erie, Lackawanna, Luzerne, Altoona, Cambria, Westmoreland,
+  Susquehanna Regional (rabbittransit and Capital Area Transit), River Valley and 14 smaller
+  Pennsylvania agencies (counted in the Pennsylvania rebuild above), and Worcester, Lowell,
+  Attleboro-Taunton and three Wyoming operators; a pack counts them once it is rebuilt. Still
+  without a schedule: Pittsburgh Regional Transit (its address's robots file redirects), Centre Area (its host's `robots.txt` disallows the feed's folder), the Area
   Transportation Authority of North Central PA, New Castle and Mt. Carmel (no feed found),
   NJ Transit and Trans-Bridge buses in Pennsylvania (terms need registration), Lexpress in
   Lexington (address answers "not found") and Goose Creek Transit in Sheridan (host refuses

@@ -123,6 +123,7 @@ from visionhousing.api.security import (
 from visionhousing.api.status_view import status_views
 from visionhousing.engine.context import PACKS_DIR
 from visionhousing.engine.core import Result, run
+from visionhousing.engine.registry import ReformNotAvailableError
 from visionhousing.ledger import LedgerError, load_ledger
 from visionhousing.ledger.evidence_class import label_run
 from visionhousing.ledger.loader import ROOT
@@ -451,6 +452,9 @@ def create_app(
             raise ApiError(400, "invalid_override", str(exc)) from None
         except KeyError as exc:
             raise ApiError(400, "unknown_reform", str(exc.args[0] if exc.args else exc)) from None
+        except ReformNotAvailableError as exc:
+            # A bill of another state (engine.registry.REFORM_STATES): refused, nothing ran.
+            raise ApiError(400, "reform_not_available", str(exc)) from None
         except ValueError as exc:
             raise ApiError(400, "invalid_scenario", str(exc)) from None
         except Exception as exc:

@@ -35,7 +35,7 @@
  */
 import "../../css/look.css";
 import { plain } from "../lib/format.js";
-import { html, useRef, useState } from "../lib/html.js";
+import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { signal } from "@preact/signals";
 import { engage, lookMore, setLookMore } from "../state/store.js";
 import { Icon } from "./icons.js";
@@ -134,14 +134,20 @@ export function OneLine({ label, text, testid = "" }) {
 export function LookMore({ id, what = "", label = "Full detail", children }) {
   const open = lookMore.value;
   const btn = useRef(null);
+  // "Show less" at the end of the detail: once the detail is gone (the render committed), the
+  // keyboard goes back to the button (the "Show less" it was on no longer exists).
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (open || !refocus.current) return;
+    refocus.current = false;
+    const b = btn.current;
+    if (!b) return;
+    scrollInPanel(b, { offset: 56, block: "nearest" });
+    b.focus({ preventScroll: true });
+  }, [open]);
   const less = () => {
+    refocus.current = true;
     setLookMore(false);
-    requestAnimationFrame(() => {
-      const b = btn.current;
-      if (!b) return;
-      scrollInPanel(b, { offset: 56, block: "nearest" });
-      b.focus({ preventScroll: true });
-    });
   };
   return html`<div class=${`look-more-zone ${open ? "is-open" : ""}`} data-testid="look-more">
     <button type="button" class="look-expand" ref=${btn} aria-expanded=${open ? "true" : "false"} aria-controls=${id}
@@ -283,7 +289,7 @@ function lastCount(card) {
   return rows.at(-1) || null;
 }
 
-/** "93,800 units a year" when every year has the same middle, else "421 to 818 units". */
+/** "93,800 homes a year" when every year has the same middle, else "421 to 818 homes". */
 function perYear(recs) {
   if (!recs.length) return null;
   const same = recs.every((r) => r.shown.p50 === recs[0].shown.p50);
@@ -304,7 +310,7 @@ export function baselineFacts(run, card) {
   return [
     span && { key: "span", value: span, label: recs.length ? `The ${recs.length} years counted` : "The years counted" },
     year && { key: "year", value: year.value, label: year.label === "a year, middle" ? "Each year, middle" : `Each year, ${year.label.replace("a year, ", "")}`, title: "The middle estimate for each year ahead" },
-    last && { key: "last", value: `${plain(last.v)} units`, label: `Permitted in ${last.year} (last full year)`, title: `Units authorized by building permits in ${last.year} (Census count)` },
+    last && { key: "last", value: `${plain(last.v)} homes`, label: `Permitted in ${last.year} (last full year)`, title: `Units authorized by building permits in ${last.year} (Census count)` },
   ];
 }
 
@@ -347,7 +353,7 @@ export function PermitYears({ run, card }) {
   return html`<figure class="pv-card pv-years-chart" data-testid="pv-permit-years">
     <figcaption class="pv-label">Homes permitted each year</figcaption>
     <div class="py-plot" role="img" aria-label=${summary}>
-      ${past.map((x) => html`<span class="py-col is-past" key=${`p${x.year}`} title=${`${x.year}: ${plain(x.v)} units permitted`}>
+      ${past.map((x) => html`<span class="py-col is-past" key=${`p${x.year}`} title=${`${x.year}: ${plain(x.v)} homes permitted`}>
         <span class="py-bar" style=${`--h: ${h(x.v)}`}></span></span>`)}
       ${gap.map((y) => html`<span class="py-col is-gap" key=${`g${y}`} title=${`${y}: no full-year count yet`}><span class="py-bar"></span></span>`)}
       ${ahead.map((x) => html`<span class="py-col is-ahead" key=${`a${x.year}`} title=${`${x.year}: middle ${x.shown.p50}, likely ${x.shown.p10} to ${x.shown.p90}`}>

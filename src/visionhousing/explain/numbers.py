@@ -78,6 +78,10 @@ DRAW_SHARE_SIG = 2
 
 PERCENT_UNITS = frozenset({"% of baseline", "%"})
 COUNT_UNITS = frozenset({"units", "lots", "tracts"})
+COUNT_WORDS = {"units": "homes"}
+"""The word a count is shown with, where it differs from the engine's unit. The engine's
+unit stays ``units`` (housing units authorized by building permits, the outcome measure);
+on screen and in sentences a count of them reads "homes" ("8,010 homes")."""
 SHARE_UNITS = frozenset({"share", "share per year"})
 
 _NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?![\w])")
@@ -139,7 +143,7 @@ def show(value: float, unit: str, sig: int = DISPLAY_SIG) -> str:
         sig: Significant figures.
 
     Returns:
-        For example ``8,010 units``, ``$25,000/unit``, ``9.87%`` (a share),
+        For example ``8,010 homes`` (unit ``units``), ``$25,000/unit``, ``9.87%`` (a share),
         ``6.2%`` (a percent of baseline), ``1.6 spaces/unit``.
     """
     if unit in SHARE_UNITS:
@@ -158,7 +162,7 @@ def show(value: float, unit: str, sig: int = DISPLAY_SIG) -> str:
     if unit == "year":
         return str(round(value))
     if unit in COUNT_UNITS:
-        return f"{count(value, sig)} {unit}"
+        return f"{count(value, sig)} {COUNT_WORDS.get(unit, unit)}"
     return f"{num(value, sig)} {unit}"
 
 

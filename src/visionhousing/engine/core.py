@@ -90,6 +90,7 @@ from visionhousing.engine.registry import (
     Draws,
     ReformResult,
     RunContext,
+    check_available,
     get_reform,
 )
 from visionhousing.ledger import DEFAULT_DRAWS, Ledger, apply_overrides, sample
@@ -1459,10 +1460,16 @@ def compute(
 
     Returns:
         The result.
+
+    Raises:
+        ReformNotAvailableError: A reform written for another state (a state bill, see
+            ``registry.REFORM_STATES``); nothing runs.
     """
     if market is not None and market not in MARKET_MODES:
         raise ValueError(f"market must be one of {MARKET_MODES}, got {market!r}")
     chosen = normalise_reforms(reforms)
+    for key in chosen:
+        check_available(key, context.state)
     if capacity_screen:
         already = [k for k, o in chosen.items() if screen_wanted(get_reform(k).family, o)]
         if already:

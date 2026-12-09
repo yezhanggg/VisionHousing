@@ -81,10 +81,13 @@ def place_tract_shares(tract_munis: pd.DataFrame, county: str, cousub: str) -> p
     t = t[t["county"] == str(county).zfill(5)]
     t["units"] = pd.to_numeric(t["housing_units_2020"], errors="coerce").fillna(0.0)
     t["inside"] = t["cousub"] == str(cousub).zfill(5)
+    t["units_in"] = t["units"].where(t["inside"], 0.0)
     g = t.groupby(t["tract"].astype(str))
+    # Column sums, not ``apply``: on a county with no rows (a pack of another state)
+    # ``apply`` returns an empty frame and the table below could not be built.
     out = pd.DataFrame(
         {
-            "units_in_place": g.apply(lambda x: float(x.loc[x["inside"], "units"].sum())),
+            "units_in_place": g["units_in"].sum().astype(float),
             "units_total": g["units"].sum().astype(float),
             "any_in": g["inside"].any(),
             "all_in": g["inside"].all(),

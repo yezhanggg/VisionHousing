@@ -483,7 +483,7 @@ function TimeBarOn({ p }) {
         onClick=${() => pick(years[idx + 1])} title="Next year">
         <${Icon} name="chevronRight" size=${14} /><span class="visually-hidden">Next year</span></button>
       ${!still &&
-      html`<button type="button" class="btn btn-xs year-play" aria-pressed=${playing ? "true" : "false"}
+      html`<button type="button" class="btn btn-xs year-play" data-playing=${playing ? "true" : "false"}
           onPointerDown=${(e) => e.stopPropagation()} onClick=${(e) => {
             e.stopPropagation();
             toggle();

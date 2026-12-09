@@ -390,7 +390,7 @@ export function plainFormula(formula, shown) {
   const t = Number(total.replace(/,/g, ""));
   const shownNum = Number(String(shown || "").replace(/[^\d.]/g, ""));
   const near = fin(t) && fin(shownNum) && shownNum > 0 && shownNum !== t && Math.abs(shownNum - t) / t < 0.01;
-  const unit = near ? ` ≈ ${String(shown).trim()}` : " units";
+  const unit = near ? ` ≈ ${String(shown).trim()}` : " homes";
   return `${k} years × average of ${a}–${b} permits (${vals.join(", ")}) = ${total}${unit}`;
 }
 

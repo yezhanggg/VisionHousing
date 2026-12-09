@@ -5,7 +5,7 @@
 export const GLOSSARY = {
   unit: {
     term: "Unit",
-    text: "One home: a house, an apartment or an accessory dwelling. Tables say units; sentences may say homes.",
+    text: "One home: a house, an apartment or an accessory dwelling. The permit survey counts housing units; on screen a count of them says homes.",
   },
   permits: {
     term: "Units authorized by permits",

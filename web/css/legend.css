@@ -285,3 +285,36 @@
 .key-info-btn.is-void {
   visibility: hidden;
 }
+
+/* ---------- A short window (900 px tall and less): the legend gives the results room ----------
+   The class rows keep a 24 px target; the margins tighten, and the grey rows (No baseline,
+   Unknown) share one line. Nothing is dropped: the same rows, in less height. */
+@media (min-width: 768px) and (max-height: 960px) {
+  .hud .map-legend {
+    padding: 10px 14px;
+  }
+  .hud .map-legend .key-ramp,
+  .hud .map-legend.is-compact .key-ramp,
+  .hud .map-legend.is-pending .key-ramp {
+    margin-top: 4px;
+    gap: 0;
+  }
+  .hud .map-legend .key-chip,
+  .hud .map-legend.is-compact .key-chip,
+  .hud .map-legend.is-pending .key-chip {
+    min-height: 24px;
+    padding-block: 2px;
+  }
+  .hud .map-legend .key-step[data-class="no_base"] {
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+  .hud .map-legend .key-grey {
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: 14px;
+  }
+  .hud .map-legend .key-grey li {
+    min-height: 20px;
+  }
+}

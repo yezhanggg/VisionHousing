@@ -305,7 +305,7 @@ def test_dial_level_shows_on_the_map_and_back(browser, base_url):
     page.keyboard.press(key)
     page.keyboard.press("ArrowLeft" if key == "ArrowRight" else "ArrowRight")
     expect(chip).to_be_visible()
-    page.locator(".result-tabs").get_by_role("link", name="Answer", exact=True).click()
+    page.locator(".result-tabs").get_by_role("tab", name="Answer", exact=True).click()
     expect(chip).to_have_count(0)
     assert watch.problems == []
     context.close()

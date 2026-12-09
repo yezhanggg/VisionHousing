@@ -275,6 +275,38 @@
 }
 
 /* ---------- Phone ---------- */
+@media screen and (max-width: 767px) {
+  /* The sheet's grid row is a fixed slot as tall as the sheet at rest (42 % of the screen);
+     the sheet sits on the slot's foot and grows up from it, over the legend and the camera
+     row, when it is pulled up or dragged. Its top then rests 64 px from the screen's top, just
+     under the top bar, and its foot stays on the screen's foot on every phone height: nothing
+     is pushed below the screen, so the end of the results can always be scrolled to, and the
+     map and the legend never move while the sheet moves. */
+  .hud {
+    grid-template-rows: minmax(0, 1fr) auto 42dvh;
+  }
+  .hud .hud-sheet {
+    position: absolute;
+    right: -8px;
+    bottom: 0;
+    left: -8px;
+    z-index: 2;
+    margin: 0;
+  }
+  /* The results peek is for the sheet at rest; pulled up, the answer card under it says the
+     same, so the headline shows once. */
+  .hud.sheet-up .rs-peek {
+    display: none;
+  }
+  /* The basemap credit sits at the top right of the map, under the top bar, where no map
+     button, legend or sheet ever covers it. */
+  .map-area .basemap-credit:not(.is-inline) {
+    top: calc(var(--site-bar-space) + 4px);
+    right: 6px;
+    bottom: auto;
+  }
+}
+
 @media (max-width: 767px) {
   /* The panels are parts of the sheet: no card inside the sheet. */
   .hud .dock {

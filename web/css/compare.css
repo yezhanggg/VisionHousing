@@ -272,3 +272,25 @@
   text-align: right;
   white-space: nowrap;
 }
+
+/* A bill's row whose run failed: "Did not run" where the bar would be, and Retry. */
+.bar-fail {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.bar-retry {
+  justify-self: end;
+}
+
+/* A tiny map that did not load says so under its outline, with Retry. */
+.cmp-tiny-fail {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/* The comparison's own run failed: Retry under the message. */
+.status-retry {
+  margin: var(--space-2) 0 0;
+}

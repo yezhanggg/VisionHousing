@@ -565,7 +565,8 @@ def test_held_out_panel_prints_the_band_and_the_shipped_rule_beside(
     )
     atlas = to_atlas(page)
     button = atlas.locator(".ca-table-btn")
-    after_atlas = page.locator(".intro-closing")
+    # What follows the atlas on the page: the next part's card on Methods & GitHub.
+    after_atlas = page.locator("#mp-county-model + .mp-card")
 
     def spot():
         # Page positions (the view buttons sit in the fold under the map, so a press may scroll).
@@ -644,6 +645,8 @@ def test_tab_reaches_the_atlas_on_a_phone_the_first_time(browser, base_url, repl
         browser, base_url, reply=reply, viewport={"width": 390, "height": 844}, reduced=False
     )
     page.wait_for_timeout(500)
+    # Tab from the part's fold (the one the reader opened), as the docstring says.
+    page.get_by_test_id("mp-more-county-model").locator(":scope > summary").focus()
     reached = False
     for _ in range(40):
         page.keyboard.press("Tab")

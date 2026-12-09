@@ -288,14 +288,14 @@ a.site-link:focus-visible {
 }
 
 @media (hover: hover) {
-  .site-bar.is-tucked:hover .site-pill {
+  .site-bar.is-tucked:not(.is-hushed):hover .site-pill {
     opacity: 1;
   }
-  .site-bar.is-tucked:hover .site-links > li {
+  .site-bar.is-tucked:not(.is-hushed):hover .site-links > li {
     opacity: 1;
     transform: none;
   }
-  .site-bar.is-tucked:hover .bar-ring {
+  .site-bar.is-tucked:not(.is-hushed):hover .bar-ring {
     top: 0;
     width: var(--pill-w, 360px);
     height: var(--pill-h, var(--site-bar-h));
@@ -306,11 +306,11 @@ a.site-link:focus-visible {
       0 10px 30px -12px rgb(52 40 88 / 0.28),
       0 2px 8px rgb(52 40 88 / 0.08);
   }
-  .site-bar.is-tucked:hover .bar-dash {
+  .site-bar.is-tucked:not(.is-hushed):hover .bar-dash {
     opacity: 0;
     transform: scaleX(0.3);
   }
-  .site-bar.is-tucked:hover .bar-tab {
+  .site-bar.is-tucked:not(.is-hushed):hover .bar-tab {
     pointer-events: none;
   }
 }
@@ -386,7 +386,7 @@ a.site-link:focus-visible {
 }
 
 @media (hover: hover) {
-  .site-bar.is-armed:hover .bar-ring {
+  .site-bar.is-armed:not(.is-hushed):hover .bar-ring {
     transition:
       top 360ms var(--bar-ease) var(--bar-open-delay),
       width 440ms var(--bar-ease) var(--bar-open-delay),
@@ -395,15 +395,15 @@ a.site-link:focus-visible {
       background-color 300ms ease var(--bar-open-delay),
       box-shadow 300ms ease var(--bar-open-delay);
   }
-  .site-bar.is-armed:hover .bar-dash {
+  .site-bar.is-armed:not(.is-hushed):hover .bar-dash {
     transition:
       opacity 120ms ease var(--bar-open-delay),
       transform 200ms ease var(--bar-open-delay);
   }
-  .site-bar.is-armed:hover .site-pill {
+  .site-bar.is-armed:not(.is-hushed):hover .site-pill {
     transition: opacity 200ms ease calc(var(--bar-open-delay) + 80ms);
   }
-  .site-bar.is-armed:hover .site-links > li {
+  .site-bar.is-armed:not(.is-hushed):hover .site-links > li {
     transition:
       opacity 260ms ease calc(var(--bar-open-delay) + 120ms + var(--i, 0) * 50ms),
       transform 380ms var(--bar-ease) calc(var(--bar-open-delay) + 120ms + var(--i, 0) * 50ms);

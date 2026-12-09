@@ -78,13 +78,13 @@ Assumption Ledger.
 Every screen answers part of one question: **how many more homes would a rule change likely
 get permitted over five years, where, why, how sure we are, and what would change that answer.**
 The tool gives the answer in five parts, in the same order and with the same words everywhere
-(the Reform screen's Decision tab, the hearing brief, the slides, the tour):
+(the Why tab's Decision part, the hearing brief, the slides):
 
 | # | Answer | Where it lives |
 |---|---|---|
-| 1 | **Question**: which rule, which state, what is counted, what current law already allows, the frozen-at date | the left panel (1 State, 2 Reforms, **More** for current law, the foot for the date); the **Current law card** on How it works |
+| 1 | **Question**: which rule, which state, what is counted, what current law already allows, the frozen-at date | the left panel (1 State, 2 Reforms, **More** for current law, the foot for the date); the **Current law card** on the Why tab |
 | 2 | **Answer**: homes added, as a likely range and a middle, against the baseline | the right panel's **1 The answer**, first on every screen |
-| 3 | **Where and why**: which counties gain; the funnel step that binds; the top driver | the right panel's **2 Where** and **3 Why**; One place (where), How it works' Funnel and Why and limits tabs (why) |
+| 3 | **Where and why**: which counties gain; the funnel step that binds; the top driver | the right panel's **2 Where** and **3 Why**; the **Place** tab (where); the **Why** tab's Steps and Drivers and limits (why) |
 | 4 | **How sure**: the evidence grade, the back-test, what is judgement, what would flip it | the right panel's **4 How sure**, the **grade chip** beside each headline number, and Methods |
 | 5 | **Use it**: brief, table, slides, link, all from the same dated run | **Share and export** in every right panel |
 
@@ -101,7 +101,7 @@ The tool gives the answer in five parts, in the same order and with the same wor
   Evidence grade part.
 - **Variants, never the headline.** Alternatives, **How much reform?**, **Budget and target**
   (ADU) and an extra scenario's records sit in one closed **Variants** section under the
-  answer on How it works. In the left panel, the bills and the extra scenarios sit in the
+  answer on the Why tab. In the left panel, the bills and the extra scenarios sit in the
   closed **Variants · More scenarios** fold inside **More**.
 - **Background.** Sun and shade, migration, the patterns and the rest of the state context sit
   in the Place screen's closed **Background drawer**, "Background facts (not in the estimate)":
@@ -214,12 +214,12 @@ applicable**, **Not in this build** (needs the local app or a later build) and *
 the usual wait).
 
 **"Not measured" is not zero.** Some results are not measured in a state. Transit-oriented
-density in Maine is the example: fewer than half of the state's bus stops have measured
-service, so no statewide range is shown (see [Transit status](#transit-status-transit-oriented-density)).
+density is the example: where fewer than half of a state's bus stops have measured service, no
+statewide range is shown (see [Transit status](#transit-status-transit-oriented-density); which
+states, if any, is printed from the saved runs in [methods/tod.md](methods/tod.md)).
 Such a result never shows as 0 units and never counts as the smallest:
 
-- in the left panel its reform row reads **n/a** instead of a middle estimate (point at it:
-  "Not measured statewide in this state"); the switch still works;
+- in the left panel its switch still works (the left panel shows no results);
 - in the right panel's bars of each reform alone it reads **Not measured**, with a hatched,
   empty bar;
 - on Compare it carries a hatched **not measured** chip and its verdict in the table reads
@@ -227,7 +227,8 @@ Such a result never shows as 0 units and never counts as the smallest:
   contribution, labelled so.
 
 **Measured: none** is different: the thing was measured and the answer is zero (for example,
-every bus stop was measured and none is frequent enough).
+every bus stop was measured and none is frequent enough). A reform that was measured and adds
+no homes in its likely range reads **0 (measured)** where its range would be.
 
 **Homes permitted and after homes removed.** The headline counts homes **authorized by
 building permits**: the outcome the tool measures. Two reforms can replace existing homes on
@@ -245,7 +246,7 @@ number rolls only its changed digits from the old engine text to the new one. Wh
 changes, the headline's range bar grows out from its middle mark, the evidence grade chip fades
 in, the bars of each reform alone come in one after another (the ones you kept glide to their
 new length), the steps from "each reform alone" to "all together" build one at a time, and the
-year columns rise. On How it works the funnel bars build from top to bottom, the step that
+year columns rise. On the Why tab the funnel bars build from top to bottom, the step that
 binds gets a **Binding constraint** tag that glows once, and the bands of the top drivers grow
 from the middle line. On Compare the bar of "how often one adds more" fills in, with a tick at 50%.
 While a run loads, grey placeholder bars keep the space it will take, so nothing jumps under
@@ -305,7 +306,7 @@ goes back the same way. Every control shows the same violet focus ring. After a
 view change the pressed tab keeps the focus, and nothing that moves ever takes the focus.
 On the map, Left and Right step through the counties from the most homes added down, and
 Enter opens the one named. In a row of tabs, Left, Right, Home and End move between them. In
-the state list, Up and Down move the band and Enter picks. In Present, Right or Space goes on, Left
+the state list, Up and Down move the band and Enter picks. In the Story, Right or Space goes on, Left
 goes back and Esc closes. Every chart has a **Table** twin with the same values.
 
 ## Ask about this run
@@ -453,26 +454,25 @@ the brief. [How it works](methods/ai_brief.md).
 
 ## Take the tour
 
-A short guided tour walks a first-time reader through the five answers in five steps:
-**1. The question** (the left panel: the reforms and the state, what is counted, current law, the frozen-at date),
-**2. The answer** (homes added, a likely range and a middle, against the baseline),
-**3. Where and why** (the map, then How it works: the funnel and drivers),
-**4. How sure** (the grade chip, or any underlined number) and **5. Use it** (Share and export).
+A short guided tour walks a first-time reader through the screen, one part at a time:
+**Controls** (the left panel), **1 State**, **2 Reforms**, **3 Map**, **The map** (point at a
+county for its circle), **Results** (the right panel and its tabs: Answer, Compare, Why,
+Place), **Make it wider** (the panel's drag edge; wide screens only) and **Story and share**.
 The Background drawer is not on it. Each step darkens the screen except for the part it
 explains and puts a small card beside it, never on top of it.
 
-- **Start it** with **Tour** in the left panel's foot, or on the
-  introduction page. If no reform is on, the tour switches on accessory dwelling units first, so
-  the range and the drivers have something to show.
-- **First visit:** the tool shows a small note just under the top bar, "New here? Take a
-  1-minute tour", with **Start tour**, **No thanks** and a close button. It never starts the
-  tour by itself. Answering the note, or finishing or skipping the tour, stops the note coming
+- **Start it** with **Tour** in the left panel's foot, the **?** at the end of the map
+  buttons, or on the introduction page. If no reform is on, the tour switches on accessory
+  dwelling units first, so the results have something to show. When it ends, the tool goes
+  back exactly as it was.
+- **First visit:** the tool offers the tour, it does not start it. A small note just under
+  the top bar asks "New here? Take a 1-minute tour", with **Start tour**, **No thanks** and a
+  close button. Answering the note, or finishing or skipping the tour, stops the note coming
   back in this browser.
 - **Keys:** Enter or Right goes to the next step, Left goes back, Esc closes. Tab stays inside
   the card. When the tour closes, the keyboard is back where it was.
-- **On a phone** the tour pulls the panel sheet up first. A step whose part is not on the screen
-  (the legend is hidden while the sheet is up) shows its card in the middle instead, so the
-  tour always has the same five steps.
+- **On a phone** the tour lowers or raises the panel sheet for each step, and leaves out the
+  drag-edge step. A card whose part is not on the screen shows in the middle instead.
 - With reduced motion turned on, nothing slides or fades.
 
 ## My district
@@ -510,17 +510,15 @@ number to see where it comes from.
 
 The home screen.
 
-- **Left panel (Scenario):** pick a state in the **state chooser** at the top of the panel: a
-  small map of the United States drawn as squares, one per state (the states in the tool are
-  coloured; press one), and one button per state beside or under it (the keyboard uses these:
-  the arrow keys move between them, Enter picks). On a phone only the buttons show. A state
-  whose range was not checked in the hold-out study carries a "thin data" tag on its button,
-  and a line under the buttons says so; Method & data says what it lacks. Turn reforms on and off. "All five reforms" switches
-  on the five benchmark reforms together; "Back to baseline" turns everything off. The
-  static website holds one reform at a time or all five: a switch whose press would make
-  another mix is greyed, and pointing at it says why (that mix needs the local app). In
-  Pennsylvania two bills (HB 2186 and SB 1346) are offered too. Each bill reaches the same lots
-  as the ADU reform, so switching one on switches the ADU reform off.
+- **Left panel (Controls):** the same panel as on every screen (see [The layout](#the-layout)):
+  pick a state under **1 State** and turn reforms on and off under **2 Reforms**. **All five**
+  switches on the five benchmark reforms together; **Clear** turns everything off. A state
+  whose range was not checked in the hold-out study carries a "thin data" tag, and the Methods &
+  GitHub page says what it lacks. The static website holds one reform at a time or all five: a
+  switch whose press would make another mix is greyed, and pointing at it says why (that mix
+  needs the local app). In Pennsylvania two bills (HB 2186 and SB 1346) are offered too, under
+  **More**. Each bill reaches the same lots as the ADU reform, so switching one on switches the
+  ADU reform off.
 - **Legend (under the right panel):** its first line says what the map shows ("Homes added · %
   of baseline · by county"). With a reform on, it shows the classes as rows; press one to fade the
   other classes on the map (press it again to show all). The County table button is in the right
@@ -609,49 +607,39 @@ The home screen.
   key says "Scale changes: now homes, not lots." Point at a tract for a small bar per stage. For
   fees and parking, which work by county, the panel says so instead and the legend shows the
   same classes as the State screen.
-- **Right panel (Results):** a preview first, in its four numbered parts (**1 The answer**: the
-  likely range with its unit line and grade chip, and the change; **2 Where**: the top
-  counties; **3 Why**: one line; **4 How sure**: one line of limits); **Expand** opens the full
-  detail in tabs:
-  - *Results* reads in the same four parts. **1 The answer** leads with one number (the homes
-    added, a likely range, with its middle, a range bar and the grade chip) and one sentence;
-    then each reform alone as bars; with several reforms on, the steps from each reform alone to
-    all of them together; for missing middle and transit-oriented density, homes permitted and
-    after homes removed (see [The layout](#the-layout)); and, with two or more reforms on, the
-    years 2027 to 2031 as columns (middle, with the likely range). **2 Where** lists the top
-    three counties. **3 Why**: with one reform on, the decision view (see Reform below).
-    **4 How sure**: the three key figures (baseline homes, homes added, change from the
-    baseline), the baseline card and a verdict for each reform that is on. Under each reform's headline a small line says what it
-    counts (for ADUs, by default the homes the permit survey counts: detached ADUs) with the
-    other counts beside it (attached ADUs too; all locally authorized ADUs), and a folded
-    **What the baseline is built from** card shows the baseline card (see Method & data) with its
-    reconciliation status.
-    With no reform on, Results lists the five benchmark reforms as five rows, each with its
-    likely range alone; press one to switch it on. At the end of Results, **Preview the slides
-    of this view** opens the slides as small cards (press one to open it full size).
-  - *Counties* lists the counties by homes added, by homes added per 1,000 existing homes, or by
-    the change as a share of the baseline (top ten or bottom ten). The order and the ranks come
-    from the server. Press a county to centre it.
-  - *Why and limits*: the drivers (as in the Reform mode below; with several reforms on, how the
-    package adds up), then what the model cannot tell you.
+- **Right panel (Results), Answer tab:** one column with everything in view (no **Expand**
+  here), in the numbered parts. With no reform on: **1 The answer** gives the baseline's middle
+  and likely range, three facts and the permits by year beside the years ahead; **2 Where** the
+  top counties by baseline homes and **All counties (table)**; then the state's basics (homes,
+  costs, people; background only). With reforms on: **1 The answer** leads with the homes added
+  (likely range and middle, a range bar and the grade chip), three facts (the change from the
+  baseline, the baseline, the years); with two or more on, each reform alone as bars and how
+  they add up; homes permitted and after homes removed where a reform removes any; and the homes
+  added each year as columns. **2 Where** lists the top counties by homes added, with **All
+  counties (table)**. **3 Why** shows one reform's funnel (lots to homes) and the verdict.
+  **4 How sure** gives the engine's line on how often the likely range holds across the simulated futures, the first limit, the evidence strip and
+  a link to what has been checked. The folded **What the baseline is built from** card (with
+  its tags: a nowcast warning, the reconciliation) sits in 1 The answer (nothing on) or 4 How
+  sure (reforms on); the full card is on the Methods & GitHub page. The last line opens the
+  two-page hearing brief. The drivers, assumptions and full limits are on the **Why** tab.
 
 ### 2. Reform
 
 One reform at a time, run alone. The map shades the counties by what this reform alone adds.
 The left panel holds the controls: the reform picker, "Add to scenario", the funnel stage
 switch for the map and the **Assumptions** (each with Range / Low / Central / High / Custom).
-The right panel holds the results in the same numbered parts (1 The answer, 2 Where, 3 Why,
-4 How sure): a preview first (homes added with its unit line and grade chip, the
-change, the verdict, the top counties, one line of why and one of limits); **Expand** opens
-four tabs: **Decision** (what it adds alone, then the decision view; its step 5 "Use it" also
-holds the slide preview; then the **Current law card**: what this law changes, the transit
-status, implementation, and the state's bills shown as "did not pass (session ended 30 Nov
-2026)" what-ifs; then the closed **Variants** section, "never the headline": Alternatives,
-How much reform?, Budget and target), **Funnel** (from eligible sites to homes built, and the
-binding constraint), **Why and limits** (the drivers, what would narrow the range, then the
-limits) and **Evidence**.
+This is the **Why** tab of the right panel. It holds every part at once, in one column, with
+one row of jump links on top: **Decision** · **Steps** · **Drivers and limits** · **Evidence**
+(press one to scroll to it; there is no second row of tabs and no **Expand** here).
+**Decision** gives the headline with its grade chip, **All counties (table)** and the decision
+view (its step 5 "Use it" also holds the brief preview), then the **Current law card** (what
+this law changes, the transit status, implementation, and the state's bills shown as "did not
+pass (session ended 30 Nov 2026)" what-ifs) and the closed **Variants** section, "never the
+headline": Alternatives, How much reform?, Budget and target. **Steps** goes from eligible
+sites to homes built, with the binding constraint; **Drivers and limits** gives the drivers,
+what would narrow the range, then the limits; **Evidence** comes last.
 
-- **Decision view** (the first tab): the briefing in five steps, one line and one small chart
+- **Decision view** (the first part): the briefing in five steps, one line and one small chart
   each. *Question*: the reform, what is counted (homes added, as units authorized by building permits),
   the years 2027-2031 and the date the model is frozen at; "The reform as modelled" opens its
   definition. *Answer*: the homes added (likely range), how often that happens across the
@@ -711,7 +699,7 @@ limits) and **Evidence**.
   On the static website this needs the local app, and the page says so.
 - **Evidence:** places where a similar rule was tried, with what was permitted before and after
   and how far it carries over.
-- **How much reform?** (Decision tab, folded, benchmark reforms only): the policy dial (see
+- **How much reform?** (Decision part, in Variants, folded, benchmark reforms only): the policy dial (see
   [How much reform?](#how-much-reform)).
 
 **What the law changes.** In the left panel's **Map** section on the Reform screen (the benchmarks and the two
@@ -766,8 +754,10 @@ give the completeness label ("Partial footprint: … bus stops … have measured
 **measured contribution** (the middle of the homes near stops that were measured). The lever,
 plausibility and dial cards and the drivers are left out for that reform, with the rule in their
 place. A package total keeps its range, with a note that it counts transit-oriented density by
-its measured contribution only. When the footprint is partial but above the rule (Pennsylvania,
-Massachusetts, Vermont), the range is shown with its partial-footprint label beside it.
+its measured contribution only. When the footprint is partial but above the rule, the range is shown with its
+partial-footprint label beside it. A range that is zero from its low to its high value is a
+measured zero: screens, slides and tables print it **0 (measured)**, never as "not measured". The states with a measured
+zero or no statewide range are listed from the saved runs in [methods/tod.md](methods/tod.md).
 
 ### Extra scenarios
 
@@ -776,9 +766,9 @@ infrastructure, housing by right on commercial land, adaptive reuse (office and 
 conversions), starter-home lots, and fee deferral or waiver with affordability terms. The method
 note is [methods/extra_scenarios.md](methods/extra_scenarios.md).
 
-- **Where:** in the State mode's Scenario panel, the folded **Extra scenarios** group under the
-  benchmark switches; in the Reform mode, the folded **Extra scenarios** group under the reform
-  picker. The group opens by itself when an extra is on. The list, the titles and the
+- **Where:** in the left panel, under **More**, the folded **Variants · More scenarios**
+  group (with Pennsylvania's bills); on the Why tab, also the folded **Extra scenarios** group
+  under the reform picker in the left panel. The group opens by itself when an extra is on. The list, the titles and the
   descriptions come from the engine (`GET /api/v1/reforms`, `kind: "extra"`, and
   `GET /api/v1/scenarios`).
 - **Never a default.** "All five reforms", the Compare mode, the package and the tour use the five
@@ -821,7 +811,7 @@ target and a budget, see [Budget and target](#budget-and-target)).
 
 A housing committee asks: "with this budget, which option has the best chance of reaching our
 target, and at what net cost?" Open **Budget and target (ADUs)** on the Compare screen, or press
-**Budget and target** on the ADU reform's Decision tab.
+**Budget and target** in the ADU reform's Decision part.
 
 - **Inputs.** A target (additional ADU authorizations, 2027–2031), a budget ceiling in dollars
   (blank for none), the accepted chance (the smallest share of modeled draws you accept), the
@@ -904,7 +894,7 @@ pairs declared in advance. Each chart says it is "a prompt for a question, not a
 `make context STATE=PA` builds these facts on your computer
 ([method](methods/context.md)).
 
-### 4. Methods & GitHub (Method & data)
+### 4. Methods & GitHub
 
 A plain page to read, with no map: the method, the data and the code. On top, a **View the
 code on GitHub** button and four short cards in plain words: **Data we use**, **Methods**,
@@ -1008,7 +998,7 @@ never added into one score.
 ## Slides
 
 **Open slides** (in the **Share and export** menu) or **Open the full slides** (on the last page
-of Present) opens a 16:9 slide view of the current scenario, written by the engine from the
+of the Story) opens a 16:9 slide view of the current scenario, written by the engine from the
 same run: a summary, one slide per reform, the top drivers (for one reform), the package waterfall
 (for several) and the limits. Every slide footer carries the full stamp line: the scenario and
 state, "Frozen" and the date the law and data were read, the run's three fingerprints (code,
@@ -1041,9 +1031,9 @@ the (i).
   bill whose text now lives in the amended code section) is folded under "Earlier rules".
   "Sources and dates" lists every step's date and source.
 
-Where they appear: on the **Reform** screen's Decision tab (what would move it, is this rate
+Where they appear: on the **Why** tab's Decision part (what would move it, is this rate
 plausible, is the rule in force; for a Pennsylvania bill, only "is the rule in force", under the
-ADU reform); on **Method & data**, under the back-test (how sure); in the **county panel** when
+ADU reform); on **Methods & GitHub**, under the back-test (how sure); in the **county panel** when
 exactly one reform is on (what would move it there, is the rule in force there; local app only);
 and on **Place**, under the profile (is the rule in force for each reform switched on, or all
 five, and how sure).
@@ -1051,7 +1041,7 @@ five, and how sure).
 ## How much reform?
 
 A reform can go further or less far than its benchmark. The **policy dial** shows what each
-step does. Open it on the **Reform** screen: on the Decision tab, open **Variants** (never the
+step does. Open it on the **Why** tab: in the Decision part, open **Variants** (never the
 headline) and press **How much reform?** (the five benchmark reforms only).
 
 - **The dial** snaps to the levels the model actually ran, for example how many eligible lots
@@ -1082,7 +1072,7 @@ minute; the card says "Computing…" meanwhile. After that it opens at once.
 - **Does the order of the reforms hold?** (same section): the reforms from most to fewest homes
   with their likely ranges, the cases where moving one input to its low or high end changed the
   order, and how often one reform adds more than another across the simulated futures.
-- **With less data** (Method & data, in **Sparse-data test and ADU sensitivity**): the same
+- **With less data** (Methods & GitHub, in **Sparse-data test and ADU sensitivity**): the same
   method run with fewer inputs (data tiers 2, 1 and 0), to show how it behaves in a state with
   less complete data: the likely range per tier, how far the middle moves, how much wider the
   range gets, and which missing dataset hurts most.

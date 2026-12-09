@@ -76,6 +76,7 @@ import { plain } from "../lib/format.js";
 import { funnelFace, funnelHover } from "./map-funnel.js";
 import { reducedMotion } from "./motion.js";
 import { hoveredCounty, hoverPoint } from "./panel.js";
+import { route, storyOpen, tourOpen } from "../state/store.js";
 import { CLASS_COLOURS, MAP_COLOURS, mapInsets, MEASURE_COLOURS } from "./map.js";
 import { dialView, view3d } from "./map-state.js";
 import { cellOf, kindOf, nameOf, pairOf, pairWords, yearOf } from "./projection.js";
@@ -878,6 +879,21 @@ export function RingCard({ face, id = "", src = hoverPoint, space = "map", class
  * (`proj` while the Projection layer is on).
  */
 export function HoverRing({ map, measure = "change", proj = null }) {
+  // A county held by the search box (or a list) lets go when the reader moves on: another
+  // screen or tab, or the story opening or closing. The circle never stays pinned over a view
+  // it no longer belongs to. The guide keeps its own pointed county while it is open.
+  const screen = route.value.name;
+  const story = Boolean(storyOpen.value);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) {
+      moved.current = true;
+      return;
+    }
+    if (tourOpen.peek()) return;
+    if (hoveredCounty.peek()) hoveredCounty.value = "";
+    if (hoverPoint.peek()) hoverPoint.value = null;
+  }, [screen, story]);
   const hot = view3d.value ? "" : hoveredCounty.value;
   const dv = dialView.value;
   const fh = funnelHover.value;

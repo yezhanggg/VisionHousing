@@ -227,7 +227,7 @@ def test_one_rounding_per_record(site, built):
         shown = {x["key"]: x["shown"] for x in run["explanation"]["headline"]["numbers"]}
         rec = run["reform_results"][key]["added"]
         for q in ("p10", "p90"):
-            assert f"{bd.homes(rec[q])} units" == shown["added"][q], (key, q)
+            assert f"{bd.homes(rec[q])} homes" == shown["added"][q], (key, q)
         assert bd.span(rec) in page
 
 

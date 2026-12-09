@@ -311,8 +311,16 @@ def test_expand_and_collapse_move_the_map_area(browser, base_url):
     settle_screen(page, "compare")
     right = page.locator('[data-zone="right"]')
     narrow = right.bounding_box()["width"]
-    page.wait_for_timeout(600)
-    centre = page.locator(".map-canvas").get_attribute("data-center")
+    # The map's centre once it has settled: written, and the same two reads apart.
+    canvas = page.locator(".map-canvas")
+    expect(canvas).to_have_attribute("data-center", re.compile(r"\d"), timeout=30000)
+    centre = None
+    for _ in range(40):
+        page.wait_for_timeout(300)
+        now = canvas.get_attribute("data-center")
+        if now == centre:
+            break
+        centre = now
     toggle = right.get_by_test_id("look-expand")
     expect(toggle).to_have_attribute("aria-expanded", "false")
     expect(toggle).to_contain_text("Expand")
@@ -679,7 +687,7 @@ def test_phone_sheet_reads_like_the_wide_panel(browser, base_url):
         context.close()
 
 
-FONTS_JS = """async () => {
+FONTS_JS = """async (head) => {
   await document.fonts.ready;
   const faces = [...document.fonts];
   const loaded = (fam) => faces.some(
@@ -687,12 +695,20 @@ FONTS_JS = """async () => {
   const first = (sel) => { const el = document.querySelector(sel);
     return el ? getComputedStyle(el).fontFamily.split(',')[0].replace(/"/g, '').trim() : ''; };
   return { sans: loaded('DM Sans'), serif: loaded('Newsreader'),
-           body: first('body'), head: first('.intro-title, .dock-title, .mp-title') };
+           body: first('body'), head: first(head) };
 }"""
+
+# Each page's title and its face: the home and Methods titles in the serif, the tool's panel
+# titles in the sans (bold, as the Results headline; Ye's round 5).
+FONT_HEADS = {
+    "#/": (".intro-title", "Newsreader"),
+    "tool": (".dock-title", "DM Sans"),
+    "#/method?v=1&s=TL": (".mp-title", "Newsreader"),
+}
 
 
 def test_fonts_load_on_every_page(browser, base_url):
-    """The same two web fonts are loaded and used on Home, Tool and Methods & GitHub."""
+    """Both web fonts load on Home, Tool and Methods & GitHub; each title is in its face."""
     for route in ("#/", SCREENS["state"], "#/method?v=1&s=TL"):
         context = browser.new_context(viewport=DESKTOP)
         page = context.new_page()
@@ -700,10 +716,11 @@ def test_fonts_load_on_every_page(browser, base_url):
         page.goto(f"{base_url}{route}")
         expect(page.locator(".site-pill")).to_be_visible(timeout=30000)
         page.wait_for_timeout(1500)
-        got = page.evaluate(FONTS_JS)
+        sel, face = FONT_HEADS.get(route, FONT_HEADS["tool"])
+        got = page.evaluate(FONTS_JS, sel)
         assert got["sans"] and got["serif"], (route, got)
         assert got["body"] == "DM Sans", (route, got)
-        assert got["head"] == "Newsreader", (route, got)
+        assert got["head"] == face, (route, got)
         # Both start loading with the page (preloaded), so they are ready for the first paint.
         assert page.locator('link[rel="preload"][as="font"]').count() == 2
         assert watch.problems == [], (route, watch.problems)

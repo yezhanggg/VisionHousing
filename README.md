@@ -6,11 +6,11 @@ Every screen, export and document gives the same five answers, in this order:
 
 | # | Answer | What you learn | Where it lives in the tool |
 |---|---|---|---|
-| 1 | **The question** | Which rule, which state, what is counted (homes authorized by building permits, 2027–2031), what current law already allows, and the date the law and data were frozen | The left panel: **1 Reforms**, **2 State**, and the run line at its foot |
+| 1 | **The question** | Which rule, which state, what is counted (homes authorized by building permits, 2027–2031), what current law already allows, and the date the law and data were frozen | The left panel: **1 State**, **2 Reforms**, and the run line at its foot |
 | 2 | **The answer** | Homes added: the likely range, the middle, the share of the baseline, and each year | The right panel's **1 The answer**, first on every screen |
-| 3 | **Where and why** | Which counties gain, the step that stops most homes, and the input that moves the answer most | The right panel's **2 Where** and **3 Why**; the map and **One place** (where); **How it works**, funnel and drivers (why) |
+| 3 | **Where and why** | Which counties gain, the step that stops most homes, and the input that moves the answer most | The right panel's **2 Where** and **3 Why**; the map and the **Place** tab (where); the **Why** tab's steps and drivers (why) |
 | 4 | **How sure** | The evidence grade, how often past ranges caught the real result, what is team judgement, and which input could flip the order of the reforms | The right panel's **4 How sure**; the grade chip beside each headline range; the Methods & GitHub page |
-| 5 | **Use it** | A brief, a hearing brief, a CSV table, slides and a share link, all from the same dated run | **Share and export**, on every screen |
+| 5 | **Use it** | A brief, a hearing brief, a CSV table, slides and a share link, all from the same dated run | **Share and export**, on every screen; **Story** plays the answer as short pages in the right panel |
 
 **Compare** puts answers 2 and 4 side by side for all five reforms: "brief this one first", or "too close to call, and here is the input that decides it".
 

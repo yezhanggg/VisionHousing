@@ -51,6 +51,35 @@ export const TILES = [
  * read from the drawn row), and the rows in view. */
 export const ROW = 28;
 const rowH = (el) => el?.querySelector(".sc-row")?.offsetHeight || ROW;
+
+/** How far a row tilts at the wheel's top and bottom edges (degrees), and how dim it gets. */
+const TILT_DEG = 42;
+const TILT_DIM = 0.45;
+
+/**
+ * Tilt and dim each row of the wheel `el` by where it sits: flat and full in the middle (the
+ * band), turned back toward the edges, as on a turning wheel. Wide screens without reduced
+ * motion only (css/state-chooser.css gives the box its perspective there); elsewhere the rows
+ * stay flat. Inline transform and opacity, so no animation keeps running at rest.
+ */
+function tilt(el) {
+  if (!el) return;
+  const on = typeof matchMedia === "function" &&
+    matchMedia("(min-width: 768px) and (prefers-reduced-motion: no-preference)").matches;
+  const box = el.clientHeight;
+  for (const row of el.querySelectorAll(".sc-row")) {
+    if (!on || !box) {
+      row.style.transform = "";
+      row.style.opacity = "";
+      continue;
+    }
+    const h = row.offsetHeight;
+    // 0 as the row comes in at the bottom, 1/2 in the middle, 1 as it leaves at the top.
+    const p = Math.min(1, Math.max(0, (box - (row.offsetTop - el.scrollTop)) / (box + h)));
+    row.style.transform = `rotateX(${(TILT_DEG * (1 - 2 * p)).toFixed(2)}deg)`;
+    row.style.opacity = (TILT_DIM + (1 - TILT_DIM) * (1 - Math.abs(2 * p - 1))).toFixed(3);
+  }
+}
 export const ROWS_IN_VIEW = 5;
 /** The pause after the last scroll or key before the state in the band is picked (ms), and
  * after the scroll's own end (`scrollend`). */
@@ -135,6 +164,7 @@ export function StateChooser({ state, words = "" }) {
     setBand(at);
     const el = wheel.current;
     turnTo(at, !el?.dataset.ready);
+    tilt(el);
     if (el && rows.length > 1) el.dataset.ready = "1";
   }, [state, rows.length]);
   // Pick the row in the band once the wheel has stopped: the row a turn was heading to (the
@@ -153,7 +183,9 @@ export function StateChooser({ state, words = "" }) {
   useEffect(() => {
     const el = wheel.current;
     if (!el) return undefined;
+    let drawn = 0;
     const onScroll = () => {
+      if (!drawn) drawn = requestAnimationFrame(() => ((drawn = 0), tilt(el)));
       if (!el.dataset.ready) return;
       setBand(aim.current ?? rowAt(el));
       clearTimeout(timer.current);
@@ -173,12 +205,36 @@ export function StateChooser({ state, words = "" }) {
       aim.current = null;
       reader.current = true;
     };
+    // Shown after being hidden (the phone's controls fold behind "Change"): the wheel lost its
+    // turn while it had no size, and showing it scrolls it to the top row. Turn it back to the
+    // state in view at once, and let that scroll pass unheard (it is not the reader's), so
+    // opening the controls never picks another state.
+    let shown = el.clientHeight > 0;
+    const seen = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
+      const now = el.clientHeight > 0;
+      if (now && !shown && el.dataset.ready) {
+        const { rows: all, state: st } = live.current;
+        const i = Math.max(0, all.findIndex((r) => r.code === st));
+        clearTimeout(timer.current);
+        aim.current = null;
+        delete el.dataset.ready;
+        el.scrollTop = i * rowH(el);
+        setBand(i);
+        tilt(el);
+        requestAnimationFrame(() => requestAnimationFrame(() => (el.dataset.ready = "1")));
+      }
+      shown = now;
+    }) : null;
+    seen?.observe(el);
+    tilt(el);
     const hands = ["wheel", "touchstart", "pointerdown"];
     el.addEventListener("scroll", onScroll, { passive: true });
     el.addEventListener("scrollend", onEnd);
     for (const h of hands) el.addEventListener(h, byHand, { passive: true });
     return () => {
       clearTimeout(timer.current);
+      seen?.disconnect();
+      cancelAnimationFrame(drawn);
       el.removeEventListener("scroll", onScroll);
       el.removeEventListener("scrollend", onEnd);
       for (const h of hands) el.removeEventListener(h, byHand);

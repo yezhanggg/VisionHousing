@@ -284,8 +284,8 @@ def test_reduced_motion_lands_final(browser, site_url, st):
     steps = run_of(st, "adu")["explanation"]["funnels"]["adu"]["steps"]
     first = page.evaluate(
         """(own) => new Promise((done) => { own = eval(own);
-          [...document.querySelectorAll('[role=tab]')]
-            .find((t) => t.textContent.trim() === 'Funnel').click();
+          [...document.querySelectorAll('.why-jump a')]
+            .find((t) => t.textContent.trim() === 'Steps').click();
           requestAnimationFrame(() => done([...document.querySelectorAll('#funnel .funnel-step')]
             .map((li) => own(li.querySelector('.funnel-value .num-btn .tick')
                              || li.querySelector('.funnel-value .value'))))); })""",

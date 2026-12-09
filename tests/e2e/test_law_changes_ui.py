@@ -129,7 +129,7 @@ def test_table_twin_by_keyboard(browser, base_url):
     wait_results(page)
     turn_on(page)
     d = changes(base_url)
-    page.get_by_role("button", name="County table").click()
+    page.get_by_role("button", name="All counties (table)").click()
     table = page.get_by_test_id("law-table")
     expect(table).to_be_visible(timeout=30000)
     rows = table.locator("tbody tr")
@@ -213,7 +213,7 @@ def test_state_law_answers_and_shading(browser, base_url):
     expect(key.locator(".law-key-row[data-answer=unresolved] .law-key-share")).to_have_text(
         d["statewide"]["classes"]["unresolved"]["share"]["shown"]
     )
-    page.get_by_role("button", name="County table").click()
+    page.get_by_role("button", name="All counties (table)").click()
     first = d["counties"][0]
     page.get_by_test_id("law-table").get_by_role("button", name=first["name"]).click()
     card = page.get_by_test_id("law-card")
@@ -229,7 +229,7 @@ def test_state_law_answers_and_shading(browser, base_url):
 
 
 def _open_county_card(page, name: str):
-    page.get_by_role("button", name="County table").click()
+    page.get_by_role("button", name="All counties (table)").click()
     page.get_by_test_id("law-table").get_by_role("button", name=name).click()
     card = page.get_by_test_id("law-card")
     expect(card).to_be_visible(timeout=30000)

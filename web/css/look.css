@@ -231,12 +231,13 @@
 
 .why-jump {
   position: sticky;
-  top: -14px;
+  /* Flush with the top of the panel's scroll area: no strip where the text shows through. */
+  top: -16px;
   z-index: 3;
   display: flex;
   gap: 2px;
-  margin: -14px -14px 0;
-  padding: 6px 10px;
+  margin: -16px -18px 0;
+  padding: 6px 14px;
   overflow-x: auto;
   border-bottom: 1px solid var(--line);
   background: var(--surface);

@@ -45,13 +45,18 @@ from visionhousing.engine.records import Record
 from visionhousing.ledger import Ledger
 
 __all__ = [
+    "REFORM_STATES",
     "REGISTRY",
     "Draws",
+    "ReformNotAvailableError",
     "ReformResult",
     "ReformSpec",
     "RunContext",
+    "available_in",
+    "check_available",
     "get_reform",
     "register",
+    "state_bills",
 ]
 
 
@@ -221,6 +226,8 @@ class ReformSpec:
         excludes: Other families this reform reaches the same lots or projects as
             (an extra scenario and the benchmark it builds on); a package may hold
             only one of them, so no home is counted twice.
+        states: State codes the reform may run in; empty means every state. A
+            state bill is written against one state's law (see :data:`REFORM_STATES`).
     """
 
     key: str
@@ -229,6 +236,52 @@ class ReformSpec:
     family: str
     uses: str
     excludes: tuple[str, ...] = ()
+    states: tuple[str, ...] = ()
+
+
+REFORM_STATES: dict[str, tuple[str, ...]] = {
+    "pa_hb2186": ("PA", "TL"),
+    "pa_sb1346": ("PA", "TL"),
+}
+"""Reforms that may run only in some states: key -> state codes.
+
+A state bill amends one state's law (Pennsylvania's bills name the Municipalities
+Planning Code, Philadelphia and Pittsburgh), so running it on another state's pack
+answers no real question. The engine refuses it there with
+:class:`ReformNotAvailableError`. Testland (``TL``) carries Pennsylvania's bills so the
+tests can check them. Every other reform runs in every state. The static export
+(``export_static.STATE_BILLS``) and the live scenario list read this map."""
+
+
+class ReformNotAvailableError(ValueError):
+    """A reform asked for in a state it is not written for (a bill of another state)."""
+
+    def __init__(self, key: str, title: str, state: str, states: tuple[str, ...]):
+        self.key, self.state, self.states = key, state, states
+        real = [s for s in states if s != "TL"] or list(states)
+        super().__init__(
+            f"{title} ('{key}') is a bill of {', '.join(real)}; it is not available in "
+            f"{state}. It runs only in: {', '.join(states)}."
+        )
+
+
+def available_in(key: str, state: str) -> bool:
+    """Whether reform ``key`` may run in ``state`` (unknown keys: ``KeyError``)."""
+    spec = get_reform(key)
+    return not spec.states or str(state).upper() in spec.states
+
+
+def check_available(key: str, state: str) -> None:
+    """Raise :class:`ReformNotAvailableError` when reform ``key`` may not run in ``state``."""
+    spec = get_reform(key)
+    if not available_in(key, state):
+        raise ReformNotAvailableError(spec.key, spec.title, str(state).upper(), spec.states)
+
+
+def state_bills(state: str) -> tuple[str, ...]:
+    """The state-only reforms (bills) offered in ``state``, in registry order."""
+    st = str(state).upper()
+    return tuple(k for k, spec in REGISTRY.items() if spec.states and st in spec.states)
 
 
 REGISTRY: dict[str, ReformSpec] = {}
@@ -242,6 +295,7 @@ def register(
     family: str | None = None,
     uses: str | None = None,
     excludes: tuple[str, ...] = (),
+    states: tuple[str, ...] | None = None,
 ):
     """Register a reform adapter under ``key`` (a decorator).
 
@@ -251,6 +305,8 @@ def register(
         family: Family name (defaults to the key).
         uses: Ledger ``used_by`` name (defaults to the family).
         excludes: Families that may not share a package with this reform.
+        states: States the reform may run in; ``None`` takes :data:`REFORM_STATES`
+            (empty there: every state).
 
     Returns:
         The decorator; it returns the adapter unchanged.
@@ -263,16 +319,33 @@ def register(
         if key in REGISTRY:
             raise ValueError(f"reform '{key}' is already registered")
         fam = family or key
+        where = tuple(s.upper() for s in (REFORM_STATES.get(key, ()) if states is None else states))
         REGISTRY[key] = ReformSpec(
-            key, title, _screenable(adapter, fam), fam, uses or fam, tuple(excludes)
+            key,
+            title,
+            _screenable(adapter, fam, key, title, where),
+            fam,
+            uses or fam,
+            tuple(excludes),
+            where,
         )
         return adapter
 
     return wrap
 
 
-def _screenable(adapter: Adapter, family: str) -> Adapter:
+def _screenable(
+    adapter: Adapter,
+    family: str,
+    key: str = "",
+    title: str = "",
+    states: tuple[str, ...] = (),
+) -> Adapter:
     """The adapter, plus the practical capacity screen when its options ask for it.
+
+    A reform limited to some ``states`` (a state bill) refuses any other state's
+    context with :class:`ReformNotAvailableError` before it reads any data, whichever
+    path calls it (the run, a package rerun, a comparison or the tornado).
 
     With the option ``capacity_screen`` (or a variant that sets it) the reform's
     added homes are multiplied by the practical capacity multiplier
@@ -284,6 +357,10 @@ def _screenable(adapter: Adapter, family: str) -> Adapter:
 
     @functools.wraps(adapter)
     def run(context: RunContext, draws: Draws, options: Mapping[str, Any]) -> ReformResult:
+        if states:
+            here = str(getattr(context.state, "state", "")).upper()
+            if here not in states:
+                raise ReformNotAvailableError(key, title, here, states)
         res = adapter(context, draws, options)
         from visionhousing.engine.capacity import screen_result, screen_wanted
 

@@ -61,11 +61,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import html
 import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -602,11 +602,64 @@ def normalise(text: str) -> str:
     return re.sub(r"\s+", "", t).lower()
 
 
+class _PageText(HTMLParser):
+    """Collects the visible text of a page with the standard library's HTML parser.
+
+    Every tag, comment and declaration becomes one space (so words on either side stay
+    apart); the text inside ``<script>`` and ``<style>`` is left out; character references
+    such as ``&amp;`` are turned into the characters they stand for.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.hidden = 0  # how many script/style blocks are open
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _HIDDEN_TAGS:
+            self.hidden += 1
+        self.parts.append(" ")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in _HIDDEN_TAGS and self.hidden:
+            self.hidden -= 1
+        self.parts.append(" ")
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.parts.append(" ")
+
+    def handle_data(self, data: str) -> None:
+        if not self.hidden:
+            self.parts.append(data)
+
+    def handle_comment(self, data: str) -> None:
+        self.parts.append(" ")
+
+    def handle_decl(self, decl: str) -> None:
+        self.parts.append(" ")
+
+    def handle_pi(self, data: str) -> None:
+        self.parts.append(" ")
+
+    def unknown_decl(self, data: str) -> None:
+        self.parts.append(" ")
+
+
+_HIDDEN_TAGS = frozenset({"script", "style"})
+"""Tags whose contents are code, not visible text (the parser reports tag names in lower case)."""
+
+
 def html_text(raw: str) -> str:
-    """Visible text of a web page (scripts and styles removed, tags dropped)."""
-    t = re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S | re.I)
-    t = html.unescape(re.sub(r"<[^>]+>", " ", t))
-    return re.sub(r"\s+", " ", t)
+    """Visible text of a web page (scripts and styles removed, tags dropped).
+
+    The page is read with :class:`html.parser.HTMLParser`, not a regular expression, so end
+    tags written as ``</script >``, in capitals, or with a line break before the ``>`` still
+    close the block. The result is only searched for recorded quotes; it is never shown as HTML.
+    """
+    reader = _PageText()
+    reader.feed(raw)
+    reader.close()
+    return re.sub(r"\s+", " ", "".join(reader.parts))
 
 
 def verify_text(schedule: Schedule, doc_id: str, text: str) -> list[str]:

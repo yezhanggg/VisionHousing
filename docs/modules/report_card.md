@@ -73,7 +73,7 @@ The ADU physical-fit row carries the lot-fit table's own label from
 `assumptions/calibration/adu_fit.yaml` (`provenance.measurement`: an outside measurement, not
 rebuilt by `make data`) with its open accuracy check, in the same words as the ADU lever card
 (`api.cards.fit_measurement_note`, words in `assumptions/cards.yaml`), for every state. The
-Method & data screen prints it in the row's limits. The table's three inputs (NAIP 2022
+Methods & GitHub page prints it in the row's limits. The table's three inputs (NAIP 2022
 imagery, Microsoft building footprints, county parcel layers) are registry rows in
 `data/sources.yaml`, marked "read outside the product; not fetched by `make data`".
 

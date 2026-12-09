@@ -49,7 +49,7 @@ Registered reforms:
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -548,6 +548,42 @@ def _with_sources(out: ReformResult, extra: tuple[str, ...]) -> ReformResult:
     return replace(out, headline=new, records=records)
 
 
+def _with_ids(out: ReformResult, extra: Sequence[str]) -> ReformResult:
+    """``out`` with ``extra`` ledger ids added to every record's ``assumption_ids``.
+
+    Values are unchanged.
+
+    For inputs that shape every number of a reform from outside its funnel (the
+    transit rule that builds the station-area land when the pack has no such columns).
+    """
+    extra = tuple(extra)
+    if not extra:
+        return out
+
+    def one(r: Any) -> Any:
+        ids = getattr(r, "assumption_ids", None)
+        if ids is None or set(extra) <= set(ids):
+            return r
+        return r.model_copy(update={"assumption_ids": tuple(dict.fromkeys((*ids, *extra)))})
+
+    head = one(out.headline) if out.headline is not None else None
+    records = {k: (head if v is out.headline else one(v)) for k, v in out.records.items()}
+    return replace(
+        out,
+        headline=head,
+        records=records,
+        steps=tuple(one(s) for s in out.steps),
+        assumption_ids=tuple(dict.fromkeys((*out.assumption_ids, *extra))),
+    )
+
+
+def _transit_rule_ids(state: Any) -> tuple[str, ...]:
+    """The transit-rule ledger ids, when the TOD land is built from blocks (no pack columns)."""
+    from visionhousing.features.transit import TransitRule
+
+    return () if "transit_land_m2_0_50mi" in state.tracts else tuple(TransitRule.LEDGER_IDS)
+
+
 def _adu_adapter(scenario_id: str):
     def adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -> ReformResult:
         state = context.state
@@ -815,17 +851,23 @@ def parking_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any
     count = options.get(OPTION_POPULATION)
     if count:
         # A named variant (wa_parking_ofm_population): place sizes from the state estimate.
-        state_reach, state_notes = place_rights.parking_reach(
-            state, counties, ledger, population_count=str(count)
+        state_reach, state_notes, reach_ids = place_rights.parking_reach(
+            state, counties, ledger, population_count=str(count), with_ids=True
         )
     else:
-        state_reach, state_notes = parking_reach(state, counties, ledger)
+        state_reach, state_notes, reach_ids = parking_reach(state, counties, ledger, with_ids=True)
     nc_style = state_reach is not None and not count
     if state_reach is None and not count:
-        state_reach, state_notes = place_rights.parking_reach(state, counties, ledger)
+        state_reach, state_notes, reach_ids = place_rights.parking_reach(
+            state, counties, ledger, with_ids=True
+        )
     caps, state_reach, state_notes = _state_caps(
         context, ledger, flags, counties, options, state_reach, state_notes, nc_style
     )
+    # The state-law reach's inputs (the delivered share, the window, the growth-area
+    # shares) are listed on the records it scales; a cap variant that drops it lists
+    # its own inputs instead (StateCaps.ids: the window, the growth-area shares).
+    reach_ids = reach_ids if state_reach is not None else ()
     local_notes: tuple[str, ...] = ()
     if which == "local_readings":
         mix, local_notes = _local_minimums(
@@ -852,6 +894,7 @@ def parking_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any
         min_share_kept=float(options.get(OPTION_MIN_KEPT, 0.0)),
         minimums=mix,
         caps=caps,
+        reach_ids=reach_ids,
     )
     title = state.scenarios["parking"].title
     # A state law already in force (North Carolina's parking law) is said first.
@@ -1516,10 +1559,14 @@ def tod_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -
     status = _tod_status(context, res, tracts, ledger)
     if status is not None:
         notes.append(_tod_status_note(status))
-    draft = sorted(i for i in head.assumption_ids if i in ledger and ledger[i].status == "draft")
+    # The transit rule's ids (land built from blocks) go on every record before the
+    # draft note is written, so the note names every draft input the headline lists.
+    rule_ids = _transit_rule_ids(state)
+    ids = tuple(dict.fromkeys((*head.assumption_ids, *rule_ids)))
+    draft = sorted(i for i in ids if i in ledger and ledger[i].status == "draft")
     if draft:
         notes.append(_draft_note(draft, ledger))
-    return ReformResult(
+    out = ReformResult(
         reform="tod",
         title=scenario.title,
         level="tract",
@@ -1537,6 +1584,7 @@ def tod_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -
         status=status,
         **_site_arrays(res, TOD_STOCK),
     )
+    return _with_ids(out, rule_ids)
 
 
 # Registered through ``package_scaled``: without per-draw package shares in the options

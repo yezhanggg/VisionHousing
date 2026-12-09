@@ -631,11 +631,11 @@ The missing-middle record (six cities that allowed 2 to 4 homes saw no measurabl
 
 | State | Accessory dwelling units | Missing middle | Transit-oriented density | Parking requirement reduction | Development fee reduction | All five together |
 |---|---|---|---|---|---|---|
-| Massachusetts | 1,390 (523 to 3,010) | 656 (78 to 2,610) | 1,150 (4 to 3,890) | 1,170 (480 to 2,520) | 1,850 (706 to 4,180) | 7,730 (4,220 to 12,700) |
+| Massachusetts | 1,390 (523 to 3,010) | 656 (78 to 2,610) | 1,150 (3 to 3,890) | 1,170 (480 to 2,520) | 1,850 (706 to 4,180) | 7,730 (4,220 to 12,700) |
 | Maine | 108 (40 to 244) | 36 (6 to 112) | Not measured | 63 (22 to 133) | 1,050 (347 to 2,250) | 1,330 (579 to 2,590) (measured parts only) |
 | Michigan | 4,150 (1,760 to 8,150) | 423 (84 to 1,360) | 56 (0 to 169) | 415 (109 to 965) | 4,360 (1,120 to 10,600) | 10,800 (5,590 to 18,400) |
 | North Carolina | 3,440 (1,440 to 6,880) | 341 (73 to 1,220) | 29 (0 to 301) | 172 (72 to 341) | 15,000 (5,830 to 31,000) | 20,200 (10,100 to 36,700) |
-| Ohio | 4,120 (1,780 to 8,120) | 349 (92 to 1,100) | 16 (0 to 118) | 1,500 (626 to 2,990) | 6,370 (2,390 to 13,200) | 13,700 (7,690 to 22,500) |
+| Ohio | 4,120 (1,780 to 8,120) | 349 (93 to 1,100) | 16 (0 to 118) | 1,500 (626 to 2,990) | 6,370 (2,390 to 13,200) | 13,700 (7,690 to 22,500) |
 | Oregon | 958 (381 to 2,030) | 41 (2 to 268) | 94 (0 to 494) | 342 (120 to 768) | 2,160 (713 to 5,090) | 4,180 (2,070 to 7,510) |
 | Pennsylvania | 4,570 (1,970 to 9,030) | 560 (119 to 1,890) | 319 (4 to 1,470) | 1,320 (595 to 2,530) | 4,640 (1,870 to 9,310) | 13,000 (7,790 to 19,900) |
 | Vermont | 103 (41 to 222) | 4 (1 to 17) | 0 (0 to 0) | 71 (30 to 143) | 441 (174 to 917) | 663 (340 to 1,200) |
@@ -721,12 +721,12 @@ Massachusetts is the third state the method is set up for. Two things differ fro
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
 | Baseline (no reform): homes permitted | 29,900 to 115,000 (middle 66,700); past ranges like it caught the real total: state ranges 7 of 8 (88%), county ranges 133 of 210 (63%) | - | - |
-| Accessory dwelling units | 523 to 3,010 (middle 1,390) | 0.7% to 6.2% (middle 2.2%) | 523 to 3,010 (middle 1,390) |
-| Missing middle | 78 to 2,610 (middle 656) | 0.1% to 4.8% (middle 1.0%) | 57 to 1,980 (middle 491) |
-| Transit-oriented density | 4 to 3,890 (middle 1,150) | 0.0% to 6.4% (middle 1.9%) | 3 to 3,560 (middle 1,050) |
-| Parking requirement reduction | 480 to 2,520 (middle 1,170) | 1.1% to 2.9% (middle 1.8%) | 480 to 2,520 (middle 1,170) |
-| Development fee reduction | 706 to 4,180 (middle 1,850) | 1.4% to 5.3% (middle 3.0%) | 706 to 4,180 (middle 1,850) |
-| All five together | 4,220 to 12,700 (middle 7,730) | 7.0% to 20.8% (middle 11.7%) | - |
+| Accessory dwelling units | 523 to 3,010 (middle 1,390) | 0.725% to 6.17% (middle 2.16%) | 523 to 3,010 (middle 1,390) |
+| Missing middle | 78 to 2,610 (middle 656) | 0.121% to 4.81% (middle 0.996%) | 57 to 1,980 (middle 491) |
+| Transit-oriented density | 3 to 3,890 (middle 1,150) | 0.00519% to 6.37% (middle 1.86%) | 3 to 3,560 (middle 1,050) |
+| Parking requirement reduction | 480 to 2,520 (middle 1,170) | 1.07% to 2.89% (middle 1.82%) | 480 to 2,520 (middle 1,170) |
+| Development fee reduction | 706 to 4,180 (middle 1,850) | 1.44% to 5.29% (middle 3.01%) | 706 to 4,180 (middle 1,850) |
+| All five together | 4,220 to 12,700 (middle 7,730) | 7.02% to 20.8% (middle 11.7%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -754,12 +754,12 @@ Wyoming is a sparse-data state with a different gap from Vermont. It runs with t
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
 | Baseline (no reform): homes permitted | 4,860 to 17,800 (middle 10,100); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 250 of 340 (74%) | - | - |
-| Accessory dwelling units | 91 to 415 (middle 212) | 0.8% to 5.6% (middle 2.1%) | 91 to 415 (middle 212) |
-| Missing middle | 0 to 27 (middle 4) | 0.0% to 0.3% (middle 0.0%) | 0 to 20 (middle 3) |
-| Transit-oriented density | 0 to 0 (middle 0) | 0.0% to 0.0% (middle 0.0%) | 0 to 0 (middle 0) |
-| Parking requirement reduction | 9 to 51 (middle 23) | 0.1% to 0.4% (middle 0.2%) | 9 to 51 (middle 23) |
-| Development fee reduction | 133 to 755 (middle 337) | 1.7% to 6.1% (middle 3.5%) | 133 to 755 (middle 337) |
-| All five together | 349 to 1,110 (middle 646) | 3.7% to 10.6% (middle 6.5%) | - |
+| Accessory dwelling units | 91 to 415 (middle 212) | 0.788% to 5.63% (middle 2.07%) | 91 to 415 (middle 212) |
+| Missing middle | 0 to 27 (middle 4) | 0% to 0.309% (middle 0.0363%) | 0 to 21 (middle 3) |
+| Transit-oriented density | 0 to 0 (middle 0) | 0% to 0% (middle 0%) | 0 to 0 (middle 0) |
+| Parking requirement reduction | 9 to 51 (middle 23) | 0.125% to 0.385% (middle 0.237%) | 9 to 51 (middle 23) |
+| Development fee reduction | 133 to 755 (middle 337) | 1.68% to 6.12% (middle 3.54%) | 133 to 755 (middle 337) |
+| All five together | 349 to 1,110 (middle 646) | 3.74% to 10.6% (middle 6.51%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -783,12 +783,12 @@ Ohio runs on national (tier 0) data with the same commands (`make data STATE=OH`
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
 | Baseline (no reform): homes permitted | 62,200 to 206,000 (middle 154,000); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 820 of 1,288 (64%) | - | - |
-| Accessory dwelling units | 1,780 to 8,120 (middle 4,120) | 1.2% to 8.1% (middle 3.1%) | 1,780 to 8,120 (middle 4,120) |
-| Missing middle | 92 to 1,100 (middle 349) | 0.1% to 1.0% (middle 0.3%) | 68 to 809 (middle 252) |
-| Transit-oriented density | 0 to 118 (middle 16) | 0.0% to 0.1% (middle 0.0%) | 0 to 112 (middle 15) |
-| Parking requirement reduction | 626 to 2,990 (middle 1,500) | 0.6% to 1.8% (middle 1.1%) | 626 to 2,990 (middle 1,500) |
-| Development fee reduction | 2,390 to 13,200 (middle 6,370) | 2.3% to 8.5% (middle 4.9%) | 2,390 to 13,200 (middle 6,370) |
-| All five together | 7,690 to 22,500 (middle 13,700) | 6.2% to 16.5% (middle 10.3%) | - |
+| Accessory dwelling units | 1,780 to 8,120 (middle 4,120) | 1.18% to 8.11% (middle 3.05%) | 1,780 to 8,120 (middle 4,120) |
+| Missing middle | 93 to 1,100 (middle 349) | 0.0615% to 0.986% (middle 0.261%) | 68 to 809 (middle 252) |
+| Transit-oriented density | 0 to 118 (middle 16) | 0% to 0.103% (middle 0.0117%) | 0 to 112 (middle 15) |
+| Parking requirement reduction | 626 to 2,990 (middle 1,500) | 0.649% to 1.81% (middle 1.11%) | 626 to 2,990 (middle 1,500) |
+| Development fee reduction | 2,390 to 13,200 (middle 6,370) | 2.32% to 8.49% (middle 4.86%) | 2,390 to 13,200 (middle 6,370) |
+| All five together | 7,690 to 22,500 (middle 13,700) | 6.22% to 16.5% (middle 10.3%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -823,12 +823,12 @@ North Carolina runs on national (tier 0) data with the same commands, plus two s
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
 | Baseline (no reform): homes permitted | 201,000 to 648,000 (middle 469,000); past ranges like it caught the real total: state ranges 1 of 8 (12%), county ranges 757 of 1,500 (50%) | - | - |
-| Accessory dwelling units | 1,440 to 6,880 (middle 3,440) | 0.3% to 2.1% (middle 0.8%) | 1,440 to 6,880 (middle 3,440) |
-| Missing middle | 73 to 1,220 (middle 341) | 0.0% to 0.3% (middle 0.1%) | 54 to 914 (middle 249) |
-| Transit-oriented density | 0 to 301 (middle 29) | 0.0% to 0.1% (middle 0.0%) | 0 to 272 (middle 28) |
-| Parking requirement reduction | 72 to 341 (middle 172) | 0.0% to 0.1% (middle 0.0%) | 72 to 341 (middle 172) |
-| Development fee reduction | 5,830 to 31,000 (middle 15,000) | 1.8% to 6.4% (middle 3.7%) | 5,830 to 31,000 (middle 15,000) |
-| All five together | 10,100 to 36,700 (middle 20,200) | 2.8% to 8.1% (middle 5.0%) | - |
+| Accessory dwelling units | 1,440 to 6,880 (middle 3,440) | 0.308% to 2.15% (middle 0.805%) | 1,440 to 6,880 (middle 3,440) |
+| Missing middle | 73 to 1,220 (middle 341) | 0.0158% to 0.337% (middle 0.0824%) | 54 to 914 (middle 249) |
+| Transit-oriented density | 0 to 301 (middle 29) | 0% to 0.0745% (middle 0.00696%) | 0 to 272 (middle 28) |
+| Parking requirement reduction | 72 to 341 (middle 172) | 0.0236% to 0.0658% (middle 0.0413%) | 72 to 341 (middle 172) |
+| Development fee reduction | 5,830 to 31,000 (middle 15,000) | 1.76% to 6.4% (middle 3.69%) | 5,830 to 31,000 (middle 15,000) |
+| All five together | 10,100 to 36,700 (middle 20,200) | 2.8% to 8.08% (middle 5.04%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -851,12 +851,12 @@ Michigan runs on national (tier 0) data with the same commands and no Michigan-o
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
 | Baseline (no reform): homes permitted | 28,900 to 193,000 (middle 108,000); past ranges like it caught the real total: state ranges 7 of 8 (88%), county ranges 741 of 1,245 (60%) | - | - |
-| Accessory dwelling units | 1,760 to 8,150 (middle 4,150) | 1.5% to 16.3% (middle 4.0%) | 1,760 to 8,150 (middle 4,150) |
-| Missing middle | 84 to 1,360 (middle 423) | 0.1% to 2.3% (middle 0.4%) | 63 to 1,010 (middle 312) |
-| Transit-oriented density | 0 to 169 (middle 56) | 0.0% to 0.3% (middle 0.1%) | 0 to 163 (middle 54) |
-| Parking requirement reduction | 109 to 965 (middle 415) | 0.2% to 0.7% (middle 0.4%) | 109 to 965 (middle 415) |
-| Development fee reduction | 1,120 to 10,600 (middle 4,360) | 2.2% to 8.0% (middle 4.6%) | 1,120 to 10,600 (middle 4,360) |
-| All five together | 5,590 to 18,400 (middle 10,800) | 6.1% to 25.0% (middle 10.8%) | - |
+| Accessory dwelling units | 1,760 to 8,150 (middle 4,150) | 1.46% to 16.3% (middle 4.03%) | 1,760 to 8,150 (middle 4,150) |
+| Missing middle | 84 to 1,360 (middle 423) | 0.0756% to 2.3% (middle 0.433%) | 63 to 1,010 (middle 312) |
+| Transit-oriented density | 0 to 169 (middle 56) | 0% to 0.305% (middle 0.0523%) | 0 to 163 (middle 54) |
+| Parking requirement reduction | 109 to 965 (middle 415) | 0.236% to 0.661% (middle 0.414%) | 109 to 965 (middle 415) |
+| Development fee reduction | 1,120 to 10,600 (middle 4,360) | 2.18% to 7.95% (middle 4.59%) | 1,120 to 10,600 (middle 4,360) |
+| All five together | 5,590 to 18,400 (middle 10,800) | 6.13% to 25% (middle 10.8%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 

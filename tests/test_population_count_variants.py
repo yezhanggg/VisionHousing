@@ -340,6 +340,9 @@ def test_nc_variant_runs_and_only_lowers_adus(tl_nc):
     a, b = plain.reforms["adu"].state_draws, var.reforms["adu"].state_draws
     assert np.all(b <= a + 1e-9) and np.any(b < a - 1e-9)
     assert np.array_equal(plain.baseline_draws, var.baseline_draws)
+    # The variant cites the estimate on the number it changes (its Alternatives row's source).
+    assert "fixture_estimates" in var.reforms["adu"].added.source_ids
+    assert "fixture_estimates" not in plain.reforms["adu"].added.source_ids
 
 
 # ---------------------------------------------------------------- WA engine (Testland)
@@ -458,6 +461,18 @@ def test_wa_ofm_moves_a_city_up_a_tier_and_off_equals_census(tl_wa):
     assert "2020 Census counts" in n0[0] and "fixture OFM" in n1[0]
     with pytest.raises(ValueError, match="not a population count"):
         ep.parking_reach(tl_wa, counties, tl_wa.ledger, population_count="nope")
+
+
+def test_wa_parking_variant_cites_the_estimate_on_its_number(tl_wa):
+    from visionhousing.engine.core import run
+
+    plain = run("TL", {"parking": {}}, draws=200, context=tl_wa, use_cache=False)
+    opt = {"parking": {"population_count": "tl_ofm"}}
+    var = run("TL", opt, draws=200, context=tl_wa, use_cache=False)
+    assert "fixture_ofm" in var.reforms["parking"].added.source_ids
+    assert "fixture_ofm" not in plain.reforms["parking"].added.source_ids
+    head = var.reforms["parking"].result.headline
+    assert var.reforms["parking"].result.records["state"] is head  # one record, one id list
 
 
 def test_place_rows_without_estimates_are_the_census_rows(tl_wa):

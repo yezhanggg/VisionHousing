@@ -301,9 +301,13 @@ def open_variants(page) -> None:
 
 
 def wait_results(page: Page) -> None:
-    """Wait until the screen shows engine numbers (no loading line left)."""
-    expect(page.locator(".num-btn").first).to_be_visible(timeout=30000)
-    expect(page.locator(".status-line[role=status]")).to_have_count(0, timeout=30000)
+    """Wait until the screen shows engine numbers (no loading line left).
+
+    Up to two minutes: on GitHub's runner the slowest card (the lever card's variant runs)
+    can take longer than 30 s.
+    """
+    expect(page.locator(".num-btn").first).to_be_visible(timeout=120000)
+    expect(page.locator(".status-line[role=status]")).to_have_count(0, timeout=120000)
 
 
 def wait_screen(page: Page, route: str) -> None:
@@ -315,7 +319,7 @@ def wait_screen(page: Page, route: str) -> None:
         expect(page.locator(".status-line[role=status]")).to_have_count(0, timeout=30000)
     elif "place" in route:
         expect(page.locator("#ctl-own")).not_to_have_text(
-            "One place: people, homes, permits and transit"
+            "One place: people, homes, permits and transit", timeout=30000
         )
     else:
         wait_results(page)
@@ -334,7 +338,9 @@ def open_route(
     expect(page.locator("main#main")).to_be_visible()
     if route == "state":
         expect(page.locator(".map-canvas canvas")).to_have_count(1, timeout=15000)
-        expect(page.locator(".map-area")).not_to_have_attribute("data-map-status", "loading")
+        expect(page.locator(".map-area")).not_to_have_attribute(
+            "data-map-status", "loading", timeout=30000
+        )
     return context, page, watch
 
 

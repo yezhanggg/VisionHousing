@@ -199,6 +199,8 @@ def test_draft_rule_is_never_verified(text, tmp_path):
         "https://library.municode.com/pa/x",
         "https://codelibrary.amlegal.com/codes/x",
         "https://www.pacodeandbulletin.gov/Display",
+        "https://www.generalcode.com/library/x",
+        "https://library.municipal.codes/OH/x",
     ],
 )
 def test_commercial_code_hosts_are_refused(url):

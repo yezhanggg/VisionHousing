@@ -478,7 +478,7 @@ def beside(state_counts: Mapping[str, Any] | None, county: Mapping[str, Any] | N
 def state_note(entry: Mapping[str, Any] | None) -> str | None:
     """The plain-words note for a state whose state range missed most past windows, or ``None``.
 
-    Wording only (block ``reliability_notes`` of ``assumptions/backtest.yaml``, copied into
+    Wording only (``assumptions/reliability_notes.yaml``, :data:`NOTES_PATH`, copied into
     the results file): shown for the states it lists. Every number in it comes from the
     state's counts in the results file: the state range's misses above the range, and the
     county ranges' count split at the first start year the state range could be scored

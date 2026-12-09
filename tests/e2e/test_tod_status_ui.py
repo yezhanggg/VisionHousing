@@ -21,7 +21,7 @@ changed reply.
   partial-footprint label. This one needs the built Pennsylvania pack (``make data
   STATE=PA``).
 
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations

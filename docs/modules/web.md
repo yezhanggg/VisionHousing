@@ -143,14 +143,14 @@ limits and the folder as it is now:
 
 | Part | Limit | Now |
 |---|---|---|
-| Whole folder, uncompressed | 192 MB | 164.10 MB |
+| Whole folder, uncompressed | 192 MB | 164.12 MB |
 | Whole folder, each file gzip-compressed (level 6) | 30 MB | 25.85 MB |
 | Massachusetts folder, uncompressed | no budget of its own | 11.47 MB |
-| Maine folder, uncompressed | 25 MB (its own budget) | 7.83 MB |
+| Maine folder, uncompressed | 25 MB (its own budget) | 7.82 MB |
 | Michigan folder, uncompressed | 25 MB (its own budget) | 21.24 MB |
 | North Carolina folder, uncompressed | 25 MB (its own budget) | 24.99 MB |
-| Ohio folder, uncompressed | 25 MB (its own budget) | 22.32 MB |
-| Oregon folder, uncompressed | 25 MB (its own budget) | 12.66 MB |
+| Ohio folder, uncompressed | 25 MB (its own budget) | 22.31 MB |
+| Oregon folder, uncompressed | 25 MB (its own budget) | 12.70 MB |
 | Pennsylvania folder, uncompressed | no budget of its own | 32.10 MB |
 | Vermont folder, uncompressed | no budget of its own | 7.12 MB |
 | Washington folder, uncompressed | 25 MB (its own budget) | 14.18 MB |
@@ -369,7 +369,7 @@ The Method & data screen's *Error by kind of place* card reads `by_place` from t
 
 ## The five answers on screen (`js/ui/spine.js`, `js/ui/current-law.js`)
 
-The whole tool is one question with five answers (nopush/plans/PRODUCT_SPINE.md §2): the
+The whole tool is one question with five answers: the
 question, the answer, where and why, how sure, use it. The web side makes that shape visible
 without making any number:
 

@@ -147,6 +147,20 @@ def _cell(column: str, value: Any) -> str:
     return "" if value is None else str(value)
 
 
+def _gzip(data: bytes, level: int = 9) -> bytes:
+    """Gzip bytes that are the same on every machine.
+
+    ``gzip.compress(..., mtime=0)`` lets zlib write the header, and zlib puts the build
+    machine's OS code in it (3 on Linux, 19 on macOS), so a file made on a laptop and the
+    same file made in CI differ in one byte. ``GzipFile`` writes a fixed header instead
+    (no name, time 0, OS code 255 "unknown"); the compressed data are unchanged.
+    """
+    buf = io.BytesIO()
+    with gzip.GzipFile(filename="", fileobj=buf, mode="wb", compresslevel=level, mtime=0) as gz:
+        gz.write(data)
+    return buf.getvalue()
+
+
 def encode_table(rows: list[dict[str, Any]], columns: tuple[str, ...]) -> bytes:
     """Rows as gzip CSV bytes, byte-stable (fixed column order and number format, no time stamp)."""
     text = io.StringIO()
@@ -154,7 +168,7 @@ def encode_table(rows: list[dict[str, Any]], columns: tuple[str, ...]) -> bytes:
     w.writerow(columns)
     for row in rows:
         w.writerow([_cell(c, row.get(c)) for c in columns])
-    return gzip.compress(text.getvalue().encode("utf-8"), compresslevel=9, mtime=0)
+    return _gzip(text.getvalue().encode("utf-8"), 9)
 
 
 def write_bytes(path: Path, data: bytes) -> int:

@@ -44,6 +44,7 @@ import math
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 __all__ = [
@@ -164,9 +165,10 @@ def show(value: float, unit: str, sig: int = DISPLAY_SIG) -> str:
 def count(value: float, sig: int = DISPLAY_SIG) -> str:
     """Write a count of homes or lots: whole numbers from 1 up, else ``sig`` significant figures.
 
-    ``34.22`` -> ``34``; ``41,903.9`` -> ``41,900`` (at three figures);
-    ``0.587`` -> ``0.587``. Homes come in whole numbers, so a table never shows
-    "34.2 homes"; values under one keep their figures so they do not read as zero.
+    ``34.22`` -> ``34``; ``92.52`` -> ``93``; ``41,903.9`` -> ``41,900`` (at three
+    figures); ``0.587`` -> ``0.587``. One rounding of the exact value, halves away from
+    zero. Homes come in whole numbers, so a table never shows "34.2 homes"; values under
+    one keep their figures so they do not read as zero.
 
     Args:
         value: The count.
@@ -177,8 +179,15 @@ def count(value: float, sig: int = DISPLAY_SIG) -> str:
     """
     if abs(value) < 1:
         return num(value, sig)
-    r = round_sig(float(value), sig)
-    return num(float(round(r)), 12)
+    v = float(value)
+    if not math.isfinite(v):
+        return str(v)
+    # One rounding, on the exact value, halves away from zero: whole units below
+    # 10**sig, else ``sig`` significant figures. (Rounding to ``sig`` figures first and
+    # then to a whole number would round twice: 92.52 -> 92.5 -> 92.)
+    drop = max(0, math.floor(math.log10(abs(v))) - sig + 1)
+    whole = Decimal(v).quantize(Decimal(1).scaleb(drop), rounding=ROUND_HALF_UP)
+    return num(float(whole), 12)
 
 
 def normalise(token: str) -> str:

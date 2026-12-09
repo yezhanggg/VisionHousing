@@ -315,6 +315,7 @@ function HoverCard({ map, measure = "change", proj = null }) {
         ? html`<span class="map-hover-value" data-testid="hover-not-measured">Homes added: ${n.shown.p50}</span>`
         : n?.shown && html`<span class="map-hover-value">${any ? "Homes added" : "Baseline homes"}: ${n.shown.p10} to ${n.shown.p90}</span>`}
       ${any && row.no_base && html`<span class="map-hover-value">${row.no_base.text}</span>`}
+      ${row.no_records && html`<span class="map-hover-value" data-testid="hover-no-records">${row.no_records.text}</span>`}
       ${n?.shown && !n.not_measured && html`<span class="map-hover-bar"><${RangeBar} label=${row.name} n=${n} lo=${lo} hi=${hi} /></span>`}
       <span class="map-hover-hint">Click to centre the county</span>
     </div>`}

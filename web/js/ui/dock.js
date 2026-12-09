@@ -292,6 +292,9 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       </button>
     </section>`;
   }
+  // "Next question" is left out while the panel loads: the parts above it are short then, so
+  // the line would ride up into view and back down (a layout shift); it returns as the last
+  // line once the reply is in.
   return html`<section class=${`dock dock-${side} ${busy ? "is-busy" : ""} ${wide ? "is-wide" : ""}`} data-zone=${side} ref=${ref}
       aria-labelledby=${`${id}-title`} data-form=${side === "right" ? (wide ? "expanded" : "preview") : undefined}>
     ${side === "left" && phone && html`<${ResultSummary} peek=${true} />`}
@@ -317,7 +320,7 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
           ${!storyOpen.value && html`<${StickySummary} />`}
           ${!storyOpen.value && yearCard}
           ${storyOpen.value ? html`<${Story} />` : children}
-          ${!storyOpen.value && html`<${NextQuestion} />`}
+          ${!storyOpen.value && !busy && html`<${NextQuestion} />`}
         </div>`}
   </section>`;
 }

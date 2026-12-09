@@ -16,7 +16,7 @@
   limits; the sun height and shadow table equals the API's trimmed block, live and static.
 - A county's top five moves equal the API's; the static site says they are in the local app.
 
-Screenshots go to ``nopush/logs/shots/``.
+Screenshots go to a git-ignored local folder.
 """
 
 from __future__ import annotations

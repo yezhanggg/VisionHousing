@@ -555,6 +555,7 @@ def test_reduced_motion_runs_nothing(browser, server):
     context.close()
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize("width", WIDTHS)
 def test_widths_fit_without_shift(browser, server, width):
     base, _ = server

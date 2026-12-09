@@ -31,6 +31,8 @@
 
 Flood shares count only what FEMA has mapped, so homes outside the digital map are never counted as dry. They are **blank, not zero**, when less than half of a tract's homes lie inside FEMA's digital flood map (`min_nfhl_coverage`; a tract with no homes is judged by its land), the rule `hazards.flood_coverage_rule` in `assumptions/hazards.yaml`. County rows add the tract counts, so they are exact; a county's flood shares use only the tracts that show them, and in them only the mapped homes (`nfhl_homes`) and mapped developed land (`nfhl_developed_acres`).
 
+When the flood map host refuses scripts (`assumptions/host_policy.yaml`), no flood polygon is read for the county. Its flood shares are blank, as above, and so are its county flood columns (`nfhl_homes`, `sfha_homes`, `nfhl_developed_acres`, `nfhl_coverage`, `sfha_polygons`): nothing was measured, which is not the same as "FEMA has no digital map". The county note says `flood_read: not read: the host refuses scripts`.
+
 Only the per-tract counts and a note per county (grid, polygons read, each answer's SHA-256 and size, the read date) are kept, in `data/raw/hazards/<state code>/`. A county already done under the same rules is reused, so a stopped run picks up where it left off. The grids and polygons themselves are never saved.
 
 ## Tables in the pack

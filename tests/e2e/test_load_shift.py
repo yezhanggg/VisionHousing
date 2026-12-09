@@ -96,6 +96,7 @@ def shot(page, name: str) -> None:
     page.screenshot(path=str(OUT / f"load-shift-{name}.png"))
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize("build", ["live", "static"])
 @pytest.mark.parametrize("width", list(SIZES))
 def test_tool_page_does_not_move_while_it_loads(browser, base_url, static_url, build, width):
@@ -111,6 +112,7 @@ def test_tool_page_does_not_move_while_it_loads(browser, base_url, static_url, b
     context.close()
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize("width", [1440, 390])
 def test_held_parts_keep_the_size_they_get(browser, base_url, width):
     """With the map reply held back, the unit row and the key already have their final size."""
@@ -149,6 +151,7 @@ def test_held_parts_keep_the_size_they_get(browser, base_url, width):
     context.close()
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize("width", [1440, 390])
 @pytest.mark.parametrize("route", ["#/", "#/method?v=1&s=TL"])
 def test_home_and_methods_pages_do_not_move_while_they_load(browser, base_url, route, width):

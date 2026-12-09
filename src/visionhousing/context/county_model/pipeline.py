@@ -117,12 +117,26 @@ def check_ledger(plan: Plan, ledger_path: Path | None = None) -> dict[str, int]:
 # ------------------------------------------------------------------ small helpers
 
 
+def _gzip(data: bytes, level: int = 9) -> bytes:
+    """Gzip bytes that are the same on every machine.
+
+    ``gzip.compress(..., mtime=0)`` lets zlib write the header, and zlib puts the build
+    machine's OS code in it (3 on Linux, 19 on macOS), so a file made on a laptop and the
+    same file made in CI differ in one byte. ``GzipFile`` writes a fixed header instead
+    (no name, time 0, OS code 255 "unknown"); the compressed data are unchanged.
+    """
+    buf = io.BytesIO()
+    with gzip.GzipFile(filename="", fileobj=buf, mode="wb", compresslevel=level, mtime=0) as gz:
+        gz.write(data)
+    return buf.getvalue()
+
+
 def _write_csv_gz(df: pd.DataFrame, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     buf = io.StringIO()
     df.to_csv(buf, index=False, float_format="%.6g", lineterminator="\n")
-    tmp.write_bytes(gzip.compress(buf.getvalue().encode("utf-8"), compresslevel=6, mtime=0))
+    tmp.write_bytes(_gzip(buf.getvalue().encode("utf-8"), 6))
     tmp.replace(path)
 
 

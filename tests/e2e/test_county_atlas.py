@@ -277,6 +277,7 @@ def test_map_draws_and_a_county_shows_the_reply_values(browser, base_url, reply,
     context.close()
 
 
+@pytest.mark.perf_budget
 def test_views_switch_and_the_held_out_view_prints_the_reply(browser, base_url, reply):
     context, page, watch, _ = open_home(browser, base_url, reply=reply, reduced=False)
     atlas = to_atlas(page)

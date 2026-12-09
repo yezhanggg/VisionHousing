@@ -146,8 +146,11 @@ ask-live:  ## Ask the question set with the real model (needs ANTHROPIC_API_KEY 
 test-unit:  ## Run the offline tests without the browser checks (CI job "tests")
 	$(RUN) pytest -m "not realdata" --ignore=tests/e2e
 
+# CI sets BROWSER_MARK="not realdata and not perf_budget": the timing and layout-shift budgets
+# (marker perf_budget) depend on the machine, so they run here, on a laptop, not on GitHub's runner.
+BROWSER_MARK ?= not realdata
 test-browser:  ## Run only the browser checks (needs npm ci and the Playwright browser)
-	$(RUN) pytest -m "not realdata" tests/e2e
+	$(RUN) pytest -m "$(BROWSER_MARK)" tests/e2e
 
 sbom:  ## Write the CycloneDX SBOM from uv.lock and web/package-lock.json to sbom/
 	$(RUN) python scripts/sbom.py

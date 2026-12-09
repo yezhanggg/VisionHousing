@@ -45,7 +45,10 @@ module-root = "src"
 testpaths = ["tests"]
 pythonpath = ["scripts"]
 addopts = "-ra --strict-markers"
-markers = ["realdata: runs against the live published files, the built state packs or saved local copies (none are published); excluded from make test, run with make test-realdata"]
+markers = [
+    "realdata: runs against the live published files, the built state packs or saved local copies (none are published); excluded from make test, run with make test-realdata",
+    "perf_budget: a browser check of a timing or layout-shift limit (long tasks, CLS, frame gaps) that depends on the machine; run by make test and make test-browser, left out of CI (BROWSER_MARK)",
+]
 
 [tool.ruff]
 line-length = 100

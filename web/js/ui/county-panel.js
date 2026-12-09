@@ -140,8 +140,10 @@ export function CountyPanel({ sc, fips, row, ids, run, onClose, funnel = true })
     <div class="card-body">
       <dl class="county-numbers">
         <div><dt>Baseline homes</dt>
-          <dd><${Num} of=${`${name}: baseline homes`} text=${row?.baseline && `${row.baseline.shown.p10} to ${row.baseline.shown.p90}`}
-            n=${row?.baseline && { ...row.baseline, ...ids?.baseline }} /></dd></div>
+          <dd>${row?.no_records
+            ? html`<${Gap} kind="unknown" word=${false} testid="county-no-records"><span title=${row.no_records.rule}>${row.no_records.text}</span><//>`
+            : html`<${Num} of=${`${name}: baseline homes`} text=${row?.baseline && `${row.baseline.shown.p10} to ${row.baseline.shown.p90}`}
+            n=${row?.baseline && { ...row.baseline, ...ids?.baseline }} />`}</dd></div>
         ${sc.reforms.length > 0 && row?.added?.not_measured &&
         html`<div><dt>Added by the reforms</dt>
             <dd><${Gap} kind="unknown" word=${false} testid="county-not-measured">${row.added.shown.p50}<//></dd></div>

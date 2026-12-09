@@ -79,6 +79,12 @@ def test_a_good_record_loads():
          "official source"),
         ({"url": "https://ecode360.com/x",
           "sources": [{"label": "code", "url": "https://ecode360.com/x"}]}, "code-publisher"),
+        ({"url": "https://library.municipal.codes/x",
+          "sources": [{"label": "code", "url": "https://library.municipal.codes/x"}]},
+         "code-publisher"),
+        ({"url": "https://www.generalcode.com/x",
+          "sources": [{"label": "code", "url": "https://www.generalcode.com/x"}]},
+         "code-publisher"),
     ],
 )  # fmt: skip
 def test_bad_records_are_refused_with_a_reason(change, words):

@@ -22,14 +22,14 @@ Each answer is a **likely range** (eight of ten simulated futures fall inside it
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
 | Baseline (no reform): homes permitted | 55,900 to 154,000 (middle 126,000); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 614 of 996 (62%) | - | - |
-| Accessory dwelling units | 1,970 to 9,030 (middle 4,570) | 1.7% to 10.4% (middle 4.2%) | 1,970 to 9,030 (middle 4,570) |
-| Missing middle | 119 to 1,890 (middle 560) | 0.1% to 2.0% (middle 0.5%) | 88 to 1,410 (middle 415) |
-| Transit-oriented density | 4 to 1,470 (middle 319) | 0.0% to 1.4% (middle 0.3%) | 4 to 1,350 (middle 300) |
-| Parking requirement reduction | 595 to 2,530 (middle 1,320) | 0.7% to 2.0% (middle 1.2%) | 595 to 2,530 (middle 1,320) |
-| Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.1% to 7.6% (middle 4.4%) | 1,870 to 9,310 (middle 4,640) |
+| Accessory dwelling units | 1,970 to 9,030 (middle 4,570) | 1.69% to 10.4% (middle 4.18%) | 1,970 to 9,030 (middle 4,570) |
+| Missing middle | 119 to 1,890 (middle 560) | 0.101% to 1.97% (middle 0.525%) | 88 to 1,410 (middle 415) |
+| Transit-oriented density | 4 to 1,470 (middle 319) | 0.00341% to 1.43% (middle 0.307%) | 4 to 1,350 (middle 300) |
+| Parking requirement reduction | 595 to 2,530 (middle 1,320) | 0.703% to 1.95% (middle 1.2%) | 595 to 2,530 (middle 1,320) |
+| Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.07% to 7.58% (middle 4.37%) | 1,870 to 9,310 (middle 4,640) |
 | Pennsylvania HB 2186: one ADU by right on any residential lot | 1,980 to 9,090 (middle 4,600) | 1.7% to 10.5% (middle 4.2%) | 1,980 to 9,090 (middle 4,600) |
-| Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 1,950 to 8,890 (middle 4,490) | 1.7% to 10.3% (middle 4.1%) | 1,950 to 8,890 (middle 4,490) |
-| All five together | 7,790 to 19,900 (middle 13,000) | 7.5% to 19.7% (middle 12.0%) | - |
+| Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 1,950 to 8,890 (middle 4,490) | 1.67% to 10.3% (middle 4.09%) | 1,950 to 8,890 (middle 4,490) |
+| All five together | 7,790 to 19,900 (middle 13,000) | 7.46% to 19.7% (middle 12%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
@@ -106,7 +106,7 @@ Take-up and the share of a saving that reaches builders are the largest uncertai
 *Generated from the default runs saved in `web/public/data/VT/runs/`, `web/public/data/MA/runs/`, `web/public/data/WY/runs/`. Each range is P10 to P90 of the draws; the middle is P50.*
 
 - **Vermont.** Baseline, homes permitted 2027-2031: 5,480 to 17,700 (middle 12,300). Homes added, middle (likely range), largest first: Development fee reduction 441 (174 to 917); Accessory dwelling units 103 (41 to 222); Parking requirement reduction 71 (30 to 143); Missing middle 4 (1 to 17); adds none: Transit-oriented density. All five together: 663 (340 to 1,200).
-- **Massachusetts.** Baseline, homes permitted 2027-2031: 29,900 to 115,000 (middle 66,700). Homes added, middle (likely range), largest first: Development fee reduction 1,850 (706 to 4,180); Accessory dwelling units 1,390 (523 to 3,010); Parking requirement reduction 1,170 (480 to 2,520); Transit-oriented density 1,150 (4 to 3,890); Missing middle 656 (78 to 2,610). All five together: 7,730 (4,220 to 12,700).
+- **Massachusetts.** Baseline, homes permitted 2027-2031: 29,900 to 115,000 (middle 66,700). Homes added, middle (likely range), largest first: Development fee reduction 1,850 (706 to 4,180); Accessory dwelling units 1,390 (523 to 3,010); Parking requirement reduction 1,170 (480 to 2,520); Transit-oriented density 1,150 (3 to 3,890); Missing middle 656 (78 to 2,610). All five together: 7,730 (4,220 to 12,700).
 - **Wyoming.** Baseline, homes permitted 2027-2031: 4,860 to 17,800 (middle 10,100). Homes added, middle (likely range), largest first: Development fee reduction 337 (133 to 755); Accessory dwelling units 212 (91 to 415); Parking requirement reduction 23 (9 to 51); Missing middle 4 (0 to 27); adds none: Transit-oriented density. All five together: 646 (349 to 1,110).
 <!-- /generated: state_lines -->
 

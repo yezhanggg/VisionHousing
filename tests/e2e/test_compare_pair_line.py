@@ -18,7 +18,7 @@ On Testland, live (the back end), in a headless browser:
   row when the server's view has a row of kind `warning` (the reply is given a warning row
   by the test, because Testland has no permit history and so no baseline card).
 
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations

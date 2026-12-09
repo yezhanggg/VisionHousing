@@ -1,5 +1,6 @@
 /**
- * The product spine on screen: one question, five answers (nopush/plans/PRODUCT_SPINE.md §2).
+ * The product spine on screen: one question, five answers (docs/modules/web.md, "The five
+ * answers on screen").
  *
  *   SpineStrip    a thin strip at the top of the Methods & GitHub page (the tool's screens
  *                 carry the same facts in the left panel instead: its line, and its foot, ui/controls.js):

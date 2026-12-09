@@ -174,10 +174,10 @@ def test_text_outside_the_blocks_is_kept(repo):
     before = (repo / "DATA_PROVENANCE.md").read_text(encoding="utf-8")
     g.main(["--root", str(repo)])
     after = (repo / "DATA_PROVENANCE.md").read_text(encoding="utf-8")
-    outside = g.block_pattern("provenance_table").sub("", before)
-    outside = g.block_pattern("calibration_provenance").sub("", outside)
-    rebuilt = g.block_pattern("provenance_table").sub("", after)
-    rebuilt = g.block_pattern("calibration_provenance").sub("", rebuilt)
+    outside, rebuilt = before, after
+    for name in g.DOCUMENTS["DATA_PROVENANCE.md"]:
+        outside = g.block_pattern(name).sub("", outside)
+        rebuilt = g.block_pattern(name).sub("", rebuilt)
     assert outside == rebuilt
 
 
@@ -298,7 +298,7 @@ def test_sparse_state_share_reads_the_per_draw_record(tmp_path):
         (runs / "baseline.json").write_text(json.dumps(base))
         (runs / "adu.json").write_text(json.dumps({**base, "reform_results": {"adu": adu}}))
     text = g.sparse_state_comparison(tmp_path)
-    assert "middle 4 (7.2% of baseline)" in text or "middle 4 (7.3% of baseline)" in text
+    assert "middle 4 (7.25% of baseline)" in text  # the display rule: three figures
     assert "4.0% of baseline" not in text  # 100 x 4 / 100 would be the divided middles
 
 

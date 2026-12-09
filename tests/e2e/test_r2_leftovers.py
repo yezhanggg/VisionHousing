@@ -12,7 +12,7 @@
 - Patterns: the decision rule's note is printed beside the declared date, word for word from
   the server's reply.
 
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations

@@ -91,6 +91,16 @@ SOURCE_IDS: tuple[str, ...] = ("bps_county_annual",)
 TIER = 0
 """The baseline uses only national permit data, available for every state."""
 
+NO_RECORDS_FORMULA = "0 units: no permit records in the rule's window"
+"""Start of the formula of a county baseline that is 0 because the permit survey has no
+record for the county in the years the rule reads (not a reported zero). Screens show such
+a county as "no permit records", never as 0 (:func:`no_permit_records`)."""
+
+
+def no_permit_records(record: Any) -> bool:
+    """True when a county baseline record is 0 only because there are no permit records."""
+    return str(getattr(record, "formula", "") or "").startswith(NO_RECORDS_FORMULA)
+
 
 @dataclass(frozen=True)
 class BaselineResult:
@@ -277,10 +287,7 @@ def project_baseline(
         )
         if not has_history[i]:
             p10 = p50 = p90 = 0.0
-            formula = (
-                f"0 units: no permit records in the rule's window up to {origin}, "
-                "so the projection is zero"
-            )
+            formula = f"{NO_RECORDS_FORMULA} up to {origin}, so the projection is zero"
         elif point[i] == 0:
             p10 = p50 = p90 = 0.0
             formula = f"0 units: {how} is zero for every structure type, so the projection is zero"

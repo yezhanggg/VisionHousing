@@ -244,8 +244,12 @@ def add_hazards(
     pd.DataFrame(rows, columns=columns).to_csv(index, index=False, lineterminator="\n")
     written = {"hazard_tract": tract, "hazard_county": county_tab}
     if write:
-        new_inputs = [(s, index) for s in (src.SOURCE_NFHL, src.SOURCE_NLCD, src.SOURCE_DEM)]
-        pk._rewrite(folder, cache, written, new_inputs)
+        # FEMA's flood map is an input only where its host is read (hz.sources_for).
+        read = set(hz.sources_for(folder.name))
+        new_inputs = [(s, index) for s in (src.SOURCE_NFHL, src.SOURCE_NLCD, src.SOURCE_DEM)
+                      if s in read]  # fmt: skip
+        dropped = [] if src.SOURCE_NFHL in read else [src.SOURCE_NFHL]
+        pk._rewrite(folder, cache, written, new_inputs, dropped=dropped)
     return written
 
 

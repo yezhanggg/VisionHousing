@@ -7,8 +7,9 @@ name: CI
 #   web     - npm ci, npm audit (high or critical fails), both Vite builds
 #   e2e     - the browser checks (Playwright + Chromium) against the real app
 #   all-passed - one result for the whole run: fails unless every job above passed
-# Together, "tests" and "e2e" run exactly what `make test` runs. No job needs
-# fetched data, a key or a secret.
+# Together, "tests" and "e2e" run what `make test` runs, except the browser checks marked
+# perf_budget (timing and layout-shift limits that depend on the machine): those run on a
+# laptop before each release. No job needs fetched data, a key or a secret.
 #
 # "tests" and "e2e" are each split into shards that run side by side: every shard runs the
 # same make target with VH_CI_SHARD=i/n and keeps its own part of the collected tests
@@ -141,8 +142,8 @@ jobs:
         working-directory: web
       - name: Install the Playwright browser (Chromium and its system libraries)
         run: uv run --locked playwright install --with-deps chromium
-      - name: Browser checks, this shard
-        run: make test-browser
+      - name: Browser checks, this shard (perf_budget checks run on a laptop, not here)
+        run: make test-browser BROWSER_MARK="not realdata and not perf_budget"
         env:
           VH_CI_SHARD: ${{ matrix.shard }}/12
           PYTEST_ADDOPTS: --junitxml=junit/e2e-${{ matrix.shard }}.xml -o junit_family=xunit1

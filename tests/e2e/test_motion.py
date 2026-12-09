@@ -459,6 +459,7 @@ CASES = [
 ]
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize(
     ("st", "size", "form"), CASES, ids=[f"{s}-{z['width']}-{f}" for s, z, f in CASES]
 )
@@ -515,6 +516,7 @@ def test_scenario_change_with_reduced_motion_lands_final(browser, site_url, st):
     context.close()
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize("st", ["PA", "OR"])
 def test_phone_long_tasks_do_not_start_with_an_animation(browser, site_url, st):
     context, page, watch = open_site(browser, site_url, PHONE, "preview")

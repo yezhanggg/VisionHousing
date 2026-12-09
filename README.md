@@ -17,7 +17,7 @@ Every screen, export and document gives the same five answers, in this order:
 VisionHousing is open source. Pennsylvania is the main state. The other states run on the same code, to show how it works where data is thinner. A small made-up state, Testland, lets anyone try it with no download.
 
 <!-- generated: states_list -->
-*Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 10 states: Massachusetts, Maine, Michigan, North Carolina, Ohio, Oregon, Pennsylvania, Vermont, Washington and Wyoming. Michigan runs on national data and the ledger's national default ranges: no state reform law was found there and no local zoning rules were read, so their results rest on the least state-specific information in the tool.
+*Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 10 states: Massachusetts, Maine, Michigan, North Carolina, Ohio, Oregon, Pennsylvania, Vermont, Washington and Wyoming. Michigan and Ohio run on national data and the ledger's national default ranges: no state reform law was found there and no local zoning rule is used (Ohio: 7 parking rules were read 2026-12-06, not yet used), so their results rest on the least state-specific information in the tool.
 <!-- /generated: states_list -->
 
 Background facts about a place (who lives there, homes and costs, jobs, zoning, water and sewer, flood risk, migration, sun and shade) sit in a separate Background drawer on the Place screen. They never feed the estimate. `make context STATE=PA` builds them.
@@ -54,12 +54,12 @@ flowchart LR
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
 | Baseline (no reform): homes permitted | 55,900 to 154,000 (middle 126,000); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 614 of 996 (62%) | - | - |
-| Accessory dwelling units | 1,970 to 9,030 (middle 4,570) | 1.7% to 10.4% (middle 4.2%) | 1,970 to 9,030 (middle 4,570) |
-| Missing middle | 119 to 1,890 (middle 560) | 0.1% to 2.0% (middle 0.5%) | 88 to 1,410 (middle 415) |
-| Transit-oriented density | 4 to 1,470 (middle 319) | 0.0% to 1.4% (middle 0.3%) | 4 to 1,350 (middle 300) |
-| Parking requirement reduction | 595 to 2,530 (middle 1,320) | 0.7% to 2.0% (middle 1.2%) | 595 to 2,530 (middle 1,320) |
-| Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.1% to 7.6% (middle 4.4%) | 1,870 to 9,310 (middle 4,640) |
-| All five together | 7,790 to 19,900 (middle 13,000) | 7.5% to 19.7% (middle 12.0%) | - |
+| Accessory dwelling units | 1,970 to 9,030 (middle 4,570) | 1.69% to 10.4% (middle 4.18%) | 1,970 to 9,030 (middle 4,570) |
+| Missing middle | 119 to 1,890 (middle 560) | 0.101% to 1.97% (middle 0.525%) | 88 to 1,410 (middle 415) |
+| Transit-oriented density | 4 to 1,470 (middle 319) | 0.00341% to 1.43% (middle 0.307%) | 4 to 1,350 (middle 300) |
+| Parking requirement reduction | 595 to 2,530 (middle 1,320) | 0.703% to 1.95% (middle 1.2%) | 595 to 2,530 (middle 1,320) |
+| Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.07% to 7.58% (middle 4.37%) | 1,870 to 9,310 (middle 4,640) |
+| All five together | 7,790 to 19,900 (middle 13,000) | 7.46% to 19.7% (middle 12%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 

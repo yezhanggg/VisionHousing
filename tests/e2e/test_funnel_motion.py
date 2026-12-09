@@ -319,6 +319,7 @@ def shift_after(page, hash_: str) -> float:
 SHIFT_CASES = [(st, sz) for st in STATES for sz in SIZES]
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize(("st", "size"), SHIFT_CASES, ids=[f"{s}-{z}" for s, z in SHIFT_CASES])
 def test_scenario_change_keeps_still(browser, site_url, st, size):
     context, page = open_page(browser, SIZES[size])

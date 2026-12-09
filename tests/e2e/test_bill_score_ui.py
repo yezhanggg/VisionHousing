@@ -15,7 +15,7 @@ and cannot run; two levers that reach the same lots are named and nothing runs; 
 unticking one, the engine runs the confirmed scenario (the address carries it) and the
 results show the usual likely range and the county table; without the AI the section says so
 and still fetches; the static site says "Live app only" and never asks the server. Widths 1440
-and 390: no sideways scroll. Screenshots go to ``nopush/logs/shots/`` or ``$VH_SHOTS``.
+and 390: no sideways scroll. Screenshots go to a git-ignored local folder or ``$VH_SHOTS``.
 """
 
 from __future__ import annotations

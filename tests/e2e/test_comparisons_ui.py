@@ -11,7 +11,7 @@
   the local app instead of asking for a file.
 
 Every number checked is the API's own text for the same state and part.
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations

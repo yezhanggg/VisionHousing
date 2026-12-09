@@ -243,6 +243,32 @@ def test_county_table_adds_counts():
     assert list(county.columns) == list(hz.COUNTY_COLUMNS)
 
 
+def test_county_flood_columns_blank_when_flood_map_not_read():
+    """A refused flood host leaves the county's flood columns blank, never 0."""
+    g, labels, lc, imp, slope, _sfha, nfhl, blocks = _scene()
+    empty = np.zeros_like(nfhl)
+    counts = hz.tract_counts(
+        labels,
+        ["42001000100", "42001000200"],
+        lc,
+        imp,
+        slope,
+        empty,
+        empty,
+        RULES,
+        blocks=blocks.assign(tract=["42001000100", "42001000100", "42001000200"]),
+        grid=g,
+    )
+    note = {"sfha_polygons": 0, "flood_read": "not read: the host refuses scripts"}
+    row = hz.county_table(counts, {"42001": note}, RULES).iloc[0]
+    for column in hz.FLOOD_NOT_READ_COLUMNS:
+        assert pd.isna(row[column]), column
+    assert pd.isna(row["sfha_share"]) and row["tracts_flood_unmapped"] == 2
+    assert row["homes"] == 45 and row["steep_share"] == round(50 / 99, 3)
+    read = hz.county_table(counts, {"42001": {"flood_read": "read"}}, RULES).iloc[0]
+    assert read["nfhl_coverage"] == 0.0 and read["sfha_homes"] == 0
+
+
 def test_flood_shares_count_only_mapped_homes_and_land():
     """Half the west tract's homes are outside FEMA's map: they are not counted as dry."""
     g, labels, lc, imp, slope, sfha, nfhl, blocks = _scene()
@@ -446,3 +472,19 @@ def test_dem_is_read_in_tiles_and_short_replies_are_retried(monkeypatch):
     assert len(reads.rows) == 6 and client.calls == 7  # 2 x 3 tiles, one asked twice
     with pytest.raises(FetchError, match="3 tries"):
         src.dem_grid(DemClient(short_first=99), g)
+
+
+def test_flood_map_is_not_a_source_where_its_host_is_not_read():
+    """Outside the host policy's exception states, fema_nfhl is not listed as a source."""
+    from visionhousing.data import pack
+
+    assert hz.FLOOD_SOURCE in hz.sources_for("PA")  # read under the recorded exception
+    assert hz.FLOOD_SOURCE not in hz.sources_for("OH")
+    assert hz.sources_for("TL") == hz.TABLES["hazard_county"]["sources"]  # not a state
+    frame = pd.DataFrame(columns=list(hz.COUNTY_COLUMNS))
+    for state, listed in (("OH", False), ("PA", True)):
+        d = pack.build_dictionary({"hazard_county": frame}, state)
+        row = next(t for t in d["tables"] if t["table"] == "hazard_county")
+        assert (hz.FLOOD_SOURCE in row["sources"]) is listed, state
+        cols = [c for c in d["columns"] if c["table"] == "hazard_county"]
+        assert all((hz.FLOOD_SOURCE in c["source"]) <= listed for c in cols), state

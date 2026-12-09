@@ -16,7 +16,7 @@ The Testland context fixture carries the four sun days (county 99007 has no valu
 a gap). The tests read the fixture's own reply; only the "no records" check answers the
 context request with a copy of it that has its sun values taken out.
 
-Screenshots go to ``nopush/logs/shots/``.
+Screenshots go to a git-ignored local folder.
 """
 
 from __future__ import annotations

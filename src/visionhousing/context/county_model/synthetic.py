@@ -96,6 +96,20 @@ YEARS = tuple(range(1990, 2026))
 COUNTIES_PER_DIVISION = 20
 
 
+def _gzip(data: bytes, level: int = 9) -> bytes:
+    """Gzip bytes that are the same on every machine.
+
+    ``gzip.compress(..., mtime=0)`` lets zlib write the header, and zlib puts the build
+    machine's OS code in it (3 on Linux, 19 on macOS), so a file made on a laptop and the
+    same file made in CI differ in one byte. ``GzipFile`` writes a fixed header instead
+    (no name, time 0, OS code 255 "unknown"); the compressed data are unchanged.
+    """
+    buf = io.BytesIO()
+    with gzip.GzipFile(filename="", fileobj=buf, mode="wb", compresslevel=level, mtime=0) as gz:
+        gz.write(data)
+    return buf.getvalue()
+
+
 def _csv_bytes(header: list[str], rows: list[list[object]]) -> bytes:
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
@@ -265,7 +279,7 @@ def make_fixture(folder: Path | str) -> list[str]:
         residents, key=lambda r: (str(r[3]), str(r[4]))
     )
     files = {
-        "permits.csv.gz": gzip.compress(_csv_bytes(head_p, permits), compresslevel=9, mtime=0),
+        "permits.csv.gz": _gzip(_csv_bytes(head_p, permits), 9),
         "residents.csv": _csv_bytes(head_r, rows_r),
         "centres.csv": _csv_bytes(["fips", "lon", "lat"], sorted(centres, key=lambda r: str(r[0]))),
         "truth.yaml": yaml.safe_dump(

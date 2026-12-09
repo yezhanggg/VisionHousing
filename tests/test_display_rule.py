@@ -163,3 +163,24 @@ def test_generated_tables_print_each_result_like_the_screens():
         for key, rec in ranges.items():
             sh = rec["shown"]
             assert f"{sh['p10']} to {sh['p90']} (middle {sh['p50']})" in text, (doc, key)
+
+
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [
+        (92.52, "93"),  # was 92: rounded to 92.5 first, then half to even
+        (34.52, "35"),
+        (22.54, "23"),
+        (93.46, "93"),  # was 94: 93.5 first, then half to even
+        (34.22, "34"),
+        (2.5, "3"),
+        (-92.52, "\u221293"),
+        (1235.0, "1,240"),
+        (41903.9, "41,900"),
+        (999.6, "1,000"),
+        (0.587, "0.587"),
+    ],
+)
+def test_count_rounds_the_exact_value_once_halves_away_from_zero(value, text):
+    """A count is rounded once, on the exact value, with halves away from zero."""
+    assert count(value) == text

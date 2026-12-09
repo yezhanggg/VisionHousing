@@ -382,6 +382,7 @@ def test_story_with_reduced_motion_moves_nothing(browser, site_url, size):
 SHIFT_CASES = [(st, size) for st in ("PA", "OR") for size in ("desktop", "phone")]
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize(("st", "size"), SHIFT_CASES, ids=[f"{s}-{z}" for s, z in SHIFT_CASES])
 def test_story_scenario_change_keeps_still(browser, site_url, st, size):
     """ADU alone to all five with the story open: layout shift at most 0.02."""
@@ -455,6 +456,7 @@ def test_story_on_a_phone_follows_the_finger(browser, site_url):
     context.close()
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize("st", ["PA", "OR"])
 def test_story_on_a_slow_phone_starts_no_long_task_with_an_animation(browser, site_url, st):
     context, page, watch = open_site(browser, site_url, PHONE)
@@ -582,6 +584,7 @@ def test_slides_with_reduced_motion_move_nothing(browser, site_url):
     context.close()
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize("st", ["PA", "OR"])
 def test_slides_scenario_change_keeps_still(browser, site_url, st):
     context, page, watch = open_site(browser, site_url, DESKTOP)

@@ -21,7 +21,7 @@ are not all zero; the panel reads whatever grid the server holds.
 - static: without the exported grid the panel says it needs the local app; a custom scenario's
   Assumptions line no longer says the site shows the default assumptions.
 
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations

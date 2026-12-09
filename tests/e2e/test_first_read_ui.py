@@ -125,8 +125,12 @@ def test_all_five_show_one_scope_note(browser, base_url):
 
 
 def _lever_with_titles(route) -> None:
-    """The real lever reply, with one uncapped title already saying it and one not."""
-    reply = route.fetch()
+    """The real lever reply, with one uncapped title already saying it and one not.
+
+    The fetch waits as long as the test does (240 s): the lever card runs every variant, which
+    takes longer than Playwright's default 30 s on GitHub's runner.
+    """
+    reply = route.fetch(timeout=240000)
     body = reply.json()
     effects = body.get("effects") or []
     assert effects, "the lever reply has effects"

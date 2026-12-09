@@ -68,7 +68,7 @@ def test_shipped_readings_load_and_cite_hashed_text(shipped):
                     assert len(docs[e.doc_id].sha256) == 64
                     assert len(e.quote) <= lr.QUOTE_MAX
                     assert e.offset is not None or e.page is not None
-    blocked = ("ecode360", "municode", "amlegal", "generalcode")
+    blocked = ("ecode360", "municode", "amlegal", "generalcode", "municipal.codes")
     assert not any(b in d.url for d in shipped.documents for b in blocked)
 
 

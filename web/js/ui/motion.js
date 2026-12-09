@@ -351,7 +351,17 @@ export function useHeightMorph(ref, key) {
       typeof ResizeObserver === "undefined"
         ? null
         : new ResizeObserver(() => {
-            if (!held.current && !el.getAnimations?.().length) last.current = el.getBoundingClientRect().height;
+            if (held.current) return;
+            const running = el.getAnimations?.() || [];
+            if (!running.length) {
+              last.current = el.getBoundingClientRect().height;
+              return;
+            }
+            // A size change during a glide: read the height again once the glide is over, so
+            // the next glide starts from the height the reader saw, not from an old one.
+            Promise.all(running.map((a) => a.finished.catch(() => null))).then(() => {
+              if (!held.current && ref.current === el && !el.getAnimations().length) last.current = el.getBoundingClientRect().height;
+            });
           });
     ro?.observe(el);
     // The busy flag can end without a new key, and parts can load after it: check again then.

@@ -118,3 +118,55 @@ def test_dependabot_covers_every_ecosystem():
     assert ("uv", "/") in seen or ("pip", "/") in seen
     assert ("npm", "/web") in seen
     assert ("github-actions", "/") in seen
+
+
+# ---------------------------------------------------------------- perf_budget (machine timing)
+
+PERF_MARK = "perf_budget"
+CI_BROWSER_MARK = 'BROWSER_MARK="not realdata and not perf_budget"'
+# Words in a browser check that measure the machine: CPU throttling, long tasks, layout shift.
+PERF_WORDS = ("setCPUThrottlingRate", "__long", "long tasks", "layout shift")
+
+
+def test_perf_budget_marker_is_registered():
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert f'"{PERF_MARK}: ' in pyproject
+    assert "--strict-markers" in pyproject
+
+
+def test_ci_browser_shards_leave_out_only_perf_budget(ci):
+    runs = [r for r in run_lines(ci["jobs"]["e2e"]) if "make test-browser" in r]
+    assert runs and all(CI_BROWSER_MARK in r for r in runs), runs
+    # The unit job keeps the plain selection; no other job deselects anything.
+    assert all("BROWSER_MARK" not in r for r in run_lines(ci["jobs"]["tests"]))
+    assert PERF_MARK not in "\n".join(run_lines(ci["jobs"]["tests"]))
+
+
+def test_local_targets_still_run_perf_budget():
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    assert "BROWSER_MARK ?= not realdata\n" in makefile
+    browser = makefile.split("\ntest-browser:  ## ", 1)[1].split("\n\n", 1)[0]
+    assert 'pytest -m "$(BROWSER_MARK)" tests/e2e' in browser
+    recipe = makefile.split("\ntest:  ## ", 1)[1].split("\n\n", 1)[0]
+    assert PERF_MARK not in recipe and "BROWSER_MARK" not in recipe
+
+
+def test_every_machine_timing_check_is_marked_perf_budget():
+    """A browser check that throttles the CPU or limits long tasks or layout shift is marked."""
+    import ast
+
+    unmarked, marked = [], 0
+    for path in sorted((ROOT / "tests" / "e2e").glob("test_*.py")):
+        src = path.read_text(encoding="utf-8")
+        for node in ast.parse(src).body:
+            if not (isinstance(node, ast.FunctionDef) and node.name.startswith("test_")):
+                continue
+            marks = {ast.unparse(d) for d in node.decorator_list}
+            if f"pytest.mark.{PERF_MARK}" in marks:
+                marked += 1
+                continue
+            body = ast.get_source_segment(src, node) or ""
+            if any(word in body for word in PERF_WORDS):
+                unmarked.append(f"{path.name}::{node.name}")
+    assert unmarked == [], unmarked
+    assert marked >= 17, marked

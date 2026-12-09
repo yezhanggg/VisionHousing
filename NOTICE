@@ -29,8 +29,8 @@ Reproduced with permission granted by Erie Metropolitan Transit Authority (EMTA)
 
 Salem Area Mass Transit District (Cherriots; licence:
 https://www.cherriots.org/datalicense/):
-"Reproduced with permission granted by the Salem Area Mass Transit District. The information has been provided by means of a nonexclusive, limited, and revocable license granted by the Salem Area Mass Transit District.
-"The Salem Area Mass Transit District does not guarantee the accuracy, adequacy, completeness or usefulness of any information. The Salem Area Mass Transit District provides this information "AS IS," WITHOUT WARRANTY of any kind, express or implied, including but not limited to warranties of MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE, and assumes no responsibility for anyone's use of the information."
+Reproduced with permission granted by the Salem Area Mass Transit District. The information has been provided by means of a nonexclusive, limited, and revocable license granted by the Salem Area Mass Transit District.
+The Salem Area Mass Transit District does not guarantee the accuracy, adequacy, completeness or usefulness of any information. The Salem Area Mass Transit District provides this information "AS IS," WITHOUT WARRANTY of any kind, express or implied, including but not limited to warranties of MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE, and assumes no responsibility for anyone's use of the information.
 
 King County Metro: Transit scheduling, geographic, and real-time data provided
 by permission of King County.
@@ -38,10 +38,24 @@ by permission of King County.
 Greater Cleveland Regional Transit Authority: schedule data provided by the
 Greater Cleveland Regional Transit Authority.
 
-GoDurham and GoTriangle (licence: Creative Commons Attribution 3.0,
-https://creativecommons.org/licenses/by/3.0/; developer page:
-https://godurhamtransit.org/developer-resources/): schedule data: GoDurham and
-GoTriangle, via the Triangle transit agencies' developer page.
+GoRaleigh, GoCary, NC State Wolfline, Duke University Transit, GoTriangle,
+Chapel Hill Transit and GoDurham (licence: Creative Commons Attribution 3.0,
+https://creativecommons.org/licenses/by/3.0/; developer pages:
+https://gotriangle.org/developer-resources/ and
+https://godurhamtransit.org/developer-resources/): schedule data: GoRaleigh,
+GoCary, NC State Wolfline, Duke University Transit, GoTriangle, Chapel Hill
+Transit and GoDurham, via the Triangle transit agencies' developer pages.
+Schedule data: Chapel Hill Transit, via the Triangle transit agencies'
+developer resources (CC BY 3.0).
+
+Massachusetts Bay Transportation Authority (MBTA), Worcester Regional Transit
+Authority (WRTA), Lowell Regional Transit Authority (LRTA) and Greater
+Attleboro-Taunton Regional Transit Authority (GATRA) (licence: MassDOT
+Developers License Agreement,
+https://www.massdot.state.ma.us/Portals/0/docs/developers/develop_license_agree.pdf):
+schedule data provided by the Massachusetts Department of Transportation
+(MassDOT), acknowledged as the provider of the data. This product is not
+endorsed by MassDOT.
 
 Cascades East Transit, U-Trans (Umpqua Public Transportation District) and The
 LINK (Mid-Columbia Economic Development District), read from the Oregon
@@ -51,3 +65,21 @@ it shows no agency logo.
 
 Macatawa Area Express (MAX; terms: https://catchamax.org/routes-schedules/):
 this product is not endorsed by or affiliated with MAX, and it shows no MAX logo.
+
+Other data credits
+------------------
+
+OpenStreetMap (licence: Open Database License 1.0,
+https://opendatacommons.org/licenses/odbl/1-0/): the walkshed tables contain
+information from OpenStreetMap, (c) OpenStreetMap contributors, available
+under the Open Database License (https://www.openstreetmap.org/copyright).
+
+Microsoft US Building Footprints (licence: Open Database License 1.0): the
+ADU fit shares in assumptions/calibration/adu_fit.yaml contain information
+from Microsoft US Building Footprints, which is made available under the Open
+Database License (ODbL 1.0).
+
+Transitland Atlas (licence: Creative Commons Attribution 4.0,
+https://creativecommons.org/licenses/by/4.0/): transit feed addresses were
+read from the Transitland Atlas catalogue (github.com/transitland/transitland-atlas),
+by Interline Technologies and contributors.

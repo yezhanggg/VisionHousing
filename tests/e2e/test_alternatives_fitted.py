@@ -17,7 +17,7 @@ On Testland, in a headless browser, live (the back end) unless named static:
   reply is the server's own function on a packs folder with PA and the three new states), and
   under the picker one visible line says what the tag means when the picked state is thin.
 
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations

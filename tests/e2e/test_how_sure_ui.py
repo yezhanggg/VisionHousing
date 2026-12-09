@@ -64,6 +64,7 @@ def open_method(browser, url, size, motion="no-preference"):
     return context, page, watch, card
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize("size", [DESKTOP, PHONE], ids=["desktop", "phone"])
 def test_card_reads_the_saved_files_and_holds_still(browser, site_url, size):
     hs, rel = files()

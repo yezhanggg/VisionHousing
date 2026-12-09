@@ -21,7 +21,7 @@ On Testland, live (the back end) and static (the exported files):
   chart of the saved context file in their appendix) is also printed and counted: at most two
   pages before the appendix.
 
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations

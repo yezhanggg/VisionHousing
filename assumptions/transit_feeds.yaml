@@ -1516,7 +1516,9 @@ catalog_left_out:
   status: not_reviewed
   checked_on: '2026-11-30'
   basis: The catalogue address carries a key-like token; the agency page that publishes it was
-    not read, so it is not confirmed as a public address.
+    not read, so it is not confirmed as a public address. Only this catalogue copy is left out;
+    the agency's feed is read from its scheduling vendor's keyless address through the
+    Transitland Atlas list (feed tl-gta-nc, usable).
 - state: MI
   mdb_source_id: '415'
   agency: Ann Arbor Area Transportation Authority (TheRide)

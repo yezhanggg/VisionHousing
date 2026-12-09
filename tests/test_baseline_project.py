@@ -130,6 +130,20 @@ def test_no_records_in_the_window_gives_zero_with_a_reason(table, ledger, settin
     result = project_baseline(pd.concat([table, old]), rules_from_ledger(ledger)[0], settings)
     r = result.counties["99011"]
     assert r.p50 == 0.0 and "no permit records" in r.formula
+    # The screens read this flag to show "No permit records", never 0.
+    from visionhousing.baseline.project import no_permit_records
+
+    assert no_permit_records(r)
+    assert not any(no_permit_records(x) for c, x in result.counties.items() if c != "99011")
+
+
+def test_a_reported_zero_is_not_read_as_no_records(table, ledger, settings):
+    """A county whose permits are recorded as 0 keeps its 0: records exist."""
+    from visionhousing.baseline.project import no_permit_records
+
+    result = project_baseline(with_empty_county(table), rules_from_ledger(ledger)[0], settings)
+    assert result.counties["99009"].p50 == 0.0
+    assert not no_permit_records(result.counties["99009"])
 
 
 def test_a_state_with_only_zeros_is_zero(table, ledger, settings):

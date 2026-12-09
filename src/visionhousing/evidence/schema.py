@@ -115,7 +115,9 @@ DISCOVERED_VIA = ("addendum", "nyu_furman", "aei", "open_states", "pew_2026", "s
 ID_PATTERN = r"^[a-z]{2}\.[a-z0-9_.]+$"
 URL_PATTERN = re.compile(r"^https?://[^\s/]+\.[^\s/]+\S*$")
 # Code publishers whose pages are never fetched (their terms limit automated reading).
-NEVER_FETCH = ("ecode360.com", "municode.com", "amlegal.com")
+NEVER_FETCH = (
+    "ecode360.com", "municode.com", "amlegal.com", "generalcode.com", "municipal.codes",
+)  # fmt: skip
 
 PolicyType = Literal[
     "adu",

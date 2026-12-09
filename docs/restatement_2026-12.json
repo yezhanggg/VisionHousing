@@ -22,7 +22,7 @@
       "p90": 17656.00432385164,
       "unit": "units"
      },
-     "new_run_id": "VT/baseline/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
+     "new_run_id": "VT/baseline/b69534a76469.619e1571731d.0f03ce3c8967/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "12,243 (5,110 to 17,665) units",
@@ -71,7 +71,7 @@
       "p90": 222.03754088485596,
       "unit": "units"
      },
-     "new_run_id": "VT/adu/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
+     "new_run_id": "VT/adu/b69534a76469.619e1571731d.0f03ce3c8967/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.912 (0.336 to 2.48) % of baseline",
      "reproduced": "173.44 (69.09 to 371.46) units",
@@ -120,7 +120,7 @@
       "p90": 16.863675146257105,
       "unit": "units"
      },
-     "new_run_id": "VT/missing_middle/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
+     "new_run_id": "VT/missing_middle/b69534a76469.619e1571731d.0f03ce3c8967/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.039 (0.00927 to 0.179) % of baseline",
      "reproduced": "4.36 (1.17 to 16.86) units",
@@ -147,7 +147,7 @@
       "p90": 0.0,
       "unit": "units"
      },
-     "new_run_id": "VT/tod/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
+     "new_run_id": "VT/tod/b69534a76469.619e1571731d.0f03ce3c8967/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0 (0 to 0) % of baseline",
      "reproduced": "0 (0 to 0) units",
@@ -174,7 +174,7 @@
       "p90": 143.39888800637746,
       "unit": "units"
      },
-     "new_run_id": "VT/parking/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
+     "new_run_id": "VT/parking/b69534a76469.619e1571731d.0f03ce3c8967/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.638 (0.365 to 1.02) % of baseline",
      "reproduced": "67.57 (27.47 to 138.7) units",
@@ -224,7 +224,7 @@
       "p90": 916.5047737649136,
       "unit": "units"
      },
-     "new_run_id": "VT/fees/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
+     "new_run_id": "VT/fees/b69534a76469.619e1571731d.0f03ce3c8967/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.07 (1.94 to 7.12) % of baseline",
      "reproduced": "432.99 (163.35 to 912.19) units",
@@ -274,7 +274,7 @@
       "p90": 1204.9710230998332,
       "unit": "units"
      },
-     "new_run_id": "VT/package/9b1c551bddf4.619e1571731d.52cca45e7d63/seed-0/draws-2000",
+     "new_run_id": "VT/package/b69534a76469.619e1571731d.0f03ce3c8967/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "6.13 (3.58 to 9.66) % of baseline",
      "reproduced": "743.08 (386.69 to 1,314) units",
@@ -421,7 +421,7 @@
      "old": "159 (64 to 343)",
      "new": "94 (37 to 202)",
      "old_diff": "\u221212 (\u221244 to \u22120.46)",
-     "new_diff": "\u22128 (\u221224 to \u22122)",
+     "new_diff": "\u22128 (\u221225 to \u22122)",
      "status": "built",
      "causes": [
       "ADU headline on the permit survey's scope"
@@ -449,7 +449,7 @@
      "old": "152 (62 to 324)",
      "new": "90 (36 to 190)",
      "old_diff": "\u221219 (\u221259 to \u22125)",
-     "new_diff": "\u221211 (\u221236 to \u22124)",
+     "new_diff": "\u221211 (\u221236 to \u22123)",
      "status": "built",
      "causes": [
       "ADU headline on the permit survey's scope"
@@ -614,7 +614,7 @@
      "old": "32 (10 to 114)",
      "new": "32 (10 to 114)",
      "old_diff": "+26 (+8 to +98)",
-     "new_diff": "+26 (+8 to +98)",
+     "new_diff": "+26 (+8 to +97)",
      "status": "built",
      "causes": [
       "baseline rule re-selected on the shipped range",
@@ -1347,7 +1347,7 @@
       "p90": 114793.10370242962,
       "unit": "units"
      },
-     "new_run_id": "MA/baseline/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
+     "new_run_id": "MA/baseline/b69534a76469.956beb84a763.24b1a2812cf6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "66,715 (30,812 to 114,793) units",
@@ -1396,7 +1396,7 @@
       "p90": 3008.7933514549445,
       "unit": "units"
      },
-     "new_run_id": "MA/adu/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
+     "new_run_id": "MA/adu/b69534a76469.956beb84a763.24b1a2812cf6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "2.16 (0.725 to 6.17) % of baseline",
      "reproduced": "2,365 (913.9 to 4,977) units",
@@ -1445,7 +1445,7 @@
       "p90": 2612.6160254569695,
       "unit": "units"
      },
-     "new_run_id": "MA/missing_middle/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
+     "new_run_id": "MA/missing_middle/b69534a76469.956beb84a763.24b1a2812cf6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.996 (0.121 to 4.81) % of baseline",
      "reproduced": "656.21 (77.97 to 2,613) units",
@@ -1472,7 +1472,7 @@
       "p90": 3891.7291329056434,
       "unit": "units"
      },
-     "new_run_id": "MA/tod/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
+     "new_run_id": "MA/tod/b69534a76469.956beb84a763.24b1a2812cf6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.86 (0.00519 to 6.37) % of baseline",
      "reproduced": "1,155 (3.5 to 3,903) units",
@@ -1521,7 +1521,7 @@
       "p90": 2516.3075388228426,
       "unit": "units"
      },
-     "new_run_id": "MA/parking/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
+     "new_run_id": "MA/parking/b69534a76469.956beb84a763.24b1a2812cf6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.82 (1.07 to 2.89) % of baseline",
      "reproduced": "1,105 (463.37 to 2,367) units",
@@ -1592,7 +1592,7 @@
       "p90": 4182.109726765307,
       "unit": "units"
      },
-     "new_run_id": "MA/fees/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
+     "new_run_id": "MA/fees/b69534a76469.956beb84a763.24b1a2812cf6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "3.01 (1.44 to 5.29) % of baseline",
      "reproduced": "1,860 (727.66 to 4,182) units",
@@ -1642,7 +1642,7 @@
       "p90": 12664.822195455095,
       "unit": "units"
      },
-     "new_run_id": "MA/package/9b1c551bddf4.956beb84a763.7cf8b95e44f2/seed-0/draws-2000",
+     "new_run_id": "MA/package/b69534a76469.956beb84a763.24b1a2812cf6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "11.71 (7.02 to 20.76) % of baseline",
      "reproduced": "8,867 (5,030 to 14,232) units",
@@ -2060,12 +2060,14 @@
      "id": "correlated_stress",
      "title": "Correlated high cost, tight credit and slow review",
      "old": "660 (52 to 3,130)",
-     "new": "660 (52 to 3,130)",
+     "new": "660 (53 to 3,130)",
      "old_diff": "+16 (\u22121,230 to +1,690)",
      "new_diff": "+16 (\u22121,230 to +1,690)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "display rounding, no record changed"
+     ],
+     "cause_basis": "text"
     },
     {
      "family": "tod",
@@ -2170,7 +2172,7 @@
      "id": "market_choice",
      "title": "Project choice on shared lots (five-reform package)",
      "old": "1,150 (4 to 3,900)",
-     "new": "1,150 (4 to 3,890)",
+     "new": "1,150 (3 to 3,890)",
      "old_diff": "0 (0 to 0)",
      "new_diff": "0 (0 to 0)",
      "status": "built",
@@ -2328,7 +2330,7 @@
      "old": "1,270 (540 to 2,770)",
      "new": "1,040 (433 to 2,260)",
      "old_diff": "\u2212128 (\u2212363 to \u221237)",
-     "new_diff": "\u2212106 (\u2212298 to \u221230)",
+     "new_diff": "\u2212106 (\u2212298 to \u221229)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
@@ -2732,7 +2734,7 @@
       "p90": 17764.09804952815,
       "unit": "units"
      },
-     "new_run_id": "WY/baseline/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
+     "new_run_id": "WY/baseline/b69534a76469.f4c342a3f682.02bdb6aabf54/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "10,090 (4,934 to 17,764) units",
@@ -2781,7 +2783,7 @@
       "p90": 415.07697176851906,
       "unit": "units"
      },
-     "new_run_id": "WY/adu/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
+     "new_run_id": "WY/adu/b69534a76469.f4c342a3f682.02bdb6aabf54/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "2.07 (0.788 to 5.63) % of baseline",
      "reproduced": "361.86 (158.23 to 699.21) units",
@@ -2830,7 +2832,7 @@
       "p90": 27.42181885889125,
       "unit": "units"
      },
-     "new_run_id": "WY/missing_middle/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
+     "new_run_id": "WY/missing_middle/b69534a76469.f4c342a3f682.02bdb6aabf54/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.0363 (0 to 0.309) % of baseline",
      "reproduced": "3.67 (0 to 27.42) units",
@@ -2857,7 +2859,7 @@
       "p90": 0.0,
       "unit": "units"
      },
-     "new_run_id": "WY/tod/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
+     "new_run_id": "WY/tod/b69534a76469.f4c342a3f682.02bdb6aabf54/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0 (0 to 0) % of baseline",
      "reproduced": "0 (0 to 0) units",
@@ -2891,7 +2893,7 @@
       "p90": 50.80986566311645,
       "unit": "units"
      },
-     "new_run_id": "WY/parking/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
+     "new_run_id": "WY/parking/b69534a76469.f4c342a3f682.02bdb6aabf54/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.237 (0.125 to 0.385) % of baseline",
      "reproduced": "17.49 (6.88 to 39.7) units",
@@ -2941,7 +2943,7 @@
       "p90": 755.1703776411531,
       "unit": "units"
      },
-     "new_run_id": "WY/fees/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
+     "new_run_id": "WY/fees/b69534a76469.f4c342a3f682.02bdb6aabf54/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "3.54 (1.68 to 6.12) % of baseline",
      "reproduced": "338.05 (134.29 to 755.17) units",
@@ -2991,7 +2993,7 @@
       "p90": 1109.027891848487,
       "unit": "units"
      },
-     "new_run_id": "WY/package/9b1c551bddf4.f4c342a3f682.e52d5635b9a4/seed-0/draws-2000",
+     "new_run_id": "WY/package/b69534a76469.f4c342a3f682.02bdb6aabf54/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "6.51 (3.74 to 10.63) % of baseline",
      "reproduced": "804.32 (449.53 to 1,326) units",
@@ -3266,7 +3268,7 @@
      "id": "market_choice_capacity",
      "title": "Project choice and a building-capacity limit (five-reform package)",
      "old": "324 (128 to 661)",
-     "new": "191 (78 to 386)",
+     "new": "191 (79 to 386)",
      "old_diff": "\u22123 (\u2212125 to +7)",
      "new_diff": "\u22125 (\u221276 to +4)",
      "status": "built",
@@ -3678,7 +3680,7 @@
      "old": "19 (8 to 41)",
      "new": "21 (9 to 42)",
      "old_diff": "0 (\u22126 to 0)",
-     "new_diff": "0 (\u221212 to 0)",
+     "new_diff": "0 (\u221211 to 0)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
@@ -4044,7 +4046,7 @@
       "p90": 153627.6516948085,
       "unit": "units"
      },
-     "new_run_id": "PA/baseline/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
+     "new_run_id": "PA/baseline/b69534a76469.0b4417142c7e.b431a95576e6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "151,882 (71,363 to 192,239) units",
@@ -4093,7 +4095,7 @@
       "p90": 9030.306205850944,
       "unit": "units"
      },
-     "new_run_id": "PA/adu/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
+     "new_run_id": "PA/adu/b69534a76469.0b4417142c7e.b431a95576e6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.18 (1.69 to 10.41) % of baseline",
      "reproduced": "8,011 (3,481 to 15,671) units",
@@ -4142,7 +4144,7 @@
       "p90": 1885.6141338843352,
       "unit": "units"
      },
-     "new_run_id": "PA/missing_middle/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
+     "new_run_id": "PA/missing_middle/b69534a76469.0b4417142c7e.b431a95576e6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.525 (0.101 to 1.97) % of baseline",
      "reproduced": "560.12 (118.52 to 1,886) units",
@@ -4169,7 +4171,7 @@
       "p90": 1465.7005362235682,
       "unit": "units"
      },
-     "new_run_id": "PA/tod/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
+     "new_run_id": "PA/tod/b69534a76469.0b4417142c7e.b431a95576e6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.307 (0.00341 to 1.43) % of baseline",
      "reproduced": "367.18 (3.96 to 1,721) units",
@@ -4218,7 +4220,7 @@
       "p90": 2528.076326084507,
       "unit": "units"
      },
-     "new_run_id": "PA/parking/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
+     "new_run_id": "PA/parking/b69534a76469.0b4417142c7e.b431a95576e6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.2 (0.703 to 1.95) % of baseline",
      "reproduced": "2,156 (1,002 to 4,164) units",
@@ -4289,7 +4291,7 @@
       "p90": 9305.013414177482,
       "unit": "units"
      },
-     "new_run_id": "PA/fees/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
+     "new_run_id": "PA/fees/b69534a76469.0b4417142c7e.b431a95576e6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.37 (2.07 to 7.58) % of baseline",
      "reproduced": "5,772 (2,408 to 11,570) units",
@@ -4339,7 +4341,7 @@
       "p90": 19947.32702486972,
       "unit": "units"
      },
-     "new_run_id": "PA/package/9b1c551bddf4.0b4417142c7e.0cb9d714a90d/seed-0/draws-2000",
+     "new_run_id": "PA/package/b69534a76469.0b4417142c7e.b431a95576e6/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "12.05 (7.46 to 19.75) % of baseline",
      "reproduced": "19,081 (11,529 to 29,142) units",
@@ -4497,7 +4499,7 @@
      "old": "7,930 (3,450 to 15,500)",
      "new": "4,520 (1,950 to 8,930)",
      "old_diff": "\u221285 (\u2212171 to \u221237)",
-     "new_diff": "\u221250 (\u2212101 to \u221221)",
+     "new_diff": "\u221249 (\u2212101 to \u221221)",
      "status": "built",
      "causes": [
       "ADU headline on the permit survey's scope"
@@ -4741,12 +4743,14 @@
      "id": "capacity_screen",
      "title": "Screened for practical capacity (sewer, flood zone, steep slope)",
      "old": "418 (86 to 1,420)",
-     "new": "418 (86 to 1,420)",
+     "new": "418 (85 to 1,420)",
      "old_diff": "\u2212145 (\u2212498 to \u221230)",
      "new_diff": "\u2212145 (\u2212498 to \u221230)",
      "status": "built",
-     "causes": [],
-     "cause_basis": ""
+     "causes": [
+      "display rounding, no record changed"
+     ],
+     "cause_basis": "text"
     },
     {
      "family": "missing_middle",

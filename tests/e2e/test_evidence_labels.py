@@ -423,6 +423,7 @@ def test_pa_missing_middle_authorized_and_net(browser, site_url):
 # ---------------------------------------------------------------------------------------------
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize("size", [DESKTOP, PHONE], ids=["1440", "390"])
 @pytest.mark.parametrize("st", ["PA", "OR"])
 def test_layout_shift_on_a_scenario_change(browser, site_url, st, size):

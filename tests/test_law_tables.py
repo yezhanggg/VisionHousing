@@ -132,7 +132,7 @@ def test_shipped_municipal_rules_are_valid_and_cited():
         assert row.doc_id in ids
         if row.status == "verified":
             assert row.method == "hand" and row.evidence_offset is not None
-    blocked = ("ecode360", "municode", "amlegal", "generalcode")
+    blocked = ("ecode360", "municode", "amlegal", "generalcode", "municipal.codes")
     assert not any(b in d.url for d in docs for b in blocked)
 
 

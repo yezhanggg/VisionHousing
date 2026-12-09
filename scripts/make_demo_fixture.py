@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import io
 import json
 import shutil
 from collections.abc import Sequence
@@ -173,6 +174,20 @@ PERMIT_STAGES = [
 ]
 
 
+def _gzip(data: bytes, level: int = 9) -> bytes:
+    """Gzip bytes that are the same on every machine.
+
+    ``gzip.compress(..., mtime=0)`` lets zlib write the header, and zlib puts the build
+    machine's OS code in it (3 on Linux, 19 on macOS), so a file made on a laptop and the
+    same file made in CI differ in one byte. ``GzipFile`` writes a fixed header instead
+    (no name, time 0, OS code 255 "unknown"); the compressed data are unchanged.
+    """
+    buf = io.BytesIO()
+    with gzip.GzipFile(filename="", fileobj=buf, mode="wb", compresslevel=level, mtime=0) as gz:
+        gz.write(data)
+    return buf.getvalue()
+
+
 def _box_cells(box: Sequence[float], cols: int, rows: int) -> list[tuple[float, ...]]:
     return tl.grid(box, cols, rows)
 
@@ -303,7 +318,7 @@ def _districts(blocks: list[dict], tract_ids: list[str]) -> dict[str, bytes]:
     out = {}
     for name, table in tables.items():
         text = table.to_csv(index=False, lineterminator="\n", float_format="%.4f")
-        out[f"{name}.csv.gz"] = gzip.compress(text.encode("utf-8"), mtime=0)
+        out[f"{name}.csv.gz"] = _gzip(text.encode("utf-8"))
     return out
 
 

@@ -31,8 +31,10 @@ def test_workflows_have_minimal_permissions_and_pinned_actions():
 
 def test_ci_runs_the_checks_on_python_312():
     jobs = load(WORKFLOWS / "ci.yml")["jobs"]
-    runs = [s.get("run") for job in jobs.values() for s in job["steps"]]
-    assert "make lint" in runs and "make test-unit" in runs and "make test-browser" in runs
+    runs = [s.get("run") or "" for job in jobs.values() for s in job["steps"]]
+    assert "make lint" in runs and "make test-unit" in runs
+    # The browser step adds its BROWSER_MARK (pinned exactly in test_ci_config.py).
+    assert any(r.startswith("make test-browser") for r in runs)
     uvs = [s for job in jobs.values() for s in job["steps"] if "setup-uv" in s.get("uses", "")]
     assert uvs and all(uv["with"]["python-version"] == "3.12" for uv in uvs)
 

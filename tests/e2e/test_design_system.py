@@ -328,6 +328,7 @@ def test_nothing_scrolls_sideways(browser, site_url, width):
         context.close()
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize("st", ["PA", "OR"])
 @pytest.mark.parametrize("size", [DESKTOP, PHONE], ids=["1440", "390"])
 def test_layout_shift_on_load_and_on_a_scenario_change(browser, site_url, st, size):
@@ -355,6 +356,7 @@ def test_layout_shift_on_load_and_on_a_scenario_change(browser, site_url, st, si
     context.close()
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize("st", ["PA", "OR"])
 def test_reduced_motion_runs_nothing_and_lands_final(browser, site_url, st):
     need(st)

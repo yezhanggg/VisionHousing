@@ -143,7 +143,7 @@ Inside a county the share is the same for every tract. A place-by-place mask nee
 | Run | Added, middle (likely range) | Paired change against the benchmark (same draws) | Draws below the benchmark |
 |---|---|---|---|
 | Benchmark | 4,570 (1,970 to 9,030) | - | - |
-| `adu_zoning_districts` | 4,520 (1,950 to 8,930) | −50 (−101 to −21) | 100% (MC SE 0.0 points) |
+| `adu_zoning_districts` | 4,520 (1,950 to 8,930) | −49 (−101 to −21) | 100% (MC SE 0.0 points) |
 | `adu_zoning_districts_guidance` | 4,520 (1,950 to 8,930) | −50 (−101 to −21) | 100% (MC SE 0.0 points) |
 <!-- /generated: zoning_district_variants_pa -->
 

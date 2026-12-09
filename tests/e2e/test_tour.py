@@ -11,7 +11,7 @@ In a real browser (Chromium through Playwright, headless) on Testland it checks 
 - the intro page's "Take the tour" opens the tool with the tour running;
 - on a phone the tour pulls the sheet up and every step's card fits the screen.
 
-Screenshots go to ``nopush/logs/shots/`` (git-ignored).
+Screenshots go to a git-ignored local folder.
 """
 
 from __future__ import annotations

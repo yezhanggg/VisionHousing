@@ -22,7 +22,7 @@ In a real browser (Chromium through Playwright, headless) it checks:
 - zoomed in, the legend says tracts are five-year totals;
 - the static site without projection files says so instead of breaking.
 
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations

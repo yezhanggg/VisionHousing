@@ -12,7 +12,7 @@ plain files beside the static build. The checks:
   (a parking minimum of 2) in the first export and the revised rule (no minimum, effective
   2026-09-01) with the revised county result in the second, each exactly as exported.
 
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations

@@ -509,6 +509,45 @@ def _adu_legal_rule(
     return state_floor_rule(state, ledger, year=int(ledger[YEAR_PARAMS[0]].central))
 
 
+def _count_sources(state: str, count: Any) -> tuple[str, ...]:
+    """Registry ids of the state estimate a ``population_count`` option reads (or ``()``).
+
+    The id is the ``source_id`` of the option's rule in the state's block of
+    ``assumptions/law/statutory_rights.yaml`` (North Carolina: ``adu.
+    city_population_rule_variants``; Oregon, Washington, Maine: ``population_count_variants``).
+    """
+    if not count:
+        return ()
+    from visionhousing.law.place_rights import application as place_application
+    from visionhousing.law.state_rights import application as rights_application
+
+    ids: list[str] = []
+    for app in (rights_application(state), place_application(state)):
+        app = app or {}
+        rules = {
+            **((app.get("adu") or {}).get("city_population_rule_variants") or {}),
+            **(app.get("population_count_variants") or {}),
+        }
+        rule = rules.get(str(count)) or {}
+        if rule.get("source_id"):
+            ids.append(str(rule["source_id"]))
+    return tuple(dict.fromkeys(ids))
+
+
+def _with_sources(out: ReformResult, extra: tuple[str, ...]) -> ReformResult:
+    """``out`` with ``extra`` source ids added to its headline record (values unchanged).
+
+    A named variant that reads a state estimate (option ``population_count``) cites it on
+    the number it changes, so its Alternatives row lists the estimate as a source.
+    """
+    head = out.headline
+    if head is None or not extra or set(extra) <= set(head.source_ids):
+        return out
+    new = head.model_copy(update={"source_ids": tuple(dict.fromkeys((*head.source_ids, *extra)))})
+    records = {k: (new if v is head else v) for k, v in out.records.items()}
+    return replace(out, headline=new, records=records)
+
+
 def _adu_adapter(scenario_id: str):
     def adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -> ReformResult:
         state = context.state
@@ -585,7 +624,7 @@ def _adu_adapter(scenario_id: str):
         )
         if draft:
             notes.append(_draft_note(draft, ledger))
-        return ReformResult(
+        out = ReformResult(
             reform=scenario_id,
             title=scenario.title,
             level="tract",
@@ -602,6 +641,8 @@ def _adu_adapter(scenario_id: str):
             county_notes=county_notes,
             year_share=res.year_share,
         )
+        # A named variant (nc_adu_certified_population) cites the state estimate it reads.
+        return _with_sources(out, _count_sources(state.state, options.get(OPTION_POPULATION)))
 
     return adapter
 
@@ -817,6 +858,8 @@ def parking_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any
     notes = (*state_notes, *res.notes, *local_notes, *_variant_notes("parking", options),
              *window[1])  # fmt: skip
     out = _with_window(_channel_b_result("parking", title, res, ledger, notes), window[0])
+    # A named variant (wa_parking_ofm_population) cites the state estimate it reads.
+    out = _with_sources(out, _count_sources(state.state, count))
     law = state.local_law
     if law is None or law.parking.empty:
         return out

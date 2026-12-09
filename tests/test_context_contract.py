@@ -528,6 +528,15 @@ def test_testland_example_rebuilds_byte_for_byte(tmp_path):
         assert (tmp_path / rel).read_bytes() == (FIXTURE / rel).read_bytes(), rel
 
 
+def test_table_gzip_header_is_the_same_on_every_machine():
+    """No name, time 0 and OS code 255: zlib's own header would carry the build OS (3 or 19)."""
+    data = store.encode_table([{"geoid": "99001"}], ("geoid",))
+    assert data[:10] == b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x02\xff"
+    assert gzip.decompress(data) == b"geoid\n99001\n"
+    for rel in ("TL/context_county.csv.gz", "US/context_state.csv.gz"):
+        assert (FIXTURE / rel).read_bytes()[9] == 0xFF, rel
+
+
 def test_testland_example_has_one_of_every_kind_of_value():
     side = store.open_state("TL")
     recs = side.records("county") + side.records("tract")

@@ -198,7 +198,7 @@ def test_shipped_rows_agree_with_the_law_timeline(shipped):
 
 
 def test_shipped_rows_never_read_from_a_code_host(shipped):
-    hosts = ("ecode360", "amlegal", "municode")
+    hosts = ("ecode360", "amlegal", "municode", "generalcode", "municipal.codes")
     for r in shipped:
         text = " ".join(r.meta.values()).lower()
         assert not any(h in text for h in hosts), r.rule_id

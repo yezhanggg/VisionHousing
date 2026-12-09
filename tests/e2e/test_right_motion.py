@@ -242,6 +242,7 @@ def test_not_measured_keeps_its_word_and_an_empty_hatched_bar(browser, site_url)
     context.close()
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize("size", [DESKTOP, PHONE], ids=["1440", "390"])
 @pytest.mark.parametrize("st", ["PA", "OR"])
 def test_scenario_change_is_still_and_never_stale(browser, site_url, st, size):
@@ -331,6 +332,7 @@ def test_reduced_motion_lands_final_and_still(browser, site_url, st):
     context.close()
 
 
+@pytest.mark.perf_budget
 @pytest.mark.parametrize("st", ["PA", "OR"])
 def test_phone_long_tasks_do_not_start_with_an_animation(browser, site_url, st):
     old = expected(saved(st, "adu"), ["adu"])["lead"]

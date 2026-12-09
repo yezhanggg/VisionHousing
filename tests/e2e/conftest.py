@@ -20,8 +20,18 @@ default sets ``METHOD_FOLDED = True`` (tests/e2e/test_panels_layout.py).
 
 from __future__ import annotations
 
+import os
+
 import pytest
-from playwright.sync_api import Browser
+from playwright.sync_api import Browser, expect
+
+# On GitHub's runner (CI=true) the engine, the test server and a software-WebGL Chromium share
+# a few slow cores, so a screen can take longer than Playwright's default 5 s to settle. There,
+# every check without its own timeout waits up to 15 s. Only the waiting changes: each check
+# still has to hold, and a passing check returns as soon as it holds.
+CI_EXPECT_TIMEOUT_MS = 15_000
+if os.environ.get("CI", "").strip().lower() in ("1", "true", "yes"):
+    expect.set_options(timeout=CI_EXPECT_TIMEOUT_MS)
 
 WIDE_KEY = "visionhousing.panel.wide"
 MAP_OPEN_KEY = "visionhousing.map.open"

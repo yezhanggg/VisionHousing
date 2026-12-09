@@ -54,6 +54,7 @@ from typing import Any
 
 import numpy as np
 
+from visionhousing.baseline.project import no_permit_records
 from visionhousing.engine import records as rec
 from visionhousing.engine.context import StateContext
 from visionhousing.engine.core import PCT, SPAN, ReformOutcome, Result, _pct, _tract_expression
@@ -87,6 +88,16 @@ MAP_CLASSES = ("little", "some", "a_lot")
 NO_BASE = "no_base"
 """Map class of a county with no baseline to compare against (baseline P50 of 0, or 0 in at
 least half the draws) where the reforms still add homes: a percent change would read 0%."""
+NO_RECORDS = {
+    "text": "No permit records",
+    "rule": (
+        "the Census permit survey has no record for this county in the years the baseline "
+        "rule reads, so there is nothing to project from; the engine counts 0 homes here, "
+        "and the map leaves the county blank rather than show 0"
+    ),
+}
+"""Words of a county whose baseline is 0 only because it has no permit records
+(:func:`visionhousing.baseline.project.no_permit_records`): shown as no data, never 0."""
 TRACT_CLASSES = 4
 """Shaded classes in the county panel's tract map (plus "none" for zero)."""
 
@@ -152,11 +163,14 @@ def county_map(
 
     Returns:
         ``{"state", "reforms", "classes", "thresholds", "counties", "hashes", ...}``.
-        ``counties`` is a list in the run's county order; each has ``fips``,
-        ``name``, ``class`` (``none`` with no reform, ``nodata`` with no
-        baseline, ``no_base`` when the baseline is 0 but homes are added: then
-        ``change`` is ``None`` and ``no_base.text`` says "No baseline to compare;
-        adds N homes"), ``baseline``, ``added`` and ``change`` (``None`` when absent).
+        ``counties`` is a list in the run's county order; each has ``fips``, ``name``,
+        ``class`` (``none`` with no reform, ``nodata`` with no baseline or a baseline of 0
+        only because the county has no permit records (then ``baseline`` is ``None``,
+        ``added`` and ``change`` are ``None`` unless the reform still adds homes there, which
+        is then ``no_base``, and ``no_records`` holds the words "No permit records"),
+        ``no_base`` when the baseline is 0 but homes are added: then ``change`` is ``None``
+        and ``no_base.text`` says "No baseline to compare; adds N homes"), ``baseline``,
+        ``added`` and ``change`` (``None`` when absent).
         Each county also carries ``coverage`` (its evidence coverage, see
         :func:`visionhousing.api.decision.county_coverage`) and ``measure_class``
         (its class of the map's other measures). The reply adds ``measures``
@@ -172,6 +186,9 @@ def county_map(
     for i, c in enumerate(result.county_ids):
         info = facts.get(c, {})
         base = result.baseline_counties.get(c)
+        # 0 only because there are no permit records: no data, not "0 homes" or "0%". A reform
+        # that still adds homes there (ADUs on existing lots) keeps its own estimate.
+        no_records = base is not None and no_permit_records(base)
         row: dict[str, Any] = {
             "fips": c,
             "name": info.get("name", c),
@@ -179,13 +196,17 @@ def county_map(
             "baseline": None,
             "added": None,
             "change": None,
-            "class": "nodata" if base is None else "none",
+            "class": "nodata" if base is None or no_records else "none",
         }
-        if base is not None:
+        if base is not None and not no_records:
             row["baseline"] = _record(base, ids=False)
             kept["baseline"].append(base)
-        if pkg is not None and result.reform_ids and base is not None and c in pkg.counties:
-            added = pkg.counties[c]
+        added = (
+            pkg.counties[c]
+            if pkg is not None and result.reform_ids and base is not None and c in pkg.counties
+            else None
+        )
+        if added is not None and not (no_records and added.p50 <= 0):
             row["added"] = _record(added, ids=False)
             kept["added"].append(added)
             change = rec.from_draws(
@@ -219,10 +240,12 @@ def county_map(
             rate = _per_1000(c, "added units", pkg.county_draws[i], info, added)
             if rate is not None:
                 row["per_1000"] = _record(rate, ids=False)
-        if base is not None:
+        if base is not None and not no_records:
             rate = _per_1000(c, "baseline units", result.baseline_county_draws[i], info, base)
             if rate is not None:
                 row["baseline_per_1000"] = _record(rate, ids=False)
+        if no_records:
+            row["no_records"] = dict(NO_RECORDS)
         counties.append(row)
     coverage = dv.county_coverage(ctx, result, list(result.county_ids), folder)
     measures, by_measure = dv.measure_classes(counties)

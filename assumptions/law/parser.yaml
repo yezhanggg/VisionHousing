@@ -19,6 +19,7 @@ blocked_hosts:
   - amlegal.com
   - codelibrary.amlegal.com
   - generalcode.com
+  - municipal.codes
   - pacodeandbulletin.gov
 
 # A line that starts a section. Group 1 is the section number, group 2 the heading.

@@ -178,6 +178,17 @@ def shown(value: float) -> str:
     return count(float(value))
 
 
+def shown_pct(value: float) -> str:
+    """A percent of the baseline by the same display rule (``explain.numbers.show``, unit %).
+
+    ``0.649`` -> ``0.649%``, ``1.114`` -> ``1.11%``: three significant figures, as the
+    screens print the same record, so a small share never reads as ``0.0%``.
+    """
+    from visionhousing.explain.numbers import show
+
+    return show(float(value), "%")
+
+
 def plain(value: float) -> str:
     """Show an input value plainly, never in exponent form: ``1,000``, ``0.035``, ``12.5``."""
     v = float(value)
@@ -346,6 +357,11 @@ def npm_findings(root: Path) -> list[dict[str, Any]]:
 # --------------------------------------------------------------------------- DATA_PROVENANCE.md
 
 
+NOT_CHECKED = "not fetched by script; no address check recorded"
+"""The "Address checked" cell of a registry row with no ``checked_on`` (read outside the
+product, or never fetched: its notes say why)."""
+
+
 def provenance_table(root: Path) -> str:
     """The source table: one row per registry source, from ``provenance_rows()``."""
     from visionhousing.data.manifest import provenance_rows
@@ -360,7 +376,7 @@ def provenance_table(root: Path) -> str:
             [
                 f"**{row.source}** (`{row.id}`)",
                 row.version,
-                checked.isoformat() if checked else "not yet confirmed",
+                checked.isoformat() if checked else NOT_CHECKED,
                 f"{row.licence} ({link('terms', row.terms)})",
                 row.cleaning,
                 row.limits,
@@ -372,6 +388,42 @@ def provenance_table(root: Path) -> str:
     )
     header = ["Source", "Version", "Address checked", "Licence", "Cleaning", "Limits"]
     return note + "\n\n" + table(header, out)
+
+
+FEED_TERMS_STATES = ("MI", "NC", "OH", "WA")
+"""States whose read feeds with no terms page are listed in DATA_PROVENANCE.md."""
+
+
+def feeds_without_terms(root: Path) -> str:
+    """Feeds the build reads (``read: true``) with no terms page found, by state.
+
+    From ``assumptions/transit_feeds.yaml``: a feed counts when it is read and its legal
+    record has no ``terms_url``. "No terms page found" is not the same as terms read and
+    found to allow reuse.
+    """
+    path = root / "assumptions" / "transit_feeds.yaml"
+    data = (yaml.safe_load(path.read_text("utf-8")) or {}) if path.is_file() else {}
+    by_state: dict[str, list[str]] = {}
+    for feed in data.get("feeds") or []:
+        legal = feed.get("legal") or {}
+        if feed.get("read") is True and not (legal.get("terms_url") or feed.get("terms_url")):
+            by_state.setdefault(str(feed.get("state")), []).append(str(feed.get("agency")))
+    parts = [
+        f"{_STATE_NAMES.get(st, st)} ({number(len(by_state[st]))}): " + "; ".join(by_state[st])
+        for st in FEED_TERMS_STATES
+        if by_state.get(st)
+    ]
+    note = (
+        "*Generated from `assumptions/transit_feeds.yaml` (feeds with `read: true` and no "
+        "`terms_url`).*"
+    )
+    if not parts:
+        return note + " No such feed is read."
+    return (
+        note + " Feeds read from the Transitland Atlas list with no terms page found (no terms "
+        "were found attached to the feed or its catalogue entry, which is not the same as "
+        "terms read and found to allow reuse): " + ". ".join(parts) + "."
+    )
 
 
 def calibration_provenance(root: Path) -> str:
@@ -685,7 +737,10 @@ def sparse_state_comparison(root: Path) -> str:
         for st in SPARSE_STATES:
             r = ranges[st]
             pct = pcts[st]
-            share = "" if not pct or pct.get("p50") is None else f" ({pct['p50']:.1f}% of baseline)"
+            share = (
+                "" if not pct or pct.get("p50") is None
+                else f" ({shown_pct(pct['p50'])} of baseline)"
+            )  # fmt: skip
             cells.append(f"{shown(r['p10'])} to {shown(r['p90'])}, middle {shown(r['p50'])}{share}")
             cells.append("-" if widths[st] is None else f"{widths[st]:.2f}")
         ratio = (widths[b] / widths[a]) if widths[a] and widths[b] is not None else None
@@ -782,7 +837,8 @@ def _pct_span(r: dict[str, Any] | None) -> str:
     """A percent-of-baseline record as ``P10% to P90% (middle P50%)``, or ``-``."""
     if not r or r.get("p50") is None:
         return "-"
-    return f"{r['p10']:.1f}% to {r['p90']:.1f}% (middle {r['p50']:.1f}%)"
+    lo, mid, hi = (shown_pct(r[k]) for k in ("p10", "p50", "p90"))
+    return f"{lo} to {hi} (middle {mid})"
 
 
 def _run_stamp(run: dict[str, Any], folder: str) -> str:
@@ -1671,12 +1727,12 @@ _STATE_NAMES = {
 }
 
 
-def _readings_use(root: Path, states: tuple[str, ...]) -> str:
-    """Which named variants read each state's local readings, from the variant and row files.
+def _reading_variants(root: Path, st: str) -> list[str]:
+    """The named variants that read the state's local readings, from the variant and row files.
 
     A variant reads the readings when one of its options is in ``_READING_OPTIONS``; it
     belongs to a state when its row in ``assumptions/alternatives.yaml`` names that state
-    (or names no state).
+    (or names no state) and its ``readings_state`` option, if any, is that state.
     """
     var = yaml.safe_load((root / "assumptions/variants.yaml").read_text("utf-8")) or {}
     alt_path = root / "assumptions/alternatives.yaml"
@@ -1691,11 +1747,21 @@ def _readings_use(root: Path, states: tuple[str, ...]) -> str:
         for name, v in ((var.get("variants") or {}).items())
         if any((k, str(x)) in _READING_OPTIONS for k, x in ((v or {}).get("options") or {}).items())
     ]
+    mine = [n for n in readers if limits.get(n) is None or st in (limits.get(n) or [])]
+    return [n for n in mine if (var["variants"][n].get("options") or {}).get(
+        "readings_state", st) == st]  # fmt: skip
+
+
+def _readings_use(root: Path, states: tuple[str, ...]) -> str:
+    """Which named variants read each state's local readings, from the variant and row files.
+
+    A variant reads the readings when one of its options is in ``_READING_OPTIONS``; it
+    belongs to a state when its row in ``assumptions/alternatives.yaml`` names that state
+    (or names no state).
+    """
     out = []
     for st in states:
-        mine = [n for n in readers if limits.get(n) is None or st in (limits.get(n) or [])]
-        own = [n for n in mine if (var["variants"][n].get("options") or {}).get(
-            "readings_state", st) == st]  # fmt: skip
+        own = _reading_variants(root, st)
         name = _STATE_NAMES.get(st, st)
         if own:
             out.append(
@@ -2423,7 +2489,11 @@ def _law_words(root: Path, code: str, card: Mapping[str, Any] | None) -> str:
 
 
 def _local_words(root: Path, code: str) -> str:
-    """How many places have local zoning rules read and verified, from the law files."""
+    """How many places have local zoning rules read and verified, from the law files.
+
+    Readings that no run uses yet (:func:`_local_used`) say so, so a table never reads as if
+    they fed a number.
+    """
     from visionhousing.law.local_readings import load_local_readings
 
     n = 0
@@ -2432,7 +2502,45 @@ def _local_words(root: Path, code: str) -> str:
         n = sum(r.get("status") == "verified" for r in data["rules"])
     local = load_local_readings(root / "assumptions/law/local_readings.yaml")
     n += sum(p.state == code and p.status == "verified" for p in local.places)
-    return (f"{number(n)} place" + ("" if n == 1 else "s")) if n else "none read"
+    if not n:
+        return "none read"
+    words = f"{number(n)} place" + ("" if n == 1 else "s")
+    return words if _local_used(root, code) else words + ", not yet used"
+
+
+def _local_used(root: Path, code: str) -> int:
+    """How many verified local readings of the state a run uses (0 when none is used).
+
+    Pennsylvania's municipal rules feed its runs through the law hooks; elsewhere a
+    reading counts only in a state some named variant reads (:func:`_reading_variants`).
+    """
+    from visionhousing.law.local_readings import load_local_readings
+
+    n = 0
+    if code == "PA":
+        data = yaml.safe_load((root / "assumptions/law/municipal_rules.yaml").read_text("utf-8"))
+        n = sum(r.get("status") == "verified" for r in data["rules"])
+    if _reading_variants(root, code):
+        local = load_local_readings(root / "assumptions/law/local_readings.yaml")
+        n += sum(p.state == code and p.status == "verified" for p in local.places)
+    return n
+
+
+def _unused_readings(root: Path, code: str) -> str:
+    """``7 parking rules were read 2026-12-06, not yet used`` for read but unused readings."""
+    from visionhousing.law.local_readings import load_local_readings
+
+    if _local_used(root, code):
+        return ""
+    local = load_local_readings(root / "assumptions/law/local_readings.yaml")
+    places = [p for p in local.places if p.state == code and p.status == "verified"]
+    if not places:
+        return ""
+    topics = sorted({str(f.topic) for p in places for f in p.facts})
+    kind = (topics[0] + " ") if len(topics) == 1 else ""
+    when = max(str(p.reviewed_on) for p in places)
+    rules = "rule was" if len(places) == 1 else "rules were"
+    return f"{number(len(places))} {kind}{rules} read {when}, not yet used"
 
 
 def _walk_words(alt: Mapping[str, Any] | None) -> str:
@@ -2527,9 +2635,9 @@ def states_list(root: Path) -> str:
     states = _saved_states(root)
     if not states:
         return "*No saved states: run `make export-static STATE=PA` first.*"
-    thin = [name for code, name in states
+    thin = [(code, name) for code, name in states
             if "national default ranges" in _law_words(root, code, None)
-            and _local_words(root, code) == "none read"]  # fmt: skip
+            and not _local_used(root, code)]  # fmt: skip
     names = [name for _, name in states]
     text = (
         f"The static site holds {number(len(states))} states: "
@@ -2538,13 +2646,20 @@ def states_list(root: Path) -> str:
         + "."
     )
     if thin:
+        unused = [
+            f"{name}: {words}" if len(thin) > 1 else words
+            for code, name in thin
+            if (words := _unused_readings(root, code))
+        ]
         text += (
             " "
-            + _and(thin)
+            + _and([name for _, name in thin])
             + (" run" if len(thin) > 1 else " runs")
             + " on national data and the ledger's national default ranges: no state reform law "
-            "was found there and no local zoning rules were read, so their results rest on the "
-            "least state-specific information in the tool."
+            "was found there and no local zoning rule is used"
+            + (f" ({'; '.join(unused)})" if unused else "")
+            + (", so their results rest" if len(thin) > 1 else ", so its results rest")
+            + " on the least state-specific information in the tool."
         )
     return f"*Generated from `web/public/data/states.json` and `assumptions/law/`.* {text}"
 
@@ -3106,6 +3221,7 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
     "DATA_PROVENANCE.md": {
         "provenance_table": provenance_table,
         "calibration_provenance": calibration_provenance,
+        "feeds_without_terms": feeds_without_terms,
     },
     "DISCLOSURES.md": {
         "browser_libraries": browser_libraries,

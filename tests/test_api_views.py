@@ -415,6 +415,82 @@ def test_a_county_with_no_baseline_is_not_shown_as_zero_percent():
     assert [c["id"] for c in usual["classes"]] == ["little", "some", "a_lot"]
 
 
+class _Package:
+    """A package whose first county adds nothing (a cost reform scales the baseline)."""
+
+    def __init__(self, pkg, first):
+        self._pkg = pkg
+        zero = pkg.counties[first].model_copy(update={"p10": 0.0, "p50": 0.0, "p90": 0.0})
+        self.counties = {**pkg.counties, first: zero}
+
+    def __getattr__(self, name):
+        return getattr(self._pkg, name)
+
+
+class _NoRecords(_NoBaseline):
+    """A run whose first county's baseline is 0 because it has no permit records.
+
+    ``adds_nothing``: the package adds 0 there too (as a fee or parking reform does).
+    """
+
+    def __init__(self, res, adds_nothing=True):
+        from visionhousing.baseline.project import NO_RECORDS_FORMULA
+
+        super().__init__(res)
+        first = res.county_ids[0]
+        zero = self.baseline_counties[first].model_copy(
+            update={"formula": f"{NO_RECORDS_FORMULA} up to 2025, so the projection is zero"}
+        )
+        self.baseline_counties = {**self.baseline_counties, first: zero}
+        if adds_nothing and res.package is not None:
+            self.package = _Package(res.package, first)
+
+
+def test_a_county_with_no_permit_records_is_no_data_not_zero():
+    """No permit records: the county is grey (no data) with its words, never 0 or 0%."""
+    from visionhousing.api import service
+    from visionhousing.api.views import NO_RECORDS, county_map
+    from visionhousing.engine.context import TESTLAND_DIR
+
+    ctx = load_context("TL")
+    res = run("TL", ["fees"], seed=0, draws=300, use_cache=False)
+    facts = service._county_facts(TESTLAND_DIR)
+    usual = county_map(ctx, facts, res, None)
+    reply = county_map(ctx, facts, _NoRecords(res), None)
+    first, *rest = reply["counties"]
+    assert first["class"] == "nodata"
+    assert first["baseline"] is None and first["added"] is None and first["change"] is None
+    assert "per_1000" not in first and "baseline_per_1000" not in first
+    assert first["no_records"] == NO_RECORDS and first["no_records"]["text"] == "No permit records"
+    assert set(first["measure_class"].values()) == {"nodata"}
+    for ranking in reply["rankings"]:
+        assert first["fips"] not in {r["fips"] for r in ranking["rows"]}
+    # Every other county is exactly as in the usual reply.
+    assert rest == usual["counties"][1:]
+    assert all("no_records" not in c for c in usual["counties"])
+    # Without reforms the baseline map shows it as no data too.
+    base = run("TL", [], seed=0, draws=300, use_cache=False)
+    plain = county_map(ctx, facts, _NoRecords(base), None)["counties"][0]
+    assert plain["class"] == "nodata" and plain["baseline"] is None
+    assert plain["no_records"]["text"] == "No permit records"
+
+
+def test_a_county_with_no_permit_records_keeps_homes_a_reform_still_adds():
+    """No permit records, but ADUs still added: no baseline, the homes added kept (no_base)."""
+    from visionhousing.api import service
+    from visionhousing.api.views import NO_BASE, NO_RECORDS, county_map
+    from visionhousing.engine.context import TESTLAND_DIR
+
+    ctx = load_context("TL")
+    res = run("TL", ["adu"], seed=0, draws=300, use_cache=False)
+    facts = service._county_facts(TESTLAND_DIR)
+    first = county_map(ctx, facts, _NoRecords(res, adds_nothing=False), None)["counties"][0]
+    assert first["baseline"] is None and first["change"] is None
+    assert first["added"]["p50"] > 0 and first["class"] == NO_BASE
+    assert first["no_records"] == NO_RECORDS
+    assert "baseline_per_1000" not in first
+
+
 def _validation(rules, chosen):
     return {"chosen_rule": chosen, "contest": {"rules": rules, "winner": chosen}}
 

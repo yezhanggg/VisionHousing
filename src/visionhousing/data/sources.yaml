@@ -477,7 +477,12 @@ sources:
     cleaning: >-
       Read by hand. Only the rule, the locator, a quote of at most 300 characters, the file's
       SHA-256 and the document's own dates are kept, in assumptions/law/local_readings.yaml.
-    checked_on: 2026-11-26
+    checked_on: 2026-12-06
+    notes: >-
+      Robots: each document was read by hand on the jurisdiction's own site. A place whose
+      text sits only on a host whose robots file refuses this client (commercial code hosts,
+      some vendor file hosts) was not read; the reason is recorded with the place in
+      assumptions/law/local_readings.yaml.
 
   - id: vt_24_vsa_4412
     name: Vermont Statutes, Title 24, section 4412 (required provisions and prohibited effects of zoning bylaws)
@@ -3396,7 +3401,8 @@ sources:
       with the standard library; written to the pack table places_state_estimate.
     checked_on: 2026-12-05
     notes: >-
-      Robots rules of ofm.wa.gov not checked by this lane; no fetcher is wired into make
-      data yet: the copy the state-law evidence review saved is kept in the download
-      cache at local/state_estimates/ next to its source note, and the pack's
-      state-estimates add-on step reads it.
+      Robots rules of ofm.wa.gov read on 2026-12-07: the robots file (HTTP 200, no
+      redirect) has one rule, for every agent, with an empty Disallow, so no path is
+      disallowed. No fetcher is wired into make data yet: the copy saved by hand on
+      2026-12-05 is kept in the download cache at local/state_estimates/ next to its
+      source note, and the pack's state-estimates add-on step reads it.

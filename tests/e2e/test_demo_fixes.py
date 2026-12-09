@@ -15,7 +15,7 @@
   own measure, with the server's text;
 - the compact legend puts "No baseline" in its one row of classes, the word whole.
 
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations

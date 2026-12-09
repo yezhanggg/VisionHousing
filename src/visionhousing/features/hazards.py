@@ -64,6 +64,8 @@ from visionhousing.features import planar
 __all__ = [
     "COUNTY_COLUMNS",
     "COUNT_COLUMNS",
+    "FLOOD_NOT_READ_COLUMNS",
+    "FLOOD_SOURCE",
     "TABLES",
     "TRACT_COLUMNS",
     "GridSpec",
@@ -77,6 +79,7 @@ __all__ = [
     "load_rules",
     "project_geometry",
     "slope_percent",
+    "sources_for",
     "to_albers",
     "tract_counts",
     "tract_table",
@@ -360,6 +363,14 @@ TRACT_COLUMNS: tuple[str, ...] = (
 )
 """Columns of ``hazard_tract``, in order."""
 
+# County columns left blank when the flood map was not read (host refuses scripts).
+FLOOD_NOT_READ_COLUMNS: tuple[str, ...] = (
+    "nfhl_homes",
+    "sfha_homes",
+    "nfhl_developed_acres",
+    "nfhl_coverage",
+    "sfha_polygons",
+)
 COUNTY_COLUMNS: tuple[str, ...] = (
     "county",
     "tracts",
@@ -389,6 +400,29 @@ _SOURCES = [
     "tiger_2020_tabblock",
     "cb_2020_tract",
 ]
+FLOOD_SOURCE = "fema_nfhl"
+"""Registry id of FEMA's flood map, left out of a state's sources when its host is not read."""
+
+
+def sources_for(state: str) -> list[str]:
+    """The hazard tables' sources for ``state``.
+
+    FEMA's flood map (``fema_nfhl``) is left out when the host policy refuses its host for
+    the state (``assumptions/host_policy.yaml``: every state outside the host's
+    ``exception_states``), since no flood polygon was read there. A code that is not a
+    state (Testland) keeps the full list.
+    """
+    from urllib.parse import urlsplit
+
+    from visionhousing.data.host_policy import refusal
+    from visionhousing.data.sources import STATE_FIPS
+    from visionhousing.data.sources.hazards import NFHL_URL
+
+    st = str(state).upper()
+    if st in STATE_FIPS and refusal(urlsplit(NFHL_URL).hostname or "", st):
+        return [s for s in _SOURCES if s != FLOOD_SOURCE]
+    return list(_SOURCES)
+
 
 TABLES: dict[str, dict[str, object]] = {
     "hazard_tract": {
@@ -525,6 +559,11 @@ def county_table(
 
     Flood shares for a county use only its tracts with flood shares, and in
     them only the homes and developed land inside the digital flood map.
+
+    When the county's note says the flood map was not read (its host refuses
+    scripts), the flood columns (``nfhl_homes``, ``sfha_homes``,
+    ``nfhl_developed_acres``, ``nfhl_coverage``, ``sfha_polygons``) are blank,
+    not zero: nothing was measured, which is not the same as "FEMA has no map".
     """
     c = counts.copy()
     c["county"] = c["geoid"].astype(str).str[:5]
@@ -533,6 +572,11 @@ def county_table(
     for county, g in c.groupby("county", sort=True):
         m = g[g["mapped"]]
         note = notes.get(county, {})
+        flood_cols = (
+            {}
+            if str(note.get("flood_read", "read")) == "read"
+            else dict.fromkeys(FLOOD_NOT_READ_COLUMNS)
+        )
         rows.append(
             {
                 "county": county,
@@ -557,6 +601,7 @@ def county_table(
                 "sfha_polygons": int(note.get("sfha_polygons", 0)),
                 "nlcd_year": int(note.get("nlcd_year", rules["landcover"]["year"])),
                 "read_on": str(note.get("read_on", "")),
+                **flood_cols,
             }
         )
     return pd.DataFrame(rows, columns=list(COUNTY_COLUMNS))

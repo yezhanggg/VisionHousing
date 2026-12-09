@@ -138,7 +138,7 @@ The entries below are the benchmark choices above and the inputs that move the r
 
 ## 3. Data sources and data cleaning steps
 
-All data is public. Almost all of it is downloaded by script from the publisher (`make data STATE=PA`). Three kinds of input are not: four Massachusetts files that www.mass.gov serves only to a person's browser (saved by hand and read from the saved copy), the ordinance, statute and bill readings (read by a person and cited in `assumptions/law/`), and the ADU fit table (measured once outside the product; `make data` does not rebuild it). Each is named in [`DATA_PROVENANCE.md`](../DATA_PROVENANCE.md). Nothing is stored in the repository. Each source is listed once in `src/visionhousing/data/sources.yaml`. Each download is recorded in `data/manifest.json` with a SHA-256 checksum, so a later run can show it used the same files.
+All data is public. Almost all of it is downloaded by script from the publisher (`make data STATE=PA`). Four kinds of input are not: four Massachusetts files that www.mass.gov serves only to a person's browser (saved by hand and read from the saved copy), two state population estimate files (North Carolina OSBM and Washington OFM, saved by hand and checked against the SHA-256 in `state_estimates.EXPECTED_SHA256` before they are read; only named variants read them), the ordinance, statute and bill readings (read by a person and cited in `assumptions/law/`), and the ADU fit table (measured once outside the product; `make data` does not rebuild it). Each is named in [`DATA_PROVENANCE.md`](../DATA_PROVENANCE.md). Nothing is stored in the repository. Each source is listed once in `src/visionhousing/data/sources.yaml`. Each download is recorded in `data/manifest.json` with a SHA-256 checksum, so a later run can show it used the same files.
 
 ### 3.1 Sources
 
@@ -198,12 +198,12 @@ Vermont is small and has much less of Pennsylvania's local data: town zoning rul
 | Run | PA likely range (units, 2027-2031) | PA width | VT likely range (units, 2027-2031) | VT width | VT width / PA width |
 |---|---|---|---|---|---|
 | Baseline (no change) | 55,900 to 154,000, middle 126,000 | 0.77 | 5,480 to 17,700, middle 12,300 | 0.99 | 1.28x |
-| Accessory dwelling units | 1,970 to 9,030, middle 4,570 (4.2% of baseline) | 1.54 | 41 to 222, middle 103 (0.9% of baseline) | 1.76 | 1.14x |
-| Missing middle | 119 to 1,890, middle 560 (0.5% of baseline) | 3.15 | 1 to 17, middle 4 (0.0% of baseline) | 3.60 | 1.14x |
-| Transit-oriented density | 4 to 1,470, middle 319 (0.3% of baseline) | 4.58 | 0 to 0, middle 0 (0.0% of baseline) | - | - |
-| Parking requirement reduction | 595 to 2,530, middle 1,320 (1.2% of baseline) | 1.47 | 30 to 143, middle 71 (0.6% of baseline) | 1.60 | 1.09x |
-| Development fee reduction | 1,870 to 9,310, middle 4,640 (4.4% of baseline) | 1.60 | 174 to 917, middle 441 (4.1% of baseline) | 1.68 | 1.05x |
-| All five together | 7,790 to 19,900, middle 13,000 (12.0% of baseline) | 0.93 | 340 to 1,200, middle 663 (6.1% of baseline) | 1.30 | 1.40x |
+| Accessory dwelling units | 1,970 to 9,030, middle 4,570 (4.18% of baseline) | 1.54 | 41 to 222, middle 103 (0.912% of baseline) | 1.76 | 1.14x |
+| Missing middle | 119 to 1,890, middle 560 (0.525% of baseline) | 3.15 | 1 to 17, middle 4 (0.039% of baseline) | 3.60 | 1.14x |
+| Transit-oriented density | 4 to 1,470, middle 319 (0.307% of baseline) | 4.58 | 0 to 0, middle 0 (0% of baseline) | - | - |
+| Parking requirement reduction | 595 to 2,530, middle 1,320 (1.2% of baseline) | 1.47 | 30 to 143, middle 71 (0.638% of baseline) | 1.60 | 1.09x |
+| Development fee reduction | 1,870 to 9,310, middle 4,640 (4.37% of baseline) | 1.60 | 174 to 917, middle 441 (4.07% of baseline) | 1.68 | 1.05x |
+| All five together | 7,790 to 19,900, middle 13,000 (12% of baseline) | 0.93 | 340 to 1,200, middle 663 (6.13% of baseline) | 1.30 | 1.40x |
 <!-- /generated: sparse_state_comparison -->
 
 **What this means for a policymaker.**
@@ -230,10 +230,10 @@ Ten states run on the same code with the same commands. Pennsylvania has the mos
 | State | Inputs used / available / assumed / missing | Inputs thin or not in this build | State law in the model | Local zoning rules read | Network walksheds |
 |---|---|---|---|---|---|
 | Massachusetts | 9 / 9 / 5 / 0 | Construction wage index per county; Massachusetts Section 3A compliance status; Massachusetts ADU survey | state law read into the already-legal share | none read | built |
-| Maine | 9 / 4 / 6 / 1 | Weekday departures at bus stops; Share of homes in FEMA high-risk flood zones | enacted state laws read and applied: ADU, missing middle and parking (in the no-reform baseline from their start dates) | 5 places | not built: this state's pack has no walkshed table yet |
+| Maine | 9 / 4 / 6 / 1 | Weekday departures at bus stops; Share of homes in FEMA high-risk flood zones | enacted state laws read and applied: ADU, missing middle and parking (in the no-reform baseline from their start dates) | 5 places, not yet used | not built: this state's pack has no walkshed table yet |
 | Michigan | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | searched, no state reform law found (checked 2026-11-29): national default ranges | none read | not built: this state's pack has no walkshed table yet |
-| North Carolina | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | enacted state laws read and applied: ADU and parking (in the no-reform baseline from their start dates) | 4 places | not built: this state's pack has no walkshed table yet |
-| Ohio | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | searched, no state reform law found (checked 2026-11-29): national default ranges | 7 places | not built: this state's pack has no walkshed table yet |
+| North Carolina | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | enacted state laws read and applied: ADU and parking (in the no-reform baseline from their start dates) | 4 places, not yet used | not built: this state's pack has no walkshed table yet |
+| Ohio | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | searched, no state reform law found (checked 2026-11-29): national default ranges | 7 places, not yet used | not built: this state's pack has no walkshed table yet |
 | Oregon | 9 / 4 / 6 / 1 | Share of homes in FEMA high-risk flood zones | enacted state laws read and applied: ADU, missing middle, parking and transit-oriented density (in the no-reform baseline from their start dates) | none read | not built: this state's pack has no walkshed table yet |
 | Pennsylvania | 9 / 9 / 5 / 0 | Town-by-town zoning rules | state bills and statutes read | 174 places | built |
 | Vermont | 9 / 6 / 5 / 0 | Construction wage index per county | state law read into the already-legal share | 11 places | built |
@@ -260,7 +260,7 @@ Ten states run on the same code with the same commands. Pennsylvania has the mos
 
 What a reader should know about the last six states (Ohio, North Carolina, Michigan, Oregon, Washington and Maine):
 
-- **Ohio and Michigan run on national defaults.** No state law on any of the five reforms was found in either state, and no local zoning rule was read (city codes there are published on commercial code sites, which this project does not read). So their ADU and missing-middle runs use the ledger's national ranges for how many lots already allow the reform. Their results say what the five reforms could add under national assumptions, not what each state's own rules allow today. Ohio's official online code refuses scripts, so some Ohio statutes were read only as printed in enacted bills, and some not at all.
+- **Ohio and Michigan run on national defaults.** No state law on any of the five reforms was found in either state, and no local zoning rule is used (Ohio: 7 parking rules were read 2026-12-06, not yet used; most city codes there are published on commercial code sites, which this project does not read). So their ADU and missing-middle runs use the ledger's national ranges for how many lots already allow the reform. Their results say what the five reforms could add under national assumptions, not what each state's own rules allow today. Ohio's official online code refuses scripts, so some Ohio statutes were read only as printed in enacted bills, and some not at all.
 - **North Carolina has new state law in its baseline.** Two 2026 session laws already do part of what two benchmarks ask. From January 2027, cities of 50,000 people or more outside the coastal area must allow an ADU with each single-family home (Session Law 2026-59), and no zoning rule may require parking spaces outside the coastal area (Session Law 2026-39). These laws hold with or without a reform, so they are part of the no-reform rules. The ADU and parking benchmarks count only what goes beyond them (appendix G.6). Four limits: the homes these laws bring by themselves are in neither the baseline number (it follows past permits) nor the benchmarks; the parking result rests on the tool's own, untested reading that the law bars every parking minimum; city size uses the 2020 Census, so cities that passed 50,000 since then (and areas outside city limits that cities zone) are not counted as covered, which makes the ADU result lean a little high there; and one statewide already-legal share is used inside and outside the covered cities.
 - **Oregon, Washington and Maine have state law in the model.** Each already has state laws that do part of what several benchmarks ask. They were read from the official texts and are applied place by place in the no-reform rules and the reform alike (`assumptions/law/states/`, `assumptions/law/statutory_rights.yaml`), so the benchmarks count only what goes beyond them. No local zoning rule was read and no walkshed table is built. In Maine too few bus stops have measured service, so transit-oriented density is *not measured* there (section 5, edge cases).
 - **Data the build did not read.** Two federal hosts disallow scripts in their robots files: the Bureau of Labor Statistics data host (construction pay) and FEMA's flood-map service. The first four states were built under a recorded exception, which is not extended. For the last six, construction pay and flood-zone shares are "not in this build". No estimate reads either.
@@ -476,14 +476,14 @@ The five benchmark presets stay exactly as the Handbook defines them. Beside the
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
 | Baseline (no reform): homes permitted | 55,900 to 154,000 (middle 126,000); past ranges like it caught the real total: state ranges 8 of 8 (100%), county ranges 614 of 996 (62%) | - | - |
-| Accessory dwelling units | 1,970 to 9,030 (middle 4,570) | 1.7% to 10.4% (middle 4.2%) | 1,970 to 9,030 (middle 4,570) |
-| Missing middle | 119 to 1,890 (middle 560) | 0.1% to 2.0% (middle 0.5%) | 88 to 1,410 (middle 415) |
-| Transit-oriented density | 4 to 1,470 (middle 319) | 0.0% to 1.4% (middle 0.3%) | 4 to 1,350 (middle 300) |
-| Parking requirement reduction | 595 to 2,530 (middle 1,320) | 0.7% to 2.0% (middle 1.2%) | 595 to 2,530 (middle 1,320) |
-| Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.1% to 7.6% (middle 4.4%) | 1,870 to 9,310 (middle 4,640) |
+| Accessory dwelling units | 1,970 to 9,030 (middle 4,570) | 1.69% to 10.4% (middle 4.18%) | 1,970 to 9,030 (middle 4,570) |
+| Missing middle | 119 to 1,890 (middle 560) | 0.101% to 1.97% (middle 0.525%) | 88 to 1,410 (middle 415) |
+| Transit-oriented density | 4 to 1,470 (middle 319) | 0.00341% to 1.43% (middle 0.307%) | 4 to 1,350 (middle 300) |
+| Parking requirement reduction | 595 to 2,530 (middle 1,320) | 0.703% to 1.95% (middle 1.2%) | 595 to 2,530 (middle 1,320) |
+| Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.07% to 7.58% (middle 4.37%) | 1,870 to 9,310 (middle 4,640) |
 | Pennsylvania HB 2186: one ADU by right on any residential lot | 1,980 to 9,090 (middle 4,600) | 1.7% to 10.5% (middle 4.2%) | 1,980 to 9,090 (middle 4,600) |
-| Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 1,950 to 8,890 (middle 4,490) | 1.7% to 10.3% (middle 4.1%) | 1,950 to 8,890 (middle 4,490) |
-| All five together | 7,790 to 19,900 (middle 13,000) | 7.5% to 19.7% (middle 12.0%) | - |
+| Pennsylvania SB 1346: ADUs on single-family detached lots outside Philadelphia and Pittsburgh | 1,950 to 8,890 (middle 4,490) | 1.67% to 10.3% (middle 4.09%) | 1,950 to 8,890 (middle 4,490) |
+| All five together | 7,790 to 19,900 (middle 13,000) | 7.46% to 19.7% (middle 12%) | - |
 
 *The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 

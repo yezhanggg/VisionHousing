@@ -21,7 +21,7 @@ On Testland, in a headless browser, live (the back end) unless named static:
 - static: the State screen says "On this site: one reform, or all five"; a switch whose press
   would make an unsaved mix is greyed from the start, its reason the line above the switches.
 
-Screenshots go to ``nopush/logs/shots/`` (git-ignored), or to ``$VH_SHOTS`` when set.
+Screenshots go to a git-ignored local folder, or to ``$VH_SHOTS`` when set.
 """
 
 from __future__ import annotations

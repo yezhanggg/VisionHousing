@@ -106,7 +106,7 @@ import gzip
 import hashlib
 import json
 import shutil
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -953,6 +953,19 @@ def _column_sources(table: str, name: str) -> list[str]:
     return srcs
 
 
+def _state_column_sources(table: str, name: str | None, state: str) -> list[str]:
+    """A column's sources (``name``), or the table's (``None``), for this state's pack.
+
+    The hazard tables leave out FEMA's flood map where its host is not read for the
+    state (:func:`visionhousing.features.hazards.sources_for`).
+    """
+    srcs = list(TABLES[table]["sources"]) if name is None else _column_sources(table, name)  # type: ignore[arg-type]
+    if table in hazard_fx.TABLES:
+        keep = set(hazard_fx.sources_for(state))
+        srcs = [s for s in srcs if s in keep]
+    return srcs
+
+
 def build_dictionary(tables: Mapping[str, pd.DataFrame], state: str) -> dict[str, object]:
     """Return the data dictionary: Testland's layout plus a table list and tier meanings."""
     columns = []
@@ -968,7 +981,7 @@ def build_dictionary(tables: Mapping[str, pd.DataFrame], state: str) -> dict[str
                     "source": ", ".join(
                         state_est.column_sources(name, frame)
                         if table in state_est.PACK_TABLE
-                        else _column_sources(table, name)
+                        else _state_column_sources(table, name, state)
                     ),
                     **_tier(table, name),
                 }
@@ -997,7 +1010,7 @@ def build_dictionary(tables: Mapping[str, pd.DataFrame], state: str) -> dict[str
             "sources": (
                 state_est.table_sources(tables[table])
                 if table in state_est.PACK_TABLE
-                else TABLES[table]["sources"]
+                else _state_column_sources(table, None, state)
             ),
             "tier": str(TABLES[table].get("tier", "1" if table == "transit_feeds" else "0")),
             "testland_columns": list(TESTLAND_COLUMNS.get(table, ())),
@@ -1507,6 +1520,7 @@ def _rewrite(
     new_inputs: list[tuple[str, Path]],
     *,
     manifest: Path | None = mf.MANIFEST_PATH,
+    dropped: Iterable[str] = (),
 ) -> None:
     """Write retrofitted tables, then rewrite the dictionary and the pack manifest.
 
@@ -1514,7 +1528,7 @@ def _rewrite(
     every table now in the folder, the same way the full build writes them.
     ``new_inputs`` replace the input rows of their sources; an older row with no
     read date gets one from the download log (``manifest``) when its checksum is
-    there.
+    there. Sources in ``dropped`` lose their input rows (a host not read for the state).
     """
     state = folder.name.upper()
     manifest_path = folder / "pack_manifest.json"
@@ -1540,7 +1554,7 @@ def _rewrite(
     digest = hashlib.sha256()
     for f in files:
         digest.update(f"{f['path']}\t{f['sha256']}\n".encode())
-    replaced = {sid for sid, _ in new_inputs}
+    replaced = {sid for sid, _ in new_inputs} | set(dropped)
     log = _download_log(manifest)
     inputs = [_redate(r, log) for r in old.get("inputs", []) if r.get("source") not in replaced]
     for sid, path in new_inputs:

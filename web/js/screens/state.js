@@ -33,9 +33,9 @@ import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { api, baselineCard } from "../lib/api.js";
 import { learn, runningText, useJson, useRun } from "../lib/data.js";
-import { html, useEffect } from "../lib/html.js";
+import { html, useEffect, useRef } from "../lib/html.js";
 import { useMemo } from "preact/hooks";
-import { engage, hrefFor, scenario } from "../state/store.js";
+import { engage, hrefFor, lastCounty, scenario } from "../state/store.js";
 import { Status } from "../ui/bits.js";
 import { YearBars } from "../ui/charts.js";
 import { StateBasics } from "../ui/context-card.js";
@@ -248,6 +248,14 @@ export function StateMode({ map: given, picked, pick, close, table, setTable, to
   const masked = useMemo(() => (off && given.data ? notMeasuredMap(given.data, off) : null), [given.data, off]);
   const map = masked ? { ...given, data: masked } : given;
   useEffect(() => learn(run.data), [run.data]);
+  // The county open here is the one the Place tab opens on; closing it here lets it go (a
+  // county last opened on Place stays until then).
+  const wasPicked = useRef("");
+  useEffect(() => {
+    if (picked) lastCounty.value = { state: sc.state, fips: picked };
+    else if (wasPicked.current) lastCounty.value = { state: "", fips: "" };
+    wasPicked.current = picked;
+  }, [picked, sc.state]);
   const e = run.data?.explanation;
   // The header line counts the five benchmark reforms apart from the state bills and the
   // extra scenarios (the catalogue is read so the extras' count is ready when one is on).

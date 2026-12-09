@@ -292,11 +292,15 @@ function Chips({ legend, name, value, options, onPick, testid }) {
 /** A model picker (a select of the index's reforms and the package). */
 function ModelPick({ p, value, label, testid, skip = "", only = null, onPick }) {
   const reforms = p.index.models.filter((m) => m.kind !== "baseline" && m.key !== skip && (!only || only.includes(m.key)));
+  // Drawn like the panel's other selects ("Colour by", css/map-shows.css): full width, its chevron over it.
   return html`<label class="proj-pick">
     <span class="visually-hidden">${label}</span>
-    <select data-testid=${testid} value=${value} onChange=${(e) => onPick(e.currentTarget.value)}>
-      ${reforms.map((m) => html`<option value=${m.key} key=${m.key}>${m.name}</option>`)}
-    </select>
+    <span class="ms-select-wrap">
+      <select class="ms-select" data-testid=${testid} value=${value} onChange=${(e) => onPick(e.currentTarget.value)}>
+        ${reforms.map((m) => html`<option value=${m.key} key=${m.key}>${m.name}</option>`)}
+      </select>
+      <${Icon} name="chevronDown" size=${14} />
+    </span>
   </label>`;
 }
 
@@ -519,12 +523,14 @@ function topOf(p, year) {
 
 /**
  * The heading of the top-county list. It names the ranking basis, because the list can be
- * ranked per 1,000 residents while the figure beside each name is a count of homes (the
- * statewide headline ranks counties by homes).
+ * ranked by the rate while the figure beside each name is a count of homes (the statewide
+ * headline ranks counties by homes). The rate's unit is the export's own (`rate_unit`, "per
+ * 1,000 homes": 1,000 x the county's homes / its existing housing units, api/projection.py),
+ * the same unit the map's "Per 1,000 homes" shades.
  */
-export function topHeading(basis) {
+export function topHeading(basis, rateUnit = "") {
   return basis === "per_1000"
-    ? "Top counties, ranked by homes per 1,000 residents (figure: homes)"
+    ? `Top counties, ranked ${rateUnit || "per 1,000 homes"} (figure: homes)`
     : "Top counties, ranked by homes";
 }
 
@@ -576,7 +582,7 @@ export function YearCard({ p, picked = "" }) {
       ${st && html` <span class="proj-range-text">(likely ${st.shown.range})</span>`}</p>
       ${p.set.count === "cum" && s?.cumulative_formula && html`<details class="proj-how"><summary class="card-sub">How this is computed</summary>
         <p class="card-sub">${s.cumulative_formula}.</p></details>`}
-      ${top.length > 0 && html`<div class="proj-top"><h4 class="proj-h" data-testid="proj-top-basis" data-basis=${top.basis}>${topHeading(top.basis)}</h4>
+      ${top.length > 0 && html`<div class="proj-top"><h4 class="proj-h" data-testid="proj-top-basis" data-basis=${top.basis}>${topHeading(top.basis, file?.rate_unit)}</h4>
         <ol data-testid="proj-top">${top.map((r) => html`<li key=${r.fips}><span>${countyName(p, r.fips)}</span> <span class="num">${r.c?.units}</span>${r.rank ? html` <span class="card-sub">· ${r.rank}</span>` : ""}</li>`)}</ol></div>`}
       <p class="card-sub" data-testid="proj-flat">${file?.note}</p>`;
   }

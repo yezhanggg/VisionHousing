@@ -120,33 +120,71 @@ const BUSY_RETRIES = 4;
  * so ask again after a short wait too; if it is still full, the back end's own plain message
  * ("the tool is busy with other runs; try again in about N seconds") is the error shown.
  */
-async function retrying(ask) {
+async function retrying(ask, key = "") {
   let slow = 0;
   let busy = 0;
-  for (;;) {
-    try {
-      return await ask();
-    } catch (err) {
-      if (err instanceof SlowRunError && slow < RETRIES) {
-        slow += 1;
-        await new Promise((ok) => setTimeout(ok, RETRY_MS));
-      } else if (err instanceof BusyError && busy < BUSY_RETRIES) {
-        busy += 1;
-        await new Promise((ok) => setTimeout(ok, err.waitMs));
-      } else {
-        throw err;
+  try {
+    for (;;) {
+      try {
+        return await ask();
+      } catch (err) {
+        if (err instanceof SlowRunError && slow < RETRIES) {
+          slow += 1;
+          if (key) setSlowTry(key, slow);
+          await new Promise((ok) => setTimeout(ok, RETRY_MS));
+        } else if (err instanceof BusyError && busy < BUSY_RETRIES) {
+          busy += 1;
+          await new Promise((ok) => setTimeout(ok, err.waitMs));
+        } else {
+          throw err;
+        }
       }
     }
+  } finally {
+    if (key && slow) setSlowTry(key, 0);
   }
 }
 
+/**
+ * Which time-limit retry a request is on: the request's key (`slowKey`) -> n (1 to
+ * `SLOW_RETRIES`), set when a reply passes the back end's time limit (504) and the request
+ * waits to ask again, cleared when it ends. A screen reads it with `slowTry` and `onSlowTry`
+ * to say "Still running — retrying (n of 6)" instead of only "Running…".
+ */
+export const SLOW_RETRIES = RETRIES;
+const slowTries = new Map();
+const slowListeners = new Set();
+
+function setSlowTry(key, n) {
+  if (n) slowTries.set(key, n);
+  else slowTries.delete(key);
+  for (const fn of slowListeners) fn(key, n);
+}
+
+/** The key of a posted request (the path and its body), as `slowTry` reads it. */
+export const slowKey = (path, body) => `${path} ${JSON.stringify(body)}`;
+
+/** The retry a request is on (0: none). */
+export const slowTry = (key) => slowTries.get(key) || 0;
+
+/** Call `fn(key, n)` on each change; returns the function that stops it. */
+export function onSlowTry(fn) {
+  slowListeners.add(fn);
+  return () => slowListeners.delete(fn);
+}
+
+/** The words for a request on its nth time-limit retry ("" for none). */
+export const slowWords = (n) => (n ? `Still running — retrying (${n} of ${RETRIES})` : "");
+
 function post(path, body) {
-  return retrying(() =>
-    getJson(`${API_BASE}${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    }),
+  return retrying(
+    () =>
+      getJson(`${API_BASE}${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    slowKey(path, body),
   );
 }
 

@@ -38,15 +38,16 @@
 import printCss from "../../css/place-print.css?url";
 import { api, IS_STATIC, LOCAL_LINE } from "../lib/api.js";
 import { signal } from "@preact/signals";
-import { html, useEffect, useState } from "../lib/html.js";
-import { lookMore, navigate, route, scenario, setLookMore } from "../state/store.js";
+import { html, useContext, useEffect, useState } from "../lib/html.js";
+import { lastCounty, lookMore, navigate, route, scenario, setLookMore } from "../state/store.js";
 import { BENCHMARK_IDS } from "../content/reforms.js";
 import { ConfidencePanel } from "../ui/confidence.js";
 import { ContextPanel } from "../ui/context-card.js";
 import { ImplementationRows } from "../ui/implementation.js";
 import { Empty } from "../ui/bits.js";
 import { ProfileChart, RankRows } from "../ui/charts.js";
-import { Dock, ResultActions } from "../ui/dock.js";
+import { Dock, FindSlot, ResultActions } from "../ui/dock.js";
+import { districtView } from "../ui/map-state.js";
 import { Icon } from "../ui/icons.js";
 import { LookMore, scrollInPanel } from "../ui/preview.js";
 import { TinyMap } from "../ui/tiny-map.js";
@@ -547,6 +548,15 @@ export function PlaceMode({ map = null } = {}) {
   const state = scenario.value.state;
   const geoid = route.value.param;
   const county = geoid.slice(0, 5);
+  // The county open here is the one the Place tab opens on next time (ui/controls.js tabLink).
+  useEffect(() => {
+    if (county) lastCounty.value = { state, fips: county };
+  }, [state, county]);
+  // The shell's "Find a county" (top of the left panel, as on every screen) is the search here
+  // too; this screen's own list search shows only when it is not there (the district layer
+  // swaps it for "Find my district", or a shell without it).
+  const shellFind = useContext(FindSlot);
+  const ownSearch = !shellFind || districtView.value.on;
   const list = useJson(`counties/${state}`, () => api.places(state, { level: "county", limit: 500 }));
   const prof = useJson(geoid ? `profile/${state}/${geoid}` : "", () => api.profile(state, geoid));
   const profile = prof.data;
@@ -574,14 +584,19 @@ export function PlaceMode({ map = null } = {}) {
   const upper = useDistrictReply(sc, "upper", Boolean(county));
   const settled = (r) => !r.loading || r.data || r.error;
   const topReady = !map?.loading && settled(countyReply) && settled(lower) && settled(upper);
-  const actions = html`<${ResultActions} extra=${profile &&
-    html`<button type="button" class="btn btn-quiet btn-xs ra-btn" title="Print the full profile, or save it as a PDF" onClick=${() => {
+  // "Print / save PDF" sits in the Share & export menu (the header keeps Story and the menu).
+  const printItem = {
+    id: "print-place",
+    label: "Print / save PDF",
+    hint: "This place's full profile, printed or saved as a PDF",
+    run: () => {
       // The printed page is the full profile: open the full detail and "More detail", let it draw, then print.
       setLookMore(true);
       setDetailOpen(true);
       setTimeout(() => window.print(), 300);
-    }}>
-      <${Icon} name="print" size=${15} /><span class="btn-label">Print / save PDF</span></button>`} />`;
+    },
+  };
+  const actions = html`<${ResultActions} more=${profile ? [printItem] : []} />`;
   return html`<${Dock} side="left" mode="place" title="Controls" busy=${prof.loading}
       ownTitle=${profile ? `One place: ${profile.name}` : "One place: people, homes, permits and transit"}>
       <div class="place-tools">
@@ -589,10 +604,10 @@ export function PlaceMode({ map = null } = {}) {
           ? html`<${Empty} kind=${IS_STATIC ? "not_built" : "unknown"} title="Place search is not available">${list.error}.${IS_STATIC
                 ? " This site holds only the exported states."
                 : html` Start the tool with <code>make app</code> and build the state's data pack.`}<//>`
-          : html`<${PlaceSearch} places=${list.data?.places || []} current=${geoid} />`}
+          : ownSearch && html`<${PlaceSearch} places=${list.data?.places || []} current=${geoid} />`}
         ${geoid && !list.error && html`<${TractPicker} state=${state} county=${county} current=${geoid} />`}
       </div>
-      ${!geoid && !list.error && html`<${Empty} kind="none_picked" title="Pick a county">Type its name above, or click a county on the map.<//>`}
+      ${!geoid && !list.error && html`<${Empty} kind="none_picked" title="Pick a county">${ownSearch ? "Type its name above" : "Find it by name at the top of this panel"}, or click a county on the map.<//>`}
       ${profile && html`<button type="button" class="btn btn-quiet btn-xs place-context-open" data-testid="open-context" onClick=${openContext}>
           <${Icon} name="info" size=${15} /><span>Background facts (not in the estimate)</span></button>`}
     <//>

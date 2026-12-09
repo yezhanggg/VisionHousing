@@ -47,6 +47,12 @@ export const linkDropped = signal([]);
 /** The last screen that was not the slides view, so Esc in the slides can go back to it. */
 export const lastScreen = signal({ name: "state", param: "" });
 
+/**
+ * The county last opened (on the Answer's map or list, or on Place), with its state: the
+ * Place tab opens on it, so a county opened on the Answer is still the one shown on Place.
+ */
+export const lastCounty = signal({ state: "", fips: "" });
+
 /** The slide the Slides view opens at (set by a card in the Brief preview, then reset to 0). */
 export const slideStart = signal(0);
 

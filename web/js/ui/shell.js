@@ -736,9 +736,14 @@ export function Shell({ modes, hidden = false }) {
   const shows = layerOf({ name, measure });
   const unitWord = shows === "homes" && any ? UNITS.find(([id]) => id === measure)?.[1] || "" : "";
   const level = view3d.value && any ? "county and tract columns" : shows === "districts" ? "by district" : "by county";
-  // On Compare the map shows all five reforms together: the key says so, so it is never read
-  // as one reform's map.
-  const scope = name === "compare" && shows === "homes" && any ? "all five reforms together" : "";
+  // On Compare the map asks for all five reforms together. The key says so only when the map
+  // reply in view covers that package (its own `reforms`); a reply still from the screen before
+  // (one reform), kept while the package's map loads, is named as what it is.
+  const shownIds = map.data?.reforms || [];
+  const package5 = shownIds.length === BENCHMARK_IDS.length && (mapSc.reforms || []).every((k) => shownIds.includes(k));
+  const scope = name === "compare" && shows === "homes" && any
+    ? package5 ? "all five reforms together" : shownIds.length === 1 ? `${reformById(shownIds[0])?.name || shownIds[0]} only` : `${shownIds.length} reforms together`
+    : "";
   const legendLayer = !any && !mapPending && shows === "homes" ? "" : [LAYER_WORDS[shows], scope, unitWord, level].filter(Boolean).join(" · ");
   const Mode = modes[name];
   const legend = bp
@@ -756,8 +761,8 @@ export function Shell({ modes, hidden = false }) {
   // the back-test error instead, so it has none.
   const mapSection = bp ? null : html`<${MapSection} name=${name} param=${r.param} map=${map.data} measure=${measure}
     opening=${opening.measure} state=${sc.state} overrides=${mapSc.overrides} pending=${mapPending} proj=${yearsOn ? proj : null} />`;
-  // The county search, in the left panel (Place has its own there).
-  const find = bp || name === "place" ? null : html`<${PanelFind} sc=${mapSc} counties=${map.data?.counties || []} onFind=${(f) => {
+  // The county search, in the left panel on every screen (on Place a county found opens there).
+  const find = bp ? null : html`<${PanelFind} sc=${mapSc} counties=${map.data?.counties || []} onFind=${(f) => {
     hoveredCounty.value = f;
     pick(f);
   }} />`;

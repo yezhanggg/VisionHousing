@@ -17,7 +17,9 @@
  *                      Share link (copies the address) · Open slides (a link to the Slides
  *                      view) · Full record (HTML) · Slides (PDF) · Table (CSV) · Hearing brief (PDF).
  *                      `compact` draws a small button for a panel header;
- *                      `slides={false}` leaves "Open slides" out (the Slides view itself).
+ *                      `slides={false}` leaves "Open slides" out (the Slides view itself);
+ *                      `more` adds a screen's own items at the end ({id, label, hint, run}:
+ *                      Place's "Print / save PDF"), so a panel header keeps one menu.
  *   `viewScenario()`   the scenario on screen, as above
  *   `ShareMenu`        the WAI-ARIA menu button: Enter, Space or Down opens it on the first
  *                      item, Up opens it on the last; Up / Down / Home / End move, Enter or
@@ -110,7 +112,7 @@ export function runExport(item) {
  * The one "Share and export" menu. `slides` adds "Open slides" (a real link, so its address
  * can be copied or opened in a new tab like any link).
  */
-export function ShareMenu({ compact = false, slides = true }) {
+export function ShareMenu({ compact = false, slides = true, more = [] }) {
   const [open, setOpen] = useState(false);
   // Which item takes focus when the menu opens: 0 (first) or -1 (last, from the Up key).
   const [start, setStart] = useState(0);
@@ -222,13 +224,25 @@ export function ShareMenu({ compact = false, slides = true }) {
           <span class="menu-hint">${item.ready ? item.hint : "Available once results exist"}</span>
         </button>`,
       )}
+      ${more.length > 0 && html`<div role="separator" class="menu-sep"></div>`}
+      ${more.map(
+        (item) => html`<button type="button" role="menuitem" class="menu-item" tabindex="-1" ref=${slot()}
+            data-testid=${`menu-${item.id}`}
+            onClick=${() => {
+              close(true);
+              item.run();
+            }}>
+          <span class="menu-label">${item.label}</span>
+          <span class="menu-hint">${item.hint}</span>
+        </button>`,
+      )}
     </div>`}
   </div>`;
 }
 
 /** The scenario's one action button (the Share and export menu), for a panel header or a page head. */
-export function ScenarioActions({ compact = false, slides = true, label = "Share and export" }) {
+export function ScenarioActions({ compact = false, slides = true, label = "Share and export", more = [] }) {
   return html`<div class=${`scenario-actions ${compact ? "is-compact" : ""}`} role="group" aria-label=${label}>
-    <${ShareMenu} compact=${compact} slides=${slides} />
+    <${ShareMenu} compact=${compact} slides=${slides} more=${more} />
   </div>`;
 }

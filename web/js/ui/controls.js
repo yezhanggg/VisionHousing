@@ -40,6 +40,7 @@ import {
   defaultReform,
   engage,
   hrefFor,
+  lastCounty,
   prefs,
   route,
   scenario,
@@ -55,7 +56,7 @@ import { ExtraSwitches, overlapReason, useCatalog } from "./extras.js";
 import { Icon } from "./icons.js";
 import { EvidencePortal } from "./evidence-legend.js";
 import { StateChooser } from "./state-chooser.js";
-import { openTour, tabHref } from "./topbar.js";
+import { openTour } from "./topbar.js";
 
 /**
  * Static site: why a switch is greyed. Every switch whose press would make a mix this site
@@ -306,7 +307,10 @@ export function tabNow(name = route.value.name) {
   return { state: "answer", compare: "compare", reform: "why", place: "place" }[name] || "";
 }
 
-/** A tab's address: Why opens the first reform on (else ADU); Place the county last open. */
+/**
+ * A tab's address: Why opens the first reform on (else ADU); Place the place in view on Place,
+ * else the county last opened in this state (opened on the Answer), else the search.
+ */
 export function tabLink(id, sc = scenario.value) {
   const t = RESULT_TABS.find((x) => x.id === id);
   if (!t) return hrefFor("state");
@@ -314,7 +318,12 @@ export function tabLink(id, sc = scenario.value) {
     const first = sc.reforms.find((k) => BENCHMARK_IDS.includes(k)) || defaultReform();
     return hrefFor("reform", first);
   }
-  if (t.screen === "place") return tabHref("place");
+  if (t.screen === "place") {
+    const r = route.value;
+    const last = lastCounty.value;
+    const fips = r.name === "place" ? r.param : last.state === sc.state ? last.fips : "";
+    return hrefFor("place", fips, sc);
+  }
   return hrefFor(t.screen);
 }
 

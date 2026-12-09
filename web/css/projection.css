@@ -447,6 +447,26 @@
   font-weight: var(--weight-bold);
 }
 
+/* The Over time key fits the legend's height (--key-max) at 1440 x 900 with its last line, the
+   "Hatched: thin evidence" note, in view: the four class rows sit two by two (read left to
+   right, then down), and the running total is a little tighter. */
+.hud .map-legend .proj-key .key-ramp {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row;
+  column-gap: 10px;
+  row-gap: 0;
+}
+
+.hud .map-legend .proj-key .proj-total {
+  padding: 6px 10px;
+  margin-bottom: 4px;
+}
+
+.hud .map-legend .proj-key .proj-total-bar {
+  height: 20px;
+}
+
 /* The model chooser (left panel). */
 .proj-chooser {
   display: grid;
@@ -458,10 +478,12 @@
   gap: 2px;
 }
 
-.proj-pick select {
-  max-width: 100%;
+/* The reform picker under "With a reform" / "Added by a reform": the panel's select
+   (.ms-select, css/map-shows.css), indented under its radio. */
+.proj-pick {
+  display: block;
+  min-width: 0;
   margin: 2px 0 4px 24px;
-  font: inherit;
 }
 
 .proj-pair {
@@ -469,14 +491,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-}
-
-.proj-pair .proj-pick select {
-  margin-left: 0;
-}
-
-.proj-pair > :first-child select {
   margin-left: 24px;
+}
+
+.proj-pair .proj-pick {
+  flex: 1 1 120px;
+  margin: 2px 0 4px;
 }
 
 /* The year card (right panel). */

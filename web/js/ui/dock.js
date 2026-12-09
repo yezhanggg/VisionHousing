@@ -192,14 +192,15 @@ export function TableButton({ open = false, onToggle, ready = true }) {
 
 /**
  * The right panel's header buttons, as few as possible and the same on every screen: the one
- * primary action, "Story"; any button the screen adds (`extra`, Place's print); then the one
- * "Share & export" menu. One row, one height. (The county table opens from the results, and a
- * Look closer view's full detail from "Expand" at the end of its short view.)
+ * primary action, "Story"; any button the screen adds (`extra`); then the one "Share & export"
+ * menu, which takes a screen's own export items (`more`, Place's "Print / save PDF") at its end,
+ * so the row stays two buttons. One row, one height. (The county table opens from the results,
+ * and a Look closer view's full detail from "Expand" at the end of its short view.)
  */
-export function ResultActions({ extra = null }) {
+export function ResultActions({ extra = null, more = [] }) {
   return html`<${StoryButton} />
     ${extra && html`<span class="ra-group" role="group" aria-label="Results view">${extra}</span>`}
-    <${ScenarioActions} compact=${true} />`;
+    <${ScenarioActions} compact=${true} more=${more} />`;
 }
 
 /**

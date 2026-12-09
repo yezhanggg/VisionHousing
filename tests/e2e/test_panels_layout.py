@@ -332,7 +332,10 @@ def test_expand_and_collapse_move_the_map_area(browser, base_url):
     assert abs(right.bounding_box()["width"] - narrow) < 1, (narrow, right.bounding_box())
     assert page.locator(".map-canvas").get_attribute("data-center") == centre
     assert shell.no_overlaps(page)
-    # The choice lasts for this browser tab; "Show less" at the end folds it again.
+    # The choice lasts for this browser tab; "Show less" at the end folds it again. The
+    # reload waits for the requests in flight (the tiny maps load one after another), so
+    # none of them is cut off by it.
+    page.wait_for_load_state("networkidle", timeout=120000)
     page.reload()
     toggle = right.get_by_test_id("look-expand")
     expect(toggle).to_have_attribute("aria-expanded", "true", timeout=30000)
@@ -393,7 +396,9 @@ def test_story_opens_moves_and_closes(browser, base_url):
     last = story.locator(".story-face > .slide > *").last.bounding_box()
     fb = foot.bounding_box()
     assert last["y"] + last["height"] <= fb["y"] + 1, (last, fb)
-    rows = story.locator(".slide-chart-row").evaluate_all(
+    # Rows the page let go to fit (`.is-out`: kept for screen readers only, with a "+ N more"
+    # line) are not on screen; the rows on screen never run into each other.
+    rows = story.locator(".slide-chart-row:not(.is-out)").evaluate_all(
         "els => els.map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; })"
     )
     for (_, b0), (t1, _) in itertools.pairwise(rows):

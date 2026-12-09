@@ -42,7 +42,7 @@ import { GapMark } from "../ui/gap.js";
 import { BENCHMARK_IDS, BILL_STATUS, REFORMS, reformById, reformsFor } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { learn, numberOf, useJson, useMap, useRun } from "../lib/data.js";
-import { api, runBody } from "../lib/api.js";
+import { api, onSlowTry, runBody, slowKey, slowTry, slowWords } from "../lib/api.js";
 import { downloadCsv } from "../lib/exports.js";
 import "../../css/look.css";
 import "../../css/compare.css";
@@ -66,6 +66,22 @@ import { WhenNear } from "../ui/answer-lines.js";
 import { classesFor, MAP_COLOURS } from "../ui/map.js";
 
 const BILL_IDS = REFORMS.filter((r) => r.group === "bill").map((r) => r.id);
+
+/**
+ * The time-limit retry a scenario's run is on (lib/api.js `slowTry`): 0 while it runs on its
+ * first ask, n (1 to 6) once the back end's time limit passed and it waits to ask again.
+ * It is the same request `useRun` makes (the same body), so the words follow that run.
+ */
+function useSlowTry(sc, skip = false) {
+  const key = skip ? "" : slowKey("/run", runBody(sc, { explain: true, drivers: false }));
+  const [n, setN] = useState(() => (key ? slowTry(key) : 0));
+  useEffect(() => {
+    setN(key ? slowTry(key) : 0);
+    if (!key) return undefined;
+    return onSlowTry((k, v) => k === key && setN(v));
+  }, [key]);
+  return n;
+}
 
 /**
  * A reform's "not measured" mark ({label, reason, text}) or null: the engine's
@@ -112,7 +128,7 @@ function Bars({ rows: all, current }) {
         return html`<li class="bar-row is-pending" data-key=${r.key} data-pending="true" aria-busy="true">
           <span class="bar-label" title=${full}>${name}</span>
           <span class="range"><span class="range-track"></span></span>
-          <span class="bar-wait">Running…</span>
+          <span class="bar-wait" data-testid="bar-wait">${slowWords(r.slow) || "Running…"}</span>
           <span class="bar-tags"><span class="tod-badge bar-tag">Bill: ${BILL_STATUS}</span></span>
         </li>`;
       }
@@ -524,9 +540,14 @@ export function CompareMode({ map, mapScenario, picked, close }) {
   // Each state bill is its own run (it cannot join the package). The ids are fixed, so the
   // hooks are always called; a state without bills skips the requests.
   const offered = reformsFor(sc.state).some((r) => r.group === "bill");
-  const billRuns = BILL_IDS.map((id) =>
-    [id, useRun({ state: sc.state, reforms: [id], overrides: sc.overrides, preset: sc.preset }, { skip: !offered || !run.data, retry: billTries[id] || 0 })],
-  );
+  const billRuns = BILL_IDS.map((id) => {
+    const one = { state: sc.state, reforms: [id], overrides: sc.overrides, preset: sc.preset };
+    const skip = !offered || !run.data;
+    return [id, useRun(one, { skip, retry: billTries[id] || 0 }), useSlowTry(one, skip)];
+  });
+  // During the back end's time-limit retries (up to 6, 15 s apart) the wait line says which
+  // retry it is on, never only "Running…".
+  const pkgSlow = useSlowTry(pkgScenario);
   useEffect(() => billRuns.forEach(([, r]) => learn(r.data)), billRuns.map(([, r]) => r.data));
   const bench = [
     ...BENCHMARK_IDS.map((k) => rowOf(run.data, k)),
@@ -536,10 +557,10 @@ export function CompareMode({ map, mapScenario, picked, close }) {
   // Offered bills whose own run failed: a row that says so, with Retry (never a row that
   // quietly disappears or says "Running…" for ever).
   const pending = offered
-    ? billRuns.filter(([, r]) => !r.data && (!r.error || !r.localOnly)).map(([id, r]) =>
+    ? billRuns.filter(([, r]) => !r.data && (!r.error || !r.localOnly)).map(([id, r, slow]) =>
         r.error
           ? { key: id, failed: true, error: r.error, retry: () => setBillTries((t) => ({ ...t, [id]: (t[id] || 0) + 1 })) }
-          : { key: id, pending: true })
+          : { key: id, pending: true, slow })
     : [];
   const total = run.data?.explanation?.waterfall?.steps?.find((st) => st.kind === "total");
   const span = run.data?.explanation?.span || "";
@@ -606,7 +627,9 @@ export function CompareMode({ map, mapScenario, picked, close }) {
       sub=${picked ? `${row?.name || "County"} · all five reforms together` : `Compare reforms · ${stateName(sc.state)}`}
       chip=${tie ? "Too close to call" : best ? `Most: ${reformById(best.key)?.short || best.key}` : total ? `${total.shown.p10} to ${total.shown.p90}` : ""} busy=${run.loading}
       actions=${html`<${ResultActions} />`}>
-      ${!picked && html`<${Status} state=${run} what="the comparison" ghost=${more ? 0 : 2}>Running all five reforms… A large state can take a few minutes.<//>`}
+      ${!picked && html`<${Status} state=${run} what="the comparison" ghost=${more ? 0 : 2}>${pkgSlow
+        ? html`<span data-testid="compare-slow">${slowWords(pkgSlow)}. All five reforms on a large state can take a few minutes.</span>`
+        : "Running all five reforms… A large state can take a few minutes."}<//>`}
       ${!picked && run.error && !run.localOnly &&
       html`<p class="status-retry"><button type="button" class="btn btn-secondary btn-sm" data-testid="compare-retry"
         onClick=${() => setTries((n) => n + 1)}>Retry the comparison</button></p>`}

@@ -10,7 +10,13 @@
  *   match, the visible text it must contain (`text`). A step whose element is not on the screen shows its card in the middle, with
  *   no spotlight, so the count of steps never changes under the reader.
  * - The card never covers the element it explains: it goes below, above, right or left of it,
- *   whichever side has room first, and is kept inside the window.
+ *   whichever side has room first, and is kept inside the window. The spotlight and the card
+ *   glide together only while the card stays on the same side; when the side changes they jump,
+ *   so the card never slides across the spotlight on its way (a glide from one side to
+ *   another would pass over it).
+ * - The element is measured again while the page settles after a step (a smooth scroll, a
+ *   section that opens, a font that loads), every frame for a short while, and whenever the
+ *   element, the phone sheet or the card itself changes size.
  * - Keyboard: Enter or Right goes to the next step, Left goes back, Esc closes. Tab and
  *   Shift+Tab stay inside the card (a focus trap); focus returns to where it was on close.
  * - With reduced motion asked for, the spotlight and the card jump; nothing slides or fades.
@@ -42,6 +48,8 @@ export const OFFER_KEY = "vh.tour.offer.v1";
 const PAD = 8;
 const GAP = 14;
 const EDGE = 12;
+/** How long after a step opens its element is watched frame by frame for late layout. */
+const SETTLE_MS = 1200;
 
 /**
  * The tool guide: one plain line per part of the screen, in the order a first-time reader
@@ -242,6 +250,7 @@ export function Tour({ steps = TOUR_STEPS, onClose, start = 0, ctx = null }) {
   const nextBtn = useRef(null);
   const returnTo = useRef(null);
   const closed = useRef(false);
+  const lastSide = useRef(null);
   const id = useId();
   const still = reducedMotion();
   const step = steps[i];
@@ -277,6 +286,15 @@ export function Tour({ steps = TOUR_STEPS, onClose, start = 0, ctx = null }) {
     if (target && typeof target.scrollIntoView === "function") {
       target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: still ? "auto" : "smooth" });
     }
+    let watch = 0;
+    let seen = "";
+    // `jump`: the card changes side (or first shows), so the spotlight and the card move
+    // without a glide; a glide is kept only along one side, where it cannot cross the spotlight.
+    const put = (hole, pos) => {
+      const jump = pos.side !== lastSide.current;
+      lastSide.current = pos.side;
+      setGeo({ hole, card: pos, jump });
+    };
     const measure = () => {
       frame = 0;
       const view = { width: window.innerWidth, height: window.innerHeight };
@@ -284,30 +302,48 @@ export function Tour({ steps = TOUR_STEPS, onClose, start = 0, ctx = null }) {
       const size = { width: box?.width || 320, height: box?.height || 180 };
       const el = target && target.isConnected ? target : findTarget(step);
       if (!el) {
-        setGeo({ hole: null, card: { side: "center", left: Math.round((view.width - size.width) / 2), top: Math.round((view.height - size.height) / 2) } });
+        put(null, { side: "center", left: Math.round((view.width - size.width) / 2), top: Math.round((view.height - size.height) / 2) });
         return;
       }
       const r = el.getBoundingClientRect();
+      seen = `${r.left},${r.top},${r.width},${r.height},${size.width},${size.height},${view.width},${view.height}`;
       const hole = {
         left: Math.max(r.left - PAD, 0),
         top: Math.max(r.top - PAD, 0),
         width: Math.min(r.width + PAD * 2, view.width),
         height: Math.min(r.height + PAD * 2, view.height),
       };
-      setGeo({ hole, card: placeCard(hole, size, view) });
+      put(hole, placeCard(hole, size, view));
     };
     const soon = () => {
       if (!frame) frame = requestAnimationFrame(measure);
     };
     measure();
-    // Once more after a smooth scroll or a late layout settles, and whenever the element or the
-    // phone sheet that holds it changes size (the sheet grows as it is pulled up).
+    // While the page settles after the step (a smooth scroll, a reform switched on, the results
+    // opening, a font), the element may move without changing size: look every frame for a
+    // short while and measure again whenever its box (or the card's size) has moved.
+    const until = performance.now() + (still ? 0 : SETTLE_MS);
+    const look = () => {
+      watch = 0;
+      const el = target && target.isConnected ? target : null;
+      if (el) {
+        const r = el.getBoundingClientRect();
+        const box = card.current?.getBoundingClientRect();
+        const now = `${r.left},${r.top},${r.width},${r.height},${box?.width || 320},${box?.height || 180},${window.innerWidth},${window.innerHeight}`;
+        if (now !== seen) measure();
+      }
+      if (performance.now() < until) watch = requestAnimationFrame(look);
+    };
+    watch = requestAnimationFrame(look);
+    // Once more after a late layout settles, and whenever the element, the phone sheet that
+    // holds it (the sheet grows as it is pulled up) or the card changes size.
     const late = setTimeout(measure, still ? 0 : 360);
     const later = setTimeout(measure, still ? 0 : 900);
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(soon);
     if (target) ro?.observe(target);
     const sheet = target?.closest?.(".hud-sheet");
     if (sheet) ro?.observe(sheet);
+    if (card.current) ro?.observe(card.current);
     window.addEventListener("resize", soon);
     window.addEventListener("scroll", soon, true);
     return () => {
@@ -315,6 +351,7 @@ export function Tour({ steps = TOUR_STEPS, onClose, start = 0, ctx = null }) {
       clearTimeout(later);
       ro?.disconnect();
       if (frame) cancelAnimationFrame(frame);
+      if (watch) cancelAnimationFrame(watch);
       window.removeEventListener("resize", soon);
       window.removeEventListener("scroll", soon, true);
     };
@@ -380,7 +417,7 @@ export function Tour({ steps = TOUR_STEPS, onClose, start = 0, ctx = null }) {
   if (!step) return null;
   const hole = geo?.hole;
   const pos = geo?.card;
-  return html`<div class=${`tour ${still ? "tour--still" : ""}`} data-step=${step.id || i}>
+  return html`<div class=${`tour ${still ? "tour--still" : ""} ${geo?.jump ? "tour--jump" : ""}`} data-step=${step.id || i}>
     <div class="tour-blocker" aria-hidden="true"
       onMouseDown=${(e) => e.preventDefault()} onClick=${(e) => e.stopPropagation()}></div>
     ${hole

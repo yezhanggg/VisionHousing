@@ -127,6 +127,13 @@
   }
 }
 
+/* The card changed side: the spotlight and the card jump together, so the card never slides
+   across the spotlight (ui/tour.js; a glide is kept only along one side). */
+.tour--jump .tour-hole,
+.tour--jump .tour-card {
+  transition: none;
+}
+
 .tour--still .tour-hole,
 .tour--still .tour-card {
   transition: none;

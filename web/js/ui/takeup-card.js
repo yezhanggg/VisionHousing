@@ -1,7 +1,6 @@
 /**
  * "Take-up: judgement beside the record": the two take-up rates that are team judgement, set
- * beside what real places did, on the Method & data screen and in the home page's
- * "Validation (back-test)" part.
+ * beside what real places did, on the Methods & GitHub page.
  *
  * What it prints, all from the server (`takeup_fit` in the /validation reply, written by
  * src/visionhousing/api/takeup_card.py from the study file assumptions/calibration/takeup_fit.yaml):

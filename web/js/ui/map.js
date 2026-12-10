@@ -1151,7 +1151,7 @@ export function MapView({ stateName, outlines, outlinesFailed = false, classes =
       lightTimer.current = setTimeout(() => m.lightUp(far, look), was ? Math.max(ms * 0.55, ms - 620) : 360);
     };
     if (!was && !drawnNow.current && picked) {
-      // The first view opens on a county (One place): it is framed at once, and lights up as
+      // The first view opens on a county (Place): it is framed at once, and lights up as
       // the map shows.
       jump();
       intro.current = () => {
@@ -1378,7 +1378,7 @@ const KEY_TITLE = "Added homes as a share of each county's baseline (middle esti
  * where the reply has it, "Unknown", "Nothing picked"). The "i" holds the long notes and the
  * credits. With a reform on each class row is a button that fades the other classes on the
  * map (press again to show all). With no reform on there is nothing to shade, so it says so. `classes` and `palette` can be given for
- * another map (the back-test error map on Method & data); then the classes are not buttons.
+ * another map (the back-test error map on Methods & GitHub); then the classes are not buttons.
  * `onTable` adds the "County table" button (the map's twin as a table). The key only explains:
  * `layer` names what the map shows, in what unit and at what level ("Homes added · % of
  * baseline · by county"); what to show is picked in "Map shows" (ui/map-shows.js). With

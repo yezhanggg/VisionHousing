@@ -1,8 +1,8 @@
 /**
  * Mode 2, Reform: one reform at a time, run alone against the baseline. The map shades the
  * counties by what this reform alone adds.
- *   left panel   the shared left panel (ui/controls.js; "How it works" is marked under Show),
- *                with this screen's own part, "How it works: <reform>, alone": the reform picker, "Add to scenario", the funnel stage
+ *   left panel   the shared left panel (ui/controls.js; this screen is the Results panel's Why
+ *                tab), with this screen's own part, "Why: <reform>, alone": the reform picker, "Add to scenario", the funnel stage
  *                stepper for the map (ui/map-funnel.js) and the assumptions (Range / Low /
  *                Central / High / Custom).
  *                What the map shows is picked in the panel's "Map" section (ui/map-shows.js).
@@ -33,13 +33,15 @@
  * comes second); GET /reforms/{id} for the ledger entries; GET /evidence for the cards;
  * GET /states/ST/comparisons?part=dials for the policy dial (static: only when exported).
  */
-import { BENCHMARK_IDS, EXTRA_IDS, reformById, reformsFor } from "../content/reforms.js";
+import { BENCHMARK_IDS, EXTRA_IDS, offeredIn, reformById, reformsFor } from "../content/reforms.js";
+import { stateName } from "../content/states.js";
 import { api, IS_STATIC, LOCAL_ONLY } from "../lib/api.js";
 import { learn, numberOf, useJson, useRun } from "../lib/data.js";
 import { withUnit } from "../lib/format.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { hrefFor, prefs, route, scenario, setPref, toggleReform, updateScenario } from "../state/store.js";
 import { Card, Empty, RangeBar, scaleOf, Status } from "../ui/bits.js";
+import { Gap } from "../ui/gap.js";
 import { BriefFold } from "../ui/brief.js";
 import { About } from "../ui/charts.js";
 import { BindingCard, decisionOf, DecisionView, HowSure, LeverFlag, Narrowing } from "../ui/decision.js";
@@ -728,14 +730,28 @@ function WhyParts({ run, withDrivers, best, id, map, lawOn = false, tableButton 
   </div>`;
 }
 
+/**
+ * A state bill opened in a state that does not offer it (a link, or another state picked while
+ * it was open): the engine refuses it there (HTTP 400, `reform_not_available`), so nothing is
+ * run and no server message shows. One plain line, and a link back to the state's results.
+ */
+function NotOffered({ reform, state }) {
+  const place = stateName(state);
+  return html`<${Gap} block=${true} kind="not_applicable" title=${reform.name} testid="bill-not-offered">
+    This is a Pennsylvania bill; it is not available in ${place}.${" "}
+    <a href=${hrefFor("state")} data-testid="bill-not-offered-back">Back to the results for ${place}</a><//>`;
+}
+
 export function ReformMode({ map, mapScenario, picked, pick, close, table, setTable, toggleTable }) {
   const id = route.value.param;
   const sc = scenario.value;
   const reform = reformById(id);
+  // Offered in this state (a state bill only in its own state); otherwise nothing is run.
+  const here = Boolean(reform) && offeredIn(reform.id, sc.state);
   const catalog = useCatalog(sc.state);
-  const body = { state: sc.state, reforms: reform ? [reform.id] : [], overrides: sc.overrides, preset: sc.preset };
-  const run = useRun(body, { skip: !reform });
-  const withDrivers = useRun(body, { drivers: true, skip: !reform || !run.data });
+  const body = { state: sc.state, reforms: here ? [reform.id] : [], overrides: sc.overrides, preset: sc.preset };
+  const run = useRun(body, { skip: !here });
+  const withDrivers = useRun(body, { drivers: true, skip: !here || !run.data });
   useEffect(() => learn(run.data), [run.data]);
   // "What this law changes" stays on across reforms and switches off when the screen closes.
   useEffect(() => () => (lawView.value = { ...lawView.peek(), on: false }), []);
@@ -750,6 +766,14 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
       <//>
       <${Dock} side="right" mode="reform" title="Details" icon="chart" actions=${actions}>
         <${Empty} kind="none_picked">Pick a reform on the left.<//>
+      <//>`;
+  }
+  if (!here) {
+    return html`<${Dock} side="left" mode="reform" title="Controls" ownTitle=${`Not available in ${stateName(sc.state)}: pick a reform below`}>
+        <${ReformPicker} current="" state=${sc.state} catalog=${catalog} />
+      <//>
+      <${Dock} side="right" mode="reform" title="Results" icon="chart" sub=${`${reform.short || reform.name} · ${stateName(sc.state)}`}>
+        <${NotOffered} reform=${reform} state=${sc.state} />
       <//>`;
   }
   const on = sc.reforms.includes(reform.id);

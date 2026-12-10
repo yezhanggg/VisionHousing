@@ -89,7 +89,7 @@ def test_unknown_service_area_shows_as_unknown(browser, sites):
         browser, base, f"#/place/{UNKNOWN_TRACT}", DESKTOP, query=f"v=1&s={STATE}"
     )
     expect(page.locator("#ctl-own")).not_to_have_text(
-        "One place: people, homes, permits and transit", timeout=30000
+        "Place: people, homes, permits and transit", timeout=30000
     )
     body = page.locator("main#main")
     expect(body).to_contain_text(facts["sewer_unknown"]["label"], timeout=30000)

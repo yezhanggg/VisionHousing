@@ -1,6 +1,6 @@
 /**
  * "A second opinion on the baseline": the national county model beside the shipped baseline
- * for the state in view, on the Method & data screen (beside the baseline card).
+ * for the state in view, on the Methods & GitHub page (beside the baseline card).
  *
  * What it prints, all from the server's reply (GET /context/county-model, or the static
  * US/county_model.json, through `countyModel()` in lib/api.js):

@@ -8,15 +8,15 @@
  *     back when the box is pressed); the content fades. The choice is kept in this browser.
  *   - The left dock holds the controls; the right dock holds the results, always one column of
  *     the same width (`--rw` in css/shell.css; the map's free area follows through
- *     `mapInsets`). The Look closer views (Compare reforms, How it works, One place) end their
+ *     `mapInsets`). The Compare and Place views (the Look closer views) end their
  *     short view with "Expand" (ui/preview.js `LookMore`): the full detail opens under it in the
  *     same panel, which keeps its size; the reader scrolls down. "Show less" folds it again.
  *   - The left dock is the same panel on every screen of the tool (ui/controls.js `Controls`):
- *     1 State (with the county search, `FindSlot`), 2 Reforms, 3 Show (what to see: the
- *     screens), then the screen's own controls (the dock's children, "Settings for this
- *     view"), the shell's "Map" section (ui/map-shows.js `MapSection`, folded by default; the
- *     shell hands both down), More, and a foot with the run's frozen-at date and id and the
- *     tour. Its title is always "Controls" and its line says the state and the scenario.
+ *     1 State (with the county search, `FindSlot`), 2 Reforms, 3 Map (the shell's "Map"
+ *     section, ui/map-shows.js `MapSection`; the shell hands it and the search down), then the
+ *     screen's own controls (the dock's children, "Settings for this view"), More, and a foot
+ *     with the run's frozen-at date and id and the tour. Its title is always "Controls" and
+ *     its line says the state and the scenario.
  *   - The right dock's title is always "Results" (its line says what the results are for).
  *     Until the reader acts on the left (state/store.js `engaged`) it holds no results: one
  *     calm line, "Pick a state on the left to see results", and no numbers, buttons or
@@ -47,7 +47,7 @@
  */
 import { createContext, html, useContext, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { engaged, prefs, route, scenario, setPanelSize, setPref, storyOpen } from "../state/store.js";
-import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
+import { BENCHMARK_IDS, offeredIn } from "../content/reforms.js";
 import { useRun } from "../lib/data.js";
 import { useMedia } from "./bits.js";
 import { Icon } from "./icons.js";
@@ -82,7 +82,7 @@ export const YearCardSlot = createContext(null);
  */
 function headlineScenario(sc) {
   const r = route.value;
-  if (r.name === "reform") return { state: sc.state, reforms: reformById(r.param) ? [r.param] : [], overrides: sc.overrides, preset: sc.preset };
+  if (r.name === "reform") return { state: sc.state, reforms: offeredIn(r.param, sc.state) ? [r.param] : [], overrides: sc.overrides, preset: sc.preset };
   if (r.name === "compare") return { state: sc.state, reforms: [...BENCHMARK_IDS], overrides: sc.overrides, preset: sc.preset };
   return sc;
 }

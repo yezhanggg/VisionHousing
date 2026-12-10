@@ -26,6 +26,17 @@ So each test runs in exactly one shard, and the union of the shards is the full 
 
 Refresh the timings after a green run (download the ``junit-*`` artifacts first):
 ``uv run python tests/ci_shard.py junit-*/*.xml``.
+
+Pass the junit files of ALL the shards of that run (every ``junit-unit-*`` and ``junit-e2e-*``
+artifact) in one call. A file's time is the sum of its tests over every report given, and a
+file that was cut into runs had its tests spread over several shards: from one shard's report
+alone its time is undercounted, and the refresh writes that smaller time over the full one
+(``merge`` replaces every file it sees, with its per-test keys).
+
+A per-test key (``file::test``) may still name a test that was renamed or removed since the
+last refresh. That is harmless: a key that matches no collected test is never read, the test
+under its new name takes a share of its file's time like any other, and the next refresh of
+that file drops the old key.
 """
 
 from __future__ import annotations

@@ -440,17 +440,28 @@ function districtFace(row, reply) {
  * when the export holds no district files, the legend says the view needs the local app.
  */
 /**
- * True when the state has district outlines (always on the static site, which exports them).
- * A new state switches the layer off. The "Map shows" control (ui/map-shows.js) uses it to
- * offer "Districts".
+ * Does the state have district outlines? "yes" (always on the static site, which exports
+ * them), "no", or "checking" while the live app's probe has not answered for this state yet
+ * (it waits for the county map first), so nothing says "no" before the answer is in. A new
+ * state switches the layer off. The "Map" section (ui/map-shows.js) uses it for "Districts".
  */
-export function useDistrictsAvailable(state) {
+export function useDistrictsCheck(state) {
   // The probe (a large file) waits until the county map has started, so on a first load it does
   // not compete with the county outlines and the map library the answer map paints from.
   const ready = Boolean(mainMap.value);
-  const probe = useJson(IS_STATIC || !ready ? "" : `district-outlines:${state}`, () => api.districtOutlines(state, "lower"));
+  const key = IS_STATIC || !ready ? "" : `district-outlines:${state}`;
+  const probe = useJson(key, () => api.districtOutlines(state, "lower"));
   useEffect(() => setDistricts({ on: false, picked: "" }), [state]);
-  return IS_STATIC || (probe.data?.features?.length || 0) > 0;
+  if (IS_STATIC) return "yes";
+  // Only an answer for this state counts (a reply for the state before is not this one's).
+  if (!key || probe.loading || probe.forKey !== key) return "checking";
+  if (probe.error) return "no";
+  return (probe.data?.features?.length || 0) > 0 ? "yes" : "no";
+}
+
+/** True when the state has district outlines (`useDistrictsCheck` answered "yes"). */
+export function useDistrictsAvailable(state) {
+  return useDistrictsCheck(state) === "yes";
 }
 
 /** A stand-alone "Districts" button (the map now offers the layer in "Map shows"). */

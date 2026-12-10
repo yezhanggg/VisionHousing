@@ -27,7 +27,7 @@
  * Nothing here shows or makes a number.
  */
 import "../../css/controls.css";
-import { BENCHMARK_IDS, BILL_STATUS, reformById, reformsFor } from "../content/reforms.js";
+import { BENCHMARK_IDS, BILL_STATUS, offeredIn, reformById, reformsFor } from "../content/reforms.js";
 import { api, asOf, canShow, IS_STATIC, rankingStability } from "../lib/api.js";
 import { BENCHMARKS, presetOf, runId, runKey } from "../lib/answers.js";
 import { shortRun } from "../lib/ask-links.js";
@@ -141,7 +141,7 @@ function Head({ n, id, children, quick = null, note = "" }) {
  * A reform's short card: a centred dialog over the page (dimmed, with a still blur behind it,
  * never an animated one), saying what the reform is in the app's own words: its one-line
  * description, and the reform's definition from the engine (`GET /reforms/KEY`: the handbook
- * text and the ledger's description). A link opens How it works for it. Esc, the close button
+ * text and the ledger's description). A link opens its Why view. Esc, the close button
  * or a press outside closes it, and the focus goes back to the "i" that opened it; Tab stays
  * inside while it is open.
  */
@@ -386,9 +386,12 @@ export function ResultTabs({ panel = "" }) {
   </div></nav>`;
 }
 
-/** The scenario this screen's numbers are for: on Reform (How it works), the reform alone. */
+/**
+ * The scenario this screen's numbers are for: on Reform (the Why tab), the reform alone (none
+ * for a state bill opened in a state that does not offer it: nothing is run).
+ */
 function shownScenario(name, param, sc) {
-  if (name === "reform") return { state: sc.state, reforms: reformById(param) ? [param] : [], overrides: sc.overrides, preset: sc.preset };
+  if (name === "reform") return { state: sc.state, reforms: offeredIn(param, sc.state) ? [param] : [], overrides: sc.overrides, preset: sc.preset };
   return sc;
 }
 

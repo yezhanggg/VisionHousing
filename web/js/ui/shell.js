@@ -15,13 +15,13 @@
  * under the site's top menu bar (ui/topbar.js, mounted once in main.js: Home, Tool and
  * Methods & GitHub). The left column holds the left panel and,
  * under it, the question box (ui/ask.js). The left panel holds every control, the same panel
- * on every screen (ui/controls.js): 1 Reforms, 2 State with the county search (`FindSlot`),
- * 3 Show (which screen: The answer, Compare reforms, How it works, One place, Year by year),
- * the screen's own controls, the folded "Map" section (what the map colours the counties by,
- * ui/map-shows.js `MapSection`, handed to every left dock through `MapSectionSlot`), the
- * folded More, and a foot with the run's frozen-at date and id and the tour. The right
- * column holds the right panel, which holds every result in one column of one width; a Look
- * closer view (Compare reforms, How it works, One place) ends its short view with "Expand",
+ * on every screen (ui/controls.js): 1 State with the county search (`FindSlot`), 2 Reforms,
+ * 3 Map (what the map colours the counties by, with the Over time switch: ui/map-shows.js
+ * `MapSection`, handed to every left dock through `MapSectionSlot`), the screen's own
+ * controls, the folded More, and a foot with the run's frozen-at date and id and the tour.
+ * The right column holds the right panel, which holds every result in one column of one
+ * width, under one row of tabs that picks the view (Answer · Compare · Why · Place:
+ * ui/controls.js `ResultTabs`); Compare and Place end their short view with "Expand",
  * which opens the full detail under it in the same panel (`lookMore`, ui/preview.js
  * `LookMore`): the panel keeps its size and the reader scrolls. Its header holds the buttons
  * that act on the results: Story (played inside the panel, ui/story.js) and Share and export.
@@ -71,7 +71,7 @@
  * the map but the site bar: the state, the scenario, the frozen-at date and the run id are in
  * the left panel (its line and its foot). The tool guide never starts by itself: a first visit gets a small offer under the top bar (ui/topbar.js, ui/tour.js `TourOffer`); `tour=1` in the address starts it (`useGuide`), and so do the "?" by the map buttons and the left panel's Tour; when it ends the tool goes back as it was.
  */
-import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
+import { BENCHMARK_IDS, offeredIn, reformById } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { api } from "../lib/api.js";
 import { useJson, useMap, useRun } from "../lib/data.js";
@@ -97,9 +97,12 @@ import { mapNotMeasured } from "./tod-status.js";
 import { stepsFor, Tour } from "./tour.js";
 import { LAW_REFORMS, LawKey, lawClasses, lawView, useLawChanges } from "./law-changes.js";
 
-/** The scenario the map shades in each mode. */
+/**
+ * The scenario the map shades in each mode. A state bill opened in a state that does not offer
+ * it is never asked for (the engine refuses it there): the map keeps the scenario.
+ */
 function mapScenario(name, param, sc) {
-  const reform = name === "reform" ? reformById(param) : null;
+  const reform = name === "reform" && offeredIn(param, sc.state) ? reformById(param) : null;
   if (reform) return { state: sc.state, reforms: [reform.id], overrides: sc.overrides, preset: sc.preset };
   if (name === "compare") return { state: sc.state, reforms: [...BENCHMARK_IDS], overrides: sc.overrides, preset: sc.preset };
   return sc;
@@ -688,7 +691,7 @@ export function Shell({ modes, hidden = false }) {
   const touring = tourOpen.value && !hidden;
   const guide = useGuide({ touring, hidden, phone, sheet, setSheet, map: map.data });
   const guideSteps = useMemo(() => stepsFor(phone), [phone]);
-  // "Year by year" belongs to the answer (the State screen): leaving it for another view turns
+  // "Over time" belongs to the Answer (the State screen): leaving it for another view turns
   // the year layer off, so its year card no longer heads that view's results.
   const firstName = useRef(name);
   useEffect(() => {
@@ -711,8 +714,10 @@ export function Shell({ modes, hidden = false }) {
   const opening = openingMeasure(map.data);
   const measure = measurePicked.value ? mapMeasure.value : opening.measure;
   // "What this law changes" (Reform screen, ui/law-changes.js) shades the four answers.
-  const lawOn = name === "reform" && lawView.value.on && LAW_REFORMS.includes(r.param) && !bp && !yearsOn && !districtView.value.on && !dialView.value;
-  const law = useLawChanges(sc.state, r.param, lawOn);
+  // The Reform screen's reform, when this state offers it ("" for a state bill elsewhere).
+  const shownReform = name === "reform" && offeredIn(r.param, sc.state) ? r.param : "";
+  const lawOn = name === "reform" && lawView.value.on && LAW_REFORMS.includes(shownReform) && !bp && !yearsOn && !districtView.value.on && !dialView.value;
+  const law = useLawChanges(sc.state, shownReform, lawOn);
   const classes = bp
     ? Object.fromEntries(bp.counties.map((c) => [c.county, c.cls]))
     : lawOn
@@ -752,14 +757,14 @@ export function Shell({ modes, hidden = false }) {
     : html`<${MapLegend} map=${map.data} measure=${measure} autoNote=${!measurePicked.value && opening.auto}
         layer=${legendLayer} pending=${mapPending}
         grey=${lawOn ? [] : null}
-        body=${lawOn ? html`<${LawKey} state=${sc.state} reform=${r.param} />` : dialView.value ? html`<${DialKey} dv=${dialView.value} />` : districtView.value.on && !yearsOn ? html`<${DistrictKey} sc=${mapSc} />` : yearsOn ? html`<${ProjectionKey} p=${proj} />` : funnelOn && !view3d.value ? html`<${FunnelKey} state=${sc.state} overrides=${mapSc.overrides} />` : null}
+        body=${lawOn ? html`<${LawKey} state=${sc.state} reform=${shownReform} />` : dialView.value ? html`<${DialKey} dv=${dialView.value} />` : districtView.value.on && !yearsOn ? html`<${DistrictKey} sc=${mapSc} />` : yearsOn ? html`<${ProjectionKey} p=${proj} />` : funnelOn && !view3d.value ? html`<${FunnelKey} state=${sc.state} overrides=${mapSc.overrides} />` : null}
         title=${view3d.value ? (any ? `Homes added per ${mapZoom.value >= TRACT_LEGEND_ZOOM && tr3.data ? "tract" : "county"} (column height; colour: class)` : "Baseline homes per county (column height)") : ""}>
         ${view3d.value && !yearsOn && !districtView.value.on && !dialView.value && html`<${ColumnLegend} map=${map.data} classes=${classes} tracts=${tr3.data} />`}
       <//>`;
   const place = stateName(sc.state);
-  // The "Map" section at the top of every left panel (ui/map-shows.js); Method & data shades
-  // the back-test error instead, so it has none.
-  const mapSection = bp ? null : html`<${MapSection} name=${name} param=${r.param} map=${map.data} measure=${measure}
+  // The "Map" section, 3 Map in every left panel (ui/map-shows.js); the Methods & GitHub page
+  // shades the back-test error instead, so it has none.
+  const mapSection = bp ? null : html`<${MapSection} name=${name} param=${name === "reform" ? shownReform : r.param} map=${map.data} measure=${measure}
     opening=${opening.measure} state=${sc.state} overrides=${mapSc.overrides} pending=${mapPending} proj=${yearsOn ? proj : null} />`;
   // The county search, in the left panel on every screen (on Place a county found opens there).
   const find = bp ? null : html`<${PanelFind} sc=${mapSc} counties=${map.data?.counties || []} onFind=${(f) => {
@@ -773,7 +778,6 @@ export function Shell({ modes, hidden = false }) {
     if (districtOpen && phone) setSheet(true);
   }, [districtOpen]);
   return html`<div class=${`shell mode-${name}`} hidden=${hidden}>
-    <h1 class="visually-hidden">${place}</h1>
     <${MapView} stateName=${place} outlines=${outlines.data} classes=${classes} palette=${MAP_COLOURS}
       selected=${selected} onSelect=${pick} focusPoint=${focusPoint} outlinesFailed=${Boolean(outlines.error)}
       label=${bp ? `Back-test error map of ${place}. The county error table in the right panel has the same values.` : lawOn ? `Map of what this law changes in ${place}. The table in the right panel (open it from the legend) has the same values.` : ""} />
@@ -785,6 +789,7 @@ export function Shell({ modes, hidden = false }) {
     ${yearsOn && html`<${ProjectionHatch} p=${proj} outlines=${outlines.data} />`}
     <main id=${hidden ? undefined : "main"} tabindex="-1" class=${`hud ${sheet ? "sheet-up" : ""} ${districtOpen ? "has-district" : ""}`} ref=${hud}
         data-entered=${entered ? "" : undefined}>
+      <h1 class="visually-hidden" data-testid="tool-h1">${place}</h1>
       <div class="hud-top">
         <${StaticNote} />
       </div>

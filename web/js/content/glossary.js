@@ -106,7 +106,7 @@ export const RETIRED = {
   "evidence strength": "evidence grade",
 };
 
-/** The glossary entries in alphabetical order, for the Method & data screen. */
+/** The glossary entries in alphabetical order, for the Methods & GitHub page. */
 export function glossaryList() {
   return Object.entries(GLOSSARY)
     .map(([id, e]) => ({ id, ...e }))

@@ -1,8 +1,8 @@
 /**
- * Mode "Place" ("One place" under Show): a plain profile of one county (or one census tract).
- *   left panel   the shared left panel (ui/controls.js; "One place" is marked under Show),
- *                with this screen's own part: search a county, pick a tract, open the
- *                background facts
+ * Mode "Place" (the Results panel's Place tab): a plain profile of one county (or one census
+ * tract).
+ *   left panel   the shared left panel (ui/controls.js), with this screen's own part, "Place:
+ *                <place>": search a county, pick a tract, open the background facts
  *   right panel  one headline, "<place> at a glance", and up to six key figures (people, homes,
  *                permits, cost, transit, places like this one: each tile is a section's first
  *                fact). The short view (the default) stops there with "Expand" (ui/preview.js
@@ -598,7 +598,7 @@ export function PlaceMode({ map = null } = {}) {
   };
   const actions = html`<${ResultActions} more=${profile ? [printItem] : []} />`;
   return html`<${Dock} side="left" mode="place" title="Controls" busy=${prof.loading}
-      ownTitle=${profile ? `One place: ${profile.name}` : "One place: people, homes, permits and transit"}>
+      ownTitle=${profile ? `Place: ${profile.name}` : "Place: people, homes, permits and transit"}>
       <div class="place-tools">
         ${list.error
           ? html`<${Empty} kind=${IS_STATIC ? "not_built" : "unknown"} title="Place search is not available">${list.error}.${IS_STATIC
@@ -612,7 +612,7 @@ export function PlaceMode({ map = null } = {}) {
           <${Icon} name="info" size=${15} /><span>Background facts (not in the estimate)</span></button>`}
     <//>
     <${Dock} side="right" mode=${`place-${geoid}`} title="Results" icon="chart"
-      sub=${profile ? `One place · ${profile.name}` : "One place · pick a county"}
+      sub=${profile ? `Place · ${profile.name}` : "Place · pick a county"}
       chip=${profile ? profile.name : ""} busy=${prof.loading} actions=${actions}>
       ${!geoid && html`<${Empty} kind="none_picked" title="No place picked yet">Search on the left or click a county on the map.<//>
         <${LookMore} id="place-full" what="Background facts about the state">

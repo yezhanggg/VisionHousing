@@ -315,3 +315,35 @@ def test_brief_with_every_reform_prints_on_one_page(browser, base_url):
     assert pages == 1, f"the five-reform brief printed on {pages} pages"
     assert watch.problems == []
     context.close()
+
+
+def test_districts_switch_waits_neutrally_for_its_check(browser, base_url):
+    """Until the deferred district check answers, the switch says it is checking (never "no")."""
+    held = []
+    probe = re.compile(r".*/api/v1/states/TL/district-outlines\?.*")
+    context = browser.new_context(viewport=DESKTOP)
+    context.route(probe, lambda route: held.append(route))
+    page = context.new_page()
+    watch = shell.Watch(page, base_url)
+    page.goto(f"{base_url}#/state?{QUERY}")
+    switch = page.get_by_test_id("layer-districts")
+    note = page.locator("#ms-districts-note")
+    expect(switch).to_be_attached(timeout=60000)
+    # Before the check is asked (it waits for the county map) and while it is on its way.
+    expect(note).to_have_text("Checking for district outlines…")
+    for _ in range(300):
+        if held:
+            break
+        page.wait_for_timeout(200)
+    assert held, "the district check was never asked for"
+    expect(switch).to_be_disabled()
+    expect(note).to_have_text("Checking for district outlines…")
+    expect(page.locator(".map-section")).not_to_contain_text("No district outlines")
+    for route in held:
+        route.continue_()
+    context.unroute(probe)
+    # Testland has districts: once the check answers, the switch is ready.
+    expect(switch).to_be_enabled(timeout=30000)
+    expect(note).to_have_text("State legislative districts instead of counties")
+    assert watch.problems == []
+    context.close()

@@ -46,7 +46,7 @@ export function toolWords(tool) {
 }
 
 /**
- * Which screen a tool's numbers are shown on: `[route, Method & data section or ""]`.
+ * Which screen a tool's numbers are shown on: `[route, Methods & GitHub section or ""]`.
  * Tools missing here (lists, document search) link to no screen.
  */
 const TOOL_SCREEN = {
@@ -154,7 +154,7 @@ export function screenLinks(steps, ctx, known) {
 
 /**
  * The sources an answer cites, without repeats: `{id, kind}` where kind is "source" (a data
- * source id: links to Method & data, Sources), "doc" (a project document path: plain text)
+ * source id: links to Methods & GitHub, Sources), "doc" (a project document path: plain text)
  * or "text" (anything else: plain text, cut to 80 characters).
  */
 export function sourceChips(steps) {

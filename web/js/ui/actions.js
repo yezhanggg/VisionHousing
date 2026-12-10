@@ -27,7 +27,7 @@
  *                      leaves. A pointer press outside closes it.
  */
 import { html, useId, useLayoutEffect, useRef, useState } from "../lib/html.js";
-import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
+import { BENCHMARK_IDS, offeredIn, reformById } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { downloadCsv, openBrief, openHearing } from "../lib/exports.js";
 import { hrefFor, route, scenario, showToast } from "../state/store.js";
@@ -68,7 +68,7 @@ export async function shareLink() {
  * scenario. Assumption changes and the housing-cycle preset always come along.
  */
 export function viewScenario(sc = scenario.value, r = route.value) {
-  if (r.name === "reform" && reformById(r.param)) return { ...sc, reforms: [r.param] };
+  if (r.name === "reform" && offeredIn(r.param, sc.state)) return { ...sc, reforms: [r.param] };
   if (r.name === "compare") return { ...sc, reforms: [...BENCHMARK_IDS] };
   return sc;
 }

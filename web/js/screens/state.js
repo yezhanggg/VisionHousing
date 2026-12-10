@@ -1,11 +1,11 @@
 /**
  * Mode 1, State (home). The map shades each county by the homes the scenario adds there.
  *   left panel   the shared left panel (ui/controls.js): 1 State, 2 Reforms (the five
- *                switches, each with its middle estimate here), 3 Show ("The answer" is this
- *                screen; "Year by year" is this screen with the Projection layer on), Map,
- *                More (Current law, the state's bills and variants, Score a bill). This
- *                screen adds no settings of its own.
- *   right panel  "Results", one column with everything in view (no Expand, no tabs; ui/dock.js).
+ *                switches), 3 Map (its Over time switch shows this screen with the Projection
+ *                layer on), More (Current law, the state's bills and variants, Score a bill).
+ *                This screen adds no settings of its own.
+ *   right panel  "Results" on its Answer tab (ui/controls.js `ResultTabs`): one column with
+ *                everything in view (no Expand; ui/dock.js).
  *                Its header holds Story (the results as a short story) and the Share and
  *                export menu, with a loading bar while the engine runs. Top to bottom
  *                (`StateResults`): the headline (the baseline's middle estimate, or homes
@@ -20,8 +20,8 @@
  *                draft of the brief and story (ui/ai-brief.js, every number checked against
  *                the engine) sits below them; both only in the live app with the assistant on.
  *                A picked county replaces the results with the county panel (Esc closes it).
- *                The deeper detail (drivers, assumptions, limits, verdicts) lives in "Look
- *                closer" (How it works, Compare) and on the Methods page.
+ *                The deeper detail (drivers, assumptions, limits, verdicts) lives on the Why
+ *                and Compare tabs and on the Methods & GitHub page.
  * Numbers move from their old to their new text when the scenario changes (ui/motion.js).
  *
  * Data: POST /run (the scenario, with its explanation), the map reply the shell loaded

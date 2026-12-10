@@ -1244,7 +1244,7 @@ a.menu-item {
   line-height: 1.3;
 }
 
-/* ---------- Method & data ---------- */
+/* ---------- Methods & GitHub page ---------- */
 .page-with-toc {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);

@@ -15,7 +15,7 @@
  *     Back: a click or tap on the left half, or the Left arrow. On a touch screen the page
  *     follows the finger and, let go past 40 px, the next (or previous) page snaps in.
  *     It never moves on by itself.
- *   - Esc or the close button (x) goes back to the results, and focus to the Present button.
+ *   - Esc or the close button (x) goes back to the results, and focus to the Story button.
  *   - The last page offers "Open the full slides" and "Download the brief".
  *   - Motion: going forward the new page slides in from the right and fades in (back: from
  *     the left), and the current progress bar fills; a page shown for the first time plays its
@@ -54,9 +54,6 @@ export function StoryButton() {
     <${Icon} name="present" size=${15} /><span>Story</span>
   </button>`;
 }
-
-/** The old name, kept for modules that still import it. */
-export const PresentButton = StoryButton;
 
 /**
  * The fit steps of a story page, tried in order until the page's middle part fits between its

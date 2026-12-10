@@ -9,9 +9,9 @@
  * changed. Light only (the page sets no dark scheme).
  *
  * Sections: hero (words only, one window tall, on a still soft gradient wash), figures,
- * how it works (three numbered steps and the trust line), the county atlas (its own sheet),
- * method & data (a grid of tiles and one panel holding the Method & data screen's cards),
- * closing.
+ * how it works (three numbered steps and the trust line), closing. The method, the data and
+ * the county atlas moved to the Methods & GitHub page; the rules under "The old method
+ * section" below are no longer drawn by the home page.
  *
  * Motion: the hero has no opening animation (its title and buttons are there from the first
  * paint); `.intro-reveal` (fade and rise when scrolled into view, once), `.is-leaving` (a short
@@ -408,7 +408,7 @@ body.is-intro {
   max-width: 60ch;
 }
 
-/* ---------- Method & data ---------- */
+/* ---------- The old method section (now on the Methods & GitHub page) ---------- */
 .intro-method {
   display: grid;
   gap: 32px;
@@ -539,7 +539,7 @@ body.is-intro {
   background: rgb(255 255 255 / 0.7);
 }
 
-/* The Method & data screen's own cards. The tool's card styles apply; here they lose their
+/* The method cards. The tool's card styles apply; here they lose their
    frame and their repeated title (the panel already names them). */
 .intro-method-body {
   display: grid;

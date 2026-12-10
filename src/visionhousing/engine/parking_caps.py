@@ -12,6 +12,8 @@ variants put the state caps into that old minimum instead:
   water serve, and 1.5 elsewhere. Every Vermont lot is under one of the two
   caps; the served share of each tract's lots is the one the missing-middle
   floor uses (mapped sewer share and two judgement entries, at central values).
+  The two entries and the window years are the caps' ``ids``: read at central
+  values only, they still shape every capped number, so the records list them.
 - ``parking_cap_in_reach`` (Oregon, Washington, Maine): the benchmark scales
   the parking effect in the places a state parking law reaches by a fixed
   share ``1 - q`` (``engine.place_rights.parking_reach``). This variant drops
@@ -144,7 +146,12 @@ def vt_caps(
     reading: str = "scale",
     rights: Mapping[str, Any] | None = None,
 ) -> tuple[StateCaps | None, tuple[str, ...]]:
-    """Vermont's § 4414(4) caps on every lot: served lots at 1, the rest at 1.5."""
+    """Vermont's § 4414(4) caps on every lot: served lots at 1, the rest at 1.5.
+
+    The caps' ``ids`` are the window years (read to check that the cap is in force in
+    every window year) and the two service shares (``service_share``), read at their
+    central values only; both shape every capped number, so the records list them.
+    """
     from visionhousing.law.rights import load_rights
     from visionhousing.scenarios.extra_common import pack_table, table_sources
 
@@ -154,7 +161,7 @@ def vt_caps(
     if code not in {str(s).upper() for s in spec.get("states") or ()}:
         return None, (f"No § 4414(4)-type parking cap is read for {code}; the run keeps the "
                       "labelled default (equal to the benchmark).",)  # fmt: skip
-    from visionhousing.engine.place_rights import _years
+    from visionhousing.engine.place_rights import YEAR_PARAMS, _years
 
     since = pd.Timestamp(str(spec["in_force_from"])).date()
     if since > date(min(_years(ledger)), 1, 1):
@@ -171,8 +178,9 @@ def vt_caps(
         sewer = np.zeros(len(tracts))
         notes.append("The pack has no sewer map (infra_tract): every lot counts as no record.")
     ids = spec["service_share"]
-    a = float(ledger[str(ids["water_share_in_sewer_area"])].central)
-    b = float(ledger[str(ids["served_share_no_sewer_record"])].central)
+    a_id, b_id = str(ids["water_share_in_sewer_area"]), str(ids["served_share_no_sewer_record"])
+    a = float(ledger[a_id].central)
+    b = float(ledger[b_id].central)
     served = np.clip(np.clip(sewer, 0.0, 1.0) * a + (1.0 - np.clip(sewer, 0.0, 1.0)) * b, 0, 1)
     c = spec["caps"]
     caps = np.stack(
@@ -205,6 +213,7 @@ def vt_caps(
         labels=labels,
         words=words,
         source_ids=tuple(sorted(sources)),
+        ids=tuple(dict.fromkeys((*YEAR_PARAMS, a_id, b_id))),
     ), tuple(notes)
 
 

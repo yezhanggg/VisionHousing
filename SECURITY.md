@@ -26,8 +26,12 @@ Only the latest commit on the `main` branch is supported.
 - **Code scanning.** CodeQL scans the Python and JavaScript code on every push and
   pull request to `main`, and weekly. Alert #18 (`py/bad-tag-filter`, high) was fixed in
   code: `fee_schedules.html_text` now reads pages with the standard library's
-  `html.parser` instead of a regular expression, so script and style end tags written in
-  any form (for example `</script >`) are handled.
+  `html.parser` instead of a regular expression. The parser closes script and style blocks
+  at the end-tag forms CodeQL flagged: a space, tab or line break before the `>`
+  (`</script >`, `</script\n>`) and any mix of capitals (`</SCRIPT>`, `</sCrIpT>`).
+  `tests/test_fee_schedules.py` checks each of these forms, and that no script text leaks
+  past an end tag with an attribute (not valid HTML). The text it returns is only searched
+  for recorded quotes; it is never shown as HTML.
 - **No path traversal.** Every request value that becomes part of a file path
   (state codes, saved-run names) goes through `src/visionhousing/paths.py`, which
   accepts plain names only and checks the result stays inside its data folder;

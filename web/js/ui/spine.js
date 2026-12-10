@@ -10,7 +10,7 @@
  *                 that owns it; "Use it" opens the right panel's Share and export menu. On a
  *                 phone the strip keeps one line: the state, the scenario and the marked step.
  *   NextQuestion  the "Next question" link at the end of each screen's right panel: the screen
- *                 that owns the next answer, named as the left panel's "Show" rows name it.
+ *                 that owns the next answer, named as the Results tabs name it.
  *   EvidenceChip  the one evidence-grade chip beside a headline number. It reads the map
  *                 reply's `decision.coverage` (the engine's coverage counts per class word,
  *                 assumptions/decision.yaml: Good / Partial / Thin) and, when the payload names
@@ -24,7 +24,7 @@
  */
 import "../../css/spine.css";
 import { signal } from "@preact/signals";
-import { reformById } from "../content/reforms.js";
+import { offeredIn, reformById } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { asOf } from "../lib/api.js";
 import { BENCHMARKS, presetOf, runId, runKey } from "../lib/answers.js";
@@ -66,14 +66,14 @@ function ownerHref(id) {
 export function nextOf(name) {
   switch (name) {
     case "state":
-      return { label: "where do the homes go?", answer: "One place", href: hrefFor("place") };
+      return { label: "where do the homes go?", answer: "Place", href: hrefFor("place") };
     case "place":
       return { label: "why this many?", answer: "Why", href: hrefFor("reform", defaultReform()) };
     case "reform":
     case "compare":
       return { label: "how sure are we?", answer: "Methods", href: hrefFor("method"), jump: "confidence" };
     case "method":
-      return { label: "share and export", answer: "The answer", href: hrefFor("state") };
+      return { label: "share and export", answer: "Answer", href: hrefFor("state") };
     default:
       return null;
   }
@@ -107,7 +107,7 @@ function openShare(ev) {
 
 /** The scenario this screen's numbers are for: on Reform, the reform alone. */
 function shownScenario(name, param, sc) {
-  if (name === "reform") return { state: sc.state, reforms: reformById(param) ? [param] : [], overrides: sc.overrides, preset: sc.preset };
+  if (name === "reform") return { state: sc.state, reforms: offeredIn(param, sc.state) ? [param] : [], overrides: sc.overrides, preset: sc.preset };
   return sc;
 }
 

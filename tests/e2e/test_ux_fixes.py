@@ -2,7 +2,8 @@
 
 - Compare: a failed comparison run says so and offers "Retry the comparison", which asks
   again and draws the results; a reform's tiny map that fails to load says "Did not load"
-  with its own Retry, never a blank map with no word;
+  with its own Retry, never a blank map with no word; the tiny maps all load when a state
+  bill's row (its own run) arrives after the first map is already in;
 - the map: while the county outlines are on their way it says "Loading the map…", never
   "No county outlines for this state"; that line comes only once the outlines have failed;
 - the story: nothing on a page is scaled down to fit (no zoom); a page too tall for the panel
@@ -117,6 +118,50 @@ def test_compare_tiny_map_failure_says_so(browser, base_url):
     item.get_by_role("button", name=re.compile("Load the .* map again")).click()
     expect(item).to_have_attribute("data-state", "ready", timeout=SLOW)
     expect(item.get_by_test_id("tiny-map-failed")).to_have_count(0)
+    context.close()
+
+
+def test_compare_tiny_maps_load_when_bill_rows_come_late(browser, base_url):
+    # Each state bill is a run of its own, asked after the five-reform run; its row (and its
+    # tiny map) joins the list when that run answers. Hold those runs until the first tiny
+    # map is in: the list then grows, and every map, the ones already asked for included,
+    # must still load (none left "waiting" for ever).
+    held = []
+
+    def hold_bills(route):
+        if "pa_" in (route.request.post_data or ""):
+            held.append(route)
+        else:
+            route.continue_()
+
+    context = browser.new_context(viewport=DESKTOP)
+    page = context.new_page()
+    page.route(re.compile(r".*/api/v1/run$"), hold_bills)
+    page.goto(f"{base_url}#/compare?v=1&s=TL&r=adu")
+    where = page.get_by_test_id("cmp-where")
+    expect(page.get_by_test_id("cmp-each")).to_be_visible(timeout=SLOW)
+    page.get_by_test_id("cmp-total").scroll_into_view_if_needed()
+    page.locator(".cmp-total + .al-near").scroll_into_view_if_needed()
+    expect(where).to_be_attached()
+    where.scroll_into_view_if_needed()
+    first = where.locator(".cmp-tiny-item").first
+    expect(first).to_have_attribute("data-state", "ready", timeout=SLOW)
+    before = where.locator(".cmp-tiny-item").count()
+    # Testland offers both PA bills (web/js/content/reforms.js BILL_STATES): two held runs.
+    for _ in range(300):
+        if len(held) >= 2:
+            break
+        page.wait_for_timeout(100)
+    assert len(held) >= 2, held
+    for route in held:
+        route.continue_()
+    page.unroute(re.compile(r".*/api/v1/run$"))
+    # The bills' rows join the list; then every tiny map loads, one after another.
+    expect(where.locator(".cmp-tiny-item")).not_to_have_count(before, timeout=SLOW)
+    for k in where.locator(".cmp-tiny-item").evaluate_all("(els) => els.map((e) => e.dataset.key)"):
+        expect(where.locator(f'.cmp-tiny-item[data-key="{k}"]')).to_have_attribute(
+            "data-state", "ready", timeout=SLOW
+        )
     context.close()
 
 

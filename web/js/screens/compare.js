@@ -1,5 +1,5 @@
 /**
- * Mode 3, Compare ("Compare reforms" under Show). The map shades the counties by all five
+ * Mode 3, Compare (the Results panel's Compare tab). The map shades the counties by all five
  * reforms together.
  *   left panel   the shared left panel (ui/controls.js). The reforms switched on are marked in
  *                the bars.
@@ -169,21 +169,51 @@ function Bars({ rows: all, current }) {
   </ul>`;
 }
 
+/** The scenario of one reform alone, as its tiny map asks for it. */
+function tinyScenario(sc, k) {
+  return { state: sc.state, reforms: [k], overrides: sc.overrides, preset: sc.preset };
+}
+
+/** The request key of one reform's tiny map (the same key `useMap` uses for that scenario). */
+function tinyKey(sc, k) {
+  return `map:${JSON.stringify(runBody(tinyScenario(sc, k)))}`;
+}
+
+/**
+ * The map reply's own words for its classes, for a tiny map's name: {class id: words}, e.g.
+ * `in “Adds a lot” (5% or more)` from the reply's `word` and `label`. Null when the reply has
+ * none (the tiny map then uses its plain words).
+ */
+function replyClassNames(reply) {
+  const out = {};
+  for (const c of reply?.classes || []) {
+    const word = String(c?.word || "").trim();
+    const label = String(c?.label?.text || c?.label || "").trim();
+    if (!c?.id || (!word && !label)) continue;
+    out[c.id] = word ? `in “${word}”${label ? ` (${label})` : ""}` : `in the class ${label}`;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 /** One reform alone as a tiny map: its own map reply's classes (% of baseline, the map's scale). */
 function ReformTiny({ sc, k, go = true, onDone = null }) {
-  const one = { state: sc.state, reforms: [k], overrides: sc.overrides, preset: sc.preset };
+  const one = tinyScenario(sc, k);
+  const asked = tinyKey(sc, k);
   // Asked for only when `go` (one tiny map after another; see `WhereEach`).
   // A failed map is never left blank without a word: it says so and offers Retry (a new key).
   const [tries, setTries] = useState(0);
-  const m = useJson(go ? `map:${JSON.stringify(runBody(one))}${tries ? `#${tries}` : ""}` : "", () => api.map(one), sc.state);
+  const m = useJson(go ? `${asked}${tries ? `#${tries}` : ""}` : "", () => api.map(one), sc.state);
   const classes = useMemo(() => (m.data ? classesFor(m.data, "change") : null), [m.data]);
+  // The picture's name counts its counties in the reply's own words for each class.
+  const names = useMemo(() => replyClassNames(m.data), [m.data]);
   const done = Boolean(m.data || m.error);
+  // Says which map is done (its request), so the next one may start.
   useEffect(() => {
-    if (done) onDone?.();
-  }, [done]);
+    if (done) onDone?.(asked);
+  }, [done, asked]);
   const name = reformById(k)?.short || k;
   return html`<li class="cmp-tiny-item" data-key=${k} data-state=${m.error ? "failed" : m.data ? "ready" : "waiting"}>
-    <${TinyMap} state=${sc.state} classes=${classes} w=${88} caption=${name} testid="tiny-map-reform"
+    <${TinyMap} state=${sc.state} classes=${classes} names=${names} w=${88} caption=${name} testid="tiny-map-reform"
       label=${`${reformById(k)?.name || k}, alone: each county coloured by the homes it adds as a share of its baseline, as on the map`} />
     ${m.error && !m.localOnly &&
     html`<p class="cmp-tiny-fail" role="note" data-testid="tiny-map-failed" title=${m.error}>Did not load
@@ -201,15 +231,19 @@ function WhereEach({ sc, keys }) {
   const first = useMap({ state: sc.state, reforms: keys.slice(0, 1), overrides: sc.overrides, preset: sc.preset });
   const scale = (first.data?.classes || []).filter((c) => MAP_COLOURS[c.id] && c.id !== "nodata");
   // The maps are asked for one after another, not all at once: each is an engine run, and the
-  // screen's own runs come first (the back end's run queue is short).
-  const [ready, setReady] = useState(1);
-  const at = `${sc.state}|${keys.join(",")}|${JSON.stringify(sc.overrides)}|${sc.preset}`;
-  useEffect(() => setReady(1), [at]);
+  // screen's own runs come first (the back end's run queue is short). A map may start once every
+  // map before it is done (loaded or failed). Done is remembered by request, not by position, so
+  // a list that grows while the maps load (a state bill's row arriving late) never stalls the
+  // ones after a map that was already done.
+  const [doneSet, setDoneSet] = useState(() => new Set());
+  const markDone = (asked) => setDoneSet((s) => (s.has(asked) ? s : new Set(s).add(asked)));
+  const next = keys.findIndex((k) => !doneSet.has(tinyKey(sc, k)));
+  const ready = next < 0 ? keys.length : next + 1;
   if (!keys.length) return null;
   return html`<section class="look-card cmp-where" data-testid="cmp-where">
     <p class="look-kicker">Where each one adds homes</p>
     <ul class="cmp-tiny">${keys.map((k, i) => html`<${ReformTiny} key=${k} sc=${sc} k=${k} go=${i < ready}
-      onDone=${() => setReady((n) => Math.max(n, i + 2))} />`)}</ul>
+      onDone=${markDone} />`)}</ul>
     ${scale.length > 0 && html`<ul class="cmp-tiny-key" aria-label="Colours: homes added as a share of each county's baseline">
       ${scale.map((c) => html`<li key=${c.id}><span class="cmp-tiny-swatch" style=${`background: var(${MAP_COLOURS[c.id]})`}></span>${c.label?.text || c.label || c.word || c.id}</li>`)}
     </ul>`}

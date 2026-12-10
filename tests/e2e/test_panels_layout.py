@@ -11,7 +11,7 @@ On the built front end (the same Testland server as tests/e2e/test_shell.py), th
   and the camera row sits directly under it; zoom in and out and 2D / 3D work;
 - on a wide screen the panels start at the top menu bar's own top edge and the bar sits
   between them, covering neither;
-- no screen widens the right panel any more: on a Look closer view (Compare, One place)
+- no screen widens the right panel any more: on a Look closer view (Compare, Place)
   "Expand" opens the full detail under the short view in the same panel (the panel keeps its
   width and the map does not move), and "Show less" folds it; the choice lasts across a
   reload in the same browser tab;
@@ -101,7 +101,7 @@ def settle_screen(page: Page, name: str) -> None:
         ).to_be_visible(timeout=60000)
     elif name == "place":
         expect(page.locator("#ctl-own")).not_to_have_text(
-            "One place: people, homes, permits and transit", timeout=30000
+            "Place: people, homes, permits and transit", timeout=30000
         )
     else:
         expect(page.locator('[data-zone="right"] .sentence').first).to_be_visible(timeout=30000)
@@ -177,7 +177,7 @@ def test_left_panel_order_search_first_map_folded(browser, base_url):
                 own: y('[data-testid=ctl-own]'), map: y('.map-section') };
             }"""
         )
-        # The same "Find a county" in 1 State on every screen, One place included.
+        # The same "Find a county" in 1 State on every screen, Place included.
         assert tops["state"] < tops["switches"] < tops["map"], (name, tops)
         expect(left.locator(".result-tabs")).to_have_count(0)
         expect(left.locator('[data-testid="panel-find"] input[type="search"]')).to_have_count(1)

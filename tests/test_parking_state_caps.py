@@ -205,6 +205,14 @@ def test_vt_caps_put_every_lot_under_one_of_the_two_caps(monkeypatch):
     a = led["missing_middle.floor_water_share_in_sewer_area"].central
     assert got.tr[0, 3, 0] == pytest.approx(a)  # tract a1: fully sewered
     assert "vt_24_vsa_4414" in got.source_ids and "4414(4)" in got.words
+    # The caps' inputs (read at central values only) are listed: the window years and
+    # the two service shares that set each tract's served share.
+    assert got.ids == (
+        "baseline.first_year",
+        "baseline.horizon_years",
+        "missing_middle.floor_water_share_in_sewer_area",
+        "missing_middle.floor_served_share_no_sewer_record",
+    )
     none, notes = parking_caps.vt_caps(_state("PA"), ["001"], led, flags)
     assert none is None and notes
 

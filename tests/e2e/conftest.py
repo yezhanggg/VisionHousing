@@ -1,6 +1,6 @@
 """Shared set-up for the browser tests.
 
-The Look closer views (Compare, One place) show a short view first; "Expand" at its end opens
+The Look closer views (Compare, Place) show a short view first; "Expand" at its end opens
 the full detail under it in the same panel (the panel keeps its width). Most browser tests
 check the full detail, so every browser context opens with it open (the same choice a reader
 makes with "Expand", kept for the browser tab in sessionStorage under the key below). A test

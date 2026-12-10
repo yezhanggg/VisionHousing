@@ -2,7 +2,7 @@
 
 On the static build with the committed exports (Pennsylvania), this checks:
 
-- every tiny map (Results, Compare, How it works, One place) is one picture (role "img") whose
+- every tiny map (Answer, Compare, Why, Place) is one picture (role "img") whose
   name says what it shows and then counts the counties it draws: the counts are made from the
   very classes the picture is drawn with, so they add up to the counties drawn (and a map of
   marked counties says how many of how many, matching the marked shapes);

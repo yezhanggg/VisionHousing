@@ -348,7 +348,7 @@ def wait_screen(page: Page, route: str) -> None:
         expect(page.locator(".status-line[role=status]")).to_have_count(0, timeout=30000)
     elif "place" in route:
         expect(page.locator("#ctl-own")).not_to_have_text(
-            "One place: people, homes, permits and transit", timeout=30000
+            "Place: people, homes, permits and transit", timeout=30000
         )
     else:
         wait_results(page)
@@ -1203,7 +1203,7 @@ def test_scenario_codec_keeps_good_input_and_drops_bad_input():
 def check_place(page: Page) -> None:
     """A Testland county profile, then one of its tracts, then the county search."""
     title = page.locator("#ctl-own")
-    expect(title).not_to_have_text("One place: people, homes, permits and transit", timeout=15000)
+    expect(title).not_to_have_text("Place: people, homes, permits and transit", timeout=15000)
     expect(page.locator(".place-card").first).to_be_visible()
     # The sources sit in the profile's one "More detail" fold.
     page.get_by_test_id("place-detail").locator("summary").first.click()

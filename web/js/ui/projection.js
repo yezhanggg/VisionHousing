@@ -508,7 +508,8 @@ function TimeBarOn({ p }) {
 /**
  * The top three counties of the cell in view, from the export's ranks
  * (`ranks.<series>.<year|cumulative>.<unit>.top[h]`, the server's order; the browser never sorts),
- * with the rank words when the file has them ("1st of 67").
+ * with the rank words when the file has them ("1st of 67"). `basis` is the unit ranked by and
+ * `title` that ranking's own name in the export (`ranks...<unit>.title`).
  */
 function topOf(p, year) {
   const { file, key } = sourceOf(p);
@@ -518,6 +519,7 @@ function topOf(p, year) {
   const h = p.index.years.indexOf(year);
   const rows = (r?.top?.[h] || []).slice(0, 3).map((fips, n) => ({ fips, c: cellOf(p, fips, year), rank: r.shown?.top?.[h]?.[n] || "" }));
   rows.basis = basis;
+  rows.title = r?.title || "";
   return rows;
 }
 
@@ -526,12 +528,16 @@ function topOf(p, year) {
  * ranked by the rate while the figure beside each name is a count of homes (the statewide
  * headline ranks counties by homes). The rate's unit is the export's own (`rate_unit`, "per
  * 1,000 homes": 1,000 x the county's homes / its existing housing units, api/projection.py),
- * the same unit the map's "Per 1,000 homes" shades.
+ * the same unit the map's "Per 1,000 homes" shades. Any other basis is named by its ranking's
+ * own title in the export (`title`: "Homes (middle estimate)", "Homes added as a share of
+ * today's pace (middle estimate)"), so "% of baseline" never reads as ranked by homes; the
+ * picker's words stand in only for an older export with no title.
  */
-export function topHeading(basis, rateUnit = "") {
-  return basis === "per_1000"
-    ? `Top counties, ranked ${rateUnit || "per 1,000 homes"} (figure: homes)`
-    : "Top counties, ranked by homes";
+export function topHeading(basis, rateUnit = "", title = "") {
+  if (basis === "per_1000") return `Top counties, ranked ${rateUnit || "per 1,000 homes"} (figure: homes)`;
+  const own = /^[A-Z][a-z]/.test(title) ? title[0].toLowerCase() + title.slice(1) : title;
+  const by = own || (basis === "units" ? "homes" : (UNITS.find(([u]) => u === basis)?.[1] || basis).toLowerCase());
+  return basis === "units" ? `Top counties, ranked by ${by}` : `Top counties, ranked by ${by}; figure: homes`;
 }
 
 /**
@@ -582,7 +588,7 @@ export function YearCard({ p, picked = "" }) {
       ${st && html` <span class="proj-range-text">(likely ${st.shown.range})</span>`}</p>
       ${p.set.count === "cum" && s?.cumulative_formula && html`<details class="proj-how"><summary class="card-sub">How this is computed</summary>
         <p class="card-sub">${s.cumulative_formula}.</p></details>`}
-      ${top.length > 0 && html`<div class="proj-top"><h4 class="proj-h" data-testid="proj-top-basis" data-basis=${top.basis}>${topHeading(top.basis, file?.rate_unit)}</h4>
+      ${top.length > 0 && html`<div class="proj-top"><h4 class="proj-h" data-testid="proj-top-basis" data-basis=${top.basis}>${topHeading(top.basis, file?.rate_unit, top.title)}</h4>
         <ol data-testid="proj-top">${top.map((r) => html`<li key=${r.fips}><span>${countyName(p, r.fips)}</span> <span class="num">${r.c?.units}</span>${r.rank ? html` <span class="card-sub">· ${r.rank}</span>` : ""}</li>`)}</ol></div>`}
       <p class="card-sub" data-testid="proj-flat">${file?.note}</p>`;
   }

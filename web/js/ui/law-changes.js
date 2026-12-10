@@ -34,7 +34,8 @@
  */
 import { signal } from "@preact/signals";
 import "../../css/law-changes.css";
-import { API_BASE, DATA_BASE, IS_STATIC, LOCAL_LINE, LocalOnlyError } from "../lib/api.js";
+import { offeredIn } from "../content/reforms.js";
+import { API_BASE, DATA_BASE, engineGet, IS_STATIC, LOCAL_LINE, LocalOnlyError } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { Status } from "./bits.js";
@@ -84,7 +85,7 @@ function staticFile(st, reform) {
 /** The payload of one reform (GET /states/ST/law-changes?r=KEY; static: the exported file). */
 export function lawChanges(st, reform) {
   if (IS_STATIC) return staticFile(st, reform).then((f) => f.changes);
-  return getJson(`${API_BASE}/states/${encodeURIComponent(st)}/law-changes?r=${encodeURIComponent(reform)}`).then((b) => b.changes);
+  return engineGet(`${API_BASE}/states/${encodeURIComponent(st)}/law-changes?r=${encodeURIComponent(reform)}`).then((b) => b.changes);
 }
 
 /** The read-next bounds (slow the first time on the server; static: only when exported). */
@@ -95,14 +96,15 @@ export function lawReadNext(st, reform) {
       return f.read_next;
     });
   }
-  return getJson(`${API_BASE}/states/${encodeURIComponent(st)}/law-changes/read-next?r=${encodeURIComponent(reform)}`).then(
+  return engineGet(`${API_BASE}/states/${encodeURIComponent(st)}/law-changes/read-next?r=${encodeURIComponent(reform)}`).then(
     (b) => b.read_next,
   );
 }
 
 /** The payload while the mode is on (one request per state and reform, shared by every part). */
 export function useLawChanges(st, reform, on = true) {
-  const law = useJson(on && reform ? `law-changes:${st}:${reform}` : "", () => lawChanges(st, reform));
+  // Never asked for a state bill in a state that does not offer it (the engine refuses it there).
+  const law = useJson(on && reform && offeredIn(reform, st) ? `law-changes:${st}:${reform}` : "", () => lawChanges(st, reform));
   // While another reform's reply is still in hand, show nothing rather than its numbers.
   const mine = law.data && law.data.reform === reform && law.data.state === st;
   return mine ? law : { ...law, data: null };

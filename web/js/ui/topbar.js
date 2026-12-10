@@ -22,8 +22,9 @@
  * Links, in order: Home ("#/"), Tool (the tool's screen last in view, with the scenario) and
  * Methods & GitHub ("#/method": one page with the method, the data and the project's code on
  * GitHub). The Slides screen is reached from the results (Share and export, the story). The tool's own
- * screens (State, Reform, Compare, Place) and the guided tour are controls of the tool: they sit
- * in the tool's left panel (ui/controls.js: "3 Show" and its foot), not in this bar.
+ * screens (State, Reform, Compare, Place) are the Results panel's tabs (Answer, Why, Compare,
+ * Place: ui/controls.js `ResultTabs`) and the guided tour sits in the left panel's foot, not in
+ * this bar.
  *
  * On a phone the bar is compact, with short labels always shown (Home, Tool, Methods; the full
  * name stays for screen readers and as a tooltip), the same on every page.
@@ -40,7 +41,7 @@ import { answerOffer, offerFirstVisit, TourOffer } from "./tour.js";
 /** How long the tool is on screen before the first-visit tour offer comes in. */
 const OFFER_DELAY = 900;
 
-/** The tool's four screens (the left panel's "Show" rows name them in plain words: ui/controls.js). */
+/** The tool's four screens (the Results tabs name them in plain words: ui/controls.js `RESULT_TABS`). */
 export const TABS = [
   { name: "state", label: "State", icon: "sliders" },
   { name: "reform", label: "Reform", icon: "funnel" },

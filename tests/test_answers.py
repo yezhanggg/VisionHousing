@@ -419,7 +419,7 @@ def test_gold_specifics(gold_answers):
     # The PA baseline names each past year its rule reads, with that year's permits.
     pa = by_q["Why does the Pennsylvania baseline look high?"]
     assert "Homes permitted in the past years it reads:" in pa["text"]
-    assert re.search(r"\b20\d\d: [\d,]+ units", pa["text"]), pa["text"]
+    assert re.search(r"\b20\d\d: [\d,]+ homes", pa["text"]), pa["text"]
 
 
 def test_named_questions_answer_from_their_records(gold_answers):

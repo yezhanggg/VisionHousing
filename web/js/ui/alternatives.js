@@ -35,7 +35,7 @@
  * none (middle "0", likely "0 to 0") reads "0 (measured)", so the two are never confused.
  */
 import "../../css/alternatives.css";
-import { API_BASE, DATA_BASE, IS_STATIC, LOCAL_LINE, LocalOnlyError } from "../lib/api.js";
+import { API_BASE, BUSY_RETRIES, busyWait, DATA_BASE, engineSlot, IS_STATIC, LOCAL_LINE, LocalOnlyError } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { html, useEffect, useId, useRef, useState } from "../lib/html.js";
 import { Gap } from "./gap.js";
@@ -64,11 +64,22 @@ export async function alternativesFor(st, reform) {
     return { ...shared, ...part };
   }
   const url = `${API_BASE}/states/${s}/alternatives?r=${encodeURIComponent(reform)}`;
-  for (let attempt = 0; ; attempt += 1) {
-    const reply = await fetch(url, { headers: { accept: "application/json" } });
-    const body = await reply.json().catch(() => null);
+  // One of the page's engine places (lib/api.js `engineSlot`); a full run queue (503 busy) is
+  // asked again after the wait it names, as the other engine requests do.
+  let busy = 0;
+  for (let attempt = 0; ; ) {
+    const [reply, body] = await engineSlot(async () => {
+      const r = await fetch(url, { headers: { accept: "application/json" } });
+      return [r, await r.json().catch(() => null)];
+    });
     if (reply.ok) return body;
+    if (reply.status === 503 && body?.error === "busy" && busy < BUSY_RETRIES) {
+      busy += 1;
+      await new Promise((ok) => setTimeout(ok, busyWait(reply.headers.get("retry-after"))));
+      continue;
+    }
     if (reply.status !== 504 || attempt >= RETRIES) throw new Error(body?.message || `the request failed (${reply.status})`);
+    attempt += 1;
     await new Promise((ok) => setTimeout(ok, RETRY_MS));
   }
 }

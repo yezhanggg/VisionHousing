@@ -91,7 +91,7 @@ const KNOWN = {
 const STATUS_WORDS = { ok: "read", not_found: "not in its data", unavailable: "not available", busy: "still working" };
 
 /**
- * After a chip opens the Method & data screen, bring the named section into view and put
+ * After a chip opens the Methods & GitHub page, bring the named section into view and put
  * focus on its heading (a folded section is opened first). The screen's cards load on their
  * own, so this looks for the section for a few seconds.
  */
@@ -124,7 +124,7 @@ function Chips({ reply, ctx }) {
         <${Icon} name="link" size=${12} /><span>${l.label}</span>
       </a></li>`)}
     ${sources.map((s) => html`<li key=${`s:${s.id}`}>${s.kind === "source"
-      ? html`<a class="ask-chat-chip is-source" href=${sourcesHref} data-source=${s.id} title="Open Sources in Method & data"
+      ? html`<a class="ask-chat-chip is-source" href=${sourcesHref} data-source=${s.id} title="Open Sources on Methods & GitHub"
           onClick=${() => focusSection("provenance")}><${Icon} name="book" size=${12} /><span>${s.id}</span></a>`
       : html`<span class="ask-chat-chip is-doc" data-source=${s.id}><${Icon} name="page" size=${12} /><span>${s.id}</span></span>`}
     </li>`)}

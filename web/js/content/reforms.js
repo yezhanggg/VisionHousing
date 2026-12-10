@@ -144,6 +144,16 @@ export function reformById(id) {
 /** The extra scenarios this interface knows (ui/extras.js keeps those the engine lists). */
 export const EXTRA_IDS = REFORMS.filter((r) => r.group === "extra").map((r) => r.id);
 
+/**
+ * Is this reform offered in this state? A state bill only in the states that offer it
+ * (`BILL_STATES`): the engine refuses it anywhere else (HTTP 400, `reform_not_available`), so
+ * the page never asks. Benchmarks and extras: yes. An unknown id: no.
+ */
+export function offeredIn(id, state) {
+  const r = reformById(id);
+  return Boolean(r) && (r.group !== "bill" || BILL_STATES.includes(state));
+}
+
 /** The reforms offered for a state: the benchmarks, plus its bills (the extras are listed apart). */
 export function reformsFor(state) {
   return REFORMS.filter((r) => r.group === "benchmark" || (r.group === "bill" && BILL_STATES.includes(state)));

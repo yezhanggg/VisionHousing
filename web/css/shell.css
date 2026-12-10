@@ -1340,8 +1340,8 @@ button.hbar-btn:hover .hbar-fill {
   .key-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* The sheet reads as the wide screen does: the controls (1 Reforms, each with its middle
-     estimate, 2 State, 3 Show) first, then the results. */
+  /* The sheet reads as the wide screen does: the controls (1 State, 2 Reforms, 3 Map) first,
+     then the results. */
   .hud-chat,
   .hud-controls,
   .hud-keycol {
@@ -2620,7 +2620,7 @@ button.hbar-btn:hover .hbar-fill {
   white-space: nowrap;
 }
 
-/* "How the method works": the link from Why and limits to the home page's Method & data. */
+/* "How the method works": the link from Why and limits to the Methods & GitHub page. */
 .method-link {
   margin: var(--space-2) 0 0;
   font-size: var(--text-xs);
@@ -2902,7 +2902,7 @@ button.hbar-btn:hover .hbar-fill {
 }
 
 /* ---------- The right panel's header buttons (ui/dock.js `ResultActions`) ----------
-   One row, one height, the same order on every screen: Present (the primary action), then the
+   One row, one height, the same order on every screen: Story (the primary action), then the
    secondary group (Expand, County table, Place's Print), then the Share & export menu. Where the
    row is narrow (the Preview column), the secondary labels drop to icons; each keeps its
    tooltip and its name for screen readers. */

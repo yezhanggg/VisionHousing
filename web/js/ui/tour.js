@@ -19,8 +19,8 @@
  *   tour again next time. `tourSeen()` reads that flag, `forgetTour()` clears it.
  *
  * The words hold no numbers: every number the reader sees is on the tool's own screens.
- * `TOUR_STEPS` is the tool guide: Controls, State, Reforms, Show, the map and its circle,
- * Results, the drag edge (wide screens) and Present / Share. The shell mounts it, starts it
+ * `TOUR_STEPS` is the tool guide: Controls, State, Reforms, Map, the map and its circle,
+ * Results, the drag edge (wide screens) and Story / Share. The shell mounts it, starts it
  * from the "?" by the map buttons and from the left panel's Tour (and when `tour=1` is in the
  * address), and puts the tool back as it was when it ends; see docs/modules/web.md.
  *

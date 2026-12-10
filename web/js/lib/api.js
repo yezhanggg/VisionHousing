@@ -111,7 +111,34 @@ const RETRIES = 6;
 /** A full run queue: wait what the back end asks (Retry-After), but at most 5 s, 4 times. */
 const BUSY_WAIT_MS = 2000;
 const BUSY_WAIT_MAX_MS = 5000;
-const BUSY_RETRIES = 4;
+export const BUSY_RETRIES = 4;
+
+/**
+ * At most this many engine requests from one page are open at once; the rest wait their turn
+ * here, in the order they were asked. The back end runs 2 jobs and lets 4 more wait
+ * (src/visionhousing/api/runner.py); each engine request holds at most one of those places at a
+ * time. A screen can ask for many at once (the run, its map, the tract funnel, the checks, the
+ * ranking, a picked colour, the tiny maps; and the screens just left keep theirs open), so
+ * without this one page could fill the queue and get "busy" (503) replies. Four leaves room for
+ * another tab and for jobs a closed page left running.
+ */
+const ENGINE_AT_ONCE = 4;
+let engineOpen = 0;
+const engineWaiting = [];
+
+/** Run `ask` (one engine request) when one of the page's ENGINE_AT_ONCE places is free. */
+export async function engineSlot(ask) {
+  if (engineOpen < ENGINE_AT_ONCE) engineOpen += 1;
+  else await new Promise((go) => engineWaiting.push(go));
+  try {
+    return await ask();
+  } finally {
+    // Hand the place straight to the next request waiting, else free it.
+    const next = engineWaiting.shift();
+    if (next) next();
+    else engineOpen -= 1;
+  }
+}
 
 /**
  * Ask for something that runs the engine. A long run on a large state can pass the back
@@ -126,7 +153,7 @@ async function retrying(ask, key = "") {
   try {
     for (;;) {
       try {
-        return await ask();
+        return await engineSlot(ask);
       } catch (err) {
         if (err instanceof SlowRunError && slow < RETRIES) {
           slow += 1;
@@ -189,6 +216,13 @@ function post(path, body) {
 }
 
 const slowGet = (url) => retrying(() => getJson(url));
+
+/**
+ * GET an address the engine answers (a run, or a reply made from one): one of the page's
+ * engine places, asked again on a full queue (503 busy) and past the time limit (504), as
+ * `retrying` says. For the screens that build their own address.
+ */
+export const engineGet = slowGet;
 
 /** Read one exported file; a missing file means "not in the static site" (`missing` says so). */
 async function file(path, missing = LOCAL_ONLY) {
@@ -658,10 +692,10 @@ const live = {
     return getJson(`${API_BASE}/ledger${qs.size ? `?${qs}` : ""}`);
   },
   provenance: (st) => getJson(`${API_BASE}/provenance${st ? `?state=${code(st)}` : ""}`),
-  validation: (st = "TL") => getJson(`${API_BASE}/validation?state=${code(st)}`),
+  validation: (st = "TL") => slowGet(`${API_BASE}/validation?state=${code(st)}`),
   map: (sc) => slowGet(`${API_BASE}/states/${code(sc.state)}/map?${scenarioQuery(sc)}`),
   /** Every tract's id, county and interior point (GET /states/ST/tract-points); load once. */
-  tractPoints: (st) => getJson(`${API_BASE}/states/${code(st)}/tract-points`),
+  tractPoints: (st) => slowGet(`${API_BASE}/states/${code(st)}/tract-points`),
   /**
    * The homes every tract gains under a scenario, column by column and keyed by `geoids`
    * (GET /states/ST/tracts): P10 / P50 / P90, each reform's P50, class, county and state
@@ -688,7 +722,7 @@ const live = {
    * law ticks, classes, texts), a model's file named by the index ("adu.json") or the paired
    * differences ("pairs.json"). The exporter writes every number and every shown text.
    */
-  projection: (st, name) => getJson(`${API_BASE}/states/${code(st)}/projection/${encodeURIComponent(name)}`),
+  projection: (st, name) => slowGet(`${API_BASE}/states/${code(st)}/projection/${encodeURIComponent(name)}`),
   /**
    * State legislative district outlines (GET /states/ST/district-outlines), when the state
    * has them; an empty collection or an error means "no district layer".
@@ -702,7 +736,7 @@ const live = {
   comparisons: (st, part = "interactions") =>
     slowGet(`${API_BASE}/states/${code(st)}/comparisons?part=${encodeURIComponent(part)}`),
   evidence: (reform = "") => getJson(`${API_BASE}/evidence${reform ? `?reform=${encodeURIComponent(reform)}` : ""}`),
-  reportCard: (st) => getJson(`${API_BASE}/report-card?state=${code(st)}`),
+  reportCard: (st) => slowGet(`${API_BASE}/report-card?state=${code(st)}`),
   places: (st, { q = "", level = "county", limit = 25 } = {}) => {
     const qs = new URLSearchParams({ level, limit: String(limit) });
     if (q) qs.set("q", q);

@@ -136,7 +136,8 @@ export function YearKey({ state }) {
   useEffect(() => {
     if (data && !years.includes(yearView.peek().year)) yearView.value = { on: true, year: data.latest };
   }, [data]);
-  // A layout effect: the stop keys listen from the moment Play shows as pressed.
+  // A layout effect: the stop keys listen from the moment the button reads Pause. Its name says
+  // what a press does (Play or Pause), so it carries no aria-pressed (as ui/projection.js).
   useLayoutEffect(() => {
     if (!playing) return undefined;
     // Any key or press stops it, except Space or Enter on the Play button itself: its own
@@ -180,7 +181,7 @@ export function YearKey({ state }) {
       </label>
       <output class="year-out" aria-hidden="true">${year}</output>
       ${!reducedMotion() &&
-      html`<button type="button" class="btn btn-quiet btn-xs year-play" aria-pressed=${playing ? "true" : "false"}
+      html`<button type="button" class="btn btn-quiet btn-xs year-play" data-playing=${playing ? "true" : "false"}
           onPointerDown=${(e) => e.stopPropagation()}
           onClick=${(e) => {
             e.stopPropagation();

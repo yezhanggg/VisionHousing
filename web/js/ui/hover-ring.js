@@ -32,7 +32,7 @@
  *   Evidence coverage   one part per check; the checks the county meets are filled.
  *   No reform on   the county's rank by baseline homes (the reply's ranking: "12th of 67"),
  *       filled from the bottom of the list up.
- *   Year by year (2027-2031)   one part per year, each in that year's map colour for the
+ *   Over time (2027-2031)   one part per year, each in that year's map colour for the
  *       county; the years up to the one shown are filled. A past year: the place of the year
  *       on the time line. Model A vs Model B: the share of paired draws where A adds more,
  *       with a tick at one half.
@@ -369,7 +369,7 @@ function dialFace(row, dv) {
   };
 }
 
-/** The Projection layer (Year by year): the year's value, and the years as the ring. */
+/** The Projection layer (Over time): the year's value, and the years as the ring. */
 function projFace(row, p) {
   const fips = row.fips;
   const year = yearOf(p);

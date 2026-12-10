@@ -1,4 +1,4 @@
-/* The left panel (ui/controls.js): 1 State, 2 Reforms, 3 Show, the view's own settings, Map,
+/* The left panel (ui/controls.js): 1 State, 2 Reforms, 3 Map, the view's own settings,
    More, and a one-line foot. The three numbered sections each sit in a rounded card with a
    light border; the rest are calm sections divided by hairlines. The section numbers are
    small and grey. Tokens only (css/tokens.css). */
@@ -26,7 +26,7 @@
   border-bottom: 1px solid var(--line);
 }
 
-/* 1 State, 2 Reforms, 3 Show: one rounded card each, a light border on the panel's surface
+/* 1 State, 2 Reforms, 3 Map: one rounded card each, a light border on the panel's surface
    (tokens only, so it follows the theme). The border and padding never change, so nothing
    moves when a part inside opens or closes. */
 .controls > .ctl-card {
@@ -249,8 +249,9 @@
   margin-top: 2px;
 }
 
-/* 3 Show: one segmented list. Each row: a small icon and the name; the row in view is a white
-   segment on the grey track, its icon violet and its short hint at the right. */
+/* The old Show list (`.show-nav`; the Results tabs replaced it and nothing draws it now).
+   Each row: a small icon and the name; the row in view is a white segment on the grey track,
+   its icon violet and its short hint at the right. */
 .show-nav {
   min-width: 0;
   container-type: inline-size;
@@ -447,8 +448,9 @@
   color: var(--text-quiet);
 }
 
-/* 3 Show: two small groups, each a title with its few words, then its rows. Every row shows
-   its hint (muted, at the right), so each says what it opens. */
+/* The old Show list (`.show-nav`, not drawn now): two small groups, each a title with its
+   few words, then its rows. Every row shows its hint (muted, at the right), so each says what
+   it opens. */
 .show-nav {
   display: flex;
   flex-direction: column;

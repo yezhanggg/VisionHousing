@@ -123,8 +123,7 @@ export function OneLine({ label, text, testid = "" }) {
 }
 
 /**
- * "Expand", the last thing in a Look closer view's short view (Compare reforms, How it works,
- * One place). Pressing it shows the full detail (`children`) under it, in the same panel: the
+ * "Expand", the last thing in a Look closer view's short view (Compare and Place). Pressing it shows the full detail (`children`) under it, in the same panel: the
  * panel keeps its size and the reader scrolls down. The button then reads "Show less" and puts
  * the short view back; a second "Show less" at the end of the detail does the same and brings
  * the button back into view (with the keyboard on it). `what` says in a few words what the

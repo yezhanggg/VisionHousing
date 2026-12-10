@@ -737,7 +737,9 @@ class StateCaps:
         words: The run note for the old minimum.
         source_ids: Registry ids of the statute records and maps used.
         ids: Ledger ids the caps were worked out from (the coverage's window years
-            and growth-area shares); listed in ``assumption_ids`` with the reach ids.
+            and growth-area shares; Vermont's window years and two service shares,
+            read at central values only but shaping every capped number); listed in
+            ``assumption_ids`` with the reach ids and on the cap records.
     """
 
     caps: np.ndarray = field(repr=False)
@@ -1913,6 +1915,9 @@ def cap_records(
     - ``parking_legal_minimum``: the old legal minimum per home, baseline-weighted
       (``min(m, cap)`` where a cap applies, the default elsewhere);
     - ``parking_provided_before``: spaces per home provided before the reform.
+
+    Every record lists the caps' own ledger inputs (``caps.ids``), which set the
+    shares under each cap.
     """
     b = np.asarray(based, dtype=float)
     if b.ndim == 2:
@@ -1930,7 +1935,9 @@ def cap_records(
         return np.where(total > 0, (homes * arr).sum(axis=(0, 1)) / safe, 0.0)
 
     sources = tuple(sorted(set(caps.source_ids)))
-    common: dict[str, Any] = {"assumption_ids": (), "source_ids": sources, "tier": 0}
+    cap_ids = tuple(sorted(set(caps.ids)))
+    cap_src = tuple(sorted({*sources, *(s for i in cap_ids for s in ledger[i].source_ids)}))
+    common: dict[str, Any] = {"assumption_ids": cap_ids, "source_ids": cap_src, "tier": 0}
     out = {
         "parking_capped_share": rec.from_draws(
             "share of baseline homes under a state cap on parking minimums",
@@ -1952,8 +1959,8 @@ def cap_records(
             expression="the same share for this cap group only",
             **common,
         )
-    r_ids = tuple(sorted(set(ids)))
-    r_src = tuple(sorted({*sources, *(s for i in ids for s in ledger[i].source_ids)}))
+    r_ids = tuple(sorted({*ids, *cap_ids}))
+    r_src = tuple(sorted({*cap_src, *(s for i in ids for s in ledger[i].source_ids)}))
     out["parking_legal_minimum"] = rec.from_draws(
         "old legal parking minimum per home, baseline-weighted (capped by state law where it "
         "applies, the default elsewhere)",

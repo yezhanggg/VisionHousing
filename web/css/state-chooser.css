@@ -43,17 +43,22 @@
 
 .sc-tile.is-covered {
   background: color-mix(in srgb, var(--accent) 38%, var(--surface));
+  color: var(--text);
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 
 .sc-tile.is-covered:hover {
   background: var(--accent);
+  color: var(--on-accent);
   transform: scale(1.15);
 }
 
+/* The square's code is there for its name only (font-size 0), but its colour still has to read
+   on its square: white on the strong accent (9.0:1; white on the hover accent 5.7:1). */
 .sc-tile.is-now {
   background: var(--accent-strong, var(--accent));
+  color: var(--on-accent);
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent-strong, var(--accent));
 }
 

@@ -4,8 +4,8 @@
  * scenario is written back to it. So a copied link always reopens the same view.
  */
 import { computed, signal } from "@preact/signals";
-import { BILL_STATES, REFORM_ALIASES, REFORM_IDS, reformById } from "../content/reforms.js";
-import { STATE_CODES } from "../content/states.js";
+import { BILL_STATES, offeredIn, REFORM_ALIASES, REFORM_IDS, reformById } from "../content/reforms.js";
+import { STATE_CODES, stateName } from "../content/states.js";
 import { decodeScenario, encodeScenario, parseRoute } from "./codec.js";
 
 const KNOWN = { states: STATE_CODES, reforms: REFORM_IDS, aliases: REFORM_ALIASES };
@@ -33,7 +33,27 @@ export const tourOfferAsked = tourFlag === "offer";
 export const hash = signal(typeof location === "undefined" ? "" : location.hash);
 
 export const route = computed(() => parseRoute(hash.value));
-const decoded = computed(() => decodeScenario(route.value.query, KNOWN));
+
+/**
+ * A state bill is another state's law: the engine refuses it anywhere else (HTTP 400,
+ * `reform_not_available`; engine/registry.py REFORM_STATES). A link that switches one on with a
+ * state that does not offer it leaves the bill out and says so in the link note, so nothing
+ * asks the engine for it. (A Reform address that names such a bill says so on its own screen.)
+ */
+function withoutForeignBills(out) {
+  const sc = out.scenario;
+  const foreign = sc.reforms.filter((id) => !offeredIn(id, sc.state));
+  if (!foreign.length) return out;
+  return {
+    scenario: { ...sc, reforms: sc.reforms.filter((id) => !foreign.includes(id)) },
+    dropped: [
+      ...out.dropped,
+      ...foreign.map((id) => `${reformById(id)?.name || id} (a Pennsylvania bill; not available in ${stateName(sc.state)})`),
+    ],
+  };
+}
+
+const decoded = computed(() => withoutForeignBills(decodeScenario(route.value.query, KNOWN)));
 export const scenario = computed(() => decoded.value.scenario);
 /** What the decoder had to drop from the address now in view, in plain words. */
 export const dropped = computed(() => decoded.value.dropped);
@@ -144,7 +164,7 @@ export function backToBaseline() {
 /**
  * The intro page. When the build holds one (screens/intro.js), an address with no route
  * ("#/" or nothing) shows it; any route ("#/state", a shared link) opens the tool directly.
- * "#method" (no slash; the home page's old Method & data section) now opens the Methods &
+ * "#method" (no slash; the home page's old method section) now opens the Methods &
  * GitHub screen ("#/method?..."), which holds that content.
  */
 export const INTRO_METHOD_HASH = "#method";
@@ -237,7 +257,7 @@ export function setPref(patch) {
 }
 
 /**
- * The Look closer views' full detail (Compare reforms, How it works, One place): false (the
+ * The Look closer views' full detail (Compare and Place): false (the
  * default) shows the short view; true ("Expand", the button at its end) shows the full detail
  * under it, in the same panel. The panel never changes width: the reader scrolls down. One
  * choice for every view, kept for this browser tab (sessionStorage), so a new visit opens on

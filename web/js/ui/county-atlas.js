@@ -6,8 +6,8 @@
  * What it shows (all of it the server's: GET /context/county-model, or US/county_model.json on
  * the static site, through `countyModel()` in lib/api.js). Under the lede: the server's verdict
  * for the model on the map and its coverage sentence (so the reader learns how it did on past
- * years here, not only in Method & data), and a "How this was tested" link that opens the
- * county model card on the Method & data screen. The years come from `edition.target_years`.
+ * years here, not only in the county model card), and a "How this was tested" link that opens
+ * the county model card on the Methods & GitHub page. The years come from `edition.target_years`.
  *   Likely permits  the model's middle for the target years, homes authorized per 1,000 residents a
  *                   year, in the server's five classes (`classes.p50`)
  *   Growth type     growing, steady or shrinking (`types.names`)
@@ -713,7 +713,7 @@ function useNear(ref) {
 }
 
 /**
- * After "How this was tested" opens the Method & data screen, bring its county model card into
+ * After "How this was tested" opens the Methods & GitHub page, bring its county model card into
  * view and put focus on its heading (as the screen's own contents list does). The cards above
  * it load on their own, so the card is brought back into view a few times while they settle.
  */

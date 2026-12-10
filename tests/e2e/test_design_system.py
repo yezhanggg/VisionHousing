@@ -3,7 +3,7 @@
 On the static build with the committed exports (Pennsylvania, Oregon, Maine), this checks:
 
 - the right panel's sections carry the left panel's title style ("1 The answer", "2 Where",
-  "3 Why", "4 How sure") on The answer, at 1440 x 900 and 390 x 844; Compare and One place
+  "3 Why", "4 How sure") on The answer, at 1440 x 900 and 390 x 844; Compare and Place
   lead with one plain headline instead, and Why with its four parts in order (Decision, Steps,
   Drivers and limits, Evidence);
 - the right panel's sticky one-line summary shows once the panel scrolls, and its range and
@@ -126,7 +126,7 @@ SCREENS = {
     "compare": "#/compare?v=1&s={st}&r=" + FIVE,
     "place": "#/place/42003?v=1&s={st}&r=" + FIVE,
 }
-# Each screen's sections. Compare and One place lead with one headline (`.look-head`) and no
+# Each screen's sections. Compare and Place lead with one headline (`.look-head`) and no
 # numbered sections; Why (the How it works screen) is its four parts, stacked, under its row of
 # jump links (`.why-part-head`), and has no numbered sections either.
 WANT_HEADS = {

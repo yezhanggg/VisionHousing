@@ -23,7 +23,7 @@
  * Every number shown is the API's: the state's stage text, and the county's and tracts' values
  * as the API rounded them (written with commas). The browser divides only to place a colour.
  */
-import { reformById } from "../content/reforms.js";
+import { offeredIn, reformById } from "../content/reforms.js";
 import { api, scenarioQuery } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { plain } from "../lib/format.js";
@@ -41,9 +41,12 @@ const EACH_MS = 560;
 const SPREAD_MS = 240;
 const UNIT_WORDS = { lots: "lots", units: "homes", acres: "acres", homes: "homes" };
 
-/** The tract funnel reply of a reform (loaded once per state and reform). */
+/**
+ * The tract funnel reply of a reform (loaded once per state and reform). Never asked for a
+ * state bill in a state that does not offer it (the engine refuses it there).
+ */
 export function useTractFunnel(state, reform, overrides = {}) {
-  const key = reform ? `tract-funnel:${state}:${reform}:${JSON.stringify(overrides || {})}` : "";
+  const key = reform && offeredIn(reform, state) ? `tract-funnel:${state}:${reform}:${JSON.stringify(overrides || {})}` : "";
   return useJson(key, () => api.tractFunnel(state, reform, overrides));
 }
 

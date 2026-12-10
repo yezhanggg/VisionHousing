@@ -151,8 +151,8 @@ a.site-link:focus-visible {
   top: calc(var(--site-bar-space) + 8px);
 }
 
-/* The tool's screen switch and tour moved into the left panel ("3 Show" and its foot):
-   css/controls.css. */
+/* The tool's screen switch moved to the Results panel's tabs (css/shell.css) and the tour to
+   the left panel's foot (css/controls.css). */
 
 @media (prefers-reduced-motion: reduce) {
   .site-link {

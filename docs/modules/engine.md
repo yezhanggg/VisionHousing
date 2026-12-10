@@ -18,7 +18,7 @@
 |---|---|
 | `core.py` | `run` (entry point, with the result cache), `compute` (the pure core), `Result`, `ReformOutcome`, `PackageOutcome`, `reform_total` (one pinned draw, used by the tornado) |
 | `context.py` | `load_context(state)`: reads Testland (`state="TL"`) or `data/packs/<STATE>/`; the only file reading in the engine |
-| `registry.py` | The common reform signature, `ReformResult`, `RunContext`, `Draws`, `register` |
+| `registry.py` | The common reform signature, `ReformResult`, `RunContext`, `Draws`, `register`; `REFORM_STATES` and the check that a state bill runs only in its states (`check_available`, `ReformNotAvailableError`) |
 | `adapters.py` | Thin adapters for `scenarios/adu.py` (also the two Pennsylvania ADU bills), `scenarios/fees.py`, `scenarios/parking.py` |
 | `law_floor.py` | `middle_floor_for(state, ledger, method, local=...)`: the dated state floor handed to the missing-middle funnel (Vermont's § 4412(1)(D) schedule from `law/rights.py` plus the pack's mapped sewer share; with `local="town_bylaws"` also the verified town bylaws, `town_levels_for`); `local_parking_minimums(code)`: verified, in-force parking minimums from the Vermont and Wyoming readings for the parking option `minimums: local_readings`. Settings: `local_readings` in `assumptions/variants.yaml`. Scenario modules never read the law files themselves |
 | `zone_scope.py` | The zoning-district reading for the named ADU variants `adu_zoning_districts` (verified code only) and `adu_zoning_districts_guidance` (also published guidance, a sensitivity): `district_rule(state, option=..., building_types=..., ledger=...)` turns the pack's `rule_area_weights` tract rows into each tract's already-legal share, `(1 - z) x benchmark share + sum of z_k x legal_k`, handed to the ADU funnel as `legal_rule` (ADU option `legal`); `jurisdiction_mix` gives the law-changes district view. Settings: `assumptions/law/zone_scope.yaml`. See [zone_rules.md](zone_rules.md#engine-use-named-adu-variants-and-the-district-view) |
@@ -103,6 +103,22 @@ The ledger a reform sees: base ledger with the state's calibration (or the widen
 | `parking` | Benchmark 4, parking minimums | county | `response`: `share` (benchmark) or `provided`; `variant`; `minimum_share_kept` (policy dial: share of today's minimum left in force, 0 by default) |
 | `missing_middle` | Benchmark 2, 2–6 units on single-family lots | tract | `method`: `mix` (benchmark) or `prototypes`; `adu_lots` (set by the package); `rivals` (set by the `market` option); `variant` |
 | `tod` | Benchmark 3, transit-oriented density | tract | `walk`: `straight` (benchmark) or `network`; `distance`; `decompose` (variant and wider distance from `assumptions/variants.yaml`, `decomposition.tod`; low-rise ledger in the order base, scenario, variant, user); `variant`; package fee cut only under the run option `fee_into_tod` |
+
+**Where a reform may run.** A state bill amends one state's law (Pennsylvania's bills name the
+Municipalities Planning Code, Philadelphia and Pittsburgh), so running it on another state's
+pack answers no real question. `REFORM_STATES` in `registry.py` lists the reforms that may run
+only in some states: `pa_hb2186` and `pa_sb1346` run only in Pennsylvania and Testland (which
+carries Pennsylvania's bills so the tests can check them); every other reform runs in every
+state. Each `ReformSpec` keeps its `states` (empty: every state). `run()` checks every reform
+it is asked for before any draw (`check_available`) and raises `ReformNotAvailableError`
+("... is a bill of PA; it is not available in ME. It runs only in: PA, TL."), so nothing runs;
+the adapter itself refuses too, for paths that call it directly (package reruns, comparisons).
+`available_in(key, state)` and `state_bills(state)` answer the same question for the callers:
+the API answers 400 `reform_not_available` ([api.md](api.md)) and lists each reform's `states`
+in `GET /reforms`, and the static export saves each state's bills from this map
+(`export_static.STATE_BILLS`). Tested in `tests/test_reform_state_availability.py` (every
+registered reform runs, or is refused, on Testland; a bill is refused on another state's
+context).
 
 ## Named variants (`variants.py`, `assumptions/variants.yaml`)
 

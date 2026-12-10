@@ -222,7 +222,7 @@
   }
 }
 
-/* How it works ("Why", js/screens/reform.js): every part in one column, in reading order, with
+/* Why (js/screens/reform.js): every part in one column, in reading order, with
    a row of jump links on top, held under the results' summary line while the panel scrolls. */
 /* On Why the jump row is the one sticky line (the summary line steps aside). */
 .dock-body:has(.why-jump) > .rs-sticky {

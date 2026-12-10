@@ -5,7 +5,12 @@ high or shape) is read. Every such id must appear in some record of the result (
 headline, a funnel step or another record), so the screen's "where this number comes
 from" and the documents can trace it. Runs on Testland (no real pack needed), on
 Testland with the Maine and Washington fixture rights blocks (the state-law parking
-reach), and on the real Maine, Oregon, Washington and North Carolina packs when present.
+reach), on the real Maine, Oregon, Washington and North Carolina packs when present,
+and on the two state-cap variants (``state_caps: in_reach`` and ``vt_4414``).
+
+An id read only at its central value is still listed when it shapes a number (Vermont's
+two service shares set every lot's served share); an id read but then dropped, so that
+it shapes no number, is not (the fixed delivered share under ``in_reach``).
 """
 
 from __future__ import annotations
@@ -203,5 +208,56 @@ def test_in_reach_cap_variant_lists_the_coverage_inputs(tl, monkeypatch):
     ):
         assert rid in res.headline.assumption_ids, rid
         assert rid in res.records["crosscheck_state"].assumption_ids, rid
+        assert rid in res.records["parking_capped_share"].assumption_ids, rid
+        assert rid in res.records["parking_legal_minimum"].assumption_ids, rid
     # The fixed delivered share is replaced by the cap: it is not read, not listed.
     assert "parking.me_state_law_delivered_share" not in res.headline.assumption_ids
+
+
+VT_CAP_IDS = (
+    "missing_middle.floor_water_share_in_sewer_area",
+    "missing_middle.floor_served_share_no_sewer_record",
+)
+"""The two service shares Vermont's cap reads (``vt_parking_cap.service_share`` in
+``assumptions/law/statutory_rights.yaml``), at their central values only."""
+
+
+def _vt_cap_rights(state: str) -> dict[str, Any]:
+    """The real rights file with Vermont's § 4414(4) cap block also read for ``state``."""
+    from visionhousing.law.rights import load_rights
+
+    rights = load_rights()
+    return {**rights, "vt_parking_cap": {**rights["vt_parking_cap"], "states": [state]}}
+
+
+def _vt_cap_checks(res: Any, missing: list[str]) -> None:
+    assert "parking_capped_share" in res.records, "the cap variant did not apply"
+    assert not missing, f"parking (vt_4414 caps) reads {missing} but no record lists them"
+    # Read at central values only, but they set every lot's served share, so they shape
+    # every capped number: listed on the headline, the cross-check and the cap records.
+    for rid in VT_CAP_IDS:
+        assert rid in res.headline.assumption_ids, rid
+        assert rid in res.records["crosscheck_state"].assumption_ids, rid
+        for name in ("parking_capped_share", "parking_capped_share_0", "parking_legal_minimum"):
+            assert rid in res.records[name].assumption_ids, (name, rid)
+    draft = next(n for n in res.notes if n.startswith(DRAFT_NOTE))
+    for rid in VT_CAP_IDS:
+        assert res.ledger[rid].label in draft, rid
+
+
+def test_vt_cap_variant_lists_the_service_shares(monkeypatch):
+    """``state_caps: vt_4414`` on Testland (the cap block read for TL): both shares listed."""
+    rights = _vt_cap_rights("TL")
+    monkeypatch.setattr("visionhousing.law.rights.load_rights", lambda *a, **k: rights)
+    missing, res = undeclared(load_context("TL"), "parking", {"state_caps": "vt_4414"})
+    _vt_cap_checks(res, missing)
+
+
+def test_real_vt_pack_cap_variant_lists_the_service_shares():
+    if not (ROOT / "data" / "packs" / "VT").is_dir():
+        pytest.skip("no VT pack")
+    missing, res = undeclared(load_context("VT"), "parking", {"state_caps": "vt_4414"})
+    _vt_cap_checks(res, missing)
+    # The benchmark (no cap) does not read them, so it does not list them.
+    _, bench = undeclared(load_context("VT"), "parking")
+    assert not set(VT_CAP_IDS) & set(bench.headline.assumption_ids)

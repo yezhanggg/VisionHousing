@@ -35,7 +35,8 @@ These are kept as separate reforms so the benchmark presets never change.
 
 `GET /api/v1/scenarios` lists every scenario (`id`, `title`, `kind`, `description`,
 `reforms`, `runnable`, `run_with`, `excludes`, `variants`, `notes`, `sources`).
-`GET /api/v1/reforms` adds `kind` to each reform. Reform ids may be up to 40 characters.
+`GET /api/v1/reforms` adds `kind` and `states` (the states a reform may run in; empty: every
+state, see [api.md](api.md)) to each reform. Reform ids may be up to 40 characters.
 
 ## Tests
 

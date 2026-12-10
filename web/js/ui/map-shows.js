@@ -52,7 +52,7 @@ import { mapMeasure, measurePicked } from "./panel.js";
 import { engage, navigate, route } from "../state/store.js";
 import { openTour } from "./topbar.js";
 import { LAW_REFORMS, lawView } from "./law-changes.js";
-import { setDistricts, useDistrictsAvailable } from "./districts-layer.js";
+import { setDistricts, useDistrictsCheck } from "./districts-layer.js";
 import { stagesOf, useTractFunnel } from "./map-funnel.js";
 import { useContextLayer } from "./context-layer.js";
 import { ProjectionChooser } from "./projection.js";
@@ -185,9 +185,11 @@ function Swatch({ id }) {
  * panel has no room below), drawn in the panel's own look. Keys: arrows, Home and End move;
  * Enter or Space picks; Escape closes and gives focus back to the button; a letter jumps to the
  * next colour that starts with it. A greyed colour cannot be picked; its line says why.
- * `value` the colour shown; `why` the reason per colour ("" when it can be picked); `onPick`.
+ * `value` the colour shown; `why` the reason per colour ("" when it can be picked); `onPick`;
+ * `layer` the layer the map shows now. While a switch (Over time, Districts) is on, the button
+ * still names the last colour, and picking that colour switches the map back to it.
  */
-function ColourPicker({ value, why, testids, onPick }) {
+function ColourPicker({ value, layer = value, why, testids, onPick }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(value);
   const [place, setPlace] = useState({ up: false, max: 0 });
@@ -208,7 +210,7 @@ function ColourPicker({ value, why, testids, onPick }) {
   const pick = (id) => {
     if (why[id]) return;
     close(true);
-    if (id !== value) onPick(id);
+    if (id !== layer) onPick(id);
   };
   // Placed where it fits: under the button, or over it when the panel (or the screen) has no
   // room below; never past the panel's visible edge (it scrolls inside itself instead).
@@ -343,7 +345,7 @@ export function MapSection({ name, param, map, measure, opening, state, override
   const covWhy = have.has("coverage") || held ? "" : any ? "not in this map reply" : "switch a reform on first";
   const stages = stagesOf(useTractFunnel(state, name === "reform" ? param : "", overrides).data, param).length;
   const funnelWhy = name !== "reform" ? "open Why for one reform" : stages ? "" : `${reformById(param)?.short || "this reform"} works by county`;
-  const districts = useDistrictsAvailable(state);
+  const districts = useDistrictsCheck(state);
   useContextLayer(name === "place" ? state : "", countyNames(map));
   const ctx = contextView.value;
   const sunWhy = name !== "place"
@@ -358,7 +360,9 @@ export function MapSection({ name, param, map, measure, opening, state, override
   const colour = COLOURS.includes(layer) ? layer : why[lastColour] ? "homes" : lastColour;
   const yearsOn = layer === "years";
   const districtsOn = layer === "districts";
-  const districtsWhy = districts ? "" : "No district outlines for this state";
+  // Until the live app's check answers, the switch waits with a neutral line (never "no").
+  const districtsWhy =
+    districts === "yes" ? "" : districts === "checking" ? "Checking for district outlines…" : "No district outlines for this state";
   const base = basemapWanted.value && basemapState.value !== "failed";
   const failed = basemapState.value === "failed";
   const unitWord = layer === "homes" && any ? UNITS.find(([id]) => id === measure)?.[1] || "" : "";
@@ -382,7 +386,7 @@ export function MapSection({ name, param, map, measure, opening, state, override
       <h3 class="ctl-title" id="map-section-title"><span class="ctl-n" aria-hidden="true">3</span>Map</h3>
     </div>
     <p class="ctl-note">What the map shows.</p>
-    <${ColourPicker} value=${colour} why=${why} testids=${testids} onPick=${(id) => switchTo(id, how)} />
+    <${ColourPicker} value=${colour} layer=${layer} why=${why} testids=${testids} onPick=${(id) => switchTo(id, how)} />
     ${colour === "homes" && !yearsOn && !districtsOn && units.length > 1 && (held
       ? html`<fieldset class="ms-field ms-units is-held" disabled aria-hidden="true" data-testid="units-held">
         <legend class="ms-legend">Show as</legend>
@@ -418,7 +422,7 @@ export function MapSection({ name, param, map, measure, opening, state, override
         <span class="ms-option-text"><span class="ms-option-name">Over time</span>
           <span class="ms-why" id="ms-years-note">The map year by year, with a time bar</span></span>
       </label>
-      <label class=${`ms-switch ${districtsWhy ? "is-off" : ""}`} data-layer="districts">
+      <label class=${`ms-switch ${districtsWhy ? "is-off" : ""}`} data-layer="districts" data-check=${districts}>
         <input type="checkbox" role="switch" checked=${districtsOn} disabled=${Boolean(districtsWhy)} data-testid="layer-districts"
           aria-describedby="ms-districts-note" onChange=${(e) => switchTo(e.currentTarget.checked ? "districts" : lastColour || "homes", how)} />
         <span class="ms-switch-track" aria-hidden="true"><span class="ms-switch-knob"></span></span>

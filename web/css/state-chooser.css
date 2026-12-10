@@ -41,8 +41,11 @@
   font-size: 0;
 }
 
+/* A covered square: the accent at 38% on white, written out as a plain colour (#cdb4f8), not
+   as color-mix(): the browser reports a mixed colour as color(srgb 0-1 ...), which the page's
+   contrast checks cannot read. Its code in near-black text reads at 10.1:1. */
 .sc-tile.is-covered {
-  background: color-mix(in srgb, var(--accent) 38%, var(--surface));
+  background: #cdb4f8;
   color: var(--text);
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);

@@ -79,12 +79,12 @@ def fetch_text(url: str) -> str:
 def test_baseline_card_rows_equal_the_api(browser, base_url):
     assert api(base_url, "states/TL/summary")["baseline_card"] is None
     want = [r["text"] for r in CARD["view"]["rows"]]
-    context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
-    answer_with_card(page)
-    # The left panel's own requests (the ranking for the reform middles, runs) may still be
-    # in flight; a reload would cut them off and Watch would list them as failed.
-    page.wait_for_load_state("networkidle")
-    page.reload()
+    # The card is answered from the first load (no reload: the left panel's own engine
+    # requests, the ranking among them, can take longer than a load-state wait on a cold
+    # server, and a reload would cut them off).
+    context, page, watch = open_route(
+        browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu", before=answer_with_card
+    )
     wait_results(page)
     card = page.get_by_test_id("baseline-card")
     expect(card).to_be_visible(timeout=30000)

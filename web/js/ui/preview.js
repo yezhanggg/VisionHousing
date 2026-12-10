@@ -9,9 +9,9 @@
  *                   pressing one opens it, as a click on the map does (all of them: Expanded)
  *   `OneLine`       one sentence with a small label ("Why", "Limits"): the first sentence of
  *                   the engine's text, at most three lines; "More" shows the rest in place
- *   `LookMore`      "Expand" at the end of a Look closer view's short view: the full detail opens
- *                   under it in the same panel (the panel keeps its width; the reader scrolls);
- *                   it then reads "Show less"
+ *   `LookMore`      "Expand" at the end of a Look closer view's short view (Compare, Place, Why):
+ *                   the full detail opens under it in the same panel, one level, no fold inside
+ *                   (the panel keeps its width; the reader scrolls); it then reads "Show less"
  *   `NextLink`      one plain link at the end of an Answer section, to the view that says more
  *                   ("Open a county", "See every step", "What moves this number", "Compare all
  *                   five"); `whyJump` names the Why part to bring into view on arrival
@@ -123,12 +123,15 @@ export function OneLine({ label, text, testid = "" }) {
 }
 
 /**
- * "Expand", the last thing in a Look closer view's short view (Compare and Place). Pressing it shows the full detail (`children`) under it, in the same panel: the
- * panel keeps its size and the reader scrolls down. The button then reads "Show less" and puts
+ * "Expand", the last thing in a Look closer view's short view (Compare, Place and Why). Pressing
+ * it shows the full detail (`children`) under it, in the same panel, all of it (no second fold
+ * inside: one level to open, and either "Show less" closes the whole of it): the panel keeps
+ * its size and the reader scrolls down. The button then reads "Show less" and puts
  * the short view back; a second "Show less" at the end of the detail does the same and brings
  * the button back into view (with the keyboard on it). `what` says in a few words what the
  * detail holds. One choice for every view (`lookMore` in state/store.js, kept for the browser
- * tab). The detail is drawn only while open, so a short view asks for nothing more.
+ * tab). The detail is drawn only while open, so a short view asks for nothing more. `label` names
+ * the detail's region for screen readers.
  */
 export function LookMore({ id, what = "", label = "Full detail", children }) {
   const open = lookMore.value;
@@ -165,12 +168,21 @@ export function LookMore({ id, what = "", label = "Full detail", children }) {
   </div>`;
 }
 
+/** How long a jump keeps its target in place while the parts above it finish drawing. */
+const FOLLOW_MS = 3000;
+
 /**
  * Bring `el` into view inside the results' own scroller (the right panel's body, or the phone
  * sheet), `offset` px under its top. Never scrolls the page's fixed frame (an element's own
  * scrollIntoView also moved the panel's hidden-overflow parents, sliding its header away).
+ *
+ * `follow`: a jump to a part far down (Why's jump links) can start while the parts above it are
+ * still drawing (a chart or a map arriving after its data): they grow, and the part would end
+ * up pushed out of view. For a short while (FOLLOW_MS) the panel then scrolls again whenever
+ * its content changes size, so the part stays where the jump put it. The reader's own wheel,
+ * touch, key or pointer in the panel ends the follow at once.
  */
-export function scrollInPanel(el, { offset = 0, block = "start" } = {}) {
+export function scrollInPanel(el, { offset = 0, block = "start", follow = false } = {}) {
   if (!el) return;
   const phone = typeof window !== "undefined" && window.innerWidth < 768;
   const box = (phone && el.closest(".hud-sheet")) || el.closest(".dock-body");
@@ -179,11 +191,36 @@ export function scrollInPanel(el, { offset = 0, block = "start" } = {}) {
     el.scrollIntoView({ block, behavior });
     return;
   }
-  const r = el.getBoundingClientRect();
-  const b = box.getBoundingClientRect();
-  if (block === "nearest" && r.top >= b.top + offset && r.bottom <= b.bottom) return;
-  const top = r.top - b.top + box.scrollTop - offset;
-  box.scrollTo({ top: Math.max(0, top), behavior });
+  const place = () => {
+    const r = el.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    if (block === "nearest" && r.top >= b.top + offset && r.bottom <= b.bottom) return;
+    const top = r.top - b.top + box.scrollTop - offset;
+    box.scrollTo({ top: Math.max(0, top), behavior });
+  };
+  place();
+  if (!follow || typeof ResizeObserver === "undefined") return;
+  const seen = new WeakMap();
+  const ro = new ResizeObserver((entries) => {
+    // Only a real change of size moves the part (the first call reports every box once).
+    let grew = false;
+    for (const e of entries) {
+      const h = e.contentRect.height;
+      if (seen.has(e.target) && seen.get(e.target) !== h) grew = true;
+      seen.set(e.target, h);
+    }
+    if (grew && el.isConnected) place();
+  });
+  for (const kid of box.children) ro.observe(kid);
+  for (let p = el.parentElement; p && p !== box; p = p.parentElement) ro.observe(p);
+  const events = ["wheel", "touchstart", "keydown", "pointerdown"];
+  const stop = () => {
+    ro.disconnect();
+    clearTimeout(timer);
+    for (const name of events) box.removeEventListener(name, stop);
+  };
+  const timer = setTimeout(stop, FOLLOW_MS);
+  for (const name of events) box.addEventListener(name, stop, { passive: true });
 }
 
 /** The Why part to bring into view when the Why view opens ("why" for the drivers), or "". */

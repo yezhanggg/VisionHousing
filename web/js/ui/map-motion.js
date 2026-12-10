@@ -712,6 +712,12 @@ export const LIGHT = { edge: 760, glowOut: 520, spread: 520, each: 520, first: 1
 export const WAVE = { spread: 520, each: 520, pulse: 700 };
 export const WAVE_YEAR = { spread: 300, each: 420, pulse: 560 };
 const K_FROM = 0.04;
+/**
+ * How strongly the still drawing shown before the first map (ui/map.js, `MapSilhouette`)
+ * fills its counties. The first state's light-up starts from this level, so the map takes over
+ * from the drawing without going darker or lighter.
+ */
+export const SIL_FILL = 0.16;
 
 /**
  * The map's motion controller (one per map). `set(id, state)` writes county feature state;
@@ -789,20 +795,23 @@ export function motionFor(map) {
     },
 
     /**
-     * Hold the counties unlit (faint, outline not drawn) until `lightUp` runs.
+     * Hold the counties unlit (faint, outline not drawn) until `lightUp` runs. `from` is the
+     * fill level they are held at (0-1 of their full fill; the still drawing's level on the
+     * first state).
      */
-    unlit(ids, edge) {
+    unlit(ids, edge, from = K_FROM) {
       cancel("light");
-      for (const id of ids) set(id, { k: K_FROM, lit: 0 });
+      for (const id of ids) set(id, { k: from, lit: 0 });
       for (const l of edge.layers) paint(l, "line-gradient", drawnTo(0, edge.colours[l]));
     },
 
     /**
      * The light-up: the edge draws on (its glow fades after), then the counties fill in from
      * the middle outwards with a flash each. `dist` is each county's 0-1 distance from the
-     * middle. With reduced motion everything is in its final state at once.
+     * middle, `from` the level they start at (as given to `unlit`). With reduced motion
+     * everything is in its final state at once.
      */
-    lightUp(dist, edge) {
+    lightUp(dist, edge, from = K_FROM) {
       cancel("light");
       const ids = Object.keys(dist);
       const finish = () => {
@@ -831,7 +840,7 @@ export function motionFor(map) {
           }
           for (const id of ids) {
             const u = clamp01((t - LIGHT.first - dist[id] * LIGHT.spread) / LIGHT.each);
-            set(id, { k: K_FROM + (1 - K_FROM) * outCubic(u), lit: u > 0 && u < 1 ? LIGHT.lit * Math.sin(Math.PI * u) : 0 });
+            set(id, { k: from + (1 - from) * outCubic(u), lit: u > 0 && u < 1 ? LIGHT.lit * Math.sin(Math.PI * u) : 0 });
           }
           return false;
         },

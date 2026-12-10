@@ -272,9 +272,36 @@
   scroll-margin-top: 48px;
 }
 
-.why-part + .why-part {
+.why-part + .why-part,
+.why-parts > .look-more-zone {
   padding-top: 14px;
   border-top: 1px solid var(--line);
+}
+
+/* Expand's parts (Steps, Evidence, Full detail) keep the parts' rhythm inside it. */
+.why-parts .look-full {
+  gap: 0;
+}
+
+.why-parts .look-full > .why-part {
+  padding-bottom: 14px;
+}
+
+.why-parts .look-full > .look-less {
+  margin-top: var(--space-2);
+}
+
+/* A jump link to a part in the closed Expand: a small down chevron says it opens Expand. */
+.why-jump-link.is-in-expand::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 0 2px 5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.7;
 }
 
 .why-part-head {
@@ -291,6 +318,13 @@
     position: static;
     margin: 0;
     padding: 0 0 8px;
+  }
+  /* A phone: each jump link is a full 44 px touch target (the row scrolls sideways). */
+  .why-jump-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 10px;
   }
   .why-part {
     scroll-margin-top: 16px;

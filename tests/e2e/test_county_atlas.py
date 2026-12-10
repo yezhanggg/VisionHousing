@@ -573,6 +573,10 @@ def test_held_out_panel_prints_the_band_and_the_shipped_rule_beside(
         y = page.evaluate("scrollY")
         return (button.bounding_box()["y"] + y, after_atlas.bounding_box()["y"] + y)
 
+    # The parts above the atlas answer on their own (the data report card is an engine request
+    # that can wait its turn, lib/api.js `engineSlot`, and grows the page by its table when it
+    # lands): the spot is taken once none of them is still loading, so only the panel can move it.
+    expect(page.locator(".method-page .status-line.is-loading")).to_have_count(0, timeout=60000)
     before = spot()
     atlas.locator('.ca-view[data-view="holdout"]').click()
     held = page.get_by_test_id("ca-holdout")

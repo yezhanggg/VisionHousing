@@ -372,8 +372,9 @@ def test_compare_share_is_the_ranking_text(browser, site_url, st, size):
     fill = [d for c, d in page.evaluate("window.__played") if "pair-split-grow" in c]
     assert fill == [520], fill
     expect(box.locator("[data-testid=pair-share-text]")).to_have_text(pair["share_text"])
-    # The server's sentence and the flip points sit in "More detail".
-    page.get_by_test_id("cmp-detail").locator("summary").first.click()
+    # The server's sentence and the flip points sit in Expand, one level (no fold inside).
+    shell.open_expand(page)
+    expect(page.get_by_test_id("cmp-detail")).to_have_count(0)
     more = page.get_by_test_id("pair-detail")
     expect(more.locator("[data-testid=pair-line-text]")).to_have_text(pair["text"])
     s = box.locator(".pair-split-fill").evaluate(

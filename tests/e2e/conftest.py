@@ -14,6 +14,12 @@ The Methods & GitHub page shows each part as a short card with its full detail b
 "Details" fold. Most browser tests read that detail, so every context also opens with "Open all
 details" on (the reader's own choice, kept for the browser tab). A module that checks the folded
 default sets ``METHOD_FOLDED = True`` (tests/e2e/test_panels_layout.py).
+
+On a wide screen the map legend starts folded into its one-line bar, so the results get the
+right column's full height (ui/legend-bar.js). Most browser tests read the legend's rows, so
+every context also opens with the legend open (the reader's own choice, "0" under the key
+below, kept for the browser tab; a phone shows the legend open either way). A module that
+checks the folded default sets ``LEGEND_FOLDED = True`` (tests/e2e/test_legend_and_phone_head.py).
 """
 
 from __future__ import annotations
@@ -34,21 +40,24 @@ if os.environ.get("CI", "").strip().lower() in ("1", "true", "yes"):
 WIDE_KEY = "visionhousing.panel.wide"
 MAP_OPEN_KEY = "visionhousing.map.open"
 METHOD_OPEN_KEY = "visionhousing.method.details"
+LEGEND_KEY = "visionhousing.legend.min"
 
 
 @pytest.fixture(autouse=True)
 def _full_detail_panel(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
     keys = []
     if not getattr(request.module, "PREVIEW_PANEL", False):
-        keys.append(WIDE_KEY)
+        keys.append((WIDE_KEY, "1"))
     if not getattr(request.module, "MAP_FOLDED", False):
-        keys.append(MAP_OPEN_KEY)
+        keys.append((MAP_OPEN_KEY, "1"))
     if not getattr(request.module, "METHOD_FOLDED", False):
-        keys.append(METHOD_OPEN_KEY)
+        keys.append((METHOD_OPEN_KEY, "1"))
+    if not getattr(request.module, "LEGEND_FOLDED", False):
+        keys.append((LEGEND_KEY, "0"))
     if not keys:
         return
     plain = Browser.new_context
-    script = " ".join(f"sessionStorage.setItem('{k}', '1');" for k in keys)
+    script = " ".join(f"sessionStorage.setItem('{k}', '{v}');" for k, v in keys)
 
     def new_context(self, *args, **kwargs):
         context = plain(self, *args, **kwargs)

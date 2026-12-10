@@ -65,7 +65,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -339,6 +339,19 @@ def wait_results(page: Page) -> None:
     expect(page.locator(".status-line[role=status]")).to_have_count(0, timeout=120000)
 
 
+def open_expand(page: Page) -> None:
+    """Press the right panel's "Expand" (ui/preview.js `LookMore`) unless it is open already.
+
+    Why and Compare are short by default; the steps, the evidence, the full decision view and
+    Compare's detail show in place under Expand, one level (no fold inside it).
+    """
+    btn = page.locator('[data-zone="right"]').get_by_test_id("look-expand")
+    expect(btn).to_be_visible(timeout=120000)
+    if btn.get_attribute("aria-expanded") != "true":
+        btn.click()
+    expect(btn).to_have_attribute("aria-expanded", "true")
+
+
 def wait_screen(page: Page, route: str) -> None:
     """Wait until a route has drawn what it loads from the engine."""
     if route == "slides":
@@ -355,11 +368,21 @@ def wait_screen(page: Page, route: str) -> None:
 
 
 def open_route(
-    browser: Browser, base: str, route: str, viewport: dict, query: str = SCENARIO, **ctx
+    browser: Browser,
+    base: str,
+    route: str,
+    viewport: dict,
+    query: str = SCENARIO,
+    *,
+    before: Callable[[Page], None] | None = None,
+    **ctx,
 ):
+    """Open a route on a new page; ``before(page)`` runs first (a reply the test answers)."""
     context = browser.new_context(viewport=viewport, **ctx)
     page = context.new_page()
     watch = Watch(page, base)
+    if before is not None:
+        before(page)
     page.goto(f"{base}{ROUTES.get(route, route)}?{query}")
     expect(page.locator(".site-bar")).to_be_visible()
     if route not in ("slides", "method"):
@@ -755,10 +778,17 @@ def test_reform_screen_equals_the_api(browser, base_url):
     wait_results(page)
     e = run_of(base_url, ["adu"], drivers=True)["explanation"]
     steps = e["funnels"]["adu"]["steps"]
+    head = {x["key"]: x["shown"] for x in e["headline"]["numbers"]}
+    # The short view: the likely range once (the headline), its middle as a number button.
+    expect(page.locator("#headline .lead-number")).to_have_text(
+        f"{head['added']['p10']} to {head['added']['p90']}"
+    )
+    expect(page.locator("#headline .num-btn")).to_have_text([head["added"]["p50"]])
+    # Expand (open for this module): the steps and the numbers list with their sources.
+    open_expand(page)
     expect(page.locator(".funnel-step .funnel-value .num-btn")).to_have_text(
         [f"{s['shown']['p10']} to {s['shown']['p90']}" for s in steps]
     )
-    head = {x["key"]: x["shown"] for x in e["headline"]["numbers"]}
     nums = page.locator(".reform-numbers .num-btn")
     expect(nums).to_have_text(
         [f"{head[k]['p10']} to {head[k]['p90']}" for k in ("added", "pct_change")]
@@ -806,7 +836,7 @@ def test_custom_assumption_is_marked_and_changes_the_run(browser, base_url):
     body = {"state": "TL", "reforms": ["adu"], "overrides": {pid: "h"}, "seed": 0}
     e = api(base_url, "run", {**body, "explain": True, "drivers": False})["explanation"]
     head = {x["key"]: x["shown"] for x in e["headline"]["numbers"]}
-    expect(page.locator(".reform-numbers .num-btn").first).to_have_text(
+    expect(page.locator("#headline .lead-number")).to_have_text(
         f"{head['added']['p10']} to {head['added']['p90']}", timeout=30000
     )
     row.locator("input").fill("0.02")
@@ -815,7 +845,7 @@ def test_custom_assumption_is_marked_and_changes_the_run(browser, base_url):
     body["overrides"] = {pid: 0.02}
     e = api(base_url, "run", {**body, "explain": True, "drivers": False})["explanation"]
     head = {x["key"]: x["shown"] for x in e["headline"]["numbers"]}
-    expect(page.locator(".reform-numbers .num-btn").first).to_have_text(
+    expect(page.locator("#headline .lead-number")).to_have_text(
         f"{head['added']['p10']} to {head['added']['p90']}", timeout=30000
     )
     expect(row.locator(".tag-yours")).to_have_text("Yours")
@@ -854,8 +884,9 @@ def test_compare_screen_equals_the_api(browser, base_url):
         [f"{s['shown']['p10']} to {s['shown']['p90']}" for s in steps]
     )
     assert [s["kind"] for s in steps] == ["start", "minus", "plus", "total"]
-    # The table and its download sit in Compare's one "More detail" fold.
-    page.get_by_test_id("cmp-detail").locator("summary").first.click()
+    # The table and its download sit in Compare's Expand, one level (no "More detail" fold).
+    open_expand(page)
+    expect(page.get_by_test_id("cmp-detail")).to_have_count(0)
     with page.expect_download() as down:
         page.get_by_role("button", name="Download CSV").click()
     path = down.value.path()
@@ -1089,8 +1120,12 @@ def test_glossary_and_explain_popovers_work_by_keyboard(browser, base_url):
     expect(term).to_be_focused()
     # A number's own popover (formula and sources), from the county table by keyboard.
     page.get_by_role("button", name="All counties (table)").click()
+    # The table takes the focus once it has drawn (ui/county-table.js); wait for that, or it
+    # would take the focus back from the number below.
+    expect(page.locator(".county-table")).to_be_focused()
     num = page.locator(".county-table .num-btn").first
     num.focus()
+    expect(num).to_be_focused()
     page.keyboard.press("Space")
     expect(dialog).to_contain_text("Formula")
     expect(dialog).to_contain_text("Sources")
@@ -1311,7 +1346,8 @@ def test_static_screens_work_with_no_server(browser, static_url, route):
         expected = [e["numbers"][f"reform_results.{k}.added"]["shown"]["p50"] for k in PACKAGE]
         expect(page.locator(".bar-row .num-btn")).to_have_count(len(PACKAGE) + 2)
         expect(page.locator(".bar-row .num-btn").nth(0)).to_have_text(expected[0])
-        page.get_by_test_id("cmp-detail").locator("summary").first.click()
+        open_expand(page)
+        expect(page.get_by_test_id("cmp-detail")).to_have_count(0)
         with page.expect_download() as down:
             page.get_by_role("button", name="Download CSV").click()
         assert Path(down.value.path()).read_text(encoding="utf-8").startswith("scope,")
@@ -2176,6 +2212,9 @@ SMALL_TARGETS_JS = """() => [...document.querySelectorAll(
     if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return false;
     // Inline text buttons (a glossary word, a number in a sentence) keep their line height.
     if (el.matches('.term, .num-btn, .link-btn, .about-sum')) return false;
+    // Small controls drawn small on purpose, each with a centred press at least 32 px tall
+    // (checked in test_a11y_audit.py::test_phone_small_controls_take_a_32px_press).
+    if (el.matches('.grade-chip, .pv-toggle')) return false;
     if (el.closest('p, li > span')) return false;
     // A radio or check box inside its label: the whole label is the target.
     const lab = el.matches('input') && el.closest('label');

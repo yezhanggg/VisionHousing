@@ -73,7 +73,7 @@ const SCREEN_WORDS = {
   state: "State screen",
   compare: "Compare screen",
   place: "Place screen",
-  method: "Method & data",
+  method: "Methods & GitHub",
 };
 
 const SECTION_WORDS = {

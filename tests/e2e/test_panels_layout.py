@@ -678,8 +678,9 @@ def test_expand_refits_the_picked_place(browser, base_url):
 def test_phone_sheet_reads_like_the_wide_panel(browser, base_url):
     """On a phone the sheet opens on the results.
 
-    Order: the "<State> · <reforms>  Change" line (the controls folded behind it), then the
-    results with their four tabs, one row of tabs on the page; "Change" opens the controls.
+    Order: one row, "Results" and the "<State> · <reforms>  Change" button (the controls
+    folded behind it), then the results with their four tabs and, at the end of that row,
+    Story and Share and export; one row of tabs on the page; "Change" opens the controls.
     """
     for name in ("state", "reform", "compare", "place"):
         context, page, watch = open_page(
@@ -689,8 +690,14 @@ def test_phone_sheet_reads_like_the_wide_panel(browser, base_url):
         expect(nav).to_be_attached(timeout=30000)
         expect(nav.locator(".result-tab")).to_have_text(["Answer", "Compare", "Why", "Place"])
         expect(page.locator(".result-tabs")).to_have_count(1)
-        # The controls are folded behind the Change line; it opens them (the reforms first).
+        # The Results title shares the Change line's row; Story and Share sit at the tabs' end.
         change = page.get_by_test_id("phone-change")
+        expect(page.get_by_test_id("phone-head").locator(".ph-title")).to_have_text("Results")
+        row = page.get_by_test_id("tabs-row")
+        expect(row.get_by_test_id("present-button")).to_be_attached()
+        expect(row.get_by_test_id("share-menu-button")).to_be_attached()
+        expect(page.locator('[data-zone="right"] > .dock-head .dock-actions')).to_have_count(0)
+        # The controls are folded behind the Change line; it opens them (the reforms first).
         expect(change).to_have_attribute("aria-expanded", "false")
         expect(page.locator('.hud-sheet [data-testid="ctl-reforms"]')).to_be_hidden()
         change.click()

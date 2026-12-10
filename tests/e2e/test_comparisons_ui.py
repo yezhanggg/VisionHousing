@@ -87,10 +87,10 @@ def test_compare_shows_the_waterfall_and_the_ranking(browser, base_url):
     rank = api(base_url, "states/TL/comparisons?part=ranking")["ranking"]
     context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL")
     asked = comparisons_requests(page)
-    # "More comparisons" sits in Compare's one "More detail" fold.
-    detail = page.get_by_test_id("cmp-detail")
-    expect(detail).to_be_visible(timeout=120000)
-    detail.locator("summary").first.click()
+    # "More comparisons" sits in Compare's Expand, one level (no "More detail" fold).
+    expect(page.get_by_test_id("look-expand")).to_be_visible(timeout=120000)
+    shell.open_expand(page)
+    expect(page.get_by_test_id("cmp-detail")).to_have_count(0)
     fold = page.get_by_test_id("cmp-more")
     expect(fold).to_be_visible()
     # The paired-draw line under the bars asks for the ranking part on the first view
@@ -174,7 +174,7 @@ def test_static_site_reads_the_saved_comparisons(browser, static_url):
     card = page.get_by_test_id("policy-dial")
     expect(card.locator(".dial-num strong")).to_have_text(levels[bench]["record"]["shown"]["p50"])
     page.goto(f"{static_url}#/compare?v=1&s=TL")
-    page.get_by_test_id("cmp-detail").locator("summary").first.click()
+    shell.open_expand(page)
     page.get_by_test_id("cmp-more").locator("summary").click()
     wf = page.get_by_test_id("cmp-interactions")
     expect(wf.locator(".ec-line")).to_have_text(inter["headline"])
@@ -205,7 +205,7 @@ def test_static_site_says_the_comparisons_need_the_local_app(browser, static_url
     expect(page.get_by_test_id("policy-dial")).to_contain_text(NOTE)
     shot(page, "static-reform-note")
     page.goto(f"{static_url}#/compare?v=1&s=TL")
-    page.get_by_test_id("cmp-detail").locator("summary").first.click()
+    shell.open_expand(page)
     page.get_by_test_id("cmp-more").locator("summary").click()
     expect(page.get_by_test_id("cmp-interactions")).to_contain_text(NOTE)
     expect(page.get_by_test_id("cmp-ranking")).to_contain_text(NOTE)

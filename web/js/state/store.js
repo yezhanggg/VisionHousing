@@ -257,7 +257,7 @@ export function setPref(patch) {
 }
 
 /**
- * The Look closer views' full detail (Compare and Place): false (the
+ * The Look closer views' full detail (Compare, Place and Why): false (the
  * default) shows the short view; true ("Expand", the button at its end) shows the full detail
  * under it, in the same panel. The panel never changes width: the reader scrolls down. One
  * choice for every view, kept for this browser tab (sessionStorage), so a new visit opens on
@@ -314,18 +314,21 @@ export function setPanelSize(form, px) {
 }
 
 /**
- * The legend folded into a small chip (true) or open (false, the default). Kept for this
- * browser tab, like `lookMore`.
+ * The legend folded into its one-line bar (true) or open (false); null until the reader picks,
+ * and then the screen decides: on a wide screen the legend starts folded, so the results get
+ * the right column's full height (ui/legend-bar.js); on a phone its compact row of classes
+ * shows. The reader's choice is kept for this browser tab (sessionStorage), like `lookMore`.
  */
 const LEGEND_KEY = "visionhousing.legend.min";
 export const legendMin = signal(
   typeof window === "undefined"
-    ? false
+    ? null
     : (() => {
         try {
-          return window.sessionStorage.getItem(LEGEND_KEY) === "1";
+          const saved = window.sessionStorage.getItem(LEGEND_KEY);
+          return saved === "1" ? true : saved === "0" ? false : null;
         } catch {
-          return false;
+          return null;
         }
       })(),
 );

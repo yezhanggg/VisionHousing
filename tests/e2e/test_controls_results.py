@@ -16,7 +16,8 @@ On the built front end (the same Testland server as tests/e2e/test_shell.py), th
 - the assumptions in the left panel open short (the run's top drivers, each a name and a
   low-central-high range), with every assumption one "All assumptions (n)" fold away, grouped
   (drawn across a range, fixed values), one row each, at a readable size, nothing cut off;
-- the legend folds into a chip and back (kept for the tab), with the focus following;
+- (the legend's fold into its one-line bar, its default and the kept choice are checked in
+  tests/e2e/test_legend_and_phone_head.py, which opens with the legend's default);
 - on the tool the top bar is tucked into a dash and opens on pointing or keyboard focus; on the
   home page it stays open.
 
@@ -276,25 +277,6 @@ def test_assumptions_are_grouped_and_readable(browser, base_url):
     )
     assert got["size"] >= 13 and got["over"] <= 1, got
     assert got["labels"] == ["Low", "Central", "High"], got
-    context.close()
-
-
-def test_legend_folds_into_a_chip(browser, base_url):
-    context = browser.new_context(viewport=DESKTOP)
-    page = context.new_page()
-    page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
-    fold = page.get_by_test_id("legend-fold")
-    expect(fold).to_be_visible(timeout=30000)
-    fold.click()
-    chip = page.get_by_test_id("legend-chip")
-    expect(chip).to_be_visible()
-    expect(chip).to_be_focused()
-    expect(page.locator(".map-legend")).to_have_count(0)
-    page.reload()
-    expect(page.get_by_test_id("legend-chip")).to_be_visible(timeout=30000)
-    page.get_by_test_id("legend-chip").click()
-    expect(page.locator(".map-legend")).to_be_visible()
-    expect(page.get_by_test_id("legend-fold")).to_be_focused()
     context.close()
 
 

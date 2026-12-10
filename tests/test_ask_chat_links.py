@@ -98,7 +98,7 @@ def test_other_state_place_compare_and_method_links():
     assert pa["label"].endswith("(PA)")
     assert by_route[("place", "")]["param"] == "42003"
     assert by_route[("compare", "")]["scenario"]["reforms"] == ["adu", "fees"]
-    assert by_route[("method", "provenance")]["label"] == "Method & data: Sources"
+    assert by_route[("method", "provenance")]["label"] == "Methods & GitHub: Sources"
     assert by_route[("reform", "")]["param"] == "adu"
 
 

@@ -32,9 +32,13 @@
  *   - Under the right dock's header, one row of tabs picks the result to read: Answer · Compare
  *     · Why · Place (ui/controls.js `ResultTabs`, links to the four views).
  *   - On a phone the docks are parts of one bottom sheet (ui/shell.js), so they never fold. The
- *     sheet opens on the results: the controls fold into one line at its top, "<State> ·
- *     <reforms>  Change" (`phoneChange`), which opens the state list and the reform switches;
- *     the four tabs stay at the top of the sheet while it scrolls.
+ *     sheet opens on the results, with a compact header so the answer starts high: one row,
+ *     "Results   <State> · <reforms>  Change" (`PhoneChange`: the Results title merged with the
+ *     controls folded into one line; "Change" opens the state list and the reform switches),
+ *     then one row with the four tabs and, at its end, the results' actions (Story, then Share
+ *     and export: `TabsRow`). That row stays at the top of the sheet while it scrolls. The
+ *     Results heading itself stays in the right panel for screen readers (shown again while the
+ *     controls are open, where it heads the results below them).
  *   - The answer in one line (`ResultSummary`): state · scenario · likely range · middle, the
  *     same engine text as the screen's headline (the same run, so no second request). In the
  *     right panel it stays at the top while the results scroll (sticky; it takes no room and
@@ -281,9 +285,12 @@ function ResultsWait() {
 export const phoneChange = signal(false);
 
 /**
- * The phone sheet's top line: the state and the scenario, and "Change" to open the controls.
- * Before the reader has picked anything the controls start open (there is nothing to read
- * yet); once open they stay open until "Done", so a first pick never folds them away.
+ * The phone sheet's top row: the Results title, then the state and the scenario with "Change"
+ * to open the controls (one 44 px button). Before the reader has picked anything the controls
+ * start open (there is nothing to read yet); once open they stay open until "Done", so a first
+ * pick never folds them away. While they are open the row drops the title: the Results panel
+ * below the controls shows its own header again. The title here is the visible twin of the
+ * right panel's heading (which screen readers read), so it is hidden from them.
  */
 function PhoneChange({ id }) {
   const sc = scenario.value;
@@ -291,11 +298,26 @@ function PhoneChange({ id }) {
     if (!engaged.peek()) phoneChange.value = true;
   }, []);
   const open = phoneChange.value;
-  return html`<button type="button" class="phone-change" aria-expanded=${open ? "true" : "false"} aria-controls=${`${id}-body`}
-      data-testid="phone-change" onClick=${() => (phoneChange.value = !open)}>
-    <span class="pc-where">${stateName(sc.state)} · ${scenarioWords(sc.reforms)}</span>
-    <span class="pc-act">${open ? "Done" : "Change"}<${Icon} name=${open ? "chevronUp" : "chevronDown"} size=${14} /></span>
-  </button>`;
+  return html`<div class="phone-head" data-testid="phone-head">
+    ${!open && html`<span class="ph-title" aria-hidden="true">Results</span>`}
+    <button type="button" class="phone-change" aria-expanded=${open ? "true" : "false"} aria-controls=${`${id}-body`}
+        data-testid="phone-change" onClick=${() => (phoneChange.value = !open)}>
+      <span class="pc-where">${stateName(sc.state)} · ${scenarioWords(sc.reforms)}</span>
+      <span class="pc-act">${open ? "Done" : "Change"}<${Icon} name=${open ? "chevronUp" : "chevronDown"} size=${14} /></span>
+    </button>
+  </div>`;
+}
+
+/**
+ * The phone's tabs row: the four result tabs (one Tab stop, ui/controls.js `ResultTabs`) and,
+ * at the row's end, the results' actions (Story, then Share and export), each a 44 px target.
+ * The row stays at the top of the sheet while it scrolls.
+ */
+function TabsRow({ panel, actions = null }) {
+  return html`<div class="tabs-row" data-testid="tabs-row">
+    <${ResultTabs} panel=${panel} />
+    ${actions && html`<div class="dock-actions tabs-actions">${actions}</div>`}
+  </div>`;
 }
 
 /** The grip's limits at this window width: [min, max] in px. */
@@ -511,16 +533,20 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       </button>
     </section>`;
   }
+  // On a phone the Results header merges into the sheet's top row (`PhoneChange`) and its
+  // actions move to the end of the tabs row (`TabsRow`); the heading stays for screen readers.
+  const merged = side === "right" && phone && !phoneChange.value;
+  const headActions = !quiet && actions && !(side === "right" && phone) ? actions : null;
   return html`<section class=${`dock dock-${side} ${busy ? "is-busy" : ""} ${quiet ? "is-quiet" : ""}`} data-zone=${side} ref=${ref}
       aria-labelledby=${`${id}-title`}>
     ${side === "right" && !phone && html`<${PanelGrip} panel=${ref} />`}
     ${side === "left" && phone && html`<${ResultSummary} peek=${true} /><${PhoneChange} id=${id} />`}
-    <header class="dock-head is-plain" hidden=${side === "left" && phone && !phoneChange.value}>
+    <header class=${`dock-head is-plain ${merged ? "is-merged" : ""}`} hidden=${side === "left" && phone && !phoneChange.value}>
       <div class="dock-titles">
         <h2 class="dock-title" id=${`${id}-title`}>${title}</h2>
         ${sub && html`<p class="dock-sub" title=${sub}>${sub}</p>`}
       </div>
-      ${!quiet && actions && html`<div class="dock-actions">${actions}</div>`}
+      ${headActions && html`<div class="dock-actions">${headActions}</div>`}
       ${!phone &&
       html`<button type="button" class="btn btn-ghost btn-xs dock-fold" ref=${fold} aria-expanded="true"
           aria-controls=${`${id}-body`} onClick=${() => toggle(true)} title="Fold into a small box">
@@ -528,7 +554,9 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       </button>`}
       <span class=${`load-bar ${busy ? "is-on" : ""}`} aria-hidden="true"><span></span></span>
     </header>
-    ${side === "right" && html`<${ResultTabs} panel=${`${id}-body`} />`}
+    ${side === "right" && (phone
+      ? html`<${TabsRow} panel=${`${id}-body`} actions=${!quiet ? actions : null} />`
+      : html`<${ResultTabs} panel=${`${id}-body`} />`)}
     ${side === "left"
       ? html`<div class="dock-body" id=${`${id}-body`} key="controls" ref=${body} hidden=${phone && !phoneChange.value}>
           <${Controls} own=${children} ownTitle=${ownTitle} find=${find} mapSection=${mapSection} mode=${mode} />

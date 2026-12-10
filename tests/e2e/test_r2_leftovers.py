@@ -57,12 +57,11 @@ def test_user_guide_names_the_full_brief():
 
 
 def open_compare_detail(page) -> None:
-    """Open Compare's "More detail" fold (the Expanded panel; a phone opens it the same way)."""
-    fold = page.get_by_test_id("cmp-detail")
-    expect(fold).to_be_attached(timeout=SLOW)
-    fold.locator("summary").first.scroll_into_view_if_needed()
-    fold.locator("summary").first.click()
-    expect(fold).to_have_attribute("open", "")
+    """Open Compare's detail: Expand, one level, no fold inside (a phone opens it the same way)."""
+    expect(page.get_by_test_id("look-expand")).to_be_attached(timeout=SLOW)
+    shell.open_expand(page)
+    expect(page.get_by_test_id("cmp-detail")).to_have_count(0)
+    expect(page.get_by_test_id("pair-detail")).to_be_attached(timeout=SLOW)
 
 
 def check_scope_button(browser, base_url, viewport, name, **kw):
@@ -71,7 +70,7 @@ def check_scope_button(browser, base_url, viewport, name, **kw):
         browser, base_url, "compare", viewport, query="v=1&s=TL", **kw
     )
     expect(page.get_by_test_id("pair-line")).to_be_attached(timeout=SLOW)
-    # The scope buttons sit in Compare's one "More detail" fold.
+    # The scope buttons sit in Compare's Expand.
     open_compare_detail(page)
     box = page.get_by_test_id("pair-detail")
     head = box.locator(".pair-scopes .seg").first

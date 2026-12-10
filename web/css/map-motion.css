@@ -2,8 +2,10 @@
    The veil over everything outside the state is drawn by the map from `--map-veil` (a deep
    slate, laid at 18 % on the plain background and 26 % over the basemap, so the state's own
    colours stand out and the places around it stay faintly legible). The still drawing shown
-   while the map library loads stands for the map before its light-up: faint, and as far
-   pulled back as the camera starts, so the map takes over from it without a jump.
+   while the map library loads stands for the map before its light-up: faint (at the level the
+   light-up starts from, `--sil-fill`, set by ui/map.js from SIL_FILL), and as far pulled back
+   as the camera starts. When the map has drawn it shows at once under the drawing, and the
+   drawing fades out over it, so the hand-off neither dims nor swaps.
    Reduced motion: the still drawing is not shown (css/app.css) and nothing here moves. */
 
 :root {
@@ -16,7 +18,7 @@
 }
 
 .map-silhouette.is-unlit path {
-  fill-opacity: 0.16;
+  fill-opacity: var(--sil-fill, 0.16);
 }
 
 @media (prefers-reduced-motion: reduce) {

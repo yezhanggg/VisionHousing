@@ -6,19 +6,23 @@
  *                stepper for the map (ui/map-funnel.js) and the assumptions (Range / Low /
  *                Central / High / Custom).
  *                What the map shows is picked in the panel's "Map" section (ui/map-shows.js).
- *   right panel  the results, all of them at once in one column (`WhyParts`), with a row of
- *                jump links on top (Decision · Steps · Drivers and limits · Evidence; never a
- *                second row of tabs). Header: Story, Share and export. Decision: the headline
- *                with its evidence-grade chip, "All counties (table)", the five-step briefing
- *                of ui/decision.js with the folded brief preview in its step 5, the paired
- *                readouts, the lever and plausibility cards, the Current law card of
- *                ui/current-law.js (what this law changes, transit status, implementation, the
- *                bills as what-ifs), then the closed Variants section, "never the headline":
- *                Alternatives, the "How much reform?" policy dial (ui/dials.js, asked for only
- *                when opened), Budget and target for ADU, an extra scenario's records · Steps
- *                (eligible lots to homes built, and the binding constraint) · Drivers and
- *                limits (the tornado, "What would narrow the range", the limits) · Evidence
- *                (drawn when it comes near). A picked county opens in the right panel instead.
+ *   right panel  the results, short by default (`WhyParts`), with a row of jump links on top
+ *                (Decision · Drivers and limits · Steps · Evidence · Full detail; never a second
+ *                row of tabs). Header: Story, Share and export. The short view: Decision (the
+ *                headline with homes added as its likely range, said once, and its evidence-grade
+ *                chip; the decision as a few bullets; the biggest loss; "All counties (table)")
+ *                and Drivers and limits (the tornado; what the model cannot tell you). "Expand"
+ *                (ui/preview.js `LookMore`, the same as on Compare and Place: the panel keeps its
+ *                size, the rest shows in place, "Show less" puts the short view back) holds Steps
+ *                (eligible lots to homes built, and the binding constraint), Evidence (drawn
+ *                when it comes near) and Full detail: the numbers with their sources (formula,
+ *                sources, assumption ids), the five-step briefing of ui/decision.js with the
+ *                folded brief preview in its step 5, the paired readouts, the lever and
+ *                plausibility cards, the Current law card of ui/current-law.js, the closed
+ *                Variants section ("never the headline": Alternatives, the "How much reform?"
+ *                policy dial, Budget and target for ADU, an extra scenario's records) and "What
+ *                would narrow the range". A jump link to a part in Expand opens Expand first.
+ *                A picked county opens in the right panel instead.
  * What each part holds:
  *   - the headline: homes added and the change from the baseline, with the verdict;
  *   - the funnel (eligible lots → fit → feasible → built in five years);
@@ -39,7 +43,7 @@ import { api, IS_STATIC, LOCAL_ONLY } from "../lib/api.js";
 import { learn, numberOf, useJson, useRun } from "../lib/data.js";
 import { withUnit } from "../lib/format.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
-import { hrefFor, prefs, route, scenario, setPref, toggleReform, updateScenario } from "../state/store.js";
+import { hrefFor, lookMore, prefs, route, scenario, setLookMore, setPref, toggleReform, updateScenario } from "../state/store.js";
 import { Card, Empty, RangeBar, scaleOf, Status } from "../ui/bits.js";
 import { Gap } from "../ui/gap.js";
 import { BriefFold } from "../ui/brief.js";
@@ -56,7 +60,7 @@ import { MapFunnelSteps, previewStage, stageName, stageOfRow, stagesOf, unitWord
 import { rampClass, TinyMap } from "../ui/tiny-map.js";
 import "../../css/funnel.css";
 import "../../css/look.css";
-import { scrollInPanel, whyJump } from "../ui/preview.js";
+import { KeyPoints, LookMore, scrollInPanel, whyJump } from "../ui/preview.js";
 import { Explain, Num, Term } from "../ui/popover.js";
 import { PolicyDial } from "../ui/dials.js";
 import { ComparisonFold } from "../ui/comparisons.js";
@@ -92,6 +96,12 @@ function ReformPicker({ current, state, catalog }) {
   </details>`}`;
 }
 
+/**
+ * The answer, short: what this reform alone adds as its likely range (the one place the short
+ * view shows it), its middle (a number button: its formula, sources and assumption ids), and
+ * the evidence-grade chip. The numbers with their sources (`WhyNumbers`) and the sentences that say the range again
+ * wait in Expand.
+ */
 function Headline({ run, id, map = null }) {
   const e = run.data?.explanation;
   // The reform runs alone, so the headline's "added" and "change" are this reform's own
@@ -99,8 +109,6 @@ function Headline({ run, id, map = null }) {
   const head = Object.fromEntries((e?.headline?.numbers || []).map((x) => [x.key, x.shown]));
   const withText = (n, sh) => (n && sh ? { ...n, shown: sh } : n);
   const added = withText(numberOf(run.data, `reform_results.${id}.added`), head.added);
-  const pct = withText(numberOf(run.data, `reform_results.${id}.pct_change`), head.pct_change);
-  const verdict = e?.verdicts?.[id];
   // The transit status: a hidden statewide range shows the status instead (api/status_view.py).
   const hidden = hiddenView(run.data, id);
   if (hidden) {
@@ -108,34 +116,81 @@ function Headline({ run, id, map = null }) {
         sub=${html`Against the <${Term} id="baseline">baseline<//>, over ${e?.span || "the next five years"}.`}>
       <${HiddenRange} view=${hidden} />
       <p class="sentence" data-testid="tod-status-text">${viewText(hidden)}</p>
-      <dl class="reform-numbers">
-        <div><dt>Homes added</dt><dd><strong>${hidden.not_shown}</strong>
-          ${measuredLine(hidden) && html`<span class="headline-sub">${measuredLine(hidden)}</span>`}</dd></div>
-        <div><dt>Change from baseline</dt><dd><strong>${hidden.not_shown}</strong></dd></div>
-      </dl>
     <//>`;
   }
   return html`<${Card} id="headline" title="What it adds, alone"
       sub=${html`Against the <${Term} id="baseline">baseline<//>, over ${e?.span || "the next five years"}.`}>
     <${Status} state=${run} what="the results">Running the engine… A large state can take a minute.<//>
     ${added &&
-    html`<div class="lead"><p class="lead-label">Homes added, likely range</p>
+    html`<div class="lead" data-testid="why-range"><p class="lead-label">Homes added, likely range</p>
       <p class="lead-number"><${Ticker} text=${`${added.shown.p10} to ${added.shown.p90}`} live=${true} /></p>
-      <${EvidenceChip} map=${map} /></div>`}
+      <${EvidenceChip} map=${map} />
+      <p class="headline-sub" data-testid="why-middle">Middle estimate:
+        <${Num} of="Homes added, middle" n=${added} text=${added.shown.p50} /> homes.</p></div>`}
     <${PartialLabel} view=${statusView(run.data, id)} />
     ${run.data && html`<${LeverFlag} run=${run} id=${id} />`}
-    ${e && html`<p class="sentence">${e.headline.sentence.text}</p>`}
     <${OutsideCount} run=${run.data} id=${id} />
-    ${e &&
-    html`<dl class="reform-numbers">
-      <div><dt>Homes added</dt><dd><${Num} of="Homes added" n=${added} size="lg"
-        text=${added && `${added.shown.p10} to ${added.shown.p90}`} /><span class="headline-sub">middle ${added?.shown.p50}</span></dd></div>
-      <div><dt>Change from baseline</dt><dd><${Num} of="Change from baseline" n=${pct} size="lg"
-        text=${pct && `${pct.shown.p10} to ${pct.shown.p90}`} /><span class="headline-sub">middle ${pct?.shown.p50}</span></dd></div>
-      ${verdict && html`<div><dt>Verdict</dt><dd><strong class="verdict-word">${verdict.word}</strong>
-        <span class="headline-sub">${verdict.why.text}</span></dd></div>`}
-    </dl>`}
   <//>`;
+}
+
+/**
+ * The decision in a few bullets, each the engine's or the map reply's own words: the verdict and
+ * why, a state law already in force, the county that gains most, and what to ask next. No
+ * sentence here says the likely range again (the headline above holds it once).
+ */
+function DecisionPoints({ run, id, map }) {
+  const e = run.data?.explanation;
+  const verdict = e?.verdicts?.[id];
+  const d = decisionOf(map, id);
+  const hidden = hiddenView(run.data, id);
+  const b = d?.binding?.binding;
+  const items = [
+    verdict && { key: "verdict", lead: verdict.word, text: verdict.why.text },
+    d?.state_law && { key: "law", lead: "State law:", text: d.state_law },
+    d?.top_county && !hidden && { key: "county", lead: "Most in", text: `${d.top_county.name}: ${d.top_county.added.shown.p50}, middle.` },
+    b?.question && { key: "ask", lead: "Ask next:", text: b.question },
+  ];
+  return html`<${KeyPoints} items=${items} testid="why-decision" />`;
+}
+
+/**
+ * The numbers with their sources (in Expand): homes added and the change from the baseline as
+ * likely ranges, each number opening its formula, sources and assumption ids (`Num`), the
+ * verdict, and the engine's sentence. Never left out: this is where the short view's range
+ * shows where it comes from.
+ */
+function WhyNumbers({ run, id }) {
+  const e = run.data?.explanation;
+  if (!e) return null;
+  const head = Object.fromEntries((e?.headline?.numbers || []).map((x) => [x.key, x.shown]));
+  const withText = (n, sh) => (n && sh ? { ...n, shown: sh } : n);
+  const added = withText(numberOf(run.data, `reform_results.${id}.added`), head.added);
+  const pct = withText(numberOf(run.data, `reform_results.${id}.pct_change`), head.pct_change);
+  const verdict = e?.verdicts?.[id];
+  const hidden = hiddenView(run.data, id);
+  return html`<section class="card why-numbers" data-testid="why-numbers" aria-labelledby="why-numbers-title">
+    <header class="card-head"><div>
+      <h2 class="card-title" id="why-numbers-title">The numbers, with their sources</h2>
+      <p class="card-sub">Open a number for its formula, its sources and the assumptions it uses.</p>
+    </div></header>
+    <div class="card-body">
+      ${hidden
+        ? html`<dl class="reform-numbers">
+          <div><dt>Homes added</dt><dd><strong>${hidden.not_shown}</strong>
+            ${measuredLine(hidden) && html`<span class="headline-sub">${measuredLine(hidden)}</span>`}</dd></div>
+          <div><dt>Change from baseline</dt><dd><strong>${hidden.not_shown}</strong></dd></div>
+        </dl>`
+        : html`<p class="sentence">${e.headline.sentence.text}</p>
+        <dl class="reform-numbers">
+          <div><dt>Homes added</dt><dd><${Num} of="Homes added" n=${added} size="lg"
+            text=${added && `${added.shown.p10} to ${added.shown.p90}`} /><span class="headline-sub">middle ${added?.shown.p50}</span></dd></div>
+          <div><dt>Change from baseline</dt><dd><${Num} of="Change from baseline" n=${pct} size="lg"
+            text=${pct && `${pct.shown.p10} to ${pct.shown.p90}`} /><span class="headline-sub">middle ${pct?.shown.p50}</span></dd></div>
+          ${verdict && html`<div><dt>Verdict</dt><dd><strong class="verdict-word">${verdict.word}</strong>
+            <span class="headline-sub">${verdict.why.text}</span></dd></div>`}
+        </dl>`}
+    </div>
+  </section>`;
 }
 
 /**
@@ -531,26 +586,47 @@ function Evidence({ id }) {
 }
 
 /**
- * The parts of the right panel, in reading order, each a section of one column; the row of
- * jump links at the top names them (no second row of tabs). The brief preview sits under the
- * Decision view's step 5 "Use it". Nothing was removed.
+ * The parts of the right panel, in reading order; the row of jump links at the top names them
+ * (no second row of tabs). The short view holds the first two; Expand (`LookMore`) holds the
+ * rest (`more`): the steps, the evidence and the full detail.
  */
 const WHY_PARTS = [
   { id: "decision", label: "Decision" },
-  { id: "funnel", label: "Steps" },
   { id: "why", label: "Drivers and limits" },
-  { id: "evidence", label: "Evidence" },
+  { id: "funnel", label: "Steps", more: true },
+  { id: "evidence", label: "Evidence", more: true },
+  { id: "detail", label: "Full detail", more: true },
 ];
 
-/** Bring a part of the right panel into view and put the keyboard on its first heading. */
+/** The id of Why's Expand region (`LookMore`). */
+const WHY_FULL = "why-full";
+
+/** True when a part sits in Expand. */
+function inExpand(part) {
+  return Boolean(WHY_PARTS.find((t) => t.id === part)?.more);
+}
+
+/**
+ * Bring a part of the right panel into view and put the keyboard on its first heading. A part
+ * in Expand opens Expand first (the part is drawn on the next frame, so this waits for it).
+ */
 function jumpTo(part) {
-  const el = document.getElementById(`reform-side-panel-${part}`);
-  if (!el) return;
-  // Under the sticky row of jump links (on a phone, under the sheet's tab row).
-  scrollInPanel(el, { offset: 56 });
-  const head = el.querySelector("h2, h3");
-  head?.setAttribute("tabindex", "-1");
-  head?.focus({ preventScroll: true });
+  if (inExpand(part) && !lookMore.peek()) setLookMore(true);
+  let tries = 0;
+  const go = () => {
+    const el = document.getElementById(`reform-side-panel-${part}`);
+    if (!el) {
+      if (tries++ < 60) requestAnimationFrame(go);
+      return;
+    }
+    // Under the sticky row of jump links (on a phone, under the sheet's tab row); kept there
+    // while the parts above it finish drawing.
+    scrollInPanel(el, { offset: 56, follow: true });
+    const head = el.querySelector("h2, h3");
+    head?.setAttribute("tabindex", "-1");
+    head?.focus({ preventScroll: true });
+  };
+  go();
 }
 
 /**
@@ -565,11 +641,21 @@ function BiggestLoss({ map, id }) {
   const stage = (bc.stages || []).find((s) => s.name === b.name) || null;
   const lost = stage?.lost_text || "";
   const actor = stage?.actor_word || "";
+  // The Variants sit in Expand's full detail: open Expand, then the fold once it is drawn.
   const openVariants = (e) => {
     e.preventDefault();
-    const fold = document.getElementById("spine-variants");
-    if (fold && "open" in fold) fold.open = true;
-    scrollInPanel(fold, { offset: 56 });
+    if (!lookMore.peek()) setLookMore(true);
+    let tries = 0;
+    const go = () => {
+      const fold = document.getElementById("spine-variants");
+      if (!fold) {
+        if (tries++ < 60) requestAnimationFrame(go);
+        return;
+      }
+      if ("open" in fold) fold.open = true;
+      scrollInPanel(fold, { offset: 56 });
+    };
+    go();
   };
   return html`<p class="why-loss" data-testid="why-loss">
     <strong>Biggest loss:</strong> ${b.name}${lost ? ` (${lost} lost)` : ""}${actor ? ` · who can act: ${actor}` : ""}.
@@ -608,14 +694,23 @@ function StageMaps({ sc, id }) {
   </section>`;
 }
 
-/** The row of jump links over the parts: plain links, one line, sticky under the summary. */
+/**
+ * The row of jump links over the parts: plain links, one line, sticky under the summary. A part
+ * in Expand is marked while Expand is closed (`data-in-expand`); picking it opens Expand.
+ */
 function WhyJump() {
+  const open = lookMore.value;
   return html`<nav class="why-jump" aria-label="Parts of this view" data-testid="why-jump">
-    ${WHY_PARTS.map((t) => html`<a class="why-jump-link" href=${`#reform-side-panel-${t.id}`} data-part=${t.id}
-        onClick=${(e) => {
-          e.preventDefault();
-          jumpTo(t.id);
-        }}>${t.label}</a>`)}
+    ${WHY_PARTS.map((t) => {
+      const shut = t.more && !open;
+      return html`<a class=${`why-jump-link ${shut ? "is-in-expand" : ""}`} href=${`#reform-side-panel-${t.id}`} data-part=${t.id}
+          data-in-expand=${shut ? "true" : undefined} aria-controls=${shut ? WHY_FULL : undefined}
+          title=${shut ? `${t.label}: opens Expand` : undefined}
+          onClick=${(e) => {
+            e.preventDefault();
+            jumpTo(t.id);
+          }}>${t.label}</a>`;
+    })}
   </nav>`;
 }
 
@@ -670,12 +765,14 @@ function Variants({ run, id, hidden }) {
 }
 
 /**
- * The right panel: every part in one column, in reading order, with a row of jump links on top
- * (`WhyJump`): Decision (the headline, the transit status table, the decision view, how sure,
- * the lever and plausibility cards, the current law, the variants), Steps (from eligible sites
- * to homes built, and the binding constraint), Drivers and limits (the drivers, what would
- * narrow the range, the limits) and Evidence (drawn when it comes near, `WhenNear`). The brief
- * preview is drawn when its fold is opened. `tableButton` sits under the headline.
+ * The right panel, short by default: a row of jump links on top (`WhyJump`), then Decision (the
+ * headline with the likely range, said once; the decision as a few bullets; the biggest loss;
+ * the county table button) and Drivers and limits (the top drivers, what the model cannot tell
+ * you). "Expand" (ui/preview.js `LookMore`, the same as on Compare and Place) shows the rest in
+ * place: Steps (from eligible sites to homes built, and the binding constraint), Evidence (drawn
+ * when it comes near, `WhenNear`) and the full detail (the numbers with their sources, the
+ * five-step decision view with the brief, how sure, the lever and plausibility cards, the
+ * current law, the variants, what would narrow the range).
  */
 function WhyParts({ run, withDrivers, best, id, map, lawOn = false, tableButton = null }) {
   const bestRun = { ...run, data: best };
@@ -695,38 +792,46 @@ function WhyParts({ run, withDrivers, best, id, map, lawOn = false, tableButton 
   const head = (key) => html`<h2 class="why-part-head" id=${`reform-side-head-${key}`}>${WHY_PARTS.find((t) => t.id === key).label}</h2>`;
   return html`<div class="side-tabs why-parts" data-testid="why-parts">
     <${WhyJump} />
-    <${BiggestLoss} map=${map} id=${id} />
     <section ...${part("decision")}>
       ${head("decision")}
       <${Headline} run=${bestRun} id=${id} map=${map} />
+      ${!best && html`<${Status} state=${run} what="the decision">Running the engine… A large state can take a minute.<//>`}
+      ${best && html`<${DecisionPoints} run=${bestRun} id=${id} map=${map} />`}
+      <${BiggestLoss} map=${map} id=${id} />
       ${tableButton}
-      ${!best && html`<${Status} state=${run} what="the decision view">Running the engine… A large state can take a minute.<//>`}
-      <${DecisionView} run=${bestRun} map=${map} id=${id} onTab=${openTab}
-        use=${html`<${BriefFold} run=${withDrivers.data ? withDrivers : bestRun} />`} />
-      ${!hidden && html`<${HowSure} run=${bestRun} id=${id} />`}
-      ${hidden && html`<p class="tod-package-note" role="note" data-testid="tod-hidden-cards-note">${hidden.hidden_word}. ${hidden.rule}</p>`}
-      ${BENCHMARK_IDS.includes(id) && !hidden && html`<${LeverCard} state=${scenario.value.state} reform=${id} h=${3} />
-        <${PlausibilityCard} state=${scenario.value.state} reform=${id} h=${3} />`}
-      <${CurrentLawCard} state=${sc.state} id=${id} run=${best} lawOn=${lawOn}
-        names=${Object.fromEntries((map.data?.counties || []).map((c) => [c.fips, c.name]))} />
-      <${Variants} run=${best} id=${id} hidden=${hidden} />
-    </section>
-    <section ...${part("funnel")}>
-      ${head("funnel")}
-      <${StageMaps} sc=${sc} id=${id} />
-      <${Funnel} run=${bestRun} id=${id} sc=${sc} map=${map} />
-      <${BindingCard} map=${map} id=${id} />
     </section>
     <section ...${part("why")}>
       ${head("why")}
       <${Drivers} run=${withDrivers} id=${id} />
-      <${Narrowing} run=${bestRun} id=${id} />
-      <${Limits} run=${{ ...run, data: best }} id=${id} />
+      <${Limits} run=${bestRun} id=${id} />
     </section>
-    <section ...${part("evidence")}>
-      ${head("evidence")}
-      <${WhenNear}><${Evidence} id=${id} /><//>
-    </section>
+    <${LookMore} id=${WHY_FULL} label="Steps, evidence and full detail"
+        what="The steps from lots to homes, the evidence, and every number with its sources">
+      <section ...${part("funnel")}>
+        ${head("funnel")}
+        <${StageMaps} sc=${sc} id=${id} />
+        <${Funnel} run=${bestRun} id=${id} sc=${sc} map=${map} />
+        <${BindingCard} map=${map} id=${id} />
+      </section>
+      <section ...${part("evidence")}>
+        ${head("evidence")}
+        <${WhenNear}><${Evidence} id=${id} /><//>
+      </section>
+      <section ...${part("detail")}>
+        ${head("detail")}
+        <${WhyNumbers} run=${bestRun} id=${id} />
+        <${DecisionView} run=${bestRun} map=${map} id=${id} onTab=${openTab} compact=${true}
+          use=${html`<${BriefFold} run=${withDrivers.data ? withDrivers : bestRun} />`} />
+        ${!hidden && html`<${HowSure} run=${bestRun} id=${id} />`}
+        ${hidden && html`<p class="tod-package-note" role="note" data-testid="tod-hidden-cards-note">${hidden.hidden_word}. ${hidden.rule}</p>`}
+        ${BENCHMARK_IDS.includes(id) && !hidden && html`<${LeverCard} state=${sc.state} reform=${id} h=${3} />
+          <${PlausibilityCard} state=${sc.state} reform=${id} h=${3} />`}
+        <${CurrentLawCard} state=${sc.state} id=${id} run=${best} lawOn=${lawOn}
+          names=${Object.fromEntries((map.data?.counties || []).map((c) => [c.fips, c.name]))} />
+        <${Variants} run=${best} id=${id} hidden=${hidden} />
+        <${Narrowing} run=${bestRun} id=${id} />
+      </section>
+    <//>
   </div>`;
 }
 

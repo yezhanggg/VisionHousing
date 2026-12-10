@@ -7,10 +7,10 @@ One layer control, fewer tabs, one gap component:
   Projection, Funnel stage, Districts, Sunny yard), its layers exclusive; the legend
   only explains (no buttons but its classes); the camera (zoom, fit, 2D / 3D) is one row
   under the key and the search is alone at the bottom.
-- The Reform screen (Why) shows four parts at once with one row of jump links (Decision,
-  Steps, Drivers and limits, Evidence; the assumptions are controls, in the left panel); the
-  State screen's results are one column with no tabs (the drivers and the full limits are in
-  Why).
+- The Reform screen (Why) is short by default with one row of jump links (Decision, Drivers
+  and limits, then Steps, Evidence and Full detail, which sit in Expand; the assumptions are
+  controls, in the left panel); the State screen's results are one column with no tabs (the
+  drivers and the full limits are in Why).
 - With nothing switched on, State shows the baseline, its facts and the state's basics; the
   reform switches stay in the left panel (they are controls).
 - "No number here" is one component everywhere: six kinds, each with one word and one mark,
@@ -167,13 +167,13 @@ def test_one_map_layer_control(browser, base_url):
 
 
 def test_reform_has_four_tabs_and_state_none(browser, base_url):
-    """Why (How it works) shows every part at once, with one row of jump links (no tabs)."""
+    """Why is short by default, with one row of jump links (no tabs); Expand holds the rest."""
     context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL")
     wait_results(page)
     right = page.locator('[data-zone="right"]')
     jump = right.locator(".why-jump")
     expect(jump.get_by_role("link")).to_have_text(
-        ["Decision", "Steps", "Drivers and limits", "Evidence"]
+        ["Decision", "Drivers and limits", "Steps", "Evidence", "Full detail"]
     )
     # The only tabs are the Results panel's four views; Why's parts are not behind tabs.
     expect(right.locator(".result-tabs").get_by_role("tab")).to_have_count(4)
@@ -184,7 +184,7 @@ def test_reform_has_four_tabs_and_state_none(browser, base_url):
         == 0
     )
     expect(page.locator('[data-zone="left"] #assumptions')).to_be_visible()
-    # Nothing was dropped: drivers, what would narrow the range and the limits in one part ...
+    # Nothing was dropped: the drivers and the limits in the short view's second part ...
     run = shell.run_of(base_url, ["adu"])
     jump.get_by_role("link", name="Drivers and limits").click()
     why = page.locator("#reform-side-panel-why")
@@ -192,8 +192,11 @@ def test_reform_has_four_tabs_and_state_none(browser, base_url):
     expect(why.locator("#limits")).to_be_visible()
     for t in run["explanation"]["limits"]["reforms"]["adu"]["items"]:
         expect(why.locator("#limits")).to_contain_text(t["text"])
-    # ... the brief preview under the decision's step 5, drawn when opened.
-    jump.get_by_role("link", name="Decision").click()
+    # ... and, in Expand's full detail (open for this module), the brief preview under the
+    # decision's step 5, drawn when opened.
+    jump.get_by_role("link", name="Full detail").click()
+    expect(right.get_by_test_id("look-expand")).to_have_attribute("aria-expanded", "true")
+    expect(page.locator("#reform-side-panel-detail")).to_be_in_viewport()
     use = page.get_by_test_id("decision-view").locator("[data-step=use]")
     fold = use.get_by_test_id("brief-fold")
     expect(fold.locator(".brief-card")).to_have_count(0)
@@ -339,6 +342,9 @@ def test_five_minute_path_in_twelve_clicks(browser, switch_url):
     expect(page.locator('[data-zone="right"]').get_by_test_id("pv-why")).to_be_visible()
     # 3. The Reform screen (the decision of this reform alone) and 4. its law map.
     click(page.locator(".result-tabs").get_by_role("tab", name="Why", exact=True))
+    # The five-step decision view sits in Why's Expand (kept open for this tab, as here).
+    expand = page.locator('[data-zone="right"]').get_by_test_id("look-expand")
+    expect(expand).to_have_attribute("aria-expanded", "true", timeout=30000)
     expect(page.get_by_test_id("decision-view")).to_be_visible(timeout=30000)
     # One pick in the left panel's "Colour by": open its list, press the law map (two clicks).
     pick_colour(page, "law")

@@ -240,8 +240,12 @@ def test_results_tabs_are_a_tablist_with_arrow_keys(browser, site_url):
 
 @pytest.mark.parametrize(
     "route",
-    [f"#/compare?v=1&s=PA&r={FIVE}", f"#/place/42003?v=1&s=PA&r={FIVE}"],
-    ids=["compare", "place"],
+    [
+        f"#/compare?v=1&s=PA&r={FIVE}",
+        f"#/place/42003?v=1&s=PA&r={FIVE}",
+        f"#/reform/adu?v=1&s=PA&r={FIVE}",
+    ],
+    ids=["compare", "place", "why"],
 )
 def test_expand_says_open_and_what_it_controls(browser, site_url, route):
     context, page, watch = open_pa(browser, site_url, route)

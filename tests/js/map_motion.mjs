@@ -10,9 +10,42 @@
  *   {"op": "changes", "before", "next", "boxes"} -> changesOf(before, next, boxes).
  *   {"op": "drawn", "ps": [...]} -> for each p, whether drawnTo(p)'s stops rise strictly.
  *   {"op": "pulled", "cam", "box", "padding", "dz"} -> pulledBack(...).
+ *   {"op": "lit", "from"} -> on a stand-in map (motion on), each county's fill level `k` after
+ *     unlit(ids, edge, from), on the light-up's first frame, and when it has ended; `from` null
+ *     uses the default. Also SIL_FILL.
  * Output (stdout, JSON): one result per job.
  */
-import { changesOf, drawnTo, outerRings, pulledBack, stepsMoved } from "../../web/js/ui/map-motion.js";
+import { changesOf, drawnTo, LIGHT, motionFor, outerRings, pulledBack, SIL_FILL, stepsMoved } from "../../web/js/ui/map-motion.js";
+
+/** The light-up on a stand-in map: frames are run by hand at the times given. */
+function lit(from) {
+  globalThis.window = { matchMedia: () => ({ matches: false }) };
+  let frame = null;
+  globalThis.requestAnimationFrame = (f) => {
+    frame = f;
+    return 1;
+  };
+  globalThis.cancelAnimationFrame = () => {};
+  const k = {};
+  const map = {
+    setFeatureState: ({ id }, s) => {
+      if ("k" in s) k[id] = s.k;
+    },
+    getLayer: () => true,
+    setPaintProperty: () => {},
+  };
+  const edge = { layers: ["edge"], glow: "edge", colours: { edge: "rgba(1, 2, 3, 1)" }, head: "rgba(4, 5, 6, 1)" };
+  const m = motionFor(map);
+  const f = from ?? undefined;
+  m.unlit(["a", "b"], edge, f);
+  const unlit = { ...k };
+  const t0 = performance.now();
+  m.lightUp({ a: 0, b: 1 }, edge, f);
+  frame(t0 + 1);
+  const first = { ...k };
+  frame(t0 + 10 * (LIGHT.first + LIGHT.spread + LIGHT.each + LIGHT.edge + LIGHT.glowOut));
+  return { unlit, first, end: { ...k }, sil: SIL_FILL };
+}
 
 const area2 = (r) => {
   let a = 0;
@@ -62,6 +95,7 @@ const run = {
     return stops.every((s, i) => i === 0 || s > stops[i - 1]) && stops[0] === 0 && stops[stops.length - 1] === 1;
   }),
   pulled: ({ cam, box, padding, dz }) => pulledBack(cam, box, padding, dz),
+  lit: ({ from }) => lit(from),
 };
 
 const chunks = [];

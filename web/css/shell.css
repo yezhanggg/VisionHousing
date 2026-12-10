@@ -3714,3 +3714,146 @@ button.hbar-btn:hover .hbar-fill {
 .dock > .dock-body[hidden] {
   display: none;
 }
+
+/* ---------- Phone: the open sheet's compact results header (ui/dock.js) ----------
+   Two rows before the answer instead of four: "Results  <State> · <reforms>  Change" (the
+   Results title merged with the controls' one line, `PhoneChange`), then the four tabs with
+   the results' actions at the row's end (`TabsRow`: Story, then Share and export). The right
+   panel's own header keeps its heading for screen readers but takes no room while it is merged;
+   its loading bar still runs along the top of the tabs row. Every control is a 44 px target.
+   Desktop and tablet are unchanged. */
+@media (max-width: 767px) {
+  .phone-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0;
+  }
+  .ph-title {
+    flex: none;
+    font-family: var(--font-sans);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--track-sans);
+    line-height: 1.15;
+    color: var(--text);
+  }
+  .phone-head .phone-change {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 6px 12px;
+  }
+  /* The merged header: no box of its own (the heading is read, not shown). */
+  .hud .dock-right > .dock-head.is-merged {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    border-bottom: 0;
+  }
+  .hud .dock-right > .dock-head.is-merged .dock-titles {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .hud .dock-right > .dock-head.is-merged .load-bar {
+    top: 0;
+    bottom: auto;
+  }
+  /* The docks meet: the right panel's top line divides the merged row from the tabs. */
+  .hud-mode:has(> .dock-right > .dock-head.is-merged) {
+    gap: 0;
+  }
+  .hud .dock-right:has(> .dock-head.is-merged) > .dock-body {
+    padding-top: 8px;
+  }
+  /* The tabs row: the tabs and the actions, kept at the top of the sheet while it scrolls. */
+  .tabs-row {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    padding: 2px;
+    border-radius: 0 0 12px 12px;
+    background: var(--surface-2);
+    box-shadow: 0 1px 0 var(--line);
+  }
+  .tabs-row .result-tabs {
+    position: static;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+  /* Each tab as wide as its word (and never under 44 px), so "Compare" never spills. */
+  .tabs-row .result-tab {
+    flex: 1 1 auto;
+    min-width: 44px;
+    overflow: hidden;
+    padding: 9px 6px;
+    font-size: var(--text-sm);
+  }
+  .tabs-row .tabs-actions {
+    container-type: normal;
+    display: flex;
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .tabs-row .tabs-actions .scenario-actions {
+    flex-wrap: nowrap;
+  }
+  .tabs-row .tabs-actions .ra-btn,
+  .tabs-row .tabs-actions .share-menu > .btn {
+    height: 44px;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  /* Share and export is an icon (its name stays for screen readers). */
+  .tabs-row .tabs-actions .share-menu .btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .tabs-row .tabs-actions .share-menu > .btn {
+    gap: 2px;
+    padding: 0 6px;
+  }
+}
+
+/* The narrowest phones (360 px): Story is its icon too, so the four tabs keep their words. */
+@media (max-width: 379px) {
+  .tabs-row .tabs-actions .ra-present {
+    width: 44px;
+    padding: 0;
+  }
+  .tabs-row .tabs-actions .ra-present > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* Under 340 px the tab words step down a size, so all four still fit beside the actions. */
+@media (max-width: 339px) {
+  .tabs-row .result-tab {
+    padding: 9px 3px;
+    font-size: var(--text-xs);
+  }
+}

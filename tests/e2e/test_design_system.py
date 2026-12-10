@@ -4,8 +4,8 @@ On the static build with the committed exports (Pennsylvania, Oregon, Maine), th
 
 - the right panel's sections carry the left panel's title style ("1 The answer", "2 Where",
   "3 Why", "4 How sure") on The answer, at 1440 x 900 and 390 x 844; Compare and Place
-  lead with one plain headline instead, and Why with its four parts in order (Decision, Steps,
-  Drivers and limits, Evidence);
+  lead with one plain headline instead, and Why with its parts in order (short: Decision,
+  Drivers and limits; under Expand: Steps, Evidence, Full detail);
 - the right panel's sticky one-line summary shows once the panel scrolls, and its range and
   middle are the headline's text, which is the saved run's own text;
 - on a phone the sheet opens on a 72 px results peek above the controls, with the same text;
@@ -127,15 +127,17 @@ SCREENS = {
     "place": "#/place/42003?v=1&s={st}&r=" + FIVE,
 }
 # Each screen's sections. Compare and Place lead with one headline (`.look-head`) and no
-# numbered sections; Why (the How it works screen) is its four parts, stacked, under its row of
-# jump links (`.why-part-head`), and has no numbered sections either.
+# numbered sections; Why (the How it works screen) is its parts, stacked, under its row of
+# jump links (`.why-part-head`): two in the short view, three more under Expand; it has no
+# numbered sections either.
 WANT_HEADS = {
     "answer": ["The answer", "Where", "Why", "How sure"],
     "how": [],
     "compare": [],
     "place": [],
 }
-WHY_PARTS = ["Decision", "Steps", "Drivers and limits", "Evidence"]
+WHY_PARTS = ["Decision", "Drivers and limits"]
+WHY_PARTS_EXPANDED = [*WHY_PARTS, "Steps", "Evidence", "Full detail"]
 LEAD = {"how": ".why-part-head"}
 
 
@@ -262,6 +264,8 @@ def test_right_panel_sections_mirror_the_left_panel(browser, site_url, screen, s
     if screen == "how":
         parts = page.locator("[data-zone=right] .why-part-head")
         expect(parts).to_have_text(WHY_PARTS)
+        page.locator("[data-zone=right]").get_by_test_id("look-expand").click()
+        expect(parts).to_have_text(WHY_PARTS_EXPANDED)
     assert watch.problems == []
     context.close()
 

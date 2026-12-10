@@ -12,6 +12,9 @@
   moved the most steps pulse; the wave runs west to east.
 - The drawn-on outline's gradient stops always rise; the first state's pulled-back camera keeps
   the state's middle where the fitted view puts it.
+- The light-up starts from the level the counties were held at: by default faint, and on the
+  first state the still drawing's level (SIL_FILL over the map's full fill), so the map takes
+  over from the drawing without dimming; it always ends at full fill.
 
 Needs Node on the PATH (the web build needs it anyway); no browser.
 """
@@ -191,3 +194,14 @@ def test_the_drawn_outline_stops_rise_and_the_pulled_back_camera_keeps_the_middl
     # Symmetric padding: the camera's middle is the box's middle (longitude exactly).
     assert abs(pulled["center"][0] - (-80.5 + -74.7) / 2) < 1e-9
     assert 39.7 < pulled["center"][1] < 42.3
+
+
+def test_the_light_up_starts_from_the_level_the_counties_were_held_at():
+    default, first = run([{"op": "lit", "from": None}, {"op": "lit", "from": 0.16 / 0.92}])
+    assert default["unlit"] == {"a": 0.04, "b": 0.04}
+    assert default["first"] == {"a": 0.04, "b": 0.04}
+    assert first["sil"] == 0.16
+    level = first["sil"] / 0.92
+    for k in (first["unlit"], first["first"]):
+        assert all(abs(v - level) < 1e-12 for v in k.values()), k
+    assert default["end"] == first["end"] == {"a": 1, "b": 1}

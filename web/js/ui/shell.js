@@ -26,7 +26,8 @@
  * `LookMore`): the panel keeps its size and the reader scrolls. Its header holds the buttons
  * that act on the results: Story (played inside the panel, ui/story.js) and Share and export.
  * The right column stacks the results panel, then the legend
- * (`useKeyColumn` sets `--keycol-h`), then the camera row (zoom, fit, 2D / 3D, north), flush
+ * (`useKeyColumn` sets `--keycol-h`; on a wide screen it starts folded into one line,
+ * ui/legend-bar.js, so the results get the column's height), then the camera row (zoom, fit, 2D / 3D, north), flush
  * with the 16 px right gutter. The middle column is the map's free area. On a wide screen the panels start at the top menu bar's own top edge (the
  * bar never moves), in one row with it (`placeBar`). The legend only explains. A panel that is
  * folded into its box makes its column narrower, and the map's free area grows. The shell
@@ -77,7 +78,7 @@ import { api } from "../lib/api.js";
 import { useJson, useMap, useRun } from "../lib/data.js";
 import { html, useEffect, useId, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { useMemo } from "preact/hooks";
-import { engage, engaged, hash, legendMin, lookMore, navigate, setLegendMin, panelSize, prefs, route, scenario, setLookMore, setReforms, startTour, storyOpen, tourAsked, tourOpen } from "../state/store.js";
+import { engage, engaged, hash, legendMin, lookMore, navigate, panelSize, prefs, route, scenario, setLookMore, setReforms, startTour, storyOpen, tourAsked, tourOpen } from "../state/store.js";
 import { useMedia } from "./bits.js";
 import { AskBox } from "./ask.js";
 import { Icon } from "./icons.js";
@@ -86,7 +87,8 @@ import { DistrictFind, DistrictKey, DistrictLayer } from "./districts-layer.js";
 import { DistrictPanel } from "./district-panel.js";
 import { classesFor, ERROR_COLOURS, MAP_COLOURS, MapLegend, mapInsets, MapView, openingMeasure, stateFrame } from "./map.js";
 import { FunnelKey, MapFunnelLayer, useFunnelShown } from "./map-funnel.js";
-import { dialView, districtView, mapFunnel, mapZoom, view3d, yearView } from "./map-state.js";
+import { contextLayer, contextView, dialView, districtView, mapFunnel, mapZoom, view3d, yearView } from "./map-state.js";
+import { keySwatches, LEGEND_PANEL_ID, LegendBar } from "./legend-bar.js";
 import { focusClass, hoveredCounty, hoverPoint, mapMeasure, measurePicked } from "./panel.js";
 import { HoverRing, ringSentence } from "./hover-ring.js";
 import { ProjectionHatch, ProjectionKey, projectionClasses, TimeBar, useProjection, YearCard, yearOf } from "./projection.js";
@@ -271,7 +273,8 @@ function useKeyColumn(hud) {
     let settled = 0;
     const write = () => {
       const key = foot.querySelector(".map-legend");
-      if (key) {
+      // A folded legend (its region hidden) has no height to keep.
+      if (key && key.offsetParent !== null) {
         if (key.classList.contains("is-pending")) {
           if (settled && !key.style.minHeight) key.style.minHeight = `${settled}px`;
         } else {
@@ -407,27 +410,57 @@ function MapFind({ counties = [], onFind }) {
 /**
  * Step through the counties by rank with Left / Right while the map has focus (the hover ring,
  * ui/hover-ring.js, follows); Enter opens the county; Esc lets go.
+ *
+ * The county outlines come from a file and can be drawn before the map reply (the counties'
+ * numbers, an engine request that may wait its turn: lib/api.js `engineSlot`). A Left / Right
+ * pressed in that gap is not lost and does not pan the map: it is kept (with a short spoken
+ * "loading" line) and taken as soon as the counties arrive.
  */
 function useRankKeys(map, pick, say) {
+  const early = useRef(0);
+  const ranked = useMemo(() => {
+    const rows = map?.counties || [];
+    const any = (map?.reforms?.length || 0) > 0;
+    return [...rows].sort((a, b) => ((any ? b.added?.p50 : b.baseline?.p50) ?? -1) - ((any ? a.added?.p50 : a.baseline?.p50) ?? -1));
+  }, [map]);
   useEffect(() => {
+    const any = (map?.reforms?.length || 0) > 0;
+    const step = (by) => {
+      const at = ranked.findIndex((c) => c.fips === hoveredCounty.peek());
+      const n = ranked.length;
+      // From no county: Right goes to the first, Left to the last (round the ends).
+      const from = at >= 0 ? at : by > 0 ? -1 : 0;
+      const next = (((from + by) % n) + n) % n;
+      const row = ranked[next];
+      hoveredCounty.value = row.fips;
+      // Say the county reached (the hover card is drawing only): its name, the engine's
+      // likely range and what the card's ring shows (ui/hover-ring.js), once per key press.
+      const v = any ? row.added : row.baseline;
+      say(`${row.name}, ${next + 1} of ${n}${v?.shown ? `. ${any ? "Homes added" : "Baseline homes"}: ${v.shown.p10} to ${v.shown.p90}` : ""}. ${ringSentence(row.fips)}Enter opens it.`);
+    };
+    // Keys pressed before the counties arrived: taken now, as one move.
+    if (early.current && ranked.length) {
+      const by = early.current;
+      early.current = 0;
+      step(by);
+    }
     const onKey = (e) => {
       if (!e.target?.closest?.(".map-canvas") || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      const rows = map?.counties || [];
-      if (!rows.length) return;
-      const any = (map.reforms?.length || 0) > 0;
-      const ranked = [...rows].sort((a, b) => ((any ? b.added?.p50 : b.baseline?.p50) ?? -1) - ((any ? a.added?.p50 : a.baseline?.p50) ?? -1));
-      const at = ranked.findIndex((c) => c.fips === hoveredCounty.peek());
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
         e.stopPropagation();
-        const next = e.key === "ArrowRight" ? (at + 1) % ranked.length : at <= 0 ? ranked.length - 1 : at - 1;
-        const row = ranked[next];
-        hoveredCounty.value = row.fips;
-        // Say the county reached (the hover card is drawing only): its name, the engine's
-        // likely range and what the card's ring shows (ui/hover-ring.js), once per key press.
-        const n = any ? row.added : row.baseline;
-        say(`${row.name}, ${next + 1} of ${ranked.length}${n?.shown ? `. ${any ? "Homes added" : "Baseline homes"}: ${n.shown.p10} to ${n.shown.p90}` : ""}. ${ringSentence(row.fips)}Enter opens it.`);
-      } else if (e.key === "Enter" && at >= 0) {
+        const by = e.key === "ArrowRight" ? 1 : -1;
+        if (!ranked.length) {
+          if (!early.current) say("The counties are still loading; the map steps to one as soon as they arrive.");
+          early.current += by;
+          return;
+        }
+        step(by);
+        return;
+      }
+      if (!ranked.length) return;
+      const at = ranked.findIndex((c) => c.fips === hoveredCounty.peek());
+      if (e.key === "Enter" && at >= 0) {
         e.preventDefault();
         pick(ranked[at].fips);
       } else if (e.key === "Escape" && hoveredCounty.peek()) {
@@ -437,7 +470,7 @@ function useRankKeys(map, pick, say) {
     // Capture: the map's own keys (arrows pan) come after this.
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [map, pick, say]);
+  }, [ranked, pick, say]);
 }
 
 /**
@@ -761,6 +794,16 @@ export function Shell({ modes, hidden = false }) {
         title=${view3d.value ? (any ? `Homes added per ${mapZoom.value >= TRACT_LEGEND_ZOOM && tr3.data ? "tract" : "county"} (column height; colour: class)` : "Baseline homes per county (column height)") : ""}>
         ${view3d.value && !yearsOn && !districtView.value.on && !dialView.value && html`<${ColumnLegend} map=${map.data} classes=${classes} tracts=${tr3.data} />`}
       <//>`;
+  // The folded legend's one line (ui/legend-bar.js): the plain key's colour classes, or, for a
+  // key of its own (the law view, the dial, districts, Projection, a funnel stage, the context
+  // layer), its line of what the map shades. A wide screen starts folded; a phone shows the
+  // legend's compact row until the reader folds it (state/store.js `legendMin`).
+  const ownKey = lawOn || Boolean(dialView.value) || (districtView.value.on && !yearsOn) || yearsOn || (funnelOn && !view3d.value)
+    || (contextLayer.value.on && contextView.value?.status === "ok");
+  const barSwatches = bp
+    ? keySwatches({ classes: bp.map_classes, palette: ERROR_COLOURS })
+    : ownKey ? [] : keySwatches({ map: map.data, measure });
+  const legendFolded = legendMin.value ?? !phone;
   const place = stateName(sc.state);
   // The "Map" section, 3 Map in every left panel (ui/map-shows.js); the Methods & GitHub page
   // shades the back-test error instead, so it has none.
@@ -814,7 +857,10 @@ export function Shell({ modes, hidden = false }) {
       <div class="hud-tools">
         ${yearsOn && html`<div class="hud-timebar" data-zone="timebar"><${TimeBar} p=${proj} /></div>`}
         <div class="hud-keycol">
-          <div class="hud-legend">${legendMin.value ? html`<${LegendChip} layer=${legendLayer} />` : legend}</div>
+          <div class="hud-legend">
+            ${legendFolded && html`<${LegendBar} swatches=${barSwatches} layer=${bp ? "Back-test: the baseline's typical error by county" : legendLayer} />`}
+            <div class="legend-panel" id=${LEGEND_PANEL_ID} hidden=${legendFolded}>${legend}</div>
+          </div>
           <div class="hud-camera"><${CameraStack} years=${yearsOn} /></div>
         </div>
       </div>
@@ -823,22 +869,6 @@ export function Shell({ modes, hidden = false }) {
       ${touring && html`<${Tour} steps=${guideSteps} ctx=${guide.ctx} onClose=${guide.close} />`}
     </main>
   </div>`;
-}
-
-/**
- * The legend folded into a small chip (state/store.js `legendMin`, kept for the tab): "Legend"
- * and what the map shows; a press opens it again and puts the focus on its fold button.
- */
-function LegendChip({ layer = "" }) {
-  return html`<button type="button" class="legend-chip" data-testid="legend-chip" aria-expanded="false"
-      title="Open the legend" onClick=${() => {
-        setLegendMin(false);
-        requestAnimationFrame(() => document.querySelector('[data-testid="legend-fold"]')?.focus({ preventScroll: true }));
-      }}>
-    <span class="legend-chip-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="legend-chip-name">Legend</span>${layer && html`<span class="legend-chip-layer">${layer}</span>`}
-    <${Icon} name="chevronLeft" size=${13} />
-  </button>`;
 }
 
 /**

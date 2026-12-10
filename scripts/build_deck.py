@@ -704,8 +704,8 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
         (
             "Which counties gain, the step that stops most homes, and the input that moves the "
             "answer most",
-            "Answer and Place tabs, on the map (where); Why tab, Steps and Drivers and limits "
-            "(why)",
+            "Answer and Place tabs, on the map (where); Why tab, Drivers and limits, and Steps "
+            "under Expand (why)",
         ),
         (
             "The evidence grade, how often past ranges caught the real result, what is team "
@@ -2779,8 +2779,9 @@ def capture_screens(
                 page.get_by_test_id("law-key").first.wait_for(state="visible", timeout=60_000)
                 _settle(page, timeout_s)
             elif sc.step == "why":
-                # The Why view is one column; its jump links (Decision · Steps · Drivers and
-                # limits · Evidence) bring a part into view.
+                # The Why view is one column, short by default; its jump links (Decision ·
+                # Drivers and limits, then Steps · Evidence · Full detail, which open Expand)
+                # bring a part into view. Drivers and limits is in the short view.
                 page.locator('[data-zone="right"]').get_by_test_id("why-jump").get_by_role(
                     "link", name="Drivers and limits", exact=True
                 ).first.click()

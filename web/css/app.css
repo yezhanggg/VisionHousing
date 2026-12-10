@@ -2921,7 +2921,8 @@ button.pill {
 }
 
 /* ---------- Map: hover label, basemap credit and button ---------- */
-.map-area[data-basemap="on"] {
+.map-area[data-basemap="on"],
+.map-area.is-base-ground {
   background-image: none;
   background-color: #f4f3ef;
 }
@@ -4587,7 +4588,8 @@ details[open] > :not(summary) {
 /* ---------- The map: a still drawing of the counties until the map has drawn ---------- */
 .map-silhouette {
   position: absolute;
-  z-index: 0;
+  /* Over the map canvas: it fades out over the map that has drawn under it. */
+  z-index: 1;
   width: auto;
   height: auto;
   pointer-events: none;
@@ -4602,10 +4604,6 @@ details[open] > :not(summary) {
 
 .map-silhouette.is-gone {
   opacity: 0;
-}
-
-.map-area .map-canvas {
-  transition: opacity 320ms var(--ease-out);
 }
 
 .map-area[data-drawn="false"] .map-canvas {

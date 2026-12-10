@@ -53,8 +53,9 @@ twelve clicks. Esc closes anything that opens on top.
    [How numbers are written](#how-numbers-are-written)).
 3. Press any **underlined number**. The panel shows its formula, inputs, assumptions and
    sources. Press Esc.
-4. Press the **Why** tab at the top of the right panel, then **Drivers and limits** in its row
-   of links: what drives the result and what the model cannot tell you.
+4. Press the **Why** tab at the top of the right panel: its short view shows the decision, what
+   drives the result and what the model cannot tell you; **Expand** shows the steps, the
+   evidence and every number with its sources.
 5. Press the **Place** tab.
 6. Click a **county** on the map. Its profile opens on the right.
 7. Press **Background facts (not in the estimate)** (left panel). The Background drawer opens
@@ -162,8 +163,10 @@ nothing covers anything else. **Every control is on the left; every result is on
   end of the map buttons, or **Tour** at the foot of the left panel, plays it at any time. It lights
   up each part in turn and puts the tool back as it was when it ends.
 - **Map view:** the map opens tilted; **2D** lays it flat and **3D** raises each county as its
-  own shape by the homes it adds. Ctrl-drag tilts and turns the map by hand. The legend folds
-  into a small chip with its **–** button. On the tool, the top menu bar tucks into a small
+  own shape by the homes it adds. Ctrl-drag tilts and turns the map by hand. On a wide screen the legend
+  starts folded into one line (its colours between the lowest and highest class word), so the
+  results get the full height; press it to open the legend, and its **–** button folds it again.
+  The tool remembers your choice until you close the tab. On the tool, the top menu bar tucks into a small
   dash at the top; point at it, tap it or Tab to it to open it. **Esc** closes it again: opened
   with the pointer, it stays closed until the pointer leaves the bar and comes back; with the
   keyboard in it, Esc also moves you on to the tool itself.
@@ -200,7 +203,7 @@ nothing covers anything else. **Every control is on the left; every result is on
   number; press the box to open the panel again. This browser remembers it.
 - **Under the left panel:** "Ask about this run", the question box (see [Ask about this run](#ask-about-this-run)).
 - **Under the right panel:** the **Legend**, at the bottom right, as wide as the right panel.
-  It only explains: one line on what the map shows (in what unit and at what level), then the
+  It starts folded into one line; press it to open it. It only explains: one line on what the map shows (in what unit and at what level), then the
   classes as rows (a colour, its word and its range), and, under a thin line, the special
   classes such as "Unknown". Its small **i** opens the longer words (what exactly the colours
   measure) and the basemap credit. Directly under it, one row of map buttons: zoom in, zoom out, fit (the open county or the whole state),
@@ -304,9 +307,10 @@ fitted, the map says it is not in this build.
 
 On a phone the panels become one sheet at the bottom; tap "Open the controls and results" or
 drag the handle up to pull it up, and drag it down (or tap "Back to the map") to lower it. The
-sheet opens on the results: under a small **results preview**, one line names the state and
-the reforms with **Change**, which opens the controls (1 State, 2 Reforms, 3 Map; **Done**
-folds them again); the four tabs stay at the top of the sheet while it scrolls. The top of the
+sheet opens on the results: under a small **results preview**, one row says **Results** and
+names the state and the reforms with **Change**, which opens the controls (1 State, 2 Reforms,
+3 Map; **Done** folds them again); the next row holds the four tabs with **Story** and **Share
+and export** at its end, and stays at the top of the sheet while it scrolls. The top of the
 sheet is that **results preview** (until you pick
 something it says "Pick a state below to see results"): the state
 and scenario, the likely range and the middle, from the same run. Tap it to jump down to the
@@ -656,18 +660,24 @@ The home screen.
 One reform at a time, run alone. The map shades the counties by what this reform alone adds.
 The left panel holds the controls: the reform picker, "Add to scenario", the funnel stage
 switch for the map and the **Assumptions** (each with Range / Low / Central / High / Custom).
-This is the **Why** tab of the right panel. It holds every part at once, in one column, with
-one row of jump links on top: **Decision** · **Steps** · **Drivers and limits** · **Evidence**
-(press one to scroll to it; there is no second row of tabs and no **Expand** here).
-**Decision** gives the headline with its grade chip, **All counties (table)** and the decision
-view (its step 5 "Use it" also holds the brief preview), then the **Current law card** (what
-this law changes, the transit status, implementation, and the state's bills shown as "did not
-pass (session ended 30 Nov 2026)" what-ifs) and the closed **Variants** section, "never the
-headline": Alternatives, How much reform?, Budget and target. **Steps** goes from eligible
-sites to homes built, with the binding constraint; **Drivers and limits** gives the drivers,
-what would narrow the range, then the limits; **Evidence** comes last.
+This is the **Why** tab of the right panel. It opens short, in one column, with one row of jump
+links on top: **Decision** · **Drivers and limits** · **Steps** · **Evidence** · **Full detail**
+(press one to scroll to it; there is no second row of tabs). The short view holds
+**Decision**: the homes added as a likely range (said once here; its middle is an underlined
+number), the decision in a few bullets (the verdict and why, a state law already in force, the
+county that gains most, what to ask next), the biggest loss and **All counties (table)**; and
+**Drivers and limits**: the top drivers and what the model cannot tell you. **Expand** at its
+end (as on Compare and Place) shows the rest in place, and a jump link to one of these parts
+opens it: **Steps** goes from eligible sites to homes built, with the binding constraint;
+**Evidence** lists places where a similar rule was tried; **Full detail** gives the numbers with
+their sources (each number opens its formula, sources and assumptions), the decision view (its
+step 5 "Use it" also holds the brief preview), how sure, the **Current law card** (what this law
+changes, the transit status, implementation, and the state's bills shown as "did not pass
+(session ended 30 Nov 2026)" what-ifs), the closed **Variants** section, "never the headline":
+Alternatives, How much reform?, Budget and target, and what would narrow the range.
+**Show less** puts the short view back.
 
-- **Decision view** (the first part): the briefing in five steps, one line and one small chart
+- **Decision view** (in Full detail): the briefing in five steps, one line and one small chart
   each. *Question*: the reform, what is counted (homes added, as units authorized by building permits),
   the years 2027-2031 and the date the model is frozen at; "The reform as modelled" opens its
   definition. *Answer*: the homes added (likely range), how often that happens across the
@@ -839,9 +849,10 @@ bill's row (each bill is its own run) keeps its place while it runs; if its run 
 says **Did not run** with its own **Retry**. A tiny map that fails to load says **Did not load**
 with its own **Retry**; it is never left blank without a word.
 
-Expanded, the card "How the five add up" shows each reform alone added up, minus lots counted
-twice, plus savings that feed another reform, equals all five together. Everything else sits in
-one closed **More detail** fold: the engine's own sentence for the top two (with the other ADU
+Expanded, everything shows in place, one level (no fold to open inside it; **Show less** at the
+end closes it): the card "How the five add up" shows each reform alone added up, minus lots
+counted twice, plus savings that feed another reform, equals all five together; then the
+engine's own sentence for the top two (with the other ADU
 counts and the inputs that would flip their order, one per line), the table ("Download CSV"
 saves every state and county record of that run), **More comparisons** (how the reforms add up
 and whether their order holds, see [Comparisons](#comparisons)) and **Budget and target
@@ -1113,7 +1124,7 @@ Four more cards answer bigger questions. Each sits in a folded section and is wo
 when you open it. On a large state the first time after the app starts can take about a
 minute; the card says "Computing…" meanwhile. After that it opens at once.
 
-- **How the reforms add up** (Compare, in **More detail**, **More comparisons**): the five reforms
+- **How the reforms add up** (Compare, under **Expand**, **More comparisons**): the five reforms
   run alone and added up, each named overlap or saving between them, and all five together, as a
   waterfall. The (i) has each reform alone beside "last in" (all five minus the other four).
 - **Does the order of the reforms hold?** (same section): the reforms from most to fewest homes

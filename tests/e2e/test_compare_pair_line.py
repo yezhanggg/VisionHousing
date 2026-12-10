@@ -4,9 +4,10 @@ On Testland, live (the back end), in a headless browser:
 
 - Compare, first view (nothing opened): the top two under the bars for the leading pair of
   the ranking part's benchmark order, in plain words built from the server's share text; in
-  "More detail" the server's paired win-share sentence, word for word (`pairs[].text`, "in X%
-  of the modeled draws (Monte Carlo standard error ...)"), on the headline permit scope;
-- the scope buttons (in "More detail") switch the sentence to the server's sentence for
+  Expand (one level, no fold inside) the server's paired win-share sentence, word for word
+  (`pairs[].text`, "in X% of the modeled draws (Monte Carlo standard error ...)"), on the
+  headline permit scope;
+- the scope buttons (in Expand) switch the sentence to the server's sentence for
   another ADU scope (`pairs[].by_scope.<scope>.text`) and back, with `aria-pressed` following;
 - "What would reverse it" lists exactly the tested input ends whose case swaps the two, and
   its button opens "More comparisons" on the ranking card;
@@ -70,11 +71,12 @@ def test_pair_line_on_the_first_view_equals_the_api(browser, base_url):
     expect(box).to_be_visible(timeout=SLOW)
     # In view: plain words with the server's own share text.
     expect(box.get_by_test_id("pair-plain")).to_contain_text(pair["share_text"])
-    # "More detail" (one fold, closed at first) holds the sentence and the controls.
-    detail = page.get_by_test_id("cmp-detail")
-    expect(detail).not_to_have_attribute("open", "")
-    detail.locator("summary").first.click()
+    # Expand holds the sentence and the controls in place, one level: no fold inside it.
+    shell.open_expand(page)
+    expect(page.get_by_test_id("cmp-detail")).to_have_count(0)
+    expect(page.locator('[data-zone="right"] .look-full details.look-more')).to_have_count(0)
     more = page.get_by_test_id("pair-detail")
+    expect(more).to_be_visible()
     line = more.get_by_test_id("pair-line-text")
     # The headline scope: the server's sentence, word for word, with its standard error.
     expect(line).to_have_text(pair["text"])

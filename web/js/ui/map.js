@@ -61,7 +61,7 @@ import { Icon } from "./icons.js";
 import { reducedMotion, useHeightMorph } from "./motion.js";
 import { contextLayer, contextView, districtView, mainMap, mapTilt, TILT, view3d, yearView } from "./map-state.js";
 import { setLegendMin } from "../state/store.js";
-import { changesOf, drawnTo, EMPTY_FC, flightMs, motionFor, pulledBack, stateShape, WAVE, WAVE_YEAR, withAlpha } from "./map-motion.js";
+import { changesOf, drawnTo, EMPTY_FC, flightMs, motionFor, pulledBack, SIL_FILL, stateShape, WAVE, WAVE_YEAR, withAlpha } from "./map-motion.js";
 import "../../css/map-motion.css";
 import { CONTEXT_COLOURS, contextClasses, ContextHover, ContextKey } from "./context-layer.js";
 import { focusClass, hoveredCounty, hoverPoint } from "./panel.js";
@@ -364,7 +364,9 @@ function fadeColour(focus) {
   return ["case", ["==", CLS, focus || "__none__"], "rgba(0,0,0,0)", token("--surface")];
 }
 
-const fillOpacity = (withBase) => ["*", withBase ? 0.74 : 0.92, ["coalesce", ["feature-state", "k"], 1]];
+/** The counties' full fill: a little lighter over the basemap. */
+const fullFill = (withBase) => (withBase ? 0.74 : 0.92);
+const fillOpacity = (withBase) => ["*", fullFill(withBase), ["coalesce", ["feature-state", "k"], 1]];
 
 /** The county source and layers. Hover and class live in feature state, not in filters. */
 function countyLayers(data, picked, withBase, palette = CLASS_COLOURS, focus = "") {
@@ -700,13 +702,14 @@ function silhouette(outlines) {
 
 /**
  * `unlit`: the still drawing stands for the map before its light-up, so it is drawn faint and
- * as far pulled back as the camera starts (`INTRO_DZ`), and the map takes over from it without
- * a jump (css/map-motion.css).
+ * as far pulled back as the camera starts (`INTRO_DZ`), at the fill level the map's light-up
+ * starts from (`SIL_FILL`), and it fades out over the map, so the map takes over from it
+ * without a jump (css/map-motion.css).
  */
 function MapSilhouette({ shape, classes, palette, pad, gone, unlit = false }) {
   if (!shape) return null;
   const p = typeof pad === "number" ? { top: pad, right: pad, bottom: pad, left: pad } : pad;
-  const scale = unlit ? ` --sil-scale: ${(2 ** -INTRO_DZ).toFixed(3)};` : "";
+  const scale = unlit ? ` --sil-scale: ${(2 ** -INTRO_DZ).toFixed(3)}; --sil-fill: ${SIL_FILL};` : "";
   return html`<svg class=${`map-silhouette ${gone ? "is-gone" : ""} ${unlit ? "is-unlit" : ""}`} viewBox=${shape.vb} aria-hidden="true"
       preserveAspectRatio="xMidYMid meet" style=${`inset: ${p.top}px ${p.right}px ${p.bottom}px ${p.left}px;${scale}`}>
     ${shape.paths.map((x) => html`<path d=${x.d} fill=${`var(${palette[classes[x.id]] || "--no-data"})`} />`)}
@@ -1125,7 +1128,12 @@ export function MapView({ stateName, outlines, outlinesFailed = false, classes =
       most = Math.max(most, d);
     }
     for (const id of Object.keys(far)) far[id] /= most;
-    m.unlit(Object.keys(far), look);
+    // The first state takes over from the still drawing: its counties start at the drawing's
+    // fill level (the basemap, when it is coming, lowers the map's full fill).
+    const first = !was && !drawnNow.current && !picked;
+    const withBase = base.current.on || (basemapWanted.peek() && basemapState.peek() !== "failed");
+    const from = first ? SIL_FILL / fullFill(withBase) : undefined;
+    m.unlit(Object.keys(far), look, from);
     // The state before: a still copy of its counties and outline fades out as the camera leaves.
     // (The map keeps drawing the old counties' tiles for a moment while the new ones are made,
     // and may draw old tiles of other zoom levels during the flight: once the copy has taken
@@ -1148,7 +1156,7 @@ export function MapView({ stateName, outlines, outlinesFailed = false, classes =
       showVeil(was ? 700 : 900);
       aim(map, target, fitOf(), ms);
       // The light-up starts as the camera settles, so flight and light-up read as one move.
-      lightTimer.current = setTimeout(() => m.lightUp(far, look), was ? Math.max(ms * 0.55, ms - 620) : 360);
+      lightTimer.current = setTimeout(() => m.lightUp(far, look, from), was ? Math.max(ms * 0.55, ms - 620) : 360);
     };
     if (!was && !drawnNow.current && picked) {
       // The first view opens on a county (Place): it is framed at once, and lights up as
@@ -1325,7 +1333,10 @@ export function MapView({ stateName, outlines, outlinesFailed = false, classes =
   const shown = status === "ready" && !hasShapes ? (outlinesPending ? "loading" : "noshapes") : status;
   const message = shown === "ready" || (shown === "loading" && hasShapes) ? "" : MESSAGES[shown];
   // For the browser checks: the context layer's day and each county's class while it is on.
-  return html`<div class=${compact ? "map-area is-compact" : "map-area"} data-map-status=${shown} data-basemap=${baseState}
+  // The ground is the basemap's from the start when the basemap is wanted, so it does not
+  // change colour when the map takes over from the still drawing (css/app.css).
+  const ground = wanted && baseState !== "failed" ? " is-base-ground" : "";
+  return html`<div class=${`${compact ? "map-area is-compact" : "map-area"}${ground}`} data-map-status=${shown} data-basemap=${baseState}
       data-drawn=${drawn ? "true" : "false"} data-ctx-day=${ctxOn ? contextLayer.value.day || ctx.days[0].id : undefined}
       data-ctx-classes=${ctxOn ? JSON.stringify(classes) : undefined}>
     ${hasShapes && drawn < 2 && (shown === "loading" || shown === "ready") &&
@@ -1369,7 +1380,9 @@ export function BasemapToggle() {
 const KEY_TITLE = "Added homes as a share of each county's baseline (middle estimate)";
 
 /**
- * The map's legend ("Legend"), at the bottom of the right column, under the results.
+ * The map's legend ("Legend"), at the bottom of the right column, under the results. On a wide
+ * screen it starts folded into its one-line bar (ui/legend-bar.js); its fold button (`legend-fold`,
+ * which names the legend's region, `map-legend-panel` in ui/shell.js) folds it back.
  *
  * It reads, top to bottom: the title "Legend" with its small "i"; one line saying what the map
  * shades, in what unit and at what level (`layer`, "Homes added · % of baseline · by
@@ -1437,10 +1450,11 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
             aria-controls="map-key-info" data-testid="key-info" title="About this legend, and the map credits"
             onClick=${() => setInfo(!info)}><span aria-hidden="true">i</span><span class="visually-hidden">About this legend, and the map credits</span></button>`
           : html`<span class="key-info-btn is-held is-void" aria-hidden="true" key="info"></span>`}
-      <button type="button" class="key-min-btn" key="min" aria-expanded="true" data-testid="legend-fold" title="Fold the legend into a small chip"
+      <button type="button" class="key-min-btn" key="min" aria-expanded="true" aria-controls="map-legend-panel"
+          data-testid="legend-fold" title="Fold the legend into one line"
           onClick=${() => {
             setLegendMin(true);
-            requestAnimationFrame(() => document.querySelector('[data-testid="legend-chip"]')?.focus({ preventScroll: true }));
+            requestAnimationFrame(() => document.querySelector('[data-testid="legend-bar"]')?.focus({ preventScroll: true }));
           }}>
         <${Icon} name="minimise" size=${14} /><span class="visually-hidden">Fold the legend</span></button>
     </div>

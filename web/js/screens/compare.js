@@ -12,22 +12,22 @@
  *                  - All five reforms together: the likely range (the waterfall's total);
  *                The short view (the default) stops after the bars with "Expand"
  *                (ui/preview.js `LookMore`); pressed, the full detail opens under it in the
- *                same panel (the panel keeps its width):
+ *                same panel (the panel keeps its width), all of it, one level (no fold inside
+ *                Expand, so one "Show less" at its end and the button at its top close it):
  *                  - How the five add up: the package waterfall (each reform alone added up,
  *                    minus lots counted twice, plus savings that feed another reform, equals
  *                    all five together);
- *                then one closed "More detail" fold (`cmp-detail`): the top two
- *                in detail (other ADU counts, what would reverse the order, where it flips,
- *                the ranking test), the engine's sentence and the waterfall's own words, the
- *                table with its CSV, "More comparisons" (ui/comparisons.js, asked for only
- *                when opened) and "Budget and target (ADUs)" (ui/budget-target.js; the ADU
- *                Decision tab's link opens it, and "More detail" with it). A picked county
- *                opens in the right panel instead.
+ *                  - the top two in detail (other ADU counts, what would reverse the order,
+ *                    where it flips, the ranking test), the engine's sentence and the
+ *                    waterfall's own words, the table with its CSV, "More comparisons"
+ *                    (ui/comparisons.js, a card worked out only when opened) and "Budget and
+ *                    target (ADUs)" (ui/budget-target.js; the ADU Decision tab's link opens it,
+ *                    and Expand with it). A picked county opens in the right panel instead.
  *
  * The top two (`PairLine`) read the server's paired win-share records (the ranking part's
  * `pairs[]`, on the headline permit scope, or `pairs[].by_scope.<scope>`): the plain point is
  * built from the record's `share_text` and `near_tie` only; the server's own sentence
- * (`pairs[].text`) is in "More detail". A reform not measured statewide
+ * (`pairs[].text`) is in Expand. A reform not measured statewide
  * (`reform_results.<k>.not_measured`, `comparisons.ranking.not_measured`) carries the label
  * "not measured" in the bars and the table, is never the "Most" chip or one of the pair, and
  * its mark is said under the split bar.
@@ -275,7 +275,7 @@ function Waterfall({ run }) {
     </ol>`;
 }
 
-/** The waterfall's own words and its savings list (in "More detail"). */
+/** The waterfall's own words and its savings list (in Expand). */
 function WaterfallNotes({ run }) {
   const w = run?.explanation?.waterfall;
   if (!w) return null;
@@ -328,12 +328,10 @@ function reversals(rank, pair) {
   return swaps.map((c) => ({ key: `${c.parameter}:${c.end}`, text: `${label(c.parameter)} at its ${c.end} end (${c.value_text})` }));
 }
 
-/** Open "More comparisons" and bring the ranking card into view. */
+/** Open "More comparisons" (in Expand, already open) and bring the ranking card into view. */
 function openRanking(state) {
   const fold = document.getElementById("cmp-more");
   if (!fold) return;
-  const outer = document.getElementById("cmp-detail");
-  if (outer) outer.open = true;
   fold.open = true;
   const id = `cmp-ranking-${String(state || "").toUpperCase()}`;
   let tries = 0;
@@ -416,7 +414,7 @@ function plainPair(pair, rec) {
  * server's paired win share) and one or two plain points. Verdict words alone never carry
  * the comparison. A reform not measured statewide is never
  * one of the two; its mark is said here. The other ADU counts, what would reverse the order
- * and the ranking test sit in "More detail" (`PairDetail`).
+ * and the ranking test sit in Expand (`PairDetail`).
  */
 export function PairLine({ state, run, compact = false }) {
   const st = useComparison(state, "ranking");
@@ -431,7 +429,7 @@ export function PairLine({ state, run, compact = false }) {
   }
   if (!pair) return null;
   // The plain words and the split bar read the headline count; the other counts' sentences
-  // are in "More detail" (their records carry no share text of their own).
+  // are in Expand (their records carry no share text of their own).
   const { shown } = scopedPair(pair);
   const rec = pair;
   return html`<section class=${`pair-box ${compact ? "is-compact" : ""}`} data-testid="pair-line" data-compact=${compact ? "true" : undefined}
@@ -450,7 +448,7 @@ export function PairLine({ state, run, compact = false }) {
 }
 
 /**
- * "More detail" for the top two: the server's own sentence with its standard error
+ * The top two in detail (in Expand): the server's own sentence with its standard error
  * (`pairs[].text`, or `pairs[].by_scope.<scope>.text`), the other ADU counts (the server's short words on each
  * button, its long label as title and description), the tested inputs whose range end swaps
  * the two, where the order flips, and a button that opens the ranking test.
@@ -515,16 +513,15 @@ function CompareTable({ bench, pkgScenario }) {
             const name = reformById(r.key)?.name || r.key;
             const short = reformById(r.key)?.short || name;
             if (r.failed) {
-        // A state bill's own run failed (a time limit, a busy back end): say so, offer Retry.
-        return html`<li class="bar-row is-failed" data-key=${r.key} data-failed="true" data-testid="bar-failed">
-          <span class="bar-label" title=${full}>${name}</span>
-          <span class="bar-fail" role="note" title=${r.error}>Did not run</span>
-          <button type="button" class="btn btn-ghost btn-xs bar-retry" data-testid="bar-retry" onClick=${r.retry}
-            aria-label=${`Run ${full} again`}>Retry</button>
-          <span class="bar-tags"><span class="tod-badge bar-tag">Bill: ${BILL_STATUS}</span></span>
-        </li>`;
-      }
-      if (r.nm && !r.hidden) {
+              // A state bill's own run failed: the bars above say so and offer Retry; the
+              // table keeps its row with the same words.
+              return html`<tr data-key=${r.key} data-failed="true">
+                <th scope="row" title=${name}>${short}</th>
+                <td class="num" colspan="4">Did not run</td>
+                <td>—</td>
+              </tr>`;
+            }
+            if (r.nm && !r.hidden) {
               return html`<tr data-key=${r.key} data-hidden="true">
                 <th scope="row" title=${name}>${short}<span class="headline-sub">${r.nm.text}</span></th>
                 <td class="num" colspan="4">${r.nm.label}</td>
@@ -565,8 +562,7 @@ export function CompareMode({ map, mapScenario, picked, close }) {
   const [billTries, setBillTries] = useState({});
   const run = useRun(pkgScenario, { retry: tries });
   useEffect(() => learn(run.data), [run.data]);
-  // "Budget and target" asked for from another screen opens the full detail and "More detail"
-  // with it.
+  // "Budget and target" asked for from another screen opens the full detail (Expand).
   const [detailOpen] = useState(() => budgetOpen.peek());
   useEffect(() => {
     if (detailOpen && !lookMore.peek()) setLookMore(true);
@@ -608,7 +604,7 @@ export function CompareMode({ map, mapScenario, picked, close }) {
   const more = lookMore.value;
   // One headline; one message per card: each alone (with the top two), then all five together
   // (the bars answer the question first, all five in view at 1280 x 720).
-  // "Expand" opens how the five add up under them; the rest waits in one "More detail" fold.
+  // "Expand" opens all the rest under them, one level: how the five add up, then the detail.
   const view = run.data &&
     html`<div class="look" data-view="compare">
       <h3 class="look-head" data-testid="look-head">Which reform adds the most homes?</h3>
@@ -633,26 +629,21 @@ export function CompareMode({ map, mapScenario, picked, close }) {
           </ul>
           <${Waterfall} run=${run.data} />
         </section>`}
-        <details class="look-more" id="cmp-detail" data-testid="cmp-detail" open=${detailOpen}>
-          <summary class="look-more-head">More detail</summary>
-          <div class="look-more-body">
-            <${PairDetail} state=${sc.state} run=${run.data} />
-            <section class="look-sub" aria-labelledby="cmp-words-title">
-              <h4 class="look-sub-title" id="cmp-words-title">In words</h4>
-              <p class="sentence compare-sentence" data-testid="compare-sentence">${run.data.explanation?.headline?.sentence?.text}</p>
-              <${WaterfallNotes} run=${run.data} />
-              <${PackageNotes} run=${run.data} />
-            </section>
-            <${CompareTable} bench=${bench} pkgScenario=${pkgScenario} />
-            <${ComparisonFold} id="cmp-more" title="More comparisons"
-                sub="How the reforms add up, and whether their order holds. Worked out when opened (up to a minute).">
-              <${InteractionWaterfall} state=${sc.state} h=${3}
-                hidden=${Object.fromEntries(bench.filter((r) => r.hidden).map((r) => [r.key, r.hidden]))} />
-              <${RankingStability} state=${sc.state} h=${3} />
-            <//>
-            <${BudgetFold} state=${sc.state} />
-          </div>
-        </details>
+        <${PairDetail} state=${sc.state} run=${run.data} />
+        <section class="look-sub" aria-labelledby="cmp-words-title">
+          <h4 class="look-sub-title" id="cmp-words-title">In words</h4>
+          <p class="sentence compare-sentence" data-testid="compare-sentence">${run.data.explanation?.headline?.sentence?.text}</p>
+          <${WaterfallNotes} run=${run.data} />
+          <${PackageNotes} run=${run.data} />
+        </section>
+        <${CompareTable} bench=${bench} pkgScenario=${pkgScenario} />
+        <${ComparisonFold} id="cmp-more" title="More comparisons"
+            sub="How the reforms add up, and whether their order holds. Worked out when opened (up to a minute).">
+          <${InteractionWaterfall} state=${sc.state} h=${3}
+            hidden=${Object.fromEntries(bench.filter((r) => r.hidden).map((r) => [r.key, r.hidden]))} />
+          <${RankingStability} state=${sc.state} h=${3} />
+        <//>
+        <${BudgetFold} state=${sc.state} />
       <//>
     </div>`;
   return html`<${Dock} side="left" mode="compare" title="Controls" />

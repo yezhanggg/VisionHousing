@@ -170,7 +170,9 @@ def test_county_view_is_one_click_away_and_shows_withheld(browser, base_url):
     # Background drawer of its full profile: "Background facts" opens it, one click away.
     button = page.get_by_test_id("open-context")
     expect(button).to_be_visible(timeout=30000)
-    expect(page.get_by_test_id("background")).to_have_count(0)
+    # Closed until asked for (with Expand open, as here, the drawer is drawn, shut).
+    for drawer in page.get_by_test_id("background").all():
+        assert drawer.get_attribute("open") is None
     expect(page.locator(PANEL)).to_have_count(0)
     button.click()
     expect(page.get_by_test_id("background")).to_have_attribute("open", "")

@@ -46,7 +46,7 @@ import printCss from "../../css/place-print.css?url";
 import { api, LOCAL_LINE, IS_STATIC } from "../lib/api.js";
 import { signal } from "@preact/signals";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
-import { lookMore, scenario, setLookMore, showCounty } from "../state/store.js";
+import { countyFocus, lookMore, scenario, setLookMore, showCounty } from "../state/store.js";
 import { BENCHMARK_IDS } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { ConfidencePanel } from "../ui/confidence.js";
@@ -602,7 +602,9 @@ export function CountyAnswer({ map, sc, geoid, run = null, onClose }) {
   useLayoutEffect(() => {
     scrollInPanel(box.current, { offset: 0 });
     // (Not from a list box, the tract picker: its arrow keys change the tract as they move.)
-    if (at && at !== document.body && at.tagName !== "SELECT") head.current?.focus({ preventScroll: true });
+    const asked = countyFocus.wanted;
+    countyFocus.wanted = false;
+    if (asked || (at && at !== document.body && at.tagName !== "SELECT")) head.current?.focus({ preventScroll: true });
   }, [geoid]);
   useLayoutEffect(() => {
     const el = box.current;

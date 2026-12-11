@@ -2645,31 +2645,6 @@ button.pill {
   gap: 4px;
 }
 
-.limit-group {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.limit-group summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  font-weight: var(--weight-bold);
-  cursor: pointer;
-}
-
-.limit-group[open] summary {
-  border-bottom: 1px solid var(--line);
-}
-
-.limit-group .limits-list {
-  padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) + 1.2em);
-  font-size: var(--text-sm);
-}
-
 .limit-count {
   min-width: 22px;
   padding: 0 6px;
@@ -3646,14 +3621,6 @@ button.pill {
 
 
 
-.limit-group summary {
-  transition: background var(--dur) var(--ease);
-}
-
-.limit-group summary:hover {
-  background: var(--surface-2);
-}
-
 /* ---------- Loading: skeletons, not just words ---------- */
 .skeleton {
   display: flex;
@@ -4336,7 +4303,6 @@ details[open] > :not(summary) {
 }
 
 .verdict-end .icon,
-.limit-group summary::after,
 .tract-details summary::after {
   transition: transform 260ms var(--spring-tab);
 }

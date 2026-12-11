@@ -38,6 +38,8 @@ browser = shell.browser
 # A county open on the Answer (the old Place address, #/place/99001?v=1&s=TL, opens the same):
 # the only view that offers the sunny yard.
 PLACE = "#/state?v=1&s=TL&c=99001"
+# The Answer with no county open: the state's own Background drawer is at its end.
+STATE = "#/state?v=1&s=TL"
 # The county map reply (live: GET /states/TL/map; static: an exported TL/maps/ file). Left and
 # Right on the map step through the counties in its order.
 MAP_REPLY = re.compile(r"/states/TL/map\?|/TL/maps/[^/?]+\.json$")
@@ -77,7 +79,9 @@ def answer(page: Page, pattern: str, reply: dict) -> None:
     )
 
 
-def open_place(chromium, base: str, reply: dict | None, pattern: str, viewport=DESKTOP, **kw):
+def open_place(
+    chromium, base: str, reply: dict | None, pattern: str, viewport=DESKTOP, route=PLACE, **kw
+):
     context = chromium.new_context(viewport=viewport, **kw)
     page = context.new_page()
     watch = Watch(page, base)
@@ -88,7 +92,7 @@ def open_place(chromium, base: str, reply: dict | None, pattern: str, viewport=D
     # The context reply may be answered at once (`answer`) while the county map reply is still
     # being run by a cold server; the keyboard steps need that one too.
     with page.expect_response(lambda r: r.ok and MAP_REPLY.search(r.url), timeout=60000) as got:
-        page.goto(f"{base}{PLACE}")
+        page.goto(f"{base}{route}")
     got.value.finished()
     expect(page.locator(".map-canvas canvas")).to_have_count(1, timeout=30000)
     page.wait_for_function(
@@ -370,15 +374,13 @@ def test_assumed_tag_gap_reason_borrowed_words_and_few_counties(browser, base_ur
         if i != keep:
             cols["value_state"][i], cols["value"][i], cols["bin"][i] = "missing", None, None
             cols["text"][i] = reply["panel"]["words"]["empty_value"]
-    context, page, watch = open_place(browser, base_url, reply, r"/api/v1/states/TL/context$")
-    # The state context is in the closed Background drawer, inside the Answer's county section
-    # under Expand (open for this module) > More detail.
-    detail = page.get_by_test_id("place-detail")
-    expect(detail).to_be_attached(timeout=60000)
-    if detail.get_attribute("open") is None:
-        detail.locator("summary").first.click()
-    expect(detail).to_have_attribute("open", "")
-    drawer = page.get_by_test_id("background")
+    # The state's own context is in the Answer's closed Background drawer while no county is
+    # open (a county open on the Answer shows its own context, under Expand > More detail).
+    context, page, watch = open_place(
+        browser, base_url, reply, r"/api/v1/states/TL/context$", route=STATE
+    )
+    drawer = page.get_by_test_id("state-background").get_by_test_id("background")
+    expect(drawer).to_be_attached(timeout=60000)
     if drawer.get_attribute("open") is None:
         drawer.locator("summary").click()
     panel = page.get_by_test_id("context-panel")
@@ -395,7 +397,9 @@ def test_assumed_tag_gap_reason_borrowed_words_and_few_counties(browser, base_ur
     expect(panel.get_by_test_id("ctx-sun-thin")).to_have_text(sun["thin_rule"])
     expect(panel.get_by_test_id("ctx-sun-correction")).to_have_text(sun["correction"])
     shoot(page, "sun-tab-assumed-thin")
-    # The legend: one county with a value is too few for fifths; it says so, once.
+    # The legend: one county with a value is too few for fifths; it says so, once. The sunny
+    # yard is offered with a county open on the Answer.
+    page.goto(f"{base_url}{PLACE}")
     item = sun_item(page)
     expect(item).to_be_enabled(timeout=30000)
     pick_sun(page)

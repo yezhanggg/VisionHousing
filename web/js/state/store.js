@@ -111,10 +111,18 @@ export function navigate(name, param = "") {
  * so a walk over the map does not flood Back.
  */
 export function showCounty(geoid) {
+  // Opened from a control (the map, a list, a search box; not a list box, whose arrow keys
+  // change the tract as they move): the county section takes the keyboard when it draws
+  // (screens/place.js), even if that control is gone by then (the county table's row).
+  const at = typeof document === "undefined" ? null : document.activeElement;
+  countyFocus.wanted = Boolean(at && at !== document.body && at.tagName !== "SELECT");
   const next = hrefFor("state", "", scenario.value, geoid);
   if (openCounty.peek()) replaceHash(next);
   else location.hash = next;
 }
+
+/** Whether the county section should take the keyboard when it next draws (`showCounty`). */
+export const countyFocus = { wanted: false };
 
 /** Close the county open on the Answer: the Answer shows the state again. */
 export function closeCounty() {

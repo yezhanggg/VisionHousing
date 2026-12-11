@@ -324,12 +324,12 @@ export function StateMode({ map: given, picked, pick, close, table, setTable, to
   if (!table) right = html`<${BillCard} sc=${sc} />${right}<${AiBrief} sc=${sc} />
     ${!picked && run.data && html`<${StateBackground} state=${sc.state} map=${map.data} />`}`;
   // The open county heads the Answer; the state's results follow under a plain line.
+  // The slots stay the same whether a county is open or not, so opening one never redraws the
+  // state's results under it (the control that opened it keeps its place and the keyboard).
   const countyOpen = Boolean(picked) && !table;
-  if (countyOpen) {
-    right = html`<${CountyAnswer} map=${map} sc=${sc} geoid=${picked} run=${run.data} onClose=${close} />
-      <p class="county-answer-then" data-testid="county-then">${stateName(sc.state)}, the whole state</p>
-      ${right}`;
-  }
+  right = html`${countyOpen && html`<${CountyAnswer} map=${map} sc=${sc} geoid=${picked} run=${run.data} onClose=${close} />`}
+    ${countyOpen && html`<p class="county-answer-then" data-testid="county-then">${stateName(sc.state)}, the whole state</p>`}
+    ${right}`;
   // The open county's own control (the left panel holds every input): one of its census tracts.
   const countyWord = countyOpen ? (picked.length === 11 ? "Census tract" : row?.name || "County") : "";
   return html`<${Dock} side="left" mode="state" title="Controls" label=${onWords}

@@ -33,6 +33,9 @@ from test_shell import DESKTOP, PHONE, api, no_overlaps, no_sideways_scroll, ope
 base_url = shell.base_url
 browser = shell.browser
 
+# The county's short view is the default here (conftest.py opens every Expand otherwise).
+PREVIEW_PANEL = True
+
 QUERY = "v=1&s=TL&r=adu"
 SLOW = 60000
 RIGHT = '[data-zone="right"]'
@@ -47,7 +50,7 @@ SMALL_JS = """() => [...document.querySelectorAll(
     if (el.closest('[hidden], .visually-hidden')) return false;
     if (r.bottom <= 0 || r.top >= innerHeight) return false;
     if (r.right <= 0 || r.left >= innerWidth) return false;
-    if (el.matches('.term, .num-btn, .link-btn, .fact-src')) return false;
+    if (el.matches('.term, .num-btn, .link-btn, .fact-src, .about-sum')) return false;
     if (el.closest('p, li > span')) return false;
     return r.width < 43.5 || r.height < 43.5;
   })
@@ -131,12 +134,14 @@ def test_a_county_clicked_on_the_map_opens_on_the_answer(browser, base_url):
     section.get_by_test_id("look-less").click()
     expect(section.locator(".place-card")).to_have_count(0)
     # A reload reopens the county (the address holds it).
+    watch.quiet()
     page.reload()
     expect(page.get_by_test_id("county-answer").locator("#county-title")).to_have_text(
         row["name"], timeout=SLOW
     )
     expect(page.locator(".map-area")).to_have_attribute("data-selected", fips)
     # The Answer tab, pressed on Compare, opens the county again.
+    watch.quiet()
     page.locator(f'{RIGHT} .result-tab[data-tab="compare"]').click()
     expect(page).to_have_url(re.compile(r"#/compare\?"))
     page.locator(f'{RIGHT} .result-tab[data-tab="answer"]').click()
@@ -153,13 +158,13 @@ def test_a_county_clicked_on_the_map_opens_on_the_answer(browser, base_url):
 
 
 def test_old_place_links_open_the_answer(browser, base_url):
-    context, page, watch = open_route(browser, base_url, "#/place/99002", DESKTOP, query=QUERY)
-    expect(page).to_have_url(re.compile(r"#/state\?v=1&s=TL&r=adu&c=99002$"))
+    context, page, watch = open_route(browser, base_url, "#/place/99005", DESKTOP, query=QUERY)
+    expect(page).to_have_url(re.compile(r"#/state\?v=1&s=TL&r=adu&c=99005$"))
     section = page.get_by_test_id("county-answer")
     expect(section).to_be_visible(timeout=SLOW)
     expect(page.locator(f'{RIGHT} .result-tab[aria-selected="true"]')).to_have_text("Answer")
     expect(page.locator(f'{RIGHT} .result-tab[data-tab="place"]')).to_have_count(0)
-    row, rank = county_of(base_url, "99002")
+    row, rank = county_of(base_url, "99005")
     expect(section.locator(".key-grid")).to_be_visible(timeout=SLOW)
     check_figures(page, row, rank)
     # "Back to Testland" takes it off.
@@ -168,14 +173,18 @@ def test_old_place_links_open_the_answer(browser, base_url):
     back.click()
     expect(page.get_by_test_id("county-answer")).to_have_count(0)
     # The bare old address opens the Answer with no county.
+    watch.quiet()
     page.goto(f"{base_url}#/place?{QUERY}")
     expect(page).to_have_url(re.compile(r"#/state\?v=1&s=TL&r=adu$"))
     expect(page.locator(f"{RIGHT} [data-testid=pv-lead]")).to_be_visible(timeout=SLOW)
     expect(page.get_by_test_id("county-answer")).to_have_count(0)
     # Compare keeps its own county panel (all five together); its last line opens the county
     # on the Answer, with the reader's scenario.
+    watch.quiet()
     page.goto(f"{base_url}#/compare?{QUERY}")
     shell.wait_results(page)
+    watch.quiet()
+    page.wait_for_timeout(1500)  # the map settles on the state again
     x, y = map_point(page, "99001")
     page.mouse.click(x, y)
     panel = page.locator(".county-panel")

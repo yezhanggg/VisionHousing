@@ -206,7 +206,7 @@ def test_baseline_card_warning_tag(browser, base_url):
     page.route("**/api/v1/states/TL/summary*", with_warning)
     # The left panel's own requests (the ranking for the reform middles, runs) may still be
     # in flight; a reload would cut them off and Watch would list them as failed.
-    page.wait_for_load_state("networkidle")
+    watch.quiet()
     page.reload()
     wait_results(page)
     card = page.get_by_test_id("baseline-card")
@@ -271,7 +271,7 @@ def test_not_measured_reform_is_labelled_and_never_paired(browser, base_url):
     mark_tod_not_measured(page)
     # The left panel's own requests (the ranking for the reform middles, runs) may still be
     # in flight; a reload would cut them off and Watch would list them as failed.
-    page.wait_for_load_state("networkidle")
+    watch.quiet()
     page.reload()
     wait_results(page)
     bar = page.locator(".bar-row[data-key=tod]")
@@ -329,7 +329,7 @@ def test_not_settled_note_only_for_a_near_tie(browser, base_url):
         route_leading_pair(page, share, tie)
         # The left panel's own requests (the ranking for the reform middles, runs) may still be
         # in flight; a reload would cut them off and Watch would list them as failed.
-        page.wait_for_load_state("networkidle")
+        watch.quiet()
         page.reload()
         wait_results(page)
         box = page.get_by_test_id("pair-line")

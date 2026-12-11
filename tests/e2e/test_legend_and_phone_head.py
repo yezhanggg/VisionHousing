@@ -155,7 +155,7 @@ def test_legend_choice_is_kept_for_the_tab(browser, base_url):
     # Kept across a reload in the same tab. The screen's later engine requests (the ranking,
     # the report card, the map's worker) may still be in flight; a reload would cut them off
     # and Watch would list them as failed, so the page goes quiet first.
-    page.wait_for_load_state("networkidle")
+    watch.quiet()
     page.reload()
     expect(page.locator(".hud-legend .map-legend .key-step").first).to_be_visible(timeout=60000)
     expect(page.get_by_test_id("legend-bar")).to_have_count(0)
@@ -164,7 +164,7 @@ def test_legend_choice_is_kept_for_the_tab(browser, base_url):
     page.keyboard.press(" ")
     expect(page.get_by_test_id("legend-bar")).to_be_focused()
     expect(page.locator("#map-legend-panel")).to_be_hidden()
-    page.wait_for_load_state("networkidle")
+    watch.quiet()
     page.reload()
     expect(page.get_by_test_id("legend-bar")).to_be_visible(timeout=60000)
     expect(page.locator("#map-legend-panel")).to_be_hidden()

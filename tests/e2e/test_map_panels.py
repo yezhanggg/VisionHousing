@@ -167,7 +167,7 @@ def test_one_colour_map_opens_on_another_measure(browser, base_url):
     page.route("**/api/v1/states/TL/map*", one_class)
     # The first load's own requests (summary, map) may still be in flight; a reload would
     # cut them off and Watch would list them as failed.
-    page.wait_for_load_state("networkidle")
+    watch.quiet()
     page.reload()
     wait_results(page)
     key = page.locator(".map-legend")
@@ -317,7 +317,7 @@ def test_baseline_card_rows_print_no_stray_zero(browser, base_url):
     page.route("**/api/v1/states/TL/summary*", with_rows)
     # The first load's own requests (summary, map) may still be in flight; a reload would
     # cut them off and Watch would list them as failed.
-    page.wait_for_load_state("networkidle")
+    watch.quiet()
     page.reload()
     wait_results(page)
     card = page.get_by_test_id("baseline-card")

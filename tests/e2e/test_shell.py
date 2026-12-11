@@ -244,6 +244,12 @@ class Watch:
             ),
         )
         page.on("requestfailed", lambda r: self._problems.append(f"failed: {r.url}"))
+        # Requests in flight, for `quiet` (a request leaves when it finishes or fails).
+        self._flying: set = set()
+        page.on("request", lambda r: self._flying.add(r))
+        page.on("requestfinished", lambda r: self._flying.discard(r))
+        page.on("requestfailed", lambda r: self._flying.discard(r))
+        self._page = page
 
     def _console(self, m) -> None:
         if m.type != "error":
@@ -258,6 +264,24 @@ class Watch:
     def problems(self) -> list[str]:
         """Every problem so far (a busy answer the screen asked past is not one)."""
         return self._problems + [line for url, line in self._busy if url not in self._ok]
+
+    def quiet(self, still_ms: int = 1000, timeout_ms: int = 120000) -> None:
+        """Wait until no request has been in flight for ``still_ms`` (before a reload).
+
+        A reload cuts off what is still loading, and that would be listed as failed. A wait
+        for "networkidle" is not enough: it returns at once once the page has been idle a
+        first time, even when a later request (the deferred district check, the ranking, the
+        tiny maps) has started since.
+        """
+        page = self._page
+        waited = 0
+        still = 0
+        while still < still_ms:
+            if waited >= timeout_ms:
+                raise AssertionError(f"still loading: {sorted(r.url for r in self._flying)}")
+            page.wait_for_timeout(100)
+            waited += 100
+            still = still + 100 if not self._flying else 0
 
 
 API_BUSY_RETRIES = 8

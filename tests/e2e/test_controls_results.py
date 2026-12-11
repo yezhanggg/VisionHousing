@@ -223,7 +223,7 @@ def test_the_right_panel_edge_resizes_it(browser, base_url):
     assert width() == wide_preview
     # It lasts for the browser tab. (The page's own requests, the ranking and the map's
     # worker, finish first: a reload would cut them off and Watch would list them as failed.)
-    page.wait_for_load_state("networkidle")
+    watch.quiet()
     page.reload()
     expect(page.get_by_role("separator", name="Resize the results panel")).to_be_visible(
         timeout=30000

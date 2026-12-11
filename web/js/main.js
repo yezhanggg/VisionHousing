@@ -23,7 +23,6 @@ import { html, render, useEffect } from "./lib/html.js";
 import { CompareMode } from "./screens/compare.js";
 import { IntroScreen } from "./screens/intro.js";
 import { MethodPage } from "./screens/method.js";
-import { PlaceMode } from "./screens/place.js";
 import { ReformMode } from "./screens/reform.js";
 import { SlidesScreen } from "./screens/slides.js";
 import { StateMode } from "./screens/state.js";
@@ -36,10 +35,9 @@ const MODES = {
   state: StateMode,
   reform: ReformMode,
   compare: CompareMode,
-  place: PlaceMode,
 };
 
-const TITLES = { state: "State", reform: "Reform", compare: "Compare", place: "Place", method: "Methods & GitHub", slides: "Slides" };
+const TITLES = { state: "State", reform: "Reform", compare: "Compare", method: "Methods & GitHub", slides: "Slides" };
 
 let shellSeen = false;
 

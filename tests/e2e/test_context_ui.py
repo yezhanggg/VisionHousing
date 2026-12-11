@@ -1,13 +1,18 @@
-"""Browser checks for the Place screen's "State context" panel (headless, Testland).
+"""Browser checks for the "State context" panel (headless, Testland).
 
-- With no place picked, the panel is open: the state's values equal the API's printed texts,
+The panel sits in the closed Background drawer, "Background facts (not in the estimate)": at
+the end of the Answer while no county is open (the state's values), and in a county's full
+profile when one is open on the Answer (an old Place link opens it there).
+
+- With no county open, the panel opens from the drawer: the state's values equal the API's printed texts,
   each beside its place among the states; the groups switch by keyboard; a group with nothing
   built says so (never a zero); "Counties side by side" lists every county.
-- On a county's profile the panel is one click away (closed until its button is pressed); a
+- On a county open on the Answer the panel is one click away ("Background facts", closed until
+  its button is pressed); a
   value the publisher withheld prints "withheld by the publisher", grey, never 0; the (i)
   button opens the period, formula, caveat and source.
 - The words the context layer bans never appear in the panel (the cap-rate denial only in a
-  caveat); the State, Reform and Compare screens hold no context panel.
+  caveat); the State, Reform and Compare screens show no context panel until it is asked for.
 - The static site reads ST/context.json and prints the same texts; a tract page says its
   tract values are in the local app.
 - At phone width nothing scrolls sideways and the panel's targets are at least 44 px.
@@ -34,7 +39,7 @@ browser = shell.browser
 PANEL = "[data-testid=context-panel]"
 
 
-def open_page(chromium, url: str, viewport=DESKTOP) -> tuple:
+def open_page(chromium, url: str, viewport=DESKTOP, background: bool = False) -> tuple:
     context = chromium.new_context(viewport=viewport)
     page = context.new_page()
     errors: list[str] = []
@@ -57,15 +62,15 @@ def open_page(chromium, url: str, viewport=DESKTOP) -> tuple:
 
     page.on("console", console)
     page.goto(url)
-    if "#/place?" in url:
-        # The state context sits in the closed Background drawer on Place (off the default
-        # path): open it, as a reader would.
+    if background:
+        # The state context sits in the closed Background drawer at the end of the Answer (off
+        # the default path): open it, as a reader would.
         open_background(page)
     return context, page, errors
 
 
 def open_background(page: Page) -> None:
-    """Open the Place screen's Background drawer, "Background facts (not in the estimate)"."""
+    """Open the Answer's Background drawer, "Background facts (not in the estimate)"."""
     drawer = page.get_by_test_id("background")
     expect(drawer).to_be_attached(timeout=30000)
     expect(drawer.locator("summary")).to_contain_text("Background facts (not in the estimate)")
@@ -114,7 +119,7 @@ def rows_equal(page: Page, reply: dict, level: str, geoid: str | None) -> int:
 
 def test_state_view_values_equal_the_api(browser, base_url):
     reply = api(base_url, "states/TL/context")
-    context, page, errors = open_page(browser, f"{base_url}#/place?v=1&s=TL")
+    context, page, errors = open_page(browser, f"{base_url}#/state?v=1&s=TL", background=True)
     panel = page.locator(PANEL)
     expect(panel).to_be_visible(timeout=30000)
     expect(panel).to_have_attribute("data-level", "state")
@@ -161,11 +166,14 @@ def test_county_view_is_one_click_away_and_shows_withheld(browser, base_url):
     jobs = reply["values"]["county"]["tl_large_firm_jobs_created"]
     geoid = jobs["geoid"][jobs["value_state"].index("suppressed")]
     context, page, errors = open_page(browser, f"{base_url}#/place/{geoid}?v=1&s=TL")
-    # The county's context sits in the closed Background drawer: one click away.
-    drawer = page.get_by_test_id("background")
-    expect(drawer).to_be_attached(timeout=30000)
-    expect(drawer).not_to_have_attribute("open", "")
-    page.get_by_test_id("open-context").click()
+    # An old Place link opens the county on the Answer. Its context sits in the closed
+    # Background drawer of its full profile: "Background facts" opens it, one click away.
+    button = page.get_by_test_id("open-context")
+    expect(button).to_be_visible(timeout=30000)
+    expect(page.get_by_test_id("background")).to_have_count(0)
+    expect(page.locator(PANEL)).to_have_count(0)
+    button.click()
+    expect(page.get_by_test_id("background")).to_have_attribute("open", "")
     panel = page.locator(PANEL)
     expect(panel).to_be_visible(timeout=30000)
     expect(panel.locator(".ctx-table").first).to_be_visible(timeout=15000)
@@ -229,7 +237,7 @@ def test_static_site_prints_the_same_texts(browser, static_url):
     index = static_file(static_url, "TL/index.json")
     assert index.get("context") is True
     saved = static_file(static_url, "TL/context.json")
-    context, page, errors = open_page(browser, f"{static_url}#/place?v=1&s=TL")
+    context, page, errors = open_page(browser, f"{static_url}#/state?v=1&s=TL", background=True)
     panel = page.locator(PANEL)
     expect(panel.locator(".ctx-table").first).to_be_visible(timeout=30000)
     rows_equal(page, saved, "state", None)
@@ -250,7 +258,7 @@ def test_static_site_prints_the_same_texts(browser, static_url):
 
 
 def test_phone_width(browser, base_url):
-    context, page, errors = open_page(browser, f"{base_url}#/place?v=1&s=TL", viewport=PHONE)
+    context, page, errors = open_page(browser, f"{base_url}#/state?v=1&s=TL", viewport=PHONE, background=True)
     expect(page.locator(f"{PANEL} .ctx-tab").first).to_be_attached(timeout=30000)
     no_sideways_scroll(page, PHONE["width"])
     heights = page.eval_on_selector_all(
@@ -306,7 +314,7 @@ def geometry_equal(page: Page, g: dict) -> None:
 def test_sun_view_equals_the_api(browser, base_url):
     reply = api(base_url, "states/TL/context")
     assert api(base_url, "states/TL/context/sun-geometry") == reply["sun"]["geometry"]
-    context, page, errors = open_page(browser, f"{base_url}#/place?v=1&s=TL")
+    context, page, errors = open_page(browser, f"{base_url}#/state?v=1&s=TL", background=True)
     panel = page.locator(PANEL)
     expect(panel).to_be_visible(timeout=30000)
     panel.get_by_role("tab", name="Sun and shade").click()
@@ -365,7 +373,7 @@ def test_county_view_lists_the_top_five_moves(browser, base_url):
 def test_static_site_sun_view_and_flows_note(browser, static_url):
     saved = static_file(static_url, "TL/context.json")
     assert saved["sun"]["status"] == "ok" and saved["sun"]["geometry"]["status"] == "ok"
-    context, page, errors = open_page(browser, f"{static_url}#/place?v=1&s=TL")
+    context, page, errors = open_page(browser, f"{static_url}#/state?v=1&s=TL", background=True)
     panel = page.locator(PANEL)
     expect(panel.locator(".ctx-table").first).to_be_visible(timeout=30000)
     panel.get_by_role("tab", name="Sun and shade").click()
@@ -384,7 +392,7 @@ def test_static_site_sun_view_and_flows_note(browser, static_url):
 
 
 def test_phone_width_sun_tab(browser, base_url):
-    context, page, errors = open_page(browser, f"{base_url}#/place?v=1&s=TL", viewport=PHONE)
+    context, page, errors = open_page(browser, f"{base_url}#/state?v=1&s=TL", viewport=PHONE, background=True)
     panel = page.locator(PANEL)
     expect(panel.locator(".ctx-tab").first).to_be_attached(timeout=30000)
     panel.get_by_role("tab", name="Sun and shade").click()

@@ -17,7 +17,7 @@ On the built front end (the same Testland server as tests/e2e/test_shell.py), th
 - the results header is one short row of equal-height buttons on every screen: Story first
   (the only primary action), then the Share & export menu; no Expand, no Collapse and no
   county table (the table opens from the results, the full detail from "Expand" in them);
-  under it, one row of tabs (Answer, Compare, Why, Place);
+  under it, one row of tabs (Answer, Compare, Why);
 - the left panel's glitches stay fixed: a screen switch no longer plays the panels' entrance
   again and the screen switch does not move (the pressed tab keeps the focus); unfolding does
   not slide in on top of its glide; a fold glides from the panel's real size; the folded box
@@ -225,7 +225,7 @@ HEADER_JS = """() => {
         ("#/state?v=1&s=TL&r=adu", False),
         ("#/reform/adu?v=1&s=TL", True),
         ("#/compare?v=1&s=TL", True),
-        ("#/place/99001?v=1&s=TL", True),
+        ("#/state?v=1&s=TL&c=99001", True),
     ],
 )
 def test_results_header_is_one_ordered_row(browser, base_url, route, has_wide):
@@ -257,9 +257,9 @@ def test_results_header_is_one_ordered_row(browser, base_url, route, has_wide):
         assert max(b["h"] for b in buttons) <= 32 and min(b["h"] for b in buttons) >= 28, buttons
         assert buttons[0]["shown"], buttons
         expect(page.get_by_role("button", name="Share and export")).to_be_visible()
-        # Under the header, the four tabs.
+        # Under the header, the three tabs.
         expect(page.get_by_test_id("results-tabs").locator(".result-tab")).to_have_text(
-            ["Answer", "Compare", "Why", "Place"]
+            ["Answer", "Compare", "Why"]
         )
         assert watch.problems == [], (route, wide, watch.problems)
         context.close()

@@ -523,7 +523,8 @@ For "what does this reform mean where my voters live?".
    the list; Enter opens the district.
 5. The brief shows the added homes for the scenario, the baseline, each reform's range, each
    reform's top driver (statewide; with several reforms on, press "Show each reform's top
-   driver"), what the numbers cannot tell you, the counties the district covers and which plans
+   driver"), what the numbers cannot tell you (the first three as short lines; **Show all
+   limits** opens every one), the counties the district covers and which plans
    were used. **Print / PDF** prints it on one page. Esc or **Close** goes back.
 
 District numbers are shares of the tract and county results, not separate estimates. The fee
@@ -591,6 +592,10 @@ The home screen.
   the old "Permits by year" layer.
   - **Show** (left panel): **Today's pace** (the baseline), **With a reform** (pick the reform),
     **Added by a reform** (only the homes the reform adds) or **Model A vs Model B** (pick two).
+    The four sit together as one choice; the one on is shaded and holds its picker. A picker
+    opens a list like **Colour by**: each reform with the colours it gives the map, its name and
+    one short line on what it is; the one on has a check. In **Model A vs Model B**, a reform
+    that cannot be picked is greyed with the reason (Model B cannot be the same as Model A).
   - **Count:** **This year** or **Since 2027** (added up). Today's pace opens on "this year"; a
     reform opens on "since 2027", because a reform ramps up.
   - **Units:** per 1,000 homes, homes, or % of baseline (only for homes added by a reform). Each
@@ -666,7 +671,8 @@ links on top: **Decision** · **Drivers and limits** · **Steps** · **Evidence*
 **Decision**: the homes added as a likely range (said once here; its middle is an underlined
 number), the decision in a few bullets (the verdict and why, a state law already in force, the
 county that gains most, what to ask next), the biggest loss and **All counties (table)**; and
-**Drivers and limits**: the top drivers and what the model cannot tell you. **Expand** at its
+**Drivers and limits**: the top drivers and what the model cannot tell you (its first three
+limits as short lines; **Show all limits** opens every one in full). **Expand** at its
 end (as on Compare and Place) shows the rest in place, and a jump link to one of these parts
 opens it: **Steps** goes from eligible sites to homes built, with the binding constraint;
 **Evidence** lists places where a similar rule was tried; **Full detail** gives the numbers with
@@ -729,7 +735,9 @@ Alternatives, How much reform?, Budget and target, and what would narrow the ran
   value; the bar spans the homes added at each end, around a centre line at the result with
   every input at its central value. On a large state this takes a few minutes the
   first time, so it loads after the rest of the page.
-- **What the model cannot tell you:** the limits of this reform and of the whole model.
+- **What the model cannot tell you:** the limits of this reform and of the whole model. The
+  first three show as short lines, with how many more there are; **Show all limits (N)** opens
+  every limit in full, in place, and **Show fewer** folds them again. A printout has them all.
 - **Assumptions:** every Assumption Ledger entry the reform uses, with its low, central and high
   value. By default the model draws each across its range ("Range"). Pick Low, Central or High
   to pin it, or type your own value and press "Set custom". Changed rows are marked "Yours";

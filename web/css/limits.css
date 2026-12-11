@@ -1,0 +1,233 @@
+/* "What the model cannot tell you", short by default (ui/limits.js): one-line bullets, a quiet
+   "N more limits" line and a "Show all limits (N)" button drawn like Expand (css/look.css
+   .look-expand: a rounded row, the label in the accent, a round chevron on the right), smaller.
+   Colour tokens only. */
+.lim {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lim-short {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lim-short li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The bullet, drawn by hand: the text beside it is cut at its line's end. */
+.lim-short li::before {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-quiet);
+  content: "";
+  transform: translateY(-2px);
+}
+
+.lim-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lim-short[hidden],
+.lim-more[hidden],
+.lim-full[hidden] {
+  display: none;
+}
+
+.lim-more {
+  margin: 0;
+  padding-left: 13px;
+  font-size: var(--text-xs);
+  color: var(--text-quiet);
+}
+
+.lim-full {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lim-full:not([hidden]) {
+  animation: lim-in var(--dur-slow) var(--ease-out) both;
+}
+
+@keyframes lim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.lim-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lim-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  color: var(--text-muted);
+}
+
+.lim-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+
+/* The button: Expand's look (css/look.css), one size down. */
+.lim-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.lim-toggle:hover {
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
+}
+
+.lim-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.lim-toggle-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+@media (max-width: 767px) {
+  .lim-toggle {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lim-full:not([hidden]),
+  .lim-toggle {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* On paper the full list, always: no short view, no button. */
+@media print {
+  .lim-full[hidden] {
+    display: flex;
+  }
+  .lim:has(> .lim-full) > .lim-short,
+  .lim-more,
+  .lim-toggle {
+    display: none !important;
+  }
+  /* The district brief sets its limits in three columns (css/district-brief.css): plain
+     blocks flow through them, a group kept whole. */
+  :root[data-print="district"] .lim,
+  :root[data-print="district"] .lim-full,
+  :root[data-print="district"] .lim-group {
+    display: block;
+  }
+  :root[data-print="district"] .lim-group {
+    margin: 0 0 4px;
+    break-inside: avoid;
+  }
+  :root[data-print="district"] .lim-title {
+    font-size: 8.5pt;
+    color: inherit;
+  }
+  :root[data-print="district"] .lim-count {
+    display: none;
+  }
+}
+
+/* The small form (a profile section's facts, in "More detail"): the page's small type, and the
+   button takes its own width. */
+.lim.is-compact {
+  gap: 6px;
+}
+
+.lim.is-compact .lim-toggle {
+  align-self: flex-start;
+  width: auto;
+  min-height: 32px;
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+}
+
+.lim.is-compact .lim-toggle-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.place-limits {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.place-limits-title {
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .lim.is-compact .lim-toggle {
+    min-height: 44px;
+  }
+}

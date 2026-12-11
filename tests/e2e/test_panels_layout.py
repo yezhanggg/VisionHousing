@@ -1,7 +1,8 @@
 """End-to-end: controls on the left, results on the right, the map tools, and the story.
 
 On the built front end (the same Testland server as tests/e2e/test_shell.py), this checks:
-- on State, Reform, Compare and Place, in the right panel's default and wide forms (the
+- on State, Reform, Compare and a county open on the Answer, in the right panel's default and
+  wide forms (the
   State screen has one form): no text box, list box or slider sits in the right panel, and no
   result card sits in the left panel; the header holds Story and Share & export, and the
   county table opens from the results ("All counties (table)");
@@ -11,7 +12,8 @@ On the built front end (the same Testland server as tests/e2e/test_shell.py), th
   and the camera row sits directly under it; zoom in and out and 2D / 3D work;
 - on a wide screen the panels start at the top menu bar's own top edge and the bar sits
   between them, covering neither;
-- no screen widens the right panel any more: on a Look closer view (Compare, Place)
+- no screen widens the right panel any more: on a Look closer view (Compare, a county on the
+  Answer)
   "Expand" opens the full detail under the short view in the same panel (the panel keeps its
   width and the map does not move), and "Show less" folds it; the choice lasts across a
   reload in the same browser tab;
@@ -25,7 +27,7 @@ Since the layout review it also checks that:
 - the left panel reads, top to bottom: the screen switch, the one county search, the state
   picker and the reform switches, then the "Map" section, folded by default (its title line
   says what the map shows; pressing it opens the list); nothing but the key, the camera row and
-  the notes floats over the map, and Place has exactly one search;
+  the notes floats over the map, and the Answer with a county open has exactly one search;
 - the legend is compact (layer line, one row of classes, "Unknown"); its long sentence and
   the basemap credit open from its small "i";
 - in Expanded the panels still start at the bar's top edge (16 px), and the bar covers no word
@@ -64,7 +66,9 @@ SCREENS = {
     "state": "#/state?v=1&s=TL&r=adu",
     "reform": "#/reform/adu?v=1&s=TL",
     "compare": "#/compare?v=1&s=TL",
-    "place": "#/place/99001?v=1&s=TL",
+    # A county open on the Answer (the old Place screen; the county's tract list is its own
+    # control, in the left panel).
+    "county": "#/state?v=1&s=TL&c=99001",
 }
 CONTROLS = "input:not([type=hidden]), select, textarea, [role=slider]"
 RESULTS = (
@@ -99,9 +103,9 @@ def settle_screen(page: Page, name: str) -> None:
                 ' [data-zone="right"] .look-card'
             ).first
         ).to_be_visible(timeout=60000)
-    elif name == "place":
-        expect(page.locator("#ctl-own")).not_to_have_text(
-            "Place: people, homes, permits and transit", timeout=30000
+    elif name == "county":
+        expect(page.get_by_test_id("county-answer").locator(".key-grid")).to_be_visible(
+            timeout=60000
         )
     else:
         expect(page.locator('[data-zone="right"] .sentence').first).to_be_visible(timeout=30000)
@@ -144,7 +148,7 @@ def test_controls_left_results_right_on_every_screen(browser, base_url):
                 )
             # The views are the Results panel's tabs; the tour sits in the left panel's foot.
             expect(right.locator(".result-tabs .result-tab")).to_have_text(
-                ["Answer", "Compare", "Why", "Place"]
+                ["Answer", "Compare", "Why"]
             )
             expect(left.locator(".ctl-foot .tour-btn")).to_be_attached()
             shoot(page, f"layout-{name}-{'expanded' if form else 'preview'}")
@@ -177,7 +181,7 @@ def test_left_panel_order_search_first_map_folded(browser, base_url):
                 own: y('[data-testid=ctl-own]'), map: y('.map-section') };
             }"""
         )
-        # The same "Find a county" in 1 State on every screen, Place included.
+        # The same "Find a county" in 1 State on every screen, a county open included.
         assert tops["state"] < tops["switches"] < tops["map"], (name, tops)
         expect(left.locator(".result-tabs")).to_have_count(0)
         expect(left.locator('[data-testid="panel-find"] input[type="search"]')).to_have_count(1)
@@ -622,7 +626,7 @@ def boxes_meet(a: dict, b: dict) -> bool:
 
 def test_expanded_panels_keep_the_bar_row(browser, base_url):
     """Expanded: both panels still start at 16 px, and the bar covers no word of a header."""
-    for name in ("state", "reform", "compare", "place"):
+    for name in ("state", "reform", "compare", "county"):
         context, page, watch = open_page(browser, base_url, SCREENS[name], wide=True)
         settle_screen(page, name)
         page.wait_for_timeout(800)
@@ -642,12 +646,12 @@ def test_expanded_panels_keep_the_bar_row(browser, base_url):
 
 
 def test_expand_refits_the_picked_place(browser, base_url):
-    """On Place, Expand (in place) does not move the picked county.
+    """With a county open on the Answer, Expand (in place) does not move the county.
 
     The county stays in the middle of the map's free area; the panel keeps its width.
     """
-    context, page, watch = open_page(browser, base_url, SCREENS["place"], wide=False)
-    settle_screen(page, "place")
+    context, page, watch = open_page(browser, base_url, SCREENS["county"], wide=False)
+    settle_screen(page, "county")
 
     def county_x() -> float:
         page.wait_for_function(
@@ -660,7 +664,7 @@ def test_expand_refits_the_picked_place(browser, base_url):
 
     page.wait_for_timeout(1500)
     before = county_x()
-    page.locator('[data-zone="right"]').get_by_test_id("look-expand").first.click()
+    page.get_by_test_id("county-answer").get_by_test_id("look-expand").click()
     page.wait_for_timeout(2000)
     left = page.locator('[data-zone="left"]').bounding_box()
     right = page.locator('[data-zone="right"]').bounding_box()
@@ -679,16 +683,16 @@ def test_phone_sheet_reads_like_the_wide_panel(browser, base_url):
     """On a phone the sheet opens on the results.
 
     Order: one row, "Results" and the "<State> · <reforms>  Change" button (the controls
-    folded behind it), then the results with their four tabs and, at the end of that row,
+    folded behind it), then the results with their three tabs and, at the end of that row,
     Story and Share and export; one row of tabs on the page; "Change" opens the controls.
     """
-    for name in ("state", "reform", "compare", "place"):
+    for name in ("state", "reform", "compare", "county"):
         context, page, watch = open_page(
             browser, base_url, SCREENS[name], viewport=PHONE, is_mobile=True, has_touch=True
         )
         nav = page.locator(".hud-sheet .result-tabs")
         expect(nav).to_be_attached(timeout=30000)
-        expect(nav.locator(".result-tab")).to_have_text(["Answer", "Compare", "Why", "Place"])
+        expect(nav.locator(".result-tab")).to_have_text(["Answer", "Compare", "Why"])
         expect(page.locator(".result-tabs")).to_have_count(1)
         # The Results title shares the Change line's row; Story and Share sit at the tabs' end.
         change = page.get_by_test_id("phone-change")

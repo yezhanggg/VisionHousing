@@ -400,8 +400,9 @@ def test_year_by_year_legend_select_and_unit(browser, base_url):
     )
     assert fit["scroll"] <= fit["client"] + 1, fit
     assert fit["bottom"] <= fit["edge"], fit
-    # The reform picker is the panel's select (.ms-select, css/map-shows.css): no native
-    # look, its own chevron, the panel's corner radius, full height and the panel's width.
+    # The reform picker is the panel's list box (ui/list-box.js, the same as "Colour by"): a
+    # button with its own chevron, the panel's corner radius, full height, as wide as the room
+    # in its row of "Show" (the row on carries it), and no native select anywhere in the chooser.
     pick = page.get_by_test_id("proj-a")
     looks = pick.evaluate(
         """(el) => {
@@ -411,16 +412,21 @@ def test_year_by_year_legend_select_and_unit(browser, base_url):
           document.body.appendChild(probe);
           const radius = getComputedStyle(probe).borderTopLeftRadius;
           probe.remove();
-          return { cls: el.className, appearance: c.appearance, radius: c.borderTopLeftRadius,
+          const slot = el.closest('.proj-seg-pick');
+          const pad = parseFloat(getComputedStyle(slot).paddingLeft)
+            + parseFloat(getComputedStyle(slot).paddingRight);
+          return { cls: el.className, tag: el.tagName, radius: c.borderTopLeftRadius,
                    want: radius, height: el.offsetHeight, width: el.offsetWidth,
-                   room: el.closest('.proj-show').offsetWidth,
-                   chevron: Boolean(el.parentElement.querySelector('svg')) };
+                   room: slot.clientWidth - pad,
+                   inRow: Boolean(el.closest('.proj-seg-row.is-on')),
+                   chevron: Boolean(el.querySelector('svg')),
+                   selects: document.querySelectorAll('.proj-chooser select').length };
         }"""
     )
-    assert looks["cls"] == "ms-select", looks
-    assert looks["appearance"] == "none" and looks["chevron"], looks
+    assert looks["cls"] == "mc-button" and looks["tag"] == "BUTTON", looks
+    assert looks["chevron"] and looks["inRow"] and looks["selects"] == 0, looks
     assert looks["radius"] == looks["want"] and looks["height"] >= 40, looks
-    assert looks["width"] >= looks["room"] - 24 - 1, looks
+    assert looks["width"] >= looks["room"] - 1, looks
     # One unit: the heading names the export's rate unit, the unit the map shades.
     unit = proj.fixture("adu.json")["rate_unit"]
     heading = page.get_by_test_id("proj-top-basis")

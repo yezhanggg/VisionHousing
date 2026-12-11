@@ -13,7 +13,8 @@
  *     what the reply's `brief` pointers name). With two or more reforms they load on request,
  *     because each one reruns the reform once per uncertain input;
  *   - what the numbers cannot say: the district limits and each reform's limits
- *     (assumptions/limits.yaml, sent with the reply);
+ *     (assumptions/limits.yaml, sent with the reply), short by default (ui/limits.js: the
+ *     first three as one-line bullets, "Show all limits (N)" opens every group in full);
  *   - the split-share caveat, the counties the district touches and the plans' vintage.
  *
  * "Print / save PDF" prints the panel alone as a one-page brief (css/district-brief.css). No
@@ -30,13 +31,15 @@ import { Empty, RangeBar, scaleOf, Status } from "./bits.js";
 import { CHAMBERS, DISTRICT_COLOURS, setDistricts, useDistrictReply } from "./districts-layer.js";
 import { Icon } from "./icons.js";
 import { districtView } from "./map-state.js";
+import { LimitsFold } from "./limits.js";
 
 const range = (n) => (n?.shown ? `${n.shown.p10} to ${n.shown.p90}` : "—");
 
 /**
  * Print the panel alone as a one-page brief: mark the page (css/district-brief.css), add
  * the US Letter portrait page (css/district-print-page.css) for this print only, open every
- * limits list, print, and undo it all when the print dialog closes.
+ * folded part, print, and undo it all when the print dialog closes. Every limit prints in full
+ * (css/limits.css shows the full list on paper).
  */
 export function preparePrint() {
   const root = document.documentElement;
@@ -76,14 +79,6 @@ function DriverLine({ sc, reformKey, load }) {
   if (text) return html`<p class="district-driver">${text}</p>`;
   if (run.loading || run.error) return html`<${Status} state=${run} what="the top driver" lines=${1}>Ranking the drivers… this reruns the reform once per input.<//>`;
   return html`<p class="district-driver is-none">The engine sent no driver for this reform.</p>`;
-}
-
-function Limits({ group, open = false }) {
-  if (!group?.items?.length) return null;
-  return html`<details class="limit-group district-limits" open=${open}>
-    <summary>${group.title}<span class="limit-count">${group.items.length}</span></summary>
-    <ul class="limits-list">${group.items.map((t) => html`<li>${t}</li>`)}</ul>
-  </details>`;
 }
 
 export function DistrictPanel({ sc }) {
@@ -170,8 +165,8 @@ export function DistrictPanel({ sc }) {
         </section>`}
         <section class="district-section is-limits" aria-labelledby="district-limits">
           <h3 class="district-h" id="district-limits">What these numbers cannot tell you</h3>
-          <${Limits} group=${data.limits?.districts} open=${true} />
-          ${keys.map((k) => html`<${Limits} group=${data.limits?.reforms?.[k]} />`)}
+          <${LimitsFold} testid="district-limits" label="Every limit of these district numbers"
+            groups=${[data.limits?.districts, ...keys.map((k) => data.limits?.reforms?.[k])]} />
         </section>
         <section class="district-section" aria-labelledby="district-where">
           <h3 class="district-h" id="district-where">Where the district's homes are</h3>

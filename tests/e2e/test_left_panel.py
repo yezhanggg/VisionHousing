@@ -359,7 +359,7 @@ def test_preview_is_concise(browser, base_url):
 
 
 def test_show_rows_switch_the_view_and_year_by_year(browser, base_url):
-    """The Results panel's tabs (Answer, Compare, Why, Place) replace the old Show rows.
+    """The Results panel's tabs (Answer, Compare, Why) replace the old Show rows.
 
     Each tab is a link to the same address as before; Over time (the left panel's "3 Map")
     is the Answer with the Projection layer on, and switching it off turns the layer off.
@@ -372,13 +372,13 @@ def test_show_rows_switch_the_view_and_year_by_year(browser, base_url):
     expect(nav).to_be_visible(timeout=30000)
     expect(page.locator(f"{LEFT} [data-testid=results-tabs]")).to_have_count(0)
     expect(nav.locator('[aria-current="page"]')).to_have_attribute("data-tab", "answer")
-    expect(nav.locator(".result-tab")).to_have_text(["Answer", "Compare", "Why", "Place"])
+    expect(nav.locator(".result-tab")).to_have_text(["Answer", "Compare", "Why"])
     titles = nav.locator(".result-tab").evaluate_all("els => els.map((e) => e.title)")
     assert all(titles), titles
     for tab, address in [
+        ("answer", r"#/state\?"),
         ("compare", r"#/compare\?"),
         ("why", r"#/reform/adu\?"),
-        ("place", r"#/place"),
     ]:
         page.get_by_test_id("results-tabs").locator(f'.result-tab[data-tab="{tab}"]').click()
         expect(page).to_have_url(re.compile(address))

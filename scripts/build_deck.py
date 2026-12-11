@@ -93,7 +93,8 @@ class Screen:
     names an extra action after the page settles: ``"3d"`` presses the camera's 3D switch,
     ``"law"`` picks "What the law changes" in the Map section's "Colour by", ``"why"``
     presses the Why view's "Drivers and limits" jump link in the Results panel, ``"people"``
-    opens the place profile's full detail ("Expand") and scrolls it to its People section.
+    opens the county section's full detail ("Expand") on the Answer and scrolls it to its
+    People section.
     ``tries`` is how many times the view is opened before giving up: the tool stops waiting
     for a long run after a set time but keeps working on it, so asking again picks the
     finished run up.
@@ -111,7 +112,7 @@ SCREENS: tuple[Screen, ...] = (
     Screen("reform-decision", "reform/adu?v=1&s={st}&r=adu", "Why: the decision, step by step"),
     Screen("reform-law", "reform/adu?v=1&s={st}&r=adu", "Map: what the law changes", "law"),
     Screen("reform-why", "reform/adu?v=1&s={st}&r=adu", "Why: the drivers and limits", "why"),
-    Screen("place-profile", "place/{county}?v=1&s={st}&r=adu", "Place: county profile", "people"),
+    Screen("place-profile", "state?v=1&s={st}&r=adu&c={county}", "Answer: one county's profile", "people"),
     Screen("compare", "compare?v=1&s={st}", "Compare: each reform alone and together", tries=10),
 )
 """The six pictures follow the five-minute path of the Part C layout: the five proposals,
@@ -704,8 +705,8 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
         (
             "Which counties gain, the step that stops most homes, and the input that moves the "
             "answer most",
-            "Answer and Place tabs, on the map (where); Why tab, Drivers and limits, and Steps "
-            "under Expand (why)",
+            "Answer tab, on the map and in a county opened on it (where); Why tab, Drivers and "
+            "limits, and Steps under Expand (why)",
         ),
         (
             "The evidence grade, how often past ranges caught the real result, what is team "
@@ -1779,8 +1780,8 @@ def _usability_body(screens: Path | None) -> str:
         '<div class="card"><h3>Why</h3><p>The decision step by step, what the law changes '
         "on the map, the drivers and limits.</p></div>"
         '<div class="card"><h3>Compare</h3><p>Reforms side by side and together.</p></div>'
-        '<div class="card"><h3>Place</h3><p>A county or tract profile, printable on one '
-        "page.</p></div>"
+        '<div class="card"><h3>A county</h3><p>Click one on the map: its result and profile '
+        "open on the Answer, printable on one page.</p></div>"
         '<div class="card"><h3>Methods &amp; GitHub</h3><p>Back-test, data report card, '
         "assumptions and sources.</p></div></div>" + _ul(USABILITY_LINES)
     )
@@ -2750,7 +2751,7 @@ def capture_screens(
             # localStorage, and one view must not carry into the next.
             ctx = browser.new_context(viewport=SCREEN_SIZE, reduced_motion="reduce")
             # The layer list sits in the left panel's "Map" section (folded by default) and the
-            # place profile's sections under "Expand" (the short view by default; its storage
+            # county profile's sections under "Expand" (the short view by default; its storage
             # key keeps the earlier name): open them the way a reader does (each choice is kept
             # for the browser tab).
             keep = {"law": "visionhousing.map.open", "people": "visionhousing.panel.wide"}
@@ -2900,7 +2901,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--app", default="", help="address of the tool to photograph (default: --api or :8000)"
     )
-    ap.add_argument("--county", default="42101", help="county shown on the Place picture")
+    ap.add_argument("--county", default="42101", help="county opened on the Answer picture")
     args = ap.parse_args(argv)
     if args.screens:
         capture_screens(

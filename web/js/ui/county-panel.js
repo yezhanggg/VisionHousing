@@ -1,6 +1,7 @@
 /**
  * The county panel: one county under the current scenario, opened from the map or the
- * county table.
+ * county table on Compare and Why (the Answer opens a county in its own county section,
+ * screens/place.js `CountyAnswer`, which reuses the parts below).
  *
  *   - the county's baseline, the homes the switched-on reforms add there and that change as
  *     a share of its baseline (from the map reply, GET /states/{st}/map);
@@ -17,6 +18,7 @@ import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
 import { api, IS_STATIC, scenarioQuery } from "../lib/api.js";
 import { numberOf, useJson } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
+import { hrefFor, scenario } from "../state/store.js";
 import { Status } from "./bits.js";
 import { Gap } from "./gap.js";
 import { Icon } from "./icons.js";
@@ -112,20 +114,122 @@ function TractTable({ res, formula }) {
   </details>`;
 }
 
-/**
- * `funnel` shows the map funnel's stage tabs (the Reform screen has its own). With exactly one
- * benchmark reform on, the lever and implementation cards follow (local app only: the static
- * site has no county lever file, and the implementation file comes with the next export).
- */
-export function CountyPanel({ sc, fips, row, ids, run, onClose, funnel = true }) {
+/** The county reply (GET /states/{st}/counties/{fips}, tract results and notes), read once per scenario. */
+export function useCountyReply(sc, fips) {
   const query = scenarioQuery(sc);
-  const county = useJson(`county:${sc.state}:${fips}:${query}`, () => api.county(sc.state, fips, query));
+  return useJson(fips ? `county:${sc.state}:${fips}:${query}` : "", () => api.county(sc.state, fips, query));
+}
+
+/**
+ * The county's numbers under the scenario (the map reply's own records, each a number button
+ * that opens its formula, inputs and sources): its baseline, the homes the reforms add and the
+ * change from its baseline; a transit-status ladder for a reform measured by status; and, with
+ * two or more reforms on, each reform alone in the county (the run's records). `skipLead`
+ * leaves out the row the caller already leads with (homes added, or the baseline with nothing
+ * on): the Answer's county section shows it in large type above.
+ */
+export function CountyNumbers({ sc, fips, row, ids, run, name, skipLead = false }) {
+  const any = sc.reforms.length > 0;
+  const baseRow = !(skipLead && !any) && html`<div><dt>Baseline homes</dt>
+    <dd>${row?.no_records
+      ? html`<${Gap} kind="unknown" word=${false} testid="county-no-records"><span title=${row.no_records.rule}>${row.no_records.text}</span><//>`
+      : html`<${Num} of=${`${name}: baseline homes`} text=${row?.baseline && `${row.baseline.shown.p10} to ${row.baseline.shown.p90}`}
+      n=${row?.baseline && { ...row.baseline, ...ids?.baseline }} />`}</dd></div>`;
+  const off = any && row?.added?.not_measured;
+  const addedRow = any && !skipLead && html`<div><dt>Added by the reforms</dt>
+    <dd>${off
+      ? html`<${Gap} kind="unknown" word=${false} testid="county-not-measured">${row.added.shown.p50}<//>`
+      : html`<${Num} of=${`${name}: homes added`} text=${row?.added && `${row.added.shown.p10} to ${row.added.shown.p90}`}
+        n=${row?.added && { ...row.added, ...ids?.added }} />`}</dd></div>`;
+  const changeRow = any && html`<div><dt>Change from baseline</dt>
+    <dd>${off
+      ? html`<${Gap} kind="unknown" word=${false}>${row.added.shown.p50}<//>`
+      : row?.no_base
+        ? html`<span class="no-base" title=${row.no_base.rule}>${row.no_base.text}</span>`
+        : html`<${Num} of=${`${name}: change from baseline`} text=${row?.change && `${row.change.shown.p10} to ${row.change.shown.p90}`}
+          n=${row?.change && { ...row.change, ...ids?.change }} />`}</dd></div>`;
+  const rows = [baseRow, addedRow, changeRow].filter(Boolean);
+  return html`${rows.length > 0 && html`<dl class="county-numbers" data-testid="county-numbers">${rows}</dl>`}
+    ${sc.reforms.map((k) => {
+      const v = statusView(run, k);
+      return v?.counties?.[fips] && html`<${Ladder} key=${`ladder-${k}`} view=${v} row=${v.counties[fips]}
+        title=${`${v.title}: transit status in ${name}`} walk=${true} />`;
+    })}
+    ${sc.reforms.length > 1 &&
+    html`<div class="county-alone" data-testid="county-alone">
+      <p class="field-label">Each reform alone in this county</p>
+      <ul class="verdict-list">
+        ${sc.reforms.map((k) => {
+          const n = numberOf(run, `reform_results.${k}.counties.${fips}`);
+          const r = reformById(k);
+          return html`<li class="verdict"><span>${r?.name || k}</span>
+            <${Num} of=${`${name}: ${r?.name || k}`} n=${n} text=${n && `${n.shown.p10} to ${n.shown.p90}`} /></li>`;
+        })}
+      </ul>
+    </div>`}`;
+}
+
+/** The county reply's notes: its past accuracy and the local rules read, when it sends them. */
+export function CountyNotes({ data }) {
+  return html`${data?.notes?.backtest &&
+    html`<p class="card-sub county-note"><strong>Past accuracy.</strong> ${data.notes.backtest}</p>`}
+    ${data?.notes?.local_law &&
+    html`<div class="county-note">
+      <p class="card-sub"><strong>Local rules read.</strong> ${data.notes.local_law.text}</p>
+      <details>
+        <summary>Rules read (${data.notes.local_law.citations.length})</summary>
+        <ul>${data.notes.local_law.citations.map((c) => html`<li>${c}</li>`)}</ul>
+      </details>
+    </div>`}`;
+}
+
+/**
+ * The homes the reforms add in each census tract (the county reply's `tract_results`): pills
+ * to pick the reform shown, the map funnel's stage tabs (`funnel`), the tract map and its
+ * table; with only county-wide reforms on, a line that says there are no tract values.
+ */
+export function CountyTracts({ sc, fips, name, county, funnel = true }) {
   const data = county.data;
   const withTracts = sc.reforms.filter((k) => data?.tract_results?.reforms?.[k]);
   const [pick, setPick] = useState("");
   const shown = withTracts.includes(pick) ? pick : withTracts[0];
-  const name = row?.name || data?.name || fips;
   const res = shown ? data.tract_results.reforms[shown] : null;
+  return html`<${Status} state=${county} what="the tract detail" />
+    ${data &&
+    (withTracts.length
+      ? html`<div class="tract-block" data-testid="county-tracts">
+          <p class="field-label">Homes added in each census tract</p>
+          ${withTracts.length > 1 &&
+          html`<div class="pills" role="group" aria-label="Reform shown on the tract map">
+            ${withTracts.map(
+              (k) => html`<button type="button" class="pill" aria-pressed=${k === shown ? "true" : "false"}
+                title=${reformById(k)?.name || k} onClick=${() => setPick(k)}>${reformById(k)?.short || k}</button>`,
+            )}
+          </div>`}
+          ${funnel && html`<${MapFunnelSteps} state=${sc.state} reform=${shown} overrides=${sc.overrides} fips=${fips} countyName=${name} />`}
+          <${TractMap} county=${data} reformKey=${shown} />
+          <p class="card-sub">${res.title}, run alone. Middle estimate per tract.</p>
+          <${TractTable} res=${res} formula=${res.formula} />
+        </div>`
+      : html`${funnel && sc.reforms.length > 0 && html`<${MapFunnelSteps} state=${sc.state} reform=${sc.reforms[0]} overrides=${sc.overrides} fips=${fips} countyName=${name} />`}
+        <p class="card-sub">
+          ${sc.reforms.length
+            ? "The reforms switched on work county by county, so there are no tract values to shade."
+            : "Switch a reform on to see the homes it adds in each census tract."}
+        </p>`)}`;
+}
+
+/**
+ * Compare's and Why's county panel. `funnel` shows the map funnel's stage tabs (the Reform
+ * screen has its own). With exactly one benchmark reform on, the lever and implementation
+ * cards follow (local app only: the static site has no county lever file, and the
+ * implementation file comes with the next export). Its last line opens the county on the
+ * Answer, where its profile is (people, homes, permits, transit, every fact and its source).
+ */
+export function CountyPanel({ sc, fips, row, ids, run, onClose, funnel = true }) {
+  const county = useCountyReply(sc, fips);
+  const data = county.data;
+  const name = row?.name || data?.name || fips;
   // Opened from the map or the table: focus moves to the panel, so the next Tab is inside it.
   const card = useRef(null);
   useEffect(() => card.current?.focus({ preventScroll: true }), []);
@@ -146,79 +250,14 @@ export function CountyPanel({ sc, fips, row, ids, run, onClose, funnel = true })
       </div>
     </header>
     <div class="card-body">
-      <dl class="county-numbers">
-        <div><dt>Baseline homes</dt>
-          <dd>${row?.no_records
-            ? html`<${Gap} kind="unknown" word=${false} testid="county-no-records"><span title=${row.no_records.rule}>${row.no_records.text}</span><//>`
-            : html`<${Num} of=${`${name}: baseline homes`} text=${row?.baseline && `${row.baseline.shown.p10} to ${row.baseline.shown.p90}`}
-            n=${row?.baseline && { ...row.baseline, ...ids?.baseline }} />`}</dd></div>
-        ${sc.reforms.length > 0 && row?.added?.not_measured &&
-        html`<div><dt>Added by the reforms</dt>
-            <dd><${Gap} kind="unknown" word=${false} testid="county-not-measured">${row.added.shown.p50}<//></dd></div>
-          <div><dt>Change from baseline</dt><dd><${Gap} kind="unknown" word=${false}>${row.added.shown.p50}<//></dd></div>`}
-        ${sc.reforms.length > 0 && !row?.added?.not_measured &&
-        html`<div><dt>Added by the reforms</dt>
-            <dd><${Num} of=${`${name}: homes added`} text=${row?.added && `${row.added.shown.p10} to ${row.added.shown.p90}`}
-              n=${row?.added && { ...row.added, ...ids?.added }} /></dd></div>
-          <div><dt>Change from baseline</dt>
-            <dd>${row?.no_base
-              ? html`<span class="no-base" title=${row.no_base.rule}>${row.no_base.text}</span>`
-              : html`<${Num} of=${`${name}: change from baseline`} text=${row?.change && `${row.change.shown.p10} to ${row.change.shown.p90}`}
-              n=${row?.change && { ...row.change, ...ids?.change }} />`}</dd></div>`}
-      </dl>
-      ${sc.reforms.map((k) => {
-        const v = statusView(run, k);
-        return v?.counties?.[fips] && html`<${Ladder} key=${`ladder-${k}`} view=${v} row=${v.counties[fips]}
-          title=${`${v.title}: transit status in ${name}`} walk=${true} />`;
-      })}
-      ${data?.notes?.backtest &&
-      html`<p class="card-sub county-note"><strong>Past accuracy.</strong> ${data.notes.backtest}</p>`}
-      ${data?.notes?.local_law &&
-      html`<div class="county-note">
-        <p class="card-sub"><strong>Local rules read.</strong> ${data.notes.local_law.text}</p>
-        <details>
-          <summary>Rules read (${data.notes.local_law.citations.length})</summary>
-          <ul>${data.notes.local_law.citations.map((c) => html`<li>${c}</li>`)}</ul>
-        </details>
-      </div>`}
-      ${sc.reforms.length > 1 &&
-      html`<div>
-        <p class="field-label">Each reform alone in this county</p>
-        <ul class="verdict-list">
-          ${sc.reforms.map((k) => {
-            const n = numberOf(run, `reform_results.${k}.counties.${fips}`);
-            const r = reformById(k);
-            return html`<li class="verdict"><span>${r?.name || k}</span>
-              <${Num} of=${`${name}: ${r?.name || k}`} n=${n} text=${n && `${n.shown.p10} to ${n.shown.p90}`} /></li>`;
-          })}
-        </ul>
-      </div>`}
+      <${CountyNumbers} sc=${sc} fips=${fips} row=${row} ids=${ids} run=${run} name=${name} />
+      <${CountyNotes} data=${data} />
       ${!IS_STATIC && sc.reforms.length === 1 && BENCHMARK_IDS.includes(sc.reforms[0]) &&
       html`<${LeverCard} state=${sc.state} county=${fips} reform=${sc.reforms[0]} h=${3} />
         <${ImplementationRows} state=${sc.state} geoid=${fips} reform=${sc.reforms[0]} h=${3} />`}
-      <${Status} state=${county} what="the tract detail" />
-      ${data &&
-      (withTracts.length
-        ? html`<div class="tract-block">
-            <p class="field-label">Homes added in each census tract</p>
-            ${withTracts.length > 1 &&
-            html`<div class="pills" role="group" aria-label="Reform shown on the tract map">
-              ${withTracts.map(
-                (k) => html`<button type="button" class="pill" aria-pressed=${k === shown ? "true" : "false"}
-                  title=${reformById(k)?.name || k} onClick=${() => setPick(k)}>${reformById(k)?.short || k}</button>`,
-              )}
-            </div>`}
-            ${funnel && html`<${MapFunnelSteps} state=${sc.state} reform=${shown} overrides=${sc.overrides} fips=${fips} countyName=${name} />`}
-            <${TractMap} county=${data} reformKey=${shown} />
-            <p class="card-sub">${res.title}, run alone. Middle estimate per tract.</p>
-            <${TractTable} res=${res} formula=${res.formula} />
-          </div>`
-        : html`${funnel && sc.reforms.length > 0 && html`<${MapFunnelSteps} state=${sc.state} reform=${sc.reforms[0]} overrides=${sc.overrides} fips=${fips} countyName=${name} />`}
-          <p class="card-sub">
-            ${sc.reforms.length
-              ? "The reforms switched on work county by county, so there are no tract values to shade."
-              : "Switch a reform on to see the homes it adds in each census tract."}
-          </p>`)}
+      <${CountyTracts} sc=${sc} fips=${fips} name=${name} county=${county} funnel=${funnel} />
+      <a class="pv-next county-on-answer" href=${hrefFor("state", "", scenario.value, fips)} data-testid="county-on-answer">
+        <span>${name} on the Answer: its profile and facts</span><${Icon} name="chevronRight" size=${14} /></a>
     </div>
   </section>`;
 }

@@ -317,6 +317,9 @@ def test_empty_profile_sections_show_coverage_text(browser, base_url):
     assert empty, "Testland should have sections with no data"
     table = coverage_table()["sections"]
     context, page, watch = open_route(browser, base_url, "#/place/99001", DESKTOP, query="v=1&s=TL")
+    # An old Place link opens the county on the Answer; "Not measured here" is in its full
+    # profile, under Expand.
+    shell.open_expand(page)
     block = page.get_by_test_id("not-measured")
     expect(block).to_be_visible(timeout=30000)
     items = block.locator(".coverage-item")

@@ -6,7 +6,7 @@
 import { computed, signal } from "@preact/signals";
 import { BILL_STATES, offeredIn, REFORM_ALIASES, REFORM_IDS, reformById } from "../content/reforms.js";
 import { STATE_CODES, stateName } from "../content/states.js";
-import { decodeScenario, encodeScenario, parseRoute } from "./codec.js";
+import { decodeScenario, encodeScenario, parseRoute, PLACE } from "./codec.js";
 
 const KNOWN = { states: STATE_CODES, reforms: REFORM_IDS, aliases: REFORM_ALIASES };
 
@@ -64,14 +64,21 @@ export const dropped = computed(() => decoded.value.dropped);
  */
 export const linkDropped = signal([]);
 
-/** The last screen that was not the slides view, so Esc in the slides can go back to it. */
-export const lastScreen = signal({ name: "state", param: "" });
+/**
+ * The last screen that was not the slides view (with the county open on it), so Esc in the
+ * slides can go back to it.
+ */
+export const lastScreen = signal({ name: "state", param: "", county: "" });
 
 /**
- * The county last opened (on the Answer's map or list, or on Place), with its state: the
- * Place tab opens on it, so a county opened on the Answer is still the one shown on Place.
+ * The county last opened on the Answer (on the map, in a list or by search), with its state:
+ * the Answer tab, pressed on Compare or Why, opens the Answer on it again
+ * (ui/controls.js `tabLink`). Closing the county on the Answer lets it go.
  */
 export const lastCounty = signal({ state: "", fips: "" });
+
+/** The county (or tract) open on the Answer: the address's `c=` on #/state, else "". */
+export const openCounty = computed(() => (route.value.name === "state" ? route.value.county : ""));
 
 /** The slide the Slides view opens at (set by a card in the Brief preview, then reset to 0). */
 export const slideStart = signal(0);
@@ -79,15 +86,39 @@ export const slideStart = signal(0);
 /** True while the guided tour (ui/tour.js) is open. The shell mounts it; buttons set it. */
 export const tourOpen = signal(false);
 
-/** Build an address for a route, keeping the current (or a given) scenario. */
-export function hrefFor(name, param = "", sc = scenario.value) {
+/**
+ * Build an address for a route, keeping the current (or a given) scenario. `county` (the
+ * Answer only) opens that county (or tract) on it: `#/state?…&c=42003`. The old Place
+ * screen's address is the Answer's now: `hrefFor("place", "42003")` is the Answer with
+ * county 42003 open, and `hrefFor("place")` the Answer.
+ */
+export function hrefFor(name, param = "", sc = scenario.value, county = "") {
+  if (name === "place") return hrefFor("state", "", sc, param);
   const path = param ? `${name}/${param}` : name;
-  return `#/${path}?${encodeScenario(sc, KNOWN)}`;
+  const c = name === "state" && PLACE.test(county || "") ? `&c=${county}` : "";
+  return `#/${path}?${encodeScenario(sc, KNOWN)}${c}`;
 }
 
 /** Go to a screen; adds a history entry so Back works. */
 export function navigate(name, param = "") {
   location.hash = hrefFor(name, param);
+}
+
+/**
+ * Open a county (or a tract, 11 digits) on the Answer, from any screen: the Results stay on
+ * the Answer and its county section shows it. Opened from the Answer with no county open, it
+ * adds a history entry (Back closes it again); moving from one county to another replaces it,
+ * so a walk over the map does not flood Back.
+ */
+export function showCounty(geoid) {
+  const next = hrefFor("state", "", scenario.value, geoid);
+  if (openCounty.peek()) replaceHash(next);
+  else location.hash = next;
+}
+
+/** Close the county open on the Answer: the Answer shows the state again. */
+export function closeCounty() {
+  if (route.peek().name === "state" && route.peek().county) replaceHash(hrefFor("state"));
 }
 
 function replaceHash(next) {
@@ -106,7 +137,7 @@ function replaceHash(next) {
  * action on the left, so the panel waits there too. Per page load; never stored.
  */
 export const engaged = signal(
-  typeof location === "undefined" || /[?&](s|r|a)=|^#\/(reform|compare|place|slides)\b/.test(location.hash || ""),
+  typeof location === "undefined" || /[?&](s|r|a|c)=|^#\/(reform|compare|place|slides)\b/.test(location.hash || ""),
 );
 
 /** The reader acted: show the results from now on. */
@@ -127,7 +158,9 @@ export function updateScenario(patch, { auto = false } = {}) {
   if (patch.state && !BILL_STATES.includes(next.state)) {
     next.reforms = next.reforms.filter((r) => reformById(r)?.group !== "bill");
   }
-  replaceHash(hrefFor(route.value.name, route.value.param, next));
+  // The county open on the Answer stays open while the reforms change; another state closes it.
+  const keep = next.state === scenario.value.state ? route.value.county : "";
+  replaceHash(hrefFor(route.value.name, route.value.param, next, keep));
 }
 
 /**
@@ -191,11 +224,14 @@ function canonical() {
     hash.value = location.hash;
   }
   linkDropped.value = [...dropped.value];
+  // The old Place screen's address (`#/place`, `#/place/<geoid>`) opens the Answer with that
+  // county open: an old link, a bookmark or an old brief's link never breaks.
+  if (route.value.name === "place") replaceHash(hrefFor("place", route.value.param));
   const r = route.value;
   let param = r.name === "reform" && !r.param ? defaultReform() : r.param;
   if (r.name === "reform" && REFORM_ALIASES[param]) param = REFORM_ALIASES[param];
-  if (r.name !== "slides") lastScreen.value = { name: r.name, param };
-  replaceHash(hrefFor(r.name, param));
+  if (r.name !== "slides") lastScreen.value = { name: r.name, param, county: r.county };
+  replaceHash(hrefFor(r.name, param, scenario.value, r.county));
 }
 
 /** The reform the Reform tab opens: the first one switched on, else the first benchmark. */

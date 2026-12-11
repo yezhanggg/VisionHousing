@@ -72,7 +72,7 @@ const TOOL_SCREEN = {
 const SCREEN_WORDS = {
   state: "State screen",
   compare: "Compare screen",
-  place: "Place screen",
+  place: "County on the Answer",
   method: "Methods & GitHub",
 };
 

@@ -12,7 +12,7 @@
  *                headline with homes added as its likely range, said once, and its evidence-grade
  *                chip; the decision as a few bullets; the biggest loss; "All counties (table)")
  *                and Drivers and limits (the tornado; what the model cannot tell you). "Expand"
- *                (ui/preview.js `LookMore`, the same as on Compare and Place: the panel keeps its
+ *                (ui/preview.js `LookMore`, the same as on Compare and a county on the Answer: the panel keeps its
  *                size, the rest shows in place, "Show less" puts the short view back) holds Steps
  *                (eligible lots to homes built, and the binding constraint), Evidence (drawn
  *                when it comes near) and Full detail: the numbers with their sources (formula,
@@ -61,6 +61,7 @@ import { rampClass, TinyMap } from "../ui/tiny-map.js";
 import "../../css/funnel.css";
 import "../../css/look.css";
 import { KeyPoints, LookMore, scrollInPanel, whyJump } from "../ui/preview.js";
+import { LimitsFold } from "../ui/limits.js";
 import { Explain, Num, Term } from "../ui/popover.js";
 import { PolicyDial } from "../ui/dials.js";
 import { ComparisonFold } from "../ui/comparisons.js";
@@ -360,18 +361,24 @@ function Drivers({ run, id }) {
   <//>`;
 }
 
+/**
+ * What the model cannot tell you, short by default (ui/limits.js `LimitsFold`): the reform's
+ * own limits lead, then the model's general ones, then the notes on this reform; the first
+ * three as one-line bullets, and "Show all limits (N)" opens every one in full, in place.
+ */
 function Limits({ run, id }) {
   const e = run.data?.explanation;
   const mine = e?.limits?.reforms?.[id];
   const general = e?.limits?.general;
   const notes = e?.reform_notes?.[id] || [];
+  const groups = [
+    mine && { key: "reform", title: "", items: mine.items },
+    general && { key: "general", title: general.title, items: general.items },
+    notes.length > 0 && { key: "notes", title: "Notes on this reform", items: notes },
+  ];
   return html`<${Card} id="limits" title="What the model cannot tell you">
     ${!e && html`<${Status} state=${run} what="the limits" />`}
-    ${mine && html`<ul class="limits-list">${mine.items.map((t) => html`<li>${t.text}</li>`)}</ul>`}
-    ${general && html`<p class="field-label">${general.title}</p>
-      <ul class="limits-list">${general.items.map((t) => html`<li>${t.text}</li>`)}</ul>`}
-    ${notes.length > 0 && html`<p class="field-label">Notes on this reform</p>
-      <ul class="limits-list">${notes.map((t) => html`<li>${t.text}</li>`)}</ul>`}
+    ${e && html`<${LimitsFold} groups=${groups} testid="why-limits" label="Every limit of this reform and of the model" />`}
     <p class="method-link"><a href=${hrefFor("method")}>How the method works: Methods & GitHub</a></p>
   <//>`;
 }
@@ -768,7 +775,7 @@ function Variants({ run, id, hidden }) {
  * The right panel, short by default: a row of jump links on top (`WhyJump`), then Decision (the
  * headline with the likely range, said once; the decision as a few bullets; the biggest loss;
  * the county table button) and Drivers and limits (the top drivers, what the model cannot tell
- * you). "Expand" (ui/preview.js `LookMore`, the same as on Compare and Place) shows the rest in
+ * you). "Expand" (ui/preview.js `LookMore`, the same as on Compare and a county on the Answer) shows the rest in
  * place: Steps (from eligible sites to homes built, and the binding constraint), Evidence (drawn
  * when it comes near, `WhenNear`) and the full detail (the numbers with their sources, the
  * five-step decision view with the brief, how sure, the lever and plausibility cards, the

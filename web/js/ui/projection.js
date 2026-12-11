@@ -4,8 +4,13 @@
  * 2026 is carried at today's pace and not counted, and 2027-2031 are a model's likely ranges.
  *
  * What the reader picks (left panel, "Map" section, while the layer is on):
- *   Show   Today's pace / With a reform [picker] / Added by a reform [picker] /
- *          Model A vs Model B [two pickers]
+ *   Show   one segmented choice, the four models as the rows of one rounded group: Today's
+ *          pace / With a reform [picker] / Added by a reform [picker] / Model A vs Model B
+ *          [two pickers]; the row on carries its picker inside it. A picker is the shared list
+ *          box (ui/list-box.js, the same as "Colour by"): one row per reform and the package,
+ *          each with the legend's swatch for what it draws, its name and one plain line (the
+ *          reform list's own short line); in difference mode a row that cannot be picked
+ *          (Model B = Model A, or a pair the pairs file does not hold) is greyed with its reason
  *   Count  this year / since 2027 (the default is "this year" for the baseline, "since 2027"
  *          for a reform, because a reform ramps up)
  *   Units  per 1,000 homes / homes / % of baseline (homes added only), each with the export's
@@ -49,6 +54,8 @@ import { api } from "../lib/api.js";
 import { useJson } from "../lib/data.js";
 import { html, useEffect, useLayoutEffect, useState } from "../lib/html.js";
 import { Icon } from "./icons.js";
+import { ListBox } from "./list-box.js";
+import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
 import { mainMap, mapZoom, projView, view3d, yearView } from "./map-state.js";
 import { reducedMotion, Ticker } from "./motion.js";
 import { usePermitYears, yearCell } from "./years.js";
@@ -289,24 +296,79 @@ function Chips({ legend, name, value, options, onPick, testid }) {
   </fieldset>`;
 }
 
-/** A model picker (a select of the index's reforms and the package). */
-function ModelPick({ p, value, label, testid, skip = "", only = null, onPick }) {
-  const reforms = p.index.models.filter((m) => m.kind !== "baseline" && m.key !== skip && (!only || only.includes(m.key)));
-  // Drawn like the panel's other selects ("Colour by", css/map-shows.css): full width, its chevron over it.
-  return html`<label class="proj-pick">
-    <span class="visually-hidden">${label}</span>
-    <span class="ms-select-wrap">
-      <select class="ms-select" data-testid=${testid} value=${value} onChange=${(e) => onPick(e.currentTarget.value)}>
-        ${reforms.map((m) => html`<option value=${m.key} key=${m.key}>${m.name}</option>`)}
-      </select>
-      <${Icon} name="chevronDown" size=${14} />
-    </span>
-  </label>`;
+/**
+ * The swatch of a reform row: the colours that pick gives the map, in the legend's own tokens.
+ * One model ("With", "Added by"): the projection classes (`PROJ_SEQ`). Difference mode: Model A
+ * is the side whose counties take the warm classes ("A adds more", `pd_a1`, `pd_a2`), Model B
+ * the cool ones (`pd_b1`, `pd_b2`), as the legend draws them (`DIFF_COLOURS`).
+ */
+function swatchOf(tone) {
+  if (tone === "a") return [DIFF_COLOURS.pd_a1, DIFF_COLOURS.pd_a2];
+  if (tone === "b") return [DIFF_COLOURS.pd_b1, DIFF_COLOURS.pd_b2];
+  return Object.values(PROJ_SEQ);
+}
+
+/**
+ * A model's one plain line: the reform's own short line from the reform list (content/reforms.js
+ * `hint`, else `line`); the package lists the benchmark reforms it holds, by their short names.
+ */
+export function modelNote(m) {
+  if (m.kind === "package") {
+    const shorts = BENCHMARK_IDS.map((k) => reformById(k)?.short).filter(Boolean);
+    return shorts.length > 1 ? `${shorts.slice(0, -1).join(", ")} and ${shorts[shorts.length - 1]}` : shorts.join("");
+  }
+  const r = reformById(m.key);
+  return r?.hint || r?.line || "";
+}
+
+/** Words of a greyed reform row in difference mode (the reason is the row's line). */
+const PICK_WHY = {
+  isA: "shown as Model A",
+  noPairA: "no paired comparison saved for it",
+  noPairB: "not compared with Model A in this export",
+};
+
+/**
+ * Why a reform cannot be picked here ("" when it can). Only difference mode greys rows: Model B
+ * cannot be Model A, and once the export's pairs file is in, a pair it does not hold is greyed
+ * (the map would have no difference classes for it). Without the pairs file nothing is greyed:
+ * the year card says what is missing.
+ */
+function pickWhy(p, tone, key) {
+  const list = Array.isArray(p.pairs?.pairs) ? p.pairs.pairs : null;
+  if (tone === "b") {
+    if (key === p.set.a) return PICK_WHY.isA;
+    if (list && !list.some((x) => x.a === p.set.a && x.b === key)) return PICK_WHY.noPairB;
+  }
+  if (tone === "a" && list && !list.some((x) => x.a === key)) return PICK_WHY.noPairA;
+  return "";
+}
+
+/**
+ * A model picker: the shared list box (ui/list-box.js), one row per reform and the package of
+ * the index, each with its swatch, its name and one plain line. `tone` "one" (With / Added by),
+ * "a" or "b" (difference mode).
+ */
+function ModelPick({ p, value, label, testid, tone = "one", onPick }) {
+  const swatch = swatchOf(tone);
+  const options = p.index.models.filter((m) => m.kind !== "baseline").map((m) => ({
+    id: m.key,
+    name: m.name,
+    note: modelNote(m),
+    why: tone === "one" ? "" : pickWhy(p, tone, m.key),
+    swatch,
+    testid: `${testid}-opt-${m.key}`,
+  }));
+  return html`<${ListBox} value=${value} options=${options} onPick=${onPick} label=${label}
+    testid=${testid} listTestid=${`${testid}-list`} />`;
 }
 
 /**
  * The model chooser, in the left panel's "Map" section while the layer is on: Show, Count and
- * Units. A new "Show" resets Count to that model's default.
+ * Units. "Show" is one segmented choice: the models as the rows of one rounded group (radio
+ * buttons, so the arrows move between them), the row on highlighted and carrying its picker
+ * inside it (With a reform / Added by a reform: the reform; Model A vs Model B: both models).
+ * A new "Show" resets Count to that model's default.
  */
 export function ProjectionChooser({ p }) {
   if (p?.status === "error") return html`<p class="ms-now proj-why" role="status">${p.why}</p>`;
@@ -318,21 +380,27 @@ export function ProjectionChooser({ p }) {
   return html`<div class="proj-chooser" data-testid="proj-chooser">
     <fieldset class="ms-field proj-field" data-testid="proj-show">
       <legend class="ms-legend">Show</legend>
-      <div class="proj-shows">
-        ${shows.map(([id, label]) => html`<div class="proj-show" key=${id}>
-          <label class="ms-option">
-            <input type="radio" name="proj-show" value=${id} checked=${s.show === id} data-testid=${`proj-show-${id}`}
-              onChange=${() => put({ show: id, count: "" })} />
-            <span class="ms-option-name">${label}</span>
-          </label>
-          ${s.show === id && (id === "reform" || id === "added") &&
-          html`<${ModelPick} p=${p} value=${s.a} label="Reform" testid="proj-a" onPick=${(a) => put({ a })} />`}
-          ${s.show === id && id === "diff" && html`<div class="proj-pair">
-            <${ModelPick} p=${p} value=${s.a} label="Model A" testid="proj-a" onPick=${(a) => put({ a, b: a === s.b ? s.a : s.b })} />
-            <span aria-hidden="true">vs</span>
-            <${ModelPick} p=${p} value=${s.b} label="Model B" testid="proj-b" skip=${s.a} onPick=${(b) => put({ b })} />
-          </div>`}
-        </div>`)}
+      <div class="proj-seg">
+        ${shows.map(([id, label]) => {
+          const on = s.show === id;
+          return html`<div class=${`proj-seg-row ${on ? "is-on" : ""}`} key=${id} data-value=${id}>
+            <label class="proj-seg-choice">
+              <input type="radio" name="proj-show" value=${id} checked=${on} data-testid=${`proj-show-${id}`}
+                onChange=${() => put({ show: id, count: "" })} />
+              <span class="proj-seg-dot" aria-hidden="true"></span>
+              <span class="proj-seg-name">${label}</span>
+            </label>
+            ${on && (id === "reform" || id === "added") && html`<div class="proj-seg-pick" data-testid="proj-pick">
+              <${ModelPick} p=${p} value=${s.a} label="Reform" testid="proj-a" onPick=${(a) => put({ a })} />
+            </div>`}
+            ${on && id === "diff" && html`<div class="proj-seg-pick proj-pair" data-testid="proj-pick">
+              <span class="proj-pair-tag" aria-hidden="true">A</span>
+              <${ModelPick} p=${p} value=${s.a} label="Model A" testid="proj-a" tone="a" onPick=${(a) => put({ a, b: a === s.b ? s.a : s.b })} />
+              <span class="proj-pair-tag" aria-hidden="true">B</span>
+              <${ModelPick} p=${p} value=${s.b} label="Model B" testid="proj-b" tone="b" onPick=${(b) => put({ b })} />
+            </div>`}
+          </div>`;
+        })}
       </div>
     </fieldset>
     ${s.show !== "diff" && html`<${Chips} legend="Count" name="proj-count" value=${s.count} testid="proj-count"

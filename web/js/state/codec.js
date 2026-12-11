@@ -13,6 +13,9 @@
  *   preset  the baseline housing cycle preset: `low` (weak cycle) or `high` (strong cycle);
  *      `central` (typical) is the default and is not written. The back end reads the same
  *      `preset` field (src/visionhousing/api/models.py, PRESET_CYCLE)
+ *   c  the county open on the Answer (#/state only): a 5-digit county or an 11-digit tract
+ *      code. It is not part of the scenario (nothing is run for it): `parseRoute` reads it as
+ *      the route's `county`, and a reload or a shared link reopens that county
  *
  * Older links may also carry `p`, a "view preset" that no screen ever read. It is no longer
  * written; a link that has it opens the same view without it, and `dropped` says so.
@@ -132,8 +135,12 @@ export function decodeScenario(query, known) {
   // The retired view preset: never read by any screen, so it is left out and said so.
   if (pairs.has("p")) dropped.push("view preset (no longer used; the view is the same without it)");
 
+  // The county open on the Answer is the route's (`parseRoute`); a code that is not one is dropped.
+  const county = pairs.get("c");
+  if (county !== undefined && !PLACE.test(county)) dropped.push(`county ${county.slice(0, 12)}`);
+
   for (const key of pairs.keys()) {
-    if (!["v", "s", "r", "a", "p", "preset"].includes(key)) dropped.push(`field ${key.slice(0, 8)}`);
+    if (!["v", "s", "r", "a", "p", "preset", "c"].includes(key)) dropped.push(`field ${key.slice(0, 8)}`);
   }
   return { scenario, dropped };
 }
@@ -153,15 +160,20 @@ export function encodeScenario(scenario, known) {
   return parts.join("&");
 }
 
-/** The screens plus the slides view. Anything else falls back to the State screen. */
+/**
+ * The screens plus the slides view. Anything else falls back to the State screen. `place` is
+ * the old Place screen's address (`#/place/42003`): it is still read, so old links work, and
+ * the router sends it on to the Answer with that county open (`#/state?…&c=42003`).
+ */
 export const ROUTES = ["state", "reform", "compare", "place", "method", "slides"];
 
-/** A place in the address: a 5-digit county or an 11-digit tract code, e.g. `#/place/42003`. */
-const PLACE = /^(?:\d{5}|\d{11})$/;
+/** A place in the address: a 5-digit county or an 11-digit tract code, e.g. `c=42003`. */
+export const PLACE = /^(?:\d{5}|\d{11})$/;
 
 /**
- * Split an address hash such as `#/reform/adu?v=1&s=PA` into a route.
- * @returns {{name: string, param: string, query: string, known: boolean}}
+ * Split an address hash such as `#/reform/adu?v=1&s=PA` into a route. `county` is the county
+ * (or tract) open on the Answer (`c=` on #/state), else "".
+ * @returns {{name: string, param: string, county: string, query: string, known: boolean}}
  */
 export function parseRoute(hash) {
   const raw = (hash || "").replace(/^#/, "");
@@ -173,9 +185,11 @@ export function parseRoute(hash) {
   let kept = "";
   if (known && name === "reform") kept = param.slice(0, 32);
   if (known && name === "place" && PLACE.test(param)) kept = param;
+  const c = /(?:^|&)c=([^&]*)/.exec(query)?.[1] || "";
   return {
     name: known ? name : "state",
     param: kept,
+    county: (!known || name === "state") && PLACE.test(c) ? c : "",
     query,
     known,
   };

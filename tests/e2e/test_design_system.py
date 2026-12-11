@@ -3,8 +3,8 @@
 On the static build with the committed exports (Pennsylvania, Oregon, Maine), this checks:
 
 - the right panel's sections carry the left panel's title style ("1 The answer", "2 Where",
-  "3 Why", "4 How sure") on The answer, at 1440 x 900 and 390 x 844; Compare and Place
-  lead with one plain headline instead, and Why with its parts in order (short: Decision,
+  "3 Why", "4 How sure") on The answer, also under a county open on it, at 1440 x 900 and
+  390 x 844; Compare leads with one plain headline instead, and Why with its parts in order (short: Decision,
   Drivers and limits; under Expand: Steps, Evidence, Full detail);
 - the right panel's sticky one-line summary shows once the panel scrolls, and its range and
   middle are the headline's text, which is the saved run's own text;
@@ -124,9 +124,10 @@ SCREENS = {
     "answer": "#/state?v=1&s={st}&r=" + FIVE,
     "how": "#/reform/adu?v=1&s={st}&r=" + FIVE,
     "compare": "#/compare?v=1&s={st}&r=" + FIVE,
-    "place": "#/place/42003?v=1&s={st}&r=" + FIVE,
+    # A county open on the Answer (the old Place screen): the state's sections follow it.
+    "county": "#/state?v=1&s={st}&r=" + FIVE + "&c=42003",
 }
-# Each screen's sections. Compare and Place lead with one headline (`.look-head`) and no
+# Each screen's sections. Compare leads with one headline (`.look-head`) and no
 # numbered sections; Why (the How it works screen) is its parts, stacked, under its row of
 # jump links (`.why-part-head`): two in the short view, three more under Expand; it has no
 # numbered sections either.
@@ -134,7 +135,7 @@ WANT_HEADS = {
     "answer": ["The answer", "Where", "Why", "How sure"],
     "how": [],
     "compare": [],
-    "place": [],
+    "county": ["The answer", "Where", "Why", "How sure"],
 }
 WHY_PARTS = ["Decision", "Drivers and limits"]
 WHY_PARTS_EXPANDED = [*WHY_PARTS, "Steps", "Evidence", "Full detail"]

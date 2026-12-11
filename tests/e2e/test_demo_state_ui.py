@@ -5,7 +5,7 @@ the static exporter: once with the frozen law snapshot and once with the dated t
 applied (``scripts/make_demo_fixture.py``, ``apply_law_change``). Each export is served as
 plain files beside the static build. The checks:
 
-- the Place screen of the tract whose sewer service area has unknown connection capacity
+- the profile (on the Answer) of the tract whose sewer service area has unknown connection capacity
   shows the exported "no official sewer record" share (100%), never a 0% "inside a sewer
   service area" (the export itself holds the status "unknown");
 - "What this law changes" for the parking reform shows Ridge city's original rule
@@ -88,9 +88,9 @@ def test_unknown_service_area_shows_as_unknown(browser, sites):
     context, page, watch = open_route(
         browser, base, f"#/place/{UNKNOWN_TRACT}", DESKTOP, query=f"v=1&s={STATE}"
     )
-    expect(page.locator("#ctl-own")).not_to_have_text(
-        "Place: people, homes, permits and transit", timeout=30000
-    )
+    # An old Place link opens the tract on the Answer; its facts are its full profile's.
+    expect(page.get_by_test_id("county-answer").locator(".key-grid")).to_be_visible(timeout=30000)
+    shell.open_expand(page)
     body = page.locator("main#main")
     expect(body).to_contain_text(facts["sewer_unknown"]["label"], timeout=30000)
     expect(body).to_contain_text(facts["sewer_unknown"]["text"])

@@ -2,7 +2,7 @@
 
 In a real browser on Testland it checks that:
 
-- no tool screen (State, Reform, Compare, Place) has a strip over the map: the left panel
+- no tool screen (State, Reform, Compare, a county on the Answer) has a strip over the map: the left panel
   names the state and the scenario (its line), marks the screen in view under "Show", and its
   foot carries "frozen at <as-of>" and the run id; the as-of date and the run id are the run
   reply's own (no number is made in the browser); the Methods page has no strip either (it is
@@ -16,8 +16,9 @@ In a real browser on Testland it checks that:
   is judgement, what would flip it, second opinions;
 - Reform: one Current law card (what this law changes, transit status, implementation, the
   bills as what-ifs that did not pass) and one closed Variants section, "never the headline";
-- Place: the Background drawer, "Background facts (not in the estimate)", is closed by
-  default, and no tour step points into it;
+- a county on the Answer (an old Place link opens it there): the Background drawer,
+  "Background facts (not in the estimate)", is closed by default, and no tour step points
+  into it;
 - on a phone there is no strip either; the sheet's panel carries the same foot.
 """
 
@@ -37,7 +38,7 @@ SCREENS = {
     "state": "answer",
     "#/reform/adu": "how",
     "compare": "compare",
-    "#/place/99001": "place",
+    "#/place/99001": "answer",  # an old Place link: the Answer with the county open
 }
 
 
@@ -162,6 +163,8 @@ def test_place_background_drawer_is_closed_and_off_the_tour(browser, base_url):
     context, page, _watch = open_route(
         browser, base_url, "#/place/99001", DESKTOP, query="v=1&s=TL"
     )
+    # The county's drawer is at the end of its full profile, under Expand.
+    shell.open_expand(page)
     drawer = page.get_by_test_id("background")
     expect(drawer).to_be_attached(timeout=60000)
     expect(drawer.locator("summary")).to_contain_text("Background facts (not in the estimate)")
@@ -171,13 +174,17 @@ def test_place_background_drawer_is_closed_and_off_the_tour(browser, base_url):
     expect(drawer).to_have_attribute("open", "")
     expect(page.get_by_test_id("context-panel")).to_be_visible(timeout=30000)
     context.close()
-    # No tour step points into the drawer (the tour runs on State).
+    # No tour step points into the drawer (the tour runs on State, where the state's own
+    # drawer ends the Answer, closed).
     context, page, _watch = open_route(browser, base_url, "state", DESKTOP)
     wait_results(page)
     page.locator('[data-zone="left"] .tour-btn').click()
     for _ in range(5):
-        # The spotlight never sits over the drawer: the drawer is not on the State screen.
-        assert page.locator("[data-testid=background]").count() == 0
+        # The spotlight never sits over the drawer, and the guide never opens it.
+        step = page.locator(".tour[data-step]").get_attribute("data-step")
+        assert step != "background", step
+        for d in page.locator("[data-testid=background]").all():
+            assert d.get_attribute("open") is None
         page.keyboard.press("ArrowRight")
     context.close()
 

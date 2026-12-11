@@ -1767,63 +1767,7 @@ a.menu-item {
   }
 }
 
-/* Print: the place profile without the controls. Its page size (US Letter, portrait) is in
-   css/place-print.css, which the Place screen turns on only while it is open, so it follows the
-   slides' landscape page in the cascade and leaves the slides untouched. */
-@media print {
-  body[data-route="place"] .topbar,
-  body[data-route="place"] .skip-link,
-  body[data-route="place"] .place-tools,
-  body[data-route="place"] .place-actions,
-  body[data-route="place"] .toast-region {
-    display: none !important;
-  }
-  body[data-route="place"] .screen {
-    padding-top: 0;
-  }
-  body[data-route="place"] .page {
-    padding: 0;
-    max-width: none;
-  }
-  body[data-route="place"] .page-title {
-    font-size: 22pt;
-  }
-  body[data-route="place"] .place-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8pt;
-  }
-  body[data-route="place"] .place-profile {
-    gap: 8pt;
-  }
-  body[data-route="place"] .card {
-    box-shadow: none;
-    border-radius: 0;
-    border-width: 0 0 0 0;
-    border-top: 2px solid var(--accent);
-  }
-  body[data-route="place"] .card-head {
-    padding: 6pt 0 2pt;
-  }
-  body[data-route="place"] .card-body {
-    padding: 0 0 4pt;
-    gap: 4pt;
-  }
-  body[data-route="place"] .place-summary {
-    font-size: 11pt;
-    break-after: avoid;
-  }
-  body[data-route="place"] .card-head,
-  body[data-route="place"] .fact {
-    break-inside: avoid;
-  }
-  body[data-route="place"] .fact {
-    padding: 2pt 0;
-    font-size: 9pt;
-  }
-  body[data-route="place"] .fact-src::after {
-    content: "";
-  }
-}
+/* Print: a county open on the Answer prints alone; its rules are in css/place-print.css. */
 
 /* Static site only (js/ui/static-note.js): a plain note pinned to the top of the screen area. */
 .static-note {

@@ -371,10 +371,10 @@ def test_results_are_one_column_without_tabs(browser, site_url):
     context, page = open_page(browser, DESKTOP)
     watch = Watch(page, site_url)
     land(page, site_url, "PA", PACKAGE, want["lead"])
-    # The only tabs are the four result views at the top (Answer, Compare, Why, Place); the
+    # The only tabs are the three result views at the top (Answer, Compare, Why); the
     # Answer itself has none.
     expect(page.locator("[data-zone=right] [role=tab]:not(.result-tab)")).to_have_count(0)
-    expect(page.locator("[data-zone=right] .result-tab[role=tab]")).to_have_count(4)
+    expect(page.locator("[data-zone=right] .result-tab[role=tab]")).to_have_count(3)
     expect(page.get_by_test_id("pv-top-counties")).to_be_visible()
     assert watch.problems == []
     context.close()

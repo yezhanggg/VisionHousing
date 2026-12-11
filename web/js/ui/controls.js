@@ -3,11 +3,12 @@
  * holding the inputs only, read top to bottom as "pick a state → pick reforms → pick what the map
  * shows". Each section has a number, a name and one short line saying what it is for; the three
  * numbered sections each sit in their own rounded card with a light border (css/controls.css
- * `.ctl-card`). Which result to read (Answer, Compare, Why, Place) is a row of tabs at the top of
+ * `.ctl-card`). Which result to read (Answer, Compare, Why) is a row of tabs at the top of
  * the Results panel (`ResultTabs`, drawn by ui/dock.js), not a control here.
  *
  *   1 State     the US as small squares beside the turning wheel of every covered state
- *               (ui/state-chooser.js), then the county search.
+ *               (ui/state-chooser.js), then the county search (a county found opens on the
+ *               Answer, in its county section).
  *   2 Reforms   the five benchmark reforms as one-line switch rows: the name, the switch and a
  *               small "i" that opens the reform's short card (`ReformInfo`). No figures here:
  *               the homes a reform adds are results, at the top of the Results panel. Each
@@ -18,7 +19,7 @@
  *   3 Map       the shell's "Map" section (ui/map-shows.js): Colour by, Show as, the Over time
  *               and Districts switches, the basemap.
  *   Settings for this view   the view's own inputs (Why: the reform picker, its funnel steps
- *               and assumptions; Place: the place search), only where it has some.
+ *               and assumptions), only where it has some.
  *   More        folded: Current law (the baseline), the state's bills and extra scenarios
  *               (never the headline), Score a bill (live app with the assistant on).
  *   foot        one grey line: frozen at <as-of> · run <id> (the same run id the exports and
@@ -291,25 +292,26 @@ function MoreFold({ sc, catalog, unsaved }) {
 }
 
 /**
- * The results' four views, in order: the tabs at the top of the Results panel (ui/dock.js).
+ * The results' three views, in order: the tabs at the top of the Results panel (ui/dock.js).
  * `screen` is the route; `show` the old row id (kept as `data-show`, so saved paths still hold);
- * `hint` the tab's tooltip.
+ * `hint` the tab's tooltip. One county's result and profile are part of the Answer: a county
+ * picked on the map, in a list or by search opens there (screens/state.js), so there is no
+ * Place tab.
  */
 export const RESULT_TABS = [
-  { id: "answer", screen: "state", label: "Answer", show: "answer", hint: "The state's homes added, and where" },
+  { id: "answer", screen: "state", label: "Answer", show: "answer", hint: "The state's homes added, and where; a county you pick" },
   { id: "compare", screen: "compare", label: "Compare", show: "compare", hint: "Which reform adds the most" },
   { id: "why", screen: "reform", label: "Why", show: "how", hint: "Every step, the drivers, the evidence" },
-  { id: "place", screen: "place", label: "Place", show: "place", hint: "One county: its result and profile" },
 ];
 
-/** The tab in view: the screen's (the Answer holds Over time too). */
+/** The tab in view: the screen's (the Answer holds Over time and an open county too). */
 export function tabNow(name = route.value.name) {
-  return { state: "answer", compare: "compare", reform: "why", place: "place" }[name] || "";
+  return { state: "answer", compare: "compare", reform: "why" }[name] || "";
 }
 
 /**
- * A tab's address: Why opens the first reform on (else ADU); Place the place in view on Place,
- * else the county last opened in this state (opened on the Answer), else the search.
+ * A tab's address: Why opens the first reform on (else ADU); the Answer keeps its open county
+ * and, pressed on another view, opens on the county last opened on it in this state.
  */
 export function tabLink(id, sc = scenario.value) {
   const t = RESULT_TABS.find((x) => x.id === id);
@@ -318,11 +320,11 @@ export function tabLink(id, sc = scenario.value) {
     const first = sc.reforms.find((k) => BENCHMARK_IDS.includes(k)) || defaultReform();
     return hrefFor("reform", first);
   }
-  if (t.screen === "place") {
+  if (t.screen === "state") {
     const r = route.value;
     const last = lastCounty.value;
-    const fips = r.name === "place" ? r.param : last.state === sc.state ? last.fips : "";
-    return hrefFor("place", fips, sc);
+    const fips = r.name === "state" ? r.county : last.state === sc.state ? last.fips : "";
+    return hrefFor("state", "", sc, fips);
   }
   return hrefFor(t.screen);
 }
@@ -334,7 +336,7 @@ let refocusTab = "";
 export const resultTabId = (id) => `result-tab-${id}`;
 
 /**
- * The row of tabs at the top of the Results panel: Answer · Compare · Why · Place. They are
+ * The row of tabs at the top of the Results panel: Answer · Compare · Why. They are
  * tabs to a screen reader (a tablist; the one in view is selected and labels the panel under
  * it, `panel` the id of the Results panel's body) and to the keyboard: Tab reaches the row
  * once, on the tab in view; Left / Right (round the ends), Home and End move along it; Enter

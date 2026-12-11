@@ -197,7 +197,8 @@ def test_screen_list():
     assert len(names) == len(set(names)) == 6
     assert bd.SCREEN_SIZE == {"width": 1920, "height": 1080}
     assert bd.SCREEN_MAX_BYTES == 400_000
-    modes = {"state", "reform", "place", "method", "compare"}
+    # The old Place screen is the Answer's county section now (#/state?...&c=<county>).
+    modes = {"state", "reform", "method", "compare"}
     for sc in bd.SCREENS:
         assert sc.route.split("?")[0].split("/")[0] in modes
         assert not re.search(r"\d", sc.caption.replace("3D", ""))  # captions carry no numbers

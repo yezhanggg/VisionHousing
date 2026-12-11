@@ -33,6 +33,7 @@ import re
 from pathlib import Path
 
 import test_shell as shell
+from colour_picker import expect_list_value
 from playwright.sync_api import expect
 from test_shell import DESKTOP, SHOTS, camera, open_route, wait_results
 
@@ -107,7 +108,7 @@ def test_projection_replaces_permits_by_year(browser, base_url):
     expect(camera(page).get_by_role("button", name="3D", exact=True)).to_be_disabled()
     # The default model is the scenario's reform, counted since 2027.
     expect(page.get_by_test_id("proj-show-reform")).to_be_checked()
-    expect(page.get_by_test_id("proj-a")).to_have_value("adu")
+    expect_list_value(page, "proj-a", "adu")
     expect(page.get_by_test_id("proj-count").locator("input[value=cum]")).to_be_checked()
     # Today's pace counts this year by default, and the card says the baseline keeps today's pace.
     page.get_by_test_id("proj-show-baseline").check()
@@ -206,8 +207,8 @@ def test_difference_mode_with_paired_draws(browser, base_url):
     ab = next(p for p in pairs if p["a"] == "adu" and p["b"] == "fees")
     ba = next(p for p in pairs if p["a"] == "fees" and p["b"] == "adu")
     page.get_by_test_id("proj-show-diff").check()
-    expect(page.get_by_test_id("proj-a")).to_have_value("adu")
-    expect(page.get_by_test_id("proj-b")).to_have_value("fees")
+    expect_list_value(page, "proj-a", "adu")
+    expect_list_value(page, "proj-b", "fees")
     go_to_year(page, 2029)
     expect(page.get_by_test_id("proj-state")).to_contain_text(ab["state"]["shown"]["share"])
     # The pair shares are shares, and A vs B mirrors B vs A, county by county.

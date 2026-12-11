@@ -137,6 +137,29 @@ def test_toggle_chamber_click_panel_and_print(browser, base_url):
     expect(panel.locator(".district-caveat")).to_contain_text(flagged["caveat_text"])
     for item in lower["limits"]["districts"]["items"]:
         expect(panel).to_contain_text(item)
+    # The limits are short by default (ui/limits.js): the district limits' first three as
+    # one-line bullets, "N more limits", and one button that opens every group in full.
+    groups = [lower["limits"]["districts"]] + [
+        lower["limits"]["reforms"][r["key"]]
+        for r in lower["reforms"]
+        if lower["limits"]["reforms"].get(r["key"], {}).get("items")
+    ]
+    total = sum(len(g["items"]) for g in groups)
+    limits = panel.get_by_test_id("district-limits")
+    expect(limits.get_by_test_id("limits-short").locator("li")).to_have_count(3)
+    expect(limits.get_by_test_id("limits-more")).to_have_text(f"{total - 3} more limits")
+    expect(limits.get_by_test_id("limits-full")).to_be_hidden()
+    toggle = limits.get_by_test_id("limits-toggle")
+    expect(toggle).to_have_text(f"Show all limits ({total})")
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-expanded", "true")
+    full = limits.get_by_test_id("limits-full")
+    expect(full.locator("li")).to_have_text([t for g in groups for t in g["items"]])
+    expect(full.locator(".lim-title")).to_have_text(
+        [f"{g['title']}{len(g['items'])}" for g in groups]
+    )
+    toggle.click()
+    expect(full).to_be_hidden()
     expect(panel).to_contain_text(lower["vintage"]["plans"])
     # Two reforms: the drivers load on request, each the statewide tornado's first sentence.
     panel.get_by_role("button", name=re.compile("Show each reform's top driver")).click()
@@ -172,6 +195,9 @@ def test_toggle_chamber_click_panel_and_print(browser, base_url):
     page.emulate_media(media="print")
     expect(page.locator(".district-print-head")).to_be_visible()
     expect(page.locator(".dock-left")).to_be_hidden()
+    # On paper every limit prints in full, with no short view and no button.
+    expect(panel.get_by_test_id("district-limits").get_by_test_id("limits-full")).to_be_visible()
+    expect(panel.get_by_test_id("district-limits").get_by_test_id("limits-toggle")).to_be_hidden()
     shot(page, "print-view")
     pdf = page.pdf(prefer_css_page_size=True, print_background=True)
     pages = len(re.findall(rb"/Type\s*/Page[^s]", pdf))

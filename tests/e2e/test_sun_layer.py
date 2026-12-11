@@ -1,7 +1,8 @@
-"""Browser checks for the "Sunny yard" map layer on the Place screen (headless, Testland).
+"""Browser checks for the "Sunny yard" map layer, with a county open on the Answer (Testland).
 
-- "Map shows" → More offers "Sunny yard" on Place only; elsewhere, and in a state whose
-  context reply has no sunny-yard records, it stays in place, greyed, with its reason.
+- "Colour by" in 3 Map offers "Sunny yard" only while a county is open on the Answer;
+  elsewhere ("open a county on the Answer"), and in a state whose context reply has no
+  sunny-yard records, it stays in place, greyed, with its reason.
 - Switched on, the counties take the server's fifth (`bin`) for the day shown; a county with no
   value is hatched ("Unknown"), never a zero. The key names the layer, its unit and level, the
   reply's banner, the fifths, the housing-mix line and the tile count; the day row (only while
@@ -34,7 +35,9 @@ base_url = shell.base_url
 static_url = shell.static_url
 browser = shell.browser
 
-PLACE = "#/place?v=1&s=TL"
+# A county open on the Answer (the old Place address, #/place/99001?v=1&s=TL, opens the same):
+# the only view that offers the sunny yard.
+PLACE = "#/state?v=1&s=TL&c=99001"
 # The county map reply (live: GET /states/TL/map; static: an exported TL/maps/ file). Left and
 # Right on the map step through the counties in its order.
 MAP_REPLY = re.compile(r"/states/TL/map\?|/TL/maps/[^/?]+\.json$")
@@ -243,7 +246,7 @@ def test_greyed_off_place_and_without_records(browser, base_url):
     expect(item).to_be_disabled()
     # The option says why it is greyed, in its own words, as its second line (no brackets).
     expect(item.locator(".ms-option-name")).to_have_text("Sunny yard")
-    expect(item.locator(".ms-why")).to_have_text("open Place")
+    expect(item.locator(".ms-why")).to_have_text("open a county on the Answer")
     expect(item).not_to_contain_text("(")
     context.close()
     # A state whose reply has no sun records: greyed with its reason.
@@ -368,7 +371,13 @@ def test_assumed_tag_gap_reason_borrowed_words_and_few_counties(browser, base_ur
             cols["value_state"][i], cols["value"][i], cols["bin"][i] = "missing", None, None
             cols["text"][i] = reply["panel"]["words"]["empty_value"]
     context, page, watch = open_place(browser, base_url, reply, r"/api/v1/states/TL/context$")
-    # The state context is in the Place screen's closed Background drawer.
+    # The state context is in the closed Background drawer, inside the Answer's county section
+    # under Expand (open for this module) > More detail.
+    detail = page.get_by_test_id("place-detail")
+    expect(detail).to_be_attached(timeout=60000)
+    if detail.get_attribute("open") is None:
+        detail.locator("summary").first.click()
+    expect(detail).to_have_attribute("open", "")
     drawer = page.get_by_test_id("background")
     if drawer.get_attribute("open") is None:
         drawer.locator("summary").click()

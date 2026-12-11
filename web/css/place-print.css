@@ -1,14 +1,70 @@
 /*
- * Print page for the Place screen only. web/js/screens/place.js adds this file once, the
- * first time the screen opens, as the last stylesheet, and sets its media to "print" while the
- * screen is open and "not all" when it closes (never removing it, so its request is never
- * cancelled). So it is the last @page rule in the cascade (after slides.css) only on that
- * screen: a place profile prints on US Letter, portrait, while the slides keep their
+ * Print page for a county open on the Answer only. web/js/screens/place.js (`CountyAnswer`)
+ * adds this file once, the first time a county opens, as the last stylesheet, and sets its
+ * media to "print" while a county is open and "not all" when it closes (never removing it, so
+ * its request is never cancelled). So it is the last @page rule in the cascade (after
+ * slides.css) only while a county is open: the county's profile prints on US Letter,
+ * portrait, alone (no map, no controls, no state results), while the slides keep their
  * landscape page.
  */
 @media print {
   @page {
     size: letter portrait;
     margin: 0.5in 0.55in 0.6in;
+  }
+
+  .site-bar,
+  .skip-link,
+  .tour-offer,
+  .map-area,
+  .map-canvas,
+  .hover-ring,
+  .hud-top,
+  .hud-tools,
+  .hud-chat,
+  .sheet-handle,
+  [data-zone="left"],
+  [data-zone="right"] .dock-head,
+  [data-zone="right"] .tabs-row,
+  [data-zone="right"] .result-tabs,
+  [data-zone="right"] .rs-bar,
+  [data-zone="right"] .panel-grip,
+  .county-answer-bar,
+  .county-answer ~ *,
+  .look-expand,
+  .look-less,
+  .toast-region {
+    display: none !important;
+  }
+
+  html,
+  body,
+  .shell,
+  .hud,
+  .hud-sheet,
+  [data-zone="right"],
+  [data-zone="right"] .dock-body {
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    transform: none !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    display: block !important;
+  }
+
+  .county-answer {
+    border: 0;
+    padding: 0;
+  }
+
+  .county-answer .card,
+  .county-answer .look-card,
+  .county-answer .key-tile {
+    break-inside: avoid;
+    box-shadow: none;
   }
 }

@@ -46,7 +46,7 @@ def test_list_rows_and_aria(browser, base_url):
     expect(homes.locator(".mc-check svg")).to_have_count(1)
     expect(box.locator("[role=option][aria-selected=true]")).to_have_count(1)
     # Greyed here (the State screen): the law map, the funnel and the sunny yard, with reasons.
-    for layer, why in (("law", "open Why for one reform"), ("sun", "open Place")):
+    for layer, why in (("law", "open Why for one reform"), ("sun", "open a county on the Answer")):
         row = colour_option(page, layer)
         expect(row).to_have_attribute("aria-disabled", "true")
         expect(row).to_be_disabled()
@@ -90,10 +90,11 @@ def test_keys_and_greyed_options(browser, base_url):
     on(page, "homes")
     page.keyboard.press("ArrowDown")
     on(page, "law")
-    # End skips the greyed "Sunny yard" (Place only): the last colour that can be picked.
+    # End skips the greyed "Sunny yard" (only with a county open on the Answer): the last colour
+    # that can be picked.
     sun = colour_option(page, "sun")
     expect(sun).to_have_attribute("aria-disabled", "true")
-    expect(sun.locator(".ms-why")).to_have_text("open Place")
+    expect(sun.locator(".ms-why")).to_have_text("open a county on the Answer")
     page.keyboard.press("End")
     last = active()
     assert last != sun.get_attribute("id"), last

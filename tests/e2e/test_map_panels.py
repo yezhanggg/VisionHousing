@@ -250,8 +250,11 @@ def test_find_a_county_opens_the_first_match(browser, base_url):
     find = page.locator(".map-find-input")
     find.fill(prefix)
     find.press("Enter")
-    expect(page.locator(".county-panel #county-title")).to_have_text(first["name"])
+    # The county opens on the Answer, at the top of its results (the tab stays on Answer).
+    expect(page.locator("[data-testid=county-answer] #county-title")).to_have_text(first["name"])
+    expect(page).to_have_url(re.compile(rf"&c={first['fips']}$"))
     page.keyboard.press("Escape")
+    expect(page.get_by_test_id("county-answer")).to_have_count(0)
     find.fill("zzz no such place")
     find.press("Enter")
     none = page.get_by_test_id("map-find-none")

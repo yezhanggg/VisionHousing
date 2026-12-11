@@ -22,9 +22,9 @@
  * Links, in order: Home ("#/"), Tool (the tool's screen last in view, with the scenario) and
  * Methods & GitHub ("#/method": one page with the method, the data and the project's code on
  * GitHub). The Slides screen is reached from the results (Share and export, the story). The tool's own
- * screens (State, Reform, Compare, Place) are the Results panel's tabs (Answer, Why, Compare,
- * Place: ui/controls.js `ResultTabs`) and the guided tour sits in the left panel's foot, not in
- * this bar.
+ * screens (State, Reform, Compare) are the Results panel's tabs (Answer, Why, Compare:
+ * ui/controls.js `ResultTabs`; a county opens on the Answer) and the guided tour sits in the
+ * left panel's foot, not in this bar.
  *
  * On a phone the bar is compact, with short labels always shown (Home, Tool, Methods; the full
  * name stays for screen readers and as a tooltip), the same on every page.
@@ -41,12 +41,14 @@ import { answerOffer, offerFirstVisit, TourOffer } from "./tour.js";
 /** How long the tool is on screen before the first-visit tour offer comes in. */
 const OFFER_DELAY = 900;
 
-/** The tool's four screens (the Results tabs name them in plain words: ui/controls.js `RESULT_TABS`). */
+/**
+ * The tool's three screens (the Results tabs name them in plain words: ui/controls.js
+ * `RESULT_TABS`). A county is part of the Answer (the State screen), not a screen of its own.
+ */
 export const TABS = [
   { name: "state", label: "State", icon: "sliders" },
   { name: "reform", label: "Reform", icon: "funnel" },
   { name: "compare", label: "Compare", icon: "compare" },
-  { name: "place", label: "Place", icon: "pin" },
 ];
 
 /** The home page (the intro). */
@@ -67,12 +69,15 @@ export const PAGES = [
 
 const TOOL_SCREENS = TABS.map((t) => t.name);
 
-/** The tool's screen last in view (State, Reform, Compare or Place): where "Tool" goes back to. */
-const lastTool = signal({ name: "state", param: "" });
+/**
+ * The tool's screen last in view (State, Reform or Compare, with the county open on the
+ * Answer): where "Tool" goes back to.
+ */
+const lastTool = signal({ name: "state", param: "", county: "" });
 // (It reads only the route: `atIntro` must not be read before main.js turns the intro on.)
 effect(() => {
   const r = route.value;
-  if (TOOL_SCREENS.includes(r.name)) lastTool.value = { name: r.name, param: r.param };
+  if (TOOL_SCREENS.includes(r.name)) lastTool.value = { name: r.name, param: r.param, county: r.county };
 });
 
 /** The address a link goes to, with the scenario in view. */
@@ -82,12 +87,12 @@ export function tabHref(name) {
   if (name === "tool") {
     const last = lastTool.value;
     const screen = last.name;
-    return screen === "reform" ? hrefFor("reform", last.param || defaultReform()) : hrefFor(screen, screen === "place" ? last.param : "");
+    return screen === "reform" ? hrefFor("reform", last.param || defaultReform()) : hrefFor(screen, "", scenario.value, last.county);
   }
   return name === "reform" ? hrefFor("reform", defaultReform()) : hrefFor(name);
 }
 
-/** The page in view: "home" on the intro, "tool" on any of the four screens, else the route. */
+/** The page in view: "home" on the intro, "tool" on any of the three screens, else the route. */
 export function currentPage() {
   if (atIntro.value) return "home";
   const name = route.value.name;

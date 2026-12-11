@@ -119,7 +119,7 @@ export function SlidesScreen() {
 
   const back = () => {
     const s = lastScreen.value;
-    location.hash = hrefFor(s.name, s.param);
+    location.hash = hrefFor(s.name, s.param, undefined, s.county);
   };
 
   // Layout effect: the keys work from the first frame, not after the next paint.

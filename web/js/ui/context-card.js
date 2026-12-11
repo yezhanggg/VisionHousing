@@ -35,7 +35,7 @@
  */
 import { api, LocalOnlyError } from "../lib/api.js";
 import { html, useEffect, useId, useRef, useState } from "../lib/html.js";
-import { navigate } from "../state/store.js";
+import { showCounty } from "../state/store.js";
 import { Gap } from "./gap.js";
 import { Icon } from "./icons.js";
 import { PatternsView } from "./patterns.js";
@@ -449,7 +449,7 @@ function CountyTable({ reply, names, csv }) {
         </tr></thead>
         <tbody>
           ${geoids.map((g) => html`<tr data-geoid=${g}>
-            <th scope="row"><button type="button" class="ctx-link" onClick=${() => navigate("place", g)}>${name(g)}</button></th>
+            <th scope="row"><button type="button" class="ctx-link" onClick=${() => showCounty(g)}>${name(g)}</button></th>
             ${ids.map((id) => {
               const e = entry(reply.values.county[id], g);
               return html`<td data-th=${def(id).title} data-indicator=${id}>

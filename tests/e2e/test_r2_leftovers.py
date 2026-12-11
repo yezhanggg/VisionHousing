@@ -6,7 +6,8 @@
   scope words stay readable (visible text or title);
 - Compare, the other scope buttons: the server's short words on one line, the long label as
   title and description;
-- Place on a phone, the Homes layer with no reform on: the legend is never an empty box
+- a county open on the Answer on a phone, the Homes layer with no reform on: the legend is
+  never an empty box
   (shown with words, or not shown at all); on State "County table" is in the right panel's
   header;
 - Patterns: the decision rule's note is printed beside the declared date, word for word from
@@ -137,8 +138,9 @@ EMPTY_JS = """(el) => el.offsetParent === null
 
 def test_phone_place_homes_key_is_never_an_empty_box(browser, base_url):
     context, page, _watch = open_route(
-        browser, base_url, "#/place", PHONE, query="v=1&s=TL", is_mobile=True, has_touch=True
-    )
+        browser, base_url, "#/state", PHONE, query="v=1&s=TL&c=99001", is_mobile=True,
+        has_touch=True,
+    )  # fmt: skip
     expect(page.locator(".map-canvas canvas")).to_have_count(1, timeout=30000)
     key = page.locator(".hud .map-legend")
     expect(key).to_have_count(1, timeout=30000)
@@ -162,8 +164,8 @@ def test_phone_place_homes_key_is_never_an_empty_box(browser, base_url):
 def test_patterns_print_the_rule_note_beside_the_declared_date(browser, base_url):
     reply = api(base_url, "context/patterns?state=TL")
     assert reply["status"] == "ok" and reply["rule_note"]
-    context, page, _watch = open_route(browser, base_url, "#/place", DESKTOP, query="v=1&s=TL")
-    # The patterns sit in the Place screen's closed Background drawer: open it.
+    context, page, _watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL")
+    # The patterns sit in the closed Background drawer at the end of the Answer: open it.
     drawer = page.get_by_test_id("background")
     expect(drawer).to_be_attached(timeout=30000)
     drawer.locator("summary").first.click()

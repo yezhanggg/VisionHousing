@@ -19,7 +19,14 @@
  *                A scored bill's card (ui/bill-score.js) heads the results, and the folded AI
  *                draft of the brief and story (ui/ai-brief.js, every number checked against
  *                the engine) sits below them; both only in the live app with the assistant on.
- *                A picked county replaces the results with the county panel (Esc closes it).
+ *                A county picked (on the map, in a list, by "Find a county" or with the keys
+ *                on the map) heads the results as the county section (screens/place.js
+ *                `CountyAnswer`: its result, its key facts, Expand for its full profile); the
+ *                Results stay on the Answer and the state's results follow under it. The
+ *                county is in the address (`c=`), so a reload or a shared link reopens it;
+ *                "Back to <state>", the close button or Esc take it off. With no county
+ *                open, the closed Background drawer ("Background facts (not in the
+ *                estimate)", the state's context) ends the results.
  *                The deeper detail (drivers, assumptions, limits, verdicts) lives on the Why
  *                and Compare tabs and on the Methods & GitHub page.
  * Numbers move from their old to their new text when the scenario changes (ui/motion.js).
@@ -33,13 +40,12 @@ import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { api, baselineCard } from "../lib/api.js";
 import { learn, runningText, useJson, useRun } from "../lib/data.js";
-import { html, useEffect, useRef } from "../lib/html.js";
+import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { useMemo } from "preact/hooks";
 import { engage, hrefFor, lastCounty, scenario } from "../state/store.js";
 import { Status } from "../ui/bits.js";
 import { YearBars } from "../ui/charts.js";
 import { StateBasics } from "../ui/context-card.js";
-import { CountyPanel } from "../ui/county-panel.js";
 import { CountyTable } from "../ui/county-table.js";
 import { EvidenceChip } from "../ui/spine.js";
 import { HiddenRange, hiddenOne, hiddenView, notMeasuredMap, viewText } from "../ui/tod-status.js";
@@ -58,6 +64,8 @@ import { HowSureLink } from "../ui/how-sure.js";
 import { useCatalog } from "../ui/extras.js";
 import { BillCard } from "../ui/bill-score.js";
 import { AiBrief } from "../ui/ai-brief.js";
+import { ContextPanel } from "../ui/context-card.js";
+import { Background, COUNTY_PRINT_ITEM, CountyAnswer, TractPicker } from "./place.js";
 
 // The scenario switches moved to the shared left panel (ui/controls.js); kept here by name for
 // the modules and tests that import them from this screen.
@@ -94,6 +102,16 @@ function verdictPoint(run, id, named = false) {
   if (off) return { key: `verdict-${id}`, lead: `${who}${off.hidden_word}.`, text: named ? splitFirst(viewText(off))[0] : viewText(off) };
   if (!v?.word || !v.why?.text) return null;
   return { key: `verdict-${id}`, lead: `${who}${v.word}.`, text: named ? splitFirst(v.why.text)[0] : v.why.text };
+}
+
+/**
+ * "Open <county>": the county at the top of the map reply's first ranking, opened on the
+ * Answer (its result and profile head the results). Nothing while no county is ranked.
+ */
+function OpenTopCounty({ map, sc }) {
+  const top = (map?.rankings || [])[0]?.rows?.find((r) => r.value?.shown);
+  if (!top) return null;
+  return html`<${NextLink} href=${hrefFor("state", "", sc, top.fips)} testid="next-county">Open ${top.name}: its result and profile<//>`;
 }
 
 /** The first limit the engine lists for one reform, else the general one. */
@@ -167,7 +185,7 @@ function StateResults({ run, map, sc, onPick, table }) {
       <${NextLink} href=${hrefFor("compare")} testid="next-compare">Compare all five reforms<//>
       ${map.data?.rankings?.length > 0 && html`<${PanelHead} of="where" />`}
       <${TopRanked} map=${map.data} onPick=${onPick} foot=${tableButton} state=${sc.state} />
-      <${NextLink} href=${tabLink("place", sc)} testid="next-place">Open a county<//>
+      <${OpenTopCounty} map=${map.data} sc=${sc} />
       <${KeyPoints} title="How to read it" testid="pv-points" items=${[
         { key: "base", lead: "Baseline:", text: "homes permitted if current law stays the same." },
         { key: "range", lead: "Likely range:", text: "where the result most likely falls, low to high." },
@@ -209,7 +227,7 @@ function StateResults({ run, map, sc, onPick, table }) {
     <${NextLink} href=${hrefFor("compare")} testid="next-compare">Compare all five reforms<//>
     ${map.data?.counties?.length > 0 && html`<${PanelHead} of="where" />`}
     <${TopRanked} map=${map.data} onPick=${onPick} foot=${tableButton} state=${sc.state} />
-    <${NextLink} href=${tabLink("place", sc)} testid="next-place">Open a county<//>
+    <${OpenTopCounty} map=${map.data} sc=${sc} />
     <${PanelHead} of="why" />
     ${one && !hidden && html`<${MiniFunnel} run=${run.data} k=${one} />`}
     ${sc.reforms.map((id) => html`<${ScopeNote} key=${`scope-${id}`} run=${run.data} id=${id} />`)}
@@ -234,10 +252,28 @@ function StateResults({ run, map, sc, onPick, table }) {
   </div>`;
 }
 
+/**
+ * The state's background facts (ui/context-card.js at the state level: migration, jobs at
+ * large firms, housing costs, buyers, growth rank, sun and shade, the patterns), in the closed
+ * Background drawer at the end of the Answer while no county is open: off the default path,
+ * never in the estimate. A county open on the Answer has its own, in its full profile.
+ */
+function StateBackground({ state, map }) {
+  const [open, setOpen] = useState(false);
+  const names = useMemo(() => Object.fromEntries((map?.counties || []).map((c) => [c.fips, c.name])), [map]);
+  return html`<div class="state-background" data-testid="state-background">
+    <${Background} open=${open} onToggle=${setOpen}>
+      <${ContextPanel} state=${state} level="state" names=${names} /><//>
+  </div>`;
+}
+
 /** The run's period last read ("2027–2031"), kept while the next run loads. */
 let lastSpan = "";
 
-/** The State mode: the scenario on the left, the results (or the open county) on the right. */
+/**
+ * The State mode: the scenario on the left, the results on the right, headed by the open
+ * county (`picked`: the address's `c=`, a county or a tract) when there is one.
+ */
 export function StateMode({ map: given, picked, pick, close, table, setTable, toggleTable }) {
   const sc = scenario.value;
   const run = useRun(sc);
@@ -248,8 +284,8 @@ export function StateMode({ map: given, picked, pick, close, table, setTable, to
   const masked = useMemo(() => (off && given.data ? notMeasuredMap(given.data, off) : null), [given.data, off]);
   const map = masked ? { ...given, data: masked } : given;
   useEffect(() => learn(run.data), [run.data]);
-  // The county open here is the one the Place tab opens on; closing it here lets it go (a
-  // county last opened on Place stays until then).
+  // The county open here is the one the Answer tab opens on again from Compare or Why
+  // (ui/controls.js `tabLink`); closing it here lets it go.
   const wasPicked = useRef("");
   useEffect(() => {
     if (picked) lastCounty.value = { state: sc.state, fips: picked };
@@ -267,17 +303,14 @@ export function StateMode({ map: given, picked, pick, close, table, setTable, to
     otherOn ? `${otherOn} other scenario${otherOn > 1 ? "s" : ""} on` : "",
   ].filter(Boolean).join(" · ");
   const added = e?.headline?.numbers?.find((x) => x.key === "added");
-  const row = map.data?.counties.find((c) => c.fips === picked);
+  const row = picked ? map.data?.counties.find((c) => c.fips === picked.slice(0, 5)) : null;
   const chip = off ? off.not_shown : added ? `${added.shown.p10} to ${added.shown.p90}` : e ? "No reform on" : "";
   // The header's period stays while the next run loads (it is the same five years), so the
   // line under "Results" does not flip to "five years" and back.
   if (e?.span) lastSpan = e.span;
   const span = e?.span || lastSpan || "five years";
   let right;
-  if (picked) {
-    right = html`<${CountyPanel} key=${picked} sc=${sc} fips=${picked} row=${row} ids=${map.data?.ids}
-      run=${run.data} onClose=${close} />`;
-  } else if (table && map.data) {
+  if (table && map.data) {
     right = html`<${CountyTable} map=${map.data} onOpen=${pick} selected=${picked} />
       <div class="dock-foot"><button type="button" class="btn btn-quiet btn-xs" onClick=${() => setTable(false)}>
         <${Icon} name="chevronLeft" size=${15} /><span>Back to the results</span></button></div>`;
@@ -288,11 +321,24 @@ export function StateMode({ map: given, picked, pick, close, table, setTable, to
   // A scored bill's scenario (ui/bill-score.js): its confirmed levers and quotes head the
   // results; the AI draft of the brief (ui/ai-brief.js) sits below them, beside the fixed-rule
   // brief. Both are absent when the assistant setting is off.
-  if (!picked && !table) right = html`<${BillCard} sc=${sc} />${right}<${AiBrief} sc=${sc} />`;
-  return html`<${Dock} side="left" mode="state" title="Controls" label=${onWords} />
-    <${Dock} side="right" mode=${picked ? "county" : table ? "table" : "state"} title="Results" icon="chart"
-      sub=${picked ? `${row?.name || "County"} · ${stateName(sc.state)}` : `${stateName(sc.state)} · ${span}`} chip=${chip}
-      busy=${run.loading || map.loading} actions=${html`<${ResultActions} />`}>
+  if (!table) right = html`<${BillCard} sc=${sc} />${right}<${AiBrief} sc=${sc} />
+    ${!picked && run.data && html`<${StateBackground} state=${sc.state} map=${map.data} />`}`;
+  // The open county heads the Answer; the state's results follow under a plain line.
+  const countyOpen = Boolean(picked) && !table;
+  if (countyOpen) {
+    right = html`<${CountyAnswer} map=${map} sc=${sc} geoid=${picked} run=${run.data} onClose=${close} />
+      <p class="county-answer-then" data-testid="county-then">${stateName(sc.state)}, the whole state</p>
+      ${right}`;
+  }
+  // The open county's own control (the left panel holds every input): one of its census tracts.
+  const countyWord = countyOpen ? (picked.length === 11 ? "Census tract" : row?.name || "County") : "";
+  return html`<${Dock} side="left" mode="state" title="Controls" label=${onWords}
+      ownTitle=${countyOpen ? `County: ${row?.name || picked.slice(0, 5)}` : ""}>
+      ${countyOpen && html`<${TractPicker} key=${picked.slice(0, 5)} state=${sc.state} county=${picked.slice(0, 5)} current=${picked} />`}
+    <//>
+    <${Dock} side="right" mode=${table ? "table" : "state"} title="Results" icon="chart"
+      sub=${countyOpen ? `${countyWord} · ${stateName(sc.state)} · ${span}` : `${stateName(sc.state)} · ${span}`} chip=${chip}
+      busy=${run.loading || map.loading} actions=${html`<${ResultActions} more=${countyOpen ? [COUNTY_PRINT_ITEM] : []} />`}>
       ${right}
     <//>`;
 }

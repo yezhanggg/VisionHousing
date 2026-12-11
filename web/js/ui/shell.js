@@ -20,10 +20,10 @@
  * `MapSection`, handed to every left dock through `MapSectionSlot`), the screen's own
  * controls, the folded More, and a foot with the run's frozen-at date and id and the tour.
  * The right column holds the right panel, which holds every result in one column of one
- * width, under one row of tabs that picks the view (Answer · Compare · Why · Place:
- * ui/controls.js `ResultTabs`); Compare and Place end their short view with "Expand",
- * which opens the full detail under it in the same panel (`lookMore`, ui/preview.js
- * `LookMore`): the panel keeps its size and the reader scrolls. Its header holds the buttons
+ * width, under one row of tabs that picks the view (Answer · Compare · Why:
+ * ui/controls.js `ResultTabs`); Compare, Why and a county open on the Answer end their short
+ * view with "Expand", which opens the full detail under it in the same panel (`lookMore`,
+ * ui/preview.js `LookMore`): the panel keeps its size and the reader scrolls. Its header holds the buttons
  * that act on the results: Story (played inside the panel, ui/story.js) and Share and export.
  * The right column stacks the results panel, then the legend
  * (`useKeyColumn` sets `--keycol-h`; on a wide screen it starts folded into one line,
@@ -34,16 +34,20 @@
  * measures the zones and tells the map (`mapInsets`), so the state, or a picked county, is
  * fitted inside the free area, and the map fits again when a panel folds or is resized.
  *
- * Modes (the routes #/state, #/reform/<id>, #/compare and #/place/<geoid>) only change
+ * Modes (the routes #/state, #/reform/<id> and #/compare) only change
  * what the two panels hold and what the map shades; the map is never drawn again from
  * scratch. Each mode's screen module renders its two panels (`<Dock side="left">` and
  * `<Dock side="right">`) with the map data the shell gives it:
  *
- *   State    left: the scenario switches     right: results, counties, why and limits
+ *   State    left: the scenario switches     right: results, counties, why and limits; a
+ *                                            county picked heads them (its result and profile)
  *   Reform   left: reform picker, Add to scenario, assumptions, policy dial
  *            right: the headline, decision, funnel, why and limits, evidence
  *   Compare  left: the scenario switches     right: which reform does the most, the package, the table
- *   Place    left: place search              right: the place's summary and profile
+ *
+ * The county open on the Answer is in the address (`c=` on #/state, state/store.js
+ * `showCounty`), so a reload or a shared link reopens it; the old Place address
+ * (#/place/<geoid>) opens the Answer with that county.
  *
  * The "Map" section switches what the counties are shaded by (`mapMeasure`): the homes added as a
  * share of each county's baseline (the default), per 1,000 existing homes, the homes added,
@@ -53,8 +57,9 @@
  * in one of its classes; then it opens on per 1,000 homes (or homes added) and the key says
  * why (`openingMeasure` in ui/map.js).
  *
- * Clicking a county centres it (and opens it in the right panel; on Place it opens its
- * profile). Esc closes it.
+ * Clicking a county centres it and opens it in the right panel: on the Answer as the county
+ * section at the top of the results (its result, its key facts, Expand for its profile); on
+ * Compare and Why as their county panel. Esc closes it.
  *
  * With the district layer on (ui/districts-layer.js), the districts answer the pointer
  * instead of the counties, "Find my district" takes the county search's place, the legend
@@ -78,7 +83,7 @@ import { api } from "../lib/api.js";
 import { useJson, useMap, useRun } from "../lib/data.js";
 import { html, useEffect, useId, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { useMemo } from "preact/hooks";
-import { engage, engaged, hash, legendMin, lookMore, navigate, panelSize, prefs, route, scenario, setLookMore, setReforms, startTour, storyOpen, tourAsked, tourOpen } from "../state/store.js";
+import { closeCounty, engage, engaged, hash, legendMin, lookMore, panelSize, prefs, route, scenario, setLookMore, setReforms, showCounty, startTour, storyOpen, tourAsked, tourOpen } from "../state/store.js";
 import { useMedia } from "./bits.js";
 import { AskBox } from "./ask.js";
 import { Icon } from "./icons.js";
@@ -340,7 +345,7 @@ function useEnteredOnce() {
 /**
  * The search, in the left panel under the screen switch (a control, so it sits with the other
  * controls; handed to the left dock through `FindSlot`): "Find a county" (or "Find my
- * district" while the district layer is on). The Place screen has its own search there.
+ * district" while the district layer is on). A county found opens on the Answer.
  */
 function PanelFind({ counties, onFind, sc }) {
   return html`<div class="panel-find" role="search" aria-label="Map search" data-testid="panel-find">
@@ -643,8 +648,9 @@ export function Shell({ modes, hidden = false }) {
   // GitHub page is a plain document now, screens/method.js, and does not mount the shell.)
   const val = useJson(name === "method" ? `validation:${sc.state}` : "", () => api.validation(sc.state));
   const bp = name === "method" ? val.data?.by_place : null;
-  // Place: the place in the address is the one picked; a tract eases to its own point.
-  const placeId = name === "place" ? r.param : "";
+  // The Answer: the county (or tract) in the address (`c=`) is the one open; a tract eases to
+  // its own point. Compare and Why keep their own pick (`picked`), not in the address.
+  const placeId = name === "state" ? r.county : "";
   const points = useJson(placeId.length === 11 ? `tract-points:${sc.state}` : "", () => api.tractPoints(sc.state));
   const focusPoint = (() => {
     const p = points.data;
@@ -655,7 +661,10 @@ export function Shell({ modes, hidden = false }) {
     const lat = p.lat?.[i] ?? p.points?.[i]?.[1];
     return Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] : null;
   })();
-  const selected = name === "place" ? placeId.slice(0, 5) : picked;
+  const selected = name === "state" ? placeId.slice(0, 5) : picked;
+  // The county open in the right panel: the address's on the Answer, the pick elsewhere.
+  const open = name === "state" ? placeId : picked;
+  const closeOpen = () => (name === "state" ? closeCounty() : setPicked(""));
   // The 3D view's tract columns: the points once per state, the values per scenario.
   const three = view3d.value && !bp;
   const pts3 = useJson(three ? `tract-points:${sc.state}` : "", () => api.tractPoints(sc.state));
@@ -678,23 +687,26 @@ export function Shell({ modes, hidden = false }) {
   }, [any, name]);
   // Esc closes the open county (a popover or menu that is open takes Esc first).
   useEffect(() => {
-    if (!picked) return undefined;
+    if (!open) return undefined;
     const onKey = (e) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (e.target?.closest?.("input, select, textarea, [role=menu], .pop-panel")) return;
-      setPicked("");
+      closeOpen();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [picked]);
+  }, [open, name]);
   useEffect(() => () => {
     hoveredCounty.value = "";
     hoverPoint.value = null;
   }, []);
-  // A picked county on a phone pulls the sheet up so its panel shows.
+  // A county picked on a phone pulls the sheet up so its panel shows (one already in the
+  // address when the page opens leaves the sheet as it is: the map shows first).
+  const seenOpen = useRef(false);
   useLayoutEffect(() => {
-    if (picked && phone) setSheet(true);
-  }, [picked]);
+    if (seenOpen.current && open && phone) setSheet(true);
+    seenOpen.current = true;
+  }, [open]);
   // The story plays in the right panel: on a phone the sheet comes up to show it; a new screen
   // closes it.
   const story = Boolean(storyOpen.value);
@@ -734,13 +746,12 @@ export function Shell({ modes, hidden = false }) {
   }, [name]);
 
   const pick = (fips) => {
-    // Picking a county on the map or in a list is an action: the results open on it.
+    // Picking a county on the map or in a list is an action: the results open on it. On the
+    // Answer it opens in the address (the Answer's county section); elsewhere in the screen.
     engage();
-    if (name === "place") navigate("place", fips);
-    else {
-      setPicked(fips);
-      setTable(false);
-    }
+    if (name === "state") showCounty(fips);
+    else setPicked(fips);
+    setTable(false);
   };
   // The reader's pick wins; until then the map opens on the share of the baseline unless that
   // map would be one colour (`openingMeasure` in ui/map.js).
@@ -767,11 +778,14 @@ export function Shell({ modes, hidden = false }) {
   // it acts on the results (ui/dock.js `TableButton`).
   const toggleTable = () => {
     setTable(!table);
-    setPicked("");
+    closeOpen();
     if (phone) setSheet(true);
   };
+  // The "Map" section's view of the screen: a county open on the Answer is what the Place
+  // screen was, so its own layer (the context layer, "Sunny yard") can be picked there.
+  const layerName = name === "state" && placeId ? "place" : name;
   // The key's first line: what the map shows, in what unit, at what level.
-  const shows = layerOf({ name, measure });
+  const shows = layerOf({ name: layerName, measure });
   const unitWord = shows === "homes" && any ? UNITS.find(([id]) => id === measure)?.[1] || "" : "";
   const level = view3d.value && any ? "county and tract columns" : shows === "districts" ? "by district" : "by county";
   // On Compare the map asks for all five reforms together. The key says so only when the map
@@ -807,9 +821,10 @@ export function Shell({ modes, hidden = false }) {
   const place = stateName(sc.state);
   // The "Map" section, 3 Map in every left panel (ui/map-shows.js); the Methods & GitHub page
   // shades the back-test error instead, so it has none.
-  const mapSection = bp ? null : html`<${MapSection} name=${name} param=${name === "reform" ? shownReform : r.param} map=${map.data} measure=${measure}
+  const mapSection = bp ? null : html`<${MapSection} name=${layerName} param=${name === "reform" ? shownReform : r.param} map=${map.data} measure=${measure}
     opening=${opening.measure} state=${sc.state} overrides=${mapSc.overrides} pending=${mapPending} proj=${yearsOn ? proj : null} />`;
-  // The county search, in the left panel on every screen (on Place a county found opens there).
+  // The county search, in the left panel on every screen (a county found opens on the Answer
+  // there, and in the screen's own county panel on Compare and Why).
   const find = bp ? null : html`<${PanelFind} sc=${mapSc} counties=${map.data?.counties || []} onFind=${(f) => {
     hoveredCounty.value = f;
     pick(f);
@@ -847,7 +862,7 @@ export function Shell({ modes, hidden = false }) {
         <${MapSectionSlot.Provider} value=${mapSection}>
           <${FindSlot.Provider} value=${find}>
             <div class="hud-mode" key=${name}>
-              <${Mode} map=${map} mapScenario=${mapSc} picked=${picked} pick=${pick} close=${() => setPicked("")}
+              <${Mode} map=${map} mapScenario=${mapSc} picked=${open} pick=${pick} close=${closeOpen}
                 table=${table} setTable=${setTable} toggleTable=${toggleTable} validation=${val} />
             </div>
           <//>

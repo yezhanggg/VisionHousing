@@ -4,8 +4,7 @@
  *
  * They used to sit in the top bar. The top bar now holds only the product name and the
  * screens, and these actions travel with the results instead: the State screen's Results
- * panel, the Reform screen's side panel, and the head of the Compare, Place and Method
- * pages. Every action works on the scenario on screen (`viewScenario()`), so wherever the
+ * panel, the Reform screen's side panel, and the head of the Compare and Method pages. Every action works on the scenario on screen (`viewScenario()`), so wherever the
  * menu sits it exports what the reader is looking at:
  *   Reform   the reform shown, alone, with the scenario's assumption changes and cycle
  *            (the screen runs it alone even when it is not "Added to scenario")
@@ -19,7 +18,8 @@
  *                      `compact` draws a small button for a panel header;
  *                      `slides={false}` leaves "Open slides" out (the Slides view itself);
  *                      `more` adds a screen's own items at the end ({id, label, hint, run}:
- *                      Place's "Print / save PDF"), so a panel header keeps one menu.
+ *                      the open county's "Print / save PDF" on the Answer), so a panel
+ *                      header keeps one menu.
  *   `viewScenario()`   the scenario on screen, as above
  *   `ShareMenu`        the WAI-ARIA menu button: Enter, Space or Down opens it on the first
  *                      item, Up opens it on the last; Up / Down / Home / End move, Enter or

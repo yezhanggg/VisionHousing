@@ -9,7 +9,8 @@
  *                   pressing one opens it, as a click on the map does (all of them: Expanded)
  *   `OneLine`       one sentence with a small label ("Why", "Limits"): the first sentence of
  *                   the engine's text, at most three lines; "More" shows the rest in place
- *   `LookMore`      "Expand" at the end of a Look closer view's short view (Compare, Place, Why):
+ *   `LookMore`      "Expand" at the end of a Look closer view's short view (Compare, Why, a
+ *                   county open on the Answer):
  *                   the full detail opens under it in the same panel, one level, no fold inside
  *                   (the panel keeps its width; the reader scrolls); it then reads "Show less"
  *   `NextLink`      one plain link at the end of an Answer section, to the view that says more
@@ -123,7 +124,8 @@ export function OneLine({ label, text, testid = "" }) {
 }
 
 /**
- * "Expand", the last thing in a Look closer view's short view (Compare, Place and Why). Pressing
+ * "Expand", the last thing in a Look closer view's short view (Compare, Why and a county open
+ * on the Answer). Pressing
  * it shows the full detail (`children`) under it, in the same panel, all of it (no second fold
  * inside: one level to open, and either "Show less" closes the whole of it): the panel keeps
  * its size and the reader scrolls down. The button then reads "Show less" and puts

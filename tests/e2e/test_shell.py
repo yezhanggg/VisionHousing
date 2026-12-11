@@ -23,11 +23,13 @@ phone viewport, and checks that:
 - the scenario codec keeps good input, maps old reform ids and drops bad input (run in Node);
 - every screen shows the engine's numbers: each value on State, Reform, Compare, Method and
   the slides equals the text the API sends for the same scenario (consistency);
-- the county table equals the map reply, and the county panel shades its tracts;
+- the county table equals the map reply, and a county opened on the Answer shades its tracts
+  (under its Expand);
 - a custom assumption is marked "Yours" and changes the run;
 - a keyboard-only path works from the State screen to an explained number on Compare;
 - no screen scrolls sideways on a phone;
-- the Place screen loads a Testland county and tract profile from the API;
+- a county opened on the Answer (and an old Place link, which opens it there) loads a
+  Testland county and tract profile from the API;
 - the static build (``npm run build:static``) reads exported Testland files with no server,
   on every screen, and its numbers equal the exported files;
 - the Results panel's tabs work by keyboard, its Rankings tab lists the server's ranking and a
@@ -93,8 +95,8 @@ ROUTES = {
     "slides": "#/slides",
 }
 # The results' tabs at the top of the Results panel (ui/controls.js RESULT_TABS), in order.
-TABS = ["Answer", "Compare", "Why", "Place"]
-SCREEN_ROW = {"state": "answer", "reform": "why", "compare": "compare", "place": "place"}
+TABS = ["Answer", "Compare", "Why"]
+SCREEN_ROW = {"state": "answer", "reform": "why", "compare": "compare"}
 BUTTONS = ["Share and export"]
 MENU_ITEMS = [
     "Share link",
@@ -383,9 +385,10 @@ def wait_screen(page: Page, route: str) -> None:
     elif route == "method":
         expect(page.locator("#report-card tbody tr").first).to_be_visible(timeout=30000)
         expect(page.locator(".status-line[role=status]")).to_have_count(0, timeout=30000)
-    elif "place" in route:
-        expect(page.locator("#ctl-own")).not_to_have_text(
-            "Place: people, homes, permits and transit", timeout=30000
+    elif "place" in route or "c=" in route:
+        # An old Place link opens the Answer with the county open: its key figures are drawn.
+        expect(page.get_by_test_id("county-answer").locator(".key-grid")).to_be_visible(
+            timeout=30000
         )
     else:
         wait_results(page)
@@ -659,7 +662,7 @@ def test_top_bar_is_keyboard_reachable_in_order(browser, base_url):
     for _ in range(len(TABS)):
         page.keyboard.press("ArrowRight")
         walked.append(page.evaluate(name))
-    assert walked == ["Why", "Place", "Answer", "Compare"], walked
+    assert walked == ["Why", "Answer", "Compare"], walked
     page.keyboard.press("End")
     assert page.evaluate(name) == TABS[-1]
     page.keyboard.press("Home")
@@ -700,9 +703,11 @@ def test_keyboard_only_path(browser, base_url):
     # The table opens in the right panel and takes the focus.
     tab_to("el.matches('.county-table .link-btn')")
     page.keyboard.press("Enter")
-    expect(page.locator(".county-panel")).to_be_visible()
-    expect(page.locator(".tract-map path").first).to_be_visible(timeout=30000)
-    # Back up from the county panel to the row of result tabs: one Tab stop, on the tab in
+    # The county opens on the Answer (the tab stays on Answer), its name takes the focus.
+    expect(page.get_by_test_id("county-answer")).to_be_visible()
+    expect(page.locator("#county-title")).to_be_focused()
+    expect(page.get_by_test_id("place-result-value")).to_be_visible(timeout=30000)
+    # Back up from the county section to the row of result tabs: one Tab stop, on the tab in
     # view (Answer); Right moves to Compare.
     for _ in range(80):
         page.keyboard.press("Shift+Tab")
@@ -769,14 +774,17 @@ def test_state_numbers_equal_the_api(browser, base_url):
     context.close()
 
 
-def test_county_panel_shades_tracts(browser, base_url):
+def test_county_on_the_answer_shades_tracts(browser, base_url):
     context, page, watch = open_route(browser, base_url, "state", DESKTOP)
     wait_results(page)
     page.get_by_role("button", name="All counties (table)").click()
     page.locator(".county-table .link-btn").first.click()
-    panel = page.locator(".county-panel")
+    panel = page.get_by_test_id("county-answer")
     expect(panel).to_be_visible()
-    fips = panel.locator(".card-sub").first.inner_text().split()[1]
+    fips = panel.get_attribute("data-geoid")
+    expect(page).to_have_url(re.compile(rf"#/state\?.*&c={fips}$"))
+    # The tracts are part of the county's full profile, under its Expand.
+    open_expand(page)
     county = api(base_url, f"states/TL/counties/{fips}?s=TL&r=adu,fees")
     tracts = county["tract_results"]["reforms"]["adu"]["tracts"]
     expect(panel.locator(".tract-map path")).to_have_count(len(county["tracts"]), timeout=30000)
@@ -788,11 +796,12 @@ def test_county_panel_shades_tracts(browser, base_url):
     best = max(tracts, key=lambda t: t["p50"])
     expect(panel.locator(".tract-details tbody tr").first.locator("th")).to_have_text(best["geoid"])
     shoot(page, "desktop-county-panel")
-    # The way back to the state's results is first in the panel and names the state.
+    # The way back to the state's results is first in the section and names the state.
     back = panel.get_by_test_id("county-back")
     expect(back).to_have_text(re.compile(r"^Back to Testland"))
     back.click()
     expect(panel).to_have_count(0)
+    expect(page).not_to_have_url(re.compile(r"[?&]c="))
     assert watch.problems == []
     context.close()
 
@@ -1260,31 +1269,38 @@ def test_scenario_codec_keeps_good_input_and_drops_bad_input():
 
 
 def check_place(page: Page) -> None:
-    """A Testland county profile, then one of its tracts, then the county search."""
-    title = page.locator("#ctl-own")
-    expect(title).not_to_have_text("Place: people, homes, permits and transit", timeout=15000)
-    expect(page.locator(".place-card").first).to_be_visible()
+    """A Testland county on the Answer (an old Place link opens it there), then one of its
+    tracts, then the county search."""
+    section = page.get_by_test_id("county-answer")
+    expect(section).to_be_visible(timeout=30000)
+    expect(page).to_have_url(re.compile(r"#/state\?.*&c=99001$"))
+    expect(page.locator('.result-tab[aria-selected="true"]')).to_have_text("Answer")
+    title = section.locator("#county-title")
+    expect(title).to_have_text(re.compile(r"\S"))
+    open_expand(page)
+    expect(section.locator(".place-card").first).to_be_visible(timeout=15000)
     # The sources sit in the profile's one "More detail" fold.
     page.get_by_test_id("place-detail").locator("summary").first.click()
     expect(page.locator(".place-sources li").first).to_be_visible()
     expect(page.locator("link[data-screen=place]")).to_have_attribute("href", re.compile(r"\.css$"))
     expect(page.locator("link[data-screen=place]")).to_have_attribute("media", "print")
     county = title.inner_text()
-    tracts = page.locator(".place-tracts select")
+    # One census tract: the county's own control, in the left panel ("County: <name>").
+    tracts = page.locator("[data-zone=left] .place-tracts select")
     expect(tracts.locator("option").nth(1)).to_be_attached()
     tract = tracts.locator("option").nth(1).get_attribute("value")
     tracts.select_option(tract)
-    expect(page).to_have_url(re.compile(rf"#/place/{tract}\?"))
+    expect(page).to_have_url(re.compile(rf"#/state\?.*&c={tract}$"))
     expect(title).not_to_have_text(county)
-    # The left panel's "Find a county" (the same search as on every screen) is the only one on
-    # Place; a county found there opens on Place.
+    # The left panel's "Find a county" (the same search as on every screen) is the only one;
+    # a county found there opens on the Answer, in the county section.
     search = page.get_by_role("combobox", name=re.compile("^Find a county"))
     expect(page.locator("[data-zone=left] input[type=search]")).to_have_count(1)
     other = page.locator("#map-find-list option").last
     expect(other).to_be_attached(timeout=15000)
     search.fill(other.get_attribute("value"))
     search.press("Enter")
-    expect(page).to_have_url(re.compile(r"#/place/990\d\d\?"))
+    expect(page).to_have_url(re.compile(r"#/state\?.*&c=990\d\d$"))
     expect(title).to_contain_text(other.get_attribute("value"))
 
 
@@ -1336,8 +1352,10 @@ def test_static_state_screen_equals_the_exported_files(browser, static_url, view
     page.get_by_role("button", name="All counties (table)").click()
     expect(page.locator(".county-table tbody tr")).to_have_count(4)
     page.locator(".county-table .link-btn").first.click()
-    expect(page.locator(".county-panel")).to_be_visible()
-    expect(page.locator(".county-panel .status-line")).to_have_count(0, timeout=15000)
+    section = page.get_by_test_id("county-answer")
+    expect(section).to_be_visible()
+    expect(section.get_by_test_id("place-result-value")).to_be_visible(timeout=15000)
+    expect(section.locator(".status-line")).to_have_count(0, timeout=15000)
     shoot(page, f"static-state-{view}")
     assert watch.problems == []
     context.close()
@@ -1395,6 +1413,7 @@ def test_static_site_says_what_needs_the_local_app(browser, static_url):
     assert local and index["tract_sections_note"]
     tract = static_file(static_url, "TL/places/tracts-99001.json")["places"][0]["geoid"]
     page.goto(f"{static_url}#/place/{tract}?v=1&s=TL")
+    open_expand(page)
     card = page.get_by_test_id("local-sections")
     expect(card).to_be_visible(timeout=15000)
     expect(card.get_by_role("heading", level=3)).to_have_text(f"On the county page ({len(local)})")
@@ -1403,7 +1422,7 @@ def test_static_site_says_what_needs_the_local_app(browser, static_url):
     for d in local:
         expect(page.locator(f"#sec-{d['key']}")).to_have_count(0)
     card.get_by_role("button", name=re.compile(r"^Open the page for ")).click()
-    expect(page).to_have_url(re.compile(r"#/place/99001\?"))
+    expect(page).to_have_url(re.compile(r"#/state\?.*&c=99001$"))
     expect(page.get_by_test_id("local-sections")).to_have_count(0)
     page.goto(f"{static_url}#/state?v=1&s=TL&a=adu.takeup~h")
     expect(page.locator(".static-note")).to_contain_text(LOCAL_LINE)
@@ -1597,7 +1616,7 @@ def test_panels_fold_resize_and_the_map_stays(browser, base_url):
     first = page.locator("[data-testid=pv-top-counties] li").first
     fips = first.get_attribute("data-fips")
     first.locator(".pv-rank-row").click()
-    expect(page.locator(".county-panel")).to_be_visible()
+    expect(page.get_by_test_id("county-answer")).to_be_visible()
     page.wait_for_timeout(1400)
     # Where the map draws the county's middle, in window pixels: the middle of the free area
     # between the two panels.
@@ -1612,7 +1631,7 @@ def test_panels_fold_resize_and_the_map_stays(browser, base_url):
     page.keyboard.press("Escape")
     # Changing mode keeps the same map canvas (it is never drawn again from scratch).
     page.locator(".map-canvas canvas").evaluate("el => { el.dataset.kept = 'yes'; }")
-    for name in ["Why", "Compare", "Place", "Answer"]:
+    for name in ["Why", "Compare", "Answer"]:
         page.locator(".result-tabs").get_by_role("tab", name=name, exact=True).click()
         expect(page.locator(".map-canvas canvas")).to_have_attribute("data-kept", "yes")
     assert watch.problems == []
@@ -1665,7 +1684,9 @@ def test_place_charts_draw_from_the_api_schema(browser, base_url):
         route.fulfill(status=200, content_type="application/json", body=json.dumps(real))
 
     page.route("**/api/v1/profile/TL/99001", answer)
-    page.goto(f"{base_url}#/place/99001?v=1&s=TL")
+    page.goto(f"{base_url}#/state?v=1&s=TL&c=99001")
+    # The section cards are the county's full profile, under its Expand.
+    open_expand(page)
     sec = page.locator(f"#sec-{people['key']}")
     expect(sec.locator(".place-headline")).to_have_text("Fixture: headline")
     expect(sec.locator(".place-points li")).to_have_text(["Point one", "Point two"])
@@ -1899,8 +1920,10 @@ def test_map_funnel_step_changes_the_counts(browser, base_url):
     expect(page.locator(".map-find-input")).to_be_focused()
     page.keyboard.type(county["name"])
     page.keyboard.press("Enter")
-    panel = page.locator(".county-panel")
+    panel = page.get_by_test_id("county-answer")
     expect(panel.locator("#county-title")).to_have_text(county["name"])
+    # The funnel's stages sit with the county's tracts, under its Expand.
+    open_expand(page)
     funnel = panel.locator(".map-funnel")
     expect(funnel).to_be_visible(timeout=30000)
     steps = api(base_url, "states/TL/tract-funnel?s=TL&r=adu")["funnel"]["adu"]["steps"]
@@ -2065,7 +2088,7 @@ HEADINGS_JS = """(root) => [...root.querySelectorAll('h1, h2, h3, h4, h5, h6')]
 
 
 def test_card_headings_are_unique_and_levelled(browser, base_url):
-    """Place with two reforms on: card headings are unique and correctly levelled.
+    """A county on the Answer with two reforms on: card headings are unique and levelled.
 
     Each "Is the rule in force?" card has its own heading, and the confidence card's inner
     headings sit one level below its title.
@@ -2074,6 +2097,7 @@ def test_card_headings_are_unique_and_levelled(browser, base_url):
         browser, base_url, "#/place/99001", DESKTOP, query="v=1&s=TL&r=adu,fees"
     )
     wait_screen(page, "place")
+    open_expand(page)
     expect(page.get_by_test_id("implementation")).to_have_count(2, timeout=30000)
     # These cards sit in the profile's one "More detail" fold.
     page.get_by_test_id("place-detail").locator("summary").first.click()
@@ -2210,7 +2234,13 @@ def test_keyboard_path_through_the_zones_and_the_map_tools(browser, base_url):
     tab_until(page, "el.matches('.map-canvas canvas')", key="Shift+Tab")
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Enter")
-    funnel = page.locator(".county-panel .map-funnel")
+    # The county opens on the Answer; its funnel stages sit under its Expand.
+    expect(page.locator("#county-title")).to_be_focused(timeout=30000)
+    expand = page.get_by_test_id("county-answer").get_by_test_id("look-expand")
+    if expand.get_attribute("aria-expanded") != "true":
+        tab_until(page, "el.matches('.county-answer .look-expand')")
+        page.keyboard.press("Enter")
+    funnel = page.locator(".county-answer .map-funnel")
     expect(funnel).to_be_visible(timeout=30000)
     tabs = funnel.get_by_role("tab")
     tab_until(page, "el.closest('.map-funnel') && el.getAttribute('role') === 'tab'")

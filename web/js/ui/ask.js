@@ -241,7 +241,7 @@ export function contextOf(county) {
     preset: sc.preset || "central",
     route: r.name || "state",
     param: r.param || "",
-    county: r.name === "place" ? String(r.param || "").slice(0, 5) : county || "",
+    county: String(county || "").slice(0, 5),
   };
 }
 

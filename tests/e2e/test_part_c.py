@@ -271,8 +271,8 @@ def test_one_gap_component_everywhere(browser, base_url, static_url):
     reply = api(base_url, "states/TL/map?s=TL")
     nodata = sum(1 for c in reply["counties"] if c.get("class") == "nodata")
     expect(page.locator(".map-canvas")).to_have_attribute("data-gap-counties", str(nodata))
-    # A card: the Place screen with nothing picked.
-    page.goto(f"{base_url}#/place?v=1&s=TL")
+    # A card: the Reform screen with no reform it knows (nothing picked).
+    page.goto(f"{base_url}#/reform/nosuchreform?v=1&s=TL")
     blocks = page.locator(".gap-block[data-gap=none_picked]")
     expect(blocks.first).to_be_visible(timeout=30000)
     expect(blocks.first.locator(".gap-word")).to_have_text("Nothing picked")

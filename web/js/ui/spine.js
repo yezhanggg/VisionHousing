@@ -46,7 +46,6 @@ export const ANSWERS = [
 export const SCREEN_ANSWER = {
   state: "answer",
   reform: "where-why",
-  place: "where-why",
   compare: "how-sure",
   method: "how-sure",
 };
@@ -54,20 +53,19 @@ export const SCREEN_ANSWER = {
 /** Where each answer lives: the screen (and parameter) its step links to. */
 function ownerHref(id) {
   if (id === "question" || id === "answer") return hrefFor("state");
-  if (id === "where-why") return hrefFor("place");
+  if (id === "where-why") return hrefFor("reform", defaultReform());
   if (id === "how-sure") return hrefFor("method");
   return "";
 }
 
 /**
- * The next question per screen: State (the answer) → Place (where) → Reform (why) → Methods
- * (how sure) → back to the tool to use it. Compare (answers 2 and 4 for all five) → Methods.
+ * The next question per screen: State (the answer, and where: its counties, one county open on
+ * it) → Reform (why) → Methods (how sure) → back to the tool to use it. Compare (answers 2 and
+ * 4 for all five) → Methods.
  */
 export function nextOf(name) {
   switch (name) {
     case "state":
-      return { label: "where do the homes go?", answer: "Place", href: hrefFor("place") };
-    case "place":
       return { label: "why this many?", answer: "Why", href: hrefFor("reform", defaultReform()) };
     case "reform":
     case "compare":
@@ -188,7 +186,8 @@ export function EvidenceChip({ map, reforms = null }) {
 }
 
 /**
- * One folded section of the spine (Variants under the answer, Background on Place): a closed
+ * One folded section of the spine (Variants under the answer, Background in a county's
+ * profile on the Answer): a closed
  * `<details>` with a title and a short tag that says what it is not ("never the headline",
  * "not in the estimate").
  */

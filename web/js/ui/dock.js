@@ -8,7 +8,8 @@
  *     back when the box is pressed); the content fades. The choice is kept in this browser.
  *   - The left dock holds the controls; the right dock holds the results, always one column of
  *     the same width (`--rw` in css/shell.css; the map's free area follows through
- *     `mapInsets`). The Compare and Place views (the Look closer views) end their
+ *     `mapInsets`). The Compare and Why views and a county open on the Answer (the Look
+ *     closer views) end their
  *     short view with "Expand" (ui/preview.js `LookMore`): the full detail opens under it in the
  *     same panel, which keeps its size; the reader scrolls down. "Show less" folds it again.
  *   - The left dock is the same panel on every screen of the tool (ui/controls.js `Controls`):
@@ -30,12 +31,13 @@
  *   - The right dock holds results only: the controls (which reform, which view) stay in the
  *     left dock, so the results end with their last card.
  *   - Under the right dock's header, one row of tabs picks the result to read: Answer · Compare
- *     · Why · Place (ui/controls.js `ResultTabs`, links to the four views).
+ *     · Why (ui/controls.js `ResultTabs`, links to the three views). A county picked opens on
+ *     the Answer, at the top of its results (screens/state.js).
  *   - On a phone the docks are parts of one bottom sheet (ui/shell.js), so they never fold. The
  *     sheet opens on the results, with a compact header so the answer starts high: one row,
  *     "Results   <State> · <reforms>  Change" (`PhoneChange`: the Results title merged with the
  *     controls folded into one line; "Change" opens the state list and the reform switches),
- *     then one row with the four tabs and, at its end, the results' actions (Story, then Share
+ *     then one row with the three tabs and, at its end, the results' actions (Story, then Share
  *     and export: `TabsRow`). That row stays at the top of the sheet while it scrolls. The
  *     Results heading itself stays in the right panel for screen readers (shown again while the
  *     controls are open, where it heads the results below them).
@@ -70,7 +72,7 @@ export const MapSectionSlot = createContext(null);
 /**
  * The shell's county search ("Find a county", or "Find my district" while the district layer
  * is on), handed to every left dock: it is a control, so it sits in the left panel, under the
- * screen switch. The Place screen has its own search there, so the shell hands none to it.
+ * screen switch. A county found opens on the Answer (on Compare and Why, in their county panel).
  */
 export const FindSlot = createContext(null);
 
@@ -309,7 +311,7 @@ function PhoneChange({ id }) {
 }
 
 /**
- * The phone's tabs row: the four result tabs (one Tab stop, ui/controls.js `ResultTabs`) and,
+ * The phone's tabs row: the three result tabs (one Tab stop, ui/controls.js `ResultTabs`) and,
  * at the row's end, the results' actions (Story, then Share and export), each a 44 px target.
  * The row stays at the top of the sheet while it scrolls.
  */

@@ -15,12 +15,13 @@
 - the pinned summary line keeps the state's name readable; on Why the jump row sits flush
   under the tabs (no strip where text shows through);
 - a county's figures each stay on one line;
-- Place keeps the county opened on the Answer (the Place tab's address carries it; closing
-  the county lets it go), and the left panel's "Find a county" stays on Place, the only
-  county search there, and opens the county found on Place;
-- Place's "Print / save PDF" is an item of the Share & export menu, not a third header button;
+- a county found with the left panel's "Find a county" opens on the Answer (no Place tab),
+  the only county search there; the Answer tab, pressed on Compare, opens the county last
+  opened on the Answer again (closing the county lets it go);
+- an open county's "Print / save PDF" is an item of the Share & export menu, not a third
+  header button;
 - Year by year: the legend shows all its lines (nothing cut, no inner scroll) at 1440 x 900,
-  the "With a reform" picker is drawn like the panel's other selects, and the top-county
+  the "With a reform" picker is the panel's list box (as "Colour by"), and the top-county
   heading names the export's own rate unit, the one the map's "Per 1,000 homes" shades;
 - Compare's legend says "all five reforms together" only while the map reply in view covers
   the five; a reply from the screen before is named as what it is, a failed one never as five;
@@ -311,48 +312,43 @@ def _left_county_search(page):
     return page.locator('[data-zone="left"] [data-testid="panel-find"] .map-find-input')
 
 
-def test_place_keeps_the_county_from_the_answer_and_its_search(browser, base_url):
+def test_answer_keeps_the_county_and_its_search(browser, base_url):
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     counties = api(base_url, "states/TL/map?s=TL&r=adu")["counties"]
     first, second = counties[0], counties[1]
+    answer = page.locator(f'{RIGHT} [role=tab][data-tab="answer"]')
     find = _left_county_search(page)
     find.fill(first["name"])
     find.press("Enter")
+    # The county opens on the Answer (no Place tab): the tab stays on Answer.
     expect(page.locator(f"{RIGHT} .dock-sub")).to_contain_text(first["name"], timeout=SLOW)
-    tab = page.locator(f'{RIGHT} [role=tab][data-tab="place"]')
-    expect(tab).to_have_attribute("href", re.compile(rf"#/place/{first['fips']}\?"))
-    tab.click()
-    expect(page).to_have_url(re.compile(rf"#/place/{first['fips']}\?"))
-    expect(page.get_by_test_id("look-head")).to_have_text(
-        f"{first['name']} at a glance", timeout=SLOW
-    )
-    expect(page.locator(RIGHT)).not_to_contain_text("No place picked yet")
-    # The left panel's county search is still there on Place, and it is the only one.
+    expect(page).to_have_url(re.compile(rf"#/state\?.*&c={first['fips']}$"))
+    expect(answer).to_have_attribute("aria-selected", "true")
+    expect(page.locator(f'{RIGHT} [role=tab][data-tab="place"]')).to_have_count(0)
+    expect(page.get_by_test_id("look-head")).to_have_text(first["name"], timeout=SLOW)
+    # The left panel's county search is still there, and it is the only one.
     expect(_left_county_search(page)).to_be_visible()
     expect(page.locator('[data-zone="left"] input[type=search]')).to_have_count(1)
-    # It opens the county found, on Place.
+    # It opens the county found, on the Answer, in place of the first.
     _left_county_search(page).fill(second["name"])
     _left_county_search(page).press("Enter")
-    expect(page).to_have_url(re.compile(rf"#/place/{second['fips']}\?"), timeout=SLOW)
-    expect(page.get_by_test_id("look-head")).to_have_text(
-        f"{second['name']} at a glance", timeout=SLOW
-    )
-    # Back on the Answer, the Place tab opens the county last opened on Place.
-    page.locator(f'{RIGHT} [role=tab][data-tab="answer"]').click()
-    wait_results(page)
-    expect(page.locator(f'{RIGHT} [role=tab][data-tab="place"]')).to_have_attribute(
-        "href", re.compile(rf"#/place/{second['fips']}\?")
-    )
-    # A county opened and closed on the Answer lets go: the Place tab opens the search.
-    _left_county_search(page).fill(first["name"])
-    _left_county_search(page).press("Enter")
-    expect(page.locator(f"{RIGHT} .dock-sub")).to_contain_text(first["name"], timeout=SLOW)
+    expect(page).to_have_url(re.compile(rf"#/state\?.*&c={second['fips']}$"), timeout=SLOW)
+    expect(page.get_by_test_id("look-head")).to_have_text(second["name"], timeout=SLOW)
+    expect(page.get_by_test_id("county-answer")).to_have_count(1)
+    # On Compare, the Answer tab opens the county last opened on the Answer again.
+    page.locator(f'{RIGHT} [role=tab][data-tab="compare"]').click()
+    expect(page).to_have_url(re.compile(r"#/compare\?"))
+    expect(answer).to_have_attribute("href", re.compile(rf"&c={second['fips']}$"))
+    answer.click()
+    expect(page.get_by_test_id("look-head")).to_have_text(second["name"], timeout=SLOW)
+    # A county closed on the Answer lets go: the Answer tab no longer carries it.
     page.locator(f"{RIGHT} .county-back").click()
-    expect(page.locator(f"{RIGHT} .dock-sub")).not_to_contain_text(first["name"], timeout=10000)
-    expect(page.locator(f'{RIGHT} [role=tab][data-tab="place"]')).to_have_attribute(
-        "href", re.compile(r"#/place\?")
-    )
+    expect(page.locator(f"{RIGHT} .dock-sub")).not_to_contain_text(second["name"], timeout=10000)
+    expect(page).not_to_have_url(re.compile(r"[?&]c="))
+    page.locator(f'{RIGHT} [role=tab][data-tab="compare"]').click()
+    expect(page).to_have_url(re.compile(r"#/compare\?"))
+    expect(answer).not_to_have_attribute("href", re.compile(r"[?&]c="))
     assert watch.problems == []
     context.close()
 

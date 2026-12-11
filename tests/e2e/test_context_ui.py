@@ -4,11 +4,11 @@ The panel sits in the closed Background drawer, "Background facts (not in the es
 the end of the Answer while no county is open (the state's values), and in a county's full
 profile when one is open on the Answer (an old Place link opens it there).
 
-- With no county open, the panel opens from the drawer: the state's values equal the API's printed texts,
-  each beside its place among the states; the groups switch by keyboard; a group with nothing
-  built says so (never a zero); "Counties side by side" lists every county.
-- On a county open on the Answer the panel is one click away ("Background facts", closed until
-  its button is pressed); a
+- With no county open, the panel opens from the drawer: the state's values equal the API's
+  printed texts, each beside its place among the states; the groups switch by keyboard; a
+  group with nothing built says so (never a zero); "Counties side by side" lists every county.
+- On a county open on the Answer the panel is one click away ("Background facts", closed
+  until its button is pressed); a
   value the publisher withheld prints "withheld by the publisher", grey, never 0; the (i)
   button opens the period, formula, caveat and source.
 - The words the context layer bans never appear in the panel (the cap-rate denial only in a
@@ -258,7 +258,9 @@ def test_static_site_prints_the_same_texts(browser, static_url):
 
 
 def test_phone_width(browser, base_url):
-    context, page, errors = open_page(browser, f"{base_url}#/state?v=1&s=TL", viewport=PHONE, background=True)
+    context, page, errors = open_page(
+        browser, f"{base_url}#/state?v=1&s=TL", viewport=PHONE, background=True
+    )
     expect(page.locator(f"{PANEL} .ctx-tab").first).to_be_attached(timeout=30000)
     no_sideways_scroll(page, PHONE["width"])
     heights = page.eval_on_selector_all(
@@ -392,7 +394,9 @@ def test_static_site_sun_view_and_flows_note(browser, static_url):
 
 
 def test_phone_width_sun_tab(browser, base_url):
-    context, page, errors = open_page(browser, f"{base_url}#/state?v=1&s=TL", viewport=PHONE, background=True)
+    context, page, errors = open_page(
+        browser, f"{base_url}#/state?v=1&s=TL", viewport=PHONE, background=True
+    )
     panel = page.locator(PANEL)
     expect(panel.locator(".ctx-tab").first).to_be_attached(timeout=30000)
     panel.get_by_role("tab", name="Sun and shade").click()

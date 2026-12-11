@@ -2,7 +2,8 @@
 
 In a real browser on Testland it checks that:
 
-- no tool screen (State, Reform, Compare, a county on the Answer) has a strip over the map: the left panel
+- no tool screen (State, Reform, Compare, a county on the Answer) has a strip over the map:
+  the left panel
   names the state and the scenario (its line), marks the screen in view under "Show", and its
   foot carries "frozen at <as-of>" and the run id; the as-of date and the run id are the run
   reply's own (no number is made in the browser); the Methods page has no strip either (it is

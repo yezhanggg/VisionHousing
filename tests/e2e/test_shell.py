@@ -1224,6 +1224,11 @@ out.cycle = [cyc.scenario.preset, cyc.dropped, c.encodeScenario(cyc.scenario, kn
 const central = c.decodeScenario('v=1&s=NY&preset=central', known).scenario;
 out.cycleCentral = c.encodeScenario(central, known);
 out.cycleBad = c.decodeScenario('v=1&s=NY&preset=extreme', known);
+out.county = [c.parseRoute('#/state?v=1&s=PA&c=42003').county,
+  c.parseRoute('#/state?v=1&s=PA&c=42003020100').county, c.parseRoute('#/state?c=4200').county,
+  c.parseRoute('#/compare?v=1&c=42003').county, c.parseRoute('#/place/42003?v=1').param];
+out.countyKept = c.decodeScenario('v=1&s=PA&c=42003', known).dropped;
+out.countyBad = c.decodeScenario('v=1&s=PA&c=4200x', known).dropped;
 console.log(JSON.stringify(out));
 """
 
@@ -1259,7 +1264,18 @@ def test_scenario_codec_keeps_good_input_and_drops_bad_input():
     assert len(bad["dropped"]) == 7
     assert out["future"] == "PA"
     assert out["long"] == ["the link is too long"]
-    assert out["route"] == {"name": "reform", "param": "adu", "query": "v=1", "known": True}
+    assert out["route"] == {
+        "name": "reform",
+        "param": "adu",
+        "county": "",
+        "query": "v=1",
+        "known": True,
+    }
+    # The county open on the Answer (`c=`, #/state only): a county or a tract code, never part
+    # of the scenario; a bad code is dropped and said; the old Place address keeps its code.
+    assert out["county"] == ["42003", "42003020100", "", "", "42003"]
+    assert out["countyKept"] == []
+    assert out["countyBad"] == ["county 4200x"]
     assert out["unknown"] == "state"
     # The housing-cycle preset round-trips; central is the default and is not written.
     assert out["cycle"] == ["high", [], "v=1&s=NY&r=adu&preset=high"]
@@ -1269,8 +1285,10 @@ def test_scenario_codec_keeps_good_input_and_drops_bad_input():
 
 
 def check_place(page: Page) -> None:
-    """A Testland county on the Answer (an old Place link opens it there), then one of its
-    tracts, then the county search."""
+    """A Testland county on the Answer, then one of its tracts, then the county search.
+
+    An old Place link opens it there.
+    """
     section = page.get_by_test_id("county-answer")
     expect(section).to_be_visible(timeout=30000)
     expect(page).to_have_url(re.compile(r"#/state\?.*&c=99001$"))

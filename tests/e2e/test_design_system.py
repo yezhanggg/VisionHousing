@@ -4,7 +4,8 @@ On the static build with the committed exports (Pennsylvania, Oregon, Maine), th
 
 - the right panel's sections carry the left panel's title style ("1 The answer", "2 Where",
   "3 Why", "4 How sure") on The answer, also under a county open on it, at 1440 x 900 and
-  390 x 844; Compare leads with one plain headline instead, and Why with its parts in order (short: Decision,
+  390 x 844; Compare leads with one plain headline instead, and Why with its parts in order
+  (short: Decision,
   Drivers and limits; under Expand: Steps, Evidence, Full detail);
 - the right panel's sticky one-line summary shows once the panel scrolls, and its range and
   middle are the headline's text, which is the saved run's own text;

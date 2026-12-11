@@ -175,8 +175,10 @@ def test_reform_has_four_tabs_and_state_none(browser, base_url):
     expect(jump.get_by_role("link")).to_have_text(
         ["Decision", "Drivers and limits", "Steps", "Evidence", "Full detail"]
     )
-    # The only tabs are the Results panel's four views; Why's parts are not behind tabs.
-    expect(right.locator(".result-tabs").get_by_role("tab")).to_have_count(4)
+    # The only tabs are the Results panel's three views; Why's parts are not behind tabs.
+    expect(right.locator(".result-tabs").get_by_role("tab")).to_have_text(
+        ["Answer", "Compare", "Why"]
+    )
     assert (
         right.get_by_role("tab").evaluate_all(
             "(els) => els.filter((e) => !e.closest('.result-tabs')).length"

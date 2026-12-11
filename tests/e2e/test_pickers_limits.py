@@ -273,9 +273,12 @@ def test_reform_picker_rows_aria_and_keys(browser, base_url):
     expect(button).to_be_focused()
     expect_list_value(page, "proj-a", "fees")
     expect(button).to_have_accessible_name(f"Reform {names['fees']}")
-    expect(page.get_by_test_id("proj-card")).to_contain_text(names["fees"])
     expect(list_option(page, "proj-a", "fees")).to_have_attribute("aria-selected", "true")
+    # The map and the year card follow the pick (a projected year names the model).
+    proj.go_to_year(page, 2028)
+    expect(page.get_by_test_id("proj-card")).to_contain_text(names["fees"])
     # Space opens and picks too.
+    button.focus()
     page.keyboard.press("Space")
     expect(box).to_be_visible()
     page.keyboard.press("Home")
@@ -462,7 +465,8 @@ def test_why_limits_are_short_then_all_by_keyboard(browser, base_url):
     expect(full.locator(".lim-title")).to_have_text(extra["titles"])
     expect(block.get_by_test_id("limits-short")).to_be_hidden()
     expect(block.get_by_test_id("limits-more")).to_be_hidden()
-    shot(page, "limits-open-desktop", "#limits")
+    page.locator("#limits").evaluate("(el) => el.scrollIntoView({ block: 'start' })")
+    shot(page, "limits-open-desktop", '[data-zone="right"]')
     # Space folds it again; the button stays focused and in view.
     page.keyboard.press("Space")
     expect(toggle).to_have_attribute("aria-expanded", "false")

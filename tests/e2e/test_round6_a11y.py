@@ -2,11 +2,11 @@
 
 On the static build with the committed exports (Pennsylvania), this checks:
 
-- every tiny map (Answer, Compare, Why, Place) is one picture (role "img") whose
+- every tiny map (Answer, Compare, Why, a county on the Answer) is one picture (role "img") whose
   name says what it shows and then counts the counties it draws: the counts are made from the
   very classes the picture is drawn with, so they add up to the counties drawn (and a map of
   marked counties says how many of how many, matching the marked shapes);
-- the Results tabs (Answer, Compare, Why, Place) are a tablist: four tabs, the one in view
+- the Results tabs (Answer, Compare, Why) are a tablist: three tabs, the one in view
   selected and the only Tab stop, each controlling the Results panel's body, which is the
   tabpanel labelled by the selected tab; Left / Right (round the ends), Home and End move the
   keyboard along the row without opening anything; Enter and Space open the tab with the
@@ -42,7 +42,9 @@ if __name__ != "__main__":
 
 DESKTOP = {"width": 1440, "height": 900}
 FIVE = "adu,missing_middle,tod,parking,fees"
-TABS = ["Answer", "Compare", "Why", "Place"]
+TABS = ["Answer", "Compare", "Why"]
+# A county open on the Answer (the old Place screen's county view).
+COUNTY = f"#/state?v=1&s=PA&r={FIVE}&c=42003"
 
 # Each tiny map's picture: its name, the shapes drawn and the marked ones.
 TINY_JS = """() => [...document.querySelectorAll('[data-testid^=tiny-map]')].map((f) => {
@@ -138,9 +140,9 @@ def wait_tiny(page, testid: str, timeout: int = 60000) -> None:
     [
         (f"#/state?v=1&s=PA&r={FIVE}", ["tiny-map-top"], False),
         (f"#/compare?v=1&s=PA&r={FIVE}", ["tiny-map-reform"], True),
-        (f"#/place/42003?v=1&s=PA&r={FIVE}", ["tiny-map-place"], False),
+        (COUNTY, ["tiny-map-place"], False),
     ],
-    ids=["answer", "compare", "place"],
+    ids=["answer", "compare", "county"],
 )
 def test_tiny_maps_are_named_pictures_counted_from_their_data(
     browser, site_url, route, testids, expand
@@ -184,7 +186,7 @@ def tab_state(page) -> dict:
 def test_results_tabs_are_a_tablist_with_arrow_keys(browser, site_url):
     context, page, watch = open_pa(browser, site_url, f"#/state?v=1&s=PA&r={FIVE}")
     tablist = page.get_by_role("tablist", name="Results views")
-    expect(tablist.get_by_role("tab")).to_have_count(4, timeout=60000)
+    expect(tablist.get_by_role("tab")).to_have_count(3, timeout=60000)
     ds.quiet(page)
     s = tab_state(page)
     assert s["names"] == TABS
@@ -198,18 +200,19 @@ def test_results_tabs_are_a_tablist_with_arrow_keys(browser, site_url):
         ("ArrowRight", "Compare"),
         ("ArrowRight", "Why"),
         ("ArrowLeft", "Compare"),
-        ("End", "Place"),
+        ("End", "Why"),
         ("ArrowRight", "Answer"),
-        ("ArrowLeft", "Place"),
+        ("ArrowLeft", "Why"),
         ("Home", "Answer"),
-        ("ArrowLeft", "Place"),
+        ("ArrowLeft", "Why"),
     ]:
         page.keyboard.press(key)
         assert tab_state(page)["focused"] == want, (key, want)
     assert page.evaluate("location.hash") == before
     assert tab_state(page)["selected"] == ["Answer"]
     # Enter opens the tab with the keyboard on it; it is then selected and keeps the keyboard.
-    page.keyboard.press("ArrowLeft")  # Why
+    page.keyboard.press("ArrowLeft")  # Compare
+    page.keyboard.press("ArrowRight")  # Why
     page.keyboard.press("Enter")
     expect(tablist.get_by_role("tab", name="Why")).to_have_attribute(
         "aria-selected", "true", timeout=30000
@@ -219,7 +222,7 @@ def test_results_tabs_are_a_tablist_with_arrow_keys(browser, site_url):
     assert s["stops"] == ["Why"] and s["panelRole"] == "tabpanel" and s["panelBy"] == s["selId"], s
     assert "#/reform/" in page.evaluate("location.hash")
     # Space opens one too.
-    page.keyboard.press("ArrowRight")  # Place
+    page.keyboard.press("ArrowRight")  # Answer (round the end)
     page.keyboard.press("ArrowLeft")  # Why
     page.keyboard.press("ArrowLeft")  # Compare
     page.keyboard.press(" ")
@@ -229,7 +232,7 @@ def test_results_tabs_are_a_tablist_with_arrow_keys(browser, site_url):
     expect(tablist.get_by_role("tab", name="Compare")).to_be_focused(timeout=15000)
     assert "#/compare" in page.evaluate("location.hash")
     # The tabs stay in their "Results views" navigation landmark.
-    expect(page.get_by_role("navigation", name="Results views").get_by_role("tab")).to_have_count(4)
+    expect(page.get_by_role("navigation", name="Results views").get_by_role("tab")).to_have_count(3)
     assert low_contrast(page, ".result-tabs") == []
     assert watch.problems == []
     context.close()
@@ -242,10 +245,10 @@ def test_results_tabs_are_a_tablist_with_arrow_keys(browser, site_url):
     "route",
     [
         f"#/compare?v=1&s=PA&r={FIVE}",
-        f"#/place/42003?v=1&s=PA&r={FIVE}",
+        COUNTY,
         f"#/reform/adu?v=1&s=PA&r={FIVE}",
     ],
-    ids=["compare", "place", "why"],
+    ids=["compare", "county", "why"],
 )
 def test_expand_says_open_and_what_it_controls(browser, site_url, route):
     context, page, watch = open_pa(browser, site_url, route)
@@ -409,9 +412,9 @@ def test_hover_menu_closes_on_escape_and_opens_for_the_keyboard(browser, site_ur
     [
         (f"#/state?v=1&s=PA&r={FIVE}", "[data-testid=pv-top-counties]", False),
         (f"#/compare?v=1&s=PA&r={FIVE}", "[data-testid=tiny-map-reform]", True),
-        (f"#/place/42003?v=1&s=PA&r={FIVE}", "[data-testid=look-more]", False),
+        (COUNTY, "[data-testid=look-more]", False),
     ],
-    ids=["top-counties", "compare-tiny", "place-expand"],
+    ids=["top-counties", "compare-tiny", "county-expand"],
 )
 def test_round6_parts_meet_aa_contrast(browser, site_url, route, sel, expand):
     context, page, watch = open_pa(browser, site_url, route)

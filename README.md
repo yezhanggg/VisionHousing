@@ -8,7 +8,7 @@ Every screen, export and document gives the same five answers, in this order:
 |---|---|---|---|
 | 1 | **The question** | Which rule, which state, what is counted (homes authorized by building permits, 2027–2031), what current law already allows, and the date the law and data were frozen | The left panel: **1 State**, **2 Reforms**, and the run line at its foot |
 | 2 | **The answer** | Homes added: the likely range, the middle, the share of the baseline, and each year | The right panel's **1 The answer**, first on every screen |
-| 3 | **Where and why** | Which counties gain, the step that stops most homes, and the input that moves the answer most | The right panel's **2 Where** and **3 Why**; the map and the **Place** tab (where); the **Why** tab's steps and drivers (why) |
+| 3 | **Where and why** | Which counties gain, the step that stops most homes, and the input that moves the answer most | The right panel's **2 Where** and **3 Why**; the map, and a county clicked on it, which opens at the top of the **Answer** (where); the **Why** tab's steps and drivers (why) |
 | 4 | **How sure** | The evidence grade, how often past ranges caught the real result, what is team judgement, and which input could flip the order of the reforms | The right panel's **4 How sure**; the grade chip beside each headline range; the Methods & GitHub page |
 | 5 | **Use it** | A brief, a hearing brief, a CSV table, slides and a share link, all from the same dated run | **Share and export**, on every screen; **Story** plays the answer as short pages in the right panel |
 
@@ -20,7 +20,7 @@ VisionHousing is open source. Pennsylvania is the main state. The other states r
 *Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 10 states: Massachusetts, Maine, Michigan, North Carolina, Ohio, Oregon, Pennsylvania, Vermont, Washington and Wyoming. Michigan and Ohio run on national data and the ledger's national default ranges: no state reform law was found there and no local zoning rule is used (Ohio: 7 parking rules were read 2026-12-06, not yet used), so their results rest on the least state-specific information in the tool.
 <!-- /generated: states_list -->
 
-Background facts about a place (who lives there, homes and costs, jobs, zoning, water and sewer, flood risk, migration, sun and shade) sit in a separate Background drawer on the Place screen. They never feed the estimate. `make context STATE=PA` builds them.
+Background facts about a place (who lives there, homes and costs, jobs, zoning, water and sewer, flood risk, migration, sun and shade) sit in a separate Background drawer: at the end of the Answer for the state, and in a county's full profile once a county is open on the Answer. They never feed the estimate. `make context STATE=PA` builds them.
 
 Every answer is a likely range, not a single guess. Every number shows where it came from, and each headline range carries its evidence grade.
 
@@ -116,7 +116,7 @@ Use the state's two-letter code for the other states (`STATE=VT`, `MA`, `WY`, `O
 
 **Massachusetts only (optional).** Four Massachusetts files on www.mass.gov (the MBTA Communities status lists and the state's ADU survey) refuse scripted downloads, and the build respects that. To include them, open each address listed in `assumptions/ma_intake.yaml` in a browser and save the file under the name given there (for example `data/raw/local/ma/mbta3a_compliance_status.csv`). Without them `make data STATE=MA` still finishes, with those tables left out or thinner, and its build notes say which. Pennsylvania and Vermont need no manual step. Details: [`docs/modules/ma_intake.md`](docs/modules/ma_intake.md).
 
-**Background facts (optional).** The context panel and the *Sunny yard* map layer on the Place screen read `data/context/`, which the estimate never reads. Two commands build it:
+**Background facts (optional).** The context panel and the *Sunny yard* map layer (offered while a county is open on the Answer) read `data/context/`, which the estimate never reads. Two commands build it:
 
 ```
 make context STATE=PA        # migration, large employers, home-purchase loans, county screen, sun geometry

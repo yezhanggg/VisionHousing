@@ -12,7 +12,7 @@ On the built front end (the same Testland server as tests/e2e/test_shell.py), th
 - on the tool the bar is tucked into a dash: pointing at it opens it smoothly after a short
   pause (the ring grows into the pill, the links fade in one after another) with nothing under
   it moving; passing by does not open it; with reduced motion it opens at once;
-- the tool's screen switch (State, Reform, Compare, Place) and the tour button sit at the top
+- the tool's screen switch (Answer, Compare, Why) and the tour button sit at the top
   of the left panel, and the tour button opens the tour;
 - on a phone the bar shows short labels (Home, Tool, Methods), each a 44 px target, and
   nothing scrolls sideways;
@@ -37,7 +37,7 @@ PAGES = {
     "#/state?v=1&s=TL&r=adu": "tool",
     "#/reform/adu?v=1&s=TL": "tool",
     "#/compare?v=1&s=TL": "tool",
-    "#/place/99001?v=1&s=TL": "tool",
+    "#/state?v=1&s=TL&c=99001": "tool",  # a county open on the Answer
     "#/method?v=1&s=TL": "method",
     "#/slides?v=1&s=TL&r=adu": "slides",
 }
@@ -71,10 +71,10 @@ def test_bar_on_every_page_marks_the_page_in_view(browser, base_url):
         )
         assert abs(box["h"] - 54) <= 1 and abs(box["y"] - 16) <= 1, box
         assert abs(box["x"] + box["w"] / 2 - DESKTOP["width"] / 2) <= 2, box
-        if route.startswith("#/place/"):
-            # The Place screen adds its print stylesheet while it is open and removes it on
-            # leaving; a link removed mid-load cancels its request. Let it finish loading
-            # before the next page, so a failed request still means a real failure.
+        if "&c=" in route:
+            # A county open on the Answer adds its print stylesheet; a link removed mid-load
+            # cancels its request. Let it finish loading before the next page, so a failed
+            # request still means a real failure.
             page.wait_for_function(
                 "() => { const l = document.querySelector('link[data-screen=\"place\"]');"
                 " return !!(l && l.sheet); }"
@@ -248,7 +248,7 @@ def test_screen_switch_and_tour_sit_in_the_left_panel(browser, base_url):
     watch = Watch(page, base_url)
     page.goto(f"{base_url}#/reform/adu?v=1&s=TL")
     nav = page.locator('[data-zone="right"] .result-tabs')
-    expect(nav.locator(".result-tab")).to_have_text(["Answer", "Compare", "Why", "Place"])
+    expect(nav.locator(".result-tab")).to_have_text(["Answer", "Compare", "Why"])
     expect(nav.locator('[aria-current="page"]')).to_have_attribute("data-show", "how")
     # The bar does not list the screens, and nothing sits over the top of the map (no strip).
     expect(page.locator(".site-bar").get_by_role("link", name="Compare reforms")).to_have_count(0)
@@ -303,7 +303,7 @@ def test_tab_goes_from_skip_link_to_the_bar_then_the_screens(browser, base_url):
     page.locator(".skip-link").focus()
     seen = []
     # The bar, then the left panel (1 State, 2 Reforms, 3 Map), then the Results panel's row
-    # of four tabs: one Tab stop, on the tab in view (a tablist; the arrows move along it).
+    # of three tabs: one Tab stop, on the tab in view (a tablist; the arrows move along it).
     for _ in range(160):
         page.keyboard.press("Tab")
         seen.append(
@@ -313,14 +313,14 @@ def test_tab_goes_from_skip_link_to_the_bar_then_the_screens(browser, base_url):
         )
     assert seen[:2] == ["home", "method"], seen
     # Then, after the left panel's controls, the row of result tabs, entered on the one in view.
-    tabs = [x for x in seen[2:] if x in ("answer", "compare", "how", "place")]
+    tabs = [x for x in seen[2:] if x in ("answer", "compare", "how")]
     assert tabs and set(tabs) == {"answer"}, seen
     # Right moves along the row in order (round the end); the tab in view stays in view.
     page.locator(".result-tab[data-tab=answer]").focus()
     order = []
-    for _ in range(4):
+    for _ in range(3):
         page.keyboard.press("ArrowRight")
         order.append(page.evaluate("document.activeElement.dataset.show || ''"))
-    assert order == ["compare", "how", "place", "answer"], order
+    assert order == ["compare", "how", "answer"], order
     expect(page).to_have_url(re.compile(r"#/state\?"))
     context.close()

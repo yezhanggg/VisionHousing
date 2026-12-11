@@ -10,7 +10,7 @@ You need Python 3.12 with [uv](https://docs.astral.sh/uv/) and Node.js 22.12 or 
 saved results for every state on the site (Pennsylvania, Vermont, Massachusetts, Wyoming, Ohio,
 North Carolina and Michigan) with no data download, in about a minute once the tools are
 installed. Ohio, North Carolina and Michigan are saved in county form: their tract pages are in
-the local app only, and the Place screen says so and opens the county page.
+the local app only, and a tract's profile on the Answer says so and opens the county's.
 
 | What you want | Command | Then open |
 |---|---|---|
@@ -29,7 +29,8 @@ the local app only, and the Place screen says so and opens the county page.
   Changing assumptions there shows a note: "Changing assumptions needs the local app (make app)."
 - Before any state's data is built, `make app` opens Testland, the small made-up test state,
   and says so in one line at the top of the screen, with the commands that show the real state.
-  Every control works on Testland. Its place page: `http://localhost:8000/#/place/99001?v=1&s=TL`.
+  Every control works on Testland. One of its counties on the Answer:
+  `http://localhost:8000/#/state?v=1&s=TL&c=99001`.
 - Without `make warm`, the first visit to each comparison, switch-range, alternatives,
   read-next or budget card on a large state waits while the engine works it out (one to three
   minutes each for Pennsylvania). The card waits and asks again by itself; the answer is
@@ -56,13 +57,14 @@ twelve clicks. Esc closes anything that opens on top.
 4. Press the **Why** tab at the top of the right panel: its short view shows the decision, what
    drives the result and what the model cannot tell you; **Expand** shows the steps, the
    evidence and every number with its sources.
-5. Press the **Place** tab.
-6. Click a **county** on the map. Its profile opens on the right.
-7. Press **Background facts (not in the estimate)** (left panel). The Background drawer opens
-   at the end of the right panel's **More detail** (the full detail opens under the profile,
-   as **Expand** does); none of its facts feeds the estimate.
+5. Press the **Answer** tab.
+6. Click a **county** on the map. It opens at the top of the Answer: its result, its key facts
+   and **Expand** for its full profile (the state's results follow under it).
+7. Press **Background facts (not in the estimate)** (in the county's short view). The
+   Background drawer opens at the end of the county's **More detail** (the full detail opens
+   under the profile, as **Expand** does); none of its facts feeds the estimate.
 8. Press its **Sun and shade** tab: homes with a sunny yard in each season, and how high the
-   sun stands (see [Place](#place)).
+   sun stands (see [A county on the Answer](#a-county-on-the-answer)).
 9. Scroll the left panel to **3 Map**,
 10. and pick **Sunny yard** in **Colour by**. The map shades the counties by that share; the day row under it
     switches the season.
@@ -85,7 +87,7 @@ The tool gives the answer in five parts, in the same order and with the same wor
 |---|---|---|
 | 1 | **Question**: which rule, which state, what is counted, what current law already allows, the frozen-at date | the left panel (1 State, 2 Reforms, **More** for current law, the foot for the date); the **Current law card** on the Why tab |
 | 2 | **Answer**: homes added, as a likely range and a middle, against the baseline | the right panel's **1 The answer**, first on every screen |
-| 3 | **Where and why**: which counties gain; the funnel step that binds; the top driver | the right panel's **2 Where** and **3 Why**; the **Place** tab (where); the **Why** tab's Steps and Drivers and limits (why) |
+| 3 | **Where and why**: which counties gain; the funnel step that binds; the top driver | the right panel's **2 Where** and **3 Why**; a county opened on the **Answer** (where); the **Why** tab's Steps and Drivers and limits (why) |
 | 4 | **How sure**: the evidence grade, the back-test, what is judgement, what would flip it | the right panel's **4 How sure**, the **grade chip** beside each headline number, and Methods |
 | 5 | **Use it**: brief, table, slides, link, all from the same dated run | **Share and export** in every right panel |
 
@@ -94,7 +96,8 @@ The tool gives the answer in five parts, in the same order and with the same wor
   the Ask box print). Nothing sits over the top of the map. The Methods page keeps one thin
   strip with the same facts and the five answers as steps.
 - **Next step.** Each part of the Answer ends with one link to the view that says more:
-  **Compare all five reforms**, **Open a county** (Place), **See every step** (Why) and **What
+  **Compare all five reforms**, **Open <the top county>** (it opens at the top of the Answer),
+  **See every step** (Why) and **What
   moves this number** (Why, at its drivers).
 - **The grade chip.** Beside each headline number (the likely range on State and Reform, and
   the Decision view's answer) one chip reads "Evidence grade" with the engine's coverage words
@@ -105,8 +108,9 @@ The tool gives the answer in five parts, in the same order and with the same wor
   answer on the Why tab. In the left panel, the bills and the extra scenarios sit in the
   closed **Variants · More scenarios** fold inside **More**.
 - **Background.** Sun and shade, migration, the patterns and the rest of the state context sit
-  in the Place screen's closed **Background drawer**, "Background facts (not in the estimate)":
-  off the default path and off the tour.
+  in the closed **Background drawer**, "Background facts (not in the estimate)", at the end of
+  the Answer (a county open on the Answer has its own, in its full profile): off the default
+  path and off the tour.
 - **One vocabulary.** likely range, middle, homes added, baseline, current law, evidence grade.
   The glossary is the one list; a word check (`node web/scripts/word-check.mjs`, also in
   `tests/test_word_check.py`) fails when an old synonym is back: today's rules, current rules,
@@ -139,8 +143,8 @@ nothing covers anything else. **Every control is on the left; every result is on
   reform adds are results, at the top of the right panel. **All five** and **Clear** sit on the title line.
   **3 Map**: what the map shows. **Colour by** is a button that opens one list: **Homes added**
   (the default), **What the law changes** (on the Why tab; see below), **Evidence coverage**,
-  **Funnel stage** (Why tab, reforms that work tract by tract) and **Sunny yard** (Place tab
-  only; see [Place](#place)). Each row shows the colours it uses, its name and one short line on
+  **Funnel stage** (Why tab, reforms that work tract by tract) and **Sunny yard** (while a
+  county is open on the Answer; see [A county on the Answer](#a-county-on-the-answer)). Each row shows the colours it uses, its name and one short line on
   what it shows; the colour on has a check. One that does not apply here is greyed and cannot
   be picked, and its line says why instead (for example "open Why for one reform" or "switch a
   reform on first"). With the keyboard, Up and Down (or Home and End) move, Enter or Space
@@ -149,8 +153,7 @@ nothing covers anything else. **Every control is on the left; every result is on
   the map; it opens the Answer) and **Districts** (where the state has legislative districts;
   see "My district" below). Then the **Basemap** check box (streets and place names under the
   counties). One layer shows at a time. Then the view's own settings, where it has some (Why:
-  the reform picker and its assumptions; Place: the tract picker, once a county is open; the
-  county search on Place is **Find a county**, as everywhere). Then **More**, folded:
+  the reform picker and its assumptions; a county open on the Answer: the tract picker). Then **More**, folded:
   Current law, the state's bills and the variants, Score a bill. The foot gives the frozen-at
   date, the run id and **Tour**. Which result to read is not a control: it is the row of tabs
   at the top of the right panel. **Show as** picks the unit of Homes added: *% of baseline*, *Per 1,000 homes*
@@ -179,22 +182,23 @@ nothing covers anything else. **Every control is on the left; every result is on
   tab), and a double-click on the edge resets it. Under its header one row of tabs picks what
   to read: **Answer** (the state's total and its counties), **Compare** (the five side by
   side), **Why** (every step, the drivers and the evidence for one reform, with a row of links
-  to its parts) and **Place** (one county: its result, its tracts, its districts and its
-  profile; it opens on the county you last opened in this state, on the Answer or on Place).
+  to its parts). A county you click on the map, find with **Find a county** or pick in a list
+  opens at the top of the **Answer** (the tab stays on Answer): see
+  [A county on the Answer](#a-county-on-the-answer).
   The Answer reads as numbered parts:
   **1 The answer**, **2 Where**, **3 Why** and **4 How sure** (a screen shows only the parts it
-  has: Compare has no "Where"; a county profile starts at "Where"). It holds the likely
+  has: Compare has no "Where"). It holds the likely
   range with its middle, the change from the baseline, the top counties, the why and the
   limits, each part ending with one link to the view that says more. Under the headline range a small **unit line**
   says what it counts: the record's own label, the years (2027–2031) and "Units authorized by
   permits" (point at it, or Tab to it, for its definition). Each long line shows
-  its first sentence; **More** opens the rest and **Less** closes it. Compare and Place
-  end their short view with **Expand**: the full detail opens underneath, in the same panel (it
+  its first sentence; **More** opens the rest and **Less** closes it. Compare, Why and a
+  county on the Answer end their short view with **Expand**: the full detail opens underneath, in the same panel (it
   does not get wider); scroll down to read it, and **Show less** folds it again (the second
   **Show less**, at the end of the detail, also takes you back to the button). The choice
   lasts while this tab is open. The header is one row of two buttons, the same on every
-  screen: **Story** first, then the **Share and export** menu (on Place it also holds **Print
-  / save PDF**).
+  screen: **Story** first, then the **Share and export** menu (with a county open on the
+  Answer it also holds **Print / save PDF**).
 - **Sticky summary:** once you scroll down the results, a thin line stays at the top of the
   right panel: the state · the scenario · the likely range · the middle. It is the same run the
   panel shows (no second request), takes no room of its own, so nothing below it moves, and
@@ -275,13 +279,14 @@ hidden.
 
 One **Share and export** button sits in the right panel's header in every mode, and in the
 Slides view's toolbar. It opens a menu: **Share link**, **Open slides** (not in the Slides view
-itself), then the four exports below; on Place, **Print / save PDF** comes last and prints the
-place's full profile. By keyboard: Enter, Space or Down opens it on the first
+itself), then the four exports below; with a county open on the Answer, **Print / save PDF**
+comes last and prints the county's full profile. By keyboard: Enter, Space or Down opens it on the first
 item (Up on the last), the arrow keys and Home / End move, Enter runs an item, Esc closes it and
 puts you back on the button, Tab leaves it. The top of the menu names the scenario it shares.
 
 Clicking a county centres it in the middle of the screen and opens it in the right panel (on
-Place it opens its profile). Esc closes it.
+the Answer, at the top of the results; on Compare and Why, in their county panel, which links
+to the county on the Answer). Esc closes it.
 
 The bare address (`#/`) shows a short introduction with an "Open the tool" button; a link to a
 mode (`#/state`, `#/reform/adu`, ...) opens the tool directly. The first screen holds only the
@@ -327,7 +332,8 @@ right panel (its buttons, then its tabs, then the results), the legend, the map 
 goes back the same way. Every control shows the same violet focus ring. After a
 view change the pressed tab keeps the focus, and nothing that moves ever takes the focus.
 On the map, Left and Right step through the counties from the most homes added down, and
-Enter opens the one named. The result tabs (Answer, Compare, Why, Place) are one Tab stop:
+Enter opens the one named (on the Answer, with the keyboard on its name; Esc closes it and
+puts the keyboard back where it was). The result tabs (Answer, Compare, Why) are one Tab stop:
 Left and Right (round the ends), Home and End move along them without opening anything, and
 Enter or Space opens the one you are on. In another row of tabs, Left, Right, Home and End
 move between them. In
@@ -481,8 +487,8 @@ the brief. [Method](methods/ai_brief.md).
 
 A short guided tour walks a first-time reader through the screen, one part at a time:
 **Controls** (the left panel), **1 State**, **2 Reforms**, **3 Map**, **The map** (point at a
-county for its circle), **Results** (the right panel and its tabs: Answer, Compare, Why,
-Place), **Make it wider** (the panel's drag edge; wide screens only) and **Story and share**.
+county for its circle), **Results** (the right panel and its tabs: Answer, Compare, Why; a
+county you click opens at the top of the Answer), **Make it wider** (the panel's drag edge; wide screens only) and **Story and share**.
 The Background drawer is not on it. Each step darkens the screen except for the part it
 explains and puts a small card beside it, never on top of it.
 
@@ -673,7 +679,7 @@ number), the decision in a few bullets (the verdict and why, a state law already
 county that gains most, what to ask next), the biggest loss and **All counties (table)**; and
 **Drivers and limits**: the top drivers and what the model cannot tell you (its first three
 limits as short lines; **Show all limits** opens every one in full). **Expand** at its
-end (as on Compare and Place) shows the rest in place, and a jump link to one of these parts
+end (as on Compare and a county on the Answer) shows the rest in place, and a jump link to one of these parts
 opens it: **Steps** goes from eligible sites to homes built, with the binding constraint;
 **Evidence** lists places where a similar rule was tried; **Full detail** gives the numbers with
 their sources (each number opens its formula, sources and assumptions), the decision view (its
@@ -901,24 +907,36 @@ target, and at what net cost?" Open **Budget and target (ADUs)** on the Compare 
 
 On the website the panel needs the grid file; without it, it says it needs the local app.
 
-### Place
+### A county on the Answer
 
-A plain profile of one county or census tract. The **Place** tab opens on the county you last
-opened in this state, on the Answer (the map or the table) or on Place, so the county you were
-just looking at is the one shown; closing a county on the Answer lets it go, and the tab then
-waits for a pick. Left panel: **Find a county** at the top, the same search as on every screen
-(here it opens the county's profile), or click a county on the map; then pick a tract. While
-the district layer is on, that search finds districts instead, and Place shows its own county
-search. Right panel: one headline, "<place> at a glance", and up to six key
-figures (people, homes, permits, cost, transit, places like this one; press one to go to that
-section). **Expand** adds how the county ranks among the state's counties, then each section
-with a chart led by its headline, a few points and up to three charts (each with a "Table"
-button that shows the same values). Everything else sits in one closed **More detail** fold:
-every section's facts (each names its source and year) and its other charts, whether each rule
-is in force here, the card "How sure: two separate signals" (see
+One county (or census tract) under your scenario. There is no Place tab: click a county on the
+map, find it with **Find a county** at the top of the left panel, pick it in the top counties
+or the county table, or step to it on the map with Left and Right and press Enter. The Results
+stay on the **Answer**, and the county heads it; the state's results follow under it. The
+county is in the address (`c=`), so a reload or a shared link opens it again, and the
+**Answer** tab, pressed on Compare or Why, opens the county you last opened in this state. An
+old link to the Place screen (`#/place/<county>`) opens the Answer with that county.
+
+The short view: **Back to <state>** and a close button (Esc does the same, and puts the
+keyboard back where it was), the county's name, then its result: the middle in large type,
+its likely range (press it for the formula, inputs and sources), its rank among the state's
+counties and a tiny map of where it is. Under it its other numbers (the baseline, the change
+from it, each reform alone), the State House and Senate districts that cover it, whether the
+rule is in force there (one benchmark reform on), up to six key figures (people, homes,
+permits, cost, transit, places like this one; press one to go to that section) and
+**Background facts (not in the estimate)**. The left panel holds its one control, under
+"County: <name>": pick one census tract. While the district layer is on, the county search
+finds districts instead.
+
+**Expand** adds the homes added in each census tract (a map and a table, with the funnel's
+stages), the county's notes, how the county ranks among the state's counties, then each
+section with a chart led by its headline, a few points and up to three charts (each with a
+"Table" button that shows the same values). Everything else sits in one closed **More
+detail** fold: every section's facts (each names its source and year) and its other charts,
+whether each rule is in force here, the card "How sure: two separate signals" (see
 [Explanation cards](#explanation-cards)), the source list and the Background drawer.
 **Print / save PDF**, the last item of the **Share and export** menu, opens the full detail and
-**More detail** and prints the whole profile (or saves it as a PDF). A section with no data for
+**More detail** and prints the county alone (or saves it as a PDF). A section with no data for
 the place is not shown as an empty box: it is listed under **Not measured here**, with which source the section is built from
 and what that source covers (for example "published for every state, by county", or "local
 only: only for counties 42101"). Not measured never means zero.
@@ -928,8 +946,8 @@ only: only for counties 42101"). Not measured never means zero.
 pilot for backyard homes), migration, jobs at large employers, investor-financed home
 purchases, a county screen and the pre-declared patterns. Each value carries the badge
 "Context — not used in the estimate": none of it feeds the estimate, and it is off the tour.
-With no place picked the drawer holds the state; on a county's profile **Background facts (not
-in the estimate)** in the left panel opens it.
+With no county open it ends the Answer and holds the state; with a county open,
+**Background facts (not in the estimate)** in the county's short view opens the county's.
 
 - **Top five moves.** In a county, the **Migration** tab ends with "Top five moves, tax filers":
   the five counties most people moved in from and the five they moved out to, from the IRS
@@ -948,12 +966,12 @@ in the estimate)** in the left panel opens it.
   building at four distances. It is worked out at the middle latitude of where the state's
   residents live, with the southern and northern ends as the range. Plain geometry: flat
   ground, a long wall, clear sky.
-- **Sunny yard on the map.** On the Place screen, the **Map** section's **Sunny yard**
+- **Sunny yard on the map.** While a county is open on the Answer, the **Map** section's **Sunny yard**
   shades each county by its fifth within the state for one day; the day row under it picks
   the day. Pointing at a county shows its share and range. A county with no value is hatched
   "Unknown", never drawn as the lowest fifth. The key repeats "Background facts. Not used in
   the estimate." and notes that county differences mostly follow the housing mix (detached or
-  attached homes; urban or rural) more than the sun. On other screens the layer is greyed with
+  attached homes; urban or rural) more than the sun. Elsewhere the layer is greyed with
   the reason; 3D is off while it is on.
  **Patterns** set two of these measures side by side across the counties, from
 pairs declared in advance. Each chart says it is "a prompt for a question, not a finding".
@@ -1101,8 +1119,8 @@ Where they appear: on the **Why** tab's Decision part (what would move it, is th
 plausible, is the rule in force; for a Pennsylvania bill, only "is the rule in force", under the
 ADU reform); on **Methods & GitHub**, under the back-test (how sure); in the **county panel** when
 exactly one reform is on (what would move it there, is the rule in force there; local app only);
-and on **Place**, under the profile (is the rule in force for each reform switched on, or all
-five, and how sure).
+and for a county open on the **Answer** (is the rule in force, in its short view with one
+reform on; for each reform switched on, or all five, and how sure, in its full profile).
 
 ## How much reform?
 

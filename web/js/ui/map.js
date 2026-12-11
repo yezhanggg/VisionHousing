@@ -1338,7 +1338,7 @@ export function MapView({ stateName, outlines, outlinesFailed = false, classes =
   const ground = wanted && baseState !== "failed" ? " is-base-ground" : "";
   return html`<div class=${`${compact ? "map-area is-compact" : "map-area"}${ground}`} data-map-status=${shown} data-basemap=${baseState}
       data-drawn=${drawn ? "true" : "false"} data-ctx-day=${ctxOn ? contextLayer.value.day || ctx.days[0].id : undefined}
-      data-ctx-classes=${ctxOn ? JSON.stringify(classes) : undefined}>
+      data-ctx-classes=${ctxOn ? JSON.stringify(classes) : undefined} data-selected=${selected || undefined}>
     ${hasShapes && drawn < 2 && (shown === "loading" || shown === "ready") &&
     html`<${MapSilhouette} shape=${sil.current.shape} classes=${classes} palette=${palette}
       pad=${fitPadding(box.current, compact)} gone=${drawn === 1} unlit=${!compact && !selected} />`}

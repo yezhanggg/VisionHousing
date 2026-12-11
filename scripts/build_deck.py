@@ -112,7 +112,12 @@ SCREENS: tuple[Screen, ...] = (
     Screen("reform-decision", "reform/adu?v=1&s={st}&r=adu", "Why: the decision, step by step"),
     Screen("reform-law", "reform/adu?v=1&s={st}&r=adu", "Map: what the law changes", "law"),
     Screen("reform-why", "reform/adu?v=1&s={st}&r=adu", "Why: the drivers and limits", "why"),
-    Screen("place-profile", "state?v=1&s={st}&r=adu&c={county}", "Answer: one county's profile", "people"),
+    Screen(
+        "place-profile",
+        "state?v=1&s={st}&r=adu&c={county}",
+        "Answer: one county's profile",
+        "people",
+    ),
     Screen("compare", "compare?v=1&s={st}", "Compare: each reform alone and together", tries=10),
 )
 """The six pictures follow the five-minute path of the Part C layout: the five proposals,

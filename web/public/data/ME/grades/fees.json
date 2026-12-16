@@ -1,1 +1,1 @@
-{"$packed":1,"$pool":[],"$data":{"state":"ME","synthetic":false,"level":"state","rule":{"$s":12073},"note":{"$s":12074},"grades":{"baseline":{"$s":12088},"fees":{"$s":12241}},"scenario":{"$s":11005}},"$shared":1}
+{"$packed":1,"$pool":[],"$data":{"state":"ME","synthetic":false,"level":"state","rule":{"$s":12064},"note":{"$s":12065},"grades":{"baseline":{"$s":12079},"fees":{"$s":12232}},"scenario":{"$s":10996}},"$shared":1}

@@ -1,9 +1,9 @@
 /**
  * Mode 1, State (home). The map shades each county by the homes the scenario adds there.
- *   left panel   the shared left panel (ui/controls.js): 1 State, 2 Reforms (the five
- *                switches), 3 Map (its Over time switch shows this screen with the Projection
- *                layer on), More (Current law, the state's bills and variants, Score a bill).
- *                This screen adds no settings of its own.
+ *   left panel   the shared left panel (ui/controls.js): 1 State (with, while a county is
+ *                open, the pick of one of its census tracts), 2 Reforms (the five switches),
+ *                3 Map, 4 Why (while a reform is on: the reforms on, each opening the Why
+ *                tab), More (Current law, the state's bills and variants, Score a bill).
  *   right panel  "Results" on its Answer tab (ui/controls.js `ResultTabs`): one column with
  *                everything in view (no Expand; ui/dock.js).
  *                Its header holds Story (the results as a short story) and the Share and
@@ -16,6 +16,7 @@
  *                and "All counties (table)" under them (the map's twin, every county); one
  *                reform's funnel (lots to homes); the few points that matter as bullets; and,
  *                with nothing on, the state's basics (homes, costs, people; background only).
+ *                No line explains how to read the screen, and no link repeats a tab.
  *                A scored bill's card (ui/bill-score.js) heads the results, and the folded AI
  *                draft of the brief and story (ui/ai-brief.js, every number checked against
  *                the engine) sits below them; both only in the live app with the assistant on.
@@ -42,7 +43,7 @@ import { api, baselineCard } from "../lib/api.js";
 import { learn, runningText, useJson, useRun } from "../lib/data.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { useMemo } from "preact/hooks";
-import { engage, hrefFor, lastCounty, scenario } from "../state/store.js";
+import { engage, lastCounty, scenario } from "../state/store.js";
 import { Status } from "../ui/bits.js";
 import { YearBars } from "../ui/charts.js";
 import { StateBasics } from "../ui/context-card.js";
@@ -104,16 +105,6 @@ function verdictPoint(run, id, named = false) {
   return { key: `verdict-${id}`, lead: `${who}${v.word}.`, text: named ? splitFirst(v.why.text)[0] : v.why.text };
 }
 
-/**
- * "Open <county>": the county at the top of the map reply's first ranking, opened on the
- * Answer (its result and profile head the results). Nothing while no county is ranked.
- */
-function OpenTopCounty({ map, sc }) {
-  const top = (map?.rankings || [])[0]?.rows?.find((r) => r.value?.shown);
-  if (!top) return null;
-  return html`<${NextLink} href=${hrefFor("state", "", sc, top.fips)} testid="next-county">Open ${top.name}: its result and profile<//>`;
-}
-
 /** The first limit the engine lists for one reform, else the general one. */
 function limitPoint(e, id = "") {
   const l = e?.limits || {};
@@ -128,15 +119,15 @@ function limitPoint(e, id = "") {
  *                facts (the years, the middle a year, the last full year's permits) and the
  *                permits by year beside the years ahead (`PermitYears`); 2 Where: the top
  *                counties by baseline homes, all in view, and "All counties (table)"; then
- *                the state's basics (homes, costs, people; ui/context-card.js `StateBasics`)
- *                and two short bullets on how to read it.
+ *                the state's basics (homes, costs, people; ui/context-card.js `StateBasics`).
  *   reforms on   1 The answer: homes added (likely range, middle), three facts (the change
  *                from the baseline, the baseline, the years); with two or more on, each reform
  *                alone as bars and how they add up (ui/infographics.js); homes removed where a
  *                reform removes any; homes added each year as tall columns; 2 Where: the top
  *                counties by homes added and "All counties (table)"; 3 Why: one reform's
- *                funnel (lots to homes) and the verdict as a bullet; 4 How sure: the engine's
- *                "in eight of ten runs" line and the first limit as bullets, the evidence
+ *                funnel (lots to homes), the verdict as a bullet and "See every step" (the Why
+ *                tab); 4 How sure: the first limit as a bullet (the headline already shows the
+ *                range, so the "in eight of ten runs" line is not repeated), the evidence
  *                strip (ui/evidence-legend.js) and the link to what has been checked. A reform
  *                that removes homes adds its homes permitted / after homes removed strip.
  *                The baseline card ("What the baseline is built from") sits folded, with its
@@ -164,7 +155,7 @@ function StateResults({ run, map, sc, onPick, table }) {
     return st.loading
       ? html`<div class="pv is-ghost"><${PanelHead} of="answer" /><${Status} state=${st} what="the results" ghost=${2}>${runningText(sc)}<//></div>`
       : html`<${Status} state=${st} what="the results" lines=${3}>${runningText(sc)}<//>
-        ${st.error && html`<div class="pv-card-foot" data-testid="pv-hearing"><${HearingButton} sc=${sc} /></div>`}`;
+        ${st.error && html`<div class="pv-card-foot" data-testid="pv-hearing"><${HearingButton} sc=${sc} onlyIfReady=${true} /></div>`}`;
   }
   if (!e) return html`<p class="status-line is-error">The engine sent numbers but no explanation (${run.data.explanation_status}).</p>`;
   const items = e.headline?.numbers || [];
@@ -182,16 +173,8 @@ function StateResults({ run, map, sc, onPick, table }) {
         <${BaselineCard} state=${sc.state} compact=${true} />
         <${Explainer} id="baseline" title="Baseline homes" render=${() => html`<${BaselineChain} run=${run.data} state=${sc.state} />`} /><//>`}
       <${PermitYears} run=${run.data} card=${card.data} />
-      <${NextLink} href=${hrefFor("compare")} testid="next-compare">Compare all five reforms<//>
       ${map.data?.rankings?.length > 0 && html`<${PanelHead} of="where" />`}
       <${TopRanked} map=${map.data} onPick=${onPick} foot=${tableButton} state=${sc.state} />
-      <${OpenTopCounty} map=${map.data} sc=${sc} />
-      <${KeyPoints} title="How to read it" testid="pv-points" items=${[
-        { key: "base", lead: "Baseline:", text: "homes permitted if current law stays the same." },
-        { key: "range", lead: "Likely range:", text: "where the result most likely falls, low to high." },
-        { key: "forecast", lead: "Estimates,", text: "not a forecast." },
-        { key: "next", lead: "Next:", text: "switch a reform on, on the left, to see what it adds." },
-      ]} />
       <${DataLine} state=${sc.state} />
       <${StateBasics} state=${sc.state} name=${name} />
       <div class="pv-card-foot" data-testid="pv-hearing"><${HearingButton} sc=${sc} /></div>
@@ -205,7 +188,6 @@ function StateResults({ run, map, sc, onPick, table }) {
     one ? html`<${ReformChain} run=${run.data} k=${one} state=${sc.state} />` : html`<${PackageChain} run=${run.data} />`;
   const leadTitle = one ? reformById(one)?.name || one : "All reforms together";
   const years = yearRecords(run.data, "package");
-  const frequency = one ? e.readouts?.[one]?.frequency?.text : "";
   return html`<div class="pv pv-results" data-view="reforms">
     <${PanelHead} of="answer" />
     ${hidden
@@ -222,12 +204,9 @@ function StateResults({ run, map, sc, onPick, table }) {
     ${!hidden && years.length > 1 &&
     html`<section class="pv-card pv-chart" data-testid="pv-years" data-part="years">
       <${YearBars} title="Homes added each year, middle" items=${years.map((x) => ({ ...x, label: x.year }))} />
-      <p class="pv-chart-key">Thin line: the likely range for that year.</p>
     </section>`}
-    <${NextLink} href=${hrefFor("compare")} testid="next-compare">Compare all five reforms<//>
     ${map.data?.counties?.length > 0 && html`<${PanelHead} of="where" />`}
     <${TopRanked} map=${map.data} onPick=${onPick} foot=${tableButton} state=${sc.state} />
-    <${OpenTopCounty} map=${map.data} sc=${sc} />
     <${PanelHead} of="why" />
     ${one && !hidden && html`<${MiniFunnel} run=${run.data} k=${one} />`}
     ${sc.reforms.map((id) => html`<${ScopeNote} key=${`scope-${id}`} run=${run.data} id=${id} />`)}
@@ -237,16 +216,11 @@ function StateResults({ run, map, sc, onPick, table }) {
     ${one && html`<${LawLine} state=${sc.state} reform=${one} why=${tabLink("why", sc)} />`}
     <${NextLink} href=${tabLink("why", sc)} testid="next-why">See every step<//>
     <${PanelHead} of="sure" />
-    <${KeyPoints} testid="pv-limits" items=${[
-      frequency && { key: "freq", lead: "Range:", text: frequency },
-      limitPoint(e, one),
-      { key: "forecast", lead: "Estimates,", text: "not a forecast." },
-    ]} />
+    <${KeyPoints} testid="pv-limits" items=${[limitPoint(e, one)]} />
     <${EvidenceSlot} />
     <${BaselineCard} state=${sc.state} compact=${true} />
     ${one && html`<${PlausibilityLine} state=${sc.state} reform=${one} />`}
     <${DataLine} state=${sc.state} />
-    <${NextLink} href=${tabLink("why", sc)} part="why" testid="next-drivers">What moves this number<//>
     <${HowSureLink} />
     <div class="pv-card-foot" data-testid="pv-hearing"><${HearingButton} sc=${sc} /></div>
   </div>`;
@@ -287,6 +261,7 @@ export function StateMode({ map: given, picked, pick, close, table, setTable, to
   // The county open here is the one the Answer tab opens on again from Compare or Why
   // (ui/controls.js `tabLink`); closing it here lets it go.
   const wasPicked = useRef("");
+  const bgState = useRef("");
   useEffect(() => {
     if (picked) lastCounty.value = { state: sc.state, fips: picked };
     else if (wasPicked.current) lastCounty.value = { state: "", fips: "" };
@@ -321,8 +296,12 @@ export function StateMode({ map: given, picked, pick, close, table, setTable, to
   // A scored bill's scenario (ui/bill-score.js): its confirmed levers and quotes head the
   // results; the AI draft of the brief (ui/ai-brief.js) sits below them, beside the fixed-rule
   // brief. Both are absent when the assistant setting is off.
+  // The Background drawer stays once shown for this state, also while the next run loads, so
+  // the page under it does not jump when a run starts (the layout-shift budget, test_load_shift).
+  if (run.data) bgState.current = sc.state;
+  const showBg = !picked && (Boolean(run.data) || bgState.current === sc.state);
   if (!table) right = html`<${BillCard} sc=${sc} />${right}<${AiBrief} sc=${sc} />
-    ${!picked && run.data && html`<${StateBackground} state=${sc.state} map=${map.data} />`}`;
+    ${showBg && html`<${StateBackground} state=${sc.state} map=${map.data} />`}`;
   // The open county heads the Answer; the state's results follow under a plain line.
   // The slots stay the same whether a county is open or not, so opening one never redraws the
   // state's results under it (the control that opened it keeps its place and the keyboard).
@@ -330,12 +309,11 @@ export function StateMode({ map: given, picked, pick, close, table, setTable, to
   right = html`${countyOpen && html`<${CountyAnswer} map=${map} sc=${sc} geoid=${picked} run=${run.data} onClose=${close} />`}
     ${countyOpen && html`<p class="county-answer-then" data-testid="county-then">${stateName(sc.state)}, the whole state</p>`}
     ${right}`;
-  // The open county's own control (the left panel holds every input): one of its census tracts.
+  // The open county's own control (the left panel holds every input): one of its census
+  // tracts, in 1 State under the county search.
   const countyWord = countyOpen ? (picked.length === 11 ? "Census tract" : row?.name || "County") : "";
   return html`<${Dock} side="left" mode="state" title="Controls" label=${onWords}
-      ownTitle=${countyOpen ? `County: ${row?.name || picked.slice(0, 5)}` : ""}>
-      ${countyOpen && html`<${TractPicker} key=${picked.slice(0, 5)} state=${sc.state} county=${picked.slice(0, 5)} current=${picked} />`}
-    <//>
+      place=${countyOpen ? html`<${TractPicker} key=${picked.slice(0, 5)} state=${sc.state} county=${picked.slice(0, 5)} current=${picked} />` : null} />
     <${Dock} side="right" mode=${table ? "table" : "state"} title="Results" icon="chart"
       sub=${countyOpen ? `${countyWord} · ${stateName(sc.state)} · ${span}` : `${stateName(sc.state)} · ${span}`} chip=${chip}
       busy=${run.loading || map.loading} actions=${html`<${ResultActions} more=${countyOpen ? [COUNTY_PRINT_ITEM] : []} />`}>

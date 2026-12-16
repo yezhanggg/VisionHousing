@@ -1,12 +1,19 @@
-"""Population-count variants (NC certified estimate, WA OFM estimates) and the TOD fee option.
+"""State-law population counts (NC certified, WA OFM estimates) and the TOD fee option.
 
-Three named alternatives, all off in the benchmark:
+The benchmark sizes cities on the count each statute names: North Carolina's ADU law on
+the State-certified estimate (G.S. 160D-202(a)), Washington's middle-housing and parking
+laws on OFM's April 1 estimates (RCW 36.70A.635(1), RCW 35.21.994(6)(a)). Named
+alternatives, all off in the benchmark:
 
-- ``nc_adu_certified_population``: North Carolina's ADU law tested on the State-certified
-  city estimate (G.S. 160D-202(a)) instead of the 2020 Census;
-- ``wa_missing_middle_ofm_population`` / ``wa_parking_ofm_population``: Washington's
-  city-size tests on OFM's April 1 estimates, the count the statutes name;
+- ``nc_adu_census_2020_population``: North Carolina's ADU law tested on the 2020 Census;
+- ``wa_missing_middle_census_2020_population`` / ``wa_parking_census_2020_population``:
+  Washington's city-size tests on the 2020 Census;
 - the package run option ``fee_into_tod``: the fee cut reaches the TOD pro forma.
+
+The option mechanics are tested with fixture blocks that name no default (the variant
+option picks an estimate); the default count, its 2020 Census variant, the fallback
+when a pack lacks the estimate, and Washington's later date for a city that passed a
+middle-housing line after 2020 (RCW 36.70A.635(11)(b)) with blocks that name one.
 
 The engine and parser tests run on Testland with fixture rights blocks and tiny fixture
 files. The checks against the real packs (which cities cross a line) run only where the
@@ -209,6 +216,59 @@ def test_add_state_estimates_writes_table_dictionary_and_manifest(tmp_path, monk
     before = {p.name: p.read_bytes() for p in folder.iterdir()}
     se.add_state_estimates(folder, cache, manifest=None)
     assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
+
+
+class _FakeClient:
+    """Stands in for ``HttpClient``: records each download and writes fixed bytes."""
+
+    def __init__(self, body: bytes) -> None:
+        self.body, self.calls = body, []
+
+    def download(self, url, dest, params=None, *, expected_size=None, sha256=None):
+        import hashlib
+
+        self.calls.append({"url": url, "expected_size": expected_size, "sha256": sha256})
+        if sha256 is not None and hashlib.sha256(self.body).hexdigest() != sha256:
+            raise ValueError("sha256 differs from the registered edition")
+        Path(dest).parent.mkdir(parents=True, exist_ok=True)
+        Path(dest).write_bytes(self.body)
+
+
+def test_wa_file_is_fetched_by_script_once_and_nc_never(tmp_path, monkeypatch):
+    import hashlib
+
+    from visionhousing.data import manifest as mf
+    from visionhousing.data.registry import get_source
+
+    body = b"fixture workbook bytes"
+    monkeypatch.setitem(se.EXPECTED_SHA256, "wa_ofm_april1_2026", hashlib.sha256(body).hexdigest())
+    cache, log = tmp_path / "raw", tmp_path / "manifest.json"
+    client = _FakeClient(body)
+    got = se.fetch_copy("wa_ofm_april1_2026", cache, client, manifest=log)
+    assert got == cache / se.SAVED_FILES["wa_ofm_april1_2026"] and got.read_bytes() == body
+    src = get_source("wa_ofm_april1_population")
+    assert client.calls == [
+        {"url": src.url(), "expected_size": src.expected_size,
+         "sha256": se.EXPECTED_SHA256["wa_ofm_april1_2026"]}
+    ]  # fmt: skip
+    assert [e.id for e in mf.load_manifest(log)] == ["wa_ofm_april1_population"]
+    assert se.fetch_copy("wa_ofm_april1_2026", cache, client, manifest=log) == got
+    assert len(client.calls) == 1  # a cached copy is never fetched again
+    # North Carolina's publisher disallows scripts: never fetched.
+    assert se.fetch_copy("nc_osbm_certified_2025", cache, client, manifest=log) is None
+    assert len(client.calls) == 1
+    # A different edition stops before the file takes its name.
+    other = _FakeClient(b"a later edition")
+    with pytest.raises(ValueError, match="sha256"):
+        se.fetch_copy("wa_ofm_april1_2026", tmp_path / "raw2", other, manifest=None)
+    assert not (tmp_path / "raw2" / se.SAVED_FILES["wa_ofm_april1_2026"]).exists()
+
+
+def test_add_state_estimates_without_a_client_downloads_nothing(tmp_path):
+    folder = tmp_path / "WA"
+    folder.mkdir()
+    assert se.add_state_estimates(folder, tmp_path / "raw", manifest=None) == {}
+    assert not (tmp_path / "raw").exists()
 
 
 # ---------------------------------------------------------------- NC engine (Testland)
@@ -486,6 +546,200 @@ def test_place_rows_without_estimates_are_the_census_rows(tl_wa):
     pd.testing.assert_series_equal(a["county_pop"], c["county_pop"])  # counties keep 2020
 
 
+# ---------------------------------------------------------------- the statute's count as default
+
+RIGHTS_NC_DEFAULT = {
+    **RIGHTS_NC,
+    "nc_application": {
+        **RIGHTS_NC["nc_application"],
+        "adu": {
+            "provision": "tl_adu_right",
+            "read_on": "07-01",
+            "city_population_rule": {
+                "min": 50000,
+                "count": "tl_estimate_2025",
+                "source_id": "fixture_estimates",
+                "words": "on the fixture estimate",
+                "note": "City size is the fixture estimate.",
+            },
+            "city_population_rule_variants": {
+                "census_2020": {
+                    "min": 50000,
+                    "count": "census_2020_decennial",
+                    "words": "in the 2020 Census",
+                    "note": "Variant, not the benchmark.",
+                }
+            },
+        },
+    },
+}
+
+
+@pytest.fixture()
+def tl_nc_default(tl_nc, monkeypatch):
+    monkeypatch.setattr(lr, "load_rights", lambda *a, **k: RIGHTS_NC_DEFAULT)
+    return tl_nc
+
+
+def test_nc_default_reads_the_estimate_and_census_is_the_variant(tl_nc_default):
+    ctx = tl_nc_default
+    bench = er.adu_rule(ctx, ctx.ledger, ("sf_detached",))
+    census = er.adu_rule(ctx, ctx.ledger, ("sf_detached",), population_count="census_2020")
+    county = ctx.tracts["county"].astype(str).to_numpy()
+    assert bench.covered[county == "99005"].max() == 1.0  # Smallton: 50,500 on the estimate
+    assert census.covered[county == "99005"].max() == 0.0  # 41,000 in the 2020 Census
+    assert "on the fixture estimate" in bench.notes[0] and "fixture estimate." in bench.notes[0]
+    assert "in the 2020 Census" in census.notes[0] and "Variant, not" in census.notes[0]
+    assert "fixture_estimates" in bench.source_ids
+    assert "fixture_estimates" not in census.source_ids
+
+
+def test_nc_default_without_the_table_falls_back_to_census_and_says_so(tl_nc_default):
+    ctx = tl_nc_default
+    census = er.adu_rule(ctx, ctx.ledger, ("sf_detached",), population_count="census_2020")
+    ctx.derived[("state_rights", er.ESTIMATE_TABLE)] = None
+    bench = er.adu_rule(ctx, ctx.ledger, ("sf_detached",))
+    assert np.array_equal(bench.covered, census.covered)
+    assert "not in this pack" in bench.notes[0] and "in the 2020 Census" in bench.notes[0]
+    assert "fixture_estimates" not in bench.source_ids
+
+
+def test_nc_default_cites_the_estimate_on_its_headline(tl_nc_default):
+    from visionhousing.engine.core import run
+
+    ctx = tl_nc_default
+    bench = run("TL", {"adu": {}}, draws=200, context=ctx, use_cache=False)
+    census = run("TL", {"adu": {"population_count": "census_2020"}}, draws=200, context=ctx,
+                 use_cache=False)  # fmt: skip
+    a, b = bench.reforms["adu"].state_draws, census.reforms["adu"].state_draws
+    assert np.all(a <= b + 1e-9) and np.any(a < b - 1e-9)  # one more covered city: fewer ADUs
+    assert "fixture_estimates" in bench.reforms["adu"].added.source_ids
+    assert "fixture_estimates" not in census.reforms["adu"].added.source_ids
+
+
+WA_DEFAULT_BLOCK = {
+    **WA_BLOCK,
+    "population_count": "tl_ofm",
+    "statute_count": "This part tests no city size.",
+    "population_count_variants": {
+        **WA_BLOCK["population_count_variants"],
+        "census_2020": {
+            "count": "census_2020_decennial",
+            "words": "the 2020 Census counts",
+            "note": "Variant, not the benchmark.",
+        },
+    },
+}
+
+
+def _wa_rights(block):
+    return {**RIGHTS_WA, "wa_application": block}
+
+
+@pytest.fixture()
+def tl_wa_default(tl_wa, monkeypatch):
+    monkeypatch.setattr(lp, "load_rights", lambda *a, **k: _wa_rights(WA_DEFAULT_BLOCK))
+    return tl_wa
+
+
+def test_wa_default_reads_ofm_and_census_is_the_variant(tl_wa_default):
+    ctx = tl_wa_default
+    counties = sorted(set(ctx.tracts["county"].astype(str)))
+    bench, notes = ep.parking_reach(ctx, counties, ctx.ledger)
+    census, cnotes = ep.parking_reach(ctx, counties, ctx.ledger, population_count="census_2020")
+    assert dict(zip(counties, bench, strict=True))["99003"] < 1.0  # Mapleton 51,000 on OFM
+    assert np.all(census == 1.0)  # 48,000 in the 2020 Census: under 50,000
+    assert "found by script from the fixture OFM" in notes[0]
+    assert "fixture OFM" not in cnotes[0]  # no place reached, so no count words
+    _floor, mnotes = ep.middle_floor(ctx, ctx.ledger, population_count="census_2020")
+    assert "2020 Census counts. Variant, not the benchmark." in mnotes[0]
+    cov = ep.coverage(ctx, "parking", ctx.ledger)
+    assert "fixture_ofm" in cov.sources
+    assert "fixture_ofm" not in ep.coverage(ctx, "parking", ctx.ledger,
+                                            population_count="census_2020").sources  # fmt: skip
+
+
+def test_wa_default_without_the_table_falls_back_to_census_and_says_so(tl_wa_default):
+    ctx = tl_wa_default
+    counties = sorted(set(ctx.tracts["county"].astype(str)))
+    ctx.derived[("state_rights", er.ESTIMATE_TABLE)] = None
+    bench, notes = ep.parking_reach(ctx, counties, ctx.ledger)
+    assert np.all(bench == 1.0)
+    assert "not in this pack" in notes[0]
+    with pytest.raises(er.StateRightsTablesMissingError):
+        ep.parking_reach(ctx, counties, ctx.ledger, population_count="tl_ofm")
+
+
+def test_wa_part_without_a_city_size_test_cites_no_estimate(tl_wa_default, monkeypatch):
+    block = {
+        **WA_DEFAULT_BLOCK,
+        "place_groups": {**WA_DEFAULT_BLOCK["place_groups"], "any_city": {"kind": "incorporated"}},
+        "parking": {**WA_DEFAULT_BLOCK["parking"],
+                    "areas": [{"groups": ["any_city"], "start": "2027-01-27"}]},
+    }  # fmt: skip
+    monkeypatch.setattr(lp, "load_rights", lambda *a, **k: _wa_rights(block))
+    cov = ep.coverage(tl_wa_default, "parking", tl_wa_default.ledger)
+    assert cov.count is None and "fixture_ofm" not in cov.sources
+    assert not lp.part_tests_sizes(block, block["parking"])
+    assert lp.part_tests_sizes(WA_DEFAULT_BLOCK, WA_DEFAULT_BLOCK["missing_middle"])
+
+
+def test_wa_level_passed_after_2020_binds_later(tl_wa_default, monkeypatch):
+    # RCW 36.70A.635(11): (a) the 2020 count from the county group's date; (b) the OFM
+    # estimate from a later date. Mapleton (Maple County, group g1, due 2026-12-31) is
+    # 48,000 in 2020 (the 25,000-50,000 level, 2 homes) and 51,000 on OFM (the 50,000+
+    # level, 4 homes), so it takes 4 homes only from the (b) date.
+    def block(after):
+        due = {"county_group": "due"}
+        later = {"county_group": "due", "after_months": after}
+        mm = {
+            **WA_BLOCK["missing_middle"],
+            "levels": [
+                {"name": "big", "groups": ["big"], "count": "census_2020", "start": due,
+                 "units": {"term": "missing_middle.large.units"}},
+                {"name": "mid", "groups": ["mid"], "count": "census_2020", "start": due,
+                 "units": {"term": "missing_middle.medium.units"}},
+                {"name": "big later", "groups": ["big"], "start": later,
+                 "units": {"term": "missing_middle.large.units"}},
+                {"name": "mid later", "groups": ["mid"], "start": later,
+                 "units": {"term": "missing_middle.medium.units"}},
+            ],
+        }  # fmt: skip
+        return {**WA_DEFAULT_BLOCK, "missing_middle": mm}
+
+    ctx = tl_wa_default
+
+    def top_by_year(after, **kw):
+        monkeypatch.setattr(lp, "load_rights", lambda *a, **k: _wa_rights(block(after)))
+        floor, notes = ep.middle_floor(ctx, ctx.ledger, **kw)
+        years = len(floor.local[0].current)
+        return tuple(max(e.current[y] for e in floor.local) for y in range(years)), notes
+
+    # Window 2027-2031 read on 07-01: 12 months after 2026-12-31 is 2027-12-31.
+    assert top_by_year(12)[0] == (2, 4, 4, 4, 4)
+    got, notes = top_by_year(72)  # 2032-12-31: after the window
+    assert got == (2, 2, 2, 2, 2)
+    assert "found by script from the fixture OFM" in notes[0]
+    assert top_by_year(12, population_count="census_2020")[0] == (2, 2, 2, 2, 2)
+
+
+def test_add_months_and_unknown_start_keys():
+    assert lp.add_months(date(2024, 12, 31), 72) == date(2030, 12, 31)
+    assert lp.add_months(date(2027, 6, 30), 72) == date(2033, 6, 30)
+    assert lp.add_months(date(2026, 2, 28), 12) == date(2027, 2, 28)
+    assert lp.add_months(date(2027, 1, 27), 1) == date(2027, 2, 27)
+    rows = pd.DataFrame({"incorporated": [True], "place_pop": [1.0], "county_pop": [1.0],
+                         "county_name": ["Harbor"], "county_top_place_pop": [1.0]})  # fmt: skip
+    app = {"place_groups": {"g": {"kind": "incorporated"}},
+           "county_groups": {"a": {"due": "2026-12-31", "counties": ["Harbor"]}}}  # fmt: skip
+    part = {"areas": [{"groups": ["g"], "start": {"county_group": "due", "after_months": 6}}]}
+    hit = lp.area_masks(app, part, rows, (date(2027, 6, 29), date(2027, 6, 30)))[0]
+    assert hit[:, 0].tolist() == [False, True]
+    bad = {"areas": [{"groups": ["g"], "start": {"county_group": "due", "plus": 6}}]}
+    with pytest.raises(ValueError, match="unknown keys"):
+        lp.area_masks(app, bad, rows, (date(2027, 6, 30),))
+
+
 # ---------------------------------------------------------------- real packs (skipped if absent)
 
 
@@ -516,9 +770,11 @@ def test_nc_certified_adds_exactly_three_cities():
     est, places, counties = tables
     rights = load_rights()
     block = lr.application("NC", rights)
-    rule = block["adu"]["city_population_rule_variants"]["nc_certified"]
+    rule = block["adu"]["city_population_rule"]  # the benchmark: the certified estimate
+    census = block["adu"]["city_population_rule_variants"]["census_2020"]
+    assert er.uses_estimate(rule) and not er.uses_estimate(census)
     joined, missing = er.estimate_column(_Stub("NC", est, places, counties), places, rule["count"])
-    before = set(lr.covered_places(places, block["adu"]["city_population_rule"])["name"])
+    before = set(lr.covered_places(places, census)["name"])
     after = set(lr.covered_places(joined, rule, er.ESTIMATE_COLUMN)["name"])
     # Computed from the file, then compared with the register's three names (EV1-NC-014).
     assert after - before == {"Wake Forest town", "Wilson city", "Holly Springs town"}
@@ -544,6 +800,7 @@ def test_wa_ofm_tiers_computed_not_typed():
         pytest.skip("WA pack has no places_state_estimate table")
     est, places, counties = tables
     app = lp.application("WA", load_rights())
+    assert app["population_count"] == "wa_ofm"  # the benchmark's count: OFM's estimates
     count = app["population_count_variants"]["wa_ofm"]["count"]
     joined, _ = er.estimate_column(_Stub("WA", est, places, counties), places, count)
     tp = pd.read_csv(PACKS / "WA" / "tract_places.csv.gz", dtype={"tract": str, "county": str,
@@ -569,6 +826,37 @@ def test_wa_ofm_tiers_computed_not_typed():
     for g, p in zip(cty["geoid"].astype(str).str.zfill(5), cty["population"], strict=True):
         for line in (30000, 50000, 275000):
             assert (pop20[g] >= line) == (float(p) >= line), g
+
+
+def test_wa_ofm_2020_column_keeps_every_city_on_its_side():
+    # RCW 36.70A.635(11)(a) names "the 2020 office of financial management population
+    # data"; the levels sized on the 2020 count use the Census count, which must put each
+    # city on the same side of every line as OFM's own 2020 column.
+    tables = _pack_tables("WA")
+    if tables is None:
+        pytest.skip("WA pack has no places_state_estimate table")
+    est, places, _counties = tables
+    rows = est.loc[(est["geography"] == "place") & (est["geoid"] != "")]
+    census = dict(zip(places["place"].astype(str).str.zfill(5),
+                      pd.to_numeric(places["population_2020"]), strict=True))  # fmt: skip
+    for g, ofm20 in zip(rows["geoid"].astype(str).str.zfill(5), rows["population_2020_file"],
+                        strict=True):  # fmt: skip
+        for line in (25000, 30000, 50000, 75000):
+            assert (census[g] >= line) == (float(ofm20) >= line), (g, line)
+
+
+def test_wa_middle_housing_levels_pair_the_2020_count_with_a_later_estimate():
+    app = lp.application("WA", load_rights())
+    levels = app["missing_middle"]["levels"]
+    first = [lv for lv in levels if lv.get("count") == "census_2020"]
+    later = [lv for lv in levels if "count" not in lv]
+    assert len(first) == len(later) == 3
+    for a, b in zip(first, later, strict=True):
+        assert a["groups"] == b["groups"] and a["units"] == b["units"]
+        assert a["start"] == {"county_group": "due"}
+        # Five years to the progress report (RCW 36.70A.130(9)(a)) and 12 months after
+        # it (RCW 36.70A.635(11)(b)).
+        assert b["start"] == {"county_group": "due", "after_months": 5 * 12 + 12}
 
 
 # ---------------------------------------------------------------- fee cut into TOD
@@ -648,9 +936,9 @@ def test_variants_and_rows_are_listed_for_the_ui():
         for r in body["rows"]
     }
     for name, st in (
-        ("nc_adu_certified_population", "NC"),
-        ("wa_missing_middle_ofm_population", "WA"),
-        ("wa_parking_ofm_population", "WA"),
+        ("nc_adu_census_2020_population", "NC"),
+        ("wa_missing_middle_census_2020_population", "WA"),
+        ("wa_parking_census_2020_population", "WA"),
     ):
         assert name in known and not known[name].overrides
         assert rows[name]["states"] == [st]

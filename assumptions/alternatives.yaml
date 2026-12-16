@@ -59,6 +59,15 @@ kinds:
       Not in this build: this state's pack has no walkshed table yet, so a walk
       on the street network cannot be measured here. The benchmark row measures
       the land near stops in a straight line.
+    # A state whose walkshed build failed the build check (network.check in
+    # assumptions/transit_walk.yaml; {floor} is its floor, from that file): the tables
+    # were left out on purpose, and the row says why.
+    failed_check: >-
+      Not in this build: the mapped streets near this state's major stops failed the
+      walk check (a walk along them reaches less than {floor} of the land in the
+      straight-line circle). Rows that walk on such a broken network would show gaps
+      in the map, not walking. The benchmark row measures the land near stops in a
+      straight line.
   not_comparable:
     # Put on a built missing-middle row whose method leaves the dated state floor
     # out (prototype choice, the package's project choice) where the benchmark
@@ -147,7 +156,7 @@ reforms:
         states: [PA]
       - variant: adu_readings_by_municipality
         states: [PA, VT]
-      - variant: nc_adu_certified_population
+      - variant: nc_adu_census_2020_population
         states: [NC]
       - kind: planned
         id: wy_adu_local
@@ -169,7 +178,7 @@ reforms:
       - variant: missing_middle_prototype_choice
       - variant: vt_missing_middle_town_bylaws
         states: [VT]
-      - variant: wa_missing_middle_ofm_population
+      - variant: wa_missing_middle_census_2020_population
         states: [WA]
       - variant: sf_only_state_floor
         states: [ME, OR, VT, WA]
@@ -197,10 +206,16 @@ reforms:
         states: [VT]
       - variant: wy_parking_local
         states: [WY]
+      - variant: oh_parking_local
+        states: [OH]
+      - variant: me_parking_local
+        states: [ME]
+      - variant: nc_parking_local
+        states: [NC]
       - variant: parking_voluntary_floor
       - variant: parking_baseline_window_pa_2022_2025
         states: [PA]
-      - variant: wa_parking_ofm_population
+      - variant: wa_parking_census_2020_population
         states: [WA]
       - variant: vt_parking_cap
         states: [VT]

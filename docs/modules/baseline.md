@@ -635,7 +635,7 @@ fetched by `visionhousing.data.sources.bps_monthly` (registry id
 `bps_state_monthly_ytd`).
 
 <!-- generated: baseline_reconciliation -->
-*Generated from `assumptions/calibration/baseline_reconciliation.yaml` (command `visionhousing baseline-card`, settings `assumptions/baseline_card.yaml`). Units: Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey) (columns `est_1_units`, `est_2_units`, `est_3-4_units`, `est_5+_units`). Data release: 2025 annual files (final), posted 2026-05-14 (Last-Modified date of the state annual file). Information cutoff: 2026-12-02. Projected years: 2027-2031; gap year: 2026 (no full-year count; the rule's yearly level is carried through it).*
+*Generated from `assumptions/calibration/baseline_reconciliation.yaml` (command `visionhousing baseline-card`, settings `assumptions/baseline_card.yaml`). Units: Estimated units in 1-, 2-, 3-4 and 5+ unit buildings (Building Permits Survey) (columns `est_1_units`, `est_2_units`, `est_3-4_units`, `est_5+_units`). Data release: 2025 annual files (final), posted 2026-05-14 (Last-Modified date of the state annual file). Information cutoff: 2026-12-15. Projected years: 2027-2031; gap year: 2026 (no full-year count; the rule's yearly level is carried through it).*
 
 | State | 2021 | 2022 | 2023 | 2024 | 2025 | Shipped rule | Level years | State check |
 |---|---|---|---|---|---|---|---|---|

@@ -272,7 +272,7 @@ def test_not_measured_compare_hides_the_tod_range(browser, base_url):
     bench = ["adu", "missing_middle", "tod", "parking", "fees"]
     v = view_of(base_url, bench)
     assert v["package_note"]
-    context, page, watch = open_not_measured(browser, base_url, "compare", "v=1&s=TL")
+    context, page, watch = open_not_measured(browser, base_url, "compare", "v=1&s=TL&r=adu")
     expect(page.get_by_test_id("tod-package-note")).to_have_text(v["package_note"], timeout=SLOW)
     wait_view(page)
     bar = page.locator(".bar-row[data-key=tod]")

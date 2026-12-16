@@ -136,6 +136,11 @@ def test_scope_note_shows_the_scope_words_and_the_other_scopes(browser, base_url
         expect(note.locator(f'.scope-comp[data-scope="{c["scope"]}"]')).to_have_text(
             f"{c['label']}: {shown['p10']} to {shown['p90']} (middle {shown['p50']})"
         )
+    # One line in view; the other counts' ranges wait behind "Other counts" (a closed fold).
+    if head["companions"]:
+        expect(note.locator(".scope-comps")).to_be_hidden()
+        note.locator("summary").click()
+        expect(note.locator(".scope-comp").first).to_be_visible()
     assert watch.problems == []
     context.close()
 
@@ -179,9 +184,13 @@ def test_static_custom_scenario_has_its_own_status(browser, static_url):
     expect(custom).to_contain_text("adu.takeup_feasible_annual")
     expect(page.locator(".dock-right .status-line.is-local").first).to_be_visible(timeout=15000)
     expect(page.locator(".lead-number")).to_have_count(0)
+    # The status line says why; a brief that cannot open is not shown under it (no repeat).
+    expect(page.locator(".dock-right .status-line.is-local").first).to_contain_text(
+        "Runs in the local app only"
+    )
     brief = page.get_by_test_id("hearing-brief")
-    expect(brief).to_have_attribute("aria-disabled", "true")
-    expect(page.locator("#hearing-why")).to_contain_text("Runs in the local app only")
+    expect(brief).to_have_count(0)
+    expect(page.locator("#hearing-why")).to_have_count(0)
     shot(page, "static-custom")
 
     custom.get_by_role("button", name="Use the default assumptions instead").click()

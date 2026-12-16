@@ -92,7 +92,7 @@ export function ImplementationRows({ state, geoid = "", reform, h = 2 }) {
   const pending = rows.some((r) => r.pending);
   const line = d
     ? rows.length
-      ? `Where each rule stands on ${d.on}. Each rule shows the day its record was last checked against the official text.`
+      ? `Where each rule stands on ${d.on}.`
       : d.none_text
     : "";
   // The reform's name is in the title, so two of these cards on one screen (Place shows one

@@ -14,8 +14,7 @@ On the static build with the committed exports (Pennsylvania), this checks:
 - "Expand" at the end of a Look closer view's short view says whether it is open
   (aria-expanded) and which part it opens (aria-controls), the part is hidden while closed and
   shown once open; "Show less" puts the keyboard back on the button;
-- the Over time bar: the slider says the year in words, the step buttons have names, Play is
-  one plain button whose name says what it does (no pressed state on top of a changing name);
+- the map has no year-by-year view: no Over time switch and no time bar;
 - the first-visit tour offer: a named dialog, the next Tab stop after the top bar, Esc inside
   it closes it and the keyboard goes back where it came from; Esc with nothing focused closes
   it too; it never takes the focus by itself;
@@ -280,35 +279,18 @@ def test_expand_says_open_and_what_it_controls(browser, site_url, route):
     context.close()
 
 
-# ----------------------------------------------------------------------------- Over time bar
+# ----------------------------------------------------------------------------- no time bar
 
 
-def test_over_time_bar_speaks_plainly(browser, site_url):
+def test_the_map_has_no_time_bar(browser, site_url):
+    """The year-by-year map and its time bar are gone: no switch, no bar, no slider."""
     context, page, watch = open_pa(browser, site_url, f"#/state?v=1&s=PA&r={FIVE}")
-    switch = page.get_by_test_id("layer-years")
-    expect(switch).to_be_attached(timeout=60000)
+    expect(page.get_by_test_id("layer-districts")).to_be_attached(timeout=60000)
     ds.quiet(page)
-    switch.check()
-    bar = page.get_by_test_id("proj-timebar")
-    slider = page.get_by_test_id("proj-slider")
-    expect(slider).to_be_visible(timeout=60000)
-    assert re.match(r"^\d{4}, ", slider.get_attribute("aria-valuetext") or ""), (
-        slider.get_attribute("aria-valuetext")
-    )
-    expect(bar.get_by_role("button", name="Previous year")).to_be_attached()
-    expect(bar.get_by_role("button", name="Next year")).to_be_attached()
-    pic = bar.locator(".tb-cols[role=img]")
-    assert (pic.get_attribute("aria-label") or "").strip()
-    year = bar.get_attribute("data-year")
-    slider.focus()
-    page.keyboard.press("ArrowLeft")
-    expect(bar).not_to_have_attribute("data-year", year)
-    assert (slider.get_attribute("aria-valuetext") or "").startswith(bar.get_attribute("data-year"))
-    play = bar.locator(".year-play")
-    if play.count():
-        assert play.get_attribute("aria-pressed") is None
-        expect(play).to_have_accessible_name("Play")
-    assert low_contrast(page, "[data-testid=proj-timebar]") == []
+    expect(page.get_by_test_id("layer-years")).to_have_count(0)
+    expect(page.get_by_test_id("proj-timebar")).to_have_count(0)
+    expect(page.get_by_test_id("proj-slider")).to_have_count(0)
+    expect(page.locator('[data-zone="timebar"]')).to_have_count(0)
     assert watch.problems == []
     context.close()
 

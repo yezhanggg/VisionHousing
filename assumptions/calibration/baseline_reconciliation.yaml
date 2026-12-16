@@ -47,7 +47,7 @@ card:
     last_full_year: 2025
     release_date: '2026-05-14'
     release_date_basis: Last-Modified date of the state annual file
-  information_cutoff: '2026-12-02'
+  information_cutoff: '2026-12-15'
   information_cutoff_basis: as_of in assumptions/outcome.yaml
   forecast_window:
   - 2027

@@ -36,7 +36,7 @@ Only tables already in the state pack are read; nothing new is downloaded.
 |---|---|---|---|
 | Public sewer service | `infra_tract`: `sewer_share`, `sewer_known`, `constraint_share`, `sewer_status` | Share of the tract's homes inside a mapped public sewer service area and not under a constraint (verified = `sewer_share` − the constraint homes inside the area; `sewer_share` includes them), outside every area of a complete county map, under a documented constraint, or with no official answer (unknown) | [infrastructure.md](../modules/infrastructure.md) |
 | Public sewer service, estimated (Massachusetts) | `ma_sewer_estimated_tract`: `est_share`, `circle_only_share` | Of the homes no official answer speaks to: inside a MassDEP estimated sewer service polygon, outside every one, or inside only a placeholder circle near a plant (left as unknown). Its own evidence class, never verified | [ma_capacity.md](../modules/ma_capacity.md) |
-| FEMA flood zone | `hazard_tract.sfha_share` | Share of the tract's homes in FEMA's Special Flood Hazard Area; blank where FEMA has no digital map for most of its homes | [hazards.md](../modules/hazards.md) |
+| FEMA flood zone | `hazard_tract.sfha_share` | Share of the tract's homes in FEMA's Special Flood Hazard Area; blank where FEMA has no digital map for most of its homes. In North Carolina and Oregon it is read from the state agency's public copy of FEMA's map, and the screen cites that copy | [hazards.md](../modules/hazards.md) |
 | Steep slope | `hazard_tract.steep_share` | Share of the tract's land steeper than 15% | [hazards.md](../modules/hazards.md) |
 | Wildfire | none | No wildfire table is in any state pack yet | - |
 

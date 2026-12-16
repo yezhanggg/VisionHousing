@@ -7,8 +7,12 @@ On Testland (the live build, the same server as tests/e2e/test_shell.py), this c
   county record: its middle, its likely range (a number button that opens the formula), its
   rank among the counties, its baseline and the change from it; the state's results follow
   under it; the county is in the address (``c=``) and stays selected on the map;
-- Expand shows the county's full profile (its section cards and the "More detail" fold with
-  its sources), the same Expand as on Compare and Why;
+- the short view is the headline and at most four key facts (with a reform on: the baseline,
+  the change and the rank); with no reform on, the headline is the homes permitted under
+  current law as a likely range with its middle, then the rank and three profile facts
+  (homes, permits, people), and no notes;
+- Expand shows the county's details and full profile (its key figures, districts, section
+  cards and the "More detail" fold with its sources), the same Expand as on Compare and Why;
 - "Back to Testland" and the close button take the county off the Answer, give the keyboard
   back and let the address go; a reload with ``c=`` reopens the county, and the Answer tab,
   pressed on Compare, opens it again;
@@ -117,7 +121,11 @@ def test_a_county_clicked_on_the_map_opens_on_the_answer(browser, base_url):
     expect(page).to_have_url(re.compile(rf"#/state\?v=1&s=TL&r=adu&c={fips}$"))
     expect(page.locator(f'{RIGHT} .result-tab[aria-selected="true"]')).to_have_text("Answer")
     expect(page.locator(".map-area")).to_have_attribute("data-selected", fips)
-    expect(section.locator(".key-grid .key-tile").first).to_be_visible(timeout=SLOW)
+    expect(section.get_by_test_id("county-numbers")).to_be_visible(timeout=SLOW)
+    # The short view is the headline and its few facts: the key figures, the districts and
+    # the rest wait under Expand.
+    expect(section.locator(".key-grid")).to_have_count(0)
+    expect(section.get_by_test_id("place-districts")).to_have_count(0)
     check_figures(page, row, rank)
     # The state's results follow under the county, as before.
     expect(page.get_by_test_id("county-then")).to_have_text("Testland (synthetic), the whole state")
@@ -165,7 +173,7 @@ def test_old_place_links_open_the_answer(browser, base_url):
     expect(page.locator(f'{RIGHT} .result-tab[aria-selected="true"]')).to_have_text("Answer")
     expect(page.locator(f'{RIGHT} .result-tab[data-tab="place"]')).to_have_count(0)
     row, rank = county_of(base_url, "99005")
-    expect(section.locator(".key-grid")).to_be_visible(timeout=SLOW)
+    expect(section.get_by_test_id("county-numbers")).to_be_visible(timeout=SLOW)
     check_figures(page, row, rank)
     # "Back to Testland" takes it off.
     back = section.get_by_test_id("county-back")
@@ -241,7 +249,9 @@ def test_county_section_fits_a_phone(browser, base_url):
         browser, base_url, "#/state", PHONE, query=f"{QUERY}&c=99001", is_mobile=True,
         has_touch=True, device_scale_factor=2,
     )  # fmt: skip
-    expect(page.get_by_test_id("county-answer").locator(".key-grid")).to_be_attached(timeout=SLOW)
+    expect(page.get_by_test_id("county-answer").get_by_test_id("county-numbers")).to_be_attached(
+        timeout=SLOW
+    )
     # Opened from the address, the sheet stays down: the map and its tools are clear.
     assert {"chat", "legend", "camera"} <= set(no_overlaps(page, skip=("left", "right")))
     page.get_by_role("button", name="Open the controls and results").click()
@@ -262,4 +272,62 @@ def test_county_section_fits_a_phone(browser, base_url):
             assert small == [], small
     shoot(page, "phone-answer-county-expanded")
     assert watch.problems == []
+    context.close()
+
+
+def test_a_county_with_no_reform_reads_clearly(browser, base_url):
+    """No reform on: one headline, at most four facts, then Expand (closed).
+
+    The headline is the homes permitted under current law, a likely range and its middle. No
+    Compare or Why tab, no line explaining the screen.
+    """
+    context, page, watch = open_route(
+        browser, base_url, "#/state", DESKTOP, query="v=1&s=TL&c=99001"
+    )
+    reply = api(base_url, "states/TL/map?s=TL")
+    row = next(c for c in reply["counties"] if c["fips"] == "99001")
+    rank = next(r for r in reply["rankings"][0]["rows"] if r["fips"] == "99001")
+    section = page.get_by_test_id("county-answer")
+    facts = section.get_by_test_id("county-facts")
+    expect(facts).to_be_visible(timeout=SLOW)
+    expect(page.locator(f"{RIGHT} .result-tab")).to_have_text(["Answer"])
+    base = row["baseline"]["shown"]
+    expect(section.locator("#place-result-title")).to_have_text(
+        re.compile(r"^Homes permitted under current law, \d{4}\u2013\d{4}$")
+    )
+    expect(section.get_by_test_id("place-result-range").locator(".num-btn")).to_have_text(
+        f"{base['p10']} to {base['p90']}"
+    )
+    expect(section.get_by_test_id("place-result-value")).to_have_text(f"middle {base['p50']}")
+    # At most four facts: the rank first, then the profile's own facts, each with its source.
+    expect(facts.locator("dt").first).to_have_text("Rank")
+    expect(section.get_by_test_id("place-result-rank")).to_contain_text(rank["rank_text"])
+    n = facts.locator(":scope > div").count()
+    assert 1 <= n <= 4, n
+    for i in range(1, n):
+        assert (facts.locator("dd").nth(i).get_attribute("title") or "").startswith("Source: ")
+    # The rest is under Expand, closed: no districts, key figures or background button.
+    expand = section.get_by_test_id("look-expand")
+    expect(expand).to_have_attribute("aria-expanded", "false")
+    for testid in ("place-districts", "open-context", "county-numbers"):
+        expect(section.get_by_test_id(testid)).to_have_count(0)
+    expect(section.locator(".key-grid, .county-answer-sub")).to_have_count(0)
+    shoot(page, "answer-county-no-reform")
+    assert watch.problems == []
+    context.close()
+
+
+def test_link_to_a_county_not_in_the_state_closes_with_a_note(browser, base_url):
+    """A shared link whose county code is not one of the state's: no empty county page.
+
+    The Answer shows the state, the address loses the code, and a short note says why. (The
+    county's own requests fail on the way, so the page's request log is not checked here.)
+    """
+    context, page, _watch = open_route(
+        browser, base_url, "state", DESKTOP, query="v=1&s=TL&c=99999"
+    )
+    expect(page.locator(".toast")).to_contain_text("No county 99999 in", timeout=30000)
+    expect(page.get_by_test_id("county-answer")).to_have_count(0)
+    expect(page).not_to_have_url(re.compile(r"[?&]c="))
+    expect(page.get_by_test_id("pv-lead")).to_be_visible(timeout=30000)
     context.close()

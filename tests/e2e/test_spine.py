@@ -143,7 +143,9 @@ def test_methods_parts_follow_how_sure(browser, base_url):
 
 
 def test_reform_current_law_and_variants(browser, base_url):
-    context, page, _watch = open_route(browser, base_url, "#/reform/adu", DESKTOP, query="v=1&s=TL")
+    context, page, _watch = open_route(
+        browser, base_url, "#/reform/adu", DESKTOP, query="v=1&s=TL&r=adu"
+    )
     wait_results(page)
     law = page.get_by_test_id("current-law")
     expect(law).to_be_visible(timeout=60000)

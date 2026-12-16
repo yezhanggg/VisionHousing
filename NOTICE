@@ -77,11 +77,25 @@ OpenStreetMap (licence: Open Database License 1.0,
 https://opendatacommons.org/licenses/odbl/1-0/): the walkshed tables contain
 information from OpenStreetMap, (c) OpenStreetMap contributors, available
 under the Open Database License (https://www.openstreetmap.org/copyright).
+For Ohio, North Carolina, Michigan, Oregon and Washington the walking network
+was read from the Overture Maps transportation theme (release 2026-11-18.0):
+(c) OpenStreetMap contributors, Overture Maps Foundation, available under the
+Open Database License (https://docs.overturemaps.org/attribution/).
 
 Microsoft US Building Footprints (licence: Open Database License 1.0): the
 ADU fit shares in assumptions/calibration/adu_fit.yaml contain information
 from Microsoft US Building Footprints, which is made available under the Open
 Database License (ODbL 1.0).
+
+Oregon flood zones: the Oregon flood-zone shares are derived from the
+Oregon Department of Geology and Mineral Industries' (DOGAMI) public copy of
+FEMA's effective flood data (FEMA_Flood map service). DOGAMI asks that it be
+acknowledged in products derived from its data.
+
+North Carolina flood zones: the North Carolina flood-zone shares are derived
+from the effective flood hazard areas and FIRM panel index of the North
+Carolina Floodplain Mapping Program, published by North Carolina Emergency
+Management.
 
 Transitland Atlas (licence: Creative Commons Attribution 4.0,
 https://creativecommons.org/licenses/by/4.0/): transit feed addresses were

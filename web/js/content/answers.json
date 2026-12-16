@@ -393,7 +393,17 @@
     "biggest effect",
     "which input",
     "inputs",
-    "most uncertain"
+    "most uncertain",
+    "so wide",
+    "too wide",
+    "very wide",
+    "wide range",
+    "wide ranges",
+    "range wide",
+    "ranges wide",
+    "spread",
+    "uncertainty",
+    "narrow the range"
    ]
   },
   {
@@ -676,8 +686,8 @@
   "budget_bracket": "That target lies between the tested targets {lo} and {hi}. The grid does not interpolate, so here are both tested cells.",
   "budget_target": "Target {target}: the tested options on the trade-off between cost and the share of draws meeting it (the Pareto set), cheapest first; with more than four, the two cheapest and the two most likely.",
   "budget_no_pareto": "No tested option within this budget meets that target in any modeled draw.",
-  "budget_option": "{arm}, upfront {appropriation}, awards of {award}: meets it in {share} of the modeled draws (Monte Carlo standard error {se}); net public cost {net_cost} (middle); adds {added} homes (likely range).",
-  "budget_option_law": "{arm}, no program money: meets it in {share} of the modeled draws (Monte Carlo standard error {se}); adds {added} homes (likely range).",
+  "budget_option": "{arm}, upfront {appropriation}, awards of {award}: meets it in {share} of the modeled draws (give or take {se} of simulation noise, the Monte Carlo standard error); net public cost {net_cost} (middle); adds {added} homes (likely range).",
+  "budget_option_law": "{arm}, no program money: meets it in {share} of the modeled draws (give or take {se} of simulation noise, the Monte Carlo standard error); adds {added} homes (likely range).",
   "budget_flag": "{flag}",
   "budget_ceiling": "Budget ceiling: {budget}, a tested value.",
   "budget_ceiling_untested": "Your budget is not a tested value (tested: {budgets}); options are read only from tested cells at or below it.",

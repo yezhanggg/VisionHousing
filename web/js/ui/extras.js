@@ -105,7 +105,7 @@ export function OutsideCount({ run, id }) {
   return html`<div class="outside-count" data-testid="outside-count">
     <p class="lead-label">Outside the permit count</p>
     <p class="outside-value"><${Num} of=${n.name} n=${n} text=${text} />
-      ${n.shown.p50 !== undefined && html`<span class="headline-sub">middle ${n.shown.p50}</span>`}
+      ${n.shown.p50 !== undefined && html`<span class="headline-sub">middle <b class="fig">${n.shown.p50}</b></span>`}
       <${Explain} of=${n.name} n=${n} /></p>
     <p class="card-sub outside-name">${n.name}</p>
   </div>`;
@@ -117,14 +117,14 @@ export function RecordsCard({ run, id }) {
   const rows = Object.entries(run?.explanation?.numbers || {}).filter(([k]) => k.startsWith(prefix));
   if (!rows.length) return null;
   return html`<${Card} id="records" title="Everything this scenario reports"
-      sub="The engine's records for this scenario, each with its likely range. Press a number for its formula and sources.">
+      sub="Each with its likely range.">
     <dl class="records-list" data-testid="extra-records">
       ${rows.map(([k, n]) => {
         const sh = n.shown || {};
         const text = sh.p10 !== undefined ? `${sh.p10} to ${sh.p90}` : sh.value;
         return html`<div class="records-row" key=${k}>
           <dt>${n.name}</dt>
-          <dd><${Num} of=${n.name} n=${n} text=${text} />${sh.p50 !== undefined && html`<span class="headline-sub">middle ${sh.p50}</span>`}</dd>
+          <dd><${Num} of=${n.name} n=${n} text=${text} />${sh.p50 !== undefined && html`<span class="headline-sub">middle <b class="fig">${sh.p50}</b></span>`}</dd>
         </div>`;
       })}
     </dl>

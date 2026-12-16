@@ -1,6 +1,6 @@
 /*
  * The Methods & GitHub page (js/screens/method.js `MethodPage`): a plain scrolling page in the
- * home page's look (the warm canvas with the soft wash at the top, serif headings), edge to
+ * home page's look (the warm canvas with the soft wash at the top, large headings), edge to
  * edge with the tool's side gutter (16 px; 24 px from 768 px; 40 px from 1280 px).
  *
  * Top: the title, one line and the dark "View the code on GitHub" pill, then the four short
@@ -57,11 +57,11 @@ body.is-method-page {
 
 .mp-title {
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: clamp(34px, 5vw, 52px);
-  font-weight: 500;
+  font-weight: var(--weight-head);
   line-height: 1.05;
-  letter-spacing: var(--track-serif);
+  letter-spacing: var(--track-head);
 }
 
 .mp-lede {
@@ -144,11 +144,11 @@ body.is-method-page {
   align-items: center;
   gap: 12px;
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 26px;
-  font-weight: 500;
+  font-weight: var(--weight-head);
   line-height: 1.15;
-  letter-spacing: var(--track-serif);
+  letter-spacing: var(--track-head);
 }
 
 .mp-about-icon {
@@ -230,11 +230,11 @@ body.is-method-page {
 
 .mp-detail-title {
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 30px;
-  font-weight: 500;
+  font-weight: var(--weight-head);
   line-height: 1.1;
-  letter-spacing: var(--track-serif);
+  letter-spacing: var(--track-head);
 }
 
 .mp-detail-line {
@@ -362,11 +362,11 @@ body.is-method-page {
 
 .mp-h2 {
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 24px;
-  font-weight: 500;
+  font-weight: var(--weight-head);
   line-height: 1.15;
-  letter-spacing: var(--track-serif);
+  letter-spacing: var(--track-head);
 }
 
 .mp-line {

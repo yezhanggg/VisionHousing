@@ -91,6 +91,7 @@ GOLD = [
     ("PA", ["parking"], {}, "What drives the parking result?", "drivers", {"answered", "unknown"}),
     ("VT", [], {}, "Is the Vermont ADU rule already in place?", "law", {"answered", "unknown"}),
     ("VT", [], {}, "What drives the ADU result in Vermont?", "drivers", {"answered", "unknown"}),
+    ("PA", ["adu"], {}, "Why is the range so wide?", "drivers", {"answered", "unknown"}),
     ("VT", [], {}, "How many homes would all five reforms add in Vermont?", "result", {"answered"}),
     ("VT", [], {}, "Why does the Vermont baseline look low?", "baseline", {"answered"}),
     (
@@ -330,6 +331,8 @@ def test_table_holds_words_and_templates_only():
         ("What does this cost?", "cost", "", []),
         ("How much fee revenue is given up?", "cost", "", ["fees"]),
         ("How many homes will be completed?", "completions", "", []),
+        ("Why is the range so wide?", "drivers", "", []),
+        ("Why is the ADU range so wide in Ohio?", "drivers", "OH", ["adu"]),
         ("Will ADUs reach 5,000 homes with a $20 million budget?", "target", "", ["adu"]),
     ],
 )

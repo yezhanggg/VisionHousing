@@ -235,7 +235,7 @@ def test_one_rounding_per_record(site, built):
 def test_reround_restatement_cells():
     assert bd.reround("8,011 (3,481 to 15,671) units") == "8,010 (3,480 to 15,700)"
     assert bd.reround("560.12 (118.52 to 1,886) units") == "560 (119 to 1,890)"
-    assert bd.reround("73.94 (0.0815 to 152.1) units") == "74 (0.0815 to 152)"
+    assert bd.reround("73.94 (0.0815 to 152.1) units") == "74 (under 1 to 152)"  # homes are whole
     assert bd.reround("4.18 (1.69 to 10.41) % of baseline") == "4.18 (1.69 to 10.4)"
     assert bd.reround("not published") == "not published"
     rec = {"p10": 3480.6, "p50": 8010.9, "p90": 15671.2}
@@ -262,8 +262,26 @@ def test_restatement_slide_reads_old_and_new(site, built):
         )
         assert bd.reround(r["old"]) in page  # no record of the old edition: printed figure
         assert bd.cell(_record(run, r["row"])) in page  # new: the export's own record
-    assert "Causes:</b> (1) baseline rule re-selected." in page
-    assert "51% of draws" in page
+    # The main reasons, not a numbered cause column; the leading pair lives on its own slide.
+    slide_html = _slide(page, RESTATED)
+    assert "<li>Baseline rule re-selected</li>" in slide_html
+    assert "<th>Causes</th>" not in slide_html and "smaller change" not in slide_html
+    assert "Reform A adds more homes than reform B" not in page
+
+
+def test_restatement_slide_names_the_most_cited_causes(site, tmp_path):
+    """The slide names the three causes the table cites most, and counts the rest."""
+    root, _ = site
+    table = tmp_path / "restatement.json"
+    data = write_restatement(root / "data", table)
+    cites = [["b", "a"], ["a", "c"], ["d"], ["a", "e"], ["c"], [], []]
+    for row, causes in zip(data["states"]["TL"]["rows"], cites, strict=True):
+        row["causes"] = causes
+    table.write_text(json.dumps(data), encoding="utf-8")
+    bd.build(root / "data", "TL", tmp_path, api=None, pdf=False, restatement=table)
+    slide = _slide((tmp_path / bd.HTML_NAME).read_text(encoding="utf-8"), RESTATED)
+    assert re.findall(r"<li>(.*?)</li>", slide) == ["A", "C", "B"]  # most cited, then first seen
+    assert "And 2 smaller changes" in slide
 
 
 def test_restatement_slide_flags_a_table_from_another_run(site, tmp_path):
@@ -308,14 +326,15 @@ def test_budget_note_names_the_programs_own_homes():
     deck = bd.Deck()
     got = bd.Got(None, "TL/adu-budget-grid.json (saved 2026-11-28)")
     note = bd.budget_note(view, deck, got)
-    assert "the program alone adds P-range" in note
-    assert "together add B-range" in note
-    assert "the program's own addition is OWN-range" in note
-    assert "the law change's homes (LAW-range alone)" in note
-    assert {n.shown for n in deck.numbers} >= {"P-range", "B-range", "OWN-range", "LAW-range"}
-    # An older grid without the field: the note still builds, without the own-addition line.
+    assert "(A$, W$ per award) adds P-range homes on its own." in note
+    assert "the program's own share is OWN-range homes." in note
+    # Never the cell's total with the law change on (it counts the law's homes too).
+    assert "B-range" not in note and "LAW-range" not in note
+    assert {n.shown for n in deck.numbers} == {"A$", "W$", "P-range", "OWN-range"}
+    # An older grid without the field: the note still builds, without the own-share line.
     del view["cells"][1]["program_added"]
-    assert "own addition" not in bd.budget_note(view, bd.Deck(), got)
+    older = bd.budget_note(view, bd.Deck(), got)
+    assert "adds P-range homes on its own." in older and "own share" not in older
     assert bd.budget_note({"cells": []}, bd.Deck(), got) == ""
 
 
@@ -357,11 +376,13 @@ def test_validation_slide_uses_the_screens_back_test_record(site, built):
     root, _ = site
     out, _ = built
     page = (out / bd.HTML_NAME).read_text(encoding="utf-8")
-    slide = _slide(page, "Checked against the past, other places, and a second model")
+    slide = _slide(page, "Where the baseline has missed, we say so by name")
+    other = _slide(page, "Checked against other places and a second model")
     val = bd.read_file(root / "data" / "TL" / "validation.json")
     saved = bd.state_range_backtest(val)
     if saved:
-        assert saved in slide
+        assert bd.esc(saved) in slide
+        assert bd.esc(saved) not in other  # one claim, one slide
     conf = bd.read_file(root / "data" / "TL" / "confidence.json") or {}
     held = (conf.get("baseline_performance") or {}).get("sentence")
     if held:
@@ -591,8 +612,9 @@ def test_real_deck_has_thirty_slides_with_the_added_ones(real_deck):
     _, ledger = real_deck
     titles = [s["title"] for s in ledger["slides"]]
     assert len(titles) == bd.MAX_SLIDES
-    assert "How we checked the evidence" in titles
+    assert any(t.startswith("Two reviewers confirmed ") for t in titles)
     assert any(t.startswith("A registered model comparison") for t in titles)
+    assert "What this means for a state" in titles
 
 
 def test_register_slide_counts_come_from_the_register(real_deck):
@@ -603,9 +625,10 @@ def test_register_slide_counts_come_from_the_register(real_deck):
         pytest.skip("evidence register not present")
     page, ledger = real_deck
     rows = list(csv.DictReader(bd.REGISTER.open(encoding="utf-8")))
-    slide = _slide(page, "How we checked the evidence")
+    slide = _slide(page, "Two reviewers confirmed ")
     conf = [r for r in rows if r["table"] == "confirmed"]
     twice = sum(r["checked_twice"] == "yes" for r in conf)
+    assert f"Two reviewers confirmed {twice:,} of {len(rows):,} facts in their source" in slide
     assert f"{twice:,} of {len(rows):,}" in re.sub(r"<[^>]+>", "", slide)
     for table in ("not yet confirmed", "unavailable"):
         n = sum(r["table"] == table for r in rows)
@@ -668,14 +691,18 @@ def test_study_slide_reads_n_test_and_period_from_the_page(tmp_path):
         "2017-2019",
         "2019-2025",
         "one independent",
-        "8,943",
-        "150",
-        "Parts held: A 11, B 0.",
-        "both runs reproduced",
+        "8,943 county cases",
+        "150 state cases",
+        "No candidate passed. So the honest result is that the tool keeps its shipped rule.",
+        "0.392",
+        "71%",  # the coverage share, as a whole percent
     ):
         assert part in text, part
     assert "0.882" not in text and "0.901" not in text  # R² is never shown as a result
     assert "says nothing about whether likely ranges are calibrated" in text
+    # The plain version: no interval score, no parts tally, no raw coverage fraction.
+    for gone in ("4,204", "Interval score", "Parts held", "0.714"):
+        assert gone not in text, gone
     assert all(n.source for n in deck.numbers)
     # Without the section the slide says it is pending.
     page.write_text("# Study\n", encoding="utf-8")
@@ -721,3 +748,83 @@ def test_adu_fees_line_carries_the_speaker_note(real_deck):
     assert tie[0]["notes"] == bd.ADU_FEES_NOTE
     assert not re.search(r"\d", bd.ADU_FEES_NOTE)
     assert '<aside class="notes">' in page
+
+
+def test_reforms_slide_states_the_challenge_numbers_from_the_ledger(site, built):
+    """Slide 5 prints the Challenge's own definitions, read from the ledger's benchmark entries."""
+    root, _ = site
+    out, _ = built
+    page = (out / bd.HTML_NAME).read_text(encoding="utf-8")
+    slide = _slide(page, "Five reforms, exactly as the Challenge defines them")
+    ledger = json.loads((out / bd.NUMBERS_NAME).read_text(encoding="utf-8"))
+    params = {p["id"]: p for p in bd.read_file(root / "data" / "ledger.json")["parameters"]}
+    c = {pid: p["central"] for pid, p in params.items()}
+    want = {
+        "adu.min_size_sqft": f"at least {bd.num(c['adu.min_size_sqft'])} sq ft",
+        "missing_middle.max_storeys": f"up to {bd.num(c['missing_middle.max_storeys'])} storeys",
+        "fees.fee_total_per_unit": f"${bd.num(c['fees.fee_total_per_unit'])} per home",
+        "fees.fee_cut_share": f"A {bd.show(c['fees.fee_cut_share'], 'share')} cut",
+    }
+    for pid, words in want.items():
+        assert params[pid]["kind"] == "benchmark", pid
+        assert words in slide, (pid, words)
+        assert any(n["what"] == f"benchmark {pid}" and n["source"] for n in ledger["numbers"]), pid
+    lo, hi = (bd.num(c[f"missing_middle.{k}_units"]) for k in ("min", "max"))
+    assert f"{lo} to {hi} homes" in slide
+    assert "600 sq ft" in slide and "$50,000" in slide and "50%" in slide  # the Handbook's
+
+
+# --------------------------------------------------------------------------- plain headlines
+
+
+def test_headlines_state_the_finding_from_the_records(site, built):
+    """The answer slides' headlines carry the run's own range, never a typed number."""
+    root, _ = site
+    out, _ = built
+    titles = [s["title"] for s in json.loads((out / bd.NUMBERS_NAME).read_text())["slides"]]
+    runs = {k: bd.read_file(root / "data" / "TL" / "runs" / f"{k}.json") for k in ROWS[1:]}
+    base = bd.read_file(root / "data" / "TL" / "runs" / "baseline.json")["baseline"]
+    said = [t for t in titles if t.startswith("With no reform, ")]
+    assert len(said) == 1 and said[0].endswith(f" would permit {bd.span(base)} homes"), said
+    together = bd.span(runs["package"]["package"]["combined"])
+    assert f"All five reforms together would add {together} homes" in titles
+    for k in bd.BENCHMARKS:
+        rr = runs[k]["reform_results"][k]
+        if rr.get("shown") is False:
+            want = f"{rr['title']}: {bd.not_measured_word(runs[k], k)}"
+        elif bd.measured_zero(rr):
+            want = f"{rr['title']}: measured, adds none"
+        else:
+            want = f"{rr['title']}: {bd.span(rr['added'])} more homes"
+        assert want in titles, (k, want)
+
+
+def test_no_slide_says_an_ai_tool_helped_build_it(built):
+    """The deck describes the tool as it is; the build tools are listed in DISCLOSURES.md only."""
+    out, _ = built
+    text = re.sub(r"<[^>]+>", " ", (out / bd.HTML_NAME).read_text(encoding="utf-8"))
+    for said in ("AI tools", "DISCLOSURES", "used to build it"):
+        assert said not in text, said
+    assert "The estimate calls no AI model." in text
+
+
+def test_policy_slide_reads_the_records_shown_earlier(real_deck):
+    """Each line of "What this means for a state" is a record from the slides before it."""
+    page, ledger = real_deck
+    html_ = re.sub(r'<aside class="notes">.*?</aside>', "", _slide(page, "What this means"))
+    slide = re.sub(r"<[^>]+>", "", html_.split('<div class="foot">')[0])
+    runs = {
+        k: bd.read_file(REAL / "PA" / "runs" / f"{k}.json") for k in (*bd.BENCHMARKS, "package")
+    }
+    shown = {
+        k: runs[k]["reform_results"][k]
+        for k in bd.BENCHMARKS
+        if runs[k]["reform_results"][k].get("shown") is not False
+    }
+    k, rr = max(shown.items(), key=lambda kv: kv[1]["added"]["p50"])
+    assert f"Largest single reform: {rr['title']}, {bd.span(rr['added'])} more homes" in slide
+    assert f"All five together: {bd.span(runs['package']['package']['combined'])}" in slide
+    assert slide.rstrip().endswith("not the middle estimate alone.")
+    policy = next(s for s in ledger["slides"] if s["title"] == "What this means for a state")
+    assert policy["notes"] == (bd.ADU_FEES_NOTE if k in ("adu", "fees") else "")
+    assert policy["n"] == bd.MAX_SLIDES - 1  # before the next steps, which close the deck

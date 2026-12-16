@@ -76,6 +76,18 @@ network:
       shorter than the minimum, uses its straight-line circle instead. That area is
       counted in network_acres and also reported as fallback_acres, so it can be
       taken out.
+  # Build check, run by every walkshed build (visionhousing transit-walk): the state's
+  # network acres at the headline distance (1/2 mile), summed over its tracts, divided by
+  # its straight-line acres there. Below min_network_share the walking network near the
+  # stops is too broken to say anything about walking (a dense grid with no barrier gives
+  # about 0.8; Pennsylvania 0.70, Vermont 0.54), so the tables are not written and the pack
+  # keeps none. `failed` lists the states whose last build failed the check, from that
+  # build's own message; their walk-on-streets rows say why
+  # (assumptions/alternatives.yaml, kinds.no_walkshed.failed_check).
+  check:
+    id: tod.walk.check_rule
+    min_network_share: 0.5
+    failed: [ME]
 
 osm:
   # Overpass servers, tried in order (public and keyless). overpass-api.de is not listed:
@@ -104,3 +116,25 @@ osm:
   closed_access:
     - "no"
     - private
+
+overture:
+  # A second route to the same OpenStreetMap walking network, for the states listed here:
+  # the Overture Maps transportation theme (road segments made from OpenStreetMap), read
+  # from its public, keyless bucket at one pinned release (data/sources/overture.py), because
+  # the registered Overpass server did not answer for these states. ODbL 1.0: "©
+  # OpenStreetMap contributors, Overture Maps Foundation". Tiles are cached in
+  # data/raw/overture/<release>/tiles_0.1/. Approved by the project lead on 2026-12-15.
+  # Maine is read the same way and failed the build check above, so it has no walkshed table.
+  states: [OH, NC, MI, OR, WA, ME]
+  bucket: overturemaps-us-west-2
+  region: us-west-2
+  release: "2026-11-18.0"
+  # Same rule as the Overpass query: motorways and their ramps are not walkable (class
+  # motorway covers motorway_link), parts flagged as being built are left out; access rules
+  # that deny everyone or walkers, or allow only private users, close the part they cover.
+  exclude_class: [motorway]
+  exclude_flags: [is_under_construction]
+  # Only segments whose every source is OpenStreetMap (the theme also carries other data).
+  keep_datasets: [OpenStreetMap]
+  # Row groups kept in memory, so neighbouring tiles do not read them twice.
+  row_groups_held: 24

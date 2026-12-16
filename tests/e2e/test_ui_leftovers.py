@@ -2,10 +2,11 @@
 
 On the static build (Pennsylvania, Maine and North Carolina), this checks:
 
-- a link to a Pennsylvania bill's Why with another state (``#/reform/pa_sb1346?v=1&s=ME``)
-  says so in plain words, "This is a Pennsylvania bill; it is not available in Maine.", with a
-  link back to the state's results, shows no server message, and never asks for the bill (no
-  run, map, law or funnel file of it); picking Maine while a bill's Why is open says the same
+- a link to a Pennsylvania bill's Why with another state
+  (``#/reform/pa_sb1346?v=1&s=ME&r=adu``: the Why tab needs a reform on) says so in plain
+  words, "This is a Pennsylvania bill; it is not available in Maine.", with a link back to
+  the state's results, shows no server message, and never asks for the bill (no run, map,
+  law or funnel file of it); picking Maine while a bill's Why is open says the same
   and asks for nothing of the bill in Maine; a link that switches a bill on with Maine leaves
   the bill out and says so in the link note;
 - the Answer's "Current law" line for Pennsylvania's ADU reform carries its tiny map: one
@@ -17,9 +18,6 @@ On the static build (Pennsylvania, Maine and North Carolina), this checks:
   and every other covered state read at 4.5:1 or more on their square;
 - the tool's one heading (h1, hidden from sight, the state's name) sits inside the main
   landmark, and no h1 on the page is outside a landmark;
-- Over time, "Added by ADUs" in "% of baseline": the top-county list's heading names the
-  ranking the export used, by that ranking's own title in the export (never "ranked by
-  homes" alone over a list ranked by % of baseline).
 """
 
 from __future__ import annotations
@@ -80,17 +78,21 @@ def bring_law_line_near(page) -> None:
 
 
 def test_pa_bill_link_in_another_state_says_so_and_asks_nothing(browser, site_url):
+    # The Why tab shows only while a reform is on: the link has ADU on in Maine.
     context, page, watch, asked = open_static(
-        browser, site_url, "#/reform/pa_sb1346?v=1&s=ME", "PA", "ME"
+        browser, site_url, "#/reform/pa_sb1346?v=1&s=ME&r=adu", "PA", "ME"
     )
     note = page.get_by_test_id("bill-not-offered")
     expect(note).to_be_visible(timeout=60000)
     expect(note).to_contain_text("PA Senate Bill 1346")
     expect(note).to_contain_text("This is a Pennsylvania bill; it is not available in Maine.")
     back = note.get_by_role("link", name="Back to the results for Maine")
-    expect(back).to_have_attribute("href", re.compile(r"^#/state\?v=1&s=ME$"))
-    # The left panel says the same and offers Maine's own reforms.
-    expect(page.locator("#ctl-own")).to_have_text("Not available in Maine: pick a reform below")
+    expect(back).to_have_attribute("href", re.compile(r"^#/state\?v=1&s=ME&r=adu$"))
+    # The left panel's "4 Why" says the same and offers the reforms on in Maine.
+    expect(page.get_by_test_id("ctl-why-line")).to_have_text(
+        "Not available in Maine: pick a reform below"
+    )
+    expect(page.get_by_test_id("why-picker").locator(".pill")).to_have_text(["ADUs"])
     ds.quiet(page)
     right = page.locator(RIGHT)
     expect(right).not_to_contain_text("reform_not_available")
@@ -98,7 +100,7 @@ def test_pa_bill_link_in_another_state_says_so_and_asks_nothing(browser, site_ur
     expect(right.get_by_test_id("why-parts")).to_have_count(0)
     assert asked == [], asked
     back.click()
-    expect(page).to_have_url(re.compile(r"#/state\?v=1&s=ME$"))
+    expect(page).to_have_url(re.compile(r"#/state\?v=1&s=ME&r=adu$"))
     expect(page.get_by_test_id("bill-not-offered")).to_have_count(0)
     ds.quiet(page)
     assert asked == [], asked
@@ -107,15 +109,17 @@ def test_pa_bill_link_in_another_state_says_so_and_asks_nothing(browser, site_ur
 
 
 def test_picking_another_state_on_a_pa_bill_says_so(browser, site_url):
+    # The bill and the fee cut on: picking Maine drops the bill (a Pennsylvania law) and keeps
+    # the fee cut, so the Why tab stays (it needs a reform on) and says the bill is not here.
     context, page, watch, asked = open_static(
-        browser, site_url, "#/reform/pa_sb1346?v=1&s=PA", "PA", "ME"
+        browser, site_url, "#/reform/pa_sb1346?v=1&s=PA&r=fees,pa_sb1346", "PA", "ME"
     )
     expect(page.get_by_test_id("why-parts")).to_be_visible(timeout=60000)
     ds.quiet(page)
     tiles = page.get_by_test_id("state-tiles")
     expect(tiles).to_be_visible()
     tiles.locator('.sc-tile[data-code="ME"]').click()
-    expect(page).to_have_url(re.compile(r"#/reform/pa_sb1346\?v=1&s=ME$"))
+    expect(page).to_have_url(re.compile(r"#/reform/pa_sb1346\?v=1&s=ME&r=fees$"))
     note = page.get_by_test_id("bill-not-offered")
     expect(note).to_contain_text(
         "This is a Pennsylvania bill; it is not available in Maine.", timeout=60000
@@ -240,41 +244,5 @@ def test_tool_heading_sits_inside_main(browser, site_url):
     expect(heading).to_have_count(1, timeout=60000)
     expect(heading).to_have_text("Pennsylvania")
     assert page.evaluate(OUTSIDE_LANDMARK_JS, LANDMARKS) == []
-    assert watch.problems == []
-    context.close()
-
-
-# ----------------------------------------------------------------------------- over time
-
-
-def lead_lower(title: str) -> str:
-    """The export's title as the heading writes it after "ranked by" (ui/projection.js)."""
-    return title[0].lower() + title[1:] if re.match(r"^[A-Z][a-z]", title) else title
-
-
-def test_over_time_top_list_names_the_pct_of_baseline_ranking(browser, site_url):
-    ranks = read_saved(ds.DATA / "PA" / "projection" / "adu.json")["ranks"]["added"]
-    titles = {ranks[c]["pct_baseline"]["title"] for c in ("year", "cumulative")}
-    context, page, watch, _ = open_static(browser, site_url, "#/state?v=1&s=PA&r=adu", "PA")
-    switch = page.get_by_test_id("layer-years")
-    expect(switch).to_be_attached(timeout=60000)
-    ds.quiet(page)
-    switch.check()
-    expect(page.get_by_test_id("proj-slider")).to_be_visible(timeout=60000)
-    page.get_by_test_id("proj-show-added").check()
-    unit = page.get_by_test_id("proj-unit").locator("input[value=pct_baseline]")
-    expect(unit).to_be_enabled()
-    unit.check()
-    # The last year is a projected one: the card lists the top counties.
-    page.get_by_test_id("proj-slider").focus()
-    page.keyboard.press("End")
-    heading = page.get_by_test_id("proj-top-basis")
-    expect(heading).to_have_attribute("data-basis", "pct_baseline", timeout=30000)
-    text = heading.inner_text().strip()
-    assert text in {f"Top counties, ranked by {lead_lower(t)}; figure: homes" for t in titles}, (
-        text,
-        titles,
-    )
-    assert text != "Top counties, ranked by homes", text
     assert watch.problems == []
     context.close()

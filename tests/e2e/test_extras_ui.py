@@ -124,16 +124,18 @@ def test_adaptive_reuse_shows_its_homes_outside_the_permit_count(browser, base_u
     rec = numbers["reform_results.adaptive_reuse.records.conversion_homes"]
     records = [k for k in numbers if k.startswith("reform_results.adaptive_reuse.records.")]
     context, page, watch = open_route(
-        browser, base_url, "#/reform/adaptive_reuse", DESKTOP, query="v=1&s=TL"
+        browser, base_url, "#/reform/adaptive_reuse", DESKTOP, query="v=1&s=TL&r=adaptive_reuse"
     )
     box = page.get_by_test_id("outside-count")
     expect(box).to_contain_text("Outside the permit count", ignore_case=True, timeout=60000)
     expect(box.locator(".outside-name")).to_have_text(rec["name"])
     expect(box.locator(".num-btn")).to_have_text(f"{rec['shown']['p10']} to {rec['shown']['p90']}")
     expect(page.get_by_test_id("extra-records").locator(".records-row")).to_have_count(len(records))
-    # The Reform screen's own extras fold (the view's settings), not the closed More fold.
-    own = page.get_by_test_id("ctl-own").get_by_test_id("extra-scenarios")
-    expect(own).to_have_attribute("open", "")
+    # The left panel's "4 Why" offers the reforms on: the extra scenario is the one in view.
+    pills = page.get_by_test_id("ctl-why").get_by_test_id("why-picker").locator(".pill")
+    expect(pills).to_have_count(1)
+    expect(pills.first).to_have_attribute("data-reform", "adaptive_reuse")
+    expect(pills.first).to_have_attribute("aria-current", "page")
     shot(page, "adaptive-reuse-outside", box)
     assert watch.problems == []
     context.close()

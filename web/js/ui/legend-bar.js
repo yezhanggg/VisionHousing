@@ -8,7 +8,7 @@
  * height; the bar keeps what the colours mean readable in one line: the title "Legend", then the
  * map's colour classes as small swatches between the lowest and the highest class word (the
  * engine's own words, as the open legend shows them). A key with no plain colour classes (a
- * custom key, such as the projection's or the district's, or no reform on) shows its one line of
+ * custom key, such as the district's, or no reform on) shows its one line of
  * what the map shades instead. A press, Enter or Space opens the legend in place
  * (state/store.js `setLegendMin`, kept for this browser tab) and puts the focus on its fold
  * button; the fold button folds it back to this bar.

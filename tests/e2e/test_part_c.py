@@ -4,13 +4,13 @@ One layer control, fewer tabs, one gap component:
 
 - The left panel's "Map" section is the only control that picks what the map shades: one
   radio group with every layer in view (Homes added, What the law changes, Evidence coverage,
-  Projection, Funnel stage, Districts, Sunny yard), its layers exclusive; the legend
+  Funnel stage, Districts, Sunny yard; no Over time), its layers exclusive; the legend
   only explains (no buttons but its classes); the camera (zoom, fit, 2D / 3D) is one row
   under the key and the search is alone at the bottom.
 - The Reform screen (Why) is short by default with one row of jump links (Decision, Drivers
   and limits, then Steps, Evidence and Full detail, which sit in Expand; the assumptions are
-  controls, in the left panel); the State screen's results are one column with no tabs (the
-  drivers and the full limits are in Why).
+  controls, in the left panel's closed Advanced fold); the State screen's results are one
+  column with no tabs (the drivers and the full limits are in Why).
 - With nothing switched on, State shows the baseline, its facts and the state's basics; the
   reform switches stay in the left panel (they are controls).
 - "No number here" is one component everywhere: six kinds, each with one word and one mark,
@@ -87,13 +87,19 @@ GAPS_JS = """() => [...document.querySelectorAll('.gap[data-gap]')].map((g) => (
 
 
 def test_one_map_layer_control(browser, base_url):
-    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     shows = page.locator('[data-zone="left"] .map-section')
     expect(shows).to_have_count(1)
-    # "Colour by" (a list of five colours) and the Over time and Districts switches.
+    # "Colour by" (a list of five colours) and the Districts switch; no Over time switch and
+    # no line that says what the section or the map shows.
     expect(colour_options(shows)).to_have_count(5)
-    expect(shows.locator("input[role=switch]")).to_have_count(2)
+    expect(shows.locator("input[role=switch]")).to_have_count(1)
+    expect(shows.get_by_test_id("layer-districts")).to_have_count(1)
+    expect(shows.get_by_test_id("layer-years")).to_have_count(0)
+    expect(shows.get_by_test_id("map-now")).to_have_count(0)
+    expect(shows.locator(".ctl-note")).to_have_count(0)
+    expect(shows).not_to_contain_text("What the map shows")
     # The old switches are gone from everywhere else.
     for old in (
         ".year-toggle",
@@ -143,14 +149,6 @@ def test_one_map_layer_control(browser, base_url):
     shell.map_layer(page, "Homes added")
     expect_colour(shows, "homes")
     shoot(page, "part-c-map-shows")
-    # Over time (it replaced Permits by year) is a switch, and it belongs to the Answer:
-    # switched on here, it opens the Answer with the projection.
-    from test_projection_map import serve_fixture  # the projection files (fixture until exported)
-
-    serve_fixture(page.context)
-    shell.map_layer(page, "Over time")
-    expect(page.get_by_test_id("layer-years")).to_be_checked()
-    expect(page).to_have_url(re.compile(r"#/state\?"))
     # On State the law map is offered but greyed, with its reason.
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
     wait_results(page)
@@ -168,7 +166,7 @@ def test_one_map_layer_control(browser, base_url):
 
 def test_reform_has_four_tabs_and_state_none(browser, base_url):
     """Why is short by default, with one row of jump links (no tabs); Expand holds the rest."""
-    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     right = page.locator('[data-zone="right"]')
     jump = right.locator(".why-jump")
@@ -185,7 +183,11 @@ def test_reform_has_four_tabs_and_state_none(browser, base_url):
         )
         == 0
     )
-    expect(page.locator('[data-zone="left"] #assumptions')).to_be_visible()
+    # The assumptions are hidden in the left panel's closed Advanced fold.
+    expect(page.locator('[data-zone="left"] [data-testid=ctl-advanced]')).not_to_have_attribute(
+        "open", ""
+    )
+    expect(page.locator('[data-zone="left"] #assumptions')).not_to_be_visible()
     # Nothing was dropped: the drivers and the limits in the short view's second part ...
     run = shell.run_of(base_url, ["adu"])
     jump.get_by_role("link", name="Drivers and limits").click()
@@ -220,6 +222,10 @@ def test_reform_has_four_tabs_and_state_none(browser, base_url):
     )
     first_limit = run["explanation"]["limits"]["reforms"]["adu"]["items"][0]["text"]
     expect(right.get_by_test_id("pv-limits")).to_contain_text(first_limit)
+    # The headline holds the range once: no "Range: in eight of ten runs" bullet repeats it.
+    freq = run["explanation"]["readouts"]["adu"]["frequency"]["text"]
+    expect(right.get_by_test_id("pv-limits")).not_to_contain_text(freq)
+    expect(right.get_by_test_id("pv-limits").locator("li")).to_have_count(1)
     shoot(page, "part-c-state-one-column")
     assert watch.problems == []
     context.close()
@@ -235,9 +241,29 @@ def test_state_with_nothing_on_shows_the_baseline_and_basics(browser, base_url):
     base = next(x for x in run["explanation"]["headline"]["numbers"] if x["key"] == "baseline")
     expect(lead.locator(".lead-number")).to_have_text(base["shown"]["p50"])
     expect(lead.get_by_test_id("headline-middle")).to_have_text(
-        f"likely {base['shown']['p10']} to {base['shown']['p90']}"
+        f"range {base['shown']['p10']} to {base['shown']['p90']}"  # a baseline is never "likely"
     )
     expect(lead.get_by_test_id("pv-facts")).to_contain_text(run["explanation"]["span"])
+    # The back-test: one short line, the STATE range's record (the county ranges' record is
+    # never quoted as the state's); the export's sentences wait behind "How", county labelled.
+    rel = api(base_url, "validation?state=TL").get("reliability") or {}
+    state_r = rel.get("state_range") or {}
+    county = rel.get("county_ranges") or {}
+    said, who = (state_r, "state range") if state_r.get("sentence") else (county, "county ranges")
+    if said.get("sentence") and said.get("cases"):
+        line = lead.get_by_test_id("backtest-line")
+        expect(line).not_to_have_attribute("open", re.compile(".*"))
+        expect(line.locator("summary")).to_have_text(
+            f"Checked against the past: {who} caught {said['covered']:,} of {said['cases']:,}"
+            " past cases. How"
+        )
+        expect(line.locator(".al-fold-body")).to_be_hidden()
+        line.locator("summary").click()
+        expect(line.locator(".al-fold-body")).to_contain_text(said["sentence"])
+        if who == "state range" and county.get("sentence"):
+            expect(line.get_by_test_id("backtest-county")).to_have_text(
+                f"County ranges: {county['sentence']}"
+            )
     # The reform switches are controls: they stay in the left panel only.
     expect(right.get_by_test_id("five-chooser")).to_have_count(0)
     expect(right).not_to_contain_text("Pick a reform to see")
@@ -245,7 +271,8 @@ def test_state_with_nothing_on_shows_the_baseline_and_basics(browser, base_url):
     # The state's basics: background only, never read by the estimate.
     basics = right.get_by_test_id("state-basics")
     expect(basics).to_be_visible()
-    expect(basics).to_contain_text("not used in the estimate")
+    expect(basics.locator(".pv-label").first).to_contain_text("(not in the estimate)")
+    expect(basics.locator(".sb-foot")).to_have_count(0)  # no note on how to read the dots
     shoot(page, "part-c-state-baseline")
     assert watch.problems == []
     context.close()
@@ -273,8 +300,9 @@ def test_one_gap_component_everywhere(browser, base_url, static_url):
     reply = api(base_url, "states/TL/map?s=TL")
     nodata = sum(1 for c in reply["counties"] if c.get("class") == "nodata")
     expect(page.locator(".map-canvas")).to_have_attribute("data-gap-counties", str(nodata))
-    # A card: the Reform screen with no reform it knows (nothing picked).
-    page.goto(f"{base_url}#/reform/nosuchreform?v=1&s=TL")
+    # A card: the Reform screen with no reform it knows (nothing picked). The Why tab needs a
+    # reform on, so the link switches one on.
+    page.goto(f"{base_url}#/reform/nosuchreform?v=1&s=TL&r=adu")
     blocks = page.locator(".gap-block[data-gap=none_picked]")
     expect(blocks.first).to_be_visible(timeout=30000)
     expect(blocks.first.locator(".gap-word")).to_have_text("Nothing picked")

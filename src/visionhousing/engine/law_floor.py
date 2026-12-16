@@ -12,9 +12,10 @@ sources behind both. The funnel
 (:class:`visionhousing.scenarios.missing_middle.MiddleFloor`) then counts only
 the building sizes above what the floor already allows.
 
-Local readings (named variants only). Vermont and Wyoming town readings
-(``assumptions/law/local_readings.yaml``) never reach a benchmark headline.
-Two named variants read them, with settings in ``local_readings`` of
+Local readings (named variants only). Vermont and Wyoming town readings, and
+the Ohio, Maine and North Carolina parking readings
+(``assumptions/law/local_readings.yaml``), never reach a benchmark headline.
+Named variants read them, with settings in ``local_readings`` of
 ``assumptions/variants.yaml``:
 
 - ``vt_missing_middle_town_bylaws`` (option ``local_rights: town_bylaws``):
@@ -24,7 +25,8 @@ Two named variants read them, with settings in ``local_readings`` of
   the smallest over the listed districts; an unknown district leaves the town
   on the statewide floor), placed on tracts by the pack's
   ``tract_municipalities`` table (2020 housing units of each tract piece);
-- ``vt_parking_town_bylaws`` and ``wy_parking_local`` (option ``minimums:
+- ``vt_parking_town_bylaws``, ``wy_parking_local``, ``oh_parking_local``,
+  ``me_parking_local`` and ``nc_parking_local`` (option ``minimums:
   local_readings``): :func:`local_parking_minimums` gives the verified
   parking minimums in the shape of
   :func:`visionhousing.law.parking_rules.verified_parking_minimums`, for the
@@ -42,8 +44,10 @@ the state floor reads only the statewide records verified by that date
 stays on the default. A town the pack cannot place on tracts (no
 ``tract_municipalities`` table) keeps the default too, and the run's notes say
 so. For parking, a city that is a Census place but not a county subdivision
-(Wyoming's Laramie, 7-digit ``geoid``) is placed through the pack's
-``tract_places`` table instead (``engine.adapters._place_readings``).
+(Wyoming's Laramie, Ohio's cities, 7-digit ``geoid``) is placed through the pack's
+``tract_places`` table instead (``engine.adapters._place_readings``), and a
+county's own rule (North Carolina, 5-digit ``geoid``) on the county's pieces
+outside every incorporated place (``engine.adapters._county_readings``).
 """
 
 from __future__ import annotations

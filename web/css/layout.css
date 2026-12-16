@@ -165,10 +165,9 @@
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--accent-strong);
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 13px;
-  font-style: italic;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
   cursor: pointer;
 }

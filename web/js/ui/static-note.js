@@ -81,8 +81,7 @@ function FallbackNote({ sc, wrap = false }) {
   const note = html`<p class="static-note link-note" role="status" data-testid="pack-fallback">
     No data pack for ${from} is built on this computer yet, so the tool opened ${to} instead.
     To see ${from} now, run <code>make site</code>: the saved results of every exported state,
-    no download, about a minute. To run it live here, build its pack first with
-    <code>make data STATE=${moved.from}</code> (tens of minutes).
+    no download, about a minute. To run it live here, build its pack first with${" "}<code>make data STATE=${moved.from}</code> (tens of minutes).
   </p>`;
   return wrap ? html`<div class="link-notes">${note}</div>` : note;
 }

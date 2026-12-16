@@ -249,7 +249,19 @@ def test_reproduce_check_stops_on_an_unlisted_difference(restated, published, tm
     body["reform_results"]["adu"]["added"]["p50"] += 1.0
     f.write_text(json.dumps(body))
     plan = R.Plan(step="old", work=work, states=("TL",), draws=DRAWS)
-    report = R.reproduce_check(plan, R.load_register(), changed)
+    # Testland stands in for every state, so a cause without a switch that reaches the ADU row
+    # anywhere (state_population_counts, NC and WA) would explain the change; this check is of
+    # a change that no cause explains, so those causes are left out of its register.
+    reg = R.load_register()
+    unexplained = {
+        **reg,
+        "causes": {
+            c: v
+            for c, v in reg["causes"].items()
+            if not (v["switch"] == "none" and "adu" in v["reaches"]["records"])
+        },
+    }
+    report = R.reproduce_check(plan, unexplained, changed)
     assert [(u["row"], u["explained_by"]) for u in report["unlisted"]] == [("adu", [])]
     body["reform_results"]["adu"]["added"]["p50"] -= 1.0
     f.write_text(json.dumps(body))

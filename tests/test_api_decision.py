@@ -1,7 +1,8 @@
 """The decision view (``api/decision.py``) on Testland.
 
 The binding constraint must be the funnel stage that loses the largest share of the step
-before it (the engine's own middle estimates), every stage and actor must come from
+before it (the engine's own middle estimates), never a stage set by an assumed yearly rate
+(take-up), every stage and actor must come from
 ``assumptions/decision.yaml``, the evidence-coverage class must follow its three checks, the
 map's other measures must follow their fixed breaks, and the map reply must carry the
 decision block for a run of exactly one reform (and only then).
@@ -41,7 +42,10 @@ def result():
 
 
 def test_decision_file_names_known_actors_and_unique_ids():
+    from visionhousing.ledger.loader import load_ledger
+
     cfg = load_decision()
+    ledger = dict(load_ledger().items())
     ids = []
     for family, stages in cfg["stages"].items():
         assert stages, family
@@ -50,6 +54,9 @@ def test_decision_file_names_known_actors_and_unique_ids():
             assert st["id"].startswith(f"decision.stage.{family}."), st["id"]
             assert st["question"].endswith("?"), st["id"]
             assert ("lever" in st) != ("from" in st and "match" in st), st["id"]
+            if "assumed_rate" in st:  # a ledger id, on a loss stage, said so in its name
+                assert st["assumed_rate"] in ledger, st["id"]
+                assert "from" in st and "assumed" in st["name"], st["id"]
             ids.append(st["id"])
     assert len(ids) == len(set(ids))
     assert set(cfg["actors"]) == {"state", "municipality", "utility", "builder", "household"}
@@ -76,13 +83,81 @@ def test_binding_stage_is_the_largest_loss_of_the_engine_steps(result, key):
         assert st["draws_defined"] == int(ok.sum())
         assert st["lost_text"].endswith("%") and " to " in st["lost_range_text"]
         assert "in each of" in st["formula"]
-    top = max(s["lost"] for s in bc["stages"])
+    # The largest loss among stages not set by an assumed yearly rate.
+    barriers = [s for s in bc["stages"] if not s["assumed_rate"]]
+    assert barriers
+    top = max(s["lost"] for s in barriers)
     assert bc["binding"]["lost"] == top
+    assert not bc["binding"]["assumed_rate"]
     assert bc["binding"]["question"]
     assert bc["binding"]["lost_range_text"] in bc["binding"]["sentence"]
     # Grouped by actor, largest loss first.
     losses = [g["lost"] for g in bc["by_actor"] if g["lost"] is not None]
     assert losses == sorted(losses, reverse=True)
+    for g in bc["by_actor"]:  # an actor's loss counts only the barriers it acts on
+        own = [s["lost"] for s in barriers if s["actor"] == g["actor"]]
+        assert g["lost"] == (max(own) if own else None)
+
+
+def test_an_assumed_rate_stage_is_never_the_biggest_loss():
+    """ADU take-up: a large loss set by an assumed rate; the binding stage is the next one."""
+    from types import SimpleNamespace
+
+    from visionhousing.engine import records as rec
+
+    def step(name):
+        return rec.Record(name=name, unit="lots", formula="x", p10=1.0, p50=1.0, p90=1.0)
+
+    actors = {
+        "builder": {"word": "Builder", "who": "builders"},
+        "household": {"word": "Household", "who": "owners"},
+    }
+    stages = [
+        {
+            "id": "decision.stage.adu.fit",
+            "name": "Fit",
+            "actor": "builder",
+            "why": "w",
+            "question": "q?",
+            "from": "eligible",
+            "match": "fit",
+        },
+        {
+            "id": "decision.stage.adu.takeup",
+            "name": "Owners who build (assumed yearly rate)",
+            "actor": "household",
+            "why": "w",
+            "question": "q?",
+            "from": "fit",
+            "match": "built",
+            "assumed_rate": "adu.takeup_feasible_annual",
+        },
+    ]
+    cfg = {"actors": actors, "stages": {"adu": stages}, "binding": {"rule": "r", "id": "b"}}
+    # one draw, one tract: 100 eligible -> 50 fit (50% lost) -> 2 built (96% lost)
+    detail = SimpleNamespace(
+        stages={
+            "eligible": np.array([[100.0]]),
+            "fit": np.array([[50.0]]),
+            "built": np.array([[2.0]]),
+        },
+        counties=["1"],
+    )
+    o = SimpleNamespace(
+        steps=(step("eligible lots"), step("fit lots"), step("built lots")),
+        level="tract",
+        result=SimpleNamespace(detail=detail),
+    )  # fmt: skip
+    bc = binding_constraint(o, "adu", cfg)
+    lost = {s["id"]: s["lost"] for s in bc["stages"]}
+    assert math.isclose(lost["decision.stage.adu.takeup"], 0.96)  # still shown, with its loss
+    assert bc["binding"]["id"] == "decision.stage.adu.fit"
+    assert "“Fit”" in bc["binding"]["sentence"]
+    household = next(g for g in bc["by_actor"] if g["actor"] == "household")
+    assert household["lost"] is None and household["stages"] == [stages[1]["name"]]
+    # When every loss stage is an assumed rate, the largest of them is still named.
+    only = {**cfg, "stages": {"adu": [stages[1]]}}
+    assert binding_constraint(o, "adu", only)["binding"]["id"] == "decision.stage.adu.takeup"
 
 
 def test_loss_is_worked_out_per_draw_not_from_percentiles():

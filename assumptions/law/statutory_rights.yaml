@@ -641,7 +641,8 @@ ma_adu_application:
 # the reform alike from their dates (current-law convention), so the ADU and
 # parking benchmarks add only what goes beyond them. The settings below name
 # the provisions and the places the statutes leave out; the city thresholds
-# are worked out by script from Census counts, never typed as a list of places.
+# are worked out by script from the count the statute names (the State-certified
+# estimate, G.S. 160D-202(a)), never typed as a list of places.
 # The coastal-area county names are quoted from G.S. 113A-103(2), which lists
 # them "by way of illustration" as designated on July 1, 2012; county codes
 # are joined from the pack's county table by name.
@@ -661,28 +662,44 @@ nc_application:
   adu:
     provision: nc_160d_917_adu
     read_on: "07-01"
-    # Which places are "cities with a population of 50,000 or greater" must be
-    # computed by script from a Census count. The statute names none; the 2020
-    # decennial count is used, like s. 43's rule. A city that passed 50,000
-    # after 2020 is then treated as not covered, so the ADU benchmark still
-    # counts its lots: this choice makes the NC ADU result lean high there.
-    city_population_rule: {min: 50000, count: census_2020_decennial_default}
-    # Named variant nc_adu_certified_population (option population_count:
-    # nc_certified), off in the benchmark: G.S. 160D-202(a) lets a city use the
-    # most recent annual estimate certified by the State (register EV1-NC-014).
-    # The places are found by script from the pack table places_state_estimate
-    # (built from the State Demographer's 2025 certified file); no place is typed.
+    # Which places are "cities with a population of 50,000 or greater"
+    # (G.S. 160D-917(h): "This section applies only to cities with a population
+    # of 50,000 or greater, that are not in the coastal area"). The section
+    # names no count of its own; Chapter 160D's general rule does, G.S.
+    # 160D-202(a): "In determining the population of a city for the purposes of
+    # this Chapter, the city council and the board of county commissioners may
+    # use the most recent annual estimate of population as certified by the
+    # Secretary of the North Carolina Department of Administration." (register
+    # EV1-NC-014). The State Budget Director now prepares and releases "the
+    # official demographic and economic estimates" (G.S. 143C-2-2(1)), and the
+    # Office of State Budget and Management (OSBM) publishes the certified
+    # municipal estimates. So the benchmark sizes cities on OSBM's latest
+    # certified estimate (decision of 2026-12-15), read by script from the pack
+    # table places_state_estimate (built from the hand-saved file, checked
+    # against its sha256); no place is typed. A pack without that table falls
+    # back to the 2020 Census and the run note says so.
+    city_population_rule:
+      min: 50000
+      count: nc_osbm_certified_2025
+      source_id: nc_osbm_certified_estimates
+      words: "on the State Demographer's certified estimate for July 1, 2025 (G.S. 160D-202(a))"
+      note: >-
+        City size is the State-certified estimate, the count G.S. 160D-202(a)
+        names for Chapter 160D. The 2025 estimate (the latest published) stands
+        in for every window year.
+    # Named variant nc_adu_census_2020_population (option population_count:
+    # census_2020), off in the benchmark: city size is the 2020 decennial count,
+    # the count the tool used before 2026-12-15 (and the one s. 43's rule names).
     city_population_rule_variants:
-      nc_certified:
+      census_2020:
         min: 50000
-        count: nc_osbm_certified_2025
-        source_id: nc_osbm_certified_estimates
-        words: "on the State Demographer's certified estimate for July 1, 2025 (G.S. 160D-202(a))"
+        count: census_2020_decennial
+        words: "in the 2020 Census"
         note: >-
-          Variant, not the benchmark: city size is the State-certified estimate,
-          which G.S. 160D-202(a) lets a city use for Chapter 160D; the benchmark
-          uses the 2020 Census. The 2025 estimate (the latest published) stands in
-          for every window year.
+          Variant, not the benchmark: city size is the 2020 Census count, not the
+          State-certified estimate G.S. 160D-202(a) names. A city that passed
+          50,000 after 2020 is then treated as not covered, so the ADU benchmark
+          still counts its lots there.
     excluded: [coastal_area_counties, county_jurisdiction, historic_preservation_district, national_historic_landmark]
   parking:
     provision: nc_160d_702_c2a_parking
@@ -712,14 +729,16 @@ nc_application:
 # on read_on of that year (and was known by the run's knowledge date), and the
 # area's own start date has passed.
 #
-# Place groups are rules tested by script on the pack's 2020 Census counts
-# (places_2020 for places, counties for counties). No list of places is typed.
-# The statutes name other counts (Oregon: certified Portland State University
-# estimates for middle housing and parking; Washington: Office of Financial
-# Management estimates); neither is a registered source, so the 2020 decennial
-# count stands in for both, and the run notes say so. A place that crossed a
-# threshold after 2020 is then treated as not covered, so the benchmark still
-# counts its lots: that leans the result high there.
+# Place groups are rules tested by script on the pack's counts (places_2020 for
+# places, counties for counties). No list of places is typed. Washington's city
+# sizes are the Office of Financial Management estimates its statutes name
+# (wa_application.population_count, read from the pack table
+# places_state_estimate). Oregon's statutes name certified Portland State
+# University estimates for middle housing and parking; they are not a
+# registered source, so the 2020 decennial count stands in there, and the run
+# notes say so. A place that crossed a threshold after 2020 is then treated as
+# not covered, so the benchmark still counts its lots: that leans the result
+# high there. County sizes are the 2020 counts in every state.
 #
 # Stand-ins, stated plainly (each is printed in the run notes):
 #   - Urban growth boundaries (Oregon) and urban growth areas (Washington) are
@@ -846,33 +865,47 @@ or_application:
 wa_application:
   states: [WA]
   read_on: "07-01"
-  population_count: census_2020_decennial
+  # City size is the Office of Financial Management (OFM) estimate, the count the
+  # statutes name (decision of 2026-12-15; register EV1-WA-048):
+  #   RCW 36.70A.635(1)(a): "For cities with a population of at least 25,000 but
+  #   less than 75,000 based on office of financial management population
+  #   estimates"; (1)(b): "For cities with a population of at least 75,000 based
+  #   on office of financial management population estimates"; (1)(c): "For
+  #   cities with a population of less than 25,000, that are within a contiguous
+  #   urban growth area with the largest city in a county with a population of
+  #   more than 275,000, based on office of financial management population
+  #   estimates".
+  #   RCW 35.21.994(6)(a) (and RCW 35A.21.445(6)(a) for code cities): the parking
+  #   section does not apply "To cities with a population of 30,000 or less, as
+  #   determined by the population estimate of the office of financial
+  #   management under RCW 43.62.030".
+  # The places are found by script from the pack table places_state_estimate
+  # (built from OFM's April 1 file, checked against its sha256); no place is
+  # typed. Places only: county counts keep the 2020 Census (no county crosses a
+  # 30,000, 50,000 or 275,000 line on OFM's 2026 figures; checked by test). A
+  # pack without the table falls back to the 2020 Census and the run note says
+  # so. The 2020 Census is the named variant census_2020
+  # (wa_missing_middle_census_2020_population, wa_parking_census_2020_population).
+  population_count: wa_ofm
+  # Run-note words for a part that tests county sizes only (the ADU and
+  # station-area rules: every city in a planning county).
   statute_count: >-
-    The statutes use Office of Financial Management April 1 estimates, not a
-    registered source; the 2020 Census count stands in.
-  # Named variants wa_missing_middle_ofm_population and wa_parking_ofm_population
-  # (option population_count: wa_ofm), off in the benchmark: the city-size tests
-  # of the place groups use OFM's April 1 estimates, the count RCW 36.70A.635 and
-  # RCW 35.21.994 name (register EV1-WA-048). Places only: county counts keep the
-  # 2020 Census (no county crosses a 30,000, 50,000 or 275,000 line on the OFM
-  # 2026 figures; checked by test). Timing for a city that crossed a line after
-  # 2020 (RCW 36.70A.635(11)(b), EV1-WA-007: 12 months after its next
-  # implementation progress report) is not read: such a city takes its county
-  # group's date (reading (i) of the variant spec), which leans toward more
-  # coverage, so the variant's change is an upper bound.
+    This part tests no city size, only county sizes.
   population_count_variants:
     wa_ofm:
       count: wa_ofm_april1_2026
       source_id: wa_ofm_april1_population
       words: "the Office of Financial Management April 1, 2026 estimates (the statutes' own count; split cities summed)"
       note: >-
-        Variant, not the benchmark: city size is OFM's April 1, 2026 estimate,
-        used for every window year. A city that crossed a line after 2020 is
-        treated as reached on the date of its new size group (middle housing:
-        its county group's plan date; parking: the date of its size band). The
-        statutes' later dates for such a city are not read (middle housing: 12
-        months after its next implementation progress report, RCW
-        36.70A.635(11)(b)), so the change is an upper bound.
+        City size is OFM's April 1, 2026 estimate, used for every window year;
+        county sizes keep the 2020 Census counts.
+    census_2020:
+      count: census_2020_decennial
+      words: "the 2020 Census counts"
+      note: >-
+        Variant, not the benchmark: city size is the 2020 Census count, not the
+        OFM estimates the statutes name. A city that passed a line after 2020 is
+        then sized on its 2020 count.
   # County groups of RCW 36.70A.130(5), names quoted from the statute; each
   # group's periodic plan update is due on `due` (the middle-housing and ADU
   # rules bind there from that date) and its station-area density on `tod_due`
@@ -913,10 +946,30 @@ wa_application:
     provision: wa_36_70a_635_middle_housing
     # The larger counts near a major transit stop or with affordable units are
     # conditions the benchmark does not set; only the base counts are used.
+    # When a level binds, RCW 36.70A.635(11): "A city must comply with the
+    # requirements of this section on the latter of: (a) Its next periodic
+    # comprehensive plan update required under RCW 36.70A.130 if the city meets
+    # the population threshold based on the 2020 office of financial management
+    # population data; or (b) 12 months after their next implementation progress
+    # report required under RCW 36.70A.130 after a determination by the office of
+    # financial management that the city has reached a population threshold
+    # established under this section." The progress report is due "five years
+    # after the review and revision of their comprehensive plan" (RCW
+    # 36.70A.130(9)(a)). So each level is listed twice: (a) sized on the 2020
+    # count (count: census_2020; OFM's own 2020 column puts no city on another
+    # side of a line, checked by test) from the county group's plan update, and
+    # (b) sized on the OFM estimate from 72 months (five years and 12 months)
+    # after it. A lot takes the largest level that reaches it. Stand-in: every
+    # county is read as filing the progress report on that date (only group a's
+    # date, 2030-12-31, falls in the window, and its four counties meet the
+    # report's size test).
     levels:
-      - {name: "cities of 75,000+", groups: [gma_city_75000_plus], start: {county_group: due}, units: {term: missing_middle.units_per_lot_min.1.base}}
-      - {name: "cities of 25,000 to 75,000", groups: [gma_city_25000_to_75000], start: {county_group: due}, units: {term: missing_middle.units_per_lot_min.0.base}}
-      - {name: "smaller cities in counties over 275,000", groups: [gma_city_under_25000_in_big_county], start: {county_group: due}, units: {term: missing_middle.units_per_lot_min.2.base}}
+      - {name: "cities of 75,000+", groups: [gma_city_75000_plus], count: census_2020, start: {county_group: due}, units: {term: missing_middle.units_per_lot_min.1.base}}
+      - {name: "cities of 25,000 to 75,000", groups: [gma_city_25000_to_75000], count: census_2020, start: {county_group: due}, units: {term: missing_middle.units_per_lot_min.0.base}}
+      - {name: "smaller cities in counties over 275,000", groups: [gma_city_under_25000_in_big_county], count: census_2020, start: {county_group: due}, units: {term: missing_middle.units_per_lot_min.2.base}}
+      - {name: "cities of 75,000+ on OFM's later estimate (from 6 years after the plan update)", groups: [gma_city_75000_plus], start: {county_group: due, after_months: 72}, units: {term: missing_middle.units_per_lot_min.1.base}}
+      - {name: "cities of 25,000 to 75,000 on OFM's later estimate (from 6 years after the plan update)", groups: [gma_city_25000_to_75000], start: {county_group: due, after_months: 72}, units: {term: missing_middle.units_per_lot_min.0.base}}
+      - {name: "smaller cities in counties over 275,000 on OFM's later estimate (from 6 years after the plan update)", groups: [gma_city_under_25000_in_big_county], start: {county_group: due, after_months: 72}, units: {term: missing_middle.units_per_lot_min.2.base}}
     note: >-
       State middle-housing right in force in the window: up to {top} homes per
       lot are already allowed in {places} Washington cities from their county

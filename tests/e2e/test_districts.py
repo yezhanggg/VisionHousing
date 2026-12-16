@@ -138,7 +138,7 @@ def test_toggle_chamber_click_panel_and_print(browser, base_url):
     for item in lower["limits"]["districts"]["items"]:
         expect(panel).to_contain_text(item)
     # The limits are short by default (ui/limits.js): the district limits' first three as
-    # one-line bullets, "N more limits", and one button that opens every group in full.
+    # one-line bullets and one button that opens every group in full.
     groups = [lower["limits"]["districts"]] + [
         lower["limits"]["reforms"][r["key"]]
         for r in lower["reforms"]
@@ -147,7 +147,7 @@ def test_toggle_chamber_click_panel_and_print(browser, base_url):
     total = sum(len(g["items"]) for g in groups)
     limits = panel.get_by_test_id("district-limits")
     expect(limits.get_by_test_id("limits-short").locator("li")).to_have_count(3)
-    expect(limits.get_by_test_id("limits-more")).to_have_text(f"{total - 3} more limits")
+    expect(limits.get_by_test_id("limits-more")).to_have_count(0)  # the button counts them
     expect(limits.get_by_test_id("limits-full")).to_be_hidden()
     toggle = limits.get_by_test_id("limits-toggle")
     expect(toggle).to_have_text(f"Show all limits ({total})")
@@ -344,7 +344,11 @@ def test_brief_with_every_reform_prints_on_one_page(browser, base_url):
 
 
 def test_districts_switch_waits_neutrally_for_its_check(browser, base_url):
-    """Until the deferred district check answers, the switch says it is checking (never "no")."""
+    """Until the deferred district check answers, the switch says it is checking (never "no").
+
+    The reason is the greyed switch's description for screen readers and its tooltip, not a
+    line in the panel, so the panel never changes height when the check answers.
+    """
     held = []
     probe = re.compile(r".*/api/v1/states/TL/district-outlines\?.*")
     context = browser.new_context(viewport=DESKTOP)
@@ -368,8 +372,10 @@ def test_districts_switch_waits_neutrally_for_its_check(browser, base_url):
     for route in held:
         route.continue_()
     context.unroute(probe)
-    # Testland has districts: once the check answers, the switch is ready.
+    # Testland has districts: once the check answers, the switch is ready, and no line under
+    # it says what it does (its name says it).
     expect(switch).to_be_enabled(timeout=30000)
-    expect(note).to_have_text("State legislative districts instead of counties")
+    expect(note).to_have_count(0)
+    expect(switch).not_to_have_attribute("aria-describedby", re.compile(r"."))
     assert watch.problems == []
     context.close()

@@ -1,6 +1,6 @@
 /*
  * The site's look (Ye's design guide), loaded last so it sets the shared parts once:
- * DM Sans with -1% letter spacing for text, Newsreader with -3.5% for headlines, full-pill
+ * DM Sans for every word (-1% letter spacing for text; headlines heavier, -2%), full-pill
  * buttons, big rounded panels and the violet focus ring (the tokens are in tokens.css).
  * The map's data colours are not touched.
  */
@@ -8,17 +8,16 @@ body {
   letter-spacing: var(--track-sans);
 }
 
-/* Headlines in the serif. */
+/* Headlines: the same family as the text, one headline weight on every page. */
 .dock-title,
 .card-title,
 .slide-title,
 .intro-title,
 .intro-section h2,
 .story .slide-title {
-  font-family: var(--font-serif);
-  /* One headline weight on every page (the home page's). */
-  font-weight: 500;
-  letter-spacing: var(--track-serif);
+  font-family: var(--font-sans);
+  font-weight: var(--weight-head);
+  letter-spacing: var(--track-head);
 }
 
 .dock-title {
@@ -228,7 +227,7 @@ body {
 .rs-range {
   flex: none;
   font-weight: var(--weight-bold);
-  color: var(--accent-strong);
+  color: var(--figure);
 }
 
 .rs-mid {

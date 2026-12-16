@@ -88,7 +88,7 @@ At central values the break-even rent is about $2,500 a month, far above most Pe
 
 ### Step 4 · Take-up `h` and ramp
 
-`h` is the yearly share of feasible lots that add an ADU (`adu.takeup_feasible_annual`: 0.01, range 0.003–0.025). It is the main behavioural number and the largest source of uncertainty. It will be calibrated by the planned ADU take-up fit on places that publish ADU permits. The current range is anchored on three published figures:
+`h` is the yearly share of feasible lots that add an ADU (`adu.takeup_feasible_annual`: 0.01, range 0.003–0.025). It is the main behavioural number and the largest source of uncertainty. A take-up fit to California's ADU permits has since been run ([takeup_fit.md](takeup_fit.md)); it is shown beside the headline as an upper reference and does not set this range. The range is anchored on three published figures:
 
 - **Seattle.** About 263 ADUs a year were permitted in 2016–2019; after the 2019 reform this rose to 905 in 2023 (the city's 2024 report; its 2023 report had printed 987), and the city reports more than 900 a year in each of 2022-2024. Seattle reached that plateau about three years after reform, and its first full year was about half of it (the ramp entries).
 - **Massachusetts.** 1,224 ADUs were approved in 217 communities in the first year of statewide by-right ADUs (the state's February 2026 release; the tracker's later data file sums 2025 approvals to 1,230). With roughly a million and a half single-family homes, about six in ten with room and perhaps a quarter where an ADU pays, that is near 0.5% of feasible lots in year one, and about 1% at a full rate after a first-year ramp of one half. Rough arithmetic, to be replaced by that fit.

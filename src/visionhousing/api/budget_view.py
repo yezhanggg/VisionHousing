@@ -107,7 +107,7 @@ def _money(value: float) -> str:
 
 
 def _share(share: float, se: float, met: int, n: int) -> dict[str, Any]:
-    from visionhousing.engine.readouts import share_percent
+    from visionhousing.engine.readouts import SE_WORDS, share_percent
 
     pct = share_percent(float(share), int(n))
     se_text = f"{100.0 * float(se):.1f} percentage points"
@@ -118,7 +118,7 @@ def _share(share: float, se: float, met: int, n: int) -> dict[str, Any]:
         "share_text": pct,
         "se_text": se_text,
         "draws_text": f"{int(met):,} of {int(n):,} draws",
-        "text": f"{pct} of the modeled draws (Monte Carlo standard error {se_text})",
+        "text": f"{pct} of the modeled draws (give or take {se_text} {SE_WORDS})",
     }
 
 

@@ -265,8 +265,6 @@ export function SavedSwitches({ state, id, lever, span = "", county = null }) {
   const countyText = switchRangeText(countyRec);
   const word = SETTINGS.find(([s]) => s === pick?.setting)?.[1].toLowerCase();
   return html`<div class="saved-switches" data-testid="saved-switches">
-    <p class="decision-hint">Fix one input at its low, central or high value, on the same simulated futures.
-      The headline above stays the benchmark.</p>
     ${drivers.map(
       (x) => html`<div class="switch-row" data-parameter=${x.parameter}>
         <p class="readout-label" id=${`sw-${x.parameter}`}>${x.rank}. ${x.label}</p>
@@ -283,7 +281,7 @@ export function SavedSwitches({ state, id, lever, span = "", county = null }) {
     )}
     <div class="switch-result" role="status" aria-live="polite" data-testid="switch-result">
       ${!driver
-        ? html`<p class="decision-hint">Pick Low, Central or High for one input to see its likely range.</p>`
+        ? null
         : html`<p class="decision-sentence"><strong>${driver.label}</strong>${` at its ${word} value (${withUnit(driver.inputs?.[pick.setting], driver.unit)}): `}${stateText
               ? html`statewide <strong data-testid="switch-state">${stateText.p10} to ${stateText.p90}</strong>${` added, middle ${stateText.p50}${span ? `, ${span}` : ""}.`}`
               : "this file holds no range for that setting."}${" Not the benchmark."}</p>
@@ -327,9 +325,10 @@ export function HowSure({ run, id }) {
       label: `${cite(c.text, c.parameter, "central")} homes`,
       value: c.chance,
       text: `${cite(c.text, name, "value")}%`,
-      // The Monte Carlo standard error, the engine's own text (percentage points).
+      // The Monte Carlo standard error (simulation noise), the engine's own text (percentage points);
+      // the short form says "±", never the abbreviation "SE".
       se: se ? `${se} percentage points` : "",
-      seShort: se ? `SE ${se} pts` : "",
+      seShort: se ? `± ${se} pts` : "",
     };
   });
   const sb = ro.share_of_baseline;
@@ -383,6 +382,17 @@ export function Narrowing({ run, id }) {
   </section>`;
 }
 
+/**
+ * A stage's name, saying so when its loss is an assumed yearly rate (ADU take-up, missing-middle
+ * redevelopment; `assumed_rate` in assumptions/decision.yaml), for replies saved before the
+ * name said it.
+ */
+const ASSUMED_RATE_STAGES = ["decision.stage.adu.takeup", "decision.stage.missing_middle.timing"];
+function assumedName(s) {
+  const assumed = Boolean(s.assumed_rate) || ASSUMED_RATE_STAGES.includes(s.id);
+  return assumed && !/assumed/i.test(s.name) ? `${s.name} (assumed yearly rate)` : s.name;
+}
+
 /** The binding constraint: the funnel's losses grouped by who acts, and what to ask next. */
 export function BindingCard({ map, id }) {
   const bc = decisionOf(map, id)?.binding;
@@ -392,7 +402,7 @@ export function BindingCard({ map, id }) {
   const items = loss
     ? bc.stages
         .filter((s) => s.kind === "loss")
-        .map((s) => ({ key: s.id, label: `${s.name} · ${s.actor_word}`, value: s.lost, text: `${s.lost_text} lost` }))
+        .map((s) => ({ key: s.id, label: `${assumedName(s)} · ${s.actor_word}`, value: s.lost, text: `${s.lost_text} lost` }))
     : [];
   return html`<section class="card binding" id="binding" aria-labelledby="binding-title" data-testid="binding">
     <header class="card-head"><div>

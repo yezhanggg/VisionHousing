@@ -13,9 +13,10 @@ On the built front end (the same Testland server as tests/e2e/test_shell.py), th
   says its width, stays within its limits, keeps the map's free area at 360 px or more, keeps
   its width on the State screen (which has one form: no Expand button), lasts for the browser
   tab and resets on a double-click;
-- the assumptions in the left panel open short (the run's top drivers, each a name and a
-  low-central-high range), with every assumption one "All assumptions (n)" fold away, grouped
-  (drawn across a range, fixed values), one row each, at a readable size, nothing cut off;
+- the assumptions (in the left panel's closed Advanced fold) open short (the run's top
+  drivers, each a name and a low-central-high range), with every assumption one
+  "All assumptions (n)" fold away, grouped (drawn across a range, fixed values), one row
+  each, at a readable size, nothing cut off;
 - (the legend's fold into its one-line bar, its default and the kept choice are checked in
   tests/e2e/test_legend_and_phone_head.py, which opens with the legend's default);
 - on the tool the top bar is tucked into a dash and opens on pointing or keyboard focus; on the
@@ -243,6 +244,10 @@ def test_assumptions_are_grouped_and_readable(browser, base_url):
     context = browser.new_context(viewport=DESKTOP)
     page = context.new_page()
     page.goto(f"{base_url}#/reform/adu?v=1&s=TL&r=adu")
+    # The assumptions wait in the left panel's closed Advanced fold.
+    advanced = page.locator(f"{LEFT} [data-testid=ctl-advanced]")
+    expect(advanced).not_to_have_attribute("open", "")
+    advanced.locator(":scope > summary").click()
     box = page.locator(f"{LEFT} #assumptions")
     expect(box.locator(".as-row")).to_have_count(len(detail["parameters"]), timeout=30000)
     # Short first: the run's own top drivers, in its order; everything else one fold away.

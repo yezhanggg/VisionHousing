@@ -16,6 +16,7 @@ import csv
 import gzip
 import io
 import json
+import urllib.error
 import urllib.parse
 from collections import Counter
 from pathlib import Path
@@ -29,7 +30,7 @@ from visionhousing.context.indicators import hmda
 from visionhousing.context.schema import REGISTRY_PATH, check_row, load_registry, load_settings
 from visionhousing.context.store import read_table
 from visionhousing.context.wording import banned_hits
-from visionhousing.data.http import DiskSpaceError, HttpClient
+from visionhousing.data.http import DiskSpaceError, FetchError, HttpClient
 
 FIXTURE = Path(__file__).parent / "fixtures" / "context_hmda"
 HEAD = (
@@ -344,7 +345,10 @@ def test_fetch_counts_checks_and_logs(tmp_path):
     log = json.loads((tmp_path / "hmda" / "fetch_log.json").read_text())
     assert [(e["state"], e["year"]) for e in log] == [("VT", 2025)]
     assert all(e["rows"] == sum(e["publisher_rows"].values()) for e in log)
+    assert all(e["transport"] == "urllib" for e in log)
     assert all(r.get_header("Accept") for r in opener.requests)
+    # No Accept-Encoding of our own: the host refused curl when it carried "identity".
+    assert not any(r.has_header("Accept-encoding") for r in opener.requests)
     # Saved years are not fetched again.
     again = _Opener()
     hmda.fetch("VT", [2025], tmp_path, client=_client(again), pause=0)
@@ -360,6 +364,102 @@ def test_fetch_stops_when_the_rows_differ_from_the_publisher(tmp_path):
 def test_fetch_refuses_below_the_disk_floor(tmp_path):
     with pytest.raises(DiskSpaceError):
         hmda.fetch("VT", [2025], tmp_path, client=_client(_Opener(), free=10**9), pause=0)
+
+
+class _Refusing:
+    """The publisher's network edge refusing the Python client (HTTP 403), as on 2026-12-07."""
+
+    def __init__(self, status: int = 403) -> None:
+        self.requests = []
+        self.status = status
+
+    def open(self, req, data=None, timeout=None):
+        self.requests.append(req)
+        body = io.BytesIO(b"Access Denied")
+        raise urllib.error.HTTPError(req.full_url, self.status, "refused", None, body)
+
+
+def _counts_log(tmp_path):
+    return json.loads((tmp_path / "hmda" / "fetch_log.json").read_text())
+
+
+def test_fetch_sends_the_same_request_with_curl_after_a_403(tmp_path, capsys):
+    refusing, curl = _Refusing(), _Opener()
+    made = []
+
+    def fallback():
+        made.append(1)
+        return _client(curl)
+
+    files = hmda.fetch("VT", [2025], tmp_path, client=_client(refusing), pause=0, fallback=fallback)
+    assert files == [tmp_path / "hmda" / "2025" / "VT_counts.csv"]
+    assert sum(c["rows"] for c in hmda.read_counts(files[0]).values()) == 184 + 287
+    assert len(refusing.requests) == 1 and made == [1]  # one refusal, then curl for the rest
+    assert len(curl.requests) == 2  # the extract and the publisher's count
+    (first,) = refusing.requests
+    assert curl.requests[0].full_url == first.full_url
+    for req in curl.requests:
+        assert req.get_header("User-agent") == first.get_header("User-agent")
+        assert req.get_header("Accept") == hmda.HEADERS["Accept"]
+    assert [e["transport"] for e in _counts_log(tmp_path)] == ["curl"]
+    assert "HTTP 403" in capsys.readouterr().err
+
+
+def test_fetch_keeps_the_403_without_the_fallback_or_when_curl_is_refused_too(tmp_path):
+    def never():
+        raise AssertionError("no fallback under transport urllib")
+
+    with pytest.raises(FetchError) as off:
+        hmda.fetch(
+            "VT", [2025], tmp_path, client=_client(_Refusing()), pause=0, transport="urllib",
+            fallback=never,
+        )  # fmt: skip
+    assert off.value.status == 403
+    with pytest.raises(FetchError) as both:
+        hmda.fetch(
+            "VT", [2025], tmp_path, client=_client(_Refusing()), pause=0,
+            fallback=lambda: _client(_Refusing()),
+        )  # fmt: skip
+    assert both.value.status == 403
+    assert not (tmp_path / "hmda" / "2025" / "VT_counts.csv").exists()
+
+
+def test_fetch_falls_back_only_on_a_403(tmp_path):
+    def never():
+        raise AssertionError("a 404 is not a refused client")
+
+    with pytest.raises(FetchError) as info:
+        hmda.fetch("VT", [2025], tmp_path, client=_client(_Refusing(404)), pause=0, fallback=never)
+    assert info.value.status == 404
+
+
+def test_fetch_with_curl_from_the_start_and_unknown_transports(tmp_path):
+    curl = _Opener()
+    hmda.fetch(
+        "VT", [2025], tmp_path, client=_client(_Refusing()), pause=0, transport="curl",
+        fallback=lambda: _client(curl),
+    )  # fmt: skip
+    assert len(curl.requests) == 2
+    assert [e["transport"] for e in _counts_log(tmp_path)] == ["curl"]
+    with pytest.raises(ValueError, match="transport"):
+        hmda.fetch("VT", [2024], tmp_path, client=_client(curl), pause=0, transport="wget")
+
+
+def test_without_curl_the_403_stays_and_says_why(tmp_path):
+    def missing():
+        raise FileNotFoundError("the curl program is not installed")
+
+    with pytest.raises(FetchError, match="curl program is not installed") as info:
+        hmda.fetch("VT", [2025], tmp_path, client=_client(_Refusing()), pause=0, fallback=missing)
+    assert info.value.status == 403
+
+
+def test_curl_client_keeps_the_client_name_waits_and_pause(monkeypatch):
+    monkeypatch.setattr("shutil.which", lambda _name: "/usr/bin/curl")
+    base = HttpClient(opener=_Opener(), sleep=lambda _s: None, user_agent="x (y)", retries=2)
+    curl = hmda.curl_client(base)
+    assert (curl.user_agent, curl.retries, curl.sleep) == ("x (y)", 2, base.sleep)
+    assert curl._network  # the pause between requests to a host stays on
 
 
 # --------------------------------------------------------------------------- words

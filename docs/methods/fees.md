@@ -60,9 +60,9 @@ from about 1.2 (Pittsburgh) to 1.9 (Allentown). Baum-Snow and Han measure single
 neighbourhoods, which respond less because demand spills to neighbours. A statewide,
 five-year response to a cost cut sits between the two, which is why the central value
 is 1.0 and the range runs from the tract figure to above the metro figures. Neither
-study measures permits responding to cost, so ε stays a draft until the planned elasticity
+study measures permits responding to cost, so ε stays team judgement: the elasticity
 cross-check (literature values against a long-difference estimate from
-permits and prices) is run.
+permits and prices) was planned and not run before submission.
 
 ## The pass-through share k
 

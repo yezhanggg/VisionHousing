@@ -1,8 +1,8 @@
 """End-to-end: the left panel (ui/controls.js), its state wheel, and the concise Preview.
 
 On the built front end (the same Testland server as tests/e2e/test_shell.py), this checks that:
-- the panel reads 1 State, 2 Reforms, 3 Map (State first), each in its own rounded card with
-  a light border; the state
+- the panel reads 1 State, 2 Reforms, 3 Map, 4 Why (with a reform on), each in its own
+  rounded card with a light border; the state
   chooser is the US as small squares (the states on the server's list coloured, the rest grey)
   beside a turning wheel with every state on that list (real states by name, the demo state
   last), with its "thin data" tag; a state added to the list (Oregon here) appears by itself;
@@ -76,24 +76,24 @@ def test_state_chooser_lists_every_state_on_the_list(browser, base_url):
     chooser = page.locator(f"{LEFT} [data-testid=state-chooser]")
     expect(chooser).to_be_visible(timeout=30000)
     # The panel reads top to bottom: 1 State (the chooser, then the search), 2 Reforms, 3 Map,
-    # and the section numbers say so.
+    # 4 Why (a reform is on), and the section numbers say so.
     order = page.locator(LEFT).evaluate(
         """(el) => ['[data-testid=state-chooser]', 'input[type=search]',
-            '[data-testid=ctl-reforms] .switch', '[data-testid=map-fold]']
+            '[data-testid=ctl-reforms] .switch', '[data-testid=map-fold]', '[data-testid=ctl-why]']
           .map((s) => Math.round(el.querySelector(s).getBoundingClientRect().top))"""
     )
     assert order == sorted(order), order
     heads = page.locator(f"{LEFT} .ctl-sec > .ctl-head .ctl-title").evaluate_all(
         "els => els.map((e) => e.textContent.trim())"
     )
-    assert heads[:3] == ["1State", "2Reforms", "3Map"], heads
-    # Each of the three sits in its own rounded card with a light border.
+    assert heads[:4] == ["1State", "2Reforms", "3Map", "4Why"], heads
+    # Each of the four sits in its own rounded card with a light border.
     cards = page.locator(f"{LEFT} .controls > .ctl-card").evaluate_all(
         """els => els.map((e) => { const s = getComputedStyle(e);
           return [e.querySelector('.ctl-title').textContent.trim(),
             parseFloat(s.borderTopLeftRadius), s.borderTopWidth, s.borderTopStyle]; })"""
     )
-    assert [c[0] for c in cards] == ["1State", "2Reforms", "3Map"], cards
+    assert [c[0] for c in cards] == ["1State", "2Reforms", "3Map", "4Why"], cards
     assert all(c[1] >= 12 and c[2] == "1px" and c[3] == "solid" for c in cards), cards
     rows = chooser.locator(".sc-row")
     expect(rows).to_have_count(len(states))
@@ -358,11 +358,13 @@ def test_preview_is_concise(browser, base_url):
     context.close()
 
 
-def test_show_rows_switch_the_view_and_year_by_year(browser, base_url):
+def test_show_rows_switch_the_view_and_why_needs_a_reform(browser, base_url):
     """The Results panel's tabs (Answer, Compare, Why) replace the old Show rows.
 
-    Each tab is a link to the same address as before; Over time (the left panel's "3 Map")
-    is the Answer with the Projection layer on, and switching it off turns the layer off.
+    Each tab is a link to the same address as before. "3 Map" has no Over time switch (the map
+    has no year-by-year view). The left panel's "4 Why" shows only while a reform is on: the
+    reforms on as pills, each opening Why on that reform; on Why it also holds the funnel
+    stages, and the assumptions wait in the closed Advanced fold.
     """
     context = browser.new_context(viewport=DESKTOP)
     page = context.new_page()
@@ -385,17 +387,36 @@ def test_show_rows_switch_the_view_and_year_by_year(browser, base_url):
         expect(
             page.get_by_test_id("results-tabs").locator('[aria-current="page"]')
         ).to_have_attribute("data-tab", tab)
-    # Over time from another view opens the Answer with the Projection layer on.
-    page.get_by_test_id("layer-years").check()
-    page.wait_for_function("() => location.hash.startsWith('#/state')")
-    expect(page.locator('[data-zone="layers"]')).to_have_attribute("data-layer", "years")
-    expect(page.get_by_test_id("results-tabs").locator('[aria-current="page"]')).to_have_attribute(
-        "data-tab", "answer"
+    # Back on the Answer (the loop ends on Why).
+    nav.locator('.result-tab[data-tab="answer"]').click()
+    expect(page).to_have_url(re.compile(r"#/state\?"))
+    # No year-by-year map: no Over time switch, no time bar.
+    expect(page.get_by_test_id("layer-years")).to_have_count(0)
+    expect(page.locator('[data-zone="timebar"]')).to_have_count(0)
+    # The numbered steps: 1 State, 2 Reforms, 3 Map, 4 Why (a reform is on).
+    nums = page.locator(f"{LEFT} .controls > .ctl-card .ctl-n")
+    expect(nums).to_have_text(["1", "2", "3", "4"])
+    why = page.get_by_test_id("ctl-why")
+    expect(why.locator(".ctl-title")).to_have_text("4Why")
+    expect(why.get_by_test_id("why-picker").locator(".pill")).to_have_text(["ADUs"])
+    expect(why.get_by_test_id("ctl-own")).to_have_count(0)
+    # On Why, 4 Why holds the view's own part; the assumptions are in the closed Advanced fold.
+    why.get_by_test_id("why-picker").locator(".pill").first.click()
+    expect(page).to_have_url(re.compile(r"#/reform/adu\?"))
+    expect(why.get_by_test_id("why-picker").locator(".pill").first).to_have_attribute(
+        "aria-current", "page"
     )
-    page.get_by_test_id("layer-years").uncheck()
-    expect(page.locator('[data-zone="layers"]')).not_to_have_attribute("data-layer", "years")
-    # The view's own settings appear under their own title on Why only.
-    page.get_by_test_id("results-tabs").locator('.result-tab[data-tab="why"]').click()
-    expect(page.get_by_test_id("ctl-own")).to_contain_text("Why")
+    expect(why.get_by_test_id("ctl-own")).to_be_visible()
+    advanced = page.get_by_test_id("ctl-advanced")
+    expect(advanced).not_to_have_attribute("open", "")
+    expect(advanced.locator("#assumptions")).to_be_attached()
+    expect(page.locator(f"{LEFT} #assumptions")).not_to_be_visible()
+    # The last reform switched off: 4 Why, Compare and Why go, and the Answer shows.
+    page.locator(f'{LEFT} .switch[data-reform="adu"]').click()
+    page.wait_for_function("() => location.hash.startsWith('#/state')")
+    expect(page.get_by_test_id("ctl-why")).to_have_count(0)
+    expect(page.get_by_test_id("ctl-advanced")).to_have_count(0)
+    expect(nav.locator(".result-tab")).to_have_text(["Answer"])
+    expect(nums).to_have_text(["1", "2", "3"])
     assert watch.problems == []
     context.close()

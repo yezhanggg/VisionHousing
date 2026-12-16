@@ -505,22 +505,43 @@ def test_slides_crossfade_stamp_and_engine_text(browser, site_url, size):
     pages = pages_of(rep)
     total = len(pages)
     page.goto(f"{site_url}#/slides?v=1&s=PA&r={','.join(PACKAGE)}")
+    read = page.get_by_role("button", name="Read as page")
+    if size == "phone":
+        # A phone opens the slides as a page (a slide face that small cannot be read); the
+        # same button shows the slides.
+        expect(page.locator(".slides-text-item")).to_have_count(total, timeout=60000)
+        expect(read).to_have_attribute("aria-pressed", "true")
+        expect(page.locator(".slide-frame")).to_have_count(0)
+        expect(page.locator(".slides-count")).to_have_text(f"{total} slides")
+        read.click()
     count = page.locator(".slides-count")
     expect(count).to_have_text(f"Slide 1 of {total}", timeout=60000)
+    expect(read).to_have_attribute("aria-pressed", "false")
     page.wait_for_timeout(1200)
     expect_page(page, SLIDE, pages[0])
+    # The scenario and the frozen date sit at the top right of the slide; the footer is one
+    # line: the disclaimer and the slide number. The run id and the fingerprints are not on
+    # screen (Ye, 15 Dec): they are printed (`.slide-ids`) and listed under "Read as page".
+    stamp = rep["explanation"]["stamp"]
+    meta = page.locator(f"{SLIDE} .slide-meta")
+    for part in ("Pennsylvania", "All five reforms together", f"Frozen {rep['as_of']}"):
+        expect(meta).to_contain_text(part)
     foot = page.locator(f"{SLIDE} .slide-foot")
-    for part in (
-        "Pennsylvania",
-        "All five reforms together",
-        f"Frozen {rep['as_of']}",
-        run_short(rep, "package"),
-        rep["explanation"]["stamp"]["code"][:12],
-    ):
-        expect(foot).to_contain_text(part)
-    # Every slide's footer says the same (the printed deck carries it on every page).
-    feet = page.locator(".slide-frame .slide-foot").all_text_contents()
-    assert len(feet) == total and all(f"Frozen {rep['as_of']}" in f for f in feet), feet
+    expect(foot.locator(".slide-say")).to_have_text(f"VisionHousing · {stamp['disclaimer']}")
+    expect(foot.locator(".slide-n")).to_have_text(f"1 / {total}")
+    ids = foot.locator(".slide-ids")
+    expect(ids).to_be_hidden()
+    for part in (run_short(rep, "package"), stamp["code"][:12], stamp["data"][:12]):
+        expect(ids).to_contain_text(part)
+        assert part not in foot.inner_text(), (part, foot.inner_text())
+    # The footer keeps to one line on screen: its height is one line of its words.
+    assert foot.evaluate(
+        """el => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).paddingTop)
+          + el.querySelector('.slide-say').getBoundingClientRect().height + 2"""
+    )
+    # Every slide says the same (the printed deck carries it on every page).
+    metas = page.locator(".slide-frame .slide-meta").all_text_contents()
+    assert len(metas) == total and all(f"Frozen {rep['as_of']}" in m for m in metas), metas
     shoot(page, f"slides-{size}-1")
     # Next: the old slide fades out to the left while the new one comes in from the right.
     page.keyboard.press("ArrowRight")
@@ -556,9 +577,11 @@ def test_slides_crossfade_stamp_and_engine_text(browser, site_url, size):
         page.wait_for_timeout(900)
         expect_page(page, SLIDE, pages[i])
     # Read as page: the same text, nothing moving.
-    page.get_by_role("button", name="Read as page").click()
+    read.click()
     expect(page.locator(".slides-text-item")).to_have_count(total)
     expect(page.locator(".slides-text-stamp")).to_contain_text(f"Frozen {rep['as_of']}")
+    for part in (run_short(rep, "package"), stamp["code"][:12], stamp["assumptions"][:12]):
+        expect(page.locator(".slides-text-stamp")).to_contain_text(part)
     page.wait_for_timeout(100)
     # Only the pressed button's own colour change runs; no slide or text moves.
     running = page.evaluate(RUNNING_JS)
@@ -630,12 +653,19 @@ def test_printed_slides_are_static_one_per_page(browser, site_url):
         opacity: Math.min(...parts.map((p) => Number(getComputedStyle(p).opacity))),
         moved: parts.filter((p) => getComputedStyle(p).transform !== 'none').length,
         scaled: bands.filter((b) => !['none', ''].includes(getComputedStyle(b).scale)).length,
-        foot: f.querySelector('.slide-foot').textContent };
+        meta: f.querySelector('.slide-meta').textContent,
+        ids: f.querySelector('.slide-ids').innerText,
+        idsShown: getComputedStyle(f.querySelector('.slide-ids')).display !== 'none' };
     })""")
     assert len(state) == total
+    stamp = rep["explanation"]["stamp"]
     for s in state:
         assert s["shown"] and s["opacity"] == 1 and s["moved"] == 0 and s["scaled"] == 0, s
-        assert f"Frozen {rep['as_of']}" in s["foot"], s
+        assert f"Frozen {rep['as_of']}" in s["meta"], s
+        # A printed slide is the export: its footer carries the run id and the fingerprints.
+        assert s["idsShown"], s
+        for key in ("code", "data", "assumptions"):
+            assert stamp[key][:12] in s["ids"], (key, s)
     SHOTS.mkdir(parents=True, exist_ok=True)
     frames = page.locator(".slide-frame")
     for i in (0, 1, total - 1):

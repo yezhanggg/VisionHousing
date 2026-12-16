@@ -35,3 +35,18 @@ export function percent(value) {
 export function shortHash(hash, n = 12) {
   return hash ? String(hash).slice(0, n) : "—";
 }
+
+/**
+ * The " (…)" ending that every label shares, with balanced brackets, or "" (two rows at least).
+ */
+export function sharedTail(texts) {
+  if (texts.length < 2 || texts.some((t) => !t.endsWith(")"))) return "";
+  for (let at = texts[0].lastIndexOf(" ("); at > 0; at = texts[0].lastIndexOf(" (", at - 1)) {
+    const tail = texts[0].slice(at);
+    const open = (tail.match(/\(/g) || []).length;
+    const shut = (tail.match(/\)/g) || []).length;
+    if (open !== shut) continue;
+    return texts.every((t) => t.endsWith(tail) && t.length > tail.length) ? tail : "";
+  }
+  return "";
+}

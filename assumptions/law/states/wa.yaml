@@ -51,10 +51,10 @@
 # they differ by county group and the timeline layout has one start per
 # record. County groups are named in RCW 36.70A.130(5) (quoted in wa_application);
 # county codes are to be joined from the pack's county table by name, never
-# typed. Which cities pass 25,000 / 30,000 / 50,000 / 75,000 must be computed
-# by script; the statutes name the Office of Financial Management (OFM)
-# population estimates, which are not a registered source; the tool uses the
-# 2020 Census count instead and says so.
+# typed. Which cities pass 25,000 / 30,000 / 50,000 / 75,000 is computed by
+# script from the Office of Financial Management (OFM) April 1 estimates the
+# statutes name (registry wa_ofm_april1_population; wa_application in
+# statutory_rights.yaml); the 2020 Census count is a named variant.
 #
 # As-of: these records were verified 2026-12-01, so a run whose as-of date
 # (assumptions/outcome.yaml) is earlier does not see them (timeline rule: a

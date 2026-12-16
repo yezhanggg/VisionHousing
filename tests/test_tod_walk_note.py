@@ -137,3 +137,27 @@ def test_states_table_reads_the_walkshed_status_from_the_saved_rows():
     )
     assert g._walk_words(alt_of("not_built")) == "not built"
     assert g._walk_words(None) == "not in this build"
+
+
+def test_a_state_that_failed_the_walk_check_says_so(ctx):
+    v = load_variants()["tod_network_half_mile"]
+    maine = replace(ctx, state="ME")  # Maine's build failed the check: no walkshed table
+    reason = alt.walk_gap(v, maine)
+    assert reason.startswith("Not in this build: the mapped streets") and "50%" in reason
+    assert "{floor}" not in reason
+    assert alt.walk_gap(v, ctx) != reason  # a state not in the failed list keeps the plain gap
+    row = {"id": "tod_network_half_mile", "status": "not_built", "absent": reason}
+    cell = g._walk_words({"reforms": {"tod": {"rows": [row]}}})
+    assert cell.startswith("not built: the mapped streets near this state's major stops failed")
+
+
+def test_a_network_run_cites_the_states_own_walking_network(walk_ctx):
+    def sources(state: str) -> set[str]:
+        c = replace(walk_ctx, state=state, scenarios={"tod": walk_ctx.scenarios["tod"]})
+        res = run(state, {"tod": {"walk": "network"}}, draws=DRAWS, context=c, use_cache=False)
+        out = res.reforms["tod"]
+        return {s for r in out.records.values() for s in r.source_ids}
+
+    assert "overture_transportation_walk" in sources("OH")
+    assert "osm_overpass_walk" not in sources("OH")
+    assert "osm_overpass_walk" in sources("TL")

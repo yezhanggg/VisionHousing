@@ -251,7 +251,9 @@ INPUTS: tuple[Input, ...] = (
         used=False,
         limits=(
             "Context for the place profile; blank where FEMA has no digital flood map. "
-            "The engine does not screen land by hazard."
+            "No benchmark result is screened by hazard; the optional practical-capacity "
+            "screen (the named `<reform>_capacity_screen` variants) uses this share where the "
+            "pack has it, and a stated ledger default where it does not."
         ),
     ),
     Input(

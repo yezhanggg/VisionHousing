@@ -20,9 +20,6 @@
   opened on the Answer again (closing the county lets it go);
 - an open county's "Print / save PDF" is an item of the Share & export menu, not a third
   header button;
-- Year by year: the legend shows all its lines (nothing cut, no inner scroll) at 1440 x 900,
-  the "With a reform" picker is the panel's list box (as "Colour by"), and the top-county
-  heading names the export's own rate unit, the one the map's "Per 1,000 homes" shades;
 - Compare's legend says "all five reforms together" only while the map reply in view covers
   the five; a reply from the screen before is named as what it is, a failed one never as five;
 - while the five-reform run waits out the back end's time limit (504), Compare says
@@ -34,7 +31,6 @@ from __future__ import annotations
 import re
 from urllib.parse import parse_qs, urlparse
 
-import test_projection_map as proj
 import test_shell as shell
 from playwright.sync_api import expect
 from test_shell import DESKTOP, api, open_route, wait_results
@@ -373,67 +369,6 @@ def test_place_print_sits_in_the_share_menu(browser, base_url):
     item.click()
     expect(page.get_by_test_id("share-menu")).to_have_count(0)
     page.wait_for_function("() => window.__printed === 1", timeout=10000)
-    context.close()
-
-
-def test_year_by_year_legend_select_and_unit(browser, base_url):
-    context, page, watch = open_route(browser, base_url, "state", DESKTOP, query=proj.QUERY)
-    proj.serve_fixture(context)
-    wait_results(page)
-    proj.turn_on(page)
-    proj.go_to_year(page, 2028)
-    expect(page.get_by_test_id("proj-key")).to_be_visible()
-    page.wait_for_timeout(600)
-    # The legend shows every line: nothing hidden under its edge, no inner scroll.
-    fit = page.evaluate(
-        """() => {
-          const k = document.querySelector('.hud .map-legend');
-          const box = k.getBoundingClientRect();
-          const last = [...k.querySelectorAll('.proj-key > *')].pop().getBoundingClientRect();
-          return { scroll: k.scrollHeight, client: k.clientHeight,
-                   bottom: last.bottom, edge: box.bottom };
-        }"""
-    )
-    assert fit["scroll"] <= fit["client"] + 1, fit
-    assert fit["bottom"] <= fit["edge"], fit
-    # The reform picker is the panel's list box (ui/list-box.js, the same as "Colour by"): a
-    # button with its own chevron, the panel's corner radius, full height, as wide as the room
-    # in its row of "Show" (the row on carries it), and no native select anywhere in the chooser.
-    pick = page.get_by_test_id("proj-a")
-    looks = pick.evaluate(
-        """(el) => {
-          const c = getComputedStyle(el);
-          const probe = document.createElement('div');
-          probe.style.borderRadius = 'var(--radius-sm)';
-          document.body.appendChild(probe);
-          const radius = getComputedStyle(probe).borderTopLeftRadius;
-          probe.remove();
-          const slot = el.closest('.proj-seg-pick');
-          const pad = parseFloat(getComputedStyle(slot).paddingLeft)
-            + parseFloat(getComputedStyle(slot).paddingRight);
-          return { cls: el.className, tag: el.tagName, radius: c.borderTopLeftRadius,
-                   want: radius, height: el.offsetHeight, width: el.offsetWidth,
-                   room: slot.clientWidth - pad,
-                   inRow: Boolean(el.closest('.proj-seg-row.is-on')),
-                   chevron: Boolean(el.querySelector('svg')),
-                   selects: document.querySelectorAll('.proj-chooser select').length };
-        }"""
-    )
-    assert looks["cls"] == "mc-button" and looks["tag"] == "BUTTON", looks
-    assert looks["chevron"] and looks["inRow"] and looks["selects"] == 0, looks
-    assert looks["radius"] == looks["want"] and looks["height"] >= 40, looks
-    assert looks["width"] >= looks["room"] - 1, looks
-    # One unit: the heading names the export's rate unit, the unit the map shades.
-    unit = proj.fixture("adu.json")["rate_unit"]
-    heading = page.get_by_test_id("proj-top-basis")
-    if heading.count():
-        text = heading.inner_text()
-        assert "residents" not in text, text
-        if heading.get_attribute("data-basis") == "per_1000":
-            assert unit in text, text
-    expect(page.locator(".map-section")).to_contain_text("Per 1,000 homes")
-    assert unit.lower() == "per 1,000 homes"
-    assert watch.problems == []
     context.close()
 
 

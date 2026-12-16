@@ -138,3 +138,15 @@ def test_costs_table_keeps_its_columns_without_wages():
 
     empty = pd.DataFrame(columns=list(costs.COLUMNS))
     assert list(empty.columns) == list(costs.COLUMNS) and empty.empty
+
+
+def test_oregon_rules_host_is_refused_for_every_state():
+    """Its robots.txt redirects (read 2026-12-15), which counts as refusing scripts."""
+    from urllib.parse import urlsplit
+
+    from visionhousing.data.registry import load_registry
+
+    host = urlsplit(load_registry()["or_admin_rules"].url_pattern).hostname
+    assert host == "secure.sos.state.or.us"
+    for st in ("OR", "PA", "VT", "MA", "WY"):
+        assert "refuses scripts" in hp.refusal(host, st)

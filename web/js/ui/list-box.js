@@ -1,7 +1,7 @@
 /**
  * A list box drawn in the panel's own look: a button that names the choice in force, and a list
  * of rows that opens under it (over it when the panel has no room below). The left panel's
- * "Colour by" (ui/map-shows.js) and the Over time reform pickers (ui/projection.js) both use it.
+ * "Colour by" (ui/map-shows.js) uses it.
  *
  * Each row: a small swatch (the legend's own fill tokens for what that choice draws), the
  * choice's name and one plain line under it; the choice in force has a check. A row that cannot

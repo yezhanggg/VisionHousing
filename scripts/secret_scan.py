@@ -73,6 +73,10 @@ ENTROPY_EXEMPT_PATH = re.compile(r"^web/public/data/[A-Z]{2}/profiles/[^/]+\.jso
 # Only that part is skipped by the randomness check: a query string (``?key=…``) and
 # every named key pattern are still checked.
 URL_PATH = re.compile(r"https?://[^\s'\"<>?#]+")
+# A font or picture carried inside a page (``data:font/woff2;base64,…``, as the deck carries its
+# one font, scripts/build_deck.py) is file content, not a key. Only that payload is skipped by
+# the randomness check; any other data address (text, JSON) and every named key pattern still are.
+DATA_FILE = re.compile(r"data:(?:font|image)/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+")
 
 KEY_PATTERNS: dict[str, re.Pattern[str]] = {
     "cloud access key id": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
@@ -167,7 +171,7 @@ def scan_text(path: str, text: str, names: list[str]) -> list[Hit]:
             if user.lower() not in HOME_PLACEHOLDERS:
                 hits.append(Hit(path, number, "home-folder path", m.group(0)[:7] + "…"))
         if check_entropy:
-            for m in TOKEN.finditer(URL_PATH.sub(" ", line)):
+            for m in TOKEN.finditer(URL_PATH.sub(" ", DATA_FILE.sub(" ", line))):
                 if looks_random(m.group(0)):
                     hits.append(Hit(path, number, "high-entropy token", redact(m.group(0))))
     return hits

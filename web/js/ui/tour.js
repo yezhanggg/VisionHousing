@@ -86,7 +86,7 @@ export const TOUR_STEPS = [
     id: "show",
     selector: ['[data-zone="left"] [data-testid="map-fold"]'],
     title: "3 Map",
-    body: "Pick what the map colours by. Over time plays the years; Districts shows the state's districts.",
+    body: "Pick what the map colours by, or show the state's districts.",
     enter: (ctx) => ctx.sheet(true),
   },
   {

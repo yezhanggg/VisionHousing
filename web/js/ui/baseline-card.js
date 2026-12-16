@@ -15,8 +15,9 @@
  *                    summary shows the same tag so the warning is seen before opening.
  *   `ScopeNote`      what a reform's headline counts (outcome accounting): the server's scope
  *                    words (`accounting.headline.scope_label`, for ADUs by default "counted by
- *                    the permit survey (detached ADUs)"), with the other scopes' ranges beside
- *                    it (`accounting.headline.companions`, each read from its own record). Shown
+ *                    the permit survey (detached ADUs)") in one line, with the other scopes'
+ *                    ranges behind a closed fold ("Other counts"; `accounting.headline.
+ *                    companions`, each read from its own record). Shown
  *                    only for a reform with a headline-scope setting (`accounting.headline.
  *                    setting`, today ADUs); the other reforms' scope words stay in the title text
  *                    and the brief, so five reforms on do not push the results down.
@@ -108,16 +109,22 @@ export function ScopeNote({ run, id }) {
     .map((c) => ({ c, rec: numberOf(run, `reform_results.${id}.accounting.records.${c.record}`) }))
     .filter((x) => x.rec?.shown);
   const comp = !comps.length && head.is_comparable === false ? numberOf(run, `reform_results.${id}.accounting.records.comparable`) : null;
-  return html`<p class="scope-note" data-testid="scope-note" data-reform=${id} title=${head.text || ""}>
-    <span class="scope-key">${name}: headline counts ${words}</span>
-    ${comps.map(({ c, rec }) => html`<span class="scope-comp" data-scope=${c.scope}>${c.label}: <strong>${rec.shown.p10} to ${rec.shown.p90}</strong> (middle ${rec.shown.p50})</span>`)}
-    ${comp?.shown &&
-    html`<span class="scope-comp">Census-comparable: <strong>${comp.shown.p10} to ${comp.shown.p90}</strong> (middle ${comp.shown.p50})</span>`}
-  </p>`;
+  // One line (what the headline counts); the other counts' ranges sit behind a closed fold.
+  const more = comps.length > 0 || Boolean(comp?.shown);
+  const key = html`<span class="scope-key">${name}: headline counts ${words}</span>`;
+  if (!more) return html`<p class="scope-note" data-testid="scope-note" data-reform=${id} title=${head.text || ""}>${key}</p>`;
+  return html`<details class="scope-note is-fold" data-testid="scope-note" data-reform=${id} title=${head.text || ""}>
+    <summary>${key} <span class="scope-more">Other counts</span></summary>
+    <div class="scope-comps">
+      ${comps.map(({ c, rec }) => html`<span class="scope-comp" data-scope=${c.scope}>${c.label}: <strong>${rec.shown.p10} to ${rec.shown.p90}</strong> (middle ${rec.shown.p50})</span>`)}
+      ${comp?.shown &&
+      html`<span class="scope-comp">Census-comparable: <strong>${comp.shown.p10} to ${comp.shown.p90}</strong> (middle ${comp.shown.p50})</span>`}
+    </div>
+  </details>`;
 }
 
-/** Open the hearing brief of a scenario in a new tab. */
-export function HearingButton({ sc, compact = true }) {
+/** Open the hearing brief of a scenario in a new tab (`onlyIfReady`: nothing until it can open). */
+export function HearingButton({ sc, compact = true, onlyIfReady = false }) {
   const key = `${sc.state}|${sc.reforms.join(",")}|${JSON.stringify(sc.overrides)}|${sc.preset || "central"}`;
   const [brief, setBrief] = useState({ key: "", url: "", reason: "" });
   useEffect(() => {
@@ -129,6 +136,9 @@ export function HearingButton({ sc, compact = true }) {
   }, [key]);
   const ready = brief.key === key && brief.url;
   const reason = brief.key === key ? brief.reason : "";
+  // Under a result that could not be shown, a brief that cannot open either is left out: the
+  // status line above already says why.
+  if (onlyIfReady && !ready) return null;
   return html`<span class="hearing">
     <a class=${`btn btn-quiet ${compact ? "btn-xs" : ""} ${ready ? "" : "is-disabled"}`} data-testid="hearing-brief"
       href=${ready ? brief.url : undefined} target="_blank" rel="noopener" role=${ready ? undefined : "link"}

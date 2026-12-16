@@ -14,11 +14,11 @@
  *                   Drawn once it comes near the screen (the reply is large)
  *   `DataLine`      "Data in <State>: N inputs used · N assumed · N missing" (the data report
  *                   card's counts) and, where few inputs have state data, a thin-data note
- *   `BacktestLine`  next to the baseline: the back-test's own sentence (how often past ranges
- *                   caught the real total, `validation.reliability`), and what the likely range
- *                   aims at (eight times in ten)
+ *   `BacktestLine`  next to the baseline: one short line (how many past cases the state range
+ *                   caught, `validation.reliability.state_range`); the back-test's own sentences
+ *                   (state, then the county ranges, labelled) behind "How"
  *   `PlausibilityLine`  is the reform's rate plausible: our likely rate beside the rates seen
- *                   elsewhere as a thin strip, and the plausibility card's own sentence
+ *                   elsewhere as a thin strip; the plausibility card's own sentence behind "Why"
  *   `WhenNear`      draw its children once the box comes near the screen
  */
 import { api, plausibilityCard } from "../lib/api.js";
@@ -138,16 +138,44 @@ export function DataLine({ state }) {
     ${thin && html` <span class="al-thin" data-testid="thin-data">Thin data: ${n.available} of the ${n.used} inputs have data for this state.</span>`}<//>`;
 }
 
-/** The back-test in plain words, next to the baseline (the validation export's own sentence). */
+/**
+ * One short line with its detail behind a closed fold: the lead, a few words and "How" (or
+ * `link`) as the fold's summary; the longer text (and its links) inside.
+ */
+function FoldLine({ lead, short, link = "How", testid = "", children }) {
+  return html`<details class="al-fold" data-testid=${testid || undefined}>
+    <summary class="al-line"><strong>${lead}</strong> ${short} <span class="al-link">${link}<${Icon} name="chevronDown" size=${13} /></span></summary>
+    <div class="al-fold-body">${children}</div>
+  </details>`;
+}
+
+/**
+ * The back-test next to the baseline, in one short line: how many past cases the state range
+ * caught (`validation.reliability.state_range`; the county ranges' record only when the state's
+ * is missing, and then labelled as county). The export's own sentences (state first, then the
+ * county ranges, labelled) and the link to the Methods page sit behind "How".
+ */
 export function BacktestLine({ state, data = undefined }) {
   // The caller may hand the reply in (it waits for it, so the line never lands late).
   const v = useJson(data === undefined ? `validation:${state}` : "", () => api.validation(state));
   const reply = data === undefined ? v.data : data;
-  const said = reply?.reliability?.county_ranges?.sentence || reply?.reliability?.state_range?.sentence || "";
-  if (!said) return null;
-  return html`<${Line} lead="Checked against the past:" testid="backtest-line" href=${hrefFor("method")} link="How"
-      onLink=${() => (methodJump.value = "validation")}>
-    ${said} The likely range aims to catch the real total eight times in ten.<//>`;
+  const st = reply?.reliability?.state_range;
+  const co = reply?.reliability?.county_ranges;
+  const lead = st?.sentence ? st : co?.sentence ? co : null;
+  if (!lead) return null;
+  const n = (x) => Number(x).toLocaleString("en-US");
+  const has = (r) => Number.isFinite(Number(r?.covered)) && Number(r?.cases) > 0;
+  const isCounty = lead === co;
+  const short = has(lead) ? `${isCounty ? "county ranges caught" : "state range caught"} ${n(lead.covered)} of ${n(lead.cases)} past cases.` : "";
+  const methods = html`<a class="al-link" href=${hrefFor("method")} onClick=${() => (methodJump.value = "validation")}>Methods<${Icon} name="chevronRight" size=${13} /></a>`;
+  if (!short) {
+    return html`<${Line} lead="Checked against the past:" testid="backtest-line" href=${hrefFor("method")} link="How"
+        onLink=${() => (methodJump.value = "validation")}>${isCounty ? "County ranges: " : ""}${lead.sentence}<//>`;
+  }
+  return html`<${FoldLine} lead="Checked against the past:" short=${short} testid="backtest-line">
+    <p class="al-line">${isCounty ? "County ranges: " : ""}${lead.sentence}</p>
+    ${!isCounty && co?.sentence && html`<p class="al-line" data-testid="backtest-county">County ranges: ${co.sentence}</p>`}
+    <p class="al-line">${methods}</p><//>`;
 }
 
 /** A value's place on the plausibility axis, 0 to 1 (log when the axis says so); drawing only. */
@@ -161,8 +189,8 @@ function along(v, axis) {
 /**
  * Is the rate plausible? One reform's first plausibility measure (the plausibility card's
  * export): our likely rate beside the rates observed elsewhere as a thin strip (our range in
- * the accent, the observed span in grey, on the card's own axis), then the card's sentence
- * (its "Why"). Drawn when it comes near.
+ * the accent, the observed span in grey, on the card's own axis); the card's sentence (its
+ * "Why") sits behind a closed fold. Drawn when it comes near.
  */
 function PlausibilityOn({ state, reform }) {
   const card = useJson(`plausibility:${state}:${reform}`, () => plausibilityCard(state, reform));
@@ -173,7 +201,7 @@ function PlausibilityOn({ state, reform }) {
   const pos = (v) => `${(100 * along(v, a)).toFixed(2)}%`;
   const band = m.band;
   return html`<div class="al-plaus" data-testid="plausibility-line">
-    <p class="al-line"><strong>Is the rate plausible?</strong> ${m.sentence}</p>
+    <${FoldLine} lead="Is the rate plausible?" short="" link="Why"><p class="al-line">${m.sentence}</p><//>
     <div class="al-strip" role="img" aria-label=${`Our likely rate ${m.model.shown.p10} to ${m.model.shown.p90} ${m.label}; observed elsewhere ${band?.shown ? `${band.shown.low} to ${band.shown.high}` : ""}`}>
       ${band?.shown && html`<span class="al-strip-band" style=${`left: ${pos(band.low)}; width: calc(${pos(band.high)} - ${pos(band.low)})`}></span>`}
       <span class="al-strip-ours" style=${`left: ${pos(m.model.p10)}; width: calc(${pos(m.model.p90)} - ${pos(m.model.p10)})`}></span>

@@ -385,6 +385,10 @@ class TractInputs:
         steep: Share of land steeper than 15%; NaN where not measured.
         steep_fill: County (else state) homes-weighted share; NaN when no tract has one.
         tables: Screen name to whether its pack table is present.
+        flood_sources: The flood map the pack's flood shares were read from, when it is
+            not the one ``assumptions/capacity.yaml`` names (a state agency's copy of
+            FEMA's map, :func:`visionhousing.features.hazards.flood_source_for`);
+            empty otherwise.
     """
 
     geoids: np.ndarray
@@ -402,6 +406,7 @@ class TractInputs:
     tables: Mapping[str, bool]
     estimated_in: np.ndarray | None = None
     estimated_out: np.ndarray | None = None
+    flood_sources: tuple[str, ...] = ()
 
     def estimated(self) -> bool:
         """True when an estimated sewer table speaks to at least one tract."""
@@ -532,9 +537,25 @@ def tract_inputs(state: Any, settings: CapacitySettings | None = None) -> TractI
         },
         estimated_in=plus(est_in, 0.0),
         estimated_out=plus(est_out, 0.0),
+        flood_sources=_flood_sources(state, s),
     )
     state.derived[key] = out
     return out
+
+
+def _flood_sources(state: Any, s: CapacitySettings) -> tuple[str, ...]:
+    """The state's flood map when it is not the one the settings name, else ``()``."""
+    from visionhousing.features.hazards import flood_source_for
+
+    got = flood_source_for(str(getattr(state, "state", "") or ""))
+    return (got,) if got and got not in s.screens["flood"]["sources"] else ()
+
+
+def _screen_sources(inp: TractInputs, s: CapacitySettings, name: str) -> tuple[str, ...]:
+    """The sources a screen's table was read from (the state's own flood map where it was)."""
+    if name == "flood" and inp.flood_sources:
+        return tuple(inp.flood_sources)
+    return tuple(s.screens[name]["sources"])
 
 
 # ---------------------------------------------------------------- the multipliers
@@ -702,7 +723,7 @@ def screen_arrays(
     if not inp.estimated():
         ids -= set(ESTIMATED_PARAMS)
     sources = sorted(
-        {src for n in MEASURED_SCREENS if inp.tables[n] for src in s.screens[n]["sources"]}
+        {src for n in MEASURED_SCREENS if inp.tables[n] for src in _screen_sources(inp, s, n)}
         | set(_estimated_sources(inp, s, family))
     )
     if level == "tract":
@@ -1038,7 +1059,7 @@ def _coverage(inp: TractInputs, s: CapacitySettings) -> dict[str, dict[str, Any]
         else:
             text = s.texts["coverage_none"].format(label_cap=label_cap)
         table = entry["table"] or "none"
-        sources = list(entry["sources"]) if has else []
+        sources = list(_screen_sources(inp, s, name)) if has else []
         how = (
             "homes with an official sewer answer (verified, outside or constraint) / all homes"
             if name == "sewer"

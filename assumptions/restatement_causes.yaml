@@ -95,14 +95,15 @@ causes:
       Paired run on the same draws: the scenario falls by the fee cut's
       adoption factor in every state where it is built.
   as_of_date:
-    title: "as-of date 2026-11-24 -> 2026-12-02"
+    title: "as-of date 2026-11-24 -> 2026-12-15"
     what: >-
-      The model is frozen at the restatement date. A law reading counts only
-      when it was checked by that date and is in force on it; readings checked
-      between 2026-11-25 and 2026-12-02 now count (the Oregon, Washington
-      and Maine state law rows, and the Pennsylvania bills that did not pass).
+      The model is frozen at the day of the second re-check of the state laws.
+      A law reading counts only when it was checked by that date and is in
+      force on it; readings checked between 2026-11-25 and 2026-12-15 now
+      count (the Oregon, Washington and Maine state law rows, the Pennsylvania
+      bills that did not pass, and the second re-check).
     switch:
-      - {file: outcome.yaml, path: [as_of], old: "2026-11-24", new: "2026-12-02"}
+      - {file: outcome.yaml, path: [as_of], old: "2026-11-24", new: "2026-12-15"}
       - {file: outcome.yaml, path: [as_of_tests], old: in_force, new: known_and_in_force}
     reaches:
       records: [words]
@@ -431,3 +432,31 @@ causes:
     documented: >-
       Only Pennsylvania moves; every other state's records are equal before and
       after. The size of the move comes from the re-run, never from this text.
+  state_population_counts:
+    title: "North Carolina and Washington size cities by the state's own population estimates"
+    what: >-
+      Data choice. The state laws in the model apply by city size, and North
+      Carolina's ADU law (read with the general rule of its planning chapter)
+      and Washington's middle-housing and parking laws name the state's own
+      yearly estimates: the State-certified estimate and the Office of
+      Financial Management estimate. City size is now that estimate instead of
+      the decennial census, read by script from the publishers' files. Places
+      that passed a size line since the census move into the law's reach:
+      Wake Forest, Wilson and Holly Springs (North Carolina ADU right); Redmond
+      and Marysville (Washington's larger middle-housing level, from the later
+      date the statute gives a city that grew past a line); Bothell
+      (Washington parking, the earlier deadline); Bainbridge Island (another
+      Washington middle-housing group with the same homes per lot). The
+      census count stays as named variants.
+    switch: none
+    reaches:
+      records: [adu, missing_middle, parking, package, pct, words]
+      states: [NC, WA]
+      variants: [adu, missing_middle, parking]
+    documented: >-
+      Paired runs on the same draws, one state at a time: North Carolina's ADU
+      benchmark and package are lower in every draw; Washington's
+      missing-middle and parking benchmarks and its package are equal or lower
+      in every draw; every other reform and the baseline are equal draw for
+      draw, and no other state reads these counts. The size of the move comes
+      from the re-run, never from this text.

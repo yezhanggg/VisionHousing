@@ -134,16 +134,16 @@ documents:
     level: state
     publisher: Oregon Secretary of State, Administrative Rules (Land Conservation and Development Department rules)
     url: https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=3062
-    licence: Public administrative rules
-    access: fetched
+    licence: Public administrative rules; robots.txt redirects (read 2026-12-15), so not read by script
+    access: link_only
     source_id: or_admin_rules
   - doc_id: or_oar_660_046
     title: "OAR chapter 660, division 46 (Middle Housing in Medium and Large Cities), as posted 2026-12-01"
     level: state
     publisher: Oregon Secretary of State, Administrative Rules (Land Conservation and Development Department rules)
     url: https://secure.sos.state.or.us/oard/displayDivisionRules.action?selectedDivision=5988
-    licence: Public administrative rules
-    access: fetched
+    licence: Public administrative rules; robots.txt redirects (read 2026-12-15), so not read by script
+    access: link_only
     source_id: or_admin_rules
 
 provisions:

@@ -8,6 +8,13 @@ area from January 2027, and no parking minimums outside the coastal area from
 January 2027). This module turns them into the two inputs the benchmark funnels
 already take, so the benchmarks count only what goes beyond state law:
 
+- **Which cities count** (:func:`city_rule`): a city's size is the State-certified
+  estimate (G.S. 160D-202(a): "the most recent annual estimate of population as
+  certified"; ``adu.city_population_rule`` of the block), read from the pack table
+  ``places_state_estimate``. The named variant ``nc_adu_census_2020_population``
+  (option ``population_count: census_2020``) uses the 2020 Census count instead. A
+  pack without the estimate's rows falls back to the 2020 Census, and the run note
+  says so.
 - **ADU** (:func:`adu_rule`): a per-tract already-legal rule. For a draw with
   statewide already-legal share ``s`` (``adu.already_legal_share``, the local rules)
   and reach ``r`` (``adu.state_right_reach_share``: the share of covered lots the
@@ -55,11 +62,15 @@ __all__ = [
     "StateAduRight",
     "StateRightsTablesMissingError",
     "adu_rule",
+    "city_rule",
     "estimate_column",
+    "estimate_or_census",
     "first_sentence",
+    "has_estimate",
     "parking_reach",
     "place_inputs",
     "rights_sentence",
+    "uses_estimate",
 ]
 
 NOTE_PREFIXES = (
@@ -138,11 +149,18 @@ SOURCE_IDS = (
 """Sources of the ADU rule: the session law, and the 2020 place and block files."""
 
 ESTIMATE_TABLE = "places_state_estimate"
-"""Pack table of state population estimates (``data.sources.state_estimates``), read only
-by a named variant's option ``population_count``; the benchmark never reads it."""
+"""Pack table of state population estimates (``data.sources.state_estimates``): the city
+sizes of North Carolina's and Washington's statutes (the count each statute names), read
+by the benchmark; the named 2020 Census variants do not read it."""
 
 ESTIMATE_COLUMN = "population_estimate"
-"""Column a variant's state estimate is joined into on ``places_2020``."""
+"""Column a state estimate is joined into on ``places_2020``."""
+
+CENSUS_COUNTS = frozenset({"census_2020_decennial", "census_2020_decennial_default"})
+"""``count`` values of a population-count rule that mean the pack's 2020 Census counts."""
+
+CENSUS_COUNT = "census_2020_decennial"
+"""The 2020 Census count, as a rule's ``count``."""
 
 _TABLES = {
     "tract_places": {"tract": str, "county": str, "place": str},
@@ -220,6 +238,49 @@ def estimate_column(
     return out, missing
 
 
+def uses_estimate(rule: Mapping[str, Any] | None) -> bool:
+    """Whether a population-count rule reads a state estimate (not the 2020 Census)."""
+    return bool(rule) and str((rule or {}).get("count") or CENSUS_COUNT) not in CENSUS_COUNTS
+
+
+def has_estimate(state: Any, count_id: str, geography: str = "place") -> bool:
+    """Whether the pack's ``places_state_estimate`` holds rows of the estimate ``count_id``."""
+    table = _table(state, ESTIMATE_TABLE)
+    if table is None or table.empty:
+        return False
+    hit = (table["count_id"].astype(str) == count_id) & (
+        table["geography"].astype(str) == geography
+    )
+    return bool(hit.any())
+
+
+def estimate_or_census(
+    state: Any, rule: Mapping[str, Any], census_words: str = "the 2020 Census counts"
+) -> dict[str, Any]:
+    """``rule``, or the 2020 Census in its place when the pack holds no rows of its estimate.
+
+    Used for a block's default count only (a named variant that asks for an estimate
+    stops instead, :func:`estimate_column`). The stand-in rule keeps the threshold and
+    says in its note which count it stands in for, so the run notes show it.
+    """
+    out = dict(rule)
+    if not uses_estimate(out) or has_estimate(state, str(out["count"])):
+        return out
+    named = str(out.get("words") or out.get("count"))
+    return {
+        **{k: v for k, v in out.items() if k not in ("source_id", "words", "note")},
+        "count": CENSUS_COUNT,
+        "words": census_words,
+        "note": (
+            f"The count the statute names ({named}) is not in this pack (table "
+            f"{ESTIMATE_TABLE}), so the 2020 Census count stands in; places that passed a "
+            "line after 2020 are then sized on their 2020 count. Build the table with the "
+            "pack's state-estimates step."
+        ),
+        "stand_in_for": str(rule.get("count")),
+    }
+
+
 def _variant_rule(block: Mapping[str, Any], population_count: str) -> dict[str, Any]:
     """The ADU city rule a ``population_count`` option names in the state's block."""
     variants = (block.get("adu") or {}).get("city_population_rule_variants") or {}
@@ -231,13 +292,33 @@ def _variant_rule(block: Mapping[str, Any], population_count: str) -> dict[str, 
     return dict(variants[population_count])
 
 
+CENSUS_WORDS = "in the 2020 Census"
+"""How the ADU note names the 2020 Census count."""
+
+
+def city_rule(
+    state: Any, block: Mapping[str, Any], population_count: str | None = None
+) -> dict[str, Any]:
+    """The ADU city-size rule a run uses.
+
+    ``population_count`` (a named variant's option) names one of the block's
+    ``adu.city_population_rule_variants``; without it the block's own
+    ``adu.city_population_rule`` is used (the benchmark: North Carolina's certified
+    estimate), with the 2020 Census in its place when the pack lacks the estimate.
+    """
+    if population_count:
+        return _variant_rule(block, population_count)
+    rule = dict((block.get("adu") or {}).get("city_population_rule") or {})
+    return estimate_or_census(state, rule, CENSUS_WORDS)
+
+
 def place_inputs(
     state: Any, block: Mapping[str, Any], population_count: str | None = None
 ) -> tuple[pd.DataFrame, dict[str, str]] | None:
     """The covered cities and the coastal-area counties, or ``None`` without the pack tables.
 
-    ``population_count`` (a named variant's option) tests the city size on the state
-    estimate its rule names instead of the 2020 Census count.
+    The city size is the count :func:`city_rule` names: a state estimate joined in from
+    ``places_state_estimate``, or the 2020 Census count.
     """
     from visionhousing.law.state_rights import coastal_counties, covered_places
 
@@ -247,11 +328,10 @@ def place_inputs(
         counties = getattr(state, "counties", None)
     if places is None or counties is None:
         return None
-    if population_count:
-        rule = _variant_rule(block, population_count)
+    rule = city_rule(state, block, population_count)
+    if uses_estimate(rule):
         places, _missing = estimate_column(state, places, str(rule["count"]))
         return covered_places(places, rule, ESTIMATE_COLUMN), coastal_counties(block, counties)
-    rule = (block.get("adu") or {}).get("city_population_rule") or {}
     return covered_places(places, rule), coastal_counties(block, counties)
 
 
@@ -337,9 +417,10 @@ def adu_rule(
     read day of the window's first year, or the ledger has no reach entry (then the
     run notes nothing and equals the benchmark).
 
-    ``population_count`` (option of the named variant ``nc_adu_certified_population``)
-    tests the 50,000 rule on the state estimate the block's
-    ``city_population_rule_variants`` names; ``None`` (the benchmark) uses the 2020 count.
+    The 50,000 rule is tested on the count :func:`city_rule` names: ``None`` (the
+    benchmark) the block's ``city_population_rule`` (North Carolina: the State-certified
+    estimate); ``population_count`` (option of the named variant
+    ``nc_adu_census_2020_population``) a rule of ``city_population_rule_variants``.
 
     Raises:
         ValueError: ``population_count`` is given but the state's block does not name it.
@@ -381,11 +462,7 @@ def adu_rule(
     homes = _homes(tracts)
     det = homes["units_1_detached"]
     det_share = float((share * det).sum() / det.sum()) if det.sum() > 0 else 0.0
-    rule = (
-        _variant_rule(block, population_count)
-        if population_count
-        else block["adu"].get("city_population_rule") or {}
-    )
+    rule = city_rule(state, block, population_count)
     tp = tract_places.assign(county=tract_places["county"].astype(str).str.zfill(5),
                              place=tract_places["place"].astype(str).str.zfill(5))  # fmt: skip
     homes_out = pd.to_numeric(tp["housing_units_2020"], errors="coerce").fillna(0) > 0
@@ -395,12 +472,14 @@ def adu_rule(
     n = len(inland)
     cities = "city" if n == 1 else "cities"
     county_word = "county" if len(coastal) == 1 else "counties"
-    count_words = "in the 2020 Census"
+    count_words = CENSUS_WORDS
     extra_sources: tuple[str, ...] = ()
-    if population_count:
+    if uses_estimate(rule):
         count_words = str(rule.get("words") or f"on the estimate {rule.get('count')}")
         if rule.get("source_id"):
             extra_sources = (str(rule["source_id"]),)
+    elif rule.get("words"):
+        count_words = str(rule["words"])
     sentences = [
         f"{NOTE_PREFIXES[0]}: from {year}, one ADU per single-family detached home is already "
         f"legal in {n} {cities}, so the benchmark counts only ADUs beyond that right.",
@@ -409,7 +488,7 @@ def adu_rule(
         f"{int(rule.get('min', 0)):,} people {count_words}, outside the {len(coastal)} "
         f"coastal-area {county_word}.",
     ]
-    if population_count and rule.get("note"):
+    if rule.get("note"):
         sentences.append(" ".join(str(rule["note"]).split()))
     if left:
         sentences.append(

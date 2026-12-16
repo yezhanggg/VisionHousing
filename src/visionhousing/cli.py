@@ -512,8 +512,12 @@ def transit_walk(
     packs: Path,
     counties: list[str] | None = None,
     stop_report: Path | None = None,
+    network_source: str | None = None,
 ) -> int:
-    """Add the transit walkshed tables to the built pack of ``state``; print sizes and coverage."""
+    """Add the transit walkshed tables to the built pack of ``state``; print sizes and coverage.
+
+    Returns 1 when the build check fails (no tables written; the reason is printed).
+    """
     import time
 
     from visionhousing.data.pack import add_transit_walk
@@ -526,7 +530,13 @@ def transit_walk(
         )
         return 1
     start = time.time()
-    written = add_transit_walk(folder, Path(raw), counties=counties, stop_report=stop_report)
+    written = add_transit_walk(
+        folder, Path(raw), counties=counties, stop_report=stop_report,
+        network_source=network_source,
+    )  # fmt: skip
+    if not written:
+        print(f"transit-walk: {state.upper()} failed the build check; no walkshed tables")
+        return 1
     tract = written["transit_walk_tract"]
     for name in written:
         path = folder / f"{name}.csv.gz"
@@ -689,6 +699,11 @@ def build_parser() -> argparse.ArgumentParser:
     twk.add_argument(
         "--stop-report", type=Path, default=None,
         help="also write each rail stop's own 1/2-mile walkshed to this CSV (checks by hand)",
+    )  # fmt: skip
+    twk.add_argument(
+        "--network-source", choices=["osm", "overture"], default=None,
+        help="walking network: Overpass tiles (osm) or the pinned Overture release "
+        "(default: as listed in assumptions/transit_walk.yaml)",
     )  # fmt: skip
     txw = sub.add_parser(
         "tract-crosswalks",
@@ -1034,7 +1049,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "transit-stops":
         return transit_stops(args.state, args.raw, args.out)
     if args.command == "transit-walk":
-        return transit_walk(args.state, args.raw, args.out, args.county, args.stop_report)
+        return transit_walk(
+            args.state, args.raw, args.out, args.county, args.stop_report, args.network_source
+        )
     if args.command == "affordability":
         from visionhousing.features.affordability import affordability_cmd
 

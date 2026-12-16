@@ -457,22 +457,27 @@ _EST = {"geography": ["place"], "geoid": ["10000"], "name": ["Bayport"],
         "population": [99999], "count_id": ["nc_osbm_certified_2025"]}  # fmt: skip
 
 
-def test_nc_adu_certified_population_leaves_benchmark_unchanged():
+def test_nc_estimate_table_leaves_a_state_without_the_law_unchanged():
+    # The estimate sizes cities only for a state whose law block names it (North
+    # Carolina); Testland has none, so the table changes nothing.
     keys = ["adu", "missing_middle", "tod", "parking", "fees"]
     bare = run("TL", keys, draws=DRAWS, context=load_context("TL"), use_cache=False)
     with_table = run("TL", keys, draws=DRAWS, context=_with_estimate_table(_EST), use_cache=False)
     _same_headlines(bare, with_table)
-    assert "nc_adu_certified_population" in load_variants()
+    assert "nc_adu_census_2020_population" in load_variants()
 
 
-def test_wa_ofm_population_variants_leave_benchmark_unchanged():
+def test_wa_estimate_table_leaves_a_state_without_the_law_unchanged():
     est = {**_EST, "count_id": ["wa_ofm_april1_2026"]}
     keys = ["missing_middle", "parking"]
     bare = run("TL", keys, draws=DRAWS, context=load_context("TL"), use_cache=False)
     with_table = run("TL", keys, draws=DRAWS, context=_with_estimate_table(est), use_cache=False)
     _same_headlines(bare, with_table)
     known = load_variants()
-    assert {"wa_missing_middle_ofm_population", "wa_parking_ofm_population"} <= set(known)
+    assert {
+        "wa_missing_middle_census_2020_population",
+        "wa_parking_census_2020_population",
+    } <= set(known)
 
 
 def test_package_fee_into_tod_leaves_benchmark_unchanged():
@@ -513,3 +518,23 @@ def test_parking_state_cap_variants_leave_benchmark_unchanged():
         on = run("TL", {"parking": {"variant": name}}, draws=DRAWS, context=ctx, use_cache=False)
         _same_headlines(bare, on)
     assert {"vt_parking_cap", "parking_cap_in_reach"} <= set(load_variants())
+
+
+def test_parking_local_reading_variants_leave_benchmark_unchanged():
+    # Ohio, Maine and North Carolina parking readings: each variant names its own state, so
+    # on Testland every home keeps the default and the run equals the benchmark draw for
+    # draw, up to floating-point rounding (the mix path sums the same terms in another
+    # order, as for vt_parking_town_bylaws; the readings cases:
+    # tests/test_law_local_variants.py).
+    ctx = load_context("TL")
+    bare = run("TL", ["parking"], draws=DRAWS, context=ctx, use_cache=False)
+    names = ("oh_parking_local", "me_parking_local", "nc_parking_local")
+    for name in names:
+        on = run("TL", {"parking": {"variant": name}}, draws=DRAWS, context=ctx, use_cache=False)
+        assert np.array_equal(bare.baseline_draws, on.baseline_draws)
+        np.testing.assert_allclose(
+            on.reforms["parking"].state_draws, bare.reforms["parking"].state_draws,
+            rtol=1e-12, atol=1e-9,
+        )  # fmt: skip
+        assert on.reforms["parking"].result.records["parking_verified_share"].p50 == 0.0
+    assert set(names) <= set(load_variants())

@@ -12,7 +12,9 @@ address from the Transitland Atlas list. The rules under test:
 - an agency searched for and not found is listed apart, so it is never "discovered";
 - the cached Atlas rows are read again when the register's list of feeds changes;
 - a current schedule beats an expired one when both match the same stops;
-- the robots paragraph of DISCLOSURES.md names every recorded robots exception.
+- the robots paragraph of DISCLOSURES.md names every recorded robots exception;
+- a state whose statewide transit-oriented density result rests on schedules that end by the
+  first projected year has those schedules and their end dates named in the stated limits.
 
 No network.
 """
@@ -24,6 +26,7 @@ import re
 from pathlib import Path
 
 import pandas as pd
+import pytest
 import yaml
 
 from tests.pack_fakes import FileServer, client
@@ -223,3 +226,64 @@ def test_code_host_addresses_are_the_publishers_own_files_not_mirrors():
     para = " ".join(_robots_paragraph().split())
     assert re.search(r"\braw\.githubusercontent\.com\b", para) and "releases" in para
     assert "none of these three code-host files is a mirror" in para.lower()
+
+
+def _limit_sentence(text: str, state_name: str) -> str:
+    """The sentence of ``text`` that names the state's schedules ending at the turn of the year."""
+    for sentence in re.split(r"(?<=\.)\s+", " ".join(text.split())):
+        if state_name in sentence and re.search(r"\d{4}-\d{2}-\d{2}", sentence):
+            return sentence
+    return ""
+
+
+def test_schedules_a_statewide_result_rests_on_are_named_with_their_end_dates():
+    """A state whose statewide TOD result needs schedules that end by the first projected year.
+
+    For every built pack: the counted feeds whose schedule ends on or before 1 January of the
+    first projected year are the ones a fetch after that day may find ended. When leaving
+    them out takes the measured share of bus stops below the ledger's line, the stated limits
+    (the schedule source's limits in the registry, which DATA_PROVENANCE.md prints, and the
+    limitations list of docs/MODEL_AND_ASSUMPTIONS.md) name the state in a sentence that
+    gives the earliest and the latest end date the pack holds, no date the pack does not
+    hold, and, for one or two feeds, each agency. A named state whose pack no longer bears
+    this out fails too, so the limit is removed rather than kept.
+    """
+    from visionhousing.data.registry import get_source
+    from visionhousing.ledger.loader import load_ledger
+
+    ledger = load_ledger()
+    line = float(ledger["tod.status_min_measured_bus_share"].central)
+    cutoff = f"{int(ledger['baseline.first_year'].central)}-01-01"
+    registry = get_source("gtfs_agency_feeds").limits
+    doc = (ROOT / "docs" / "MODEL_AND_ASSUMPTIONS.md").read_text(encoding="utf-8")
+    bullet = next(
+        (b for b in doc.split("\n- ") if b.startswith("**Transit schedules are read once.**")), ""
+    )
+    assert bullet
+    names = {"MA": "Massachusetts", "ME": "Maine"}
+    built = []
+    for path in sorted((ROOT / "data" / "packs").glob("*/transit_feeds.csv.gz")):
+        st = path.parent.name
+        built.append(st)
+        feeds = pd.read_csv(path, dtype=str, keep_default_na=False)
+        feeds = feeds[feeds["feed_id"] != ""]
+        bus = feeds["bus_stops"].astype(int).sum()
+        counted = feeds["frequency"].str.startswith("counted")
+        valid_to = feeds["schedule_valid_to"]
+        ending = counted & (valid_to != "") & (valid_to <= cutoff)
+        measured = feeds.loc[counted, "bus_stops_counted"].astype(int).sum()
+        left = feeds.loc[counted & ~ending, "bus_stops_counted"].astype(int).sum()
+        rests = bool(bus) and measured / bus >= line > left / bus
+        for where, text in (("registry", registry), ("MODEL_AND_ASSUMPTIONS", bullet)):
+            sentence = _limit_sentence(text, names[st]) if st in names else ""
+            assert bool(sentence) == rests, (st, where, sentence)
+            if not rests:
+                continue
+            dates = set(re.findall(r"\d{4}-\d{2}-\d{2}", sentence))
+            want = set(valid_to[ending])
+            assert dates <= want and {min(want), max(want)} <= dates, (st, where, dates, want)
+            if ending.sum() <= 2:
+                for agency in feeds.loc[ending, "agency"]:
+                    assert agency.split("-")[0].split()[0] in sentence, (st, where, agency)
+    if not set(names) & set(built):
+        pytest.skip("no built pack for a state the limits name (data/packs/<STATE>/)")

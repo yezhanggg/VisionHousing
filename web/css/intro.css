@@ -71,12 +71,17 @@ body.is-intro {
   font-weight: 400;
 }
 
+/* The headlines: the tool's one family at its one headline weight, as on every page. */
+.intro :is(.intro-title, .intro-h2) {
+  font-weight: var(--weight-head);
+}
+
 .intro-h2 {
-  font-family: var(--font-serif);
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-weight: var(--weight-head);
   font-size: 32px;
   line-height: 36px;
-  letter-spacing: var(--track-serif);
+  letter-spacing: var(--track-head);
   text-wrap: balance;
 }
 
@@ -145,11 +150,11 @@ body.is-intro {
 
 .intro-title {
   max-width: none;
-  font-family: var(--font-serif);
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-weight: var(--weight-head);
   font-size: clamp(34px, 5.4vw, 72px);
   line-height: 1.04;
-  letter-spacing: var(--track-serif);
+  letter-spacing: var(--track-head);
   text-wrap: balance;
 }
 
@@ -349,6 +354,7 @@ body.is-intro {
 }
 
 .intro-fig-value {
+  color: var(--figure);
   font-size: clamp(24px, 2.4vw, 34px);
   line-height: 1.2;
   letter-spacing: -0.03em;

@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 import pytest
 
 from visionhousing.law import coverage, hooks, state, tables
+from visionhousing.law.inforce import run_as_of
 from visionhousing.law.schema import MuniRule, StateProvision, is_future
+
+# The day after the run's as-of date (assumptions/outcome.yaml): a rule first seen then is not
+# yet seen on the run's date, whichever date the file holds.
+AFTER_AS_OF = (run_as_of() + timedelta(days=1)).isoformat()
 
 # Two tracts. Tract A (100 detached homes) lies in municipalities 1 and 2 (60 and 40
 # housing units in 2020); tract B (50 detached homes) lies wholly in municipality 3.
@@ -124,7 +129,7 @@ def test_coverage_without_weights_reports_residents_only():
         (_rule("x", "by_right", adu_detached=True, adu_owner_occupancy=False,
                adopted_on=None, reviewed_on=None), "unknown"),  # no date known: not in force
         (_rule("x", "by_right", adu_detached=True, adu_owner_occupancy=False,
-               reviewed_on="2026-12-03"), "unknown"),  # adoption alone is not effectiveness
+               reviewed_on=AFTER_AS_OF), "unknown"),  # adoption alone is not effectiveness
         (_rule("x", "by_right", adu_detached=True, adu_owner_occupancy=False,
                adopted_on=None), "already_permitted"),  # seen in force on 2026-11-01
         (_rule("x", "by_right", adu_detached=True, adu_owner_occupancy=False,

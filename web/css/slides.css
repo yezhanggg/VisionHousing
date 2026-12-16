@@ -2,6 +2,14 @@
  * Slides view: 16:9 slides on a 960 x 540 logical frame.
  * One logical pixel is --u = (frame width / 960), so the slide scales as one picture.
  * Print gives one slide per page at 13.333 x 7.5 inches (a standard 16:9 slide).
+ *
+ * A slide reads top to bottom: the kicker (with the scenario and frozen date at the right),
+ * the headline, the big range with its label and middle estimate, a sentence or two, the
+ * chart, one sources line and a one-line footer (the disclaimer and the slide number). A chart
+ * of up to three rows runs the slide's full width under the number and the sentences; a longer
+ * one sits in the right column. Each chart row has its label on one line and its bar with the
+ * value under it, so a bar is never squeezed beside a wrapped label. The run id and the
+ * fingerprints are printed only (`.slide-ids`); "Read as page" lists them too.
  */
 
 @media (prefers-reduced-motion: reduce) {
@@ -97,7 +105,7 @@
   flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: calc(56 * var(--u)) calc(64 * var(--u)) calc(40 * var(--u));
+  padding: calc(44 * var(--u)) calc(64 * var(--u)) calc(28 * var(--u));
   font-size: calc(20 * var(--u));
   line-height: 1.4;
   color: var(--text);
@@ -112,13 +120,30 @@
   color: var(--accent);
 }
 
+/* The kicker, and the scenario with its frozen date on the same line at the right. */
+.slide-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(24 * var(--u));
+}
+
+.slide-meta {
+  min-width: 0;
+  max-width: 55%;
+  font-size: calc(12 * var(--u));
+  line-height: 1.3;
+  text-align: right;
+  color: var(--text-quiet);
+}
+
 .slide-title {
   margin-top: calc(10 * var(--u));
-  max-width: calc(760 * var(--u));
+  max-width: calc(800 * var(--u));
   font-size: calc(40 * var(--u));
   line-height: 1.12;
-  letter-spacing: -0.02em;
-  font-weight: var(--weight-bold);
+  letter-spacing: var(--track-head);
+  font-weight: var(--weight-head);
   text-wrap: balance;
 }
 
@@ -210,13 +235,33 @@
   background: var(--accent);
 }
 
+/* One footer line: the disclaimer, and the slide number at the right. */
 .slide-foot {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  padding-top: calc(14 * var(--u));
+  column-gap: calc(16 * var(--u));
+  padding-top: calc(10 * var(--u));
   border-top: 1px solid var(--line);
   font-size: calc(12 * var(--u));
+  line-height: 1.3;
   color: var(--text-quiet);
+}
+
+.slide-say {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The run id and the three fingerprints: printed under the footer line, never on screen. */
+.slide-ids {
+  display: none;
+  flex: 1 0 100%;
+  margin-top: calc(3 * var(--u));
+  font-size: calc(9 * var(--u));
 }
 
 .slides-hint {
@@ -256,15 +301,31 @@
   padding-left: var(--space-5);
 }
 
+/* One stat (the big range) per slide: its label over the range, the full width. */
 .slides-text-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 
 .slides-text-stats dt {
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+
+/* A slide's whole source list, closed under its "Sources (n)" line. */
+.slides-text-sources {
+  font-size: var(--text-sm);
+  color: var(--text-quiet);
+}
+
+.slides-text-sources summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.slides-text-sources p {
+  margin-top: var(--space-1);
 }
 
 .slides-text-stamp {
@@ -381,25 +442,37 @@
   .slides-text-item {
     break-inside: avoid;
   }
+  /* A printed slide is the export: its footer carries the run id and the fingerprints. */
+  .slide-ids {
+    display: block;
+  }
 }
 
-/* Engine-written slides: a big range and sentences on the left, the chart on the right. */
+/* Engine-written slides: a big range and sentences on the left, a long chart on the right.
+   `safe center`: a column taller than the slide runs off the bottom, never off the top. */
 .slide-split {
   flex-direction: row;
-  align-items: center;
-  gap: calc(32 * var(--u));
+  align-items: safe center;
+  gap: calc(40 * var(--u));
+  min-height: 0;
+  overflow: hidden;
 }
 
 .slide-left {
-  flex: 1 1 45%;
+  flex: 0 0 44%;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: calc(14 * var(--u));
 }
 
+/* No chart: the number and the sentences take the width. */
+.slide-left:only-child {
+  flex: 1 1 auto;
+}
+
 .slide-right {
-  flex: 1 1 55%;
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -410,14 +483,27 @@
 }
 
 .slide-big-value {
-  font-size: calc(52 * var(--u));
+  font-size: calc(48 * var(--u));
   font-weight: var(--weight-bold);
-  line-height: 1;
-  color: var(--accent-strong);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--figure);
+  font-variant-numeric: tabular-nums;
+}
+
+.slide-big .slide-stat-label:first-of-type {
+  margin-top: calc(4 * var(--u));
+  color: var(--text);
+}
+
+/* The middle estimate: its number in the figure colour (`.fig`). */
+.slide-mid .fig {
+  font-weight: var(--weight-bold);
 }
 
 .slide-text {
   font-size: calc(16 * var(--u));
+  line-height: 1.45;
 }
 
 .slide-chart {
@@ -426,6 +512,7 @@
   gap: calc(10 * var(--u));
 }
 
+/* A chart row (the story's tall page sets its own columns, css/story.css). */
 .slide-chart-row {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
@@ -443,11 +530,162 @@
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-bold);
   white-space: nowrap;
+  color: var(--figure);
+}
+
+/* On a 16:9 slide (`data-rows`, the chart's row count) a row has its label on one line with
+   the value at the right end, and the bar under them at the full width of the chart. */
+.slide[data-rows] .slide-chart-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label value"
+    "bar bar";
+  align-items: baseline;
+  row-gap: calc(5 * var(--u));
+  column-gap: calc(16 * var(--u));
+  line-height: 1.3;
+}
+
+.slide[data-rows] .slide-chart-label {
+  grid-area: label;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+
+.slide[data-rows] .slide-chart-row > :nth-child(2) {
+  grid-area: bar;
+  align-self: center;
+}
+
+.slide[data-rows] .slide-chart-row :is(.range, .tornado-bar) {
+  height: calc(12 * var(--u));
+}
+
+.slide[data-rows] .slide-chart-value {
+  grid-area: value;
+}
+
+.slide-words {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+}
+
+/* Long sentences (ui/slide-face.js `data-dense`): smaller words and number. */
+.slide[data-dense] .slide-text {
+  font-size: calc(14.5 * var(--u));
+  line-height: 1.42;
+}
+
+.slide[data-dense="2"] .slide-text {
+  font-size: calc(13 * var(--u));
+}
+
+.slide[data-dense] .slide-big-value {
+  font-size: calc(40 * var(--u));
+}
+
+/* On a 16:9 slide the big range keeps to one line. */
+.slide:not(.slide--story) .slide-big-value {
+  white-space: nowrap;
+}
+
+/* A short chart (one to three rows), and the limits slide: the number at the left with the
+   sentences (or the limits) beside it; a short chart runs the full width under both. */
+.slide:is([data-rows="1"], [data-rows="2"], [data-rows="3"]) .slide-split,
+.slide--limits:not(.slide--story) .slide-split {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-content: safe center;
+  align-items: safe center;
+  gap: calc(14 * var(--u)) calc(48 * var(--u));
+}
+
+.slide:is([data-rows="1"], [data-rows="2"], [data-rows="3"]) .slide-left,
+.slide--limits:not(.slide--story) .slide-left {
+  display: contents;
+}
+
+.slide:is([data-rows="1"], [data-rows="2"], [data-rows="3"]) .slide-right {
+  grid-column: 1 / -1;
+  margin-top: calc(16 * var(--u));
+  padding-top: calc(16 * var(--u));
+  border-top: 1px solid var(--line);
+}
+
+.slide:is([data-rows="1"], [data-rows="2"], [data-rows="3"]) .slide-big-value {
+  font-size: calc(54 * var(--u));
+}
+
+/* The limits slide: the range small at the left, the limits as the slide's body. */
+.slide--limits:not(.slide--story) .slide-big {
+  align-self: start;
+}
+
+.slide--limits:not(.slide--story) .slide-big-value {
+  font-size: calc(34 * var(--u));
+}
+
+.slide--limits:not(.slide--story) .slide-bullets {
+  gap: calc(10 * var(--u));
+  max-width: none;
+  font-size: calc(15 * var(--u));
+  line-height: 1.4;
+}
+
+.slide--limits:not(.slide--story) .slide-bullets li {
+  padding-left: calc(20 * var(--u));
+}
+
+.slide--limits:not(.slide--story) .slide-bullets li::before {
+  top: calc(7 * var(--u));
+  width: calc(8 * var(--u));
+  height: calc(8 * var(--u));
+}
+
+/* A long chart in the right column: the label takes its own line, the bar and the value the
+   next, so no label is cut short. The rows share one pair of columns (subgrid), so every bar
+   has the same width and the values line up. */
+.slide[data-rows]:not([data-rows="1"], [data-rows="2"], [data-rows="3"]) .slide-chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  column-gap: calc(14 * var(--u));
+  row-gap: calc(9 * var(--u));
+}
+
+.slide[data-rows]:not([data-rows="1"], [data-rows="2"], [data-rows="3"]) .slide-chart-row {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-areas: none;
+  align-items: center;
+  row-gap: calc(3 * var(--u));
+  font-size: calc(12 * var(--u));
+}
+
+.slide[data-rows]:not([data-rows="1"], [data-rows="2"], [data-rows="3"]) .slide-chart-label {
+  grid-area: 1 / 1 / 2 / 3;
+}
+
+.slide[data-rows]:not([data-rows="1"], [data-rows="2"], [data-rows="3"]) .slide-chart-row > :nth-child(2) {
+  grid-area: 2 / 1 / 3 / 2;
+}
+
+.slide[data-rows]:not([data-rows="1"], [data-rows="2"], [data-rows="3"]) .slide-chart-value {
+  grid-area: 2 / 2 / 3 / 3;
+  text-align: right;
+}
+
+.slide:is([data-rows="6"], [data-rows="7"]) .slide-chart {
+  row-gap: calc(6 * var(--u));
 }
 
 .slide-sources {
   margin-bottom: calc(8 * var(--u));
-  font-size: calc(10 * var(--u));
+  font-size: calc(10.5 * var(--u));
+  line-height: 1.35;
   color: var(--text-quiet);
   overflow: hidden;
   display: -webkit-box;
@@ -455,13 +693,15 @@
   -webkit-box-orient: vertical;
 }
 
-.slide-split {
-  min-height: 0;
-  overflow: hidden;
+/* On a 16:9 slide: one line (its tooltip and "Read as page" hold the whole list). */
+.slide:not(.slide--story) .slide-sources {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .slide-split ~ .slide-sources {
-  margin-top: calc(8 * var(--u));
+  margin-top: calc(10 * var(--u));
 }
 
 .slide--summary .slide-title,
@@ -470,19 +710,12 @@
 .slide--package .slide-title,
 .slide--compare .slide-title,
 .slide--limits .slide-title {
+  max-width: none;
   font-size: calc(32 * var(--u));
 }
 
-.slide-big-value {
-  font-size: calc(44 * var(--u));
-}
-
-.slide-foot {
-  gap: calc(16 * var(--u));
-}
-
-/* The stamp may take two lines; the slide counter keeps to one. */
-.slide-foot > span:last-child {
+/* The slide counter keeps to one line. */
+.slide-n {
   flex: none;
   white-space: nowrap;
 }
@@ -520,12 +753,14 @@
   }
 }
 
-/* Export and Share link sit in the slides bar; on phones they take a row of their own. */
+/* Export and Share link sit in the slides bar; on phones they take the last row of their own,
+   so Close stays on the row with Read as page and Print (not alone on a row under them). */
 @media (max-width: 767px) {
   .slides-tools {
     flex-wrap: wrap;
   }
   .slides-tools .scenario-actions {
+    order: 1;
     width: 100%;
     justify-content: flex-end;
   }

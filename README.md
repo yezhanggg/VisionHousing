@@ -17,15 +17,14 @@ Every screen, export and document gives the same five answers, in this order:
 VisionHousing is open source. Pennsylvania is the main state. The other states run on the same code, to show how it works where data is thinner. A small made-up state, Testland, lets anyone try it with no download.
 
 <!-- generated: states_list -->
-*Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 10 states: Massachusetts, Maine, Michigan, North Carolina, Ohio, Oregon, Pennsylvania, Vermont, Washington and Wyoming. Michigan and Ohio run on national data and the ledger's national default ranges: no state reform law was found there and no local zoning rule is used (Ohio: 7 parking rules were read 2026-12-06, not yet used), so their results rest on the least state-specific information in the tool.
+*Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 10 states: Massachusetts, Maine, Michigan, North Carolina, Ohio, Oregon, Pennsylvania, Vermont, Washington and Wyoming. Michigan, Ohio and Wyoming run on national data and the ledger's national default ranges: no state reform law was found there and no local zoning rule enters a headline, so their results rest on the least state-specific information in the tool.
 <!-- /generated: states_list -->
 
 Background facts about a place (who lives there, homes and costs, jobs, zoning, water and sewer, flood risk, migration, sun and shade) sit in a separate Background drawer: at the end of the Answer for the state, and in a county's full profile once a county is open on the Answer. They never feed the estimate. `make context STATE=PA` builds them.
 
 Every answer is a likely range, not a single guess. Every number shows where it came from, and each headline range carries its evidence grade.
 
-**Online demo:** link added at release. Until then, `make setup && make site` shows the same site on your computer (see [Run it](#run-it)).
-<!-- Owner item: put the hosted static-site address on the line above at release. -->
+**Try it online, no account:** <https://visionhousing.vercel.app>. `make setup && make site` shows the same site on your computer (see [Run it](#run-it)).
 
 ```mermaid
 flowchart LR
@@ -49,7 +48,7 @@ flowchart LR
 ## The answer (Pennsylvania)
 
 <!-- generated: results_pa -->
-*Generated from the default runs saved in `web/public/data/PA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-12-02.*
+*Generated from the default runs saved in `web/public/data/PA/runs/` (seed 0, 2,000 draws). Range = P10 to P90 of the draws: eight in ten simulated futures fall inside it. A reform's range is its likely range. The baseline's range is not called likely: its row says how often ranges like it caught the real total in the past. Frozen as of 2026-12-15.*
 
 | Run | Added homes permitted, 2027-2031: range (P10-P90) | Change against the baseline | Net added homes (after homes torn down) |
 |---|---|---|---|
@@ -61,7 +60,7 @@ flowchart LR
 | Development fee reduction | 1,870 to 9,310 (middle 4,640) | 2.07% to 7.58% (middle 4.37%) | 1,870 to 9,310 (middle 4,640) |
 | All five together | 7,600 to 19,500 (middle 12,700) | 7.25% to 19.3% (middle 11.8%) | - |
 
-*The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
+*The baseline row counts all homes permitted with no reform. Every other row counts the homes a reform adds to that, in the same simulated futures. The change against the baseline is worked out in each future, so its middle need not equal the middle homes divided by the middle baseline. Net added homes are shown where the saved run carries them (missing middle and transit-oriented density replace some existing homes); `-` means not in the saved run.*
 
 *Accessory dwelling units: the headline counts detached ADUs, which the permit survey counts. By permit scope: 4,570 (1,970-9,030) counted by the permit survey; up to 6,330 if attached ADUs are reported as new units; 8,010 counting every locally authorized ADU.*
 
@@ -72,61 +71,71 @@ flowchart LR
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.12, pinned in `.python-version`), Node 22.12 or later, and `make`. The estimate and `make data` need no key (with a `CENSUS_API_KEY` set, the survey download of `make data` is faster; the numbers are the same). The American Community Survey facts of `make context` need a free `CENSUS_API_KEY`; without it those facts show as "not in this build". An optional `API_DATA_GOV_KEY` adds FBI crime counts to the place profile.
+**You need:** [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you, the version pinned in `.python-version`), Node 22.12 or later, and `make`, on macOS or Linux. On Windows, use WSL (Linux inside Windows). The checks run on Ubuntu on every push. The estimate and `make data` need no key or account.
 
-`make setup` installs everything once: the Python packages, the test browser and the web build tools. On a fresh machine that is a few minutes of downloads; after that it takes seconds.
-
-**1. See it in about a minute, no data download (start here).**
+**Install once.**
 
 ```
-make setup && make site    # then open http://127.0.0.1:4173
+make setup
 ```
 
-This builds the no-server site from the results saved in the repository (`web/public/data/`) for every state listed at the top of this page. Every screen, export and brief works. Ohio, North Carolina and Michigan are saved in county form: their tract pages stay in the full local app. Changing an assumption or a mix of reforms the site did not save needs the full app below.
+This installs the Python packages, the test browser and the web build tools. The first time takes a few minutes; after that, seconds.
 
-**2. The full local app, with no data download.**
+Then pick one of three ways to run it.
 
-```
-make setup && make app     # then open http://localhost:8000
-```
-
-This runs the engine on your computer. Before any state pack is built it opens Testland, the small synthetic state, and says so in one line at the top of the screen. Every control works on Testland, including changing assumptions.
-
-**3. The full local app on a real state.**
+**Way 1. Look around in about a minute (start here).** No download.
 
 ```
-make data STATE=PA    # download public data and build the Pennsylvania pack
-make warm STATE=PA    # optional: work out the slower cards in advance
-make app              # open http://localhost:8000
+make site     # then open http://127.0.0.1:4173
 ```
 
-Use the state's two-letter code for the other states (`STATE=VT`, `MA`, `WY`, `OH`, `NC` or `MI`). `make all` chains setup, data, every check and the app in one command.
+This shows the results saved in the repository (`web/public/data/`) for every state listed at the top of this page. Every screen, export and brief works. Ohio, North Carolina, Michigan, Oregon, Washington and Maine are saved by county; their tract pages need way 3. To change an assumption, or to try a mix of reforms the site did not save, use way 2 or 3.
 
-**How long it takes (approximate, on a laptop).**
-
-| Command | Time | Notes |
-|---|---|---|
-| `make site` | under a minute | after `make setup`; no download |
-| `make data STATE=PA` | tens of minutes the first time | depends on your connection and the publishers' servers; files already downloaded are reused, so a second run works offline |
-| `make warm STATE=PA` | 30–40 minutes (Massachusetts about 10, Vermont and Wyoming a few) | without it, the first visit to each comparison, switch-range, alternatives, read-next and budget card in `make app` waits for that card to be worked out (one to three minutes each for Pennsylvania); the card waits and asks again by itself. Any later change to the code or to `assumptions/` makes the kept results stale |
-| `make test` | about 2½ hours on a laptop (unit tests about 50 minutes, browser checks about 1½ hours) | offline, on the synthetic states; the unit tests run first, then the browser checks (`make test-unit` and `make test-browser` run one half). CI splits each half into shards that run side by side |
-| `make verify` | a little longer than `make test` | every check, listed below |
-
-**Disk.** For Pennsylvania the downloads kept on disk come to about 100 MB, and the finished pack in `data/packs/PA/` to about 10 MB. Some national files are downloaded whole and deleted once the state's rows are taken, so leave at least 2 GB free. The installed tools take about 400 MB more (`.venv/` and `web/node_modules/`).
-
-**Massachusetts only (optional).** Four Massachusetts files on www.mass.gov (the MBTA Communities status lists and the state's ADU survey) refuse scripted downloads, and the build respects that. To include them, open each address listed in `assumptions/ma_intake.yaml` in a browser and save the file under the name given there (for example `data/raw/local/ma/mbta3a_compliance_status.csv`). Without them `make data STATE=MA` still finishes, with those tables left out or thinner, and its build notes say which. Pennsylvania and Vermont need no manual step. Details: [`docs/modules/ma_intake.md`](docs/modules/ma_intake.md).
-
-**Background facts (optional).** The context panel and the *Sunny yard* map layer (offered while a county is open on the Answer) read `data/context/`, which the estimate never reads. Two commands build it:
+**Way 2. The full app on a small made-up state.** No download.
 
 ```
-make context STATE=PA        # migration, large employers, home-purchase loans, county screen, sun geometry
-make context-sun STATE=PA    # the sunny-yard sample, tile by tile; hours per state, resumes where it stopped
+make app      # then open http://localhost:8000
 ```
 
-`make context` needs `make data` for that state first. It downloads the public files and builds the state's facts and the national comparison. Its American Community Survey facts need a free `CENSUS_API_KEY` in `.env` (copy `.env.example`); without the key or the file those two steps say so, the rest still runs, and those facts show as "not in this build". `make context-sun` measures the sampled tiles, sums them and rebuilds the same facts. Without them, the panel says which facts are not in this build; the estimate is the same either way.
+The engine runs on your computer. Until a real state is built, the app opens Testland, a small made-up state, and says so at the top of the screen. Every control works, including changing assumptions.
 
-Working on the interface? `make dev` gives live reload at http://127.0.0.1:5173.
-To refresh the no-server copy (for example on Vercel) after a change, run `make warm` and `make export-static` for each state, then commit `web/public/data/`.
+**Way 3. The full app on a real state.**
+
+```
+make data STATE=PA    # download the public data and build the Pennsylvania pack
+make warm STATE=PA    # optional: work out the slow cards in advance
+make app              # then open http://localhost:8000
+```
+
+For another state, use its two-letter code: `VT`, `MA`, `WY`, `OH`, `NC`, `MI`, `OR`, `WA` or `ME`.
+
+**How long it takes** (rough times on a laptop):
+
+| Command | Time |
+|---|---|
+| `make setup` | a few minutes the first time, then seconds |
+| `make site` | under a minute |
+| `make data STATE=PA` | tens of minutes the first time, depending on your connection. A second run reuses the downloaded files and works offline |
+| `make warm STATE=PA` | about 45 minutes (Massachusetts about 25, Vermont and Wyoming about 5). Without it, each slow card waits one to three minutes the first time it opens. A change to the code or to `assumptions/` makes the kept results stale |
+| `make test` | about 2½ hours (unit tests about 50 minutes, browser checks about 1½ hours) |
+| `make verify` | a little longer than `make test` |
+
+`make all` runs setup, data, every check and the app in one go. Because it runs every check, it takes hours; start with way 1 or 2.
+
+**Disk.** Leave at least 2 GB free. For Pennsylvania the downloads kept on disk take about 100 MB and the finished pack in `data/packs/PA/` about 10 MB; some national files are downloaded whole and deleted once the state's rows are taken. The installed tools take about 400 MB (`.venv/` and `web/node_modules/`).
+
+### Optional extras
+
+**Keys.** Copy `.env.example` to `.env` and fill in only what you want; the file explains each key. A free `CENSUS_API_KEY` makes the survey download of `make data` faster (the numbers are the same). An `API_DATA_GOV_KEY` adds FBI crime counts to the place profile.
+
+**Background facts.** The facts in the Background drawer never feed the estimate. `make context STATE=PA` builds them; it needs `make data` for that state first. Its American Community Survey facts need a free `CENSUS_API_KEY` in `.env`; without it those facts show as "not in this build" and the rest still runs. `make context-sun STATE=PA` adds the *Sunny yard* map layer; it takes hours per state and resumes where it stopped.
+
+**Files saved by hand (Massachusetts, North Carolina).** A few state files refuse scripted downloads, and the build respects that. Pennsylvania and Vermont need none. Without them `make data` still finishes and its build notes say what is missing.
+
+- Massachusetts: four files (the MBTA Communities status lists and the state's ADU survey). Open each address listed in `assumptions/ma_intake.yaml` in a browser and save the file under the name given there. Without them some Massachusetts tables are left out or thinner. Details: [`docs/modules/ma_intake.md`](docs/modules/ma_intake.md).
+- North Carolina: the state's certified city population file. The North Carolina ADU benchmark uses it to find the cities the state law covers. Without it the 2020 Census stands in and the run notes say so. Save it under `data/raw/local/state_estimates/` with the name given in `src/visionhousing/data/sources/state_estimates.py` (`SAVED_FILES`); the build checks its SHA-256 before reading it. Washington's population file is downloaded by the build and checked the same way ([`DATA_PROVENANCE.md`](DATA_PROVENANCE.md)).
+
+**Changing the code.** `make dev` gives live reload at http://127.0.0.1:5173. To refresh the no-server site (for example on Vercel) after a change, run `make warm` and `make export-static` for each state, then commit `web/public/data/`.
 
 ## Check it
 
@@ -138,8 +147,8 @@ Run the tests: `make test` (offline, on small built-in synthetic states; no down
 
 - **Ranges, not single numbers.** Results come from thousands of simulated runs. The spread is shown.
 - **Nothing typed by hand.** Every number on screen is computed from fetched public data and the assumptions in [`assumptions/`](assumptions/).
-- **Every number can be traced.** Each one links to its formula, its inputs and its sources.
-- **No AI in the estimate.** No AI model makes or changes any number, and every explanation on screen is written by fixed rules, except the optional AI features below, which are labelled. An optional Ask assistant (an Anthropic Claude model, off without a key) is told to answer questions only from the engine's own results and to cite them; there is no live quality score yet. It runs in the live app, and on the public site when whoever runs the site switches it on: there it reads only the saved runs, has limits on questions, labels every answer "AI answer", and falls back to the fixed-rule answers when it is off, over a limit or fails (`ASK_LIVE=off` turns it off). Without it, the question box answers by fixed rules ([method](docs/methods/ask_assistant.md)). "Score a bill" (live app, same key) lets the AI propose which engine levers a real bill matches; a script checks every quote word for word, the reader confirms, and the engine makes every number ([method](docs/methods/bill_score.md)). An AI draft of the hearing brief and story (live app, same key) sits beside the fixed-rule brief, never in its place; a script removes any sentence with a number the engine did not write ([method](docs/methods/ai_brief.md)). An AI coding assistant wrote the code under review; see [`DISCLOSURES.md`](DISCLOSURES.md).
+- **Every number can be traced.** Each one links to its formula, its inputs and the assumptions behind it, with their sources where one exists (most assumptions are team judgement, and the ledger says so).
+- **No AI in the estimate.** No AI model makes or changes any number, and every explanation on screen is written by fixed rules, except the optional AI features below, which are labelled. An optional Ask assistant (an Anthropic Claude model, off without a key) is told to answer questions only from the engine's own results and to cite them; there is no live quality score yet. It runs in the live app, and on the public site when whoever runs the site switches it on: there it reads only the saved runs, has limits on questions, labels every answer "AI answer", and falls back to the fixed-rule answers when it is off, over a limit or fails (`ASK_LIVE=off` turns it off). Without it, the question box answers by fixed rules ([method](docs/methods/ask_assistant.md)). "Score a bill" (live app, same key) lets the AI propose which engine levers a real bill matches; a script checks every quote word for word, the reader confirms, and the engine makes every number ([method](docs/methods/bill_score.md)). An AI draft of the hearing brief and story (live app, same key) sits beside the fixed-rule brief, never in its place; a script removes any sentence with a number the engine did not write ([method](docs/methods/ai_brief.md)). Every tool, model and service the project uses is listed in [`DISCLOSURES.md`](DISCLOSURES.md).
 - **Judgement beside the record.** ADU take-up is team judgement. Beside it, the tool shows take-up fitted to California's ADU permits as an upper reference, never as the headline. For missing middle, six cities that allowed 2 to 4 homes saw no measurable rise in five years; the method page shows that record beside the benchmark ([method](docs/methods/takeup_fit.md)).
 - **Limits are stated.** The outcome is homes authorized by building permits, not homes finished. Five years only. No parcel-level predictions.
 
@@ -153,6 +162,9 @@ Run the tests: `make test` (offline, on small built-in synthetic states; no down
 | [Reform comparison](docs/POLICY_SCENARIO_COMPARISON.md) | A short, non-technical comparison of the five reforms |
 | [Restatement](docs/restatement_2026-12.md) | What changed since the first published results, and why |
 | [Data provenance](DATA_PROVENANCE.md) | Every dataset, its publisher and licence |
+| [Disclosures](DISCLOSURES.md) | Every tool, model, service, dependency and dataset used, with its licence |
+| [Slide deck (PDF)](deck/VisionHousing_deck.pdf) | The approach, the findings and what they mean for policy, as slides |
+| [Software bill of materials](sbom/visionhousing.cdx.json) | Every dependency and its licence (CycloneDX) |
 | [Challenge checklist](docs/COMPLIANCE.md) | Each requirement and where it is met |
 | [Code notes](docs/modules/README.md) | One plain-language note per module |
 | [Architecture](docs/ARCHITECTURE.md) | How the code fits together, its rules, and how to add a state, a data source, a variant or a card |

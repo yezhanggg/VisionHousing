@@ -67,9 +67,13 @@ def test_why_short_view_holds_the_decision_drivers_and_limits(browser, base_url)
     expect(points).to_contain_text(verdict["word"])
     expect(points).to_contain_text(verdict["why"]["text"])
     # The drivers and the limits, in full.
-    expect(right.locator(".tornado-row .funnel-help")).to_have_text(
-        [d["text"]["text"] for d in e["drivers"]["adu"]["items"]]
+    rows = e["drivers"]["adu"]["items"]
+    expect(right.locator(".tornado-row")).to_have_count(len(rows))
+    expect(right.locator(".tornado-row .funnel-help")).to_have_count(0)
+    labels = right.locator(".tornado-row .tornado-bar").evaluate_all(
+        "els => els.map((e) => e.getAttribute('aria-label'))"
     )
+    assert labels == [d["text"]["text"] for d in rows], labels
     for t in e["limits"]["reforms"]["adu"]["items"]:
         expect(page.locator("#limits")).to_contain_text(t["text"])
     # Only the short parts are drawn; the rest waits in Expand.
@@ -179,7 +183,7 @@ def test_why_expand_shows_steps_evidence_and_numbers_with_sources(browser, base_
 
 
 def test_compare_expand_is_one_level(browser, base_url):
-    context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     right = page.locator(RIGHT)
     expand = right.get_by_test_id("look-expand")

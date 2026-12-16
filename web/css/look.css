@@ -384,17 +384,11 @@
 
 .pr-big {
   margin: 0;
-  color: var(--accent-strong);
+  color: var(--figure);
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
-}
-
-.pr-unit {
-  color: var(--text-muted);
-  font-size: var(--text-md);
-  font-weight: var(--weight-medium);
 }
 
 .pr-sub {
@@ -479,12 +473,6 @@
   list-style: none;
 }
 
-.why-stage-key {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
 /* One county on the Answer (js/screens/place.js `CountyAnswer`): it heads the results while a
    county is open; the way back and the close button first, then its name, its result, its key
    facts and Expand. The state's results follow under a plain line (`.county-answer-then`). */
@@ -529,6 +517,19 @@
 
 .county-answer-body .county-numbers {
   margin: 0;
+}
+
+/* The county's key facts (screens/place.js `CountyFacts`): at most four, two to a row, each a
+   small label over its value. */
+.county-answer-body .county-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: var(--space-3);
+}
+
+.county-facts dd {
+  margin: 0;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
 }
 
 .county-answer-wait {

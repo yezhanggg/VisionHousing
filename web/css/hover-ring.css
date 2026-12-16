@@ -215,14 +215,16 @@
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  color: var(--text);
+  color: var(--figure);
 }
 
 .hover-ring .hr-big.is-long {
   font-size: 27px;
 }
 
+/* Words in place of a number ("Not measured") stay in the text colour. */
 .hover-ring .hr-big.is-word {
+  color: var(--text);
   max-width: 140px;
   font-size: 17px;
   line-height: 1.1;

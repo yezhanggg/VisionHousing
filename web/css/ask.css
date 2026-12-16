@@ -384,7 +384,6 @@
 
 .ask-meta code,
 .ask-record-id {
-  font-family: var(--font-mono);
   font-size: 11px;
   overflow-wrap: anywhere;
 }

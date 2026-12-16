@@ -80,7 +80,6 @@ a.ask-chat-chip:focus-visible,
 }
 
 .ask-chat-chip.is-doc {
-  font-family: var(--font-mono);
   font-size: 11px;
 }
 
@@ -121,7 +120,6 @@ a.ask-chat-chip:focus-visible,
 
 .ask-chat-steps code,
 .ask-chat-how code {
-  font-family: var(--font-mono);
   font-size: 11px;
   overflow-wrap: anywhere;
 }

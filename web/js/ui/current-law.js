@@ -54,7 +54,6 @@ export function CurrentLawCard({ state, id, run, names = {}, lawOn = false }) {
   return html`<section class="card current-law" aria-labelledby="current-law-title" data-testid="current-law">
     <header class="card-head"><div>
       <h2 class="card-title" id="current-law-title">Current law</h2>
-      <p class="card-sub">What the law in force already allows, what this rule changes, and how it would be put in place. The baseline is current law.</p>
     </div></header>
     <div class="card-body">
       ${lawHere && html`<p class="law-toggle-row"><${LawToggle} /></p>`}
@@ -71,7 +70,7 @@ export function CurrentLawNote({ state }) {
   return html`<details class="spine-fold current-law-note" data-testid="current-law-note">
     <summary>Current law <span class="spine-fold-tag">the baseline</span></summary>
     <div class="spine-fold-body">
-      <p class="card-sub">The baseline is current law. Open a reform on the Reform screen for its Current law card: what the law changes, implementation and transit status.</p>
+      <p class="card-sub">A reform's Why tab has its Current law card.</p>
       <${BillWhatIfs} state=${state} />
     </div>
   </details>`;

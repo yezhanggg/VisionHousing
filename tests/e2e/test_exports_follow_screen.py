@@ -2,10 +2,10 @@
 
 On Testland, live (the back end) and static (the exported files):
 
-- exports follow the screen: on the Reform screen of one reform, with nothing switched on in
-  the address, the Share and export menu's Open slides link and every export item, the
-  decision view's "Use it" step and the question box all carry that reform (``r=fees``), never
-  the baseline; the menu names the
+- exports follow the screen: on the Reform screen of one reform, with another reform switched
+  on in the address (the Why tab needs one on), the Share and export menu's Open slides link
+  and every export item, the decision view's "Use it" step and the question box all carry that
+  reform (``r=fees``), never the scenario's reform or the baseline; the menu names the
   scenario it exports; the download names hold the state and the reform; a moved input
   (``a=...``) comes along; on Compare they carry the five benchmark reforms together;
 - the static site's "What to change" step reads the saved switch ranges
@@ -122,10 +122,10 @@ def range_text(record: dict) -> dict[str, str]:
 
 def test_reform_screen_exports_the_reform_on_screen(browser, base_url):
     context, page, watch = open_route(
-        browser, base_url, "#/reform/fees", DESKTOP, query="v=1&s=TL", accept_downloads=True
+        browser, base_url, "#/reform/fees", DESKTOP, query="v=1&s=TL&r=adu", accept_downloads=True
     )
     wait_decision(page)
-    # Nothing is switched on in the address; the screen shows the fee cut alone.
+    # Only ADU is switched on in the address; the screen shows the fee cut alone.
     assert "r=fees" not in page.url
     assert slides_href(page) == "#/slides?v=1&s=TL&r=fees"
     menu_item = export_item(page, "Table (CSV)")
@@ -167,7 +167,9 @@ def test_reform_screen_exports_the_reform_on_screen(browser, base_url):
 
 
 def test_a_moved_input_comes_along(browser, base_url):
-    context, page, watch = open_route(browser, base_url, "#/reform/adu", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(
+        browser, base_url, "#/reform/adu", DESKTOP, query="v=1&s=TL&r=adu"
+    )
     wait_decision(page)
     change = page.get_by_test_id("decision-view").locator("[data-step=change]")
     change.locator(".decision-try").click()
@@ -181,7 +183,7 @@ def test_a_moved_input_comes_along(browser, base_url):
 
 
 def test_compare_exports_the_package(browser, base_url):
-    context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL&r=adu")
     expect(page.locator(".num-btn").first).to_be_visible(timeout=120000)
     href = slides_href(page)
     assert f"r={','.join(PACKAGE)}" in href
@@ -205,7 +207,7 @@ def test_compare_exports_the_package(browser, base_url):
 
 def test_static_reform_exports_and_switch_ranges(browser, switch_url):
     context, page, watch = open_route(
-        browser, switch_url, "#/reform/fees", DESKTOP, query="v=1&s=TL", accept_downloads=True
+        browser, switch_url, "#/reform/fees", DESKTOP, query="v=1&s=TL&r=adu", accept_downloads=True
     )
     wait_decision(page)
     saved_csv = page.expect_request(lambda r: "/exports/" in r.url)
@@ -250,7 +252,7 @@ def test_static_reform_exports_and_switch_ranges(browser, switch_url):
     shot(page, "u2-static-switch-fees")
 
     # A reform with no saved file says, only there, that it needs the local app.
-    page.goto(f"{switch_url}#/reform/tod?v=1&s=TL")
+    page.goto(f"{switch_url}#/reform/tod?v=1&s=TL&r=tod")
     wait_decision(page)
     change = page.get_by_test_id("decision-view").locator("[data-step=change]")
     missing = change.get_by_test_id("switch-missing")
@@ -258,7 +260,7 @@ def test_static_reform_exports_and_switch_ranges(browser, switch_url):
     shot(page, "u2-static-switch-missing")
 
     # The ADU file works the same way, and the keyboard reaches the switches.
-    page.goto(f"{switch_url}#/reform/adu?v=1&s=TL")
+    page.goto(f"{switch_url}#/reform/adu?v=1&s=TL&r=adu")
     wait_decision(page)
     box = page.get_by_test_id("saved-switches")
     first = box.locator('button[data-setting="high"]').first

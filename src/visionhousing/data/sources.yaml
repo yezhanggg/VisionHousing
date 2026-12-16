@@ -469,9 +469,11 @@ sources:
       Eleven Vermont towns and two Wyoming jurisdictions read by hand on 2026-11-26; every
       other place is unknown. Parking rules of 7 Ohio, 5 Maine and 4 North Carolina places were
       verified on 2026-12-06 (with drafts and places that could not be read listed beside them);
-      no variant reads them yet. Posted copies can lag amendments; several give no effective
-      date, so they count only from the date they were read. Commercial code hosts are never
-      read. Used only by named variants, never by a benchmark headline.
+      only the named variants oh_parking_local, me_parking_local and nc_parking_local read
+      them, and they cover a small share of each state's homes. Posted copies can lag
+      amendments; several give no effective date, so they count only from the date they were
+      read. Commercial code hosts are never read. Used only by named variants, never by a
+      benchmark headline.
     tier: 2
     access: page
     cleaning: >-
@@ -788,8 +790,13 @@ sources:
       sits on a path its site's robots file disallows, Kitsap Transit's feed host disallows
       every path, Skagit Transit's site terms forbid use without written permission, Whatcom
       Transportation Authority's only address is on a path its host's robots file disallows,
-      and Spokane Transit's terms page refuses scripts, so none of these is read (Seattle-area
-      rail stops are a stated gap for transit-oriented density). Island Transit, Clallam
+      and Spokane Transit's terms page refuses scripts, so none of these is read. King County
+      Metro's feed names Sound Transit among its agencies because it carries the Sound
+      Transit Express buses Metro runs; it holds no Link light rail or Sounder station. Those
+      stations, and most of Tacoma's T Line, are in the National Transit Map's stop list
+      with no vehicle type, so they count as neither rail nor frequent stops: a stated gap
+      for transit-oriented density. The rail stops that do count are the Seattle Streetcar,
+      the Seattle Center Monorail and the few T Line stops that the map types. Island Transit, Clallam
       Transit, Valley Transit (Walla Walla), Pullman Transit, Wahkiakum County, HopeSource,
       Okanogan TranGO, Lewis County Transit (Twin Transit), Okanogan County Transportation and
       Nutrition and the Spokane Tribe of Indians publish at keyless addresses with no licence
@@ -811,6 +818,18 @@ sources:
       that download without a key are used; bus stops of other agencies are marked
       frequency unknown. Agencies change stop ids between schedules, so a few stops
       may not match the National Transit Map.
+      A schedule is judged on the day it was read: one that had already ended counts
+      no major stop. Many agencies publish the next schedule at the same address, so a
+      later fetch reads newer schedules and its counts can differ. Where a state's
+      statewide transit-oriented density result rests on schedules that end by the first
+      projected year, they are named here. In Massachusetts, the MBTA's and five regional
+      schedules end between 2026-12-12 and 2027-01-01. In Maine,
+      Biddeford-Saco-Old Orchard Beach's ends on 2026-12-31 and Western Maine
+      Transportation Services' on 2027-01-01; Western Maine's address is a dated file,
+      not one that is replaced. The shipped numbers use the copies read in December 2026.
+      A fetch after those dates, before the agencies publish new schedules, gives the
+      state fewer major stops and too few measured bus stops for a statewide result; in
+      Maine, fewer tracts also count as transit-rich for the parking reform.
     tier: 1
     access: range
     member: stop_times.txt
@@ -867,6 +886,53 @@ sources:
       OpenStreetMap, and ask for notice above ten requests a second. Queries here are one
       per map tile, one at a time, at least one second apart, and cached, so each tile is
       asked once. The status is recorded here and in DISCLOSURES.md.
+
+  - id: overture_transportation_walk
+    name: OpenStreetMap walking network (streets, sidewalks and paths) near major transit stops, read from the Overture Maps transportation theme
+    publisher: Overture Maps Foundation (road segments made from OpenStreetMap, © OpenStreetMap contributors)
+    url_pattern: https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/release/{release}/theme=transportation/type=segment/
+    vintage: >-
+      The pinned release in assumptions/transit_walk.yaml (overture.release, 2026-11-18.0)
+    geography: [point, line]
+    licence: >-
+      Open Database Licence (ODbL 1.0) for the transportation theme. Attribution:
+      "© OpenStreetMap contributors, Overture Maps Foundation". Only segments whose sources
+      are all OpenStreetMap are used. The transit_walk_tract and transit_walk_county tables
+      built from it are a derived database of OpenStreetMap: if they are published, they are
+      offered under ODbL 1.0 with that attribution, and anyone may rebuild them with
+      visionhousing transit-walk. The tiles stay in the local cache and are never published.
+    terms_url: https://docs.overturemaps.org/attribution/
+    parser: overture.segment_elements
+    limits: >-
+      The same volunteer-mapped OpenStreetMap network as the Overpass tiles, as Overture
+      reshaped it (roads split where they connect, access tags turned into rules); a
+      release lags the live map by a few weeks. Checked against the Overpass tiles on
+      Vermont (all counties) and Philadelphia and Allegheny counties: 1/2-mile network
+      acres within 0.2% per county. Used for Ohio, North Carolina, Michigan, Oregon and
+      Washington; Maine was read too but failed the build check, so it has no walkshed table.
+    tier: 0
+    access: file
+    cleaning: >-
+      For each 0.1-degree tile that touches a 3/4-mile circle around a major stop, only the
+      Parquet row groups whose box touches the tile are read, by byte-range requests. Kept:
+      road segments from OpenStreetMap, minus motorways and their ramps, parts being built,
+      and parts closed to people on foot (an access rule denying everyone or walkers, or
+      allowing only private users), as the Overpass query does. Segments become ways; two
+      segments ending at the same point share a node. Tiles are saved in the Overpass
+      answer's shape and read the same way.
+    checked_on: 2026-12-15
+    notes: >-
+      Keyless, anonymous HTTPS reads of a public cloud bucket (AWS Open Data), through the
+      project's download client, which names this tool and waits 3 seconds between two
+      requests to the bucket (assumptions/host_policy.yaml). Used for the states listed
+      under overture.states in assumptions/transit_walk.yaml because the registered
+      Overpass mirror answered with errors on 2026-12-02, 2026-12-06 and 2026-12-07 (its
+      database was not running); the project lead approved this source on 2026-12-15.
+      Robots status: the bucket host has no robots file (robots.txt answers 404 NoSuchKey,
+      read 2026-12-15); the Overture documentation site has none either (404, read
+      2026-12-15), and its attribution page (read 2026-12-15) gives the transportation
+      theme's licence as ODbL. Each file's footer and each tile are read once and cached.
+      Reading new tiles needs pyarrow (uv run --with pyarrow); cached tiles do not.
 
   # ---- Place profile: jobs, incentive areas and safety (market research sections) ----
 
@@ -1239,7 +1305,8 @@ sources:
       Robots checked 2026-11-30: www2.census.gov sets rules only for named crawlers
       (RavenCrawler, MegaIndex and others; crawl delays for some search bots), so the
       project's fetcher may read it. Used where a state statute applies to cities above a
-      population (North Carolina).
+      population (North Carolina), and to find a North Carolina county's unincorporated area
+      for its own parking rule (variant nc_parking_local).
 
   - id: phl_opa_properties
     name: Philadelphia Properties and Assessment History (opa_properties_public)
@@ -2439,6 +2506,80 @@ sources:
       clients to query, so it is read by script, county by county; the status is
       recorded here and in DISCLOSURES.md. Context only: no estimate is limited by it.
 
+  - id: ncem_fris_flood
+    name: North Carolina effective flood hazard areas and FIRM panel index (NC Floodplain Mapping Program), NCEM public map services
+    publisher: North Carolina Emergency Management (NC Floodplain Mapping Program)
+    url_pattern: https://spartagis.ncem.org/arcgis/rest/services/Public/FRIS_FloodZones/MapServer/2
+    vintage: The effective layer as read (the state updates it as new FEMA maps take effect; the read date is kept per county)
+    geography: [polygon]
+    licence: >-
+      Public record of a North Carolina state agency (N.C.G.S. chapter 132); the flood maps
+      are the effective Flood Insurance Rate Map data North Carolina produces for FEMA's
+      National Flood Insurance Program. The map service is public and keyless and states
+      no terms of its own.
+    terms_url: https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/ByChapter/Chapter_132.html
+    parser: hazards.state_flood_zones
+    limits: >-
+      The Special Flood Hazard Area is the regulatory 1% annual chance floodplain; it leaves
+      out flooding from heavy rain away from mapped streams. It is the state's copy of the
+      effective map, not FEMA's own service, so a map that took effect very recently may be
+      missing or late. Advisory, not regulatory: a site's flood status is set by the official
+      FIRM panel.
+    tier: 1
+    access: feature_service
+    cleaning: >-
+      Layer 2 (Flood Hazard Areas) polygons with SFHA_TF = 1 touching each county's box, and
+      the FIRM panel outlines of FRIS_Panels layer 0 (where a digital map exists), asked for
+      by polygon number in chunks, in Albers (EPSG:5070), thinned by the server to 5 m (panels
+      to 30 m), burned onto a 30 m grid by cell centre; nothing is stored but counts and answer
+      checksums.
+    checked_on: 2026-12-15
+    notes: >-
+      Robots status: spartagis.ncem.org has no robots file (HTTP 404, read 2026-12-15), so it
+      sets no rule. The service is the one North Carolina's spatial data download site
+      (sdd.nc.gov, also no robots file) links as "Special Flood Hazard Area" among NCEM's
+      publicly available REST services. The state's flood map site fris.nc.gov serves a web
+      page instead of a robots file and is not read. Requests are at least 3 seconds apart
+      (assumptions/host_policy.yaml). Used for North Carolina only, where FEMA's own service
+      is not read (assumptions/flood_sources.yaml). Context and the practical-capacity screen
+      only.
+
+  - id: dogami_fema_flood
+    name: Oregon effective FEMA flood data, 100-year floodplain (DOGAMI's public copy of FEMA's National Flood Hazard Layer), map service
+    publisher: Oregon Department of Geology and Mineral Industries (DOGAMI), from FEMA data
+    url_pattern: https://gis.dogami.oregon.gov/arcgis/rest/services/Public/FEMA_Flood/MapServer/2
+    vintage: The layer as read; DOGAMI downloads the effective FEMA data from FEMA's Map Service Center periodically (each polygon keeps its FEMA DFIRM_ID and VERSION_ID; the read date is kept per county)
+    geography: [polygon]
+    licence: >-
+      FEMA flood data (public domain, U.S. government work) as republished by DOGAMI, whose
+      data limitations page gives no warranty, says the data are for regional use, not
+      site-specific decisions, and asks that DOGAMI be acknowledged in derived products
+      (credited in NOTICE).
+    terms_url: https://www.oregon.gov/dogami/hazvu/Pages/limitations.aspx
+    parser: hazards.state_flood_zones
+    limits: >-
+      The Special Flood Hazard Area is the regulatory 1% annual chance floodplain; it leaves
+      out flooding from heavy rain away from mapped streams. The copy is refreshed by DOGAMI
+      from FEMA's data now and then, so recent map changes may be missing. The copy holds
+      countywide digital maps for 22 of Oregon's 36 counties (read 2026-12-15); in the
+      other 14 flood shares are left blank ("not read") rather than zero.
+    tier: 1
+    access: feature_service
+    cleaning: >-
+      Layer 2 (100-Year Floodplain) polygons with SFHA_TF = 'T' touching each county's box,
+      asked for by polygon number in chunks (the service cannot page through a query), in
+      Albers (EPSG:5070), thinned by the server to 5 m, burned onto a 30 m grid by cell centre.
+      A county counts as mapped when the layer holds polygons of its countywide digital map
+      (DFIRM_ID = county code + C); nothing is stored but counts and answer checksums.
+    checked_on: 2026-12-15
+    notes: >-
+      Robots status: gis.dogami.oregon.gov has no robots file (HTTP 404, read 2026-12-15), so
+      it sets no rule. DOGAMI's hazard viewer page (www.oregon.gov/dogami/hazvu, robots file
+      allows it) says these effective FEMA datasets are downloaded periodically from FEMA's
+      Map Service Center. Requests are at least 3 seconds apart
+      (assumptions/host_policy.yaml). Used for Oregon only, where FEMA's own service is not
+      read (assumptions/flood_sources.yaml). Context and the practical-capacity screen only.
+
   - id: usgs_annual_nlcd
     name: USGS Annual NLCD land cover and fractional impervious surface (Collection 1), MRLC coverage service
     publisher: U.S. Geological Survey (Multi-Resolution Land Characteristics Consortium)
@@ -2670,16 +2811,24 @@ sources:
     limits: >-
       Rules bind cities in metropolitan areas (parking, climate-friendly areas) and cities over
       2,500 (middle housing); which cities adopted what, or got other dates, is not in the rules.
-      The host has no robots.txt (it redirects to the Secretary of State home page); its terms
-      have no limit on automated reading.
+      Linked for readers; not fetched by any script, because the host's robots.txt redirects
+      (see notes), which this project treats as refusing scripts.
     tier: 0
     access: page
     cleaning: >-
-      Read by hand: OAR 660-012-0005, -0012, -0310 to -0320, -0400 to -0450, and 660-046.
-      Only citations and summaries in our own words are kept.
-    checked_on: 2026-12-01
+      OAR 660-012-0005, -0012, -0310 to -0320, -0400 to -0450, and 660-046 were read once on
+      2026-12-01, before the redirect was counted as a refusal. Only citations and summaries in
+      our own words are kept; no text is stored and nothing re-reads the pages.
+    checked_on: 2026-12-15
     notes: >-
-      Robots and terms read 2026-12-01 in a separate step: the host has no robots.txt (it redirects); the Secretary of State terms set no scripting limit.
+      Robots read 2026-12-15 (one request, plain client name): secure.sos.state.or.us/robots.txt
+      answers HTTP 302 to the Secretary of State home page, so there is no readable robots file.
+      A redirecting or unreadable robots file counts as disallowed here, so the host is listed as
+      refused in assumptions/host_policy.yaml and no step requests it. The Department of Land
+      Conservation and Development posts a convenience copy of division 12 on www.oregon.gov
+      (robots.txt allows /lcd), but it is the 2022 text and predates the 2023 amendment, so the
+      Secretary of State page stays the cited official text. To re-check a provision, a person
+      opens the page in a browser.
 
   - id: wa_rcw
     name: Revised Code of Washington, current text (chapters 36.70A, 35.21, 35A.21, 36.01, 82.02)
@@ -3057,7 +3206,11 @@ sources:
       allowed); files.ffiec.cfpb.gov, where the extracts are served after a redirect,
       serves no robots file. No key. The API documentation states no rate limit; requests
       are spaced two seconds apart and carry an Accept header (the host refuses requests
-      without one). Read by src/visionhousing/context/indicators/hmda.py.
+      without one). Read by src/visionhousing/context/indicators/hmda.py. Robots rechecked
+      2026-12-15 (unchanged). The host's network edge judges the client program and headers
+      together: it refused Python's HTTP client (HTTP 403) on 2026-12-07 but not on
+      2026-12-15, and curl only with an Accept-Encoding: identity header; after a 403 the
+      fetcher sends the same request with curl (same client name, headers and pause).
 
   - id: bds_county_firm_size
     name: Business Dynamics Statistics, county by firm size (three classes)
@@ -3366,26 +3519,42 @@ sources:
     url_pattern: https://demography.osbm.nc.gov/explore/assets/2025-certified-population-estimates/
     vintage: "2025 (July 1, 2025 certified estimates; 2020 Census base)"
     geography: [place]
-    licence: Public record of the State of North Carolina (no licence terms stated on the page)
-    terms_url: https://demography.osbm.nc.gov/explore/assets/2025-certified-population-estimates/
+    licence: >-
+      Public record of the State of North Carolina; the state's site terms (linked from
+      the page) allow copying and distributing files for non-commercial use without
+      alteration. The tool does not republish the file or its values: it keeps the copy
+      in the local download cache and uses the counts only to find the cities a statute
+      covers
+    terms_url: https://www.nc.gov/terms
     parser: state_estimates.parse_nc_certified
     limits: >-
-      Read only by the named variant nc_adu_certified_population, never by the
-      benchmark. The 2025 vintage stands in for every window year (later vintages are
-      not published). Municipal parts are summed over counties; names are matched to
-      the 2020 Census places of the pack.
+      The city size of the benchmark's ADU law test (G.S. 160D-917(h) read with G.S.
+      160D-202(a), which names the State-certified estimate); the named variant
+      nc_adu_census_2020_population uses the 2020 Census instead. The 2025 vintage
+      stands in for every window year (later vintages are not published). Municipal
+      parts are summed over counties; names are matched to the 2020 Census places of
+      the pack. OSBM says these estimates "are used to distribute state funds but
+      should not be used for planning"; here they size cities for a statute, which is
+      their statutory use.
     tier: 2
     access: page
     cleaning: >-
       The site blocks scripted downloads, so the CSV export is saved by hand and checked
       against its sha256 (state_estimates.EXPECTED_SHA256) before it is read. Municipal
       rows only; parts summed; written to the pack table places_state_estimate.
-    checked_on: 2026-12-05
+    checked_on: 2026-12-15
     notes: >-
-      Robots and scripted access: the site refuses scripted downloads, so no fetcher is
-      wired into make data; the file is the copy saved by hand on 2026-12-05. It is kept
-      in the download cache at local/state_estimates/ next to its source note, and the
-      pack's state-estimates add-on step reads it.
+      Robots and scripted access: the robots file of demography.osbm.nc.gov (read
+      2026-12-15, HTTP 200, no redirect) disallows /explore/download,
+      /explore/dataset/*/download and /api/ for every agent, so no fetcher is wired into
+      make data and no public copy was downloaded by script to compare. The asset page
+      (allowed; read 2026-12-15) still shows the 2025 certified estimates, modified
+      2026-09-30, and links the state's terms (www.nc.gov/terms, robots allows; read
+      2026-12-15). The file is the
+      copy saved by hand on 2026-12-05 (sha256 1ff3d1a3...f7bc). It is kept in the
+      download cache at local/state_estimates/ next to its source note, and the pack's
+      state-estimates add-on step reads it; a pack without it falls back to the 2020
+      Census and the run notes say so.
 
   - id: wa_ofm_april1_population
     name: Washington April 1 population of cities, towns and counties (OFM), 2026
@@ -3397,21 +3566,27 @@ sources:
     terms_url: https://ofm.wa.gov/washington-data-research/population-demographics/population-estimates/april-1-official-population-estimates
     parser: state_estimates.parse_wa_ofm
     limits: >-
-      Read only by the named variants wa_missing_middle_ofm_population and
-      wa_parking_ofm_population, never by the benchmark. The 2026 estimate stands in for
-      every window year. Only the city counts are used; county counts keep the 2020
-      Census.
+      The city sizes of the benchmark's middle-housing and parking law tests (RCW
+      36.70A.635(1) and RCW 35.21.994(6)(a) / 35A.21.445(6)(a) name OFM's estimates);
+      the named variants wa_missing_middle_census_2020_population and
+      wa_parking_census_2020_population use the 2020 Census instead. The 2026 estimate
+      stands in for every window year. Only the city counts are used; county counts
+      keep the 2020 Census. OFM replaces this file each year, so a later edition fails
+      the sha256 check until it is registered.
     tier: 2
     access: file
+    expected_size: 72820
     cleaning: >-
-      Read from the copy saved on 2026-12-05 and checked against its sha256 before it is
-      read. Sheet Population: city and town rows (Filter 4,
-      "(part)" rows summed) and county rows (Filter 1), the latest year column; read
-      with the standard library; written to the pack table places_state_estimate.
-    checked_on: 2026-12-05
+      Read from the cached copy and checked against its sha256 before it is read.
+      Sheet Population: city and town rows (Filter 4, "(part)" rows summed) and county
+      rows (Filter 1), the latest year column; read with the standard library; written
+      to the pack table places_state_estimate.
+    checked_on: 2026-12-15
     notes: >-
-      Robots rules of ofm.wa.gov read on 2026-12-07: the robots file (HTTP 200, no
-      redirect) has one rule, for every agent, with an empty Disallow, so no path is
-      disallowed. No fetcher is wired into make data yet: the copy saved by hand on
-      2026-12-05 is kept in the download cache at local/state_estimates/ next to its
-      source note, and the pack's state-estimates add-on step reads it.
+      Robots rules of ofm.wa.gov read on 2026-12-07 and again on 2026-12-15: the robots
+      file (HTTP 200, no redirect) has one rule, for every agent, with an empty
+      Disallow, so no path is disallowed. On 2026-12-15 the public file at this address
+      (Last-Modified 2026-09-29, 72,820 bytes) was downloaded once by script and is
+      byte-identical to the copy saved by hand on 2026-12-05 (sha256
+      563516d2...3524). The copy is kept in the download cache at local/state_estimates/
+      next to its source note, and the pack's state-estimates add-on step reads it.

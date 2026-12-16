@@ -80,8 +80,8 @@ import { HOW_SURE_ID, HowSureCard } from "../ui/how-sure.js";
  * The parts of the Methods & GitHub page, in the order of answer 4, "How sure"
  * (PRODUCT_SPINE.md §3): evidence grade → back-test → what is judgement → what would flip it →
  * second opinions, then the sources and files. `group` is the step each part belongs to.
- * Each card shows a short heading (`label`), one plain line (`line`) and at most three short
- * bullets (`points`); the full part (tables,
+ * Each card shows a short heading (`label`) and one plain line (`line`); at most three short
+ * bullets (`points`) open first in the card's closed "Details" fold, then the full part (tables,
  * long text, source lists) sits behind its closed "Details" fold. Words only here: every number
  * on the page is the engine's own, inside the parts.
  */
@@ -89,7 +89,7 @@ export const SECTIONS = [
   { id: "confidence", group: "Evidence grade", label: "Evidence grade", line: "How much evidence backs each number: the grade beside every headline links here.",
     points: ["Each county's evidence coverage: Good, Partial or Thin.", "How much outside evidence backs each reform.", "How well the baseline did in the back-test."] },
   { id: "validation", group: "Back-test", label: "Back-test", line: "Each baseline rule is scored on past years it did not see.",
-    points: ["The rule with the smallest miss is the one the tool uses.", "Real past permits are the answer key.", "Past reforms are not replayed yet."] },
+    points: ["A rule fixed in advance picks it: first by how often its ranges caught the real total, then by its miss.", "Real past permits are the answer key.", "Past reforms are not replayed yet."] },
   { id: "contest", group: "Back-test", label: "Baseline rule contest", line: "Simple rules compete on the same past years; a rule fixed in advance picks the winner.",
     points: ["Ranges for slump-only and boom-only years.", "Notes any surge year."] },
   { id: "place-errors", group: "Back-test", label: "Error by place", line: "Where the baseline ran high or low, by kind of county.",
@@ -97,7 +97,7 @@ export const SECTIONS = [
   { id: "baseline-card", group: "Back-test", label: "Baseline card", line: "How the baseline (current law, no change) is built for this state, step by step.",
     points: ["Starts from the permit record.", "Each step shows its formula and source.", "Checked against the state's own total."] },
   { id: "ledger", group: "What is judgement", label: "Assumption Ledger", line: "Every assumption with its low, central and high value.",
-    points: ["Each has a source and a reason.", "Searchable."] },
+    points: ["Each has a source and a reason."] },
   { id: "takeup", group: "What is judgement", label: "Take-up beside the record", line: "The ADU take-up the model assumes, beside what places really permitted.",
     points: ["Fitted on places with a known ADU record.", "Shows where the assumption sits in that record."] },
   { id: "report-card", group: "What is judgement", label: "Data report card", line: "What is measured, used or assumed, input by input.",
@@ -108,7 +108,7 @@ export const SECTIONS = [
     points: ["It never feeds the estimate.", "Its rules were fixed before scoring.", "Both ranges side by side."] },
   { id: "provenance", group: "Sources and files", label: "Sources", line: "Where every dataset comes from.",
     points: ["Version, date read and licence.", "How each was cleaned, and its limits."] },
-  { id: "glossary", group: "Sources and files", label: "Glossary", line: "Plain words for every technical term.", points: ["Filterable."] },
+  { id: "glossary", group: "Sources and files", label: "Glossary", line: "Plain words for every technical term." },
   { id: "downloads", group: "Sources and files", label: "Downloads", line: "The results table, the brief and the raw files.",
     points: ["Each file is stamped with the code, data and assumption fingerprints."] },
 ];
@@ -570,7 +570,7 @@ export function Downloads({ state }) {
 
 /** The one-line lead of the Methods & GitHub page, under its title. */
 export const METHOD_LEAD =
-  "What we do, in plain words. Every number comes from public data and open code. These are estimates, not a forecast.";
+  "Every number comes from public data and open code. Estimates, not a forecast.";
 
 /**
  * The button to the project's public code on GitHub (new tab), with one quiet line. The top
@@ -648,8 +648,8 @@ export function Glossary({ query: given = null } = {}) {
 }
 
 /**
- * One part of the page as a card: short heading, one plain line, at most three bullets, then
- * the full part behind a "Details" fold (closed unless the reader opened all details). An open
+ * One part of the page as a card: short heading and one plain line; its few bullets (at most
+ * three) and the full part sit behind a "Details" fold (closed unless the reader opened all details). An open
  * card spans the whole row, so its tables keep their width.
  */
 function Part({ sec, open, children }) {
@@ -657,10 +657,11 @@ function Part({ sec, open, children }) {
     ${sec.group && html`<p class="mp-group" data-testid=${`mp-group-${sec.id}`}>${sec.group}</p>`}
     <h2 class="mp-h2" id=${`mp-${sec.id}-h`}>${sec.label}</h2>
     <p class="mp-line">${sec.line}</p>
-    ${sec.points?.length > 0 && html`<ul class="mp-points">${sec.points.slice(0, 3).map((t) => html`<li>${t}</li>`)}</ul>`}
     <details class="mp-more" open=${open} data-testid=${`mp-more-${sec.id}`}>
       <summary class="mp-more-head">Details</summary>
-      <div class="mp-more-body">${children}</div>
+      <div class="mp-more-body">
+        ${sec.points?.length > 0 && html`<ul class="mp-points">${sec.points.slice(0, 3).map((t) => html`<li>${t}</li>`)}</ul>`}
+        ${children}</div>
     </details>
   </section>`;
 }
@@ -751,7 +752,7 @@ export function MethodPage() {
     <section class="mp-detail" aria-labelledby="mp-detail-title">
       <div class="mp-detail-head">
         <h2 class="mp-detail-title" id="mp-detail-title">The full detail</h2>
-        <p class="mp-detail-line">For readers who want to check: the tests, tables and files behind every number, for ${stateName(state)}.</p>
+        <p class="mp-detail-line">${stateName(state)}: the tests, tables and files behind every number.</p>
       </div>
       <nav class="mp-toc" aria-label="On this page">
         <ul>
@@ -765,7 +766,7 @@ export function MethodPage() {
       <div class="mp-grid">
         <section class="mp-card mp-brief" id="method-brief" aria-labelledby="method-brief-title">
           <h2 class="mp-h2" id="method-brief-title">How the numbers are made</h2>
-          <p class="mp-line">One engine run makes every number; the baseline rule is picked by its back-test miss.</p>
+          <p class="mp-line">One engine run makes every number; the baseline rule is picked by how often its back-test ranges caught the real total.</p>
           <${Status} state=${val} what="the back-test" />
           ${usedRow &&
           html`<div class="lead" data-testid="method-lead"><p class="lead-label">Baseline rule (${view.usedName}): ${view.measure.toLowerCase()} in the back-test</p>

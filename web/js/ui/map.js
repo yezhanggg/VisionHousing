@@ -42,7 +42,7 @@
  * state's counties fade as it leaves), fitted to the free area between the panels (above the
  * sheet on a phone); the first state pushes in the same way. When the state arrives it lights
  * up once: its outline draws on as a glowing stroke and the counties fill in from its middle.
- * When the classes change (a reform switched on or off, a year of the Projection layer), each
+ * When the classes change (a reform switched on or off), each
  * county that changes moves from its old class's colour to its new one as a wave from west to
  * east, and the counties that moved the most class steps pulse. Picking a class in the legend
  * fades the others.
@@ -59,9 +59,9 @@ import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { Gap, GapMark } from "./gap.js";
 import { Icon } from "./icons.js";
 import { reducedMotion, useHeightMorph } from "./motion.js";
-import { contextLayer, contextView, districtView, mainMap, mapTilt, TILT, view3d, yearView } from "./map-state.js";
+import { contextLayer, contextView, districtView, mainMap, mapTilt, TILT, view3d } from "./map-state.js";
 import { setLegendMin } from "../state/store.js";
-import { changesOf, drawnTo, EMPTY_FC, flightMs, motionFor, pulledBack, SIL_FILL, stateShape, WAVE, WAVE_YEAR, withAlpha } from "./map-motion.js";
+import { changesOf, drawnTo, EMPTY_FC, flightMs, motionFor, pulledBack, SIL_FILL, stateShape, WAVE, withAlpha } from "./map-motion.js";
 import "../../css/map-motion.css";
 import { CONTEXT_COLOURS, contextClasses, ContextHover, ContextKey } from "./context-layer.js";
 import { focusClass, hoveredCounty, hoverPoint } from "./panel.js";
@@ -166,12 +166,6 @@ export const MEASURE_COLOURS = {
   law_outside: "--not-modelled",
   // The context layer (ui/context-layer.js): a county's fifth within the state.
   ...CONTEXT_COLOURS,
-  // The Projection layer's difference mode (ui/projection.js): B adds more ... A adds more.
-  pd_b2: "--div-1",
-  pd_b1: "--div-2",
-  pd_tie: "--div-3",
-  pd_a1: "--div-4",
-  pd_a2: "--div-5",
 };
 
 /** Every class id the map can show, in one palette (the ids never clash). */
@@ -1219,8 +1213,8 @@ export function MapView({ stateName, outlines, outlinesFailed = false, classes =
         }
         if (!before || compact) return;
         // Each changed county moves from its old class's colour to its new one (instant with
-        // reduced motion); a year step of the Projection layer moves faster than a new scenario.
-        motion.current?.wave(changesOf(before, next, boxes.current), yearView.peek().on ? WAVE_YEAR : WAVE);
+        // reduced motion).
+        motion.current?.wave(changesOf(before, next, boxes.current), WAVE);
       }),
     [status, outlines, clsKey, stateName],
   );
@@ -1397,7 +1391,7 @@ const KEY_TITLE = "Added homes as a share of each county's baseline (middle esti
  * baseline · by county"); what to show is picked in "Map shows" (ui/map-shows.js). With
  * `onMeasure` (no caller passes it now) the key would draw its own measure buttons again.
  */
-export function MapLegend({ map, onTable = null, tableOpen = false, title = "", classes = null, palette = CLASS_COLOURS, grey = null, measure = "change", onMeasure = null, top = null, body = null, autoNote = false, layer = "", pending = false, children = null }) {
+export function MapLegend({ map, onTable = null, tableOpen = false, title = "", classes = null, palette = CLASS_COLOURS, grey = null, measure = "change", onMeasure = null, top = null, body = null, autoNote = false, layer = "", pending = false, offSite = false, children = null }) {
   const options = !classes ? measuresOf(map) : [];
   const m = options.some(([id]) => id === measure) ? measure : "change";
   const spec = m !== "change" ? (map?.measures || []).find((x) => x.id === m) : null;
@@ -1518,7 +1512,7 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
     <div class="key-foot">
       <ul class="key-grey">
         ${(grey || [["is-nodata", "no data"]]).map(([cls, word]) => html`<li><${Gap} kind=${GREY_KIND[cls] || "unknown"} testid="key-gap">${word}<//></li>`)}
-        ${!any && html`<li><${Gap} kind="none_picked" testid="key-gap">no reform on<//></li>`}
+        ${!any && html`<li><${Gap} kind="none_picked" testid="key-gap">${offSite ? "no map for this mix here" : "no reform on"}<//></li>`}
 
       </ul>
       ${onTable &&

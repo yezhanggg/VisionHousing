@@ -64,8 +64,8 @@ browser = shell.browser
 
 SCREENS = {
     "state": "#/state?v=1&s=TL&r=adu",
-    "reform": "#/reform/adu?v=1&s=TL",
-    "compare": "#/compare?v=1&s=TL",
+    "reform": "#/reform/adu?v=1&s=TL&r=adu",
+    "compare": "#/compare?v=1&s=TL&r=adu",
     # A county open on the Answer (the old Place screen; the county's tract list is its own
     # control, in the left panel).
     "county": "#/state?v=1&s=TL&c=99001",
@@ -104,7 +104,8 @@ def settle_screen(page: Page, name: str) -> None:
             ).first
         ).to_be_visible(timeout=60000)
     elif name == "county":
-        expect(page.get_by_test_id("county-answer").locator(".key-grid")).to_be_visible(
+        # No reform on: the county's headline and its few key facts (the rest under Expand).
+        expect(page.get_by_test_id("county-answer").get_by_test_id("county-facts")).to_be_visible(
             timeout=60000
         )
     else:
@@ -146,9 +147,10 @@ def test_controls_left_results_right_on_every_screen(browser, base_url):
                 expect(right.get_by_test_id("county-table-button")).to_contain_text(
                     "All counties (table)"
                 )
-            # The views are the Results panel's tabs; the tour sits in the left panel's foot.
+            # The views are the Results panel's tabs (Compare and Why only while a reform is
+            # on; the county here has none); the tour sits in the left panel's foot.
             expect(right.locator(".result-tabs .result-tab")).to_have_text(
-                ["Answer", "Compare", "Why"]
+                ["Answer"] if name == "county" else ["Answer", "Compare", "Why"]
             )
             expect(left.locator(".ctl-foot .tour-btn")).to_be_attached()
             shoot(page, f"layout-{name}-{'expanded' if form else 'preview'}")
@@ -159,8 +161,9 @@ def test_controls_left_results_right_on_every_screen(browser, base_url):
 def test_left_panel_order_search_first_map_folded(browser, base_url):
     """The same panel on every screen, inputs only.
 
-    Order: 1 State (the chooser, then the search), 2 Reforms, 3 Map (open), then the screen's
-    own settings. No "Show" rows: the views are the Results panel's tabs.
+    Order: 1 State (the chooser, then the search, and an open county's tract pick), 2 Reforms,
+    3 Map (open), then 4 Why while a reform is on (on Why, with that view's own settings). No
+    "Show" rows: the views are the Results panel's tabs.
     """
     for name, route in SCREENS.items():
         context, page, watch = open_page(browser, base_url, route)
@@ -178,7 +181,8 @@ def test_left_panel_order_search_first_map_folded(browser, base_url):
               return { nav: y('.map-section'), find: y('input[type=search]'),
                 state: y('[data-testid=state-chooser]'),
                 switches: y('[data-testid=ctl-reforms] .switch'),
-                own: y('[data-testid=ctl-own]'), map: y('.map-section') };
+                own: y('[data-testid=ctl-own]'), why: y('[data-testid=ctl-why]'),
+                map: y('.map-section') };
             }"""
         )
         # The same "Find a county" in 1 State on every screen, a county open included.
@@ -187,7 +191,9 @@ def test_left_panel_order_search_first_map_folded(browser, base_url):
         expect(left.locator('[data-testid="panel-find"] input[type="search"]')).to_have_count(1)
         assert tops["state"] < tops["find"] < tops["switches"], (name, tops)
         if tops["own"] is not None:
-            assert tops["map"] < tops["own"], (name, tops)
+            assert tops["map"] < tops["why"] < tops["own"], (name, tops)
+        # 4 Why only while a reform is on (the county screen has none).
+        assert (tops["why"] is None) == (name == "county"), (name, tops)
         # 3 Map is open: "Colour by" says what the map shows.
         expect(left.get_by_test_id("map-colour")).to_be_visible()
         expect_colour(left, "homes")
@@ -200,18 +206,18 @@ def test_map_section_is_in_the_left_panel(browser, base_url):
     settle_screen(page, "state")
     section = page.locator('[data-zone="left"] .map-section')
     expect(section).to_be_visible()
-    # 3 Map: "Colour by" (a button and a list of five colours), the Over time and Districts
-    # switches; the floating bar is gone.
+    # 3 Map: "Colour by" (a button and a list of five colours) and the Districts switch; no
+    # Over time switch, no line on what the map shows; the floating bar is gone.
     expect(section.get_by_test_id("map-colour")).to_have_attribute("aria-haspopup", "listbox")
     expect(colour_options(section)).to_have_count(5)
-    expect(section.locator("input[role=switch]")).to_have_count(2)
+    expect(section.locator("input[role=switch]")).to_have_count(1)
+    expect(section.get_by_test_id("map-now")).to_have_count(0)
     expect(page.locator(".map-shows")).to_have_count(0)
     key = page.locator(".map-legend")
     expect(section.get_by_test_id("map-units")).to_be_visible(timeout=30000)
     pick_colour(section, "coverage")
     expect(key.get_by_test_id("key-layer")).to_have_text("Evidence coverage · by county")
     expect(section.get_by_test_id("map-units")).to_have_count(0)
-    expect(section.get_by_test_id("map-now")).to_contain_text("evidence coverage")
     pick_colour(section, "homes")
     section.get_by_role("radio", name="Number of homes").check()
     expect(key.get_by_test_id("key-layer")).to_have_text(
@@ -582,9 +588,11 @@ def test_methods_page_is_a_plain_document(browser, base_url):
             "el => getComputedStyle(el).gridTemplateColumns.split(' ').length"
         )
         assert n == cols, (viewport, n)
-        # Short cards: one line, at most three bullets, the detail folded away.
+        # Short cards: one line; the few bullets (at most three) and the detail folded away.
         for card in doc.locator(".mp-card[data-part]").all():
             assert card.locator(".mp-points li").count() <= 3
+            assert card.locator(".mp-points").count() == card.locator(".mp-more .mp-points").count()
+            expect(card.locator(".mp-points")).to_be_hidden()
         folds = doc.locator("details.mp-more")
         assert folds.count() >= 13
         assert doc.locator("details.mp-more[open]").count() == 0
@@ -692,7 +700,9 @@ def test_phone_sheet_reads_like_the_wide_panel(browser, base_url):
         )
         nav = page.locator(".hud-sheet .result-tabs")
         expect(nav).to_be_attached(timeout=30000)
-        expect(nav.locator(".result-tab")).to_have_text(["Answer", "Compare", "Why"])
+        expect(nav.locator(".result-tab")).to_have_text(
+            ["Answer"] if name == "county" else ["Answer", "Compare", "Why"]
+        )
         expect(page.locator(".result-tabs")).to_have_count(1)
         # The Results title shares the Change line's row; Story and Share sit at the tabs' end.
         change = page.get_by_test_id("phone-change")
@@ -723,21 +733,23 @@ FONTS_JS = """async (head) => {
     (f) => f.family.replace(/"/g, '') === fam && f.status === 'loaded');
   const first = (sel) => { const el = document.querySelector(sel);
     return el ? getComputedStyle(el).fontFamily.split(',')[0].replace(/"/g, '').trim() : ''; };
-  return { sans: loaded('DM Sans'), serif: loaded('Newsreader'),
+  return { sans: loaded('DM Sans'),
+           others: [...new Set(faces.map((f) => f.family.replace(/"/g, '')))]
+             .filter((f) => !f.startsWith('DM Sans')),
            body: first('body'), head: first(head) };
 }"""
 
-# Each page's title and its face: the home and Methods titles in the serif, the tool's panel
-# titles in the sans (bold, as the Results headline; Ye's round 5).
+# Each page's title: the home, tool and Methods titles are all in the one face (Ye, 15 Dec:
+# every word in the tool shares one font).
 FONT_HEADS = {
-    "#/": (".intro-title", "Newsreader"),
-    "tool": (".dock-title", "DM Sans"),
-    "#/method?v=1&s=TL": (".mp-title", "Newsreader"),
+    "#/": ".intro-title",
+    "tool": ".dock-title",
+    "#/method?v=1&s=TL": ".mp-title",
 }
 
 
 def test_fonts_load_on_every_page(browser, base_url):
-    """Both web fonts load on Home, Tool and Methods & GitHub; each title is in its face."""
+    """The one web font loads on Home, Tool and Methods & GitHub; each title is in it."""
     for route in ("#/", SCREENS["state"], "#/method?v=1&s=TL"):
         context = browser.new_context(viewport=DESKTOP)
         page = context.new_page()
@@ -745,12 +757,177 @@ def test_fonts_load_on_every_page(browser, base_url):
         page.goto(f"{base_url}{route}")
         expect(page.locator(".site-pill")).to_be_visible(timeout=30000)
         page.wait_for_timeout(1500)
-        sel, face = FONT_HEADS.get(route, FONT_HEADS["tool"])
+        sel = FONT_HEADS.get(route, FONT_HEADS["tool"])
         got = page.evaluate(FONTS_JS, sel)
-        assert got["sans"] and got["serif"], (route, got)
+        assert got["sans"], (route, got)
+        # No second web font is declared at all.
+        assert got["others"] == [], (route, got)
         assert got["body"] == "DM Sans", (route, got)
-        assert got["head"] == face, (route, got)
-        # Both start loading with the page (preloaded), so they are ready for the first paint.
-        assert page.locator('link[rel="preload"][as="font"]').count() == 2
+        assert got["head"] == "DM Sans", (route, got)
+        # It starts loading with the page (preloaded), so it is ready for the first paint.
+        assert page.locator('link[rel="preload"][as="font"]').count() == 1
+        assert watch.problems == [], (route, watch.problems)
+        context.close()
+
+
+# Every word drawn on the page: each text node's element, each form control and each SVG text,
+# with the first family of its computed font. Hidden parts are skipped (they draw nothing).
+FAMILIES_JS = """() => {
+  const fam = (el) => getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '').trim();
+  const shown = (el) => { const cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getClientRects().length > 0; };
+  const out = {};
+  const add = (el, what) => { if (!shown(el)) return; const f = fam(el);
+    const name = `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`;
+    if ((out[f] ||= []).length < 5) out[f].push(`${name}: ${what}`);
+    out[f].n = (out[f].n || 0) + 1; };
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const t = n.textContent.trim();
+    const el = n.parentElement;
+    if (t && el && !el.closest('script, style, noscript')) add(el, t.slice(0, 40));
+  }
+  document.querySelectorAll('input, select, textarea, button, text')
+    .forEach((el) => add(el, '(control)'));
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, { n: v.n, eg: [...v] }]));
+}"""
+
+# The key screens, with the parts that draw ids, formulas and headings in place: Home,
+# Answer, a county, Compare, Why (expanded: steps, evidence, assumption ids), Methods (open
+# details: formulas, ids), Slides and the slide text view.
+ONE_FONT_ROUTES = (
+    "#/",
+    SCREENS["state"],
+    SCREENS["county"],
+    SCREENS["compare"],
+    SCREENS["reform"],
+    "#/method?v=1&s=TL",
+    "#/slides?v=1&s=TL&r=adu",
+)
+
+
+def families_on(page: Page) -> dict:
+    page.wait_for_timeout(800)
+    return page.evaluate(FAMILIES_JS)
+
+
+# The colour of each result figure on screen, beside the --figure token's own colour.
+FIGURES_JS = """(sels) => {
+  const probe = document.createElement('span');
+  probe.style.color = 'var(--figure)';
+  document.body.append(probe);
+  const figure = getComputedStyle(probe).color;
+  probe.remove();
+  const out = {};
+  for (const sel of sels) {
+    const els = [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length);
+    out[sel] = els.map((e) => getComputedStyle(e).color);
+  }
+  return { figure, out };
+}"""
+
+# Result figures (Ye, 15 Dec: "use some purple color for the number"): each must be drawn in
+# the figure colour; the ones marked False must be on screen there.
+FIGURE_PARTS = {
+    SCREENS["state"]: {
+        "[data-testid=pv-lead] .lead-number": True,
+        "[data-testid=headline-middle] .tick": True,
+        '.pv-fact:is([data-fact="change"], [data-fact="baseline"]) .pv-fact-value': True,
+        ".al-chance dd": False,
+        ".year-value": False,
+    },
+    SCREENS["compare"]: {".num-btn": True},
+    # A county with no reform on: its likely range (a number button) and its middle.
+    SCREENS["county"]: {
+        "[data-testid=place-result-range] .num-btn": True,
+        "[data-testid=place-result-value] .fig": True,
+    },
+    SCREENS["reform"]: {".num-btn": True, "[data-testid=why-middle] .num-btn": False},
+    "#/slides?v=1&s=TL&r=adu": {
+        ".slide-frame:not(.is-off) .slide-big-value": True,
+        ".slide-frame:not(.is-off) .slide-mid .fig": True,
+        ".slide-frame:not(.is-off) .slide-chart-value": True,
+    },
+}
+
+
+def test_result_numbers_share_the_figure_colour(browser, base_url):
+    """Every result figure (ranges, middles, number buttons, slide numbers) is in --figure.
+
+    The years counted stay in the text colour.
+    """
+    for route, parts in FIGURE_PARTS.items():
+        context = browser.new_context(viewport=DESKTOP)
+        page = context.new_page()
+        watch = Watch(page, base_url)
+        page.goto(f"{base_url}{route}")
+        if route.startswith("#/slides"):
+            expect(page.locator(".slide-frame:not(.is-off) .slide-big-value")).to_be_visible(
+                timeout=60000
+            )
+        else:
+            shell.wait_results(page)
+            if route == SCREENS["county"]:
+                expect(page.get_by_test_id("place-result-value")).to_be_visible(timeout=60000)
+        got = page.evaluate(FIGURES_JS, list(parts))
+        for sel, needed in parts.items():
+            colours = got["out"][sel]
+            if needed:
+                assert colours, (route, sel, "not on screen")
+            assert all(c == got["figure"] for c in colours), (route, sel, colours, got["figure"])
+        if route == SCREENS["state"]:
+            years = page.evaluate(
+                """() => [...document.querySelectorAll('.pv-fact[data-fact="span"] .pv-fact-value')]
+                  .map((e) => getComputedStyle(e).color)"""
+            )
+            assert all(c != got["figure"] for c in years), years
+        assert watch.problems == [], (route, watch.problems)
+        context.close()
+
+
+def test_every_word_is_in_one_font_family(browser, base_url):
+    """Every word on every key screen is in the tool's one family (DM Sans).
+
+    That covers headings, ids, formulas, keys, chart and map labels, controls, the Ask box and
+    the printed slides. It fails as soon as any second family (a serif, a monospace, the map
+    library's own face) draws a word, and names the parts that use it.
+    """
+    for route in ONE_FONT_ROUTES:
+        context = browser.new_context(viewport=DESKTOP)
+        page = context.new_page()
+        watch = Watch(page, base_url)
+        page.goto(f"{base_url}{route}")
+        expect(page.locator(".site-pill")).to_be_visible(timeout=30000)
+        if route.startswith("#/slides"):
+            expect(page.locator(".slide-frame").first).to_be_attached(timeout=60000)
+        elif route == "#/":
+            expect(page.locator(".intro-title")).to_be_visible(timeout=30000)
+        elif route.startswith("#/method"):
+            expect(page.locator(".mp-title")).to_be_visible(timeout=30000)
+        else:
+            shell.wait_results(page)
+            if route == SCREENS["reform"]:
+                shell.open_expand(page)
+        got = families_on(page)
+        assert set(got) == {"DM Sans"}, (route, got)
+        if route.startswith("#/slides"):
+            # The text view, and every slide as printed.
+            page.get_by_role("button", name="Read as page").click()
+            expect(page.locator(".slides-text-item").first).to_be_visible()
+            got = families_on(page)
+            assert set(got) == {"DM Sans"}, (route, "read as page", got)
+            page.get_by_role("button", name="Read as page").click()
+            page.emulate_media(media="print")
+            got = families_on(page)
+            assert set(got) == {"DM Sans"}, (route, "print", got)
+            page.emulate_media(media="screen")
+        elif route == SCREENS["state"]:
+            # The Ask box, opened: its input, chips and answer words.
+            ask = page.get_by_role("button", name=re.compile(r"^Ask about this run"))
+            if ask.count():
+                ask.first.click()
+                page.wait_for_timeout(600)
+                got = families_on(page)
+                assert set(got) == {"DM Sans"}, (route, "ask", got)
         assert watch.problems == [], (route, watch.problems)
         context.close()

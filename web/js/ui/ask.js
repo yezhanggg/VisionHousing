@@ -409,7 +409,7 @@ export function AskBox({ county = "" }) {
               <${Icon} name="arrowUp" size=${16} /></button>`}
       </form>
       <p class="ask-privacy" id="ask-privacy">Answered in this page from this run's records by fixed rules (no AI).
-        Your question is not sent anywhere or kept. Enter asks; Shift+Enter starts a new line.</p>
+        Your question is not sent anywhere or kept.<span class="visually-hidden"> Enter asks; Shift+Enter starts a new line.</span></p>
       ${ai && html`<button type="button" class="ask-chat-link ask-use-ai" data-testid="ask-use-ai" onClick=${() => pickFixed(false)}>Use the AI assistant</button>`}
       <p class="visually-hidden" role="status" aria-live="polite" data-testid="ask-live">${said}</p>
     </div>`}

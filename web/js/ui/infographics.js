@@ -74,7 +74,7 @@ export function Headline({ lead, state, chip = null, span = "", card = false, ch
   return html`<div class=${`lead ig-head ${card ? "pv-card pv-head" : ""}`} ref=${ref} data-part="headline" data-testid=${card ? "pv-lead" : undefined}>
     <p class="lead-label">${label}</p>
     <p class=${`lead-number ${card ? "pv-value" : ""}`}><${Ticker} text=${added ? (zero ? MEASURED_ZERO : rangeText(sh)) : sh.p50} live=${true} /></p>
-    <p class="ig-mid" data-testid="headline-middle">${added ? "middle " : "likely "}<${Ticker} text=${added ? sh.p50 : rangeText(sh)} /></p>
+    <p class="ig-mid" data-testid="headline-middle">${added ? "middle " : "range "}<${Ticker} text=${added ? sh.p50 : rangeText(sh)} /></p>
     <${RangeBar} label=${label} n=${lead} lo=${lo} hi=${hi} grow=${true} />
     ${added && html`<${UnitLine} label=${lead.label?.text} span=${span} />`}
     ${chip && html`<span class="ig-chip">${chip}</span>`}

@@ -5,6 +5,10 @@
   its part of a tract's lots; everything else keeps the statewide floor.
 - ``vt_parking_town_bylaws`` / ``wy_parking_local``: verified local parking
   minimums into the parking mix, the default elsewhere.
+- ``oh_parking_local`` / ``me_parking_local`` / ``nc_parking_local``: the same for
+  the Ohio, Maine and North Carolina parking readings; a North Carolina county's
+  own rule covers only its unincorporated area (pieces outside every
+  incorporated place).
 
 Every case checks the three rules: the variant equals the benchmark with no
 readings (draw for draw), drafts never feed a number, and a reading counts only
@@ -99,12 +103,18 @@ def test_variants_and_alternative_rows_are_listed():
     assert v["vt_missing_middle_town_bylaws"].options == {"local_rights": "town_bylaws"}
     assert v["vt_parking_town_bylaws"].options["readings_state"] == "VT"
     assert v["wy_parking_local"].options["readings_state"] == "WY"
+    for st in ("OH", "ME", "NC"):
+        name = f"{st.lower()}_parking_local"
+        assert v[name].reform == "parking"
+        assert v[name].options == {"minimums": "local_readings", "readings_state": st}
     with open("assumptions/alternatives.yaml", encoding="utf-8") as fh:
         alt = yaml.safe_load(fh)
     rows = {r.get("variant") or r.get("id"): r for f in alt["reforms"].values() for r in f["rows"]}
     assert rows["vt_missing_middle_town_bylaws"]["states"] == ["VT"]
     assert rows["vt_parking_town_bylaws"]["states"] == ["VT"]
     assert rows["wy_parking_local"]["states"] == ["WY"]
+    for st in ("OH", "ME", "NC"):
+        assert rows[f"{st.lower()}_parking_local"]["states"] == [st]
     wy_adu = rows["wy_adu_local"]
     assert wy_adu["kind"] == "planned" and wy_adu["states"] == ["WY"]
     assert "Laramie ADU permission not confirmed by a use-table row" in " ".join(
@@ -262,6 +272,121 @@ def test_parking_minimums_gate_on_dates_and_ignore_drafts_and_flags():
     assert old.empty and "Burlington (city) (checked on 2026-11-26" in " ".join(onotes)
     wy0, wnotes0 = local_parking_minimums("WY", as_of=OLD)
     assert wy0.empty and "Laramie (city) (checked on 2026-11-26" in " ".join(wnotes0)
+
+
+LATER = "2026-12-15"  # after the Ohio, Maine and North Carolina check (2026-12-06)
+
+
+def test_ohio_maine_north_carolina_minimums_count_only_once_checked():
+    """Only verified, unflagged facts with a number feed, and only from their check date."""
+    for st in ("OH", "ME", "NC"):
+        early, notes = local_parking_minimums(st, as_of="2026-12-05")
+        assert early.empty and "after the run's as-of date" in " ".join(notes)
+    oh, notes = local_parking_minimums("OH", as_of=LATER)
+    assert len(oh) == 6 and set(oh["geoid"].str.len()) == {7}  # Census places
+    text = " ".join(notes)
+    assert "Piqua (city) (no number in the parking fact)" in text  # demand-based, no minimum
+    assert "Dayton (city) (draft reading)" in text  # drafts never feed
+    berea = oh.set_index("name").loc["Berea (city)"]
+    assert berea["min_apartment"] == 1.0  # a range: the smallest stated minimum first
+    me, notes = local_parking_minimums("ME", as_of=LATER)
+    assert list(me["name"]) == ["Lewiston (city)"]  # the other verified towns are flagged
+    assert " ".join(notes).count("parking fact flagged") == 4
+    nc, notes = local_parking_minimums("NC", as_of=LATER)
+    assert set(nc["geoid"]) == {"37019", "37129"}  # Brunswick, New Hanover: county rules
+    assert set(nc["county"]) == {"37019", "37129"}
+    assert "Jacksonville (city) (no number in the parking fact)" in " ".join(notes)
+
+
+def test_county_reading_covers_only_the_unincorporated_area():
+    from visionhousing.law.places import place_pieces, readings_on_places
+
+    tp = pd.DataFrame(
+        {
+            "tract": ["37129000100"] * 3 + ["37129000200"],
+            "county": ["37129"] * 4,
+            "place": ["74440", "12345", "99999", "99999"],  # a town, a CDP, outside places
+            "housing_units_2020": [600, 300, 100, 400],
+        }
+    )
+    pieces = place_pieces(tp, incorporated=["74440"])
+    by = pieces.set_index(["tract", "cousub"])["housing_units_2020"]
+    assert by[("37129000100", "99999")] == 400  # the CDP counts with the rest of the county
+    assert by[("37129000100", "74440")] == 600
+    assert pieces.groupby("tract")["housing_units_2020"].sum().tolist() == [1000, 400]
+    assert set(place_pieces(tp)["cousub"]) == {"74440", "12345", "99999"}  # default: unchanged
+    rows = pd.DataFrame(
+        {"geoid": ["37129", "3774440", "37999"], "county": ["37129", "37744", "37999"],
+         "name": ["County", "Town", "Nowhere"]}
+    )  # fmt: skip
+    out = readings_on_places(rows, tp).set_index("name")
+    assert out.loc["County", "geoid"] == "3712999999" and out.loc["County", "county"] == "37129"
+    assert out.loc["Town", "geoid"] == "3712974440"
+    assert "Nowhere" not in out.index  # a county with no piece cannot be placed
+
+
+def _tl_with_county_reading(ctx, monkeypatch, level=3.0, places=True):
+    """Testland with one verified county reading (5-digit geoid) and its place pieces."""
+    c = replace(ctx, local_law=None)
+    tracts = c.tracts.assign(geoid=c.tracts["geoid"].astype(str))
+    county = str(tracts["county"].iloc[0])
+    mine = tracts[tracts["county"].astype(str) == county]["geoid"]
+    tp = pd.DataFrame(
+        {"tract": list(mine) * 2, "county": county,
+         "place": ["00001"] * len(mine) + ["99999"] * len(mine),
+         "housing_units_2020": [3] * len(mine) + [1] * len(mine)}
+    )  # fmt: skip  # every tract: 3/4 in a town, 1/4 unincorporated
+    c.derived[("parking_law_table", "tract_places")] = tp
+    if places:
+        c.derived[("parking_law_table", "places_2020")] = pd.DataFrame(
+            {"place": ["00001"], "place_type": ["incorporated"], "counties": [county]}
+        )
+    doc = {
+        "doc_id": "tl_county", "state": "TL", "title": "Test County code", "publisher": "County",
+        "url": "https://testcounty.example/code.pdf", "retrieved_on": "2026-11-01",
+        "sha256": "0" * 64, "kind": "bylaw", "version_state": "final",
+        "effective_date": "2026-01-01",
+    }  # fmt: skip
+    fact = {
+        "topic": "parking", "value": f"{level} per unit", "review": "verified",
+        "evidence": [{"doc_id": "tl_county", "locator": "Sec. 1", "quote": "spaces per unit"}],
+        "numbers": {"residential_min_per_unit": level},
+    }  # fmt: skip
+    place = {
+        "place_id": "tl_county", "state": "TL", "name": "Test County (unincorporated)",
+        "geoid": county, "status": "verified", "reviewed_on": "2026-11-01",
+        "effective_date": "2026-01-01", "facts": [fact],
+    }  # fmt: skip
+    readings = LocalReadings(documents=(doc,), places=(place,))
+    import visionhousing.law.local_readings as lr
+
+    monkeypatch.setattr(lr, "load_local_readings", lambda *a, **k: readings)
+    return c
+
+
+def test_county_reading_enters_the_mix_on_its_unincorporated_part(tl, monkeypatch):
+    c = _tl_with_county_reading(tl, monkeypatch)
+    a = _parking(c)
+    b = _parking(c, minimums="local_readings", readings_state="TL")
+    share = b.result.records["parking_verified_share"]
+    assert 0 < share.p50 < 1
+    assert b.added.p50 > a.added.p50  # 3.0 spaces is above the default minimum
+    assert "census_place_codes_2020" in share.source_ids
+    assert any("outside every incorporated place" in n for n in b.result.notes)
+    # a quarter of the county's homes: the county reading never reaches the town's part
+    whole = _tl_with_county_reading(tl, monkeypatch, places=True)
+    whole.derived[("parking_law_table", "tract_places")] = whole.derived[
+        ("parking_law_table", "tract_places")
+    ].assign(place="99999")
+    w = _parking(whole, minimums="local_readings", readings_state="TL")
+    np.testing.assert_allclose(
+        share.p50, w.result.records["parking_verified_share"].p50 / 4, rtol=1e-9
+    )
+    # no places_2020: towns cannot be told apart, so every home keeps the default
+    bare = _tl_with_county_reading(tl, monkeypatch, places=False)
+    d = _parking(bare, minimums="local_readings", readings_state="TL")
+    np.testing.assert_allclose(d.result.added, _parking(bare).result.added, rtol=1e-12, atol=1e-9)
+    assert any("no places_2020 table" in n for n in d.result.notes)
 
 
 def test_parking_old_rule_reproduces_the_earlier_runs(old_rule):

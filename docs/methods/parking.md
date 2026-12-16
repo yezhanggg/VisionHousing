@@ -228,6 +228,38 @@ With the earlier as-of date (2026-11-24, only the in-force date tested) the
 Vermont variant used Barre, Colchester and Montpelier only: 70.7 (30.3-141.3);
 the Wyoming variant used nothing and equalled the benchmark.
 
+## Ohio, Maine and North Carolina local readings (variants `oh_parking_local`, `me_parking_local`, `nc_parking_local`)
+
+Parking minimums were read in a few places of each state on 2026-12-06 (the
+place's own site only; `assumptions/law/local_readings.yaml`). They feed the
+same mix as Wyoming's, through option `minimums: local_readings` and
+`readings_state` (`OH`, `ME` or `NC`), off by default. The same rules pick the
+numbers (verified fact, checked by and in force on the run's as-of date, no
+open flag, smallest stated minimum first):
+
+- **Ohio.** The verified cities with a number, placed as Census places
+  through `tract_places`. Piqua (demand-based parking, no fixed minimum) and
+  the drafts keep the default.
+- **Maine.** Lewiston only, placed through `tract_municipalities`. The other
+  verified towns carry an open question (for example which parts of a town
+  are growth areas under the state cap, 30-A M.R.S. § 4364-F), so they keep
+  the default. Maine's parking law is applied as in the benchmark.
+- **North Carolina.** The Brunswick and New Hanover County rules. A county
+  zones only outside its towns, so its rule covers the county's pieces of
+  `tract_places` outside every incorporated place (`places_2020`;
+  census-designated places count as unincorporated). The state law already
+  bars minimums outside the coastal-area counties, and both counties are in
+  that area, so the variant changes the coastal result only.
+
+Limits. The verified places hold a small share of each state's homes (record
+`parking_verified_share`), so each variant speaks for those places, not the
+state. In North Carolina, land a town plans outside its limits is not on the
+Census place map, so it counts under the county's rule here. The readings
+were checked on 2026-12-06: while the runs' as-of date is earlier, none
+counts and each variant equals the benchmark draw for draw (up to
+floating-point rounding). Current values are in the
+[Alternatives table](../USER_GUIDE.md#2-reform) (Reform screen, Alternatives).
+
 ## Baseline-window sensitivity
 
 **Variant `parking_baseline_window_pa_2022_2025`** (Pennsylvania only) re-runs

@@ -65,7 +65,7 @@ def swaps(rank: dict, pair: dict) -> list[str]:
 def test_pair_line_on_the_first_view_equals_the_api(browser, base_url):
     rank = api(base_url, "states/TL/comparisons?part=ranking")["ranking"]
     pair = leading_pair(rank)
-    context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     box = page.get_by_test_id("pair-line")
     expect(box).to_be_visible(timeout=SLOW)
@@ -135,7 +135,7 @@ def test_bars_come_before_the_sentence_at_1280x720(browser, base_url):
     long sentence comes after.
     """
     context, page, watch = open_route(
-        browser, base_url, "compare", {"width": 1280, "height": 720}, query="v=1&s=TL"
+        browser, base_url, "compare", {"width": 1280, "height": 720}, query="v=1&s=TL&r=adu"
     )
     wait_results(page)
     expect(page.get_by_test_id("pair-line")).to_be_visible(timeout=SLOW)
@@ -165,7 +165,7 @@ def test_bars_come_before_the_sentence_at_1280x720(browser, base_url):
 
 
 def test_pair_line_fits_a_phone(browser, base_url):
-    context, page, _watch = open_route(browser, base_url, "compare", PHONE, query="v=1&s=TL")
+    context, page, _watch = open_route(browser, base_url, "compare", PHONE, query="v=1&s=TL&r=adu")
     wait_results(page)
     expect(page.get_by_test_id("pair-line")).to_be_attached(timeout=SLOW)
     no_sideways_scroll(page, PHONE["width"])
@@ -264,7 +264,7 @@ def mark_tod_not_measured(page) -> None:
 
 
 def test_not_measured_reform_is_labelled_and_never_paired(browser, base_url):
-    context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL&r=adu")
     # Let the first view settle, so the reload cuts off no request of its own.
     wait_results(page)
     expect(page.get_by_test_id("pair-line")).to_be_visible(timeout=SLOW)
@@ -320,10 +320,15 @@ def route_leading_pair(page, share: float, near_tie: bool) -> None:
     page.route("**/api/v1/states/TL/comparisons?part=ranking*", ranking_reply)
 
 
-def test_not_settled_note_only_for_a_near_tie(browser, base_url):
-    """Overlapping ranges at 94% get no "not settled" note; a near tie does."""
+def test_a_near_tie_reads_too_close_to_call(browser, base_url):
+    """A near tie reads "Too close to call" in its one plain point, with no second note.
+
+    Overlapping ranges at 94% are not a near tie: the plain point names the leader.
+    """
     for share, tie in ((0.94, False), (0.51, True)):
-        context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL")
+        context, page, watch = open_route(
+            browser, base_url, "compare", DESKTOP, query="v=1&s=TL&r=adu"
+        )
         wait_results(page)
         expect(page.get_by_test_id("pair-line")).to_be_visible(timeout=SLOW)
         route_leading_pair(page, share, tie)
@@ -334,12 +339,13 @@ def test_not_settled_note_only_for_a_near_tie(browser, base_url):
         wait_results(page)
         box = page.get_by_test_id("pair-line")
         expect(box).to_be_visible(timeout=SLOW)
+        expect(box.get_by_test_id("pair-plain")).to_be_visible()
+        expect(box.get_by_test_id("pair-not-settled")).to_have_count(0)
+        expect(box).not_to_contain_text("not settled")
         if tie:
-            expect(box).to_contain_text("not settled")
-            expect(box.get_by_test_id("pair-not-settled")).to_have_count(1)
+            expect(box.get_by_test_id("pair-plain")).to_contain_text("Too close to call")
         else:
-            expect(box.get_by_test_id("pair-plain")).to_be_visible()
-            expect(box).not_to_contain_text("not settled")
+            expect(box.get_by_test_id("pair-plain")).not_to_contain_text("Too close to call")
         box.scroll_into_view_if_needed()
         shot(page, f"compare-not-settled-{'tie' if tie else 'apart'}")
         assert watch.problems == []

@@ -326,6 +326,33 @@ non_benchmark_enacted:
     evidence:
       - {locator: "SL2026-59 HTML offset 166983, PDF p. 49", quote: "Each local government shall provide to the applicant prior to a development approval the current fee schedule and a fee estimate."}
       - {locator: "SL2026-59 HTML offset 168358, PDF p. 49", quote: "Nothing in this section shall be construed to limit or otherwise affect the power or authority of a local government to impose fees consistent with its statutory authority or constitutional requirements."}
+  # Read 2026-12-15 (re-check of the enacted acts to 15 Dec 2026): S.L. 2026-65
+  # became law after the 2026-11-29 reading. Its only Chapter 160D section is
+  # s. 1.24; a term search of the whole act finds no ADU, parking, zoning or
+  # development-fee text.
+  - provision_id: nc_sl2026_65_lgc_fee_report
+    citation: "S.L. 2026-65 (SB 177), s. 1.24, amending G.S. 160D-402.1(b)"
+    topic: fee_disclosure
+    status: enacted
+    effective_date: 2026-11-30
+    checked_on: 2026-12-15
+    source_id: nc_session_laws
+    url: https://www.ncleg.gov/EnactedLegislation/SessionLaws/PDF/2025-2026/SL2026-65.pdf
+    summary_own_words: >-
+      Became law without the Governor's signature on 2026-11-30, effective
+      then (s. 3.2). Section 1.24 rewrites G.S. 160D-402.1(b): the Local
+      Government Commission must publish its statewide report of local fee
+      schedules every year, and the report covers the schedules local
+      governments sent it under subsection (a). The first report is due by
+      2027-12-01.
+    benchmark_bearing: >-
+      Not the fee benchmark: it changes what a state agency publishes, not
+      what a local government may charge. The rows nc_fees_framework and
+      nc_160d_402_1_fee_transparency stay as they are.
+    evidence:
+      - {locator: "SL2026-65 PDF p. 29 (s. 1.24(a))", quote: "G.S. 160D-402.1(b), as enacted by Section 49(b) of S.L. 2026-59, reads as rewritten:"}
+      - {locator: "SL2026-65 PDF p. 29 (s. 1.24(b))", quote: "The first report due to be published by the Local Government Commission pursuant to G.S. 160D-402.1(b), as amended by this section, shall be submitted no later than December 1, 2027."}
+      - {locator: "SL2026-65 PDF p. 62 (s. 3.2)", quote: "Except as otherwise provided, this act is effective when it becomes law."}
   - provision_id: nc_sl2026_41_s39_5_litigation
     citation: "S.L. 2026-41 (SB 257, Current Operations Appropriations Act of 2026), s. 39.5 (G.S. 160D-1403.1, 160D-1405, 160D-403(b1), 160D-405(b), 143-755, 6-21.7)"
     topic: land_use_litigation

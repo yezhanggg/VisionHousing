@@ -108,7 +108,9 @@ def consistent(token, value):
     """True when a written number is the engine value rounded the way the text layer rounds."""
     for v in (abs(value), 100.0 * abs(value)):
         for sig in range(2, 7):
-            if token in (normalise(num(v, sig)), normalise(count(v, sig))):
+            # A count under one is written "under 1": its number token is "1".
+            counted = {normalise(x) for x in numbers_in(count(v, sig))}
+            if token == normalise(num(v, sig)) or token in counted:
                 return True
         if token == normalise(str(round(v))):
             return True
@@ -157,7 +159,7 @@ def test_rounding_and_units():
     assert show(1.05, "ratio") == "\u00d71.05"
     assert show(2030, "year") == "2030"
     assert count(34.22) == "34"
-    assert count(0.587) == "0.587"
+    assert count(0.587) == "under 1"  # homes are whole; under one is never "0.587"
     assert count(41903.9) == "41,900"
     # The PA near tie: two different records never print the same text.
     assert num(4573) == "4,570" and num(4636) == "4,640"

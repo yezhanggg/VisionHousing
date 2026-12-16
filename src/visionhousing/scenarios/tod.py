@@ -344,7 +344,8 @@ DATA_SOURCES = {
 type, rents and home values; Building Permits Survey 5+ unit baseline)."""
 
 NETWORK_SOURCES = ("osm_overpass_walk", "gtfs_agency_feeds")
-"""Registry ids behind the network walksheds (map and schedules)."""
+"""Registry ids behind the network walksheds (map and schedules). A state whose map is read
+from the Overture release cites that source instead (``TodScope.network_sources``)."""
 
 _CHUNK_ROWS = 200_000
 
@@ -473,11 +474,17 @@ class TodScope:
         name: Scenario id.
         distance: ``0.25``, ``0.5``, ``0.75`` (miles from any major stop) or
             ``"d07"`` (the major-stop rule).
+        walk: ``"straight"`` or ``"network"``.
+        network_sources: Registry ids a network run cites for its walksheds: the
+            state's walking network (Overpass or the Overture release,
+            :func:`visionhousing.features.transit_walk.with_network_source`) and the
+            schedules. Changes no number.
     """
 
     name: str
     distance: Any = DEFAULT_DISTANCE
     walk: str = "straight"
+    network_sources: tuple[str, ...] = NETWORK_SOURCES
 
     def __post_init__(self) -> None:
         """Check the distance and the walk measure."""
@@ -1175,7 +1182,7 @@ def tod_funnel(
                 f"/ eligible land {rec.format_number(total / M2_PER_ACRE, 'acres')} (stops with no "
                 "usable street network keep their straight-line circle)"
             ),
-            source_ids=NETWORK_SOURCES,
+            source_ids=scope.network_sources,
             tier=0,
         )
     return TodResult(
@@ -1224,7 +1231,7 @@ def _state_records(
     for stage in STAGES:
         data_sources += DATA_SOURCES.get(stage, ())
         if stage == "eligible" and scope.walk == "network":
-            data_sources += list(NETWORK_SOURCES)
+            data_sources += list(scope.network_sources)
         if stage == "developable" and zoned:
             data_sources += list(ZONED_SOURCES)
         if stage == "capacity" and existing:

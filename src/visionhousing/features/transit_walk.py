@@ -19,10 +19,13 @@ This module makes the pack tables ``transit_walk_tract`` and
    within 200 m, else the nearest stop of the feed within 50 m). A bus stop
    with no current schedule is not major and is counted as "not covered".
 2. **Walksheds.** County by county, the walking network near the major stops is
-   read from OpenStreetMap (:mod:`visionhousing.data.sources.osm`) and the
-   dissolved network and straight-line walksheds are drawn at 1/4, 1/2 and
-   3/4 mile (:mod:`visionhousing.features.walkshed`). Stops in the neighbouring
-   counties of the same state are included, so walksheds cross county lines.
+   read from OpenStreetMap (:mod:`visionhousing.data.sources.osm`, or the same
+   map read from the Overture Maps release for the states listed in
+   ``assumptions/transit_walk.yaml``, :mod:`visionhousing.data.sources.overture`;
+   :func:`network_source` names which) and the dissolved network and
+   straight-line walksheds are drawn at 1/4, 1/2 and 3/4 mile
+   (:mod:`visionhousing.features.walkshed`). Stops in the neighbouring counties
+   of the same state are included, so walksheds cross county lines.
 3. **Tract areas.** Each walkshed is cut by every tract outline (2020
    cartographic boundary file): on the walkshed grid, a cell belongs to the
    tract holding its centre, and a tract's acres inside a walkshed are its
@@ -35,6 +38,10 @@ This module makes the pack tables ``transit_walk_tract`` and
 Shares and ratios are left to the reader of the table, so it stays small:
 share = ``network_acres_* / tract_acres``; network-to-straight ratio =
 ``network_acres_* / straight_acres_*``.
+
+A build check (:func:`walk_check`) compares the state's network and straight-line
+acres at 1/2 mile; a state far below the floor in ``assumptions/transit_walk.yaml``
+gets no walkshed table.
 """
 
 from __future__ import annotations
@@ -63,12 +70,17 @@ __all__ = [
     "build_transit_walk",
     "county_coverage",
     "describe",
+    "failed_check",
     "frequent_bus_stops",
     "load_rules",
     "major_stops",
+    "network_source",
     "peak_counts",
+    "sources_for",
     "tract_areas",
     "tract_labels",
+    "walk_check",
+    "with_network_source",
 ]
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -76,7 +88,11 @@ ASSUMPTIONS = ROOT / "assumptions" / "transit_walk.yaml"
 SQ_M_PER_ACRE = 4046.8564224
 MATCH_ID_MILES = 200 / 1609.344
 MATCH_NEAR_MILES = 50 / 1609.344
-_SOURCES = ["ntm_stops", "gtfs_agency_feeds", "osm_overpass_walk", "cb_2020_tract"]
+OSM_SOURCE = "osm_overpass_walk"
+"""Registry id of the walking network read through the Overpass API."""
+OVERTURE_SOURCE = "overture_transportation_walk"
+"""Registry id of the same network read from the pinned Overture Maps release."""
+_SOURCES = ["ntm_stops", "gtfs_agency_feeds", OSM_SOURCE, "cb_2020_tract"]
 
 
 def _band(miles: float) -> str:
@@ -196,6 +212,52 @@ def describe(table: str, name: str) -> tuple[str, str]:
 def load_rules(path: Path = ASSUMPTIONS) -> dict[str, Any]:
     """Read ``assumptions/transit_walk.yaml``."""
     return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+
+
+def network_source(state: str, rules: Mapping[str, Any] | None = None) -> str:
+    """Registry id of the walking network a state's walkshed tables are read from.
+
+    ``overture_transportation_walk`` for the states listed under ``overture.states`` in
+    ``assumptions/transit_walk.yaml``, else ``osm_overpass_walk`` (the Overpass API).
+    """
+    rules = load_rules() if rules is None else rules
+    listed = {str(s).upper() for s in (rules.get("overture") or {}).get("states", [])}
+    return OVERTURE_SOURCE if str(state).upper() in listed else OSM_SOURCE
+
+
+def with_network_source(ids: Sequence[str], state: str) -> tuple[str, ...]:
+    """``ids`` with the Overpass network id swapped for the state's own network source."""
+    if OSM_SOURCE not in ids:
+        return tuple(ids)
+    net = network_source(state)
+    return tuple(net if i == OSM_SOURCE else i for i in ids)
+
+
+def walk_check(tract: pd.DataFrame, rules: Mapping[str, Any]) -> tuple[float, bool]:
+    """The build check: ``(network / straight-line acres at the headline distance, passed)``.
+
+    Both acres are summed over the state's tracts. A state with no straight-line acres (no
+    major stop) passes with a share of 0: there is nothing to check.
+    """
+    label = _band(float(rules["network"]["headline_miles"]))
+    floor = float(rules["network"]["check"]["min_network_share"])
+    line = float(tract[f"straight_acres_{label}"].sum()) if len(tract) else 0.0
+    if line <= 0:
+        return 0.0, True
+    share = float(tract[f"network_acres_{label}"].sum()) / line
+    return share, share >= floor
+
+
+def failed_check(state: str, rules: Mapping[str, Any] | None = None) -> bool:
+    """Whether the state's last walkshed build failed the build check (``network.check.failed``)."""
+    rules = load_rules() if rules is None else rules
+    failed = ((rules.get("network") or {}).get("check") or {}).get("failed") or []
+    return str(state).upper() in {str(s).upper() for s in failed}
+
+
+def sources_for(state: str) -> list[str]:
+    """Registry ids behind the two walkshed tables of a state's pack."""
+    return list(with_network_source(_SOURCES, state))
 
 
 # --------------------------------------------------------------------------- frequent buses

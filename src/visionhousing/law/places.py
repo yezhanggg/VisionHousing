@@ -37,6 +37,16 @@ place-level readings (7-digit ``geoid``: state + place) to one row per county
 the place touches (``county`` + place), so the code that mixes local values
 into tracts reads both the same way. :func:`place_pieces` is never mixed
 with the municipal table: a tract's pieces add up to 1 in each.
+
+A county's own rule. In North Carolina a county zones only the land outside its
+towns, so a county reading (5-digit ``geoid``: state + county) covers the
+county's unincorporated area. Given the codes of the incorporated places (the
+pack's ``places_2020``, ``place_type`` ``incorporated``), :func:`place_pieces`
+counts every piece of a census-designated place (a statistical area, not a
+government) with the pieces outside every place (code ``99999``), and
+:func:`readings_on_places` puts a county reading on that piece (``county`` +
+``99999``). Land a town plans outside its limits is not on the Census place
+map, so it counts as the county's here.
 """
 
 from __future__ import annotations
@@ -58,6 +68,12 @@ __all__ = [
 
 PLACE_GEOID_DIGITS = 7
 """A place ``geoid`` is state (2) + place (5) digits; a county subdivision's is 10."""
+
+COUNTY_GEOID_DIGITS = 5
+"""A county reading's ``geoid`` is state (2) + county (3) digits: the county's own rule."""
+
+OUTSIDE_PLACES = "99999"
+"""``tract_places.place`` of a piece outside every Census place (2020 block assignment)."""
 
 
 def place_tract_shares(tract_munis: pd.DataFrame, county: str, cousub: str) -> pd.DataFrame:
@@ -199,7 +215,7 @@ def county_place_share(
     }
 
 
-def place_pieces(tract_places: pd.DataFrame) -> pd.DataFrame:
+def place_pieces(tract_places: pd.DataFrame, incorporated: Any = None) -> pd.DataFrame:
     """The pack's ``tract_places`` in the shape of ``tract_municipalities``.
 
     Returns ``tract``, ``county``, ``cousub`` (holding the 5-digit place code;
@@ -207,9 +223,17 @@ def place_pieces(tract_places: pd.DataFrame) -> pd.DataFrame:
     of municipal pieces (for example
     :func:`visionhousing.scenarios.parking.minimum_mix`) keys each piece as
     county + place. Every tract's pieces still add up to all its 2020 units.
+
+    Args:
+        tract_places: The pack's ``tract_places``.
+        incorporated: Optional 5-digit codes of the incorporated places (cities,
+            towns, villages). When given, every other place's piece (a
+            census-designated place) joins the piece outside every place, so
+            county + ``99999`` is the county's unincorporated area. ``None``
+            (the default) keeps every place apart.
     """
     t = tract_places.copy()
-    return pd.DataFrame(
+    out = pd.DataFrame(
         {
             "tract": t["tract"].astype(str),
             "county": t["county"].astype(str).str.zfill(5),
@@ -217,6 +241,12 @@ def place_pieces(tract_places: pd.DataFrame) -> pd.DataFrame:
             "housing_units_2020": pd.to_numeric(t["housing_units_2020"], errors="coerce"),
         }
     )
+    if incorporated is None:
+        return out
+    towns = {str(p).zfill(5) for p in incorporated}
+    out["cousub"] = out["cousub"].where(out["cousub"].isin(towns), OUTSIDE_PLACES)
+    keys = ["tract", "county", "cousub"]
+    return out.groupby(keys, as_index=False, sort=False)["housing_units_2020"].sum()
 
 
 def readings_on_places(rows: pd.DataFrame, tract_places: pd.DataFrame) -> pd.DataFrame:
@@ -224,9 +254,12 @@ def readings_on_places(rows: pd.DataFrame, tract_places: pd.DataFrame) -> pd.Dat
 
     Each row whose ``geoid`` is state + place becomes one row per county the
     place has a piece in (``geoid`` = county + place, ``county`` = that
-    county), matching the keys of :func:`place_pieces`. Rows of a place with
-    no piece in the table are dropped (it cannot be placed); other rows are
-    returned unchanged.
+    county), matching the keys of :func:`place_pieces`. A county's own rule
+    (5-digit ``geoid``) becomes the row of the county's piece outside every
+    place (``geoid`` = county + ``99999``), which is its unincorporated area
+    when the pieces come from :func:`place_pieces` with ``incorporated``.
+    Rows of a place or county with no piece in the table are dropped (it
+    cannot be placed); other rows are returned unchanged.
     """
     if rows.empty:
         return rows.copy()
@@ -236,9 +269,14 @@ def readings_on_places(rows: pd.DataFrame, tract_places: pd.DataFrame) -> pd.Dat
     )
     tp["key"] = tp["county"].str[:2] + tp["place"]
     counties = tp.groupby("key")["county"].apply(lambda c: sorted(set(c)))
+    known = set(tp["county"])
     out: list[dict[str, Any]] = []
     for row in rows.to_dict("records"):
         g = str(row["geoid"])
+        if len(g) == COUNTY_GEOID_DIGITS:
+            if g in known:
+                out.append({**row, "geoid": g + OUTSIDE_PLACES, "county": g})
+            continue
         if len(g) != PLACE_GEOID_DIGITS:
             out.append(row)
             continue

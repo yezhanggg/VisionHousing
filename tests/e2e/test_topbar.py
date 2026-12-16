@@ -35,8 +35,8 @@ ENTRIES = ["Home", "Tool", "Methods & GitHub"]
 PAGES = {
     "#/": "home",
     "#/state?v=1&s=TL&r=adu": "tool",
-    "#/reform/adu?v=1&s=TL": "tool",
-    "#/compare?v=1&s=TL": "tool",
+    "#/reform/adu?v=1&s=TL&r=adu": "tool",
+    "#/compare?v=1&s=TL&r=adu": "tool",
     "#/state?v=1&s=TL&c=99001": "tool",  # a county open on the Answer
     "#/method?v=1&s=TL": "method",
     "#/slides?v=1&s=TL&r=adu": "slides",
@@ -80,7 +80,7 @@ def test_bar_on_every_page_marks_the_page_in_view(browser, base_url):
                 " return !!(l && l.sheet); }"
             )
     # The links go where they say.
-    page.goto(f"{base_url}#/compare?v=1&s=TL")
+    page.goto(f"{base_url}#/compare?v=1&s=TL&r=adu")
     bar = page.locator(".site-bar")
     expect(bar.locator('[data-page="home"]')).to_have_attribute("href", "#/")
     expect(bar.locator('[data-page="slides"], [data-page="github"]')).to_have_count(0)
@@ -110,7 +110,7 @@ def test_bar_on_every_page_marks_the_page_in_view(browser, base_url):
     fresh.keyboard.press("Escape")
     assert fresh_watch.problems == []
     # "Tool" goes back to the screen last in view.
-    page.goto(f"{base_url}#/compare?v=1&s=TL")
+    page.goto(f"{base_url}#/compare?v=1&s=TL&r=adu")
     bar.locator('[data-page="method"]').click()
     bar.locator('[data-page="tool"]').click()
     expect(page).to_have_url(re.compile(r"#/compare\?"))
@@ -246,7 +246,7 @@ def test_screen_switch_and_tour_sit_in_the_left_panel(browser, base_url):
     context = browser.new_context(viewport=DESKTOP)
     page = context.new_page()
     watch = Watch(page, base_url)
-    page.goto(f"{base_url}#/reform/adu?v=1&s=TL")
+    page.goto(f"{base_url}#/reform/adu?v=1&s=TL&r=adu")
     nav = page.locator('[data-zone="right"] .result-tabs')
     expect(nav.locator(".result-tab")).to_have_text(["Answer", "Compare", "Why"])
     expect(nav.locator('[aria-current="page"]')).to_have_attribute("data-show", "how")

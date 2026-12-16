@@ -155,6 +155,7 @@ ASSUMPTION_FILES: dict[str, tuple[str, str]] = {
     "intake.yaml": (WORDS, "pack build: intake manifest"),
     "ma_intake.yaml": (WORDS, "pack build: Massachusetts hand-saved files"),
     "hazards.yaml": (WORDS, "pack build and place profiles"),
+    "flood_sources.yaml": (WORDS, "pack build: state copies of FEMA's flood map; sources cited"),
     "infrastructure.yaml": (WORDS, "pack build and place profiles"),
     "owners.yaml": (WORDS, "pack build and place profiles"),
     "parcels.yaml": (WORDS, "pack build and place profiles"),

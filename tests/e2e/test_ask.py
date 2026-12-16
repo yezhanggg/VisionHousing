@@ -207,7 +207,7 @@ NAMED = [
 
 def test_live_named_questions_on_compare_equal_the_api(browser, base_url):
     """The analyst's questions about the result, asked on Compare, equal the API."""
-    context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL&r=adu")
     open_box(page)
     for question in NAMED:
         card = ask(page, question)
@@ -245,7 +245,9 @@ def test_live_reform_named_questions_and_preset(browser, base_url):
 
 def test_static_named_questions_equal_the_python_resolver(browser, static_url):
     reader = http_reader(static_url)
-    context, page, watch = open_route(browser, static_url, "compare", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(
+        browser, static_url, "compare", DESKTOP, query="v=1&s=TL&r=adu"
+    )
     open_box(page)
     for question in NAMED:
         card = ask(page, question)

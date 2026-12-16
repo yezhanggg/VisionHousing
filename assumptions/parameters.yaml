@@ -247,12 +247,14 @@ parameters:
     rationale: >-
       Percent change in permitted units for a 1% change in the value-to-cost
       margin. Published metropolitan housing-supply elasticities for older
-      northeastern metros mostly sit between about 0.5 and 2; 1.0 is a neutral
-      central value until the cross-check job is run.
+      northeastern metros mostly sit between about 0.5 and 2 (the two studies
+      cited); 1.0 is a neutral central value. A cross-check against a
+      long-difference estimate from permits and prices was planned and not run
+      before submission, so the value stays team judgement.
     used_by: [fees, parking, tod, transit_zoning_funded_infrastructure, fee_deferral_with_affordability]
     revisit: >-
-      Cite the metro elasticity study and the 2024 tract-level study after reading
-      them; cross-check with the planned elasticity cross-check (literature values against a long-difference estimate from permits and prices).
+      Run the elasticity cross-check (the cited values against a long-difference
+      estimate from permits and prices); it was not run before submission.
     status: draft
 
   supply.saving_passthrough_k:
@@ -1040,7 +1042,7 @@ parameters:
       An owner builds for rent when net rent covers the yearly cost of the loan
       (and the return the cash could earn elsewhere). 1.0 is break-even.
     used_by: [adu, pa_hb2186, pa_sb1346]
-    revisit: "Calibrate jointly with take-up (the planned ADU take-up fit)."
+    revisit: "Calibrate jointly with take-up if a take-up measured per feasible lot becomes available; the California fit (adu.takeup_feasible_annual_ca_fit) is an upper reference only."
     status: draft
 
   adu.nonfinancial_share:
@@ -1099,12 +1101,16 @@ parameters:
       year in 2022-2024), Massachusetts approved 1,224 ADUs in its first by-right
       year and 2,084 in eighteen months, and permissive cities outside California
       issued 26 permits per 100,000 residents in 2025. None of these is measured
-      per feasible lot, so the range is not narrowed until the planned ADU take-up fit sets it.
+      per feasible lot, so the range is not narrowed. The California fit
+      (adu.takeup_feasible_annual_ca_fit, assumptions/calibration/takeup_fit.yaml)
+      is shown beside the headline as an upper reference and does not set this
+      range: California pairs strong state law with very high rents, and the
+      feasible share it divides by is bounded, not measured.
     used_by: [adu, pa_hb2186, pa_sb1346]
     revisit: >-
-      Becomes calibrated by the planned ADU take-up fit on jurisdictions with published ADU permits
-      (the California Table A2 panel, Seattle, Massachusetts); check against the
-      per-capita rates below.
+      Narrow the range only with a take-up measured per feasible lot outside
+      California (Seattle, Massachusetts or a Pennsylvania town); the California
+      fit stays an upper reference. Check against the per-capita rates below.
     status: draft
 
   adu.ramp_first_year_share:
@@ -1380,16 +1386,39 @@ parameters:
     high: 0.97
     shape: pert
     kind: judgement
-    source: []
+    source:
+      - id: vt_acts_2026
+        citation: >-
+          What "served" means, not the share. Act 179 of 2026, Sec. 9, 24 V.S.A. § 4412(1)(D)
+          as in force from July 1, 2026 (Vermont Statutes Online, read 2026-12-05; evidence
+          register E-061): "In any district that is served by municipal sewer and water
+          infrastructure that allows residential development, multiunit dwellings with four or
+          fewer units shall be a permitted use on the same size lot as a single-unit dwelling."
+          The term is defined in § 4303(42)(A) (evidence register E-070): an area "where
+          residential connections and expansions are available to municipal water and direct
+          and indirect discharge wastewater systems". The parking cap of § 4414(4) uses the
+          same term (evidence register E-870).
+        url: https://legislature.vermont.gov/statutes/section/24/117/04412
+        accessed: 2026-12-05
+      - id: vt_accd_wastewater_service_areas
+        citation: >-
+          The sewer map the share is applied to: Vermont Agency of Commerce and Community
+          Development, known wastewater service areas in towns with zoning and subdivision
+          rules (HOME Act map, 2023), read into the pack's infra_tract table (sewer_share).
+          It maps sewer service only; no statewide municipal water map was read.
+        url: https://services1.arcgis.com/BkFxaEFNwHqX3tAw/arcgis/rest/services/FS_ACCD_2023_VT_HOME_Act_WM_v1/FeatureServer/20
+        accessed: 2026-11-24
     rationale: >-
-      Used only where a state floor depends on service (Vermont's 24 V.S.A.
-      § 4412(1)(D): up to four units only where municipal water AND sewer
-      serve). The pack maps sewer service areas but has no statewide municipal
-      water map, so whether a sewered home also has municipal water is not
-      known. Village and town-centre sewer systems are usually paired with a
-      public water system; the low end allows for sewered areas on private
-      wells. Team judgement.
-    used_by: [missing_middle]
+      Used where a Vermont rule depends on service: the missing-middle floor (24 V.S.A.
+      § 4412(1)(D): up to four units only where municipal water AND sewer serve), which
+      draws it over its range, and the named parking variant vt_parking_cap (§ 4414(4): no
+      town may require more than one space per home there), which reads its central value
+      only, to split each tract's lots between the two caps. The pack maps sewer service
+      areas but has no statewide municipal water map, so whether a sewered home also has
+      municipal water is not known. Village and town-centre sewer systems are usually
+      paired with a public water system; the low end allows for sewered areas on private
+      wells. Team judgement; no published Vermont figure for it was read.
+    used_by: [missing_middle, parking]
     revisit: "Replace with a mapped public water service layer when one is added to the pack."
     status: draft
 
@@ -1401,14 +1430,38 @@ parameters:
     high: 0.10
     shape: pert
     kind: judgement
-    source: []
+    source:
+      - id: vt_acts_2026
+        citation: >-
+          What "served" means, not the share. Act 179 of 2026, Sec. 9, 24 V.S.A. § 4412(1)(D)
+          as in force from July 1, 2026 (Vermont Statutes Online, read 2026-12-05; evidence
+          register E-061): "In any district that is served by municipal sewer and water
+          infrastructure that allows residential development, multiunit dwellings with four or
+          fewer units shall be a permitted use on the same size lot as a single-unit dwelling."
+          The term is defined in § 4303(42)(A) (evidence register E-070): an area "where
+          residential connections and expansions are available to municipal water and direct
+          and indirect discharge wastewater systems". The parking cap of § 4414(4) uses the
+          same term (evidence register E-870).
+        url: https://legislature.vermont.gov/statutes/section/24/117/04412
+        accessed: 2026-12-05
+      - id: vt_accd_wastewater_service_areas
+        citation: >-
+          The sewer map whose gaps the share fills: Vermont Agency of Commerce and Community
+          Development, known wastewater service areas in towns with zoning and subdivision
+          rules (HOME Act map, 2023), read into the pack's infra_tract table (sewer_share).
+          It covers only towns with both zoning and subdivision rules, and each area is as old
+          as its own source, so a home outside every area is not known to be unserved.
+        url: https://services1.arcgis.com/BkFxaEFNwHqX3tAw/arcgis/rest/services/FS_ACCD_2023_VT_HOME_Act_WM_v1/FeatureServer/20
+        accessed: 2026-11-24
     rationale: >-
-      Used only where a state floor depends on service. A home outside every
-      mapped sewer service area is "unknown", not "unserved", because the map
-      lists service areas but does not claim to be complete; most such homes
-      are on septic systems, so only a small share is taken as served. Team
-      judgement.
-    used_by: [missing_middle]
+      Used where a Vermont rule depends on service: the missing-middle floor, which draws
+      it over its range, and the named parking variant vt_parking_cap (24 V.S.A.
+      § 4414(4)), which reads its central value only, to split each tract's lots between
+      the one-space and 1.5-space caps. A home outside every mapped sewer service area is
+      "unknown", not "unserved", because the map lists service areas but does not claim to
+      be complete; most such homes are on septic systems, so only a small share is taken
+      as served. Team judgement; no published Vermont figure for it was read.
+    used_by: [missing_middle, parking]
     revisit: "Replace when a complete service inventory or a water layer is in the pack."
     status: draft
 
@@ -2065,7 +2118,7 @@ parameters:
       medium-run elasticity from above; Saiz measures the long-run price
       elasticity of the housing stock, not of permits.
     used_by: [fees, parking]
-    revisit: "Use with the planned elasticity cross-check to set the range of supply.elasticity_medium_run."
+    revisit: "Use in the elasticity cross-check (not run before submission) to set the range of supply.elasticity_medium_run."
     status: sourced
 
   supply.evidence_saiz_pittsburgh:
@@ -2089,7 +2142,7 @@ parameters:
       1.86, Harrisburg 1.63, Scranton 1.62). Pennsylvania metros sit between
       about 1.2 and 1.9 in the long run.
     used_by: [fees, parking]
-    revisit: "Use with the planned elasticity cross-check to set the range of supply.elasticity_medium_run."
+    revisit: "Use in the elasticity cross-check (not run before submission) to set the range of supply.elasticity_medium_run."
     status: sourced
 
   supply.evidence_tract_unit_elasticity:
@@ -2113,7 +2166,7 @@ parameters:
       abstract. It brackets the medium-run elasticity from below, since a single
       tract can push demand onto its neighbours.
     used_by: [fees, parking]
-    revisit: "Read the full article and record the table; use with the planned elasticity cross-check."
+    revisit: "Read the full article and record the table; use in the elasticity cross-check (not run before submission)."
     status: sourced
 
   parking.mix_underground_elsewhere:
@@ -2934,9 +2987,10 @@ parameters:
       from each county group's date (King, Kitsap, Pierce and Snohomish by
       2029-12-31). That meets the benchmark's FAR 2.5 envelope. The benchmark's
       eligible land also lies near frequent bus stops the law does not name, and
-      Seattle-area rail stops are not in the pack (the Sound Transit feed is not
-      read), so the share inside a station area is a team judgement (30%, from
-      10% to 60%).
+      Sound Transit's Link light rail and Sounder stations are in the pack's stop
+      list with no vehicle type, so they are not counted as major stops (the Sound
+      Transit feed is not read), so the share inside a station area is a team
+      judgement (30%, from 10% to 60%).
     used_by: [tod]
     revisit: "Replace with mapped station areas once rail and bus-rapid-transit stops are in the pack."
     status: draft

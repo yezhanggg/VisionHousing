@@ -13,6 +13,10 @@ Reads the pack's ``hazard_tract`` and ``hazard_county`` tables (built by
 - land steeper than the slope threshold (15%; USGS 3DEP at 30 m);
 - for a county or the state, the share of land FEMA has mapped digitally.
 
+The flood facts cite the flood map the state's pack was built from: FEMA's own
+service, or the state agency's public copy of it
+(:func:`visionhousing.features.hazards.flood_source_for`).
+
 A tract reads its own row and is compared with its county; a county reads its
 exact row (sums of cell counts) and is compared with the state, which adds up
 the counties weighted by homes or land. These are screening measures for
@@ -56,7 +60,10 @@ LIMITS = (
 
 def build(ctx: ProfileContext, geoid: str) -> Section | None:
     """Build the ``hazards`` section for a county or tract."""
+    from visionhousing.features.hazards import flood_source_for
+
     place, other = ctx.place(geoid)
+    flood_src = flood_source_for(ctx.state) or FLOOD
     tracts = ctx.need("hazard_tract").copy()
     tracts["geoid"] = tracts["geoid"].astype(str)
     counties = ctx.need("hazard_county").copy()
@@ -107,7 +114,7 @@ def build(ctx: ProfileContext, geoid: str) -> Section | None:
         "homes_in_floodplain",
         "Homes in FEMA's 1% annual chance floodplain (SFHA)",
         "share",
-        FLOOD,
+        flood_src,
         "2020 homes",
         flood_homes,
         note="2020 Census block homes by centre point on a 30 m grid; blank where FEMA has "
@@ -117,7 +124,7 @@ def build(ctx: ProfileContext, geoid: str) -> Section | None:
         "developed_in_floodplain",
         "Developed land in the floodplain",
         "share",
-        FLOOD,
+        flood_src,
         year,
         share("sfha_dev_share", "nfhl_developed_acres"),
         note=f"share of developed land (NLCD {year} classes 21-24) inside the SFHA",
@@ -154,11 +161,17 @@ def build(ctx: ProfileContext, geoid: str) -> Section | None:
             "flood_map_coverage",
             "Land covered by FEMA's digital flood map",
             "share",
-            FLOOD,
+            flood_src,
             "as read",
             share("nfhl_coverage", "land_acres"),
             compare=False,
-            note="NFHL availability polygons; elsewhere flood shares are blank",
+            note=(
+                "NFHL availability polygons; elsewhere flood shares are blank"
+                if flood_src == FLOOD
+                else "where the state's copy of FEMA's map has a digital map (its panel "
+                "outlines, or the counties with a countywide digital map); elsewhere flood "
+                "shares are blank"
+            ),
         )
 
     def homes(area: Area) -> float:
@@ -183,7 +196,7 @@ def build(ctx: ProfileContext, geoid: str) -> Section | None:
             ("out", "Outside the SFHA"),
             homes,
             flood_homes,
-            (FLOOD,),
+            (flood_src,),
             "2020 homes by block; blank where FEMA has no digital map.",
         ),
         _split_chart(

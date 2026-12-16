@@ -396,7 +396,7 @@ export function plainFormula(formula, shown) {
 
 /**
  * An engine formula kept one press away: `plain` (words) shows; "Show formula" opens the
- * engine's own text in monospace. Without `plain` the formula sits behind the same toggle.
+ * engine's own text on a plain panel. Without `plain` the formula sits behind the same toggle.
  */
 export function Formula({ text, plain = null, testid = "xs-formula" }) {
   const [open, setOpen] = useState(false);

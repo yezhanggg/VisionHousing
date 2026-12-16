@@ -89,7 +89,7 @@ EMPTY_RANKING = json.dumps({"ranking": {"benchmark": {"order": []}, "pairs": []}
 
 
 def open_panel(browser, base: str, viewport=DESKTOP):
-    context, page, watch = open_route(browser, base, "compare", viewport, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base, "compare", viewport, query="v=1&s=TL&r=adu")
     page.route(
         "**/comparisons?part=ranking*",
         lambda r: r.fulfill(status=200, content_type="application/json", body=EMPTY_RANKING),
@@ -233,10 +233,17 @@ def test_cycle_preset_round_trips_in_the_link(browser, base_url):
         lambda r: r.url.endswith("/api/v1/run") and bodies.append(json.loads(r.post_data or "{}")),
     )
     expect(page).to_have_url(re.compile(r"preset=high"))
-    # The housing cycle sits with the assumptions, in the left panel (controls).
-    choice = page.locator('[data-zone="left"]').get_by_test_id("cycle-choice")
+    # The housing cycle sits with the assumptions, in the left panel's closed Advanced fold.
+    advanced = page.locator('[data-zone="left"]').get_by_test_id("ctl-advanced")
+    expect(advanced).not_to_have_attribute("open", "")
+    advanced.locator(":scope > summary").click()
+    expect(advanced).to_have_attribute("open", "")
+    choice = advanced.get_by_test_id("cycle-choice")
+    expect(choice).to_be_visible(timeout=30000)
     expect(choice.locator("[data-preset=high]")).to_have_attribute("aria-pressed", "true")
-    choice.locator("[data-preset=low]").press("Enter")
+    low = choice.locator("[data-preset=low]")
+    expect(low).to_be_visible()
+    low.press("Enter")
     expect(page).to_have_url(re.compile(r"preset=low$"))
     wait_results(page)
     assert any(b.get("preset") == "low" for b in bodies)
@@ -252,7 +259,9 @@ def test_cycle_preset_round_trips_in_the_link(browser, base_url):
 
 
 def test_static_needs_the_local_app_and_custom_cycle(browser, static_url):
-    context, page, _watch = open_route(browser, static_url, "compare", DESKTOP, query="v=1&s=TL")
+    context, page, _watch = open_route(
+        browser, static_url, "compare", DESKTOP, query="v=1&s=TL&r=adu"
+    )
     wait_results(page)
     shell.open_expand(page)
     page.get_by_test_id("budget-fold").locator("summary").click()
@@ -263,6 +272,10 @@ def test_static_needs_the_local_app_and_custom_cycle(browser, static_url):
     context, page, _watch = open_route(browser, static_url, "reform", DESKTOP, query=query)
     custom = page.get_by_test_id("link-custom")
     expect(custom).to_contain_text("housing cycle to high")
+    # The note sits with the assumptions, in the left panel's closed Advanced fold.
+    page.locator('[data-zone="left"]').get_by_test_id("ctl-advanced").locator(
+        ":scope > summary"
+    ).click()
     note = page.locator('[data-zone="left"]').get_by_test_id("assumptions-static-custom")
     expect(note).to_be_visible()
     expect(note).not_to_contain_text("shows the default assumptions")

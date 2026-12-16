@@ -71,6 +71,7 @@ import pandas as pd
 
 from visionhousing.engine.comparisons.bench import Bench
 from visionhousing.engine.comparisons.common import SPAN, record_dict, share, state_record
+from visionhousing.features.transit_walk import with_network_source
 from visionhousing.ledger import LedgerError
 
 __all__ = [
@@ -344,6 +345,7 @@ def tod_factorial(
     has_cols = stops is not None and {"mode", "lat", "lon"} <= set(stops.columns)
     flags = T.service_flags(stops, feeds, peaks, prule) if has_cols else None
     walk = getattr(state, "transit_walk", None)
+    walk_sources = with_network_source(WALK_SOURCES, state.state)
     mf = ctx.baseline_types.get(MF_COLUMN)
     min_share_id = "tod.status_min_measured_bus_share"
     min_share = float(ledger[min_share_id].central) if min_share_id in ledger else 0.0
@@ -432,7 +434,10 @@ def tod_factorial(
     def run(service: str, access: str, distance: str) -> dict[str, np.ndarray]:
         tracts = tracts_for(service, access)
         walk_kind = "network" if access in ("network", "walk_straight") else "straight"
-        scope = T.TodScope(name="tod", distance=_distance_value(distance), walk=walk_kind)
+        scope = T.TodScope(
+            name="tod", distance=_distance_value(distance), walk=walk_kind,
+            network_sources=with_network_source(T.NETWORK_SOURCES, state.state),
+        )  # fmt: skip
         order = sorted(set(tracts["county"].astype(str)))
         rows = [ctx.county_ids.index(c) for c in order]
         _, existing_for, zoned = tod_by_right(state, tracts, {})
@@ -538,7 +543,7 @@ def tod_factorial(
         draws_of[key] = out[T.HEADLINE_STAGE]
         ids = sorted({*map(str, out["_ids"]), *SERVICE_IDS.get(service, ()), cfg.id})
         sources = sorted(
-            {*map(str, out["_sources"]), *(WALK_SOURCES if access != "straight" else ())}
+            {*map(str, out["_sources"]), *(walk_sources if access != "straight" else ())}
         )
         if service != "daily":
             sources = sorted({*sources, *PEAK_SOURCES})
@@ -625,7 +630,7 @@ def tod_factorial(
             "per draw: network-walk cell - straight-line cell on the same walkshed grid "
             "(transit_walk_tract straight_acres vs network_acres), same stops, seed and draws",
             ids,
-            sources=[*WALK_SOURCES],
+            sources=[*walk_sources],
         )
         rec_g = state_record(
             f"TOD added units authorized {SPAN}, {anchor_s.replace('_', ' ')} service, straight "
@@ -634,7 +639,7 @@ def tod_factorial(
             "the TOD funnel on the walkshed table's straight-line acres (same conversion as "
             "the network acres)",
             ids,
-            sources=[*WALK_SOURCES],
+            sources=[*walk_sources],
         )
         anchor.update(
             measured=True,
@@ -661,7 +666,7 @@ def tod_factorial(
                 "per draw: the two straight-line land measures around the same stops (outline "
                 "acres x land share vs 2020 block land); method difference, not a policy effect",
                 ids,
-                sources=[*WALK_SOURCES, *BLOCK_SOURCES],
+                sources=[*walk_sources, *BLOCK_SOURCES],
             )
             anchor["bridge"] = {
                 "p10": rb.p10,

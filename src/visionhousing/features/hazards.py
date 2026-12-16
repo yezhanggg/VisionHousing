@@ -74,12 +74,14 @@ __all__ = [
     "county_table",
     "describe",
     "flood_mapped",
+    "flood_source_for",
     "grid_for_bounds",
     "label_tracts",
     "load_rules",
     "project_geometry",
     "slope_percent",
     "sources_for",
+    "state_flood_sources",
     "to_albers",
     "tract_counts",
     "tract_table",
@@ -404,24 +406,49 @@ FLOOD_SOURCE = "fema_nfhl"
 """Registry id of FEMA's flood map, left out of a state's sources when its host is not read."""
 
 
-def sources_for(state: str) -> list[str]:
-    """The hazard tables' sources for ``state``.
+def state_flood_sources() -> list[str]:
+    """Registry ids of the state agencies' copies of FEMA's flood map.
 
-    FEMA's flood map (``fema_nfhl``) is left out when the host policy refuses its host for
-    the state (``assumptions/host_policy.yaml``: every state outside the host's
-    ``exception_states``), since no flood polygon was read there. A code that is not a
-    state (Testland) keeps the full list.
+    The copies are listed in ``assumptions/flood_sources.yaml``.
+    """
+    from visionhousing.data.sources.hazards import load_state_sources
+
+    return sorted({str(e["source"]) for e in load_state_sources().values()})
+
+
+def flood_source_for(state: str) -> str:
+    """The flood map the hazard tables read for ``state``: a registry id, or "" for none.
+
+    FEMA's own service (``fema_nfhl``) where the host policy reads it for the state; else
+    the state agency's public copy listed in ``assumptions/flood_sources.yaml``; else
+    none (flood shares blank). A code that is not a state (Testland) reads FEMA's.
     """
     from urllib.parse import urlsplit
 
     from visionhousing.data.host_policy import refusal
     from visionhousing.data.sources import STATE_FIPS
-    from visionhousing.data.sources.hazards import NFHL_URL
+    from visionhousing.data.sources.hazards import NFHL_URL, state_flood_source
 
     st = str(state).upper()
-    if st in STATE_FIPS and refusal(urlsplit(NFHL_URL).hostname or "", st):
-        return [s for s in _SOURCES if s != FLOOD_SOURCE]
-    return list(_SOURCES)
+    if st not in STATE_FIPS or not refusal(urlsplit(NFHL_URL).hostname or "", st):
+        return FLOOD_SOURCE
+    entry = state_flood_source(st)
+    return str(entry["source"]) if entry else ""
+
+
+def sources_for(state: str) -> list[str]:
+    """The hazard tables' sources for ``state``.
+
+    FEMA's flood map (``fema_nfhl``) is left out when the host policy refuses its host for
+    the state (``assumptions/host_policy.yaml``: every state outside the host's
+    ``exception_states``), since no flood polygon was read from it there. Where the
+    state's own public copy of the map is read instead (``assumptions/flood_sources.yaml``),
+    that copy takes its place. A code that is not a state (Testland) keeps the full list.
+    """
+    flood = flood_source_for(state)
+    if flood == FLOOD_SOURCE:
+        return list(_SOURCES)
+    return [flood if s == FLOOD_SOURCE else s for s in _SOURCES if s != FLOOD_SOURCE or flood]
 
 
 TABLES: dict[str, dict[str, object]] = {

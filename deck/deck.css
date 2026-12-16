@@ -109,3 +109,13 @@ td.grade { font-size: 26px; font-weight: 680; color: var(--accent-strong); }
 .study p { font-size: 17px; line-height: 1.35; margin: 4px 0 8px; } .study .callout { font-size: 17px; padding: 8px 14px; }
 .study h3 { margin-top: 6px; }
 .addup h3 { margin: 4px 0 2px; } .addup .note { font-size: 16px; line-height: 1.35; margin: 0; }
+/* Plain-words pass: a short framing line, the engine's verdict word under a reform's range,
+   and the restatement table with its main reasons below. */
+.lead-sm { font-size: 25px; line-height: 1.35; margin: 0 0 18px; }
+.verdict { font-size: 22px; font-weight: 600; margin: 0 0 10px; }
+.restated td { font-size: 19px; } .restated h3 { margin-top: 14px; }
+
+/* Result numbers in the tool's figure colour (web/css/tokens.css --figure): chart values and a
+   middle estimate inside a line of words. */
+.c-value, .c-value-sm { fill: var(--figure, var(--accent-strong)); }
+.fig { color: var(--figure, var(--accent-strong)); font-weight: 600; }

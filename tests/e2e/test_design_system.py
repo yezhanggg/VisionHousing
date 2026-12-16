@@ -101,6 +101,20 @@ def test_token_colour_pairs_meet_wcag_aa():
     assert failing == [], failing
 
 
+def test_result_figures_are_the_strong_violet_and_one_family():
+    """Result numbers use --figure, the strong violet, at 7:1 or more on every surface.
+
+    The type tokens name one family only (no serif, no monospace).
+    """
+    css = TOKENS.read_text(encoding="utf-8")
+    assert re.search(r"--figure:\s*var\(--accent-strong\);", css), "--figure"
+    tok = tokens()
+    low = {bg: round(ratio(tok["accent-strong"], tok[bg]), 2) for bg in BACKS}
+    assert min(low.values()) >= 7.0, low
+    fams = re.findall(r"--font-[\w-]+:", css)
+    assert fams == ["--font-sans:"], fams
+
+
 # ---------------------------------------------------------------------------------------------
 # The static site
 # ---------------------------------------------------------------------------------------------

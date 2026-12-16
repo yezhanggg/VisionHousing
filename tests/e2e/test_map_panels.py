@@ -88,7 +88,7 @@ def box(page, selector: str) -> dict:
 
 
 def test_reform_map_opens_on_homes_added(browser, base_url):
-    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     reply = api(base_url, "states/TL/map?s=TL&r=adu")
     key = page.locator(".map-legend")
@@ -117,7 +117,7 @@ def test_reform_map_opens_on_homes_added(browser, base_url):
 def test_fee_and_parking_maps_have_a_key(browser, base_url):
     for reform in ("fees", "parking"):
         context, page, watch = open_route(
-            browser, base_url, f"#/reform/{reform}", DESKTOP, query="v=1&s=TL"
+            browser, base_url, f"#/reform/{reform}", DESKTOP, query=f"v=1&s=TL&r={reform}"
         )
         wait_results(page)
         reply = api(base_url, f"states/TL/map?s=TL&r={reform}")
@@ -280,7 +280,7 @@ def test_scope_words_are_the_servers_label(browser, base_url):
     for c in head.get("companions") or []:
         expect(note.locator(f'.scope-comp[data-scope="{c["scope"]}"]')).to_contain_text(c["label"])
     context.close()
-    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     shell.open_variants(page)
     button = page.get_by_test_id("alternatives-button")
@@ -398,4 +398,33 @@ def test_static_state_says_what_it_holds_and_greys_unsaved_mixes(browser, static
     context, page, _watch = open_route(browser, static_url, "state", PHONE, query="v=1&s=TL&r=adu")
     wait_results(page)
     no_sideways_scroll(page, PHONE["width"])
+    context.close()
+
+
+def test_static_unsaved_mix_link_says_so_once(browser, static_url):
+    """A shared link to an unsaved mix: the key and the panel say it once.
+
+    The key does not say "no reform on" (two are on), and no dead Hearing brief repeats the
+    status line's reason.
+    """
+    context, page, watch = open_route(
+        browser, static_url, "state", DESKTOP, query="v=1&s=TL&r=adu,fees"
+    )
+    right = page.locator('[data-zone="right"]')
+    expect(right.locator(".status-line.is-local").first).to_contain_text(
+        "Runs in the local app only", timeout=15000
+    )
+    expect(right.locator(".lead-number")).to_have_count(0)
+    expect(page.get_by_test_id("hearing-brief")).to_have_count(0)
+    gaps = page.locator(".map-legend").get_by_test_id("key-gap")
+    expect(gaps.filter(has_text="no map for this mix here")).to_have_count(1)
+    expect(gaps.filter(has_text="no reform on")).to_have_count(0)
+    # Back to one saved reform: the usual key and the brief return.
+    page.goto(f"{static_url}#/state?v=1&s=TL&r=adu")
+    wait_results(page)
+    expect(page.get_by_test_id("hearing-brief")).to_have_attribute(
+        "href", re.compile(r"adu\.hearing\.html$")
+    )
+    expect(gaps.filter(has_text="no map for this mix here")).to_have_count(0)
+    assert watch.problems == []
     context.close()

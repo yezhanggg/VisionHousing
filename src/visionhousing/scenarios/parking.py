@@ -76,9 +76,10 @@ through the county reach factor, and never enter the mix (so nothing is
 counted twice). When no county passes the bar the variant equals the
 benchmark draw for draw.
 
-**Local readings** (variants ``vt_parking_town_bylaws`` and
-``wy_parking_local``). Vermont and Wyoming have no municipal rule table; their
-town and city readings (``assumptions/law/local_readings.yaml``) give the
+**Local readings** (variants ``vt_parking_town_bylaws``, ``wy_parking_local``,
+``oh_parking_local``, ``me_parking_local`` and ``nc_parking_local``). These
+states have no municipal rule table; their town, city and county readings
+(``assumptions/law/local_readings.yaml``) give the
 verified minimums instead (:func:`visionhousing.engine.law_floor.local_parking_minimums`),
 mixed in by :func:`minimum_mix` the same way. Only a verified parking fact of
 a place whose reading is in force on the run's as-of date counts; drafts,
@@ -508,8 +509,9 @@ class MinimumMix:
             ``parking_verified_minimums_bar``): only their non-zero minimums
             are in the mix, and zeros keep the county reach factor.
         words: The run note for the old minimum, when the mix comes from
-            elsewhere (the Vermont and Wyoming local readings, variants
-            ``vt_parking_town_bylaws`` and ``wy_parking_local``); empty uses
+            elsewhere (the local readings, variants ``vt_parking_town_bylaws``,
+            ``wy_parking_local``, ``oh_parking_local``, ``me_parking_local``
+            and ``nc_parking_local``); empty uses
             the words of the two verified-minimum variants.
     """
 

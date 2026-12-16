@@ -43,8 +43,8 @@ phone viewport, and checks that:
   range" under the drivers, each equal to the API reply; the legend switches the shading to
   evidence coverage, with the county table as its twin; Method shows the baseline rule contest;
 - Tab moves through the zones in reading order (modes, left panel, map, map controls, right
-  panel, legend, chat) and back; the map steps through counties by key and names them; 3D, the
-  year slider and its Play / Pause and the funnel's stages and Play work by keyboard alone;
+  panel, legend, chat) and back; the map steps through counties by key and names them; 3D and
+  the funnel's stages and Play work by keyboard alone (the map has no year slider);
 - at 390 x 844, 360 x 740, 1280 x 720 and 1366 x 768 no widget overlaps another, nothing scrolls
   sideways, every phone target is at least 44 px and every mode name shows whole; the phone
   sheet follows a drag.
@@ -381,13 +381,21 @@ def open_expand(page: Page) -> None:
 def wait_screen(page: Page, route: str) -> None:
     """Wait until a route has drawn what it loads from the engine."""
     if route == "slides":
-        expect(page.locator(".slide-frame").first).to_be_attached(timeout=30000)
+        # Narrower than 600 px the slides open as a page; wider, as slides.
+        narrow = (page.viewport_size or {}).get("width", 1440) < 600
+        first = ".slides-text-item" if narrow else ".slide-frame"
+        expect(page.locator(first).first).to_be_attached(timeout=30000)
+        expect(page.get_by_role("button", name="Read as page")).to_have_attribute(
+            "aria-pressed", "true" if narrow else "false"
+        )
+        expect(page.locator(".slide-frame" if narrow else ".slides-text-item")).to_have_count(0)
     elif route == "method":
         expect(page.locator("#report-card tbody tr").first).to_be_visible(timeout=30000)
         expect(page.locator(".status-line[role=status]")).to_have_count(0, timeout=30000)
     elif "place" in route or "c=" in route:
-        # An old Place link opens the Answer with the county open: its key figures are drawn.
-        expect(page.get_by_test_id("county-answer").locator(".key-grid")).to_be_visible(
+        # An old Place link opens the Answer with the county open: its headline and facts are
+        # drawn (the key figures wait under its Expand).
+        expect(page.get_by_test_id("county-answer").locator(".county-answer-body")).to_be_visible(
             timeout=30000
         )
     else:
@@ -435,8 +443,6 @@ COLOUR_VALUES = {
     "Sunny yard": "sun",
 }
 SWITCH_LAYERS = {
-    "Projection": "layer-years",
-    "Over time": "layer-years",
     "Districts": "layer-districts",
 }
 
@@ -444,7 +450,7 @@ SWITCH_LAYERS = {
 def map_layer(page: Page, name: str) -> None:
     """Pick what the map shows in the left panel's "3 Map".
 
-    A colour in "Colour by" (a list box), or the Over time / Districts switch.
+    A colour in "Colour by" (a list box), or the Districts switch.
     """
     section = page.locator(".map-section")
     if name in SWITCH_LAYERS:
@@ -827,9 +833,13 @@ def test_reform_screen_equals_the_api(browser, base_url):
         [f"{head[k]['p10']} to {head[k]['p90']}" for k in ("added", "pct_change")]
     )
     drivers = e["drivers"]["adu"]["items"]
-    expect(page.locator(".tornado-row .funnel-help")).to_have_text(
-        [d["text"]["text"] for d in drivers], timeout=60000
+    # Each driver's sentence is its bar's name (no second line repeats it under the bar).
+    expect(page.locator(".tornado-row")).to_have_count(len(drivers), timeout=60000)
+    expect(page.locator(".tornado-row .funnel-help")).to_have_count(0)
+    labels = page.locator(".tornado-row .tornado-bar").evaluate_all(
+        "els => els.map((e) => e.getAttribute('aria-label'))"
     )
+    assert labels == [d["text"]["text"] for d in drivers], labels
     limits = [t["text"] for t in e["limits"]["reforms"]["adu"]["items"]]
     for text in limits:
         expect(page.locator("#limits")).to_contain_text(text)
@@ -853,11 +863,14 @@ def test_reform_screen_equals_the_api(browser, base_url):
 
 
 def test_custom_assumption_is_marked_and_changes_the_run(browser, base_url):
-    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     pid = "adu.takeup_feasible_annual"
-    # The assumptions are controls: they sit in the left panel, the run's top drivers first
-    # and every assumption one fold away ("All assumptions").
+    # The assumptions are controls: they sit in the left panel's closed Advanced fold, the
+    # run's top drivers first and every assumption one fold away ("All assumptions").
+    advanced = page.locator('[data-zone="left"]').get_by_test_id("ctl-advanced")
+    expect(advanced).not_to_have_attribute("open", "")
+    advanced.locator(":scope > summary").click()
     page.locator('[data-zone="left"]').get_by_test_id("assumptions-all").locator(
         ":scope > summary"
     ).click()
@@ -883,7 +896,7 @@ def test_custom_assumption_is_marked_and_changes_the_run(browser, base_url):
     )
     expect(row.locator(".tag-yours")).to_have_text("Yours")
     page.get_by_role("button", name=re.compile(r"^Reset all")).click()
-    expect(page).to_have_url(re.compile(r"#/reform/adu\?v=1&s=TL$"))
+    expect(page).to_have_url(re.compile(r"#/reform/adu\?v=1&s=TL&r=adu$"))
     assert watch.problems == []
     context.close()
 
@@ -973,9 +986,14 @@ def test_slides_move_with_arrow_keys(browser, base_url):
         slides[0]["big"]["text"]["text"]
     )
     stamp = run["explanation"]["stamp"]
+    # The fingerprints are not on screen (Ye, 15 Dec): the footer's `.slide-ids` holds them
+    # for print only.
     foot = page.locator(".slide-frame:not(.is-off) .slide-foot")
+    ids = foot.locator(".slide-ids")
+    expect(ids).to_be_hidden()
     for key in ("code", "data", "assumptions"):
-        expect(foot).to_contain_text(stamp[key][:12])
+        expect(ids).to_contain_text(stamp[key][:12])
+        assert stamp[key][:12] not in foot.inner_text()
     page.keyboard.press("ArrowRight")
     expect(count).to_have_text(f"Slide 2 of {total}")
     expect(page.locator(".slide-frame:not(.is-off) .slide-title")).to_have_text(
@@ -1197,7 +1215,9 @@ def test_old_share_links_still_open(browser, base_url):
     watch = Watch(page, base_url)
     page.goto(f"{base_url}#/reform/middle?v=1&s=TL&r=middle")
     expect(page).to_have_url(re.compile(r"#/reform/missing_middle\?v=1&s=TL&r=missing_middle$"))
-    expect(page.locator("#ctl-own")).to_contain_text("Missing middle")
+    pick = page.get_by_test_id("why-picker").locator('.pill[aria-current="page"]')
+    expect(pick).to_have_attribute("data-reform", "missing_middle")
+    expect(pick).to_have_text("Missing middle")
     wait_results(page)
     assert watch.problems == []
     context.close()
@@ -1381,7 +1401,9 @@ def test_static_state_screen_equals_the_exported_files(browser, static_url, view
 
 @pytest.mark.parametrize("route", ["reform", "compare", "method", "slides"])
 def test_static_screens_work_with_no_server(browser, static_url, route):
-    context, page, watch = open_route(browser, static_url, route, DESKTOP, query="v=1&s=TL")
+    # Compare and Why need a reform on (with none, they open the Answer).
+    query = "v=1&s=TL&r=adu" if route in ("reform", "compare") else "v=1&s=TL"
+    context, page, watch = open_route(browser, static_url, route, DESKTOP, query=query)
     if route == "slides":
         total = len(static_file(static_url, "TL/runs/baseline.json")["explanation"]["slides"])
         expect(page.locator(".slide-frame")).to_have_count(total, timeout=15000)
@@ -1399,8 +1421,13 @@ def test_static_screens_work_with_no_server(browser, static_url, route):
             [f"{s['shown']['p10']} to {s['shown']['p90']}" for s in steps]
         )
         expect(page.locator(".tornado-row")).to_have_count(len(e["drivers"]["adu"]["items"]))
-        expect(page.locator(".static-inline")).to_contain_text(LOCAL_LINE)
+        # The static site: the assumptions (in the closed Advanced fold) show their ranges with
+        # no choice buttons and no note about it.
         expect(page.locator("#assumptions .seg")).to_have_count(0)
+        expect(page.locator("#assumptions .static-inline")).to_have_count(0)
+        expect(page.locator("#assumptions .as-choice .tag").first).to_have_text(
+            re.compile(r"^(Range|Fixed)$")
+        )
     if route == "compare":
         e = static_file(static_url, "TL/runs/package.json")["explanation"]
         expected = [e["numbers"][f"reform_results.{k}.added"]["shown"]["p50"] for k in PACKAGE]
@@ -1528,7 +1555,7 @@ def test_bare_address_shows_the_intro_and_opens_the_tool(browser, base_url):
     expect(page.get_by_test_id("results-wait")).to_have_count(0, timeout=30000)
     expect(page.locator('[data-zone="right"] .dock-sub')).not_to_have_text("Nothing picked yet")
     # A deep link skips the intro.
-    page.goto(f"{base_url}#/compare?v=1&s=TL")
+    page.goto(f"{base_url}#/compare?v=1&s=TL&r=adu")
     expect(page.locator("main.intro")).to_have_count(0)
     # The top menu bar's Home link goes back to the home page.
     expect(page.locator(".brand")).to_have_count(0)
@@ -1725,7 +1752,7 @@ def test_place_charts_draw_from_the_api_schema(browser, base_url):
 
 def test_decision_view_equals_the_api(browser, base_url):
     """Reform leads with the decision view; every value is the API's own text."""
-    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL&r=adu")
     view = page.get_by_test_id("decision-view")
     expect(view).to_be_visible(timeout=120000)
     run = run_of(base_url, ["adu"])
@@ -1775,7 +1802,9 @@ def test_decision_view_equals_the_api(browser, base_url):
 
 
 def test_fee_cost_row_equals_the_api(browser, base_url):
-    context, page, watch = open_route(browser, base_url, "#/reform/fees", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(
+        browser, base_url, "#/reform/fees", DESKTOP, query="v=1&s=TL&r=fees"
+    )
     row = page.get_by_test_id("cost-row")
     expect(row).to_be_visible(timeout=120000)
     cost = run_of(base_url, ["fees"])["explanation"]["readouts"]["fees"]["cost"]
@@ -1912,12 +1941,6 @@ def test_reduced_motion_skips_the_3d_fly_in_and_play(browser, base_url):
     wait_map_rest(page, PITCH_AT_LEAST, 49.5, 5000)
     camera(page).get_by_role("button", name="2D", exact=True).click()
     wait_map_rest(page, PITCH_UNDER, 1, 5000)
-    from test_projection_map import serve_fixture  # the projection files (fixture until exported)
-
-    serve_fixture(context)
-    map_layer(page, "Projection")
-    expect(page.locator(".proj-timebar input[type=range]")).to_be_visible(timeout=30000)
-    expect(page.locator(".year-play")).to_have_count(0)
     page.get_by_role("button", name="All counties (table)").click()
     page.locator(".county-table .link-btn").first.click()
     expect(page.locator(".map-funnel")).to_be_visible(timeout=30000)
@@ -1950,7 +1973,9 @@ def test_map_funnel_step_changes_the_counts(browser, base_url):
     expect(tabs).to_have_count(len(steps) + 1)
     expect(tabs.first).to_have_text("Homes added")
     expect(tabs.first).to_have_attribute("aria-selected", "true")
-    expect(funnel.get_by_test_id("funnel-homes-added")).to_be_visible()
+    # No line explains the stepper: the selected tab says what the map shows.
+    expect(funnel.get_by_test_id("funnel-homes-added")).to_have_count(0)
+    expect(funnel.locator(".map-funnel-how")).to_have_count(0)
     expect(page.locator(".map-legend .funnel-key")).to_have_count(0)
     expect(page.locator(".map-legend .key-ramp")).to_be_visible()
     tabs.nth(1).click()
@@ -1981,10 +2006,6 @@ def test_map_funnel_step_changes_the_counts(browser, base_url):
     context.close()
 
 
-# The old "Permits by year" slider test is now tests/e2e/test_projection_map.py (the Projection
-# layer replaced that layer in wave 8).
-
-
 SEEN_TEXTS_JS = """() => new Promise((done) => {
   const seen = new Map();
   const note = () => document.querySelectorAll('[data-count]').forEach((el, i) => {
@@ -2005,7 +2026,7 @@ SEEN_TEXTS_JS = """() => new Promise((done) => {
 def test_numbers_fade_in_without_in_between_values(browser, base_url):
     """Brief numbers appear as the engine's final text, never counting through other values."""
     # The brief preview sits in How it works (the State results show no brief fold).
-    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "reform", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     page.evaluate(
         "() => { window.__openBrief = () => document.querySelector("
@@ -2167,8 +2188,8 @@ def test_keyboard_path_through_the_zones_and_the_map_tools(browser, base_url):
     """Tab follows the screen: bar, left panel (and search), map, right panel, legend, camera, chat.
 
     Then the new map tools work by keys alone: the map steps through counties (and says which),
-    3D and back, the year slider and its Play / Pause (Space pauses, it does not restart), and
-    the funnel's stage tabs and Play.
+    3D and back (there is no year slider: the map has no year-by-year view), and the funnel's
+    stage tabs and Play.
     """
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
@@ -2211,43 +2232,10 @@ def test_keyboard_path_through_the_zones_and_the_map_tools(browser, base_url):
     tab_until(page, "el.matches('.seg') && el.innerText.trim() === '2D'", key="Shift+Tab")
     page.keyboard.press("Space")
     page.wait_for_function(PITCH_UNDER, arg=1, timeout=15000)
-    # Over time (the left panel's "3 Map", a switch): Space switches it on; arrows move the time
-    # bar's slider, Space plays and pauses.
-    from test_projection_map import serve_fixture  # the projection files (fixture until exported)
-
-    serve_fixture(context)
-    switch = "el.matches('.map-section [data-testid=layer-years]')"
-    tab_until(page, switch, key="Shift+Tab", limit=400)
-    page.keyboard.press("Space")
-    expect(page.get_by_test_id("layer-years")).to_be_focused()
-    expect(page.get_by_test_id("layer-years")).to_be_checked()
-    bar = page.locator(".proj-timebar")
-    slider = bar.locator("input[type=range]")
-    expect(slider).to_be_visible(timeout=30000)
-    years = api(base_url, "states/TL/permit-years")
-    tab_until(page, "el.matches('.proj-timebar input[type=range]')")
-    page.keyboard.press("ArrowLeft")
-    expect(bar.locator(".year-out")).to_have_text(str(years["years"][-2]))
-    expect(slider).to_have_attribute("aria-valuetext", f"{years['years'][-2]}, homes permitted")
-    page.keyboard.press("Home")
-    play = bar.locator(".year-play")
-    tab_until(page, "el.matches('.year-play')")
-    # The button names its action (Play / Pause) and carries its state in data-playing.
-    page.keyboard.press("Space")
-    expect(play).to_have_attribute("data-playing", "true")
-    expect(play).to_have_accessible_name("Pause")
-    page.keyboard.press("Space")
-    expect(play).to_have_attribute("data-playing", "false")
-    expect(play).to_have_accessible_name("Play")
-    page.keyboard.press("Enter")  # Enter toggles too
-    expect(play).to_have_attribute("data-playing", "true")
-    page.keyboard.press("Escape")  # any other key stops it
-    expect(play).to_have_attribute("data-playing", "false")
-    tab_until(page, switch, key="Shift+Tab", limit=400)
-    page.keyboard.press("Space")
-    expect(page.get_by_test_id("layer-years")).not_to_be_checked()
+    # The map has no year-by-year view: no Over time switch and no time bar to reach.
+    expect(page.get_by_test_id("layer-years")).to_have_count(0)
+    expect(page.locator('[data-zone="timebar"]')).to_have_count(0)
     expect_colour(page, "homes")
-    expect(slider).to_have_count(0)
     # The funnel on the map: open the county from the map by keyboard, then its stages.
     tab_until(page, "el.matches('.map-canvas canvas')", key="Shift+Tab")
     page.keyboard.press("ArrowRight")

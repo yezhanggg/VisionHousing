@@ -54,6 +54,7 @@ __all__ = [
     "TABLE_SIG",
     "Cite",
     "Text",
+    "about",
     "count",
     "normalise",
     "num",
@@ -167,12 +168,13 @@ def show(value: float, unit: str, sig: int = DISPLAY_SIG) -> str:
 
 
 def count(value: float, sig: int = DISPLAY_SIG) -> str:
-    """Write a count of homes or lots: whole numbers from 1 up, else ``sig`` significant figures.
+    """Write a count of homes or lots: whole numbers from 1 up, ``under 1`` below.
 
     ``34.22`` -> ``34``; ``92.52`` -> ``93``; ``41,903.9`` -> ``41,900`` (at three
-    figures); ``0.587`` -> ``0.587``. One rounding of the exact value, halves away from
-    zero. Homes come in whole numbers, so a table never shows "34.2 homes"; values under
-    one keep their figures so they do not read as zero.
+    figures); ``0.587`` -> ``under 1`` (``-0.587`` -> ``-under 1``, with a true minus
+    sign). One rounding of the exact value, halves away from zero. Homes come in whole
+    numbers, so a table never shows "34.2 homes" or "0.587 homes"; a value under one
+    is written "under 1" so it does not read as zero either.
 
     Args:
         value: The count.
@@ -182,7 +184,9 @@ def count(value: float, sig: int = DISPLAY_SIG) -> str:
         The count as text.
     """
     if abs(value) < 1:
-        return num(value, sig)
+        if value == 0 or not math.isfinite(value):
+            return num(value, sig)
+        return ("\u2212" if value < 0 else "") + "under 1"
     v = float(value)
     if not math.isfinite(v):
         return str(v)
@@ -192,6 +196,11 @@ def count(value: float, sig: int = DISPLAY_SIG) -> str:
     drop = max(0, math.floor(math.log10(abs(v))) - sig + 1)
     whole = Decimal(v).quantize(Decimal(1).scaleb(drop), rounding=ROUND_HALF_UP)
     return num(float(whole), 12)
+
+
+def about(shown: str) -> str:
+    """``about 1,230`` for a written count, but ``under 1`` alone (never "about under 1")."""
+    return shown if shown.lstrip("\u2212").startswith("under") else f"about {shown}"
 
 
 def normalise(token: str) -> str:

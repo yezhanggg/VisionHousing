@@ -34,6 +34,9 @@ actors:
 # Funnel stages by reform family. A stage's loss is the share of the step before it that
 # does not reach it (worked out by the API from the engine's middle estimates). `from` and
 # `match` name the step before and the step itself.
+# `assumed_rate` (a ledger id) marks a stage whose loss is set by an assumed yearly rate
+# (take-up, redevelopment): it is shown with its loss but never picked as the binding
+# constraint and never counted in an actor's "up to ... lost".
 stages:
   adu:
     - id: decision.stage.adu.fit
@@ -53,9 +56,10 @@ stages:
     - id: decision.stage.adu.takeup
       from: "lots where an adu is feasible"
       match: "adus authorized by building permits"
-      name: "Owners decide to build"
+      name: "Owners who build (assumed yearly rate)"
       actor: household
-      why: "Even where an ADU pays, only a small share of owners apply for a permit in any year."
+      assumed_rate: adu.takeup_feasible_annual
+      why: "Even where an ADU pays, only a small share of owners apply for a permit in any year. This step is set by an assumed yearly take-up rate, so its loss is that assumption, not a barrier anyone can remove; it is never named the biggest loss."
       question: "How many owners here have asked about an ADU, and what stopped them: cost, financing, or the permit process?"
   missing_middle:
     - id: decision.stage.missing_middle.lot_size
@@ -75,9 +79,10 @@ stages:
     - id: decision.stage.missing_middle.timing
       from: "lots where redevelopment pencils"
       match: "lots redeveloped"
-      name: "Redeveloped within five years"
+      name: "Redeveloped within five years (assumed yearly rate)"
       actor: builder
-      why: "Lots where redevelopment pays turn over slowly; few are rebuilt in five years."
+      assumed_rate: missing_middle.redevelopment_hazard_annual
+      why: "Lots where redevelopment pays turn over slowly; few are rebuilt in five years. This step is set by an assumed yearly redevelopment rate, so its loss is that assumption, not a barrier anyone can remove; it is never named the biggest loss."
       question: "Which owners of lots that pay would sell in the next five years, and to whom?"
   tod:
     - id: decision.stage.tod.site
@@ -120,7 +125,7 @@ stages:
 # The words of the binding-constraint card.
 binding:
   id: decision.binding.rule
-  rule: "The binding constraint is the funnel stage that loses the largest share of the step before it, using the engine's middle estimates. A stage whose step before is zero is skipped."
+  rule: "The binding constraint is the funnel stage that loses the largest share of the step before it, using the engine's middle estimates. A stage whose step before is zero is skipped. A stage set by an assumed yearly rate (how many owners build, how many lots are rebuilt each year) is shown but never named the binding constraint: its loss is that assumption, not a barrier anyone can remove."
 
 # Evidence coverage of one county: three checks, each met or not.
 #   local_data   the county's number uses data at `local_tier` or richer (see the data tier)

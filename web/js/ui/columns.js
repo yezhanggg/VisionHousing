@@ -54,7 +54,7 @@ import { reformById } from "../content/reforms.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { plain } from "../lib/format.js";
 import { mapInsets } from "./map.js";
-import { bearing, columnPoint, dialView, districtView, hoveredTract, mainMap, mapTilt, mapZoom, showRange, TILT, view3d, yearView } from "./map-state.js";
+import { bearing, columnPoint, dialView, districtView, hoveredTract, mainMap, mapTilt, mapZoom, showRange, TILT, view3d } from "./map-state.js";
 import { reducedMotion } from "./motion.js";
 import { hoveredCounty } from "./panel.js";
 import { ColumnRing } from "./hover-ring.js";
@@ -725,7 +725,7 @@ export function MapColumns({ state, outlines, mapReply, classes, tracts, points,
         if (dialView.peek()?.reform === d.reform) dialView.value = null;
         return;
       }
-      if (!d.moved || d.state !== latest.current.state || yearView.peek().on || districtView.peek().on) return;
+      if (!d.moved || d.state !== latest.current.state || districtView.peek().on) return;
       const next = dialOf(d);
       if (next) dialView.value = next;
     };
@@ -747,7 +747,7 @@ export function MapColumns({ state, outlines, mapReply, classes, tracts, points,
   useEffect(
     () =>
       effect(() => {
-        if ((yearView.value.on || districtView.value.on) && dialView.peek()) dialView.value = null;
+        if (districtView.value.on && dialView.peek()) dialView.value = null;
       }),
     [],
   );

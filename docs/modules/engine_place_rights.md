@@ -21,7 +21,9 @@ law sets the homes already allowed" instead of Vermont's town bylaws.
 Every note starts with what the law does and what the benchmark then counts (the ADU and parking
 notes begin like North Carolina's, so the decision view repeats them), then cites the law by the
 timeline record's own citation, says in which window years it is in force, names the places
-reached (found by script from the 2020 counts), states every stand-in, and says that homes built
+reached (found by script from the count the block names: Washington's city sizes are the Office
+of Financial Management estimates its statutes name, other sizes the 2020 counts), states every
+stand-in, and says that homes built
 under the state law itself are in the baseline and not counted again.
 
 A part in force whose areas name place groups, in a pack without `tract_places` and

@@ -14,6 +14,9 @@ adds the parts that need arithmetic or a lookup the browser must not do:
   (state, municipality, utility, builder or household) and the next question to ask.
   The stage words, the actors and the questions live in ``assumptions/decision.yaml``
   with ids; reforms without a site funnel (fees, parking) name their one lever.
+  A stage set by an assumed yearly rate (ADU take-up, missing-middle redevelopment)
+  is shown with its loss but never named the binding constraint: that loss is the
+  assumption itself, not a barrier anyone can act on.
 - :func:`county_coverage` gives each county's evidence coverage: three checks (local
   data behind its number, verified local rules read, a baseline back-test that was not
   far off) and the class they add up to (*Good* / *Partial* / *Thin*).
@@ -134,7 +137,10 @@ def binding_constraint(
         the draws, with ``lost_p10`` / ``lost_p90``, ``lost_text``,
         ``lost_range_text`` and the ``formula``; never a ratio of two
         percentiles) and its actor, the binding one, and the stages grouped by
-        actor (largest loss first).
+        actor (largest loss first). A stage with an ``assumed_rate`` (a ledger id:
+        its loss is set by an assumed yearly rate) keeps its loss but is never the
+        binding one and never counts in its actor's loss, unless every loss stage
+        is one.
         ``kind`` is ``"loss"`` for a site funnel and ``"lever"`` for a reform that
         works through one lever (fees, parking), whose stage carries the lever's
         value instead of a loss.
@@ -155,6 +161,7 @@ def binding_constraint(
             "who": actor["who"],
             "why": st["why"],
             "question": st["question"],
+            "assumed_rate": st.get("assumed_rate"),
         }
         if "lever" in st:
             i = _find(names, st["lever"])
@@ -206,8 +213,11 @@ def binding_constraint(
     if not rows:
         return None
     losses = [r for r in rows if r["kind"] == "loss"]
+    # A loss set by an assumed rate is the assumption, not a barrier: rank the others.
+    barriers = [r for r in losses if not r["assumed_rate"]] or losses
+    ranked = {r["id"] for r in barriers}
     if losses:
-        binding = max(losses, key=lambda r: r["lost"])
+        binding = max(barriers, key=lambda r: r["lost"])
         sentence = (
             f"The largest loss is at “{binding['name']}”: in the middle draw "
             f"{binding['lost_text']} of {binding['from_label']} do not get there (likely range "
@@ -235,7 +245,11 @@ def binding_constraint(
             },
         )
         g["stages"].append(r["name"])
-        if r["kind"] == "loss" and (g["lost"] is None or r["lost"] > g["lost"]):
+        if (
+            r["kind"] == "loss"
+            and r["id"] in ranked
+            and (g["lost"] is None or r["lost"] > g["lost"])
+        ):
             g["lost"], g["lost_text"] = r["lost"], r["lost_text"]
     by_actor = sorted(groups.values(), key=lambda g: -(g["lost"] if g["lost"] is not None else -1))
     return {

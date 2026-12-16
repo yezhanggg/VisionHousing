@@ -95,6 +95,7 @@ __all__ = [
     "COST_TEXTS",
     "MUCH_LESS_ID",
     "NOT_DEFINED",
+    "SE_WORDS",
     "THRESHOLD_IDS",
     "build_readouts",
     "chance_at_least",
@@ -234,12 +235,22 @@ def share_percent(share: float, n: int) -> str:
     return f"{pct:.1f}%"
 
 
+SE_WORDS = "of simulation noise, the Monte Carlo standard error"
+"""What the standard error of a share of draws is, in plain words, said where it is printed."""
+
+
 def draw_share_words(share: float, n: int) -> str:
-    """``in 60% of the modeled draws (Monte Carlo standard error 1.1 points, 2,000 draws)``."""
+    """A share of draws in words, with its standard error said plainly.
+
+    For example ``in 60% of the modeled draws (give or take 1.1 percentage points of
+    simulation noise, the Monte Carlo standard error; 2,000 draws)``. The standard error
+    is named once in plain words (:data:`SE_WORDS`): how far the share could move when
+    re-run with other random draws, not the range of the result.
+    """
     se = 100.0 * mc_standard_error(share, n)
     return (
-        f"in {share_percent(share, n)} of the modeled draws (Monte Carlo standard error "
-        f"{se:.1f} percentage points, {n:,} draws)"
+        f"in {share_percent(share, n)} of the modeled draws (give or take {se:.1f} "
+        f"percentage points {SE_WORDS}; {n:,} draws)"
     )
 
 

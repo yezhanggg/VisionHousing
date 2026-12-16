@@ -396,10 +396,14 @@
   display: none;
 }
 
+/* A label keeps two lines (the bar's room is the words' now), so "Baseline: homes permitted
+   under current law" is read, not cut to "Baseline: homes p…". */
 .slide--story:is([data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-chart-label {
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .slide--story:is([data-fit="4"], [data-fit="5"], [data-fit="6"]) .slide-right {

@@ -75,3 +75,20 @@ def test_the_reconciliation_block_reads_the_saved_cards():
         card = g._saved_json(ROOT, f"{state}/baseline-card.json")
         rec = ((card or {}).get("view") or {}).get("reconciliation") or {}
         assert ("does NOT match" in row) == (rec.get("matched") is False), state
+
+
+def test_the_appendix_has_a_headline_table_for_every_state_beyond_pennsylvania():
+    """Every state in appendix G has its own section and generated headline table.
+
+    Pennsylvania's table is in the Overview and Vermont's section uses the sparse-state
+    inputs table instead, so both are skipped (review finding 31).
+    """
+    blocks = g.DOCUMENTS["docs/TECHNICAL_APPENDIX.md"]
+    text = (ROOT / "docs/TECHNICAL_APPENDIX.md").read_text(encoding="utf-8")
+    for code, name in g._STATE_NAMES.items():
+        if code in ("PA", "VT"):  # PA: the Overview's table; VT: the sparse-state inputs table
+            continue
+        key = f"headline_table_{code.lower()}"
+        assert key in blocks, code
+        assert g.block_pattern(key).search(text), code
+        assert f"{name}:" in text, name

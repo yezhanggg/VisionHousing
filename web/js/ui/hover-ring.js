@@ -10,8 +10,7 @@
  *   Reform(s) on      the homes the reform adds there ("85" / "homes added by this reform in
  *                     2027–2031"), whatever the map shades (% of baseline, per 1,000 homes or
  *                     homes added); the ring keeps the map's colours for the county.
- *   Other views       evidence coverage, a policy dial level, a year of the Projection layer
- *                     and a funnel stage (ui/map-funnel.js) each show their one value the same way.
+ *   Other views       evidence coverage, a policy dial level and a funnel stage (ui/map-funnel.js) each show their one value the same way.
  *   Special cases     "Not measured" and "No permit records" are the large words, with one
  *                     plain line; a county with a figure that also has no permit records gets
  *                     a small note under the line.
@@ -32,17 +31,13 @@
  *   Evidence coverage   one part per check; the checks the county meets are filled.
  *   No reform on   the county's rank by baseline homes (the reply's ranking: "12th of 67"),
  *       filled from the bottom of the list up.
- *   Over time (2027-2031)   one part per year, each in that year's map colour for the
- *       county; the years up to the one shown are filled. A past year: the place of the year
- *       on the time line. Model A vs Model B: the share of paired draws where A adds more,
- *       with a tick at one half.
  *   A policy dial level   the county's place on the map's own light-to-dark scale for the
  *       dial (square-root spaced, as the map fills it), with a tick at the benchmark setting.
  *   Not measured, or no baseline to compare   no ring: a dashed grey track.
  *
  * Nothing here makes a number: the printed values are the engine's text (`shown`), and the
  * ring's positions are the reply's own values placed on these scales. Colours are the map's
- * class tokens (ui/map.js `CLASS_COLOURS`, `MEASURE_COLOURS`, `MAP_COLOURS`).
+ * class tokens (ui/map.js `CLASS_COLOURS`, `MEASURE_COLOURS`).
  *
  * Motion: the digits of the number rise into place and the ring sweeps from empty to its value
  * when the card opens (about 300 ms, ease-out), and the ring morphs from one county's value to
@@ -52,7 +47,7 @@
  *
  * Placement (wide screens): the circle sits beside the pointer, 14 px off it. It tries the
  * right, then the left, then the diagonals, then above and below, and takes the first place
- * that keeps it on screen, clear of the panels, the legend, the camera row, the time bar, the
+ * that keeps it on screen, clear of the panels, the legend, the camera row, the
  * chat and the top bar, and off the county's middle point (`data-county-points` of the map
  * canvas). The side it last used is tried first, so it does not jump while the pointer moves.
  * A row in a list places it by the county's middle, as before. On a phone (no pointer) it is
@@ -77,10 +72,8 @@ import { funnelFace, funnelHover } from "./map-funnel.js";
 import { reducedMotion } from "./motion.js";
 import { hoveredCounty, hoverPoint } from "./panel.js";
 import { route, storyOpen, tourOpen } from "../state/store.js";
-import { CLASS_COLOURS, MAP_COLOURS, mapInsets, MEASURE_COLOURS } from "./map.js";
+import { CLASS_COLOURS, mapInsets, MEASURE_COLOURS } from "./map.js";
 import { dialView, view3d } from "./map-state.js";
-import { cellOf, kindOf, nameOf, pairOf, pairWords, yearOf } from "./projection.js";
-import { yearCell } from "./years.js";
 
 /* ------------------------------------------------------------------ geometry */
 
@@ -240,13 +233,9 @@ function verdictRing(row, map) {
  * (or a word), one plain line saying what it is, and (rarely) a small note. `said` is the
  * ring's meaning in words for the keyboard announcement.
  */
-export function countyFace(row, map, measure = "change", proj = null, dv = null) {
+export function countyFace(row, map, measure = "change", dv = null) {
   if (!row || !map) return null;
   if (dv) return dialFace(row, dv);
-  if (proj?.status === "ok") {
-    const f = projFace(row, proj);
-    if (f) return f;
-  }
   const any = map.reforms?.length || 0;
   if (measure === "coverage" && row.coverage) return coverageFace(row);
   const n = any ? row.added : row.baseline;
@@ -369,95 +358,10 @@ function dialFace(row, dv) {
   };
 }
 
-/** The Projection layer (Over time): the year's value, and the years as the ring. */
-function projFace(row, p) {
-  const fips = row.fips;
-  const year = yearOf(p);
-  const kind = kindOf(p, year);
-  const name = row.name;
-  if (kind === "history") {
-    const h = (p.history?.counties || []).find((c) => c.fips === fips);
-    if (!h) return null;
-    const c = yearCell(p.history, h, year);
-    const yrs = p.years || [];
-    const i = yrs.indexOf(year);
-    const first = p.index?.years?.[0];
-    // A carried year reads "<range>, middle <p50>": the middle is the number.
-    const mid = String(c.units).match(/^(.*), middle (.+)$/);
-    const head = splitNum(mid ? mid[2] : c.units);
-    const colour = MAP_COLOURS[c.cls] || "--no-data";
-    return {
-      name,
-      big: head.num,
-      word: head.word,
-      line: `homes permitted in ${year}${mid || c.imputed ? " (estimated)" : ""}`,
-      ring: {
-        kind: "gauge",
-        zones: [{ t0: 0, t1: 1, colour }],
-        t: i >= 0 && yrs.length > 1 ? i / (yrs.length - 1) : 0,
-        band: null,
-        ticks: first && yrs.length > 1 && yrs.indexOf(first) > 0 ? [yrs.indexOf(first) / (yrs.length - 1)] : [],
-      },
-      said: `Ring: ${year} on the time line from ${yrs[0]} to ${yrs[yrs.length - 1]}${first ? `; the tick is ${first}, where the models start` : ""}.`,
-    };
-  }
-  if (kind === "diff") {
-    const pr = pairOf(p);
-    const r = pr?.counties?.find((c) => c.fips === fips);
-    if (!r) return null;
-    const w = pairWords(r);
-    const a = nameOf(p, p.set.a);
-    const colour = MAP_COLOURS[r.class] || "--div-3";
-    if (pr.paired && Number.isFinite(r.share)) {
-      return {
-        name,
-        big: w.share,
-        line: `of draws where ${a} adds more here`,
-        lineId: "proj-hover-share",
-        ring: { kind: "gauge", zones: [{ t0: 0, t1: 1, colour }], t: clamp01(r.share), band: null, ticks: [0.5] },
-        said: `Ring: ${a} adds more here in ${w.share} of paired draws; the tick is one half.`,
-      };
-    }
-    const head = splitNum(w.diff_p50);
-    return {
-      name,
-      big: head.num,
-      word: head.word,
-      line: `difference between the two middles${p.pairs?.span ? `, ${p.pairs.span}` : ""}`,
-      ring: EMPTY,
-      said: "No ring: this export has no paired draws.",
-    };
-  }
-  const c = cellOf(p, fips, year);
-  if (!c) return null;
-  const yrs = p.index.years || [];
-  const at = yrs.indexOf(year);
-  const unit = p.set?.unit;
-  const headText = unit === "units" ? c.units : unit === "pct_baseline" ? c.pct : c.rate;
-  const head = splitNum(headText);
-  // What the number counts: homes (added by the reform, or permitted in all), a share of the
-  // baseline, or homes per 1,000 existing homes; for the year, or summed from the first year.
-  const what = unit === "units" ? (p.set?.show === "added" ? "homes added" : "homes permitted") : unit === "pct_baseline" ? "of the baseline" : head.rest || "per 1,000 homes";
-  const when = p.set?.count === "cum" && yrs[0] && yrs[0] !== year ? `in ${yrs[0]}–${year}` : `in ${year}`;
-  return {
-    name,
-    big: head.num,
-    word: head.word,
-    line: `${what} ${when}`,
-    lineId: "proj-hover-mid",
-    note: (p.thin || []).includes(fips) ? { text: "Evidence: Thin" } : null,
-    ring: {
-      kind: "steps",
-      zones: parts(yrs.length, (i) => ({ colour: MAP_COLOURS[cellOf(p, fips, yrs[i])?.cls] || "--no-data", fill: i <= at ? 1 : 0 })),
-    },
-    said: at >= 0 ? `Ring: ${year}, year ${at + 1} of ${yrs[0]} to ${yrs[yrs.length - 1]}; each part takes that year's map colour.` : "",
-  };
-}
-
 /* ------------------------------------------------------------------ what the keyboard says */
 
-/** The last map, measure and Projection layer the county card drew with (for the 3D card too). */
-const seen = { map: null, measure: "change", proj: null };
+/** The last map and measure the county card drew with (for the 3D card too). */
+const seen = { map: null, measure: "change" };
 
 /**
  * The ring's meaning in words for a county (ui/shell.js adds it to what the map's keyboard
@@ -465,7 +369,7 @@ const seen = { map: null, measure: "change", proj: null };
  */
 export function ringSentence(fips) {
   const row = seen.map?.counties?.find((c) => c.fips === fips);
-  const face = row && countyFace(row, seen.map, seen.measure, seen.proj, dialView.peek());
+  const face = row && countyFace(row, seen.map, seen.measure, dialView.peek());
   return face?.said ? `${face.said} ` : "";
 }
 
@@ -477,7 +381,6 @@ const OBSTACLES = [
   '[data-zone="right"]',
   '[data-zone="legend"]',
   '[data-zone="camera"]',
-  '[data-zone="timebar"]',
   '[data-zone="chat"]',
   '[data-zone="nav"]',
   ".hud-top > *",
@@ -579,8 +482,9 @@ function choose(P, M, f, last) {
 /**
  * Place the card by its point: `src` is a signal of {x, y} in map-area pixels (`space` "map",
  * the 2D map) or in viewport pixels ("view", the 3D column tops); `on` says the card shows;
- * `middleOf()` gives the point to keep clear, in the same pixels as `src` (or null). Transform only, in animation
- * frames, trailing the pointer by about a tenth of a second. Returns a signal of the placement
+ * `middleOf()` gives the point to keep clear, in the same pixels as `src` (or null). Transform only: a card
+ * that opens (or any move under reduced motion) is placed at once; a shown card then trails the
+ * pointer in animation frames by about a tenth of a second. Returns a signal of the placement
  * classes ("is-at", "from-map", "is-docked") for the card's class.
  */
 export function useRingPlace(ref, src, on, space = "map", middleOf = null) {
@@ -649,8 +553,17 @@ export function useRingPlace(ref, src, on, space = "map", middleOf = null) {
       el.style.transformOrigin = `${(P.x - (spot.x - R)).toFixed(0)}px ${(P.y - (spot.y - R)).toFixed(0)}px`;
       tx = spot.x - R - frame.parent.left;
       ty = spot.y - R - frame.parent.top;
-      // A card that was hidden appears where it belongs; a shown one glides there.
-      if (fresh) x = null;
+      // A card that was hidden appears where it belongs, at once (in this same task, so it is
+      // never seen at its old place); a shown one glides there, unless motion is reduced.
+      if (fresh || x === null || reducedMotion()) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        last = 0;
+        x = tx;
+        y = ty;
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+        return;
+      }
       if (!raf) raf = requestAnimationFrame(tick);
     };
     api.current = run;
@@ -875,10 +788,9 @@ export function RingCard({ face, id = "", src = hoverPoint, space = "map", class
 }
 
 /**
- * The county card: the county pointed at on the 2D map or in a list. ui/shell.js mounts it
- * (`proj` while the Projection layer is on).
+ * The county card: the county pointed at on the 2D map or in a list. ui/shell.js mounts it.
  */
-export function HoverRing({ map, measure = "change", proj = null }) {
+export function HoverRing({ map, measure = "change" }) {
   // A county held by the search box (or a list) lets go when the reader moves on: another
   // screen or tab, or the story opening or closing. The circle never stays pinned over a view
   // it no longer belongs to. The guide keeps its own pointed county while it is open.
@@ -899,7 +811,6 @@ export function HoverRing({ map, measure = "change", proj = null }) {
   const fh = funnelHover.value;
   seen.map = map;
   seen.measure = measure;
-  seen.proj = proj;
   const row = hot && map?.counties?.find((c) => c.fips === hot);
   // One hover element only: while a funnel stage shades the map, this same circle shows the
   // tract (or county) under the pointer at the stage shown; there is no second card.
@@ -909,9 +820,9 @@ export function HoverRing({ map, measure = "change", proj = null }) {
     face = funnelFace(fh, "tracts", fh.tract, `Tract ${fh.tract}`, row?.name || "");
     id = `t-${fh.tract}`;
   } else if (fh && row) {
-    face = funnelFace(fh, "counties", hot, row.name) || countyFace(row, map, measure, proj, dv);
+    face = funnelFace(fh, "counties", hot, row.name) || countyFace(row, map, measure, dv);
     id = `f-${hot}`;
-  } else if (row) face = countyFace(row, map, measure, proj, dv);
+  } else if (row) face = countyFace(row, map, measure, dv);
   return html`<${RingCard} face=${face} id=${id} />`;
 }
 
@@ -931,7 +842,7 @@ export function ColumnRing({ hot, at, values, wordOf = () => "", colours = {}, s
     const county = values.county?.[hot.county];
     const v = isTract ? values.tract?.[hot.id] : county;
     const row = !isTract && !values.dial && seen.map?.counties?.find((c) => c.fips === hot.id);
-    if (row) face = countyFace(row, seen.map, seen.measure, null, null);
+    if (row) face = countyFace(row, seen.map, seen.measure, null);
     else {
       const rec = v?.rec;
       const dv = values.dial ? dialView.peek() : null;

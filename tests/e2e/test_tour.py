@@ -125,7 +125,7 @@ def test_first_visit_offer_waits_under_the_bar_and_is_asked_once(browser, base_u
     assert watch.problems == []
     # Asked once: a new visit, even with the address asking, gets no offer.
     again = context.new_page()
-    again.goto(f"{base_url}#/compare?v=1&s=TL&tour=offer")
+    again.goto(f"{base_url}#/compare?v=1&s=TL&r=adu&tour=offer")
     expect(again.locator('[data-zone="left"] .tour-btn')).to_be_visible(timeout=30000)
     again.wait_for_timeout(2000)
     expect(again.get_by_test_id("tour-offer")).to_have_count(0)

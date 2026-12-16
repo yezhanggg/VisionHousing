@@ -34,7 +34,9 @@ records:
   # verified after that date. HB 2186 and SB 1346 were re-read on 2026-12-02:
   # no action after the session's last day, so each did not pass. Their pending
   # record ends on 2026-11-30 and a `lapsed` record follows; the ADU scenarios
-  # built from them stay as what-ifs.
+  # built from them stay as what-ifs. HB 2155 and HB 1459 were re-read on
+  # 2026-12-15 (no enactment, no action after the session's last day) and end
+  # the same way.
   - record_id: pa_hb2186_pending
     provision_id: pa_hb2186
     citation: "HB 2186 (2025-2026), Printer's No. 3373"
@@ -130,11 +132,34 @@ records:
     housing_type: parking
     status: pending
     start: 2026-01-26
+    end: 2026-11-30
     verified_on: 2026-11-23
+    end_verified_on: 2026-12-15
     retrieved_on: 2026-11-23
     agency: Pennsylvania General Assembly
     sources: ["https://www.palegis.us/legislation/bills/2025/hb2155"]
     note: Referred to House Housing and Community Development, January 26, 2026.
+  - record_id: pa_hb2155_lapsed
+    provision_id: pa_hb2155
+    citation: "HB 2155 (2025-2026), Printer's No. 2789"
+    jurisdiction: PA
+    housing_type: parking
+    status: lapsed
+    effect: none
+    start: 2026-12-01
+    verified_on: 2026-12-15
+    retrieved_on: 2026-12-15
+    text_version: "PN 2789"
+    agency: Pennsylvania General Assembly
+    sources: ["https://www.palegis.us/legislation/bills/2025/hb2155"]
+    supersedes: pa_hb2155_pending
+    version_state: draft
+    last_checked_on: 2026-12-15
+    source_fingerprint: "sha256:a211d5801818c494e3a4f24edc95f4beb63fdc60dd1fce2550f7383d0b946f51 (1 dated action; last 'Referred to HOUSING AND COMMUNITY DEVELOPMENT, Jan. 26, 2026', read by legislation.read_bill_status, 2026-12-15)"
+    excerpt_locator: "Bill page, Actions: no action after the session's last day, 2026-11-30"
+    note: >-
+      Did not pass (session ended 30 Nov 2026): not enacted by the last day of
+      the 2025-2026 session, so the bill lapsed. Kept on file.
   - record_id: pa_hb1459_pending
     provision_id: pa_hb1459
     citation: "HB 1459 (2025-2026), Printer's No. 1712"
@@ -142,11 +167,34 @@ records:
     housing_type: multifamily
     status: pending
     start: 2025-05-13
+    end: 2026-11-30
     verified_on: 2026-11-23
+    end_verified_on: 2026-12-15
     retrieved_on: 2026-11-23
     agency: Pennsylvania General Assembly
     sources: ["https://www.palegis.us/legislation/bills/2025/hb1459"]
     note: Referred to House Local Government, May 13, 2025.
+  - record_id: pa_hb1459_lapsed
+    provision_id: pa_hb1459
+    citation: "HB 1459 (2025-2026), Printer's No. 1712"
+    jurisdiction: PA
+    housing_type: multifamily
+    status: lapsed
+    effect: none
+    start: 2026-12-01
+    verified_on: 2026-12-15
+    retrieved_on: 2026-12-15
+    text_version: "PN 1712"
+    agency: Pennsylvania General Assembly
+    sources: ["https://www.palegis.us/legislation/bills/2025/hb1459"]
+    supersedes: pa_hb1459_pending
+    version_state: draft
+    last_checked_on: 2026-12-15
+    source_fingerprint: "sha256:c136b729dc30da61337e5c06f626c63803a0614aef0b6b087ceb3c73b706ee63 (1 dated action; last 'Referred to LOCAL GOVERNMENT, May 13, 2025', read by legislation.read_bill_status, 2026-12-15)"
+    excerpt_locator: "Bill page, Actions: no action after the session's last day, 2026-11-30"
+    note: >-
+      Did not pass (session ended 30 Nov 2026): not enacted by the last day of
+      the 2025-2026 session, so the bill lapsed. Kept on file.
 
   # Local ordinances that change the ADU rule. The effective date is recorded
   # only where an authoritative source states it.

@@ -269,7 +269,7 @@ function Waterfall({ run }) {
           <${RangeBar} label=${st.label.text} n=${st} lo=${lo} hi=${hi} />
           <${Num} of=${st.label.text} n=${{ ...numberOf(run, st.ref), shown: st.shown }}
             text=${`${st.shown.p10} to ${st.shown.p90}`} />
-          <span class="headline-sub">middle ${st.shown.p50}</span>
+          <span class="headline-sub">middle <b class="fig">${st.shown.p50}</b></span>
         </li>`,
       )}
     </ol>`;
@@ -440,7 +440,6 @@ export function PairLine({ state, run, compact = false }) {
       higher=${reformById(pair.higher)?.short || pair.higher} lower=${reformById(pair.lower)?.short || pair.lower} />
     <ul class="look-points">
       <li data-testid="pair-plain">${plainPair(pair, rec)}</li>
-      ${rec.near_tie === true && html`<li class="pair-note" data-testid="pair-not-settled">Their ranges overlap, so the order is not settled.</li>`}
       ${Object.entries(skip).map(([k, u]) => html`<li class="pair-note" key=${k} data-testid="pair-not-measured" data-key=${k}>
         <span class="tod-badge">${u.label}</span> ${u.text}</li>`)}
     </ul>
@@ -619,7 +618,7 @@ export function CompareMode({ map, mapScenario, picked, close }) {
         <p class="lead-number cmp-lead"><${Ticker} text=${`${total.shown.p10} to ${total.shown.p90}`} /></p>
       </section>`}
       <${WhenNear} margin="200px"><${WhereEach} sc=${sc} keys=${bench.filter((r) => !r.hidden && !r.nm).map((r) => r.key)} /><//>
-      <${LookMore} id="cmp-full" what="How the five add up, the top two in detail, the table">
+      <${LookMore} id="cmp-full" what="How they add up, top two, table">
         ${run.data.explanation?.waterfall &&
         html`<section class="look-card cmp-sum" id="package" data-testid="cmp-sum">
           <p class="look-kicker">How the five add up</p>

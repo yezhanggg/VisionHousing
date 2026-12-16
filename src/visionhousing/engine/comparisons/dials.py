@@ -251,10 +251,16 @@ def _step_sentence(dial: Dial, mean_step: float, steps: list[dict[str, Any]]) ->
     lo = min(s["record"]["p50"] for s in steps)
     hi = max(s["record"]["p50"] for s in steps)
     first, last = dial.levels[0].label, dial.levels[-1].label
+    # A dial whose steps are all the same size says so, never "range from X to X".
+    spread = (
+        f"single steps range from {homes(lo)} to {homes(hi)}"
+        if homes(lo) != homes(hi)
+        else "every step is the same size"
+    )
     return (
         f"{dial.title}: from {first} to {last}, each step adds about {homes(mean_step)} homes "
         f"statewide over {SPAN} (middle of the paired first-to-last difference per step; "
-        f"single steps range from {homes(lo)} to {homes(hi)})."
+        f"{spread})."
     )
 
 

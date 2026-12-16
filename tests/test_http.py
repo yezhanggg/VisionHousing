@@ -426,3 +426,125 @@ def test_part_name_is_next_to_destination(tmp_path):
     with pytest.raises(IncompleteDownloadError):
         c.download(URL, dest)
     assert sorted(p.name for p in tmp_path.iterdir()) == []
+
+
+# --------------------------------------------------------------------------- curl transport
+
+FAKE_CURL = Path(__file__).parent / "fixtures" / "http" / "fake_curl.py"
+
+
+@pytest.fixture
+def fake_curl(tmp_path, monkeypatch):
+    """A ``CurlOpener`` running the stand-in program: (opener, set the plan, requests sent)."""
+    import json
+    import sys
+
+    plan, log = tmp_path / "plan.json", tmp_path / "requests.jsonl"
+    monkeypatch.setenv("FAKE_CURL_PLAN", str(plan))
+    monkeypatch.setenv("FAKE_CURL_LOG", str(log))
+    # The pause between requests to one host is tested in test_host_policy; none here.
+    monkeypatch.setattr("visionhousing.data.host_policy.gap_seconds", lambda *_a, **_k: 0.0)
+
+    def set_plan(answers):
+        plan.write_text(json.dumps(answers), encoding="utf-8")
+
+    def sent():
+        lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+        return [json.loads(line) for line in lines]
+
+    return http.CurlOpener(command=(sys.executable, str(FAKE_CURL))), set_plan, sent
+
+
+def test_curl_opener_sends_the_same_request_and_reads_the_answer(fake_curl):
+    opener, plan, sent = fake_curl
+    plan({URL + "?a=1": {"status": 200, "headers": {"content-length": "5"}, "body": "hello"}})
+    c, waits = client(opener)
+    assert c._network  # the pause between requests to a host is kept, as for urllib
+    resp = c.open(URL, {"a": "1"}, headers={"Accept": "text/csv"})
+    assert (resp.status, resp.headers.get("Content-Length"), resp.read()) == (200, "5", b"hello")
+    resp.close()
+    (req,) = sent()
+    assert req["url"] == URL + "?a=1"
+    assert req["headers"] == [
+        "User-Agent: visionhousing (open-source research tool)",
+        "Accept: text/csv",
+    ]
+    # The address and headers go in on standard input; no personal .curlrc is read.
+    assert req["argv"] == ["-q", "--config", "-"]
+    assert "include" in req["flags"] and "location" not in req["flags"]
+    assert req["options"]["proto"] == "=http,https" and waits == []
+
+
+def test_curl_opener_follows_redirects_with_the_same_headers(fake_curl):
+    opener, plan, sent = fake_curl
+    final = "https://files.example.test/x.csv"
+    plan(
+        {
+            URL: {"status": 301, "proto": "HTTP/1.1", "headers": {"Location": final}},
+            final: {"status": 200, "headers": {"content-length": "3"}, "body": "a,b"},
+        }
+    )
+    c, _ = client(opener)
+    resp = c.open(URL, headers={"Accept": "text/csv"})
+    assert resp.read() == b"a,b" and resp.geturl() == final
+    resp.close()
+    first, second = sent()
+    assert (first["url"], second["url"]) == (URL, final)
+    assert first["headers"] == second["headers"]
+
+
+def test_curl_opener_answers_are_handled_like_urllib(fake_curl):
+    opener, plan, _ = fake_curl
+    plan({URL: {"status": 403, "body": "Access Denied"}})
+    c, waits = client(opener)
+    with pytest.raises(FetchError) as info:
+        c.get_bytes(URL)
+    assert info.value.status == 403 and "Access Denied" in str(info.value)
+    assert waits == []  # a 403 is not retried
+    plan({URL: {"status": 400, "body": "bad filter"}})
+    with pytest.raises(BadRequestError, match="bad filter"):
+        c.get_bytes(URL)
+
+
+def test_curl_opener_skips_interim_answers_and_sends_head(fake_curl):
+    opener, plan, sent = fake_curl
+    plan(
+        {
+            URL: {
+                "status": 200,
+                "before": ["HTTP/1.1 100 Continue"],
+                "headers": {"Content-Length": "1234"},
+                "body": "x" * 1234,
+            }
+        }
+    )
+    c, _ = client(opener)
+    assert c.remote_size(URL) == 1234
+    assert "head" in sent()[0]["flags"]
+
+
+def test_curl_opener_transfer_cut_short_is_a_network_error(fake_curl):
+    opener, plan, _ = fake_curl
+    plan({URL: {"status": 200, "headers": {"content-length": "10"}, "body": "abcd", "exit": 18}})
+    c, waits = client(opener, retries=1)
+    with pytest.raises(IncompleteDownloadError, match="exit code 18"):
+        c.get_bytes(URL)
+    assert waits == [1.0]  # retried once, like a dropped connection
+
+
+def test_curl_opener_refuses_what_it_cannot_send_unchanged(fake_curl):
+    import urllib.request
+
+    opener, _, sent = fake_curl
+    with pytest.raises(ValueError, match="GET and HEAD"):
+        opener.open(urllib.request.Request(URL, data=b"x", method="POST"))
+    with pytest.raises(ValueError, match="line break"):
+        opener.open(urllib.request.Request(URL, headers={"X-Test": "a\r\nInjected: 1"}))
+    assert sent() == []  # nothing was run
+    assert http._curl_quote('say "hi" \\ there') == '"say \\"hi\\" \\\\ there"'
+
+
+def test_curl_opener_needs_the_program(monkeypatch):
+    monkeypatch.setattr(http.shutil, "which", lambda _name: None)
+    with pytest.raises(FileNotFoundError, match="curl"):
+        http.CurlOpener()

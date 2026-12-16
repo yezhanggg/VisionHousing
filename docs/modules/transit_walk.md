@@ -1,11 +1,13 @@
-# Transit walksheds (`features/transit_walk.py`, `features/walkshed.py`, `data/sources/osm.py`, `data/sources/transit_peaks.py`)
+# Transit walksheds (`features/transit_walk.py`, `features/walkshed.py`, `data/sources/osm.py`, `data/sources/overture.py`, `data/sources/transit_peaks.py`)
 
 Code: `src/visionhousing/features/transit_walk.py`, `src/visionhousing/features/walkshed.py`,
-`src/visionhousing/data/sources/osm.py`, `src/visionhousing/data/sources/transit_peaks.py`,
+`src/visionhousing/data/sources/osm.py`, `src/visionhousing/data/sources/overture.py`,
+`src/visionhousing/data/sources/transit_peaks.py`,
 `visionhousing transit-walk` (adds the tables to a built pack, `data/pack.py::add_transit_walk`).
 Rules: `assumptions/transit_walk.yaml` (words) and the ledger ids `tod.frequent_bus_*` and
 `tod.walk_*` in `assumptions/parameters.yaml` (numbers).
-Tests: `tests/test_transit_walk.py` (offline: a tiny schedule feed and a tiny street grid with a river).
+Tests: `tests/test_transit_walk.py` (offline: a tiny schedule feed and a tiny street grid with a river),
+`tests/test_overture_walk.py` (offline: Overture segments, the bucket reader, the source per state and the build check).
 
 ## What it does, in plain words
 
@@ -39,6 +41,8 @@ The engine reads the result per tract; nothing here changes a reform estimate on
 | Fallback | A stop whose network is missing or fragmentary uses its straight-line circle; that area is reported separately. |
 | OSM | OpenStreetMap, the open map; data © OpenStreetMap contributors, ODbL 1.0. The two `transit_walk` tables are a derived database of it: if published, they are offered under ODbL 1.0 with that attribution (`DATA_PROVENANCE.md`). |
 | Overpass API | A public, keyless read-only query service for OSM data. |
+| Overture transportation theme | The same OSM roads and paths, published by the Overture Maps Foundation as Parquet files (a column file format) in a public, keyless bucket, one fixed release at a time (ODbL 1.0; "© OpenStreetMap contributors, Overture Maps Foundation"). |
+| Build check | The state's network acres at 1/2 mile divided by its straight-line acres there, all tracts added; under the floor (0.5, `network.check` in `assumptions/transit_walk.yaml`) no walkshed table is written. |
 
 ## The frequent-bus rule, step by step
 
@@ -64,6 +68,19 @@ The daily major-stop rule (64 departures a day) is kept next to it in `transit_w
    3/4 mile are listed. The map is fetched in 0.1-degree tiles that touch a 3/4-mile circle
    around one of them (`data/raw/osm/tiles_0.1/`; the query and the excluded way types are
    in `assumptions/transit_walk.yaml`). Ways become straight segments between their nodes.
+   For the states listed under `overture.states` in `assumptions/transit_walk.yaml` (Ohio,
+   North Carolina, Michigan, Oregon, Washington, Maine) the tiles are made from the pinned
+   Overture release instead (`data/sources/overture.py`, cached in
+   `data/raw/overture/<release>/tiles_0.1/`), because the registered Overpass server did not
+   answer. Only the Parquet row groups whose box touches a tile are read, by plain HTTPS
+   byte-range requests through the project's download client (3 seconds apart,
+   `assumptions/host_policy.yaml`); each file's footer and each tile are saved once. OSM road
+   segments are kept, minus motorways and their ramps, parts being built and parts closed to
+   people on foot, as in the Overpass query; segments ending at the same point share a node.
+   The tiles have the Overpass answer's shape and are read the same way
+   (`visionhousing transit-walk --network-source overture|osm` overrides the list). Reading
+   new tiles needs `pyarrow`, which `make setup` does not install:
+   `uv run --with pyarrow visionhousing transit-walk --state OH`.
 2. **Projection.** Local sinusoidal projection centred on the county, in metres (equal-area;
    distance error under about 0.5% within 40 km of the centre).
 3. **Join the stops.** Each stop joins every network node within 80 m (`tod.walk_snap_m`)
@@ -87,6 +104,13 @@ The daily major-stop rule (64 departures a day) is kept next to it in `transit_w
    each cell goes to the tract holding its centre (ray casting, even-odd rule), and a tract's
    acres in a walkshed are its cells there. `tract_acres` is the outline's own area
    (shoelace formula), not a cell count. Areas are in acres.
+8. **Build check.** The state's network acres at 1/2 mile, all tracts added, are divided by
+   its straight-line acres. In a dense grid with no barrier a station scores about 0.8;
+   Pennsylvania scores 0.70 and Vermont 0.54. A state under the floor of 0.5
+   (`network.check.min_network_share`) gets no walkshed tables (old ones are removed): its
+   mapped network near the stops is too broken to say anything about walking. The states
+   that failed are listed under `network.check.failed`, and their three walk-on-streets
+   alternatives say why (`assumptions/alternatives.yaml`, `kinds.no_walkshed.failed_check`).
 
 ### Grid accuracy
 
@@ -103,6 +127,25 @@ The 10 m cell was chosen so area errors stay under 1%:
 The exact polygon method drew circles as 64-sided polygons, slightly smaller than true
 circles (about 0.16%), which is most of the small straight-line difference. Per tract the
 1/2-mile network acres moved by a median 0.1 acre (largest 2 acres).
+
+### The two network sources agree
+
+The same counties built from the Overpass tiles and from the Overture release
+(2026-11-18.0), same stops and rules, in a check run of 2026-12-07
+(`tests/test_overture_walk.py` checks that the same street grid gives the same network):
+
+| Area | 1/2 mile network acres: Overpass / Overture | Difference |
+|---|---|---|
+| Vermont, all six counties with major stops | 3,632.3 / 3,633.4 | +0.03% (per county -0.0% to +0.2%) |
+| Chittenden County, VT | 1,994.0 / 1,994.8 | +0.04% |
+| Philadelphia County, PA | 63,878.4 / 63,883.7 | +0.01% |
+| Allegheny County, PA | 39,734.5 / 39,730.3 | -0.01% |
+
+At 1/4 and 3/4 mile every county is within 0.1%, except Rutland (VT), where the one
+fallback stop's circle covers a little more of the 1/4-mile total (-0.5%). Per tract the
+1/2-mile acres differ by a median 0 acres (largest 12.7 acres, Philadelphia). The reader
+now asks the bucket by plain byte-range requests instead of a cloud-storage library; it
+makes the same tiles byte for byte (checked on 2026-12-15 by remaking cached tiles).
 
 ## Outputs (state pack)
 
@@ -130,6 +173,7 @@ stops, map tiles read and failed, and the schedule date per feed with its day ru
 ```
 uv run visionhousing transit-walk --state PA
 uv run visionhousing transit-walk --state PA --county 42101 --stop-report outputs/stops.csv
+uv run --with pyarrow visionhousing transit-walk --state OH   # Overture route, new tiles
 ```
 
 The first run downloads the schedule feeds again (peak counts) and the map tiles; later
@@ -168,6 +212,30 @@ Values well below that point to barriers. Checked by hand (1/2 mile, each statio
 
 For comparison, Kensington-Allegheny on the Market-Frankford elevated line, in an unbroken
 rowhouse grid, scores 0.80.
+
+## Ohio, North Carolina, Michigan, Oregon, Washington and Maine (Overture route, builds of 2026-12-15)
+
+Read from the Overture release 2026-11-18.0 (`visionhousing transit-walk --state XX`; every
+map tile was read, none failed). Numbers from each build's own output and its tables.
+
+| Measure | Ohio | North Carolina | Michigan | Oregon | Washington |
+|---|---|---|---|---|---|
+| Major stops (peak rule) | 3,645: 98 rail, 3,547 frequent bus | 1,627: 48 rail, 1,579 frequent bus | 564: 59 rail, 505 frequent bus | 2,528: 240 rail, 2,288 frequent bus | 3,835: 35 rail, 3,800 frequent bus |
+| Bus stops with a current schedule | 18,005 of 23,779 | 11,485 of 13,612 | 11,127 of 19,331 | 9,693 of 11,032 | 12,424 of 21,856 |
+| Map tiles read | 79 | 79 | 65 | 67 | 126 |
+| Stops that fell back to straight lines | 4 | 0 | 0 | 0 | 4 |
+| 1/4 mile: network / straight-line acres | 84,198 / 108,968 = 0.77 | 45,947 / 63,237 = 0.73 | 18,574 / 24,612 = 0.75 | 59,114 / 75,324 = 0.78 | 94,792 / 124,192 = 0.76 |
+| **1/2 mile: network / straight-line acres (build check)** | **147,125 / 208,198 = 0.71** | **85,230 / 132,167 = 0.64** | **42,064 / 63,709 = 0.66** | **96,887 / 133,720 = 0.72** | **159,632 / 230,234 = 0.69** |
+| 3/4 mile: network / straight-line acres | 197,047 / 290,705 = 0.68 | 123,533 / 202,280 = 0.61 | 69,517 / 111,528 = 0.62 | 124,958 / 181,033 = 0.69 | 211,362 / 320,822 = 0.66 |
+| Tracts listed | 878 | 463 | 405 | 441 | 703 |
+| Build time | about 9 minutes | about 13 minutes | about 10 minutes | about 12 minutes | about 11 minutes |
+
+Build times include reading the tiles not yet in the cache (5 to 16 per state, 3 seconds
+between requests). **Maine failed the build check**: it has 16 major stops in four counties,
+and at 1/2 mile the network walksheds cover 0.464 of the
+straight-line circles' land, under the floor of 0.5. Maine has no walkshed table; its three
+walk-on-streets alternatives say why, and its transit-oriented density runs keep the
+straight-line distance of the benchmark.
 
 ## What it cannot tell you
 

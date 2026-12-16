@@ -140,7 +140,7 @@ function CellTable({ rows, tkey, caption }) {
             <td class="num">${c.appropriation_text}</td>
             <td class="num">${c.award_text}</td>
             <td class="num" data-col="added" title=${c.added?.formula || ""}>${c.added?.likely}<span class="bt-sub">middle ${c.added?.shown.p50}</span></td>
-            <td class="num" data-col="share" title=${t.draws_text}><strong>${t.share_text}</strong><span class="bt-sub">standard error ${t.se_text}</span></td>
+            <td class="num" data-col="share" title=${t.draws_text}><strong>${t.share_text}</strong><span class="bt-sub">give or take ${t.se_text}</span></td>
             <td class="num" data-col="cost" title=${c.net_cost?.formula || ""}>${c.net_cost?.shown.p50}<span class="bt-sub">${c.net_cost?.likely}</span></td>
             <td data-col="program" class="bt-program">${c.program?.text || "—"}</td>
             <td class="num" data-col="moved" title=${c.moved_note}>${c.moved?.shown.p50}</td>
@@ -284,7 +284,7 @@ function resultLine(q, view) {
   if (!meets.length) return view.flags.no_tested_option_meets_both;
   const first = Object.fromEntries(view.cells.map((c) => [c.key, c]))[cellKey(meets[0])];
   const t = first?.targets[targetKey(q.target)];
-  return `Cheapest tested option that meets it: ${first?.arm_word}${first?.arm === "law_only" ? "" : `, ${first?.appropriation_text} of ${first?.award_text} awards`}, in ${t?.share_text} of the modeled draws (standard error ${t?.se_text}), net public cost ${first?.net_cost?.shown.p50}.`;
+  return `Cheapest tested option that meets it: ${first?.arm_word}${first?.arm === "law_only" ? "" : `, ${first?.appropriation_text} of ${first?.award_text} awards`}, in ${t?.share_text} of the modeled draws (give or take ${t?.se_text} of simulation noise), net public cost ${first?.net_cost?.shown.p50}.`;
 }
 
 export function BudgetTarget({ state, h = 3 }) {
@@ -379,7 +379,6 @@ export function BudgetDemo({ state, h = 3 }) {
   return html`<section class="card ec-card bt-demo" data-testid="bt-demo" aria-labelledby=${`bt-demo-${state}`}>
     <header class="card-head"><div>
       <${`h${h}`} class="card-title" id=${`bt-demo-${state}`}>How to demo it<//>
-      <p class="card-sub">Four steps on the same draws; each number is the server's text.</p>
     </div></header>
     <ol class="card-body bt-steps">
       <li class="bt-step" data-step="benchmark">

@@ -5,7 +5,8 @@
  *
  * Short view: the first few limits (three by default) as one-line bullets, each the limit's own
  * short form (`shortLimit`: its first sentence, or, for a long first sentence, the words before
- * its first colon), then "N more limits", then a button "Show all limits (N)". The button opens
+ * its first colon), then a button "Show all limits (N)" (no "N more limits" line: the button
+ * already counts them). The button opens
  * the full list in place: every group with its title and every limit's full text, the engine's
  * words in the engine's order. It then reads "Show fewer"; the keyboard stays on it (when the
  * list folds again and the button would be out of view, the panel scrolls it back in). The
@@ -109,7 +110,6 @@ export function LimitsFold({ groups, n = SHORT_LIMITS, testid = "limits-fold", l
     <ul class="lim-short" ref=${short} hidden=${open && folds} data-testid="limits-short">
       ${shorts.map((t, i) => html`<li key=${i}><span class="lim-text">${t}</span></li>`)}
     </ul>
-    ${more > 0 && html`<p class="lim-more" hidden=${open} data-testid="limits-more">${more} more ${more === 1 ? "limit" : "limits"}</p>`}
     ${folds && html`<div class="lim-full" id=${full} role="region" aria-label=${label} hidden=${!open} data-testid="limits-full">
       ${shown.map((g, gi) => html`<div class="lim-group" key=${g.key || gi} data-group=${g.key || undefined}>
         ${g.title && html`<p class="lim-title">${g.title}<span class="lim-count">${g.items.length}</span></p>`}

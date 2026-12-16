@@ -12,7 +12,9 @@
  *
  * The stamp (`stampFor`) carries what the run is: the state and scenario in words, the date
  * the law and data were frozen (the run's own `as_of`, as the engine prints it), the run id
- * and the code, data and assumptions fingerprints.
+ * and the code, data and assumptions fingerprints. On screen a slide shows only the scenario
+ * and the frozen date (top right) and the disclaimer (footer); the run id and the three
+ * fingerprints are printed (`.slide-ids`, print only) and listed under "Read as page".
  */
 import { stampOf } from "../content/slides.js";
 import { asOf } from "../lib/api.js";
@@ -56,6 +58,33 @@ export function px(name, fallback) {
   }
   return fallback;
 }
+
+/**
+ * The engine's text with its first number wrapped as a result figure (`.fig`, the figure
+ * colour): "Middle estimate 126,000" -> "Middle estimate " + <b>126,000</b>. Only markup is
+ * added; the words and the number stay exactly the engine's.
+ */
+const FIRST_NUMBER = /^(.*?)([\u2212+-]?\$?\d[\d,.]*(?:%| ?(?:homes|lots|units))?)(.*)$/s;
+export function withFigure(text) {
+  const m = FIRST_NUMBER.exec(text || "");
+  if (!m) return text;
+  return html`${m[1]}<b class="fig">${m[2]}</b>${m[3]}`;
+}
+
+/**
+ * A slide's sources as one line: the first `n` and how many more ("A; B; and 3 more"), with
+ * the whole list as its tooltip ("Read as page" holds them all under a closed "Sources (n)").
+ * The story keeps 3 and sets its own tooltip (ui/story.js `useFit`).
+ */
+function sourcesLine(srcs, n) {
+  const all = srcs.map((s) => s.citation);
+  const shown = `Sources: ${all.slice(0, n).join("; ")}${all.length > n ? `; and ${all.length - n} more` : ""}.`;
+  return { shown, all: `Sources: ${all.join("; ")}.` };
+}
+
+/** Characters of sentences above which a 16:9 slide sets them smaller (css/slides.css `data-dense`). */
+const DENSE_1 = 300;
+const DENSE_2 = 460;
 
 /** The most body sentences that fade in one after another; later ones are there at once. */
 const SENTENCE_STEPS = 5;
@@ -141,7 +170,7 @@ function Chart({ chart }) {
         const a = Math.min(x.total_low, x.total_high);
         const b = Math.max(x.total_low, x.total_high);
         return html`<li class="slide-chart-row" style=${`--i: ${i + 3}`}>
-          <span class="slide-chart-label">${x.label.text}</span>
+          <span class="slide-chart-label" title=${x.label.text}>${x.label.text}</span>
           <span class="tornado-bar"><span class="tornado-band" style=${`left: ${at(a)}; width: calc(${at(b)} - ${at(a)})`}></span>
             <span class="tornado-mid" style=${`left: ${at(chart.center)}`}></span></span>
           <span class="slide-chart-value" data-count="">${`${x.shown.total_low} / ${x.shown.total_high}`}</span>
@@ -155,7 +184,7 @@ function Chart({ chart }) {
   return html`<ol class="slide-chart">
     ${chart.items.slice(0, 7).map(
       (x, i) => html`<li class="slide-chart-row" style=${`--i: ${i + 3}`}>
-        <span class="slide-chart-label">${x.label.text}</span>
+        <span class="slide-chart-label" title=${x.label.text}>${x.label.text}</span>
         ${x.shown?.p10 !== undefined
           ? html`<${RangeBar} label=${x.label.text} n=${x} lo=${scales[x.unit]?.[0]} hi=${scales[x.unit]?.[1]} />`
           : html`<span></span>`}
@@ -166,16 +195,30 @@ function Chart({ chart }) {
 }
 
 /**
- * The `.slide` block of one slide: kicker, title, big range, sentences, chart, sources, footer.
+ * The `.slide` block of one slide: kicker (with the scenario and frozen date beside it), title,
+ * big range with its label and middle estimate, sentences, chart, one sources line, footer.
  * `layout="story"` draws the same parts stacked in a tall card (ui/story.js), without the
  * footer: the story keeps one page counter and its own one-line footer, pinned under the page.
  */
 export function SlideFace({ slide, index, total, stamp, layout = "" }) {
   const srcs = slide.sources || [];
+  const story = layout === "story";
+  const src = srcs.length > 0 ? sourcesLine(srcs, story ? 3 : 2) : null;
   // The disclaimer goes in the footer of every slide, so the body keeps the findings.
   const body = slide.body.filter((b) => b !== stamp.disclaimer);
-  return html`<div class=${`slide slide--${slide.kind}${layout ? ` slide--${layout}` : ""}`}>
-    <p class="slide-kicker" style="--i: 0">${slide.kicker}</p>
+  const rows = slide.chart?.items?.length || 0;
+  const meta = [stamp.where, stamp.asOf && `Frozen ${stamp.asOf}`].filter(Boolean).join(" · ");
+  const texts = body.slice(0, 2).map((b, i) => html`<p class="slide-text" style=${`--i: ${i + 3}`}>${b}</p>`);
+  // Long sentences set a smaller size, so a 16:9 slide does not run out of room.
+  const words = slide.kind === "limits" ? 0 : body.slice(0, 2).join(" ").length;
+  const dense = story ? undefined : words > DENSE_2 ? "2" : words > DENSE_1 ? "1" : undefined;
+  return html`<div class=${`slide slide--${slide.kind}${layout ? ` slide--${layout}` : ""}`} data-rows=${!story && rows ? rows : undefined} data-dense=${dense}>
+    ${story
+      ? html`<p class="slide-kicker" style="--i: 0">${slide.kicker}</p>`
+      : html`<div class="slide-top">
+          <p class="slide-kicker" style="--i: 0">${slide.kicker}</p>
+          ${meta && html`<p class="slide-meta">${meta}</p>`}
+        </div>`}
     <h2 class="slide-title" style="--i: 1">${slide.title}</h2>
     <div class="slide-main slide-split">
       <div class="slide-left">
@@ -183,20 +226,22 @@ export function SlideFace({ slide, index, total, stamp, layout = "" }) {
         html`<div class="slide-big" style="--i: 2">
           <span class="slide-big-value" data-count="">${slide.big.text}</span>
           <span class="slide-stat-label">${slide.big.label}</span>
-          <span class="slide-stat-label">${slide.big.middle}</span>
+          ${slide.big.middle && html`<span class="slide-stat-label slide-mid">${withFigure(slide.big.middle)}</span>`}
         </div>`}
         ${slide.kind === "limits"
           ? html`<ul class="slide-bullets">${body.map((b, i) => html`<li style=${`--i: ${i + 2}`}>${b}</li>`)}</ul>`
-          : body.slice(0, 2).map((b, i) => html`<p class="slide-text" style=${`--i: ${i + 3}`}>${b}</p>`)}
+          : story
+            ? texts
+            : texts.length > 0 && html`<div class="slide-words">${texts}</div>`}
       </div>
       ${slide.chart && html`<div class="slide-right"><${Chart} chart=${slide.chart} /></div>`}
     </div>
-    ${srcs.length > 0 &&
-    html`<p class="slide-sources">Sources: ${srcs.slice(0, 3).map((s) => s.citation).join("; ")}${srcs.length > 3 ? `; and ${srcs.length - 3} more` : ""}.</p>`}
-    ${layout !== "story" &&
+    ${src && html`<p class="slide-sources" title=${story ? undefined : src.all}>${src.shown}</p>`}
+    ${!story &&
     html`<footer class="slide-foot">
-      <span>VisionHousing · ${stamp.disclaimer ? `${stamp.disclaimer} · ` : ""}${stampLine(stamp)}</span>
-      <span>${index + 1} / ${total}</span>
+      <span class="slide-say">VisionHousing${stamp.disclaimer ? ` · ${stamp.disclaimer}` : ""}</span>
+      <span class="slide-n">${index + 1} / ${total}</span>
+      <span class="slide-ids">${stampLine({ ...stamp, where: "", asOf: "" })}</span>
     </footer>`}
   </div>`;
 }

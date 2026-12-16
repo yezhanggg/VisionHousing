@@ -64,6 +64,7 @@ from visionhousing.engine.records import Record
 from visionhousing.engine.registry import Draws, ReformResult, RunContext, register
 from visionhousing.engine.state_rights import NOTE_PREFIXES as STATE_RIGHTS_NOTE_PREFIXES
 from visionhousing.engine.variants import OPTION_VARIANT, expand_options, variant_overrides
+from visionhousing.features.transit_walk import with_network_source
 from visionhousing.ledger import Ledger, apply_overrides, scenario_ledger
 from visionhousing.ledger.sampling import scaled_draws
 from visionhousing.ledger.schema import Parameter
@@ -160,10 +161,11 @@ zeros through the county reach factor), ``verified`` (variant
 minimums only in the counties that pass the hooks' 50% resident bar, zeros
 through the reach factor as in the benchmark)."""
 MINIMUMS_CHOICES = ("default", "verified", "verified_bar", "local_readings")
-"""``local_readings`` (variants ``vt_parking_town_bylaws``, ``wy_parking_local``):
-verified, in-force minimums of ``assumptions/law/local_readings.yaml`` for the
-state named by option ``readings_state`` (:func:`engine.law_floor.local_parking_minimums`);
-the county reach factor stays as in the benchmark."""
+"""``local_readings`` (variants ``vt_parking_town_bylaws``, ``wy_parking_local``,
+``oh_parking_local``, ``me_parking_local``, ``nc_parking_local``): verified,
+in-force minimums of ``assumptions/law/local_readings.yaml`` for the state named
+by option ``readings_state`` (:func:`engine.law_floor.local_parking_minimums`);
+the county reach factor and any state parking law stay as in the benchmark."""
 OPTION_READINGS_STATE = "readings_state"
 OPTION_LOCAL_RIGHTS = "local_rights"
 """Missing-middle option: ``none`` (benchmark) or ``town_bylaws`` (variant
@@ -187,10 +189,11 @@ OPTION_LOT_DETAIL = "lot_detail"
 OPTION_RIVALS = "rivals"
 """Missing-middle option (project choice): a ``MiddleRivals``; the lot goes to the best use."""
 OPTION_POPULATION = "population_count"
-"""ADU, missing-middle and parking option (named variants only): the state population
-estimate a state law's city-size test uses instead of the 2020 Census count
-(``nc_certified``, ``wa_ofm``; the names are keys of the state's block in
-``assumptions/law/statutory_rights.yaml``). Absent in the benchmark."""
+"""ADU, missing-middle and parking option (named variants only): the count a state law's
+city-size test uses in place of the block's default (``census_2020``: the 2020 Census
+count, in place of North Carolina's certified estimate and Washington's OFM estimates;
+the names are keys of the state's block in ``assumptions/law/statutory_rights.yaml``).
+Absent in the benchmark, which uses the count each statute names."""
 OPTION_STATE_CAPS = "state_caps"
 """Parking option (named variants only): ``none`` (the benchmark), ``in_reach`` (variant
 ``parking_cap_in_reach``: in the places an Oregon, Washington or Maine parking law
@@ -484,8 +487,8 @@ def _adu_legal_rule(
         types = tuple(getattr(scope, "building_types", ("sf_detached",)))
         count = options.get(OPTION_POPULATION)
         if count:
-            # A named variant (nc_adu_certified_population): the state ADU law's city
-            # test on the state estimate. Only a state whose block names it accepts it.
+            # A named variant (nc_adu_census_2020_population): the state ADU law's city
+            # test on another count. Only a state whose block names it accepts it.
             return adu_rule(state, ledger, types, population_count=str(count))
         rule = adu_rule(state, ledger, types)
         return rule if rule is not None else place_rights.adu_rule(state, ledger, types)
@@ -509,36 +512,46 @@ def _adu_legal_rule(
     return state_floor_rule(state, ledger, year=int(ledger[YEAR_PARAMS[0]].central))
 
 
-def _count_sources(state: str, count: Any) -> tuple[str, ...]:
-    """Registry ids of the state estimate a ``population_count`` option reads (or ``()``).
+def _count_sources(state: Any, count: Any, part: str) -> tuple[str, ...]:
+    """Registry ids of the state estimate the city sizes of ``part`` read (or ``()``).
 
-    The id is the ``source_id`` of the option's rule in the state's block of
-    ``assumptions/law/statutory_rights.yaml`` (North Carolina: ``adu.
-    city_population_rule_variants``; Oregon, Washington, Maine: ``population_count_variants``).
+    The count is the option ``population_count`` (a named variant) or, without it, the
+    block's default in ``assumptions/law/statutory_rights.yaml`` (North Carolina:
+    ``adu.city_population_rule``; Washington: ``population_count``). Its ``source_id``
+    is cited only when the count is a state estimate the pack holds and the part tests
+    a city size (Washington's ADU and station-area rules test county sizes only).
     """
-    if not count:
-        return ()
+    from visionhousing.engine.place_rights import count_rule
+    from visionhousing.engine.state_rights import city_rule, uses_estimate
     from visionhousing.law.place_rights import application as place_application
+    from visionhousing.law.place_rights import part_tests_sizes
     from visionhousing.law.state_rights import application as rights_application
 
-    ids: list[str] = []
-    for app in (rights_application(state), place_application(state)):
-        app = app or {}
-        rules = {
-            **((app.get("adu") or {}).get("city_population_rule_variants") or {}),
-            **(app.get("population_count_variants") or {}),
-        }
-        rule = rules.get(str(count)) or {}
-        if rule.get("source_id"):
-            ids.append(str(rule["source_id"]))
+    opt = str(count) if count else None
+    rules: list[dict[str, Any]] = []
+    block = rights_application(state.state) or {}
+    adu = block.get("adu") or {}
+    if (
+        part == "adu"
+        and adu
+        and (opt is None or opt in (adu.get("city_population_rule_variants") or {}))
+    ):
+        rules.append(city_rule(state, block, opt))
+    app = place_application(state.state) or {}
+    sub = app.get(part) or {}
+    known = app.get("population_count_variants") or {}
+    if sub and part_tests_sizes(app, sub) and (opt is None or opt in known):
+        rules.append(count_rule(app, opt, state))
+    ids = [str(r["source_id"]) for r in rules if uses_estimate(r) and r.get("source_id")]
     return tuple(dict.fromkeys(ids))
 
 
 def _with_sources(out: ReformResult, extra: tuple[str, ...]) -> ReformResult:
     """``out`` with ``extra`` source ids added to its headline record (values unchanged).
 
-    A named variant that reads a state estimate (option ``population_count``) cites it on
-    the number it changes, so its Alternatives row lists the estimate as a source.
+    A run whose city sizes read a state estimate (the benchmark's default count in North
+    Carolina and Washington) cites it on the number it changes, so the estimate is listed
+    among the headline's sources.
     """
     head = out.headline
     if head is None or not extra or set(extra) <= set(head.source_ids):
@@ -677,8 +690,9 @@ def _adu_adapter(scenario_id: str):
             county_notes=county_notes,
             year_share=res.year_share,
         )
-        # A named variant (nc_adu_certified_population) cites the state estimate it reads.
-        return _with_sources(out, _count_sources(state.state, options.get(OPTION_POPULATION)))
+        # A run whose city sizes read a state estimate (North Carolina's certified
+        # estimate, the benchmark's count) cites it on its headline.
+        return _with_sources(out, _count_sources(state, options.get(OPTION_POPULATION), "adu"))
 
     return adapter
 
@@ -850,7 +864,8 @@ def parking_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any
     # Washington and Maine cap minimums by state law (engine.place_rights) the same way.
     count = options.get(OPTION_POPULATION)
     if count:
-        # A named variant (wa_parking_ofm_population): place sizes from the state estimate.
+        # A named variant (wa_parking_census_2020_population): place sizes from another
+        # count of the state's block.
         state_reach, state_notes, reach_ids = place_rights.parking_reach(
             state, counties, ledger, population_count=str(count), with_ids=True
         )
@@ -901,8 +916,9 @@ def parking_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any
     notes = (*state_notes, *res.notes, *local_notes, *_variant_notes("parking", options),
              *window[1])  # fmt: skip
     out = _with_window(_channel_b_result("parking", title, res, ledger, notes), window[0])
-    # A named variant (wa_parking_ofm_population) cites the state estimate it reads.
-    out = _with_sources(out, _count_sources(state.state, count))
+    # A run whose city sizes read a state estimate (Washington's OFM estimates, the
+    # benchmark's count) cites it on its headline.
+    out = _with_sources(out, _count_sources(state, count, "parking"))
     law = state.local_law
     if law is None or law.parking.empty:
         return out
@@ -959,6 +975,7 @@ _MIN_TABLES = {
     "muni_zoning_rules": {"geoid": str},
     "tract_municipalities": {"tract": str, "county": str, "cousub": str},
     "tract_places": {"tract": str, "county": str, "place": str},
+    "places_2020": {"place": str, "place_type": str, "counties": str},
     "law_documents": {"doc_id": str, "source_id": str},
 }
 
@@ -1038,16 +1055,19 @@ def _verified_minimums(
 def _local_minimums(
     state: Any, counties: tuple[str, ...], flags: pd.Series, readings_state: str
 ) -> tuple[MinimumMix, tuple[str, ...]]:
-    """Verified local-reading minimums (Vermont, Wyoming) mixed into each county.
+    """Verified local-reading minimums (Vermont, Wyoming, Ohio, Maine, North Carolina) by county.
 
     Only for the state the variant names (``readings_state``); in any other
     state, or with no ``tract_municipalities`` (county subdivisions) or
-    ``tract_places`` (Census places, :func:`_place_readings`) table to place
+    ``tract_places`` (Census places, :func:`_place_readings`; a county's own
+    rule also needs ``places_2020``, :func:`_county_readings`) table to place
     the places on tracts, every home keeps the ledger default and the run equals the
     benchmark draw for draw. Zero minimums are blanked where the county reach
     factor already takes them out (as :func:`bar_minimums` does).
     """
+    from visionhousing.data.sources.munstats import PLACE_CODES_SOURCE
     from visionhousing.engine.law_floor import load_local_settings, local_parking_minimums
+    from visionhousing.law.places import COUNTY_GEOID_DIGITS
 
     cfg = load_local_settings()
     code = str(state.state).upper()
@@ -1059,6 +1079,9 @@ def _local_minimums(
             "every home keeps the labelled default (equal to the benchmark)."
         )), ()  # fmt: skip
     table, notes = local_parking_minimums(code, settings=cfg)
+    # a county's own rule is placed with the place code list (incorporated or not)
+    codes = (PLACE_CODES_SOURCE,) if (
+        table["geoid"].astype(str).str.len() == COUNTY_GEOID_DIGITS).any() else ()  # fmt: skip
     table, tm, place_notes, xwalk = _place_readings(
         state, table, _law_table(state, "tract_municipalities"), str(cfg["crosswalk_source_id"])
     )
@@ -1077,7 +1100,7 @@ def _local_minimums(
         flags,
         table,
         counties,
-        source_ids=(str(cfg["source_id"]), xwalk) if len(table) else (),
+        source_ids=(str(cfg["source_id"]), xwalk, *codes) if len(table) else (),
         **kw,
         words=(
             f"The old minimum is the verified local minimum from the {code} local readings "
@@ -1115,11 +1138,18 @@ def _place_readings(
         block assignment file (``census_baf_2020_place``).
     """
     from visionhousing.data.sources.munstats import BAF_PLACE_SOURCE
-    from visionhousing.law.places import PLACE_GEOID_DIGITS, place_pieces, readings_on_places
+    from visionhousing.law.places import (
+        COUNTY_GEOID_DIGITS,
+        PLACE_GEOID_DIGITS,
+        place_pieces,
+        readings_on_places,
+    )
 
     by_place = BAF_PLACE_SOURCE
     if table.empty:
         return table, tract_munis, (), by_cousub
+    if (table["geoid"].astype(str).str.len() == COUNTY_GEOID_DIGITS).any():
+        return _county_readings(state, table, tract_munis, by_cousub)
     is_place = table["geoid"].astype(str).str.len() == PLACE_GEOID_DIGITS
     if not is_place.any():
         return table, tract_munis, (), by_cousub
@@ -1139,6 +1169,61 @@ def _place_readings(
         f"{names}: a Census place, placed on tracts by 2020 housing units in tract_places "
         "(2020 block assignment, places).",
     ), by_place  # fmt: skip
+
+
+def _county_readings(
+    state: Any, table: pd.DataFrame, tract_munis: pd.DataFrame | None, by_cousub: str
+) -> tuple[pd.DataFrame, pd.DataFrame | None, tuple[str, ...], str]:
+    """Put a county's own reading (5-digit ``geoid``) on the county's unincorporated area.
+
+    A North Carolina county zones only outside its towns, so its reading covers
+    the county's pieces of ``tract_places`` outside every incorporated place
+    (census-designated places are not governments and count as unincorporated),
+    told apart by ``places_2020.place_type``
+    (:func:`visionhousing.law.places.place_pieces` with ``incorporated``). A
+    city reading (7-digit ``geoid``) in the same state is placed on the same
+    pieces. County subdivision readings are never mixed with them: with any in
+    the table, the county and place readings keep the default (noted). With no
+    ``tract_places`` or ``places_2020`` table every home keeps the default and
+    the run equals the benchmark. Land a town plans outside its limits is not on
+    the Census place map, so it counts as the county's (stated in the note).
+
+    Returns:
+        As :func:`_place_readings`.
+    """
+    from visionhousing.data.sources.munstats import BAF_PLACE_SOURCE
+    from visionhousing.law.places import (
+        COUNTY_GEOID_DIGITS,
+        PLACE_GEOID_DIGITS,
+        place_pieces,
+        readings_on_places,
+    )
+    from visionhousing.law.state_rights import INCORPORATED
+
+    digits = table["geoid"].astype(str).str.len()
+    on_places = digits.isin([COUNTY_GEOID_DIGITS, PLACE_GEOID_DIGITS])
+    names = ", ".join(table.loc[on_places, "name"].astype(str))
+    if not on_places.all():
+        return table[~on_places].reset_index(drop=True), tract_munis, (
+            f"{names}: county and place readings read with county subdivisions in one state; "
+            "they keep the labelled default (the crosswalks are not mixed).",
+        ), by_cousub  # fmt: skip
+    tp = _law_table(state, "tract_places")
+    pl = _law_table(state, "places_2020")
+    if tp is None or pl is None:
+        missing = "tract_places" if tp is None else "places_2020"
+        return table, None, (
+            f"{names}: a county's own rule covers only its unincorporated area, and the pack "
+            f"has no {missing} table to find it: every home keeps the labelled default (equal "
+            "to the benchmark).",
+        ), BAF_PLACE_SOURCE  # fmt: skip
+    towns = pl.loc[pl["place_type"].astype(str) == INCORPORATED, "place"]
+    return readings_on_places(table, tp), place_pieces(tp, incorporated=towns), (
+        f"{names}: placed on tracts by 2020 housing units in tract_places; a county's own "
+        "rule covers its pieces outside every incorporated place (places_2020; "
+        "census-designated places count as unincorporated). Land a town plans outside its "
+        "limits is not on the Census place map, so it counts under the county's rule here.",
+    ), BAF_PLACE_SOURCE  # fmt: skip
 
 
 def _times(a: np.ndarray | None, b: np.ndarray | None) -> np.ndarray | None:
@@ -1203,8 +1288,8 @@ def _middle_adapter(scenario_id: str):
             # Oregon, Washington and Maine: their state floors (engine.place_rights).
             from visionhousing.engine import place_rights
 
-            # A named variant (wa_missing_middle_ofm_population) passes the population
-            # count its state law names (option population_count).
+            # A named variant (wa_missing_middle_census_2020_population) passes another
+            # count of the state's block (option population_count).
             count = options.get(OPTION_POPULATION)
             floor, floor_notes = place_rights.middle_floor(
                 state, ledger, method, population_count=str(count) if count else None
@@ -1456,6 +1541,7 @@ def tod_adapter(context: RunContext, draws: Draws, options: Mapping[str, Any]) -
         walk = "straight"  # disclosed below: no walkshed table in this state's pack
     default = NETWORK_DISTANCE if walk == "network" else DEFAULT_DISTANCE
     scope = tod_scope("tod", scenario, options.get(OPTION_DISTANCE, default), walk)
+    scope = replace(scope, network_sources=with_network_source(NETWORK_SOURCES, state.state))
     tracts = _tod_tracts(context, ledger)
     order = sorted(set(tracts["county"].astype(str)))
     rows = [context.county_ids.index(c) for c in order]
@@ -1802,7 +1888,7 @@ def _walk_county_notes(
             f"network; {share:.0%} of it ({fb / 4046.8564224:,.0f} of {tot / 4046.8564224:,.0f} "
             "acres) is straight-line fallback where the mapped network was missing or fragmentary"
         )
-        out[c] = (text, NETWORK_SOURCES)
+        out[c] = (text, tuple(scope.network_sources))
     return out
 
 

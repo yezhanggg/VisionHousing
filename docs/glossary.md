@@ -51,7 +51,7 @@ Plain definitions of the terms used in the tool and the documents.
 | **Back-tested range** | The tag on the baseline's range: ranges built this way were checked against past permit totals, out of time. |
 | **Simulation range** | The tag on a reform's range: "simulation range, not checked against past reforms". It spreads the ledger's likely ranges given the baseline; nobody has checked it against what past reforms produced. It is still called a likely range. |
 | **Funnel** | The steps from eligible lots to homes counted: eligible, with room, feasible, built, net added, counted in the headline. |
-| **Binding constraint** | The funnel step that stops most of the homes. |
+| **Binding constraint** | The funnel step that stops most of the homes. A step set by an assumed yearly rate (take-up) is never named. |
 | **Nowcast** | An estimate of the current year from the months published so far. Shown beside the baseline; no estimate uses it. |
 | **Pass-through** | The share of a cost saving that reaches the decision to build, rather than raising land prices. |
 | **Elasticity** | How much building responds to a change in cost or value, in percent per percent. |

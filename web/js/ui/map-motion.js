@@ -17,8 +17,8 @@
  * (`line-progress` along each ring), then the counties fill in as a wave from the state's
  * middle outwards, each with a short flash of light, and settle to the normal look, ~1.25 s.
  *
- * The class wave (whenever the classes on the map change: a reform switched on or off, a year
- * of the Projection layer): each county that changes moves from the colour it showed to its new
+ * The class wave (whenever the classes on the map change: a reform switched on or off): each
+ * county that changes moves from the colour it showed to its new
  * class's colour, west to east. The counties that moved the most class steps pulse: a ring
  * grows and fades on their edge, stronger the more steps they moved. The steps are the
  * classes' own order (`CLASS_RANK`); a move into or out of a class with no figure (no reform
@@ -708,9 +708,8 @@ const clamp01 = (u) => Math.max(0, Math.min(1, u));
 
 /** The light-up's timing (ms). */
 export const LIGHT = { edge: 760, glowOut: 520, spread: 520, each: 520, first: 160, lit: 0.34 };
-/** The class wave's timing (ms): a scenario change, and one year step of the Projection layer. */
+/** The class wave's timing (ms) when the scenario changes. */
 export const WAVE = { spread: 520, each: 520, pulse: 700 };
-export const WAVE_YEAR = { spread: 300, each: 420, pulse: 560 };
 const K_FROM = 0.04;
 /**
  * How strongly the still drawing shown before the first map (ui/map.js, `MapSilhouette`)
@@ -851,7 +850,7 @@ export function motionFor(map) {
     /**
      * The class wave: each changed county moves from the class it showed (`from`) to its new
      * one, starting later the farther east it lies (`x`, 0-1); the counties marked `pulse` pulse
-     * (stronger the more steps they moved). `timing` is WAVE or WAVE_YEAR (`changesOf`).
+     * (stronger the more steps they moved). `timing` is WAVE (`changesOf`).
      */
     wave(changes, timing = WAVE) {
       // A wave still running: each county restarts from the class it was heading to.

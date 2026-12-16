@@ -338,7 +338,6 @@ export function LawTable({ state, reform, onOpen, selected }) {
   return html`<section class="county-table law-table" aria-labelledby="law-table-title" tabindex="-1" ref=${box} data-testid="law-table">
     <header class="sub-head">
       <h3 class="sub-title" id="law-table-title">What this law changes, by county</h3>
-      <p class="card-sub">The map's answers as a table. Press a county name to open its card.</p>
       <div class="law-table-tools">
         <${ViewSwitch} />
         <label class="law-sort">Sort by <select class="select select-xs" value=${by} onChange=${(e) => setBy(e.currentTarget.value)}>

@@ -957,12 +957,20 @@ def _state_column_sources(table: str, name: str | None, state: str) -> list[str]
     """A column's sources (``name``), or the table's (``None``), for this state's pack.
 
     The hazard tables leave out FEMA's flood map where its host is not read for the
-    state (:func:`visionhousing.features.hazards.sources_for`).
+    state, and name the state's own public copy of it where that is read instead
+    (:func:`visionhousing.features.hazards.sources_for`). The walkshed tables name
+    the walking network the state's tables are read from
+    (:func:`visionhousing.features.transit_walk.network_source`).
     """
     srcs = list(TABLES[table]["sources"]) if name is None else _column_sources(table, name)  # type: ignore[arg-type]
     if table in hazard_fx.TABLES:
+        flood = hazard_fx.flood_source_for(state)
+        if flood and flood != hazard_fx.FLOOD_SOURCE:
+            srcs = [flood if s == hazard_fx.FLOOD_SOURCE else s for s in srcs]
         keep = set(hazard_fx.sources_for(state))
         srcs = [s for s in srcs if s in keep]
+    if table in walk_fx.TABLES:
+        srcs = list(walk_fx.with_network_source(srcs, state))
     return srcs
 
 
@@ -1363,7 +1371,14 @@ def _step_crosswalks(folder: Path, cache: Path, **kw: Any) -> None:
 
 
 def _step_state_estimates(folder: Path, cache: Path, **kw: Any) -> None:
-    state_est.add_state_estimates(folder, cache)
+    # Washington's file is downloaded when no copy is cached (its publisher allows
+    # scripts); North Carolina's is read only from the copy saved by hand.
+    state_est.add_state_estimates(
+        folder,
+        cache,
+        manifest=kw.get("manifest", mf.MANIFEST_PATH),
+        client=kw.get("client") or HttpClient(),
+    )
 
 
 def _step_law_versions(folder: Path, cache: Path, **kw: Any) -> None:
@@ -1662,6 +1677,7 @@ def add_transit_walk(
     manifest: Path | None = mf.MANIFEST_PATH,
     counties: list[str] | None = None,
     stop_report: Path | None = None,
+    network_source: str | None = None,
     log: object = print,
 ) -> dict[str, pd.DataFrame]:
     """Add (or refresh) ``transit_walk_tract`` and ``transit_walk_county`` in a built pack.
@@ -1670,9 +1686,13 @@ def add_transit_walk(
     departures from each paired, current schedule feed (cached in
     ``data/raw/transit/gtfs_<id>_peaks*``); flag rail stops and frequent bus
     stops; fetch (or reuse) the OpenStreetMap walking network tiles around them
-    (``data/raw/osm/``); draw the dissolved network and straight-line walksheds
-    county by county; cut them by the tract outlines; then rewrite the data
-    dictionary and the pack manifest as a full build would.
+    (``data/raw/osm/``, or ``data/raw/overture/`` for the states listed under
+    ``overture.states`` in ``assumptions/transit_walk.yaml``); draw the dissolved
+    network and straight-line walksheds county by county; cut them by the tract
+    outlines; run the build check (:func:`visionhousing.features.transit_walk.walk_check`);
+    then rewrite the data dictionary and the pack manifest as a full build would.
+    A state that fails the check gets no walkshed tables (any old ones are removed)
+    and an empty dict is returned.
 
     Args:
         folder: The pack folder (``data/packs/{STATE}``), rewritten in place.
@@ -1681,6 +1701,9 @@ def add_transit_walk(
         manifest: The download manifest to record fetches in.
         counties: Only these counties (a partial table; for checks).
         stop_report: Write each rail stop's own 1/2-mile walkshed to this CSV.
+        network_source: ``"osm"`` (Overpass tiles) or ``"overture"`` (the same
+            OpenStreetMap network read from the pinned Overture release); default: as
+            listed in ``assumptions/transit_walk.yaml``.
         log: Function that prints progress.
 
     Returns:
@@ -1726,11 +1749,24 @@ def add_transit_walk(
     tract_ids = set(tables["tracts"]["geoid"].astype(str))
     shapes = [(g, s) for g, s in _tract_shapes(folder, cache, fips) if g in tract_ids]
     tiles_seen: set[Path] = set()
+    if network_source is None:
+        overture_listed = walk_fx.network_source(folder.name, rules) == walk_fx.OVERTURE_SOURCE
+        network_source = "overture" if overture_listed else "osm"
+    if network_source not in ("osm", "overture"):
+        raise ValueError(f"unknown network source {network_source!r} (osm or overture)")
 
     def fetch(tiles: list[tuple[int, int]]) -> tuple[list[Path], list[tuple[int, int]]]:
-        got, failed = osm.fetch_tiles(
-            tiles, cache, rules["osm"], client=client, manifest=manifest, log=say
-        )
+        if network_source == "overture":
+            from visionhousing.data.sources import overture
+
+            got, failed = overture.fetch_tiles(
+                tiles, cache, rules["overture"], deg=float(rules["osm"]["tile_deg"]),
+                client=client, manifest=manifest, log=say,
+            )  # fmt: skip
+        else:
+            got, failed = osm.fetch_tiles(
+                tiles, cache, rules["osm"], client=client, manifest=manifest, log=say
+            )
         tiles_seen.update(got)
         return got, failed
 
@@ -1745,7 +1781,26 @@ def add_transit_walk(
     if report is not None and stop_report is not None:
         Path(stop_report).parent.mkdir(parents=True, exist_ok=True)
         (report.sort_values("ratio") if len(report) else report).to_csv(stop_report, index=False)
-    index = cache / "osm" / f"tiles_index_{fips}.csv"
+    if network_source == "overture":
+        net_source = walk_fx.OVERTURE_SOURCE
+        index = cache / "overture" / str(rules["overture"]["release"]) / f"tiles_index_{fips}.csv"
+    else:
+        net_source = osm.SOURCE
+        index = cache / "osm" / f"tiles_index_{fips}.csv"
+    share, passed = walk_fx.walk_check(tract, rules) if counties is None else (0.0, True)
+    if not passed:
+        floor = float(rules["network"]["check"]["min_network_share"])
+        say(
+            f"walk check failed: at 1/2 mile the network walksheds cover {share:.3f} of the "
+            f"straight-line circles' land, under the floor of {floor:g} "
+            "(assumptions/transit_walk.yaml, network.check); no walkshed tables written"
+        )
+        stale = [folder / f"{n}.csv.gz" for n in walk_fx.TABLES]
+        if any(p.exists() for p in stale):
+            for p in stale:
+                p.unlink(missing_ok=True)
+            _rewrite(folder, cache, {}, [], dropped=[osm.SOURCE, walk_fx.OVERTURE_SOURCE])
+        return {}
     index.parent.mkdir(parents=True, exist_ok=True)
     rows = sorted((p.relative_to(cache).as_posix(), sha256_file(p)) for p in tiles_seen)
     index.write_text("file,sha256\n" + "".join(f"{a},{b}\n" for a, b in rows), encoding="utf-8")
@@ -1755,9 +1810,9 @@ def add_transit_walk(
         if r.get("source") == transit_src.SOURCE_GTFS
     ]
     new_inputs = [(transit_src.SOURCE_GTFS, p) for p in sorted(set(gtfs_old) | set(peak_files))]
-    new_inputs.append((osm.SOURCE, index))
+    new_inputs.append((net_source, index))
     written = {"transit_walk_tract": tract, "transit_walk_county": county}
-    _rewrite(folder, cache, written, new_inputs)
+    _rewrite(folder, cache, written, new_inputs, dropped=[osm.SOURCE, walk_fx.OVERTURE_SOURCE])
     return written
 
 

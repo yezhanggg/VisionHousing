@@ -39,7 +39,10 @@ reforms:
         The observed places are large cities in high-rent markets with strong
         state ADU law (most of them in California); our lots include small
         towns and lower rents, and the reform's take-up range is set from
-        evidence across markets, so a lower rate is expected.
+        evidence across markets, so a lower rate is expected. The two rates
+        also count different homes: ours counts only detached ADUs (the
+        permit survey's scope), while the observed rates count all ADU
+        permits.
       above: >-
         Our rate is above every place observed with a similar rule. The
         likely cause is a take-up or feasibility range set too high for this

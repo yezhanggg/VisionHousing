@@ -85,7 +85,7 @@ def test_dial_arrow_key_changes_the_shown_middle(browser, base_url):
 def test_compare_shows_the_waterfall_and_the_ranking(browser, base_url):
     inter = api(base_url, "states/TL/comparisons?part=interactions")["interactions"]
     rank = api(base_url, "states/TL/comparisons?part=ranking")["ranking"]
-    context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL&r=adu")
     asked = comparisons_requests(page)
     # "More comparisons" sits in Compare's Expand, one level (no "More detail" fold).
     expect(page.get_by_test_id("look-expand")).to_be_visible(timeout=120000)
@@ -173,7 +173,7 @@ def test_static_site_reads_the_saved_comparisons(browser, static_url):
     page.get_by_test_id("how-much").locator("summary").click()
     card = page.get_by_test_id("policy-dial")
     expect(card.locator(".dial-num strong")).to_have_text(levels[bench]["record"]["shown"]["p50"])
-    page.goto(f"{static_url}#/compare?v=1&s=TL")
+    page.goto(f"{static_url}#/compare?v=1&s=TL&r=adu")
     shell.open_expand(page)
     page.get_by_test_id("cmp-more").locator("summary").click()
     wf = page.get_by_test_id("cmp-interactions")
@@ -204,7 +204,7 @@ def test_static_site_says_the_comparisons_need_the_local_app(browser, static_url
     page.get_by_test_id("how-much").locator("summary").click()
     expect(page.get_by_test_id("policy-dial")).to_contain_text(NOTE)
     shot(page, "static-reform-note")
-    page.goto(f"{static_url}#/compare?v=1&s=TL")
+    page.goto(f"{static_url}#/compare?v=1&s=TL&r=adu")
     shell.open_expand(page)
     page.get_by_test_id("cmp-more").locator("summary").click()
     expect(page.get_by_test_id("cmp-interactions")).to_contain_text(NOTE)

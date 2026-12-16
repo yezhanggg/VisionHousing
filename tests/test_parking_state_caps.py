@@ -287,3 +287,26 @@ def test_variants_and_rows():
     rows = {r.get("variant"): r for r in load_settings()["reforms"]["parking"]["rows"]}
     assert rows["vt_parking_cap"]["states"] == ["VT"]
     assert rows["parking_cap_in_reach"]["states"] == ["ME", "OR", "WA"]
+
+
+def test_vt_cap_service_shares_are_traced_in_the_ledger():
+    """The two shares Vermont's cap reads at central values: users, sources, words.
+
+    Their sources reuse registry ids the Vermont runs already name (the 2026 acts behind
+    the § 4412(1)(D) floor and the sewer map), so the benchmark records and grades keep
+    the same source list; the citations carry the statute's words.
+    """
+    from visionhousing.data.registry import load_registry
+
+    led, registry = load_ledger(), load_registry()
+    shares = load_rights()["vt_parking_cap"]["service_share"]
+    for pid in shares.values():
+        p = led[pid]
+        assert {"missing_middle", "parking"} <= set(p.used_by), pid
+        assert set(p.source_ids) == {"vt_acts_2026", "vt_accd_wastewater_service_areas"}, pid
+        assert set(p.source_ids) <= set(registry), pid
+        assert all(s.url and s.url.startswith("https://") and s.accessed for s in p.source), pid
+        assert "served by municipal sewer and water infrastructure" in p.source[0].citation
+        words = " ".join(p.rationale.split())
+        assert "vt_parking_cap" in words and "central value only" in words, pid
+        assert "Team judgement" in words and p.kind == "judgement", pid

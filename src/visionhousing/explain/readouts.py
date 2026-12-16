@@ -34,7 +34,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from visionhousing.engine.readouts import share_percent
+from visionhousing.engine.readouts import SE_WORDS, share_percent
 from visionhousing.explain import wording as w
 from visionhousing.explain.numbers import (
     DISPLAY_SIG,
@@ -173,8 +173,8 @@ def _paired(result: Any, key: str, o: Any) -> dict:
         )
     elif ratio is not None:
         lead = (
-            "For its size, the reform's effect is at least as uncertain as the future level "
-            "of building."
+            "For its size, the reform's effect is as uncertain as the future level of "
+            "building, or more so."
         )
     else:
         lead = "The reform's range and the baseline's range are shown side by side."
@@ -242,7 +242,7 @@ def _chances(result: Any, key: str, o: Any) -> list[dict]:
                 shown=num(100.0 * float(se_rec.value), 2),
             )  # fmt: skip
             cites = (n_min, se, share)  # the share stays the last cite (the web reads it)
-            tail = f" (Monte Carlo standard error {se.shown} percentage points)"
+            tail = f" (give or take {se.shown} percentage points {SE_WORDS})"
         out.append(
             {
                 "ref": ref,

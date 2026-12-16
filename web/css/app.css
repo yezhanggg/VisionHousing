@@ -47,9 +47,24 @@ a {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
+}
+
+/* One family for every word: ids, formulas and keys too (a browser draws these in its
+   monospace by default). */
+code,
+kbd,
+samp,
+pre {
+  font-family: inherit;
+}
+
+/* The map library sets its own face on the map box (its credits, anything drawn over the map). */
+.maplibregl-map {
+  font-family: var(--font-sans);
 }
 
 :focus {
@@ -88,7 +103,6 @@ select {
 }
 
 kbd {
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   padding: 0 5px;
   border: 1px solid var(--line);
@@ -1843,11 +1857,19 @@ a.menu-item {
   background: var(--line-strong);
 }
 
+/* A result figure inside a line of words ("middle <b class="fig">4,570</b>"). */
+.fig {
+  font-weight: var(--weight-bold);
+  color: var(--figure);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A number that explains itself is an engine result: the figure colour (tokens.css). */
 .num-btn {
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
+  color: var(--figure);
   font: inherit;
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
@@ -3048,9 +3070,24 @@ button.pill {
   margin-top: 8px;
 }
 
-.county-note details {
+.county-note details,
+details.county-note {
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+
+details.county-note > summary {
+  cursor: pointer;
+  font-weight: var(--weight-medium);
+  color: var(--text);
+}
+
+@media (max-width: 767px) {
+  details.county-note > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 /* ==========================================================================
@@ -4869,7 +4906,7 @@ details[open] > :not(summary) {
 }
 
 .five-range {
-  color: var(--accent-strong);
+  color: var(--figure);
   font-variant-numeric: tabular-nums;
 }
 

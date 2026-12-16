@@ -3,18 +3,22 @@
  * results when a county is picked (screens/state.js). It was the Place screen; it is part of
  * the Answer now, so the Results keep their Answer tab and the state's results stay under it.
  *
- *   short view   "Back to <state>" and a close (x) button, the county's name, then its result
- *                under the scenario (the map reply's own text: its middle in large type, its
- *                likely range as a number button that opens the formula, inputs and sources,
- *                its rank among the state's counties, a tiny map of where it is), its other
- *                numbers (the baseline, the change from it, each reform alone; ui/county-panel.js
- *                `CountyNumbers`), the State House and Senate districts that cover it, whether
- *                the rule is in force there (one benchmark reform on), and up to six key figures
- *                (people, homes, permits, cost, transit, places like this one: each tile is a
- *                profile section's first fact). "Background facts" opens the place's background.
- *   Expand       (ui/preview.js `LookMore`, the same as on Compare and Why) the full detail
- *                under it, in the same panel (the panel keeps its width; the reader scrolls):
- *                one census tract to look at, the homes added in each tract (map and table),
+ *   short view   "Back to <state>" and a close (x) button, the county's name, then one
+ *                headline and a few facts, no notes:
+ *                  - the headline (`PlaceResult`): what it is in one line ("Homes permitted
+ *                    under current law, 2027–2031", or the homes the reforms add), its likely
+ *                    range in large type as a number button (the formula, inputs and sources),
+ *                    its middle under it, and a tiny map of where the county is;
+ *                  - at most four key facts (`CountyFacts`): with nothing on, its rank among
+ *                    the state's counties and three profile facts (homes, permits, people;
+ *                    each with its source as its tooltip); with reforms on, the baseline and
+ *                    the change from it (ui/county-panel.js `CountyNumbers`) and the rank.
+ *   Expand       (ui/preview.js `LookMore`, closed by default, the same as on Compare and Why)
+ *                the details under it, in the same panel (the panel keeps its width; the
+ *                reader scrolls): each reform alone and the transit-status ladders, the State
+ *                House and Senate districts that cover it, whether the rule is in force there
+ *                (one benchmark reform on), the other key figures (cost, transit, places like
+ *                this one), "Background facts", the homes added in each tract (map and table),
  *                the county's notes, how the place ranks among the state's counties, the
  *                sections with a chart or summary points as cards (headline, up to three points,
  *                up to three charts from ui/charts.js), what is not measured here, and one
@@ -23,6 +27,7 @@
  *                source list and the background facts.
  * Pressing a key figure opens the full profile at that section. Esc, "Back to <state>" or the
  * close button take the county off the Answer and give the keyboard back to where it was.
+ * One census tract is picked in the left panel (1 State, `TractPicker`).
  * The state context (ui/context-card.js: sun and shade, migration, jobs at large firms,
  * housing costs, buyers, growth rank, the patterns) sits in the closed Background drawer,
  * "Background facts (not in the estimate)", at the end of "More detail": off the default
@@ -46,7 +51,7 @@ import printCss from "../../css/place-print.css?url";
 import { api, LOCAL_LINE, IS_STATIC } from "../lib/api.js";
 import { signal } from "@preact/signals";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
-import { countyFocus, lookMore, scenario, setLookMore, showCounty } from "../state/store.js";
+import { countyFocus, lookMore, scenario, setLookMore, showCounty, showToast } from "../state/store.js";
 import { BENCHMARK_IDS } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { ConfidencePanel } from "../ui/confidence.js";
@@ -273,7 +278,7 @@ function LocalSections({ state, profile }) {
       data-testid="local-sections">
     <header class="card-head"><div>
       <h3 class="card-title" id="sec-local-title">On the county page (${list.length})</h3>
-      <p class="card-sub">General facts about the place. This site keeps them on the county page. For the tract: ${LOCAL_LINE}</p>
+      <p class="card-sub">For the tract: ${LOCAL_LINE}</p>
     </div></header>
     <div class="card-body">
       <ul class="coverage-list">
@@ -299,7 +304,6 @@ export function Background({ open, onToggle, children }) {
   return html`<${SpineFold} id="background" title="Background facts (not in the estimate)"
       tag="sun and shade, migration, patterns" open=${open} onToggle=${onToggle}>
     <ul class="look-points">
-      <li>General facts about the place.</li>
       <li>Not used in the estimate (the sunny-yard share only where the ADU card says so).</li>
     </ul>
     ${open && children}
@@ -376,7 +380,6 @@ function Profile({ profile, state, detailOpen, onDetail, ctxOpen, setCtxOpen, na
         onToggle=${(e) => e.currentTarget.open !== detailOpen && onDetail(e.currentTarget.open)}>
       <summary class="look-more-head">More detail</summary>
       <div class="look-more-body">
-        <p class="card-sub">Every fact, by section. Tap a [number] for its source.</p>
         ${keyOrder(ready).map((s) => html`<${FactGroup} key=${s.key} section=${s} notes=${notes} sources=${profile.sources} />`)}
         ${(on.length ? on : BENCHMARK_IDS).filter((k) => k !== ruleShown).map((k) => html`<${ImplementationRows} key=${k} state=${state} geoid=${profile.geoid.slice(0, 5)} reform=${k} h=${3} />`)}
         <${ConfidencePanel} state=${state} h=${3} />
@@ -400,13 +403,15 @@ function Profile({ profile, state, detailOpen, onDetail, ctxOpen, setCtxOpen, na
 }
 
 /**
- * The place at a glance: a grid of up to six key figures (the key sections first: people,
- * homes, permits, cost, transit, places like this one), one tile per section (its first
- * fact: the API's text and label). A long value (words, not a number) is set at body size
- * (`is-words`). Pressing a tile opens the full profile at that section.
+ * The place at a glance (in Expand): a grid of up to six key figures (the key sections first:
+ * people, homes, permits, cost, transit, places like this one; `skip` the ones the short
+ * view's facts already show), one tile per section (its first fact: the API's text and label).
+ * A long value (words, not a number) is set at body size (`is-words`). Pressing a tile opens
+ * the full profile at that section.
  */
-function Brief({ profile }) {
-  const tiles = keyOrder(profile.sections).slice(0, KEY_TILES);
+function Brief({ profile, skip = [] }) {
+  const tiles = keyOrder(profile.sections).filter((s) => !skip.includes(s.key)).slice(0, KEY_TILES);
+  if (!tiles.length) return null;
   return html`<ul class="key-grid" aria-label="Key figures">
     ${tiles.map((s, i) => {
       const f = s.facts[0];
@@ -425,36 +430,70 @@ function Brief({ profile }) {
 }
 
 /**
- * The county's result under the scenario (the map reply's own text: homes added, or the
- * baseline with nothing on): its middle in large type, its likely range as a number button
- * (pressed: the formula, inputs, assumptions and sources), its rank among the state's
- * counties ("1st of 4 by homes added"), and a tiny map of where the county is in the state.
+ * The county's headline under the scenario (the map reply's own text: homes added, or the
+ * baseline with nothing on): one line saying what it is and for which years, its likely range
+ * in large type as a number button (pressed: the formula, inputs, assumptions and sources),
+ * its middle under it, and a tiny map of where the county is in the state.
  */
-function PlaceResult({ map, sc, fips }) {
+function PlaceResult({ map, sc, fips, span = "" }) {
   const row = map?.data?.counties?.find((c) => c.fips === fips);
-  const ranking = (map?.data?.rankings || [])[0];
-  const rank = ranking?.rows?.find((r) => r.fips === fips);
   const any = sc.reforms.length > 0;
   const n = any ? row?.added : row?.baseline;
   const ids = map?.data?.ids?.[any ? "added" : "baseline"];
   const name = row?.name || fips;
   const off = any && row?.added?.not_measured;
+  const when = span ? `, ${span}` : "";
+  const what = any ? `Homes added: ${scenarioWords(sc.reforms)}${when}` : `Homes permitted under current law${when}`;
   return html`<section class="look-card place-result" data-testid="place-result" aria-labelledby="place-result-title">
     <div class="pr-head">
       <div class="pr-text">
-        <p class="look-kicker" id="place-result-title">${any ? `${scenarioWords(sc.reforms)}, ${name}` : `Current law, ${name}`}</p>
+        <p class="look-kicker" id="place-result-title">${what}</p>
         ${off
           ? html`<p class="pr-big" data-testid="place-result-value">${row.added.shown.p50}</p>`
           : n?.shown
-            ? html`<p class="pr-big" data-testid="place-result-value">${n.shown.p50} <span class="pr-unit">${any ? "added, middle" : "permitted, middle"}</span></p>
-              ${n.shown.p10 !== n.shown.p90 && html`<p class="pr-sub pr-range" data-testid="place-result-range">likely <${Num}
-                of=${`${name}: ${any ? "homes added" : "baseline homes"}`} text=${`${n.shown.p10} to ${n.shown.p90}`} n=${{ ...n, ...ids }} /></p>`}`
+            ? html`${n.shown.p10 !== n.shown.p90
+                ? html`<p class="pr-big pr-range" data-testid="place-result-range"><${Num}
+                    of=${`${name}: ${any ? "homes added" : "baseline homes"}`} text=${`${n.shown.p10} to ${n.shown.p90}`} n=${{ ...n, ...ids }} /></p>`
+                : null}
+              ${n.shown.p10 !== n.shown.p90
+                ? html`<p class="pr-sub pr-middle" data-testid="place-result-value">middle <b class="fig">${n.shown.p50}</b></p>`
+                : html`<p class="pr-big" data-testid="place-result-value">${n.shown.p50}</p>`}`
             : html`<p class="pr-sub">${map?.loading ? "Loading the county's result…" : "No result for this county in this run."}</p>`}
-        ${rank?.rank_text && html`<p class="pr-sub" data-testid="place-result-rank">${rank.rank_text}${ranking.label ? ` by ${ranking.label.toLowerCase()}` : ""}</p>`}
       </div>
       <${TinyMap} state=${sc.state} marked=${[fips]} w=${96} testid="tiny-map-place" label=${`Where ${name} is in the state`} />
     </div>
   </section>`;
+}
+
+/** The profile sections whose first fact is a key fact of the short view, in this order. */
+const FACT_SECTIONS = ["housing", "permits", "people"];
+
+/**
+ * The county's key facts, at most four, as one short list: its rank among the state's
+ * counties (the map reply's first ranking), then, with nothing on, the first fact of the
+ * homes, permits and people sections of its profile (the API's text and label, the source as
+ * the tooltip) or, with reforms on, its baseline and the change from it (`CountyNumbers`).
+ */
+function CountyFacts({ map, sc, fips, row, ids, run, name, profile }) {
+  const ranking = (map?.data?.rankings || [])[0];
+  const rank = ranking?.rows?.find((r) => r.fips === fips);
+  const rankRow = rank?.rank_text && html`<div><dt>Rank</dt>
+    <dd data-testid="place-result-rank">${rank.rank_text}${ranking.label ? ` by ${ranking.label.toLowerCase()}` : ""}</dd></div>`;
+  if (sc.reforms.length) {
+    return html`<${CountyNumbers} sc=${sc} fips=${fips} row=${row} ids=${ids} run=${run} name=${name} skipLead=${true}
+      part="rows" tail=${rankRow} />`;
+  }
+  const facts = FACT_SECTIONS.map((k) => (profile?.sections || []).find((s) => s.key === k && !isEmpty(s) && s.facts?.length))
+    .filter(Boolean)
+    .map((s) => {
+      const f = s.facts[0];
+      const src = profile.sources?.[f.source] || {};
+      const from = `${src.name || f.source}${src.publisher ? ` (${src.publisher})` : ""}, ${f.vintage}`;
+      return html`<div key=${s.key} data-section=${s.key}><dt>${f.label}</dt>
+        <dd title=${`Source: ${from}`}>${f.text}<span class="visually-hidden">. Source: ${from}</span></dd></div>`;
+    });
+  if (!rankRow && !facts.length) return null;
+  return html`<dl class="county-numbers county-facts" data-testid="county-facts">${rankRow}${facts}</dl>`;
 }
 
 /**
@@ -551,6 +590,14 @@ export function CountyAnswer({ map, sc, geoid, run = null, onClose }) {
   const name = row?.name || names[county] || (tract ? profile?.county_name : profile?.name) || county;
   const title = tract ? profile?.name || `Census tract ${geoid}` : name;
   const back = `Back to ${stateName(state)}`;
+  // A link with a county code that is not one of this state's counties (a typo, another
+  // state's code): once the county list is in, the county is closed and a short note says so.
+  const unknown = Boolean(list.data) && !list.error && (list.data.places || []).length > 0 && !row && !names[county];
+  useEffect(() => {
+    if (!unknown) return;
+    showToast(`No county ${county} in ${stateName(state)}`, 3600);
+    onClose?.();
+  }, [unknown]);
   // The state context (background facts, ui/context-card.js): behind one button, at the end of
   // "More detail" in the full profile.
   const [ctxOpen, setCtxOpen] = useState(false);
@@ -631,20 +678,21 @@ export function CountyAnswer({ map, sc, geoid, run = null, onClose }) {
         <${Icon} name="close" size=${16} /></button>
     </div>
     <h2 class="county-answer-title" id="county-title" tabindex="-1" ref=${head} data-testid="look-head">${title}</h2>
-    <p class="card-sub county-answer-sub">${tract ? `Census tract ${geoid} · in ${name}` : `County ${county}`} · the next five years</p>
+    ${tract && html`<p class="card-sub county-answer-sub">In ${name}</p>`}
     ${profile?.synthetic &&
     html`<p class="place-banner">Synthetic test state: these numbers are made up for testing and are not real data.</p>`}
-    <${PlaceResult} map=${map} sc=${sc} fips=${county} />
+    <${PlaceResult} map=${map} sc=${sc} fips=${county} span=${run?.explanation?.span || ""} />
     ${!ready && html`<p class="place-hint county-answer-wait" role="status">Loading the county's profile…</p>`}
     ${ready && html`<div class="look county-answer-body" data-view="place">
-      <${CountyNumbers} sc=${sc} fips=${county} row=${row} ids=${ids} run=${run} name=${name} skipLead=${true} />
-      <${YourDistricts} sc=${sc} fips=${county} lower=${lower.data} upper=${upper.data} />
-      ${one && html`<${ImplementationRows} state=${state} geoid=${county} reform=${one} h=${3} />`}
+      <${CountyFacts} map=${map} sc=${sc} fips=${county} row=${row} ids=${ids} run=${run} name=${name} profile=${profile} />
       ${prof.error && html`<${Empty} kind="unknown" title="No profile for this place">${prof.error}<//>`}
-      ${profile && html`<${Brief} profile=${profile} />`}
-      ${profile && html`<button type="button" class="btn btn-quiet btn-xs place-context-open" data-testid="open-context" onClick=${openContext}>
-          <${Icon} name="info" size=${15} /><span>Background facts (not in the estimate)</span></button>`}
-      <${LookMore} id="place-full" what="Census tracts, how it ranks, charts, every fact and its source" label=${`${title}: full profile`}>
+      <${LookMore} id="place-full" what="Districts, tracts, every fact" label=${`${title}: details`}>
+        <${CountyNumbers} sc=${sc} fips=${county} row=${row} ids=${ids} run=${run} name=${name} skipLead=${true} part="more" />
+        <${YourDistricts} sc=${sc} fips=${county} lower=${lower.data} upper=${upper.data} />
+        ${one && html`<${ImplementationRows} state=${state} geoid=${county} reform=${one} h=${3} />`}
+        ${profile && html`<${Brief} profile=${profile} skip=${sc.reforms.length ? [] : FACT_SECTIONS} />`}
+        ${profile && html`<button type="button" class="btn btn-quiet btn-xs place-context-open" data-testid="open-context" onClick=${openContext}>
+            <${Icon} name="info" size=${15} /><span>Background facts (not in the estimate)</span></button>`}
         <${CountyTracts} sc=${sc} fips=${county} name=${name} county=${countyReply} />
         ${!IS_STATIC && one && html`<${LeverCard} state=${state} county=${county} reform=${one} h=${3} />`}
         <${CountyNotes} data=${countyReply.data} />

@@ -15,19 +15,27 @@ from, in `numbers.json`.
 The words live in `scripts/build_deck.py`, one block per slide, in order. The slides follow the tool's five answers (1 The question, 2 The answer, 3 Where and why,
 4 How sure, 5 Use it); each slide's kicker names its answer.
 
+Each slide makes one point. Its headline says the point in plain words; on the answer slides
+the headline carries the run's own likely range (the baseline, all five together, each reform,
+the county that gains most, the fee money per extra home), written from the record like every
+other number. Numbers are shown as a likely range with the middle estimate. The second-to-last
+slide, "What this means for a state", puts the main findings in one place, each line read from
+a record an earlier slide shows; the last slide lists the next steps.
+
 Numbers on the slides follow the tool's one display rule: three significant figures for homes,
 dollars and percents of the baseline, homes written whole (the same writer the screens and the
 brief use, in `src/visionhousing/explain/numbers.py`). Shares of draws and of back-test cases
 keep whole percents.
 
-Two slides read published documents. "How we checked the evidence" counts the rows of the
-public evidence register (`docs/evidence/register.csv`): facts confirmed by two independent
-reviewers, the corrected readings, what is not yet confirmed and what could not be read, and
-the confirmed rows by kind of source, each kind kept apart. The model-comparison slide reads
-the second study's section of `docs/methods/robust_forecast_study.md`: the pass test, the test
-origins and permit years, the number of independent periods, the county and state n, the
-outcome and the county table. R² is not shown; the page's own statement that it says nothing
-about calibration is quoted instead. Without either document the slide shows a pending note.
+Two slides read published documents. The evidence slide ("Two reviewers confirmed ...") counts
+the rows of the public evidence register (`docs/evidence/register.csv`): facts confirmed by two
+independent reviewers, the corrected readings, what is not yet confirmed and what could not be
+read, and the confirmed rows by kind of source, each kind kept apart. The model-comparison slide
+reads the second study's section of `docs/methods/robust_forecast_study.md`: the pass test, the
+test origins and permit years, the number of independent periods, the county and state n, the
+outcome and decision, and the county table's typical error and coverage (as a whole percent).
+R² is not shown; the page's own statement that it says nothing about calibration is quoted
+instead. Without either document the slide shows a pending note.
 
 The slides that say which of ADUs and fees adds more carry a speaker note (hidden in the
 HTML, listed in `numbers.json` as `notes`): the line follows the saved runs and changes if a
@@ -39,7 +47,8 @@ assumptions hashes. A reform the run marks as not shown (for example transit-ori
 in a state where too few stops have measured service) prints "Not measured", never a range of
 zeros. The back-test lines say which check they are: the state range or the county ranges.
 
-One slide sets the first edition against this one, row by row, with the named causes. It reads
+One slide sets the first edition against this one, row by row, with the three causes the table
+names most often (the others are counted and named in the table). It reads
 `docs/restatement_2026-12.json`. The new column is taken from the export's own records and
 checked against the table: if the two differ, the slide says which rows and its footer says the
 numbers are not final. A state the table does not hold gets a short note instead.
@@ -59,10 +68,10 @@ data-ablation test, which is a long job on a large state.
 
 `--screens` first photographs the tool (`make app`, the static site, or the address in
 `--app`) with headless Chromium, along the path a first-time reader takes: the Answer tab with
-nothing on (the five proposals), the Why tab's decision view, its law map (the Map section's "Colour
+all five reforms on, the Why tab's decision view, its law map (the Map section's "Colour
 by: What the law changes"), its "Drivers and limits" part (the jump link at the top of the Results panel), the
 Philadelphia County profile with its full detail open ("Expand"; `--county` picks another) and
-Compare. Compare runs every reform, so on the live tool it can take minutes. The pictures are the tool's own
+Compare (all five). Compare runs every reform, so on the live tool it can take minutes. The pictures are the tool's own
 screens, so every number in them is the tool's own text, as of the run the tool was serving.
 Take them again after the final export:
 
@@ -71,8 +80,8 @@ uv run python scripts/build_deck.py --screens --api http://127.0.0.1:8000
 ```
 
 The interface slide shows `screens/interface-desktop.png` and `screens/interface-phone.png`
-(the tool at a desktop width and at a phone width, results showing); retake them by hand after
-an interface change. Without both it shows the six views, and without those short text cards.
+(the Answer with all five reforms on, at a laptop width and at a phone width); `--screens`
+takes them too. Without both it shows the six views, and without those short text cards.
 
 A slide whose numbers come from a saved run made before the final export says so in its
 footer. The build stops if the deck has more than 30 slides or the PDF more than 30 pages.

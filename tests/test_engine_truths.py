@@ -149,7 +149,7 @@ def test_paired_sentence_uses_relative_widths_and_honest_reason(five):
         text = reform_readouts(five, key)["paired"]["text"]
         assert ("cancels" in text) is (key in ("fees", "parking"))
         if r["relative_width_ratio"].value >= 1:
-            assert "at least as uncertain" in text
+            assert "or more so" in text
         else:
             assert "less so, for its size" in text
 

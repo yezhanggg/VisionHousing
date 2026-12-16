@@ -8,10 +8,6 @@
   gap: 8px;
 }
 
-.map-section .ctl-note {
-  margin: -4px 0 0;
-}
-
 /* "Colour by": its label over the list box (ui/list-box.js, css/list-box.css). */
 .ms-row {
   display: grid;
@@ -246,13 +242,6 @@
    but shows nothing, so nothing under it moves when the reply lands. */
 .ms-units.is-held {
   visibility: hidden;
-}
-
-.ms-now {
-  margin: 0;
-  font-size: var(--text-xs);
-  line-height: 1.4;
-  color: var(--text-muted);
 }
 
 /* While the context layer is on, its own hover card (ui/context-layer.js) replaces the homes one. */

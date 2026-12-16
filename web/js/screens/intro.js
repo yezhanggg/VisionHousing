@@ -76,7 +76,7 @@ const HOW = {
     { title: "Model", text: "Plain rules. Every assumption in one ledger." },
     { title: "Ranges", text: "Many draws give a low, a middle and a high." },
   ],
-  trust: "Ranges, not forecasts. Every number traces to its sources. No AI in the estimate.",
+  trust: "Ranges, not forecasts. Every number shows its formula and assumptions. No AI in the estimate.",
 };
 
 const CLOSING = {

@@ -69,8 +69,19 @@ safe, repeatable and traceable.
   request. `read_zip_member` reads the member's local header, fetches just its
   compressed bytes, inflates them and checks the size and CRC-32 checksum. For the
   2020 Pennsylvania block file this reads about 46 MB of a 409 MB zip.
+- **curl as a fallback transport.** `CurlOpener` sends the same request with the
+  `curl` program instead of `urllib`: the same address, method (GET or HEAD) and
+  headers, the client name among them, and nothing added. Redirects are followed
+  as `urllib` follows them, the body is read as it arrives, and a transfer cut
+  short counts as a network error (retried). The address and headers go to curl
+  on its standard input, never on the command line. `HttpClient` keeps its pause
+  between requests to a host for it. Only the HMDA fetcher uses it, after the
+  publisher's network edge answers HTTP 403 to `urllib`
+  ([HMDA context](context_hmda.md)); a host whose robots file refuses scripts is
+  never read, by either transport.
 - **Testable.** The opener, the sleep function and the free-space function are
-  arguments, so tests use fakes: no network and no real waiting.
+  arguments, so tests use fakes: no network and no real waiting. The curl tests
+  run a stand-in program (`tests/fixtures/http/fake_curl.py`).
 
 ## Source registry (`registry.py`, `sources.yaml`)
 

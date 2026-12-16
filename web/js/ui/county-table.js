@@ -58,7 +58,6 @@ export function CountyTable({ map, onOpen, selected }) {
   return html`<section class="county-table" aria-labelledby="county-table-title" tabindex="-1" ref=${box}>
     <header class="sub-head">
       <h3 class="sub-title" id="county-table-title">Counties</h3>
-      <p class="card-sub">The map's values as a table. Press a county name to centre and open it.</p>
     </header>
     <div>
       <div class="table-wrap">

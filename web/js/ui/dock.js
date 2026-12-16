@@ -13,11 +13,12 @@
  *     short view with "Expand" (ui/preview.js `LookMore`): the full detail opens under it in the
  *     same panel, which keeps its size; the reader scrolls down. "Show less" folds it again.
  *   - The left dock is the same panel on every screen of the tool (ui/controls.js `Controls`):
- *     1 State (with the county search, `FindSlot`), 2 Reforms, 3 Map (the shell's "Map"
- *     section, ui/map-shows.js `MapSection`; the shell hands it and the search down), then the
- *     screen's own controls (the dock's children, "Settings for this view"), More, and a foot
- *     with the run's frozen-at date and id and the tour. Its title is always "Controls" and
- *     its line says the state and the scenario.
+ *     1 State (with the county search, `FindSlot`, and the open county's tract pick, `place`),
+ *     2 Reforms, 3 Map (the shell's "Map" section, ui/map-shows.js `MapSection`; the shell
+ *     hands it and the search down), 4 Why while a reform is on (on the Why tab with the
+ *     dock's children under its pills), More, Advanced (the Why tab's assumptions,
+ *     `advanced`), and a foot with the run's frozen-at date and id and the tour. Its title is
+ *     always "Controls" and its line says the state and the scenario.
  *   - The right dock's title is always "Results" (its line says what the results are for).
  *     Until the reader acts on the left (state/store.js `engaged`) it holds no results: one
  *     calm line, "Pick a state on the left to see results", and no numbers, buttons or
@@ -31,8 +32,9 @@
  *   - The right dock holds results only: the controls (which reform, which view) stay in the
  *     left dock, so the results end with their last card.
  *   - Under the right dock's header, one row of tabs picks the result to read: Answer · Compare
- *     · Why (ui/controls.js `ResultTabs`, links to the three views). A county picked opens on
- *     the Answer, at the top of its results (screens/state.js).
+ *     · Why (ui/controls.js `ResultTabs`, links to the three views; Compare and Why only while
+ *     a reform is on). A county picked opens on the Answer, at the top of its results
+ *     (screens/state.js).
  *   - On a phone the docks are parts of one bottom sheet (ui/shell.js), so they never fold. The
  *     sheet opens on the results, with a compact header so the answer starts high: one row,
  *     "Results   <State> · <reforms>  Change" (`PhoneChange`: the Results title merged with the
@@ -75,12 +77,6 @@ export const MapSectionSlot = createContext(null);
  * screen switch. A county found opens on the Answer (on Compare and Why, in their county panel).
  */
 export const FindSlot = createContext(null);
-
-/**
- * The Projection layer's year card (ui/projection.js `YearCard`), shown at the top of the right
- * panel while that layer is on; null otherwise. The shell provides it.
- */
-export const YearCardSlot = createContext(null);
 
 /**
  * The scenario the right panel's headline is for: Reform shows the reform alone, Compare all
@@ -483,7 +479,7 @@ function tabPanel() {
  * panel's title row is words only ("Controls", "Results"); `icon` shows only on the folded box.
  * `mode` is the screen it belongs to, so a new screen's content slides in.
  */
-export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions = null, busy = false, mode = "", children, label = "", ownTitle = "" }) {
+export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions = null, busy = false, mode = "", children, label = "", ownTitle = "", place = null, advanced = null }) {
   const phone = useMedia("(max-width: 767px)");
   // The left dock is one panel on every screen: its title, line and folded key are the scenario's.
   if (side === "left") {
@@ -512,7 +508,6 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
   const fold = useRef(null);
   const mapSection = useContext(MapSectionSlot);
   const find = useContext(FindSlot);
-  const yearCard = useContext(YearCardSlot);
   const body = useRef(null);
   useHoldHeight(body, side === "right" && busy);
   useKeepScroll(body, side === "left" && !min);
@@ -561,13 +556,12 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       : html`<${ResultTabs} panel=${`${id}-body`} />`)}
     ${side === "left"
       ? html`<div class="dock-body" id=${`${id}-body`} key="controls" ref=${body} hidden=${phone && !phoneChange.value}>
-          <${Controls} own=${children} ownTitle=${ownTitle} find=${find} mapSection=${mapSection} mode=${mode} />
+          <${Controls} own=${children} ownTitle=${ownTitle} place=${place} advanced=${advanced} find=${find} mapSection=${mapSection} mode=${mode} />
         </div>`
       : quiet
         ? html`<div class="dock-body is-wait" id=${`${id}-body`} key="wait" ref=${body} ...${tabPanel()}><${ResultsWait} /></div>`
         : html`<div class=${`dock-body ${storyOpen.value ? "has-story" : ""}`} id=${`${id}-body`} key=${mode} ref=${body} ...${tabPanel()}>
           ${!storyOpen.value && html`<${StickySummary} />`}
-          ${!storyOpen.value && yearCard}
           ${storyOpen.value ? html`<${Story} />` : children}
         </div>`}
   </section>`;

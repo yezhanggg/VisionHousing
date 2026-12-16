@@ -16,7 +16,7 @@ On the static build with the committed exports (Pennsylvania, Maine, Vermont), t
 - on the static site a switch whose press would make a mix the site does not hold is greyed out
   (aria-disabled) from the start, not only once focused, and its reason is a short plain line
   (no developer command) kept out of sight: the greyed switch's tooltip and description;
-- the story's baseline row says "Baseline: homes permitted under current law, likely range",
+- the story's baseline row says "Baseline: homes permitted under current law, range",
   with no back-test jargon in the label or the bar's name;
 - the two lightest map classes: their legend swatches carry a dark edge at least 3:1 against
   the map's background and the legend card, and the ramp keeps its light-to-dark order;
@@ -274,9 +274,7 @@ def test_story_baseline_row_uses_plain_words(browser, site_url, size):
     story = page.get_by_test_id("story")
     expect(story).to_be_visible()
     label = story.locator(".slide-chart-label", has_text="Baseline")
-    expect(label).to_have_text(
-        "Baseline: homes permitted under current law, likely range", timeout=30000
-    )
+    expect(label).to_have_text("Baseline: homes permitted under current law, range", timeout=30000)
     names = story.evaluate(
         "(s) => [...s.querySelectorAll('[aria-label], [role=img]')].map((e) =>"
         " e.getAttribute('aria-label') || '').join(' | ')"

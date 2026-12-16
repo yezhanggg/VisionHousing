@@ -31,14 +31,14 @@ function reformOf(ref) {
  * A chart row's label in the glossary's plain words. The engine names the baseline's row with
  * its back-test record ("Baseline: homes permitted under current law, range (state baseline
  * back-test, caught 8 of 8 overlapping past windows, about 2 independent)"); on a slide or a
- * story page the row reads "Baseline: homes permitted under current law, likely range". The
+ * story page the row reads "Baseline: homes permitted under current law, range". The
  * back-test record stays on the How sure section and the Methods page. Only words are taken
  * away; no number is added or changed.
  */
 export function plainLabel(label) {
   const text = label?.text || "";
   const m = /^(Baseline: [^,(]+), range \(.*\)$/.exec(text);
-  return m ? { ...label, text: `${m[1]}, likely range` } : label;
+  return m ? { ...label, text: `${m[1]}, range` } : label;
 }
 
 /**

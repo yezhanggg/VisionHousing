@@ -22,7 +22,7 @@
       "p90": 17656.00432385164,
       "unit": "units"
      },
-     "new_run_id": "VT/baseline/bda04c3d691e.619e1571731d.2fa8a1112a34/seed-0/draws-2000",
+     "new_run_id": "VT/baseline/fdbb9d9418ff.619e1571731d.5e5ce8208815/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "12,243 (5,110 to 17,665) units",
@@ -71,7 +71,7 @@
       "p90": 222.03754088485596,
       "unit": "units"
      },
-     "new_run_id": "VT/adu/bda04c3d691e.619e1571731d.2fa8a1112a34/seed-0/draws-2000",
+     "new_run_id": "VT/adu/fdbb9d9418ff.619e1571731d.5e5ce8208815/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.912 (0.336 to 2.48) % of baseline",
      "reproduced": "173.44 (69.09 to 371.46) units",
@@ -120,7 +120,7 @@
       "p90": 16.863675146257105,
       "unit": "units"
      },
-     "new_run_id": "VT/missing_middle/bda04c3d691e.619e1571731d.2fa8a1112a34/seed-0/draws-2000",
+     "new_run_id": "VT/missing_middle/fdbb9d9418ff.619e1571731d.5e5ce8208815/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.039 (0.00927 to 0.179) % of baseline",
      "reproduced": "4.36 (1.17 to 16.86) units",
@@ -147,7 +147,7 @@
       "p90": 0.0,
       "unit": "units"
      },
-     "new_run_id": "VT/tod/bda04c3d691e.619e1571731d.2fa8a1112a34/seed-0/draws-2000",
+     "new_run_id": "VT/tod/fdbb9d9418ff.619e1571731d.5e5ce8208815/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0 (0 to 0) % of baseline",
      "reproduced": "0 (0 to 0) units",
@@ -174,7 +174,7 @@
       "p90": 143.39888800637746,
       "unit": "units"
      },
-     "new_run_id": "VT/parking/bda04c3d691e.619e1571731d.2fa8a1112a34/seed-0/draws-2000",
+     "new_run_id": "VT/parking/fdbb9d9418ff.619e1571731d.5e5ce8208815/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.638 (0.365 to 1.02) % of baseline",
      "reproduced": "67.57 (27.47 to 138.7) units",
@@ -224,7 +224,7 @@
       "p90": 916.5047737649136,
       "unit": "units"
      },
-     "new_run_id": "VT/fees/bda04c3d691e.619e1571731d.2fa8a1112a34/seed-0/draws-2000",
+     "new_run_id": "VT/fees/fdbb9d9418ff.619e1571731d.5e5ce8208815/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.07 (1.94 to 7.12) % of baseline",
      "reproduced": "432.99 (163.35 to 912.19) units",
@@ -274,7 +274,7 @@
       "p90": 1204.9710230998332,
       "unit": "units"
      },
-     "new_run_id": "VT/package/bda04c3d691e.619e1571731d.2fa8a1112a34/seed-0/draws-2000",
+     "new_run_id": "VT/package/fdbb9d9418ff.619e1571731d.5e5ce8208815/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "6.13 (3.58 to 9.66) % of baseline",
      "reproduced": "743.08 (386.69 to 1,314) units",
@@ -393,7 +393,7 @@
      "old": "170 (68 to 362)",
      "new": "101 (40 to 217)",
      "old_diff": "\u22123 (\u221210 to \u22120.89)",
-     "new_diff": "\u22122 (\u22126 to \u22120.522)",
+     "new_diff": "\u22122 (\u22126 to \u2212under 1)",
      "status": "built",
      "causes": [
       "ADU headline on the permit survey's scope"
@@ -505,7 +505,7 @@
      "old": "174 (69 to 372)",
      "new": "103 (41 to 225)",
      "old_diff": "+0.84 (\u22124 to +7)",
-     "new_diff": "+0.688 (\u22121 to +5)",
+     "new_diff": "+under 1 (\u22121 to +5)",
      "status": "built",
      "causes": [
       "ADU headline on the permit survey's scope"
@@ -519,7 +519,7 @@
      "old": "127 (41 to 334)",
      "new": "78 (19 to 202)",
      "old_diff": "\u22122 (\u2212142 to +5)",
-     "new_diff": "\u22120.268 (\u221287 to +3)",
+     "new_diff": "\u2212under 1 (\u221287 to +3)",
      "status": "built",
      "causes": [
       "ADU headline on the permit survey's scope"
@@ -533,7 +533,7 @@
      "old": "175 (70 to 419)",
      "new": "104 (41 to 250)",
      "old_diff": "\u22120.62 (\u221297 to +141)",
-     "new_diff": "\u22120.406 (\u221258 to +83)",
+     "new_diff": "\u2212under 1 (\u221258 to +83)",
      "status": "built",
      "causes": [
       "ADU headline on the permit survey's scope"
@@ -559,7 +559,7 @@
      "old": "not published",
      "new": "111 (43 to 236)",
      "old_diff": "",
-     "new_diff": "+5 (\u22120.62 to +19)",
+     "new_diff": "+5 (\u2212under 1 to +19)",
      "status": "built",
      "causes": [
       "municipal ADU readings by tract (named variant)",
@@ -630,10 +630,10 @@
      "old": "4 (1 to 17)",
      "new": "4 (1 to 16)",
      "old_diff": "0 (0 to 0)",
-     "new_diff": "\u22120.0204 (\u22120.507 to 0)",
+     "new_diff": "\u2212under 1 (\u2212under 1 to 0)",
      "status": "built",
      "causes": [
-      "as-of date 2026-11-24 -> 2026-12-02"
+      "as-of date 2026-11-24 -> 2026-12-15"
      ],
      "cause_basis": "measured"
     },
@@ -644,7 +644,7 @@
      "old": "4 (1 to 14)",
      "new": "4 (1 to 14)",
      "old_diff": "\u22120.44 (\u22123 to \u22120.086)",
-     "new_diff": "\u22120.442 (\u22123 to \u22120.0862)",
+     "new_diff": "\u2212under 1 (\u22123 to \u2212under 1)",
      "status": "built",
      "causes": [
       "display rounding, no record changed"
@@ -672,7 +672,7 @@
      "id": "market_choice_capacity",
      "title": "Project choice and a building-capacity limit (five-reform package)",
      "old": "30 (3 to 169)",
-     "new": "23 (0.527 to 120)",
+     "new": "23 (under 1 to 120)",
      "old_diff": "+25 (\u22120.21 to +147)",
      "new_diff": "+19 (\u22122 to +101)",
      "status": "built",
@@ -688,9 +688,9 @@
      "id": "correlated_stress",
      "title": "Correlated high cost, tight credit and slow review",
      "old": "4 (0.88 to 26)",
-     "new": "4 (0.882 to 26)",
+     "new": "4 (under 1 to 26)",
      "old_diff": "+0.076 (\u22128 to +16)",
-     "new_diff": "+0.0756 (\u22128 to +16)",
+     "new_diff": "+under 1 (\u22128 to +16)",
      "status": "built",
      "causes": [
       "display rounding, no record changed"
@@ -704,7 +704,7 @@
      "old": "not published",
      "new": "6 (2 to 22)",
      "old_diff": "",
-     "new_diff": "+1 (+0.276 to +5)",
+     "new_diff": "+1 (+under 1 to +5)",
      "status": "built",
      "causes": [],
      "cause_basis": "new row"
@@ -853,7 +853,7 @@
      "causes": [
       "fee and parking ramps",
       "baseline rule re-selected on the shipped range",
-      "as-of date 2026-11-24 -> 2026-12-02"
+      "as-of date 2026-11-24 -> 2026-12-15"
      ],
      "cause_basis": "measured"
     },
@@ -984,7 +984,7 @@
      "old": "83 (34 to 153)",
      "new": "71 (30 to 133)",
      "old_diff": "\u22122 (\u221266 to +62)",
-     "new_diff": "\u22120.569 (\u221256 to +51)",
+     "new_diff": "\u2212under 1 (\u221256 to +51)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
@@ -1101,7 +1101,7 @@
      "old": "476 (194 to 1,040)",
      "new": "434 (179 to 958)",
      "old_diff": "\u22126 (\u2212400 to +389)",
-     "new_diff": "+0.0681 (\u2212352 to +344)",
+     "new_diff": "+under 1 (\u2212352 to +344)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
@@ -1115,11 +1115,11 @@
      "higher": "fees",
      "lower": "adu",
      "old": "Development fee reduction adds more homes than Accessory dwelling units in 86% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Accessory dwelling units in 94% of the modeled draws (Monte Carlo standard error 0.5 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Development fee reduction adds more homes than Accessory dwelling units in 94% of the modeled draws (give or take 0.5 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Development fee reduction adds more homes than Accessory dwelling units in 89% of the modeled draws (Monte Carlo standard error 0.7 percentage points, 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
-      "all_work_types": "Development fee reduction adds more homes than Accessory dwelling units in 84% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
+      "comparable_with_uncertain": "Development fee reduction adds more homes than Accessory dwelling units in 89% of the modeled draws (give or take 0.7 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
+      "all_work_types": "Development fee reduction adds more homes than Accessory dwelling units in 84% of the modeled draws (give or take 0.8 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
      },
      "old_shares": {
       "headline": 0.856
@@ -1134,7 +1134,7 @@
      "higher": "fees",
      "lower": "parking",
      "old": "Development fee reduction adds more homes than Parking requirement reduction in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Parking requirement reduction in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
+     "new": "Development fee reduction adds more homes than Parking requirement reduction in 100.0% of the modeled draws (give or take 0.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -1148,7 +1148,7 @@
      "higher": "fees",
      "lower": "missing_middle",
      "old": "Development fee reduction adds more homes than Missing middle in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Missing middle in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
+     "new": "Development fee reduction adds more homes than Missing middle in 99.9% of the modeled draws (give or take 0.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -1162,7 +1162,7 @@
      "higher": "fees",
      "lower": "tod",
      "old": "Development fee reduction adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
+     "new": "Development fee reduction adds more homes than Transit-oriented density in 100% of the modeled draws (give or take 0.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -1176,11 +1176,11 @@
      "higher": "adu",
      "lower": "parking",
      "old": "Accessory dwelling units adds more homes than Parking requirement reduction in 80% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Parking requirement reduction in 67% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Accessory dwelling units adds more homes than Parking requirement reduction in 67% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Parking requirement reduction in 77% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
-      "all_work_types": "Accessory dwelling units adds more homes than Parking requirement reduction in 84% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Parking requirement reduction in 77% of the modeled draws (give or take 0.9 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
+      "all_work_types": "Accessory dwelling units adds more homes than Parking requirement reduction in 84% of the modeled draws (give or take 0.8 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
      },
      "old_shares": {
       "headline": 0.8005
@@ -1195,11 +1195,11 @@
      "higher": "adu",
      "lower": "missing_middle",
      "old": "Accessory dwelling units adds more homes than Missing middle in 99.2% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Missing middle in 98.0% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws).",
+     "new": "Accessory dwelling units adds more homes than Missing middle in 98.0% of the modeled draws (give or take 0.3 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Missing middle in 98.8% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws) (counting attached ADUs too).",
-      "all_work_types": "Accessory dwelling units adds more homes than Missing middle in 99.2% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Missing middle in 98.8% of the modeled draws (give or take 0.2 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Missing middle in 99.2% of the modeled draws (give or take 0.2 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU)."
      },
      "old_shares": {
       "headline": 0.992
@@ -1214,11 +1214,11 @@
      "higher": "adu",
      "lower": "tod",
      "old": "Accessory dwelling units adds more homes than Transit-oriented density in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Transit-oriented density in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
+     "new": "Accessory dwelling units adds more homes than Transit-oriented density in 99.9% of the modeled draws (give or take 0.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Transit-oriented density in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws) (counting attached ADUs too).",
-      "all_work_types": "Accessory dwelling units adds more homes than Transit-oriented density in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Transit-oriented density in 99.9% of the modeled draws (give or take 0.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Transit-oriented density in 99.9% of the modeled draws (give or take 0.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU)."
      },
      "old_shares": {
       "headline": 0.999
@@ -1233,7 +1233,7 @@
      "higher": "parking",
      "lower": "missing_middle",
      "old": "Parking requirement reduction adds more homes than Missing middle in 97.8% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws).",
-     "new": "Parking requirement reduction adds more homes than Missing middle in 97.1% of the modeled draws (Monte Carlo standard error 0.4 percentage points, 2,000 draws).",
+     "new": "Parking requirement reduction adds more homes than Missing middle in 97.1% of the modeled draws (give or take 0.4 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -1247,7 +1247,7 @@
      "higher": "parking",
      "lower": "tod",
      "old": "Parking requirement reduction adds more homes than Transit-oriented density in 99.8% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
-     "new": "Parking requirement reduction adds more homes than Transit-oriented density in 99.8% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
+     "new": "Parking requirement reduction adds more homes than Transit-oriented density in 99.8% of the modeled draws (give or take 0.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -1261,7 +1261,7 @@
      "higher": "missing_middle",
      "lower": "tod",
      "old": "Missing middle adds more homes than Transit-oriented density in 98.0% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws).",
-     "new": "Missing middle adds more homes than Transit-oriented density in 98.0% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws).",
+     "new": "Missing middle adds more homes than Transit-oriented density in 98.0% of the modeled draws (give or take 0.3 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -1347,7 +1347,7 @@
       "p90": 114793.10370242962,
       "unit": "units"
      },
-     "new_run_id": "MA/baseline/bda04c3d691e.956beb84a763.8ff54337d5f3/seed-0/draws-2000",
+     "new_run_id": "MA/baseline/fdbb9d9418ff.956beb84a763.332f15e1ecbd/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "66,715 (30,812 to 114,793) units",
@@ -1396,7 +1396,7 @@
       "p90": 3008.7933514549445,
       "unit": "units"
      },
-     "new_run_id": "MA/adu/bda04c3d691e.956beb84a763.8ff54337d5f3/seed-0/draws-2000",
+     "new_run_id": "MA/adu/fdbb9d9418ff.956beb84a763.332f15e1ecbd/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "2.16 (0.725 to 6.17) % of baseline",
      "reproduced": "2,365 (913.9 to 4,977) units",
@@ -1445,7 +1445,7 @@
       "p90": 2612.6160254569695,
       "unit": "units"
      },
-     "new_run_id": "MA/missing_middle/bda04c3d691e.956beb84a763.8ff54337d5f3/seed-0/draws-2000",
+     "new_run_id": "MA/missing_middle/fdbb9d9418ff.956beb84a763.332f15e1ecbd/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.996 (0.121 to 4.81) % of baseline",
      "reproduced": "656.21 (77.97 to 2,613) units",
@@ -1472,7 +1472,7 @@
       "p90": 3891.7291329056434,
       "unit": "units"
      },
-     "new_run_id": "MA/tod/bda04c3d691e.956beb84a763.8ff54337d5f3/seed-0/draws-2000",
+     "new_run_id": "MA/tod/fdbb9d9418ff.956beb84a763.332f15e1ecbd/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.86 (0.00519 to 6.37) % of baseline",
      "reproduced": "1,155 (3.5 to 3,903) units",
@@ -1521,7 +1521,7 @@
       "p90": 2516.3075388228426,
       "unit": "units"
      },
-     "new_run_id": "MA/parking/bda04c3d691e.956beb84a763.8ff54337d5f3/seed-0/draws-2000",
+     "new_run_id": "MA/parking/fdbb9d9418ff.956beb84a763.332f15e1ecbd/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "1.82 (1.07 to 2.89) % of baseline",
      "reproduced": "1,105 (463.37 to 2,367) units",
@@ -1592,7 +1592,7 @@
       "p90": 4182.109726765307,
       "unit": "units"
      },
-     "new_run_id": "MA/fees/bda04c3d691e.956beb84a763.8ff54337d5f3/seed-0/draws-2000",
+     "new_run_id": "MA/fees/fdbb9d9418ff.956beb84a763.332f15e1ecbd/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "3.01 (1.44 to 5.29) % of baseline",
      "reproduced": "1,860 (727.66 to 4,182) units",
@@ -1642,7 +1642,7 @@
       "p90": 12664.822195455095,
       "unit": "units"
      },
-     "new_run_id": "MA/package/bda04c3d691e.956beb84a763.8ff54337d5f3/seed-0/draws-2000",
+     "new_run_id": "MA/package/fdbb9d9418ff.956beb84a763.332f15e1ecbd/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "11.71 (7.02 to 20.76) % of baseline",
      "reproduced": "8,867 (5,030 to 14,232) units",
@@ -2090,7 +2090,7 @@
      "old": "1,180 (4 to 3,970)",
      "new": "1,180 (4 to 3,950)",
      "old_diff": "+7 (+0.002 to +54)",
-     "new_diff": "+7 (+0.00197 to +53)",
+     "new_diff": "+7 (+under 1 to +53)",
      "status": "built",
      "causes": [
       "baseline rule re-selected on the shipped range"
@@ -2116,7 +2116,7 @@
      "id": "tod_network_quarter_mile",
      "title": "TOD within a 1/4-mile walk (peak frequent-bus rule)",
      "old": "657 (0.35 to 2,560)",
-     "new": "656 (0.347 to 2,540)",
+     "new": "656 (under 1 to 2,540)",
      "old_diff": "\u2212402 (\u22121,420 to \u22123)",
      "new_diff": "\u2212396 (\u22121,420 to \u22123)",
      "status": "built",
@@ -2160,7 +2160,7 @@
      "old": "892 (3 to 2,890)",
      "new": "885 (3 to 2,890)",
      "old_diff": "\u2212267 (\u22121,020 to \u22120.99)",
-     "new_diff": "\u2212266 (\u22121,020 to \u22120.99)",
+     "new_diff": "\u2212266 (\u22121,020 to \u2212under 1)",
      "status": "built",
      "causes": [
       "baseline rule re-selected on the shipped range"
@@ -2502,11 +2502,11 @@
      "higher": "fees",
      "lower": "adu",
      "old": "Accessory dwelling units adds more homes than Development fee reduction in 54% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Accessory dwelling units in 61% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Development fee reduction adds more homes than Accessory dwelling units in 61% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 50% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws) (counting attached ADUs too).",
-      "all_work_types": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 41% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+      "comparable_with_uncertain": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 50% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 41% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU)."
      },
      "old_shares": {
       "headline": 0.5435
@@ -2521,7 +2521,7 @@
      "higher": "fees",
      "lower": "parking",
      "old": "Development fee reduction adds more homes than Parking requirement reduction in 78% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Parking requirement reduction in 82% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Development fee reduction adds more homes than Parking requirement reduction in 82% of the modeled draws (give or take 0.9 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -2535,7 +2535,7 @@
      "higher": "fees",
      "lower": "tod",
      "old": "Development fee reduction adds more homes than Transit-oriented density in 68% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Transit-oriented density in 65% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Development fee reduction adds more homes than Transit-oriented density in 65% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -2549,7 +2549,7 @@
      "higher": "fees",
      "lower": "missing_middle",
      "old": "Development fee reduction adds more homes than Missing middle in 81% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Missing middle in 78% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Development fee reduction adds more homes than Missing middle in 78% of the modeled draws (give or take 0.9 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -2563,11 +2563,11 @@
      "higher": "adu",
      "lower": "parking",
      "old": "Accessory dwelling units adds more homes than Parking requirement reduction in 71% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws).",
-     "new": "Too close to call at the middle: Accessory dwelling units adds more homes than Parking requirement reduction in 57% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "new": "Too close to call at the middle: Accessory dwelling units adds more homes than Parking requirement reduction in 57% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Parking requirement reduction in 69% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
-      "all_work_types": "Accessory dwelling units adds more homes than Parking requirement reduction in 78% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Parking requirement reduction in 69% of the modeled draws (give or take 1.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
+      "all_work_types": "Accessory dwelling units adds more homes than Parking requirement reduction in 78% of the modeled draws (give or take 0.9 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
      },
      "old_shares": {
       "headline": 0.711
@@ -2582,11 +2582,11 @@
      "higher": "adu",
      "lower": "tod",
      "old": "Accessory dwelling units adds more homes than Transit-oriented density in 72% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws).",
-     "new": "Too close to call at the middle: Accessory dwelling units adds more homes than Transit-oriented density in 57% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "new": "Too close to call at the middle: Accessory dwelling units adds more homes than Transit-oriented density in 57% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Transit-oriented density in 66% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
-      "all_work_types": "Accessory dwelling units adds more homes than Transit-oriented density in 72% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Transit-oriented density in 66% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
+      "all_work_types": "Accessory dwelling units adds more homes than Transit-oriented density in 72% of the modeled draws (give or take 1.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
      },
      "old_shares": {
       "headline": 0.718
@@ -2601,11 +2601,11 @@
      "higher": "adu",
      "lower": "missing_middle",
      "old": "Accessory dwelling units adds more homes than Missing middle in 83% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Missing middle in 71% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Accessory dwelling units adds more homes than Missing middle in 71% of the modeled draws (give or take 1.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Missing middle in 78% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
-      "all_work_types": "Accessory dwelling units adds more homes than Missing middle in 83% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Missing middle in 78% of the modeled draws (give or take 0.9 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
+      "all_work_types": "Accessory dwelling units adds more homes than Missing middle in 83% of the modeled draws (give or take 0.8 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
      },
      "old_shares": {
       "headline": 0.83
@@ -2620,7 +2620,7 @@
      "higher": "parking",
      "lower": "tod",
      "old": "Parking requirement reduction adds more homes than Transit-oriented density in 56% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new": "Too close to call at the middle: Parking requirement reduction adds more homes than Transit-oriented density in 50% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "new": "Too close to call at the middle: Parking requirement reduction adds more homes than Transit-oriented density in 50% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -2634,7 +2634,7 @@
      "higher": "parking",
      "lower": "missing_middle",
      "old": "Parking requirement reduction adds more homes than Missing middle in 72% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws).",
-     "new": "Parking requirement reduction adds more homes than Missing middle in 66% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Parking requirement reduction adds more homes than Missing middle in 66% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -2648,7 +2648,7 @@
      "higher": "tod",
      "lower": "missing_middle",
      "old": "Transit-oriented density adds more homes than Missing middle in 58% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new": "Too close to call at the middle: Transit-oriented density adds more homes than Missing middle in 58% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "new": "Too close to call at the middle: Transit-oriented density adds more homes than Missing middle in 58% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -2734,7 +2734,7 @@
       "p90": 17764.09804952815,
       "unit": "units"
      },
-     "new_run_id": "WY/baseline/bda04c3d691e.f4c342a3f682.ce2f2a2f4b34/seed-0/draws-2000",
+     "new_run_id": "WY/baseline/fdbb9d9418ff.f4c342a3f682.235f4c561cf0/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "10,090 (4,934 to 17,764) units",
@@ -2783,7 +2783,7 @@
       "p90": 415.07697176851906,
       "unit": "units"
      },
-     "new_run_id": "WY/adu/bda04c3d691e.f4c342a3f682.ce2f2a2f4b34/seed-0/draws-2000",
+     "new_run_id": "WY/adu/fdbb9d9418ff.f4c342a3f682.235f4c561cf0/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "2.07 (0.788 to 5.63) % of baseline",
      "reproduced": "361.86 (158.23 to 699.21) units",
@@ -2832,7 +2832,7 @@
       "p90": 27.42181885889125,
       "unit": "units"
      },
-     "new_run_id": "WY/missing_middle/bda04c3d691e.f4c342a3f682.ce2f2a2f4b34/seed-0/draws-2000",
+     "new_run_id": "WY/missing_middle/fdbb9d9418ff.f4c342a3f682.235f4c561cf0/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.0363 (0 to 0.309) % of baseline",
      "reproduced": "3.67 (0 to 27.42) units",
@@ -2859,7 +2859,7 @@
       "p90": 0.0,
       "unit": "units"
      },
-     "new_run_id": "WY/tod/bda04c3d691e.f4c342a3f682.ce2f2a2f4b34/seed-0/draws-2000",
+     "new_run_id": "WY/tod/fdbb9d9418ff.f4c342a3f682.235f4c561cf0/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0 (0 to 0) % of baseline",
      "reproduced": "0 (0 to 0) units",
@@ -2893,7 +2893,7 @@
       "p90": 50.80986566311645,
       "unit": "units"
      },
-     "new_run_id": "WY/parking/bda04c3d691e.f4c342a3f682.ce2f2a2f4b34/seed-0/draws-2000",
+     "new_run_id": "WY/parking/fdbb9d9418ff.f4c342a3f682.235f4c561cf0/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.237 (0.125 to 0.385) % of baseline",
      "reproduced": "17.49 (6.88 to 39.7) units",
@@ -2943,7 +2943,7 @@
       "p90": 755.1703776411531,
       "unit": "units"
      },
-     "new_run_id": "WY/fees/bda04c3d691e.f4c342a3f682.ce2f2a2f4b34/seed-0/draws-2000",
+     "new_run_id": "WY/fees/fdbb9d9418ff.f4c342a3f682.235f4c561cf0/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "3.54 (1.68 to 6.12) % of baseline",
      "reproduced": "338.05 (134.29 to 755.17) units",
@@ -2993,7 +2993,7 @@
       "p90": 1109.027891848487,
       "unit": "units"
      },
-     "new_run_id": "WY/package/bda04c3d691e.f4c342a3f682.ce2f2a2f4b34/seed-0/draws-2000",
+     "new_run_id": "WY/package/fdbb9d9418ff.f4c342a3f682.235f4c561cf0/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "6.51 (3.74 to 10.63) % of baseline",
      "reproduced": "804.32 (449.53 to 1,326) units",
@@ -3256,7 +3256,7 @@
      "old": "363 (159 to 703)",
      "new": "213 (92 to 419)",
      "old_diff": "+1 (\u22127 to +10)",
-     "new_diff": "+0.965 (\u22123 to +6)",
+     "new_diff": "+under 1 (\u22123 to +6)",
      "status": "built",
      "causes": [
       "ADU headline on the permit survey's scope"
@@ -3284,7 +3284,7 @@
      "old": "360 (160 to 759)",
      "new": "212 (93 to 453)",
      "old_diff": "\u22120.55 (\u2212138 to +178)",
-     "new_diff": "\u22120.401 (\u221281 to +106)",
+     "new_diff": "\u2212under 1 (\u221281 to +106)",
      "status": "built",
      "causes": [
       "ADU headline on the permit survey's scope"
@@ -3348,9 +3348,9 @@
      "id": "missing_middle_prototype_choice",
      "title": "Missing middle: builder picks the most profitable prototype on each lot",
      "old": "17 (0.67 to 95)",
-     "new": "17 (0.672 to 95)",
+     "new": "17 (under 1 to 95)",
      "old_diff": "+13 (+0.24 to +71)",
-     "new_diff": "+13 (+0.243 to +71)",
+     "new_diff": "+13 (+under 1 to +71)",
      "status": "built",
      "causes": [
       "display rounding, no record changed"
@@ -3390,9 +3390,9 @@
      "id": "market_choice_capacity",
      "title": "Project choice and a building-capacity limit (five-reform package)",
      "old": "23 (2 to 135)",
-     "new": "16 (0.941 to 111)",
+     "new": "16 (under 1 to 111)",
      "old_diff": "+18 (+0.14 to +110)",
-     "new_diff": "+11 (\u22120.117 to +85)",
+     "new_diff": "+11 (\u2212under 1 to +85)",
      "status": "built",
      "causes": [
       "baseline rule re-selected on the shipped range",
@@ -3559,12 +3559,12 @@
      "old": "21 (8 to 48)",
      "new": "23 (9 to 51)",
      "old_diff": "0 (0 to 0)",
-     "new_diff": "\u22120.1 (\u22120.215 to \u22120.0435)",
+     "new_diff": "\u2212under 1 (\u2212under 1 to \u2212under 1)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
       "newly paired transit schedules",
-      "as-of date 2026-11-24 -> 2026-12-02"
+      "as-of date 2026-11-24 -> 2026-12-15"
      ],
      "cause_basis": "measured"
     },
@@ -3590,7 +3590,7 @@
      "old": "47 (16 to 116)",
      "new": "45 (16 to 109)",
      "old_diff": "+25 (\u22120.29 to +78)",
-     "new_diff": "+22 (+0.828 to +66)",
+     "new_diff": "+22 (+under 1 to +66)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
@@ -3650,7 +3650,7 @@
      "old": "18 (7 to 43)",
      "new": "20 (8 to 45)",
      "old_diff": "\u22122 (\u22126 to \u22120.54)",
-     "new_diff": "\u22122 (\u22126 to \u22120.604)",
+     "new_diff": "\u22122 (\u22126 to \u2212under 1)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
@@ -3695,7 +3695,7 @@
      "old": "21 (9 to 46)",
      "new": "23 (10 to 48)",
      "old_diff": "+0.012 (\u221220 to +18)",
-     "new_diff": "+0.0779 (\u221222 to +20)",
+     "new_diff": "+under 1 (\u221222 to +20)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
@@ -3800,7 +3800,7 @@
      "old": "374 (156 to 857)",
      "new": "336 (137 to 779)",
      "old_diff": "\u22122 (\u2212352 to +355)",
-     "new_diff": "+0.0134 (\u2212326 to +324)",
+     "new_diff": "+under 1 (\u2212326 to +324)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
@@ -3814,11 +3814,11 @@
      "higher": "fees",
      "lower": "adu",
      "old": "Development fee reduction adds more homes than Accessory dwelling units in 53% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Accessory dwelling units in 70% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Development fee reduction adds more homes than Accessory dwelling units in 70% of the modeled draws (give or take 1.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 58% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws) (counting attached ADUs too).",
-      "all_work_types": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 48% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+      "comparable_with_uncertain": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 58% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 48% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU)."
      },
      "old_shares": {
       "headline": 0.5315
@@ -3833,7 +3833,7 @@
      "higher": "fees",
      "lower": "parking",
      "old": "Development fee reduction adds more homes than Parking requirement reduction in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Parking requirement reduction in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
+     "new": "Development fee reduction adds more homes than Parking requirement reduction in 100% of the modeled draws (give or take 0.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -3847,7 +3847,7 @@
      "higher": "fees",
      "lower": "missing_middle",
      "old": "Development fee reduction adds more homes than Missing middle in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Missing middle in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
+     "new": "Development fee reduction adds more homes than Missing middle in 100.0% of the modeled draws (give or take 0.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -3861,7 +3861,7 @@
      "higher": "fees",
      "lower": "tod",
      "old": "Development fee reduction adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
+     "new": "Development fee reduction adds more homes than Transit-oriented density in 100% of the modeled draws (give or take 0.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -3875,11 +3875,11 @@
      "higher": "adu",
      "lower": "parking",
      "old": "Accessory dwelling units adds more homes than Parking requirement reduction in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Parking requirement reduction in 99.2% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws).",
+     "new": "Accessory dwelling units adds more homes than Parking requirement reduction in 99.2% of the modeled draws (give or take 0.2 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Parking requirement reduction in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws) (counting attached ADUs too).",
-      "all_work_types": "Accessory dwelling units adds more homes than Parking requirement reduction in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Parking requirement reduction in 99.9% of the modeled draws (give or take 0.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Parking requirement reduction in 100.0% of the modeled draws (give or take 0.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU)."
      },
      "old_shares": {
       "headline": 0.9995
@@ -3894,11 +3894,11 @@
      "higher": "adu",
      "lower": "missing_middle",
      "old": "Accessory dwelling units adds more homes than Missing middle in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Missing middle in 99.5% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws).",
+     "new": "Accessory dwelling units adds more homes than Missing middle in 99.5% of the modeled draws (give or take 0.2 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Missing middle in 99.8% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws) (counting attached ADUs too).",
-      "all_work_types": "Accessory dwelling units adds more homes than Missing middle in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Missing middle in 99.8% of the modeled draws (give or take 0.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Missing middle in 100% of the modeled draws (give or take 0.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU)."
      },
      "old_shares": {
       "headline": 1.0
@@ -3913,11 +3913,11 @@
      "higher": "adu",
      "lower": "tod",
      "old": "Accessory dwelling units adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
+     "new": "Accessory dwelling units adds more homes than Transit-oriented density in 100% of the modeled draws (give or take 0.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws) (counting attached ADUs too).",
-      "all_work_types": "Accessory dwelling units adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Transit-oriented density in 100% of the modeled draws (give or take 0.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Transit-oriented density in 100% of the modeled draws (give or take 0.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU)."
      },
      "old_shares": {
       "headline": 1.0
@@ -3932,7 +3932,7 @@
      "higher": "parking",
      "lower": "missing_middle",
      "old": "Parking requirement reduction adds more homes than Missing middle in 85% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws).",
-     "new": "Parking requirement reduction adds more homes than Missing middle in 85% of the modeled draws (Monte Carlo standard error 0.8 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Parking requirement reduction adds more homes than Missing middle in 85% of the modeled draws (give or take 0.8 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -3946,7 +3946,7 @@
      "higher": "parking",
      "lower": "tod",
      "old": "Parking requirement reduction adds more homes than Transit-oriented density in 100.0% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
-     "new": "Parking requirement reduction adds more homes than Transit-oriented density in 100% of the modeled draws (Monte Carlo standard error 0.0 percentage points, 2,000 draws).",
+     "new": "Parking requirement reduction adds more homes than Transit-oriented density in 100% of the modeled draws (give or take 0.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -3960,7 +3960,7 @@
      "higher": "missing_middle",
      "lower": "tod",
      "old": "Missing middle adds more homes than Transit-oriented density in 77% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws).",
-     "new": "Missing middle adds more homes than Transit-oriented density in 77% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Missing middle adds more homes than Transit-oriented density in 77% of the modeled draws (give or take 0.9 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -4046,7 +4046,7 @@
       "p90": 153627.6516948085,
       "unit": "units"
      },
-     "new_run_id": "PA/baseline/bda04c3d691e.d745d6c5eb85.7921730f65e5/seed-0/draws-2000",
+     "new_run_id": "PA/baseline/fdbb9d9418ff.d745d6c5eb85.721c360547af/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "",
      "reproduced": "151,882 (71,363 to 192,239) units",
@@ -4095,7 +4095,7 @@
       "p90": 9030.306205850944,
       "unit": "units"
      },
-     "new_run_id": "PA/adu/bda04c3d691e.d745d6c5eb85.7921730f65e5/seed-0/draws-2000",
+     "new_run_id": "PA/adu/fdbb9d9418ff.d745d6c5eb85.721c360547af/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.18 (1.69 to 10.41) % of baseline",
      "reproduced": "8,011 (3,481 to 15,671) units",
@@ -4144,7 +4144,7 @@
       "p90": 1885.6141338843352,
       "unit": "units"
      },
-     "new_run_id": "PA/missing_middle/bda04c3d691e.d745d6c5eb85.7921730f65e5/seed-0/draws-2000",
+     "new_run_id": "PA/missing_middle/fdbb9d9418ff.d745d6c5eb85.721c360547af/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.525 (0.101 to 1.97) % of baseline",
      "reproduced": "560.12 (118.52 to 1,886) units",
@@ -4171,7 +4171,7 @@
       "p90": 1300.6369606759467,
       "unit": "units"
      },
-     "new_run_id": "PA/tod/bda04c3d691e.d745d6c5eb85.7921730f65e5/seed-0/draws-2000",
+     "new_run_id": "PA/tod/fdbb9d9418ff.d745d6c5eb85.721c360547af/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.299 (0.00192 to 1.28) % of baseline",
      "reproduced": "367.18 (3.96 to 1,721) units",
@@ -4221,7 +4221,7 @@
       "p90": 2044.5656370406164,
       "unit": "units"
      },
-     "new_run_id": "PA/parking/bda04c3d691e.d745d6c5eb85.7921730f65e5/seed-0/draws-2000",
+     "new_run_id": "PA/parking/fdbb9d9418ff.d745d6c5eb85.721c360547af/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "0.986 (0.578 to 1.59) % of baseline",
      "reproduced": "2,156 (1,002 to 4,164) units",
@@ -4293,7 +4293,7 @@
       "p90": 9305.013414177482,
       "unit": "units"
      },
-     "new_run_id": "PA/fees/bda04c3d691e.d745d6c5eb85.7921730f65e5/seed-0/draws-2000",
+     "new_run_id": "PA/fees/fdbb9d9418ff.d745d6c5eb85.721c360547af/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "4.37 (2.07 to 7.58) % of baseline",
      "reproduced": "5,772 (2,408 to 11,570) units",
@@ -4343,7 +4343,7 @@
       "p90": 19516.716139478485,
       "unit": "units"
      },
-     "new_run_id": "PA/package/bda04c3d691e.d745d6c5eb85.7921730f65e5/seed-0/draws-2000",
+     "new_run_id": "PA/package/fdbb9d9418ff.d745d6c5eb85.721c360547af/seed-0/draws-2000",
      "new_run_id_from": "export",
      "new_pct": "11.77 (7.25 to 19.34) % of baseline",
      "reproduced": "19,081 (11,529 to 29,142) units",
@@ -4866,7 +4866,7 @@
      "old": "303 (3 to 1,390)",
      "new": "264 (2 to 1,090)",
      "old_diff": "\u221267 (\u2212312 to \u22120.45)",
-     "new_diff": "\u221251 (\u2212192 to \u22120.00161)",
+     "new_diff": "\u221251 (\u2212192 to \u2212under 1)",
      "status": "built",
      "causes": [
       "baseline rule re-selected on the shipped range",
@@ -4956,7 +4956,7 @@
      "old": "2,640 (1,230 to 5,050)",
      "new": "1,080 (486 to 2,050)",
      "old_diff": "+2 (+0.98 to +5)",
-     "new_diff": "+0.331 (\u22120.205 to +1)",
+     "new_diff": "+under 1 (\u2212under 1 to +1)",
      "status": "built",
      "causes": [
       "fee and parking ramps",
@@ -5288,11 +5288,11 @@
      "higher": "fees",
      "lower": "adu",
      "old": "Accessory dwelling units adds more homes than Development fee reduction in 60% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 51% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
+     "new": "Too close to call at the middle: Development fee reduction adds more homes than Accessory dwelling units in 51% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Development fee reduction adds more homes than Accessory dwelling units in 36% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
-      "all_work_types": "Development fee reduction adds more homes than Accessory dwelling units in 26% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
+      "comparable_with_uncertain": "Development fee reduction adds more homes than Accessory dwelling units in 36% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too); the likely ranges overlap.",
+      "all_work_types": "Development fee reduction adds more homes than Accessory dwelling units in 26% of the modeled draws (give or take 1.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU); the likely ranges overlap."
      },
      "old_shares": {
       "headline": 0.5975
@@ -5307,7 +5307,7 @@
      "higher": "fees",
      "lower": "parking",
      "old": "Development fee reduction adds more homes than Parking requirement reduction in 94% of the modeled draws (Monte Carlo standard error 0.5 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Parking requirement reduction in 99.5% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Development fee reduction adds more homes than Parking requirement reduction in 99.5% of the modeled draws (give or take 0.2 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -5321,7 +5321,7 @@
      "higher": "fees",
      "lower": "missing_middle",
      "old": "Development fee reduction adds more homes than Missing middle in 98.4% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Missing middle in 96.1% of the modeled draws (Monte Carlo standard error 0.4 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Development fee reduction adds more homes than Missing middle in 96.1% of the modeled draws (give or take 0.4 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -5335,7 +5335,7 @@
      "higher": "fees",
      "lower": "tod",
      "old": "Development fee reduction adds more homes than Transit-oriented density in 98.8% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws).",
-     "new": "Development fee reduction adds more homes than Transit-oriented density in 98.9% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws).",
+     "new": "Development fee reduction adds more homes than Transit-oriented density in 98.9% of the modeled draws (give or take 0.2 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -5349,11 +5349,11 @@
      "higher": "adu",
      "lower": "parking",
      "old": "Accessory dwelling units adds more homes than Parking requirement reduction in 92% of the modeled draws (Monte Carlo standard error 0.6 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Parking requirement reduction in 96.2% of the modeled draws (Monte Carlo standard error 0.4 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Accessory dwelling units adds more homes than Parking requirement reduction in 96.2% of the modeled draws (give or take 0.4 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Parking requirement reduction in 98.7% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws) (counting attached ADUs too).",
-      "all_work_types": "Accessory dwelling units adds more homes than Parking requirement reduction in 99.4% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Parking requirement reduction in 98.7% of the modeled draws (give or take 0.3 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Parking requirement reduction in 99.4% of the modeled draws (give or take 0.2 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU)."
      },
      "old_shares": {
       "headline": 0.917
@@ -5368,11 +5368,11 @@
      "higher": "adu",
      "lower": "missing_middle",
      "old": "Accessory dwelling units adds more homes than Missing middle in 99.0% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Missing middle in 96.0% of the modeled draws (Monte Carlo standard error 0.4 percentage points, 2,000 draws).",
+     "new": "Accessory dwelling units adds more homes than Missing middle in 96.0% of the modeled draws (give or take 0.4 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Missing middle in 98.0% of the modeled draws (Monte Carlo standard error 0.3 percentage points, 2,000 draws) (counting attached ADUs too).",
-      "all_work_types": "Accessory dwelling units adds more homes than Missing middle in 99.0% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Missing middle in 98.0% of the modeled draws (give or take 0.3 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Missing middle in 99.0% of the modeled draws (give or take 0.2 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU)."
      },
      "old_shares": {
       "headline": 0.99
@@ -5387,11 +5387,11 @@
      "higher": "adu",
      "lower": "tod",
      "old": "Accessory dwelling units adds more homes than Transit-oriented density in 99.7% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws).",
-     "new": "Accessory dwelling units adds more homes than Transit-oriented density in 99.2% of the modeled draws (Monte Carlo standard error 0.2 percentage points, 2,000 draws).",
+     "new": "Accessory dwelling units adds more homes than Transit-oriented density in 99.2% of the modeled draws (give or take 0.2 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws).",
      "old_by_scope": {},
      "new_by_scope": {
-      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Transit-oriented density in 99.8% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws) (counting attached ADUs too).",
-      "all_work_types": "Accessory dwelling units adds more homes than Transit-oriented density in 99.9% of the modeled draws (Monte Carlo standard error 0.1 percentage points, 2,000 draws) (counting every locally authorized ADU)."
+      "comparable_with_uncertain": "Accessory dwelling units adds more homes than Transit-oriented density in 99.8% of the modeled draws (give or take 0.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting attached ADUs too).",
+      "all_work_types": "Accessory dwelling units adds more homes than Transit-oriented density in 99.9% of the modeled draws (give or take 0.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws) (counting every locally authorized ADU)."
      },
      "old_shares": {
       "headline": 0.9965
@@ -5406,7 +5406,7 @@
      "higher": "parking",
      "lower": "missing_middle",
      "old": "Parking requirement reduction adds more homes than Missing middle in 92% of the modeled draws (Monte Carlo standard error 0.6 percentage points, 2,000 draws).",
-     "new": "Parking requirement reduction adds more homes than Missing middle in 71% of the modeled draws (Monte Carlo standard error 1.0 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Parking requirement reduction adds more homes than Missing middle in 71% of the modeled draws (give or take 1.0 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -5420,7 +5420,7 @@
      "higher": "parking",
      "lower": "tod",
      "old": "Parking requirement reduction adds more homes than Transit-oriented density in 94% of the modeled draws (Monte Carlo standard error 0.6 percentage points, 2,000 draws).",
-     "new": "Parking requirement reduction adds more homes than Transit-oriented density in 82% of the modeled draws (Monte Carlo standard error 0.9 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Parking requirement reduction adds more homes than Transit-oriented density in 82% of the modeled draws (give or take 0.9 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {
@@ -5434,7 +5434,7 @@
      "higher": "missing_middle",
      "lower": "tod",
      "old": "Missing middle adds more homes than Transit-oriented density in 59% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws).",
-     "new": "Missing middle adds more homes than Transit-oriented density in 64% of the modeled draws (Monte Carlo standard error 1.1 percentage points, 2,000 draws); the likely ranges overlap.",
+     "new": "Missing middle adds more homes than Transit-oriented density in 64% of the modeled draws (give or take 1.1 percentage points of simulation noise, the Monte Carlo standard error; 2,000 draws); the likely ranges overlap.",
      "old_by_scope": {},
      "new_by_scope": {},
      "old_shares": {

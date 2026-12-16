@@ -341,7 +341,59 @@ def test_generator_words_new_run_format(tmp_path):
     )
     drv = g.top_drivers("PA")(tmp_path)
     assert "e+" not in drv and "at 1,000" in drv and "at 1,500" in drv
+    assert "| Cost |" in drv and "adu.x" not in drv  # the plain name, never the code id
     assert g.plain(0.00001) == "0.00001" and g.plain(0.035) == "0.035"
+
+
+def test_comparison_tables_name_inputs_plainly(tmp_path):
+    """The Comparison's driver and near-tie tables: plain names, ends with their units."""
+    import json
+
+    data = tmp_path / "web" / "public" / "data" / "PA"
+    (data / "runs").mkdir(parents=True)
+    (data / "comparisons").mkdir()
+    cites = [{"field": "low", "shown": "0.3% a year"}, {"field": "high", "shown": "2.5% a year"}]
+    item = {"label": "Share of feasible lots that add an ADU each year",
+            "parameter": "adu.takeup_feasible_annual", "total_low": 1504.7, "total_high": 12539.4,
+            "low": 0.003, "high": 0.025, "text": {"text": "t", "cites": cites}}  # fmt: skip
+    run = {"seed": 0, "draws": 10, "reform_results": {},
+           "explanation": {"drivers": {"adu": {"title": "Accessory dwelling units",
+                                               "items": [item]}}}}  # fmt: skip
+    (data / "runs" / "adu.json").write_text(json.dumps(run))
+    drv = g.top_drivers("PA")(tmp_path)
+    assert "| Share of feasible lots that add an ADU each year |" in drv
+    assert "1,500 at 0.3% a year" in drv and "12,500 at 2.5% a year" in drv
+    assert "adu.takeup" not in drv and "at 0.003" not in drv
+    card = {"seed": 0, "draws": 2000, "titles": {"adu": "ADUs", "fees": "Fees"},
+            "benchmark": {"order": ["fees", "adu"]},
+            "inputs": [{"parameter": "adu.already_legal_share", "label": "Share already legal"}],
+            "pairs": [{"higher": "fees", "lower": "adu",
+                       "text": "Fees adds more (Monte Carlo standard error 1.1 points)."}],
+            "cases": [{"parameter": "adu.already_legal_share", "end": "low",
+                       "value_text": "9%", "order": ["adu", "fees"],
+                       "p50_text": {"adu": "4,920", "fees": "4,640"}}]}  # fmt: skip
+    (data / "comparisons" / "ranking.json").write_text(json.dumps({"ranking": card}))
+    tie = g.near_tie("PA", ("adu", "fees"), first="adu.already_legal_share")(tmp_path)
+    assert "| Input | The order flips when the input is | Then this adds more |" in tie
+    assert "| Share already legal | at its low end (9%) | ADUs |" in tie
+    assert "adu.already_legal_share" not in tie
+    # A flip point is one plain row (below or above about the value), and the same input's
+    # pinned end is then not repeated.
+    card["flip_points"] = [{"parameter": "adu.already_legal_share", "end": "low",
+                            "leader": "fees", "other": "adu", "value_text": "14%",
+                            "text": "long engine sentence"}]  # fmt: skip
+    (data / "comparisons" / "ranking.json").write_text(json.dumps({"ranking": card}))
+    flip = g.near_tie("PA", ("adu", "fees"), first="adu.already_legal_share")(tmp_path)
+    assert "| Share already legal | below about 14% | ADUs |" in flip
+    assert "at its low end" not in flip and "long engine sentence" not in flip
+    del card["flip_points"]
+    assert g.SE_NOTE in tie and tie.count("simulation noise") == 1  # the term said plainly once
+    card["pairs"][0]["text"] = "Fees adds more (give or take 1 point of simulation noise)."
+    (data / "comparisons" / "ranking.json").write_text(json.dumps({"ranking": card}))
+    plain_now = g.near_tie("PA", ("adu", "fees"))(tmp_path)
+    assert g.SE_NOTE not in plain_now and plain_now.count("simulation noise") == 1
+    missing = g.near_tie("PA", ("adu", "fees"), first="fees.passthrough_k")(tmp_path)
+    assert "does not pin fees.passthrough_k yet" in missing  # no label known: the id, unquoted
 
 
 def test_reading_use_comes_from_the_variant_records():
@@ -350,6 +402,33 @@ def test_reading_use_comes_from_the_variant_records():
     assert "`vt_parking_town_bylaws`" in text and "`wy_parking_local`" in text
     assert "`vt_missing_middle_town_bylaws`" in text and "never a benchmark headline" in text
     assert "do not enter an estimate yet" not in text
+
+
+def test_local_words_name_the_variant_that_reads_the_readings(repo, monkeypatch):
+    """Ohio, Maine and North Carolina: the state table names the variant, never "not yet used".
+
+    Places count as used only from the run's as-of date (readings checked after it do not).
+    """
+    from datetime import date
+
+    for st in ("OH", "ME", "NC"):
+        words = g._local_words(repo, st)
+        assert f"`{st.lower()}_parking_local`" in words and "not yet used" not in words, words
+    monkeypatch.setattr(g, "_run_as_of", lambda root: date(2026, 12, 5))
+    assert g._local_words(repo, "OH").endswith("none counts on the as-of date (2026-12-05)")
+    assert g._local_used(repo, "OH") == 0
+    assert "after the as-of date 2026-12-05, so none is used yet" in g._unused_readings(repo, "OH")
+    monkeypatch.setattr(g, "_run_as_of", lambda root: date(2026, 12, 15))
+    assert g._local_words(repo, "OH") == "7 places, 6 used in named variant `oh_parking_local`"
+    assert g._local_words(repo, "ME") == "5 places, 1 used in named variant `me_parking_local`"
+    assert g._local_words(repo, "NC") == "4 places, 2 used in named variant `nc_parking_local`"
+    assert g._local_used(repo, "OH") == 6 and g._unused_readings(repo, "OH") == ""
+    assert g._local_words(repo, "WY") == "1 place, used in named variant `wy_parking_local`"
+    assert g._local_words(repo, "VT").startswith("11 places, used in named variants ")
+    pa = g._local_words(repo, "PA")  # municipal rules feed the runs: no variant named
+    assert pa.endswith(" places") and "variant" not in pa
+    text = g.law_readings(repo)
+    assert "parking minimums only: Ohio: " in text and "`nc_parking_local`" in text
 
 
 def test_generated_docs_carry_no_old_words():
@@ -458,7 +537,7 @@ def test_states_at_a_glance_reads_each_saved_state_and_its_law_files(repo):
 
 
 def test_states_list_names_states_on_national_defaults_only_from_the_files(repo):
-    """The README line names a state as thin only when no law and no local rule is read."""
+    """The README line names a state as thin only when its headline runs on national defaults."""
     _states(repo, [("PA", "Pennsylvania"), ("VT", "Vermont")])
     text = g.states_list(repo)
     assert "holds 2 states: Pennsylvania and Vermont." in text
@@ -645,6 +724,29 @@ def test_law_words_drop_a_reform_whose_provision_is_not_law(repo_all):
     path.write_text(head + pid + tail.replace("status: legally_effective", "status: pending", 1))
     parts = g._rights_states(repo_all)["OR"]
     assert "adu" not in parts and "missing_middle" in parts
+
+
+def test_states_list_thin_line_counts_only_local_rules_in_a_headline(repo, monkeypatch):
+    """The thin line follows the headline, not the local readings a variant uses.
+
+    Thin = the headline runs on the national default ranges. Local readings that feed only a
+    named variant (Wyoming; Ohio once its readings count) keep a state in the line; a local rule
+    in the headline (Pennsylvania's municipal rules, through the law hooks) takes it out.
+    """
+    real = g._headline_local
+    if (repo / "assumptions/law/municipal_rules.yaml").is_file():
+        assert real(repo, "PA") > 0
+    assert real(repo, "OH") == 0 and real(repo, "WY") == 0
+    _states(repo, [("OH", "Ohio"), ("PA", "Pennsylvania"), ("WY", "Wyoming")])
+    words = "searched, no state reform law found: national default ranges"
+    monkeypatch.setattr(g, "_law_words", lambda root, code, key: words)
+    monkeypatch.setattr(g, "_local_used", lambda root, code: 3)  # every state's readings are used
+    monkeypatch.setattr(g, "_headline_local", lambda root, code: 5 if code == "PA" else 0)
+    text = g.states_list(repo)
+    thin = text.split("holds")[-1].split(". ", 1)[1]
+    assert thin.startswith("Ohio and Wyoming run on national data")
+    assert "Pennsylvania" not in thin
+    assert "no local zoning rule enters a headline" in thin
 
 
 def test_states_list_no_longer_puts_place_rights_states_on_national_defaults(repo_all):

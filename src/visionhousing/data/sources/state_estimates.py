@@ -1,4 +1,4 @@
-"""State population estimates for places, for the named population-count variants.
+"""State population estimates for places: the city sizes two states' housing laws name.
 
 Plain-language summary
 ----------------------
@@ -6,9 +6,10 @@ Some state housing laws measure a city's size with the state's own yearly
 population estimate, not the 2020 Census. North Carolina lets a city use the
 estimate certified by the State Demographer (G.S. 160D-202(a)); Washington's
 middle-housing and parking statutes name the Office of Financial Management
-(OFM) April 1 estimates. The benchmark keeps the 2020 Census count. The named
-variants ``nc_adu_certified_population``, ``wa_missing_middle_ofm_population``
-and ``wa_parking_ofm_population`` use these estimates instead.
+(OFM) estimates (RCW 36.70A.635(1), RCW 35.21.994(6)(a)). The benchmark sizes
+cities on these estimates in the two states. The named variants
+``nc_adu_census_2020_population``, ``wa_missing_middle_census_2020_population``
+and ``wa_parking_census_2020_population`` use the 2020 Census count instead.
 
 This module reads the two saved files and writes one small pack table,
 ``places_state_estimate`` (one row per incorporated place and per county, the
@@ -19,13 +20,16 @@ split over several counties is summed over its parts. Counties are matched by
 name to the pack's ``counties`` table. A name that matches nothing is listed in
 the table with an empty place code, so it is visible and never guessed.
 
-Both publishers block scripted downloads, so each file is saved by hand and
-checked here against its sha256 before it is read (``EXPECTED_SHA256``). The
-copies are kept in the download cache (:data:`SAVED_FILES`), and the full build's
+North Carolina's publisher disallows scripted downloads in its robots file, so its
+file is saved by hand. Washington's publisher allows them, so the build downloads
+OFM's file once when no copy is cached (:func:`fetch_copy`). Every copy is checked
+against its sha256 before it is read (``EXPECTED_SHA256``): a new edition stops the
+step until it is registered. The copies are kept in the download cache
+(:data:`SAVED_FILES`), and the full build's
 add-on step "state estimates" (:func:`add_state_estimates`) writes the table and
 rewrites the pack's data dictionary and manifest, like every other add-on step. The
-benchmark never reads this table; only the variants' option
-``population_count`` does.
+benchmark's city-size tests in North Carolina and Washington read this table; a pack
+without it falls back to the 2020 Census and the run notes say so.
 
 Reading the Excel file needs no extra library: an ``.xlsx`` file is a zip of XML
 sheets, and :func:`xlsx_rows` reads its cells with the standard library.
@@ -59,6 +63,7 @@ __all__ = [
     "build_table",
     "column_sources",
     "describe",
+    "fetch_copy",
     "match_places",
     "parse_nc_certified",
     "parse_wa_ofm",
@@ -86,9 +91,12 @@ COUNTS = {
         "state": "WA",
         "source_id": "wa_ofm_april1_population",
         "estimate_date": "2026-04-01",
+        "fetch": True,
     },
 }
-"""Each estimate the table can hold: its state, registry source id and date."""
+"""Each estimate the table can hold: its state, registry source id and date; ``fetch``:
+the publisher's robots file allows a scripted download (ofm.wa.gov, read 2026-12-15),
+so a build without a cached copy downloads it from the registry address."""
 
 MATCH_SOURCES = {
     "place": ["census_baf_2020_place", "census_place_codes_2020"],
@@ -108,8 +116,8 @@ PACK_TABLE: dict[str, dict[str, object]] = {
         "description": (
             "The state's own population estimate of each incorporated place (and, for "
             "Washington, each county), matched to the 2020 Census place and county codes. "
-            "Read only by the named population-count variants (North Carolina, Washington), "
-            "never by the benchmark."
+            "The city sizes of the North Carolina and Washington state laws in the benchmark "
+            "(the count each statute names); the 2020 Census variants do not read it."
         ),
         "tier": "2",
     },
@@ -427,21 +435,68 @@ def write_table(table: pd.DataFrame, folder: Path | str) -> Path:
     return path
 
 
-def add_state_estimates(
-    folder: Path | str, cache: Path | str, *, manifest: Path | None = mf.MANIFEST_PATH
-) -> dict[str, pd.DataFrame]:
-    """Add ``places_state_estimate`` to a built pack from the hand-saved files (add-on step).
+def fetch_copy(
+    count_id: str,
+    cache: Path | str,
+    client: object,
+    *,
+    manifest: Path | None = mf.MANIFEST_PATH,
+) -> Path | None:
+    """Download an estimate's file into the cache when its publisher allows it (Washington).
 
-    Reads, for the pack's state, each estimate whose hand-saved copy is in the
-    download cache (:data:`SAVED_FILES`), checks its sha256, writes the table and
-    rewrites the pack's data dictionary and manifest (the copies become hand-saved
-    input rows). A state with no estimate, or with no saved copy, gets nothing.
+    Nothing is fetched for an estimate without ``fetch`` (North Carolina: saved by hand)
+    or when a copy is already cached. The file is read once from the registry address
+    through ``client`` (the project's :class:`~visionhousing.data.http.HttpClient`: one
+    request, size and sha256 checked before the file takes its name) and logged in the
+    download manifest.
+
+    Returns:
+        The cached copy's path, or ``None`` when the estimate is not fetched by script.
+
+    Raises:
+        visionhousing.data.http.FetchError: the download failed or the file is not the
+            registered edition (its sha256 differs).
+    """
+    from visionhousing.data.registry import get_source
+
+    spec = COUNTS[count_id]
+    if not spec.get("fetch"):
+        return None
+    dest = Path(cache) / SAVED_FILES[count_id]
+    if dest.is_file():
+        return dest
+    src = get_source(str(spec["source_id"]))
+    url = src.url()
+    client.download(  # type: ignore[attr-defined]
+        url, dest, expected_size=src.expected_size, sha256=EXPECTED_SHA256[count_id]
+    )
+    if manifest is not None:
+        mf.record(mf.entry_for_file(src.id, url, dest, src.vintage, root=mf.ROOT), manifest)
+    return dest
+
+
+def add_state_estimates(
+    folder: Path | str,
+    cache: Path | str,
+    *,
+    manifest: Path | None = mf.MANIFEST_PATH,
+    client: object | None = None,
+) -> dict[str, pd.DataFrame]:
+    """Add ``places_state_estimate`` to a built pack from the cached files (add-on step).
+
+    Reads, for the pack's state, each estimate whose copy is in the download cache
+    (:data:`SAVED_FILES`), checks its sha256, writes the table and rewrites the pack's
+    data dictionary and manifest (the copies become input rows). With ``client``, an
+    estimate whose publisher allows scripts (Washington) is first downloaded when no
+    copy is cached (:func:`fetch_copy`). A state with no estimate, or with no copy,
+    gets nothing.
 
     Args:
         folder: The pack folder (``data/packs/{STATE}``), rewritten in place.
-        cache: The download cache (``data/raw``) holding the saved copies.
+        cache: The download cache (``data/raw``) holding the copies.
         manifest: The download log the input rows are dated from (default: the
             project's ``data/manifest.json``; ``None`` reads none).
+        client: The HTTP client for a scripted download (``None``: no download).
 
     Returns:
         ``{TABLE: rows written}``, or ``{}`` when nothing was written.
@@ -450,6 +505,10 @@ def add_state_estimates(
 
     folder, cache = Path(folder), Path(cache)
     state = folder.name.upper()
+    if client is not None:
+        for cid, spec in sorted(COUNTS.items()):
+            if spec["state"] == state:
+                fetch_copy(cid, cache, client, manifest=manifest)
     found = [
         (cid, cache / SAVED_FILES[cid])
         for cid, spec in sorted(COUNTS.items())

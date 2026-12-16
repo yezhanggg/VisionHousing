@@ -30,6 +30,11 @@ Plain-language summary
 - A host whose robots file refuses scripts is not read for a new state: the
   fetcher raises :class:`FetchError` with status :data:`HOST_REFUSED` (451), and
   steps whose input is context only leave that input out with a note.
+- :class:`CurlOpener` sends the same request with the ``curl`` program instead of
+  urllib, for a host whose robots file and terms allow scripts but whose network
+  edge refuses Python's own HTTP stack (HTTP 403). Only the HMDA fetcher uses it,
+  as a fallback (:mod:`visionhousing.context.indicators.hmda`). Same address, same
+  headers (the same declared client name), same pause between requests.
 
 Everything that touches the network or the clock (the opener, the sleep function
 and the free-space function) can be replaced, so tests run with no network and no
@@ -38,6 +43,7 @@ real waiting.
 
 from __future__ import annotations
 
+import email.parser
 import email.utils
 import hashlib
 import os
@@ -46,6 +52,7 @@ import shutil
 import socket
 import ssl
 import struct
+import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -364,8 +371,9 @@ class HttpClient:
     waits: list[float] = field(default_factory=list, repr=False)
 
     def __post_init__(self) -> None:
-        # Only the real network opener pauses between requests to a host; tests pass fakes.
-        self._network = self.opener is None
+        # Only a real network opener pauses between requests to a host (urllib's, or one
+        # that says so, like CurlOpener); tests pass fakes.
+        self._network = self.opener is None or getattr(self.opener, "network", False) is True
         if self.opener is None:
             self.opener = default_opener()
 
@@ -679,6 +687,211 @@ class HttpClient:
         return DownloadResult(
             dest, hashlib.sha256(data).hexdigest(), len(data), redact(url) + "#" + name
         )
+
+
+# --------------------------------------------------------------------------- curl transport
+
+
+REDIRECTS = frozenset({301, 302, 303, 307, 308})
+"""Answers after which :class:`CurlOpener` asks again at ``Location``, as urllib does."""
+MAX_REDIRECTS = 10
+"""Most redirects one request may follow (urllib's own limit)."""
+
+
+def _curl_quote(value: str) -> str:
+    """``value`` as one double-quoted string for a curl config file."""
+    if "\r" in value or "\n" in value or "\0" in value:
+        raise ValueError("a request line may not contain a line break")
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _curl_error(proc: subprocess.Popen[bytes]) -> str:
+    err = proc.stderr.read() if proc.stderr is not None else b""
+    return redact(err.decode("utf-8", "replace").strip()[:300])
+
+
+def _read_head(proc: subprocess.Popen[bytes]) -> tuple[int, Any]:
+    """Read curl's status line and headers, skipping interim (1xx) answers; the body follows."""
+    out = proc.stdout
+    if out is None:  # pragma: no cover - the pipe is always asked for
+        raise OSError("curl has no output pipe")
+    while True:
+        first = out.readline()
+        if not first:
+            code = proc.wait()
+            raise OSError(f"curl got no answer (exit code {code}): {_curl_error(proc)}")
+        parts = first.decode("latin-1").split()
+        if len(parts) < 2 or not parts[0].startswith("HTTP/") or not parts[1].isdigit():
+            raise OSError(f"curl gave an unexpected status line: {first[:80]!r}")
+        lines = []
+        for line in iter(out.readline, b""):
+            if line in (b"\r\n", b"\n"):
+                break
+            lines.append(line.decode("latin-1"))
+        status = int(parts[1])
+        if not 100 <= status < 200:
+            return status, email.parser.Parser().parsestr("".join(lines), headersonly=True)
+
+
+class CurlResponse:
+    """One answer to a request sent by :class:`CurlOpener`, read like urllib's.
+
+    It has ``status`` (and ``code``), ``headers`` (``get`` ignores letter case),
+    ``read``, ``readinto``, ``geturl`` and ``close``. The body is read from curl's
+    output as it arrives, never saved first. When the body ends, curl's exit code is
+    checked: a transfer cut short (time limit, dropped connection) raises ``OSError``,
+    which the callers retry like any other network error.
+    """
+
+    def __init__(self, proc: subprocess.Popen[bytes], status: int, headers: Any, url: str):
+        self.status = status
+        self.code = status
+        self.headers = headers
+        self._proc = proc
+        self._url = url
+        self._ended = False
+
+    def read(self, n: int | None = -1) -> bytes:
+        """Up to ``n`` bytes of the body (all that is left when ``n`` is negative)."""
+        out = self._proc.stdout
+        if out is None or out.closed:
+            return b""
+        whole = n is None or n < 0
+        data = out.read() if whole else out.read(n)
+        if whole or len(data) < (n or 0):  # the body has ended
+            self._end()
+        return data
+
+    def readinto(self, buffer: Any) -> int:
+        """Fill ``buffer`` with the next bytes of the body; return how many."""
+        data = self.read(len(buffer))
+        buffer[: len(data)] = data
+        return len(data)
+
+    def geturl(self) -> str:
+        """The address the body came from (after any redirect)."""
+        return self._url
+
+    def _end(self) -> None:
+        if self._ended:
+            return
+        self._ended = True
+        code = self._proc.wait()
+        if code != 0:
+            raise OSError(f"curl stopped with exit code {code}: {_curl_error(self._proc)}")
+
+    def close(self) -> None:
+        """Stop curl if it is still sending, and close its pipes."""
+        self._ended = True
+        if self._proc.poll() is None:
+            self._proc.kill()
+            self._proc.wait()
+        for pipe in (self._proc.stdout, self._proc.stderr):
+            if pipe is not None:
+                pipe.close()
+
+    def __enter__(self) -> CurlResponse:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+
+@dataclass
+class CurlOpener:
+    """Sends a request with the ``curl`` program instead of urllib: the same request.
+
+    For a host whose robots file and terms allow scripts but whose network edge
+    refuses Python's own HTTP stack (seen at the HMDA publisher, HTTP 403 on
+    2026-12-07). Only the HMDA fetcher uses it, as a fallback after such a refusal
+    (:mod:`visionhousing.context.indicators.hmda`).
+
+    The request is the same: the address, the method (GET or HEAD) and the headers
+    the caller set, the client's own User-Agent among them. Nothing is added: no
+    cookies, no compression asked for (curl sends no Accept-Encoding of its own). A
+    redirect (301, 302, 303, 307, 308) is followed as urllib follows it, each step a
+    new curl run with the same headers. The address and headers reach curl on its
+    standard input as a config file, never on the command line, so they do not show
+    in the process list; ``-q`` keeps a personal ``.curlrc`` out. :class:`HttpClient`
+    keeps its pause between two requests to a host for this opener (``network``), as
+    for urllib. Time limits: ``timeout`` seconds to connect, and the transfer stops if
+    less than one byte a second arrives for ``timeout`` seconds (urllib's limit is per
+    read).
+
+    Args:
+        command: The program to run, as a sequence (default: ``curl`` on the PATH).
+            Tests pass a stand-in.
+
+    Raises:
+        FileNotFoundError: No ``curl`` program is installed.
+    """
+
+    command: tuple[str, ...] = ()
+    network: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.command:
+            found = shutil.which("curl")
+            if not found:
+                raise FileNotFoundError("the curl program is not installed")
+            self.command = (found,)
+
+    def open(
+        self, fullurl: urllib.request.Request, data: Any = None, timeout: float = DEFAULT_TIMEOUT
+    ) -> CurlResponse:
+        """Send ``fullurl`` (a urllib ``Request``) and return the open answer."""
+        method = fullurl.get_method()
+        if data is not None or fullurl.data is not None or method not in ("GET", "HEAD"):
+            raise ValueError("CurlOpener sends GET and HEAD requests only")
+        headers = [(name.title(), value) for name, value in fullurl.header_items()]
+        url = fullurl.full_url
+        for _ in range(MAX_REDIRECTS + 1):
+            resp = self._send(method, url, headers, timeout)
+            where = resp.headers.get("Location")
+            if resp.status not in REDIRECTS or not where:
+                return resp
+            resp.close()
+            url = urllib.parse.urljoin(url, where)
+            if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
+                raise FetchError(f"redirect to an address that is not a web page: {redact(url)}")
+        raise FetchError(f"more than {MAX_REDIRECTS} redirects for {redact(fullurl.full_url)}")
+
+    def _send(
+        self, method: str, url: str, headers: list[tuple[str, str]], timeout: float
+    ) -> CurlResponse:
+        wait = max(1, round(timeout))
+        lines = [
+            f"url = {_curl_quote(url)}",
+            'proto = "=http,https"',
+            "silent",
+            "show-error",
+            "include",
+            "suppress-connect-headers",
+            f"connect-timeout = {wait}",
+            "speed-limit = 1",
+            f"speed-time = {wait}",
+            *(f"header = {_curl_quote(f'{name}: {value}')}" for name, value in headers),
+        ]
+        if method == "HEAD":
+            lines.append("head")
+        config = ("\n".join(lines) + "\n").encode("utf-8")
+        proc = subprocess.Popen(  # noqa: S603 - a fixed program; the request goes in on stdin
+            [*self.command, "-q", "--config", "-"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        try:
+            if proc.stdin is not None:
+                proc.stdin.write(config)
+                proc.stdin.close()
+            status, head = _read_head(proc)
+        except BaseException:
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait()
+            raise
+        return CurlResponse(proc, status, head, url)
 
 
 def _unpack(raw: bytes, member: ZipMember, url: str) -> bytes:

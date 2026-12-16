@@ -27,14 +27,20 @@ This module answers three questions, from files only. It holds no legal number.
    id). A right counts only when a verified record has it in force on the block's read day
    (July 1) of the window's first year, and only records verified by the run's as-of date.
 3. **Where does it reach?** `covered_places` keeps incorporated places (a city, town or
-   village; a census-designated place is not a city) whose 2020 decennial count is at least
-   the statute's minimum. `coastal_counties` joins the coastal-area county names, quoted from
+   village; a census-designated place is not a city) whose count is at least the statute's
+   minimum. The count is the rule's: North Carolina's `city_population_rule` names the
+   State-certified estimate, which the engine joins in from the pack table
+   `places_state_estimate` (`engine.state_rights.city_rule`). `coastal_counties` joins the coastal-area county names, quoted from
    G.S. 113A-103, to the pack's county table by name. A name that does not match stops the
    run with an error. `covered_share` gives each tract's share of its 2020 homes inside a
    covered city and outside the coastal area.
 
-The 2020 decennial count is used because the statute names no count, and it is the count the
-same session law names for its other rule. The choice is printed with every run.
+G.S. 160D-917 names no count of its own; Chapter 160D's general rule, G.S. 160D-202(a), lets a
+city use "the most recent annual estimate of population as certified" by the State, so the
+certified estimate is the benchmark's count. The 2020 decennial count (the count the same
+session law names for its other rule) is the named variant `nc_adu_census_2020_population`.
+A pack without the estimate table falls back to the 2020 count. The choice is printed with
+every run.
 
 ## Where it is used
 
@@ -66,10 +72,10 @@ law package.
   against state guidance or a court; North Carolina's small parking result rests on it.
 - The ADU law's section (b)(1) is read as barring a rule that the owner live on the lot; that
   reading is the tool's own too.
-- City size uses the 2020 Census because the statute names no count. A city that passed
-  50,000 people after 2020 is treated as not covered, and areas outside city limits that a
-  covered city zones are not counted, so the ADU benchmark still counts some lots the law
-  reaches: the ADU result leans a little high there.
+- City size is the State-certified estimate (G.S. 160D-202(a)); the 2025 estimate stands in
+  for every window year. Areas outside city limits that a covered city zones are not
+  counted, so the ADU benchmark still counts some lots the law reaches: the ADU result leans
+  a little high there.
 - Homes built under the state laws themselves are in neither the baseline number (it follows
   past permits) nor the benchmark.
 

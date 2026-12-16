@@ -89,7 +89,9 @@ def test_unknown_service_area_shows_as_unknown(browser, sites):
         browser, base, f"#/place/{UNKNOWN_TRACT}", DESKTOP, query=f"v=1&s={STATE}"
     )
     # An old Place link opens the tract on the Answer; its facts are its full profile's.
-    expect(page.get_by_test_id("county-answer").locator(".key-grid")).to_be_visible(timeout=30000)
+    expect(page.get_by_test_id("county-answer").locator(".county-answer-body")).to_be_visible(
+        timeout=30000
+    )
     shell.open_expand(page)
     body = page.locator("main#main")
     expect(body).to_contain_text(facts["sewer_unknown"]["label"], timeout=30000)

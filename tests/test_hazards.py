@@ -488,3 +488,263 @@ def test_flood_map_is_not_a_source_where_its_host_is_not_read():
         assert (hz.FLOOD_SOURCE in row["sources"]) is listed, state
         cols = [c for c in d["columns"] if c["table"] == "hazard_county"]
         assert all((hz.FLOOD_SOURCE in c["source"]) <= listed for c in cols), state
+
+
+# --------------------------------------------------------------------------- state flood copies
+
+NC_ENTRY = {
+    "source": "ncem_fris_flood",
+    "zones_url": "https://state.example/zones/MapServer/2",
+    "sfha_where": "SFHA_TF = 1",
+    "chunk": 2,
+    "coverage": "panels",
+    "panels_url": "https://state.example/panels/MapServer/0",
+}
+
+
+class StateClient(FakeClient):
+    """A state map service that lists polygon numbers, then answers chunks of them.
+
+    Every flood polygon is the grid's west half; every panel is the whole grid.
+    ``ids`` are the numbers it lists; ``lose`` numbers never come back.
+    """
+
+    def __init__(self, grid, *, ids=(7, 3, 5), lose=(), dfirm_count=4):
+        super().__init__(grid)
+        self.ids, self.lose, self.dfirm_count = list(ids), set(lose), dfirm_count
+
+    def get_bytes(self, url, params=None):
+        params = dict(params or {})
+        if "bbox" in params:  # a county's own grid (as in the FEMA test)
+            b = [float(v) for v in params["bbox"].split(",")]
+            self.grid = hz.GridSpec(
+                b[0], b[3], 30.0, round((b[3] - b[1]) / 30), round((b[2] - b[0]) / 30)
+            )
+        if not url.startswith("https://state.example/"):
+            return super().get_bytes(url, params)
+        self.calls.append((url, params))
+        g = self.grid
+        if params.get("returnCountOnly"):
+            return json.dumps({"count": self.dfirm_count}).encode()
+        if params.get("returnIdsOnly"):
+            return json.dumps({"objectIdFieldName": "FID", "objectIds": self.ids}).encode()
+        width = (g.cols // 2 if "zones" in url else g.cols) * g.cell
+        ring = [
+            [g.x0, g.y0 - g.rows * g.cell],
+            [g.x0 + width, g.y0 - g.rows * g.cell],
+            [g.x0 + width, g.y0],
+            [g.x0, g.y0],
+            [g.x0, g.y0 - g.rows * g.cell],
+        ]
+        asked = [int(v) for v in params["objectIds"].split(",")]
+        feats = [
+            {"attributes": {"FID": i}, "geometry": {"rings": [ring]}}
+            for i in asked
+            if i not in self.lose
+        ]
+        return json.dumps({"features": feats}).encode()
+
+
+def test_state_copy_is_read_by_numbers_in_chunks():
+    """The polygon numbers in the box are listed, then asked for in chunks; all must come back."""
+    g = hz.GridSpec(0.0, 300.0, 30.0, 10, 10)
+    client = StateClient(g)
+    reads = src.Reads()
+    feats = src.state_flood_zones(client, g, NC_ENTRY, RULES, reads)
+    assert len(feats) == 3
+    asked = [p["objectIds"] for u, p in client.calls if "objectIds" in p]
+    assert asked == ["3,5", "7"]  # sorted, in chunks of 2
+    ids_call = next(p for u, p in client.calls if p.get("returnIdsOnly"))
+    assert ids_call["where"] == "SFHA_TF = 1" and ids_call["inSR"] == "5070"
+    assert {r["source"] for r in reads.rows} == {"ncem_fris_flood"} and len(reads.rows) == 2
+    with pytest.raises(FetchError, match="2 of 3"):
+        src.state_flood_zones(StateClient(g, lose={5}), g, NC_ENTRY, RULES)
+
+
+def test_state_copy_coverage_rules():
+    g = hz.GridSpec(0.0, 300.0, 30.0, 10, 10)
+    panels, n = src.state_flood_coverage(StateClient(g, ids=[1, 2]), g, NC_ENTRY, "37001")
+    assert n == 2 and hz.burn_rings(g, panels).all()
+    county_rule = {**NC_ENTRY, "coverage": "countywide_dfirm", "dfirm_field": "DFIRM_ID"}
+    client = StateClient(g)
+    whole, n = src.state_flood_coverage(client, g, county_rule, "41003")
+    assert whole is None and n == 4  # the countywide map is there: the whole county
+    assert client.calls[-1][1]["where"] == "DFIRM_ID = '41003C'"
+    none, n = src.state_flood_coverage(StateClient(g, dfirm_count=0), g, county_rule, "41001")
+    assert none == [] and n == 0
+    with pytest.raises(ValueError, match="unknown"):
+        src.state_flood_coverage(client, g, {**NC_ENTRY, "coverage": "guess"}, "37001")
+
+
+def test_shipped_state_copies_and_which_map_each_state_reads():
+    """FEMA's service where its host is read; the state's copy where listed; else none."""
+    from visionhousing.data import pack
+    from visionhousing.features.hazards_build import expected_flood_source
+
+    listed = src.load_state_sources()
+    assert {"NC", "OR"} <= set(listed)
+    for entry in listed.values():
+        assert entry["coverage"] in ("panels", "countywide_dfirm")
+        assert entry["zones_url"].startswith("https://") and entry["sfha_where"]
+    assert hz.flood_source_for("PA") == expected_flood_source("PA") == hz.FLOOD_SOURCE
+    assert hz.flood_source_for("NC") == expected_flood_source("NC") == "ncem_fris_flood"
+    assert hz.flood_source_for("OR") == "dogami_fema_flood"
+    assert hz.flood_source_for("OH") == expected_flood_source("OH") == ""
+    assert hz.flood_source_for("TL") == hz.FLOOD_SOURCE  # not a state
+    assert "ncem_fris_flood" in hz.sources_for("NC") and hz.FLOOD_SOURCE not in hz.sources_for("NC")
+    assert set(hz.state_flood_sources()) >= {"ncem_fris_flood", "dogami_fema_flood"}
+    frame = pd.DataFrame(columns=list(hz.COUNTY_COLUMNS))
+    d = pack.build_dictionary({"hazard_county": frame}, "NC")
+    row = next(t for t in d["tables"] if t["table"] == "hazard_county")
+    assert "ncem_fris_flood" in row["sources"] and hz.FLOOD_SOURCE not in row["sources"]
+    share = next(
+        c for c in d["columns"] if c["table"] == "hazard_county" and c["name"] == "sfha_share"
+    )
+    assert "ncem_fris_flood" in share["source"]
+
+
+def _nc_county():
+    lon, lat = -79.0, 36.0
+    d = 0.01
+    shapes = [
+        (
+            "37001000100",
+            {
+                "type": "Polygon",
+                "coordinates": [
+                    [[lon, lat], [lon + d, lat], [lon + d, lat + d], [lon, lat + d], [lon, lat]]
+                ],
+            },
+        )
+    ]
+    x0, y0 = hz.to_albers(lon, lat)
+    grid = hz.grid_for_bounds(
+        float(x0) - 100, float(y0) - 100, float(x0) + 1000, float(y0) + 1200, 30, (0, 0), pad=90
+    )
+    blocks = pd.DataFrame(
+        {"tract": ["37001000100"], "housing_units": [7], "lon": [lon + d / 2], "lat": [lat + d / 2]}
+    )
+    rules = {**RULES, "grid": {"cell_m": 30, "origin": [0, 0], "pad_m": 90}}
+    return shapes, blocks, grid, rules
+
+
+def test_county_counts_read_the_state_copy_where_femas_host_is_not_read(monkeypatch):
+    shapes, blocks, grid, rules = _nc_county()
+    monkeypatch.setattr(src, "state_flood_source", lambda state, path=None: NC_ENTRY)
+    client = StateClient(grid)
+    counts, note = county_counts("37001", shapes, blocks, client, rules)
+    assert not any(src.NFHL_URL in u for u, _ in client.calls)  # FEMA's host is never asked
+    row = counts.iloc[0]
+    assert row["nfhl_cells"] == row["land_cells"] > row["sfha_cells"] > 0
+    assert note["flood_read"] == "read" and note["flood_source"] == "ncem_fris_flood"
+    assert note["flood_coverage"] == "panels" and note["sfha_polygons"] == 3
+    assert {r["source"] for r in note["reads"]} == {
+        "usgs_annual_nlcd",
+        "usgs_3dep_dem",
+        "ncem_fris_flood",
+    }
+
+
+def test_refresh_reads_only_the_flood_part_and_matches_a_full_read(monkeypatch):
+    """A county saved without a flood map gets the same flood counts a full read gives."""
+    from visionhousing.features.hazards_build import FLOOD_COUNT_COLUMNS, refresh_flood
+
+    shapes, blocks, grid, rules = _nc_county()
+    monkeypatch.setattr(src, "state_flood_source", lambda state, path=None: NC_ENTRY)
+    full, _ = county_counts("37001", shapes, blocks, StateClient(grid), rules)
+    saved = full.copy()
+    for col in FLOOD_COUNT_COLUMNS:
+        saved[col] = 0
+    old_note = {"flood_read": "not read: the host refuses scripts", "reads": [{"source": "x"}],
+                "read_on": "2026-11-30", "seconds": 9.0}  # fmt: skip
+    client = StateClient(grid)
+    counts, note = refresh_flood("37001", shapes, blocks, client, rules, saved, old_note)
+    pd.testing.assert_frame_equal(counts, full)
+    assert not any(u.endswith("/exportImage") for u, _ in client.calls)  # no elevation
+    wcs = [p["coverage"] for u, p in client.calls if u == src.WCS_URL]
+    assert len(wcs) == 1 and "Land-Cover" in wcs[0]  # land cover only
+    assert note["flood_source"] == "ncem_fris_flood" and note["reads"][0] == {"source": "x"}
+    bad = saved.assign(land_cells=saved["land_cells"] + 1)
+    with pytest.raises(ValueError, match="land_cells"):
+        refresh_flood("37001", shapes, blocks, StateClient(grid), rules, bad, old_note)
+
+
+def test_a_county_missing_from_the_state_copy_is_not_measured(monkeypatch):
+    """No countywide map in the state's copy: flood shares and county flood columns blank."""
+    shapes, blocks, grid, rules = _nc_county()
+    entry = {**NC_ENTRY, "coverage": "countywide_dfirm", "dfirm_field": "DFIRM_ID"}
+    monkeypatch.setattr(src, "state_flood_source", lambda state, path=None: entry)
+    client = StateClient(grid, dfirm_count=0)
+    counts, note = county_counts("37001", shapes, blocks, client, rules)
+    assert note["flood_read"].startswith("not read") and note["flood_source"] == "ncem_fris_flood"
+    assert not any(p.get("returnIdsOnly") for _, p in client.calls)  # no polygons asked for
+    assert counts.iloc[0]["nfhl_homes"] == 0 and counts.iloc[0]["sfha_cells"] == 0
+    row = hz.county_table(counts, {"37001": note}, rules).iloc[0]
+    assert all(pd.isna(row[c]) for c in hz.FLOOD_NOT_READ_COLUMNS)
+    assert pd.isna(hz.tract_table(counts, rules).iloc[0]["sfha_share"])
+
+
+def test_saved_notes_name_their_flood_map():
+    from visionhousing.features.hazards_build import _saved_flood_source
+
+    assert _saved_flood_source({"flood_read": "read"}) == hz.FLOOD_SOURCE  # older notes
+    assert _saved_flood_source({"flood_read": "not read: the host refuses scripts"}) == ""
+    assert _saved_flood_source({"flood_read": "read", "flood_source": "x"}) == "x"
+
+
+def test_capacity_screen_cites_the_flood_map_it_read():
+    """The practical-capacity screen names the state's copy where that is what was read."""
+    from types import SimpleNamespace
+
+    from visionhousing.engine import capacity as cap
+
+    s = cap.load_settings()
+    assert cap._flood_sources(SimpleNamespace(state="NC"), s) == ("ncem_fris_flood",)
+    assert cap._flood_sources(SimpleNamespace(state="PA"), s) == ()
+    assert cap._flood_sources(SimpleNamespace(state="OH"), s) == ()  # nothing read
+    inp = SimpleNamespace(flood_sources=("ncem_fris_flood",))
+    assert cap._screen_sources(inp, s, "flood") == ("ncem_fris_flood",)
+    assert cap._screen_sources(inp, s, "steep") == tuple(s.screens["steep"]["sources"])
+    assert cap._screen_sources(SimpleNamespace(flood_sources=()), s, "flood") == ("fema_nfhl",)
+
+
+def _counts(land, impervious, slope):
+    return pd.DataFrame({"land_cells": land, "impervious_cells": impervious, "slope_cells": slope})
+
+
+def test_short_read_flags_a_cut_off_grid():
+    from visionhousing.features.hazards_build import MIN_READ_SHARE, short_read
+
+    assert short_read(_counts([100, 300], [100, 300], [100, 300])) == ""
+    assert short_read(_counts([0], [0], [0])) == ""  # no land: nothing to judge
+    # The cached Aroostook answer: 61% of land cells had an impervious value.
+    why = short_read(_counts([1_000_000], [611_000], [1_000_000]))
+    assert why == "impervious cover has a value on 61% of land cells"
+    edge = round(MIN_READ_SHARE * 1000)
+    assert short_read(_counts([1000], [edge], [1000])) == ""
+    assert "slope" in short_read(_counts([1000], [1000], [edge - 1]))
+
+
+def test_a_cut_off_county_is_read_again_and_then_stops(monkeypatch):
+    from visionhousing.features import hazards_build as hb
+
+    answers = [_counts([10], [6], [10]), _counts([10], [10], [10])]
+    calls = []
+
+    def fake(county, shapes, blocks, client, rules):
+        calls.append(county)
+        return answers[min(len(calls), len(answers)) - 1], {"county": county}
+
+    monkeypatch.setattr(hb, "county_counts", fake)
+    said = []
+    counts, _note = hb.whole_county_counts("23003", [], pd.DataFrame(), None, {}, log=said.append)
+    assert len(calls) == 2 and int(counts["impervious_cells"].sum()) == 10
+    assert said == [
+        "hazards 23003: answer looks cut off (impervious cover has a value on 60% of land "
+        "cells); read 1 of 2"
+    ]
+    answers[1] = answers[0]  # never whole: the build stops instead of saving it
+    calls.clear()
+    with pytest.raises(FetchError, match="still cut off after 2 reads"):
+        hb.whole_county_counts("23003", [], pd.DataFrame(), None, {}, log=said.append)
+    assert len(calls) == hb.READ_TRIES

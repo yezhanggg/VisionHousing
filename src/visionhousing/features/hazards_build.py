@@ -9,14 +9,23 @@ Plain-language summary
 2. read the county's box from the three public services
    (:mod:`visionhousing.data.sources.hazards`): land cover and impervious
    surface for the configured year, elevation, FEMA flood-zone polygons and
-   FEMA's map-availability polygons;
+   FEMA's map-availability polygons (where FEMA's host is not read, a state
+   agency's public copy of the same flood map when
+   ``assumptions/flood_sources.yaml`` lists one);
 3. work out slope, burn the polygons onto the grid, and add up cells and homes
    per tract;
 4. save only those per-tract counts, plus a note of what was read (each
    answer's checksum and size), in ``data/raw/hazards/<state code>/``.
 
 A county already saved with the same rules is reused, so a run that stops can
-be started again and picks up where it left off. When every county is done,
+be started again and picks up where it left off. When a county was saved
+without a flood map and its state's copy is now listed, only the flood part
+is read again (land cover and the state's polygons): the other counts stay as
+saved, and the new flood counts are the ones a full read would give. A county
+whose impervious or slope grid covers less than :data:`MIN_READ_SHARE` of its
+land cells came back cut off (a short answer from the service): it is read
+again, saved or not, and the build stops if it is still short (:func:`short_read`).
+When every county is done,
 the counts become ``hazard_tract`` and ``hazard_county``, and the pack's data
 dictionary and manifest are rewritten (the same retrofit the other added
 tables use). Memory stays small: one county's grids at a time (well under
@@ -44,9 +53,28 @@ from visionhousing.data.sources import state_fips as to_state_fips
 from visionhousing.features import hazards as hz
 from visionhousing.features import planar
 
-__all__ = ["add_hazards", "county_counts", "hazards_cmd", "rules_hash"]
+__all__ = [
+    "FLOOD_COUNT_COLUMNS",
+    "add_hazards",
+    "county_counts",
+    "expected_flood_source",
+    "hazards_cmd",
+    "refresh_flood",
+    "rules_hash",
+    "short_read",
+    "whole_county_counts",
+]
 
 FOLDER = "hazards"
+
+MIN_READ_SHARE = 0.95
+"""Least share of a county's land cells that must come back with an impervious
+value and with a slope value. This checks that a download is whole; it is not a
+model setting. Every whole county read so far covers all of its land cells; a
+grid cut off by the service covers much less (one county once came back at 61%)."""
+
+READ_TRIES = 2
+"""Times a county is read in full before a cut-off answer stops the build."""
 
 
 def rules_hash(rules: dict[str, Any]) -> str:
@@ -74,20 +102,8 @@ def county_counts(
     Returns:
         The per-tract counts and a note of what was read.
     """
-    g = rules["grid"]
     started = time.time()
-    projected = [hz.project_geometry(geom) for _, geom in shapes]
-    xmin, ymin, xmax, ymax = planar.rings_bounds([r for rings in projected for r in rings])
-    grid = hz.grid_for_bounds(
-        xmin,
-        ymin,
-        xmax,
-        ymax,
-        float(g["cell_m"]),
-        (float(g["origin"][0]), float(g["origin"][1])),
-        pad=float(g["pad_m"]),
-    )
-    labels = hz.label_tracts(grid, projected)
+    grid, labels = _county_grid(shapes, rules)
     reads = src.Reads()
     year = int(rules["landcover"]["year"])
     landcover = src.nlcd_grid(client, "landcover", year, grid, reads).values
@@ -95,32 +111,17 @@ def county_counts(
     dem = src.dem_grid(client, grid, reads)
     slope = hz.slope_percent(dem.values, grid.cell, dem.nodata)
     del dem
-    flood_read = "read"
-    try:
-        _flood_allowed(county)
-        flood = src.flood_zones(client, grid, rules, reads)
-        available = src.nfhl_availability(client, grid, reads)
-    except FetchError as err:
-        if not host_refused(err):
-            raise
-        # The flood map host refuses scripts: no polygons, so the availability share is 0
-        # and every flood share stays blank (the "no digital flood map" rule).
-        flood, available = [], []
-        flood_read = "not read: the host refuses scripts"
-    sfha = hz.burn_rings(grid, flood)
-    nfhl = hz.burn_rings(grid, available)
-    b = blocks.copy()
-    b["x"], b["y"] = hz.to_albers(pd.to_numeric(b["lon"]), pd.to_numeric(b["lat"]))
+    flood = _read_flood(county, grid, client, rules, reads)
     counts = hz.tract_counts(
         labels,
         [t for t, _ in shapes],
         landcover,
         impervious,
         slope,
-        sfha,
-        nfhl,
+        flood["sfha"],
+        flood["nfhl"],
         rules,
-        blocks=b,
+        blocks=_albers_blocks(blocks),
         grid=grid,
     )
     note = {
@@ -133,9 +134,7 @@ def county_counts(
             "cols": grid.cols,
         },
         "nlcd_year": year,
-        "sfha_polygons": len(flood),
-        "nfhl_availability_polygons": len(available),
-        "flood_read": flood_read,
+        **flood["note"],
         "read_on": time.strftime("%Y-%m-%d", time.gmtime()),
         "seconds": round(time.time() - started, 1),
         "rules": rules_hash(rules),
@@ -144,15 +143,258 @@ def county_counts(
     return counts, note
 
 
+def short_read(counts: pd.DataFrame) -> str:
+    """Why a county's counts look cut off, or ``""`` when they look whole.
+
+    Land cells come from the land-cover grid. The impervious and slope grids
+    cover the same box, so each should have a value on (nearly) every land cell;
+    a share under :data:`MIN_READ_SHARE` means that grid came back short.
+    """
+    land = float(pd.to_numeric(counts["land_cells"]).sum())
+    if land <= 0:
+        return ""
+    gaps = []
+    for column, what in (("impervious_cells", "impervious cover"), ("slope_cells", "slope")):
+        share = float(pd.to_numeric(counts[column]).sum()) / land
+        if share < MIN_READ_SHARE:
+            gaps.append(f"{what} has a value on {share:.0%} of land cells")
+    return "; ".join(gaps)
+
+
+def whole_county_counts(
+    county: str,
+    shapes: list[tuple[str, dict[str, Any]]],
+    blocks: pd.DataFrame,
+    client: HttpClient,
+    rules: dict[str, Any],
+    log: Callable[[str], None] = print,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """:func:`county_counts`, read again when the answer is cut off.
+
+    Raises:
+        FetchError: Still cut off after :data:`READ_TRIES` reads.
+    """
+    why = ""
+    for attempt in range(1, READ_TRIES + 1):
+        counts, note = county_counts(county, shapes, blocks, client, rules)
+        why = short_read(counts)
+        if not why:
+            return counts, note
+        log(f"hazards {county}: answer looks cut off ({why}); read {attempt} of {READ_TRIES}")
+    raise FetchError(f"hazards {county}: grids still cut off after {READ_TRIES} reads ({why})")
+
+
+FLOOD_COUNT_COLUMNS: tuple[str, ...] = (
+    "nfhl_cells",
+    "sfha_cells",
+    "sfha_developed_cells",
+    "nfhl_developed_cells",
+    "sfha_homes",
+    "nfhl_homes",
+)
+"""The count columns that depend on the flood map (the rest do not)."""
+
+
+def _county_grid(
+    shapes: list[tuple[str, dict[str, Any]]], rules: dict[str, Any]
+) -> tuple[hz.GridSpec, np.ndarray]:
+    """The county's aligned 30 m grid (its tracts' box plus the pad) and the tract labels."""
+    g = rules["grid"]
+    projected = [hz.project_geometry(geom) for _, geom in shapes]
+    xmin, ymin, xmax, ymax = planar.rings_bounds([r for rings in projected for r in rings])
+    grid = hz.grid_for_bounds(
+        xmin,
+        ymin,
+        xmax,
+        ymax,
+        float(g["cell_m"]),
+        (float(g["origin"][0]), float(g["origin"][1])),
+        pad=float(g["pad_m"]),
+    )
+    return grid, hz.label_tracts(grid, projected)
+
+
+def _albers_blocks(blocks: pd.DataFrame) -> pd.DataFrame:
+    b = blocks.copy()
+    b["x"], b["y"] = hz.to_albers(pd.to_numeric(b["lon"]), pd.to_numeric(b["lat"]))
+    return b
+
+
+def _state_of(county: str) -> str:
+    from visionhousing.data.sources import STATE_FIPS
+
+    return next((k for k, v in STATE_FIPS.items() if v == str(county)[:2]), "")
+
+
+def expected_flood_source(state: str) -> str:
+    """The flood map a county of ``state`` is read from now: its registry id, or "" (none).
+
+    FEMA's own service where the host policy reads it for the state, else the state's
+    public copy listed in ``assumptions/flood_sources.yaml``, else nothing.
+    """
+    from urllib.parse import urlsplit
+
+    from visionhousing.data.host_policy import refusal
+
+    if not refusal(urlsplit(src.NFHL_URL).hostname or "", state):
+        return src.SOURCE_NFHL
+    entry = src.state_flood_source(state)
+    return str(entry["source"]) if entry else ""
+
+
+def _saved_flood_source(note: dict[str, Any]) -> str:
+    """The flood map a saved county note was read from ("" when none was read).
+
+    Notes saved before the source was written down read FEMA's service when
+    their flood map was read at all.
+    """
+    if "flood_source" in note:
+        return str(note["flood_source"] or "")
+    return src.SOURCE_NFHL if str(note.get("flood_read", "read")) == "read" else ""
+
+
+def _read_flood(
+    county: str,
+    grid: hz.GridSpec,
+    client: HttpClient,
+    rules: dict[str, Any],
+    reads: src.Reads,
+) -> dict[str, Any]:
+    """The county's flood-zone and digital-map grids, from FEMA, a state copy, or neither.
+
+    Returns ``sfha`` and ``nfhl`` (``uint8`` grids) and ``note`` (what to keep in the
+    county note: polygons read, whether and where the flood map was read, how its
+    coverage was judged).
+    """
+    blank = np.zeros((grid.rows, grid.cols), dtype=np.uint8)
+    try:
+        _flood_allowed(county)
+        flood = src.flood_zones(client, grid, rules, reads)
+        available = src.nfhl_availability(client, grid, reads)
+    except FetchError as err:
+        if not host_refused(err):
+            raise
+        entry = src.state_flood_source(_state_of(county))
+        if entry is None:
+            # The flood map host refuses scripts and no state copy is listed: no polygons,
+            # so the availability share is 0 and every flood share stays blank.
+            return {
+                "sfha": blank,
+                "nfhl": blank.copy(),
+                "note": {
+                    "sfha_polygons": 0,
+                    "nfhl_availability_polygons": 0,
+                    "flood_read": "not read: the host refuses scripts",
+                    "flood_source": "",
+                },
+            }
+        cover, cover_count = src.state_flood_coverage(client, grid, entry, county, reads)
+        if cover is not None and not cover:
+            # The state's copy holds no digital map of this county: nothing is measured
+            # (not "no map"), so the county's flood columns stay blank too.
+            return {
+                "sfha": blank,
+                "nfhl": blank.copy(),
+                "note": {
+                    "sfha_polygons": 0,
+                    "nfhl_availability_polygons": 0,
+                    "flood_read": "not read: the state's copy has no digital map of this county",
+                    "flood_source": str(entry["source"]),
+                    "flood_coverage": str(entry["coverage"]),
+                },
+            }
+        zones = src.state_flood_zones(client, grid, entry, rules, reads)
+        nfhl = np.ones_like(blank) if cover is None else hz.burn_rings(grid, cover)
+        return {
+            "sfha": hz.burn_rings(grid, zones),
+            "nfhl": nfhl,
+            "note": {
+                "sfha_polygons": len(zones),
+                "nfhl_availability_polygons": cover_count,
+                "flood_read": "read",
+                "flood_source": str(entry["source"]),
+                "flood_coverage": str(entry["coverage"]),
+            },
+        }
+    return {
+        "sfha": hz.burn_rings(grid, flood),
+        "nfhl": hz.burn_rings(grid, available),
+        "note": {
+            "sfha_polygons": len(flood),
+            "nfhl_availability_polygons": len(available),
+            "flood_read": "read",
+            "flood_source": src.SOURCE_NFHL,
+            "flood_coverage": "nfhl_availability",
+        },
+    }
+
+
+def refresh_flood(
+    county: str,
+    shapes: list[tuple[str, dict[str, Any]]],
+    blocks: pd.DataFrame,
+    client: HttpClient,
+    rules: dict[str, Any],
+    saved: pd.DataFrame,
+    note: dict[str, Any],
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Read only the flood part of a saved county again and put it into the saved counts.
+
+    Land cover (which cells are land and developed) and the flood map are read; the
+    flood columns (:data:`FLOOD_COUNT_COLUMNS`) are counted exactly as
+    :func:`county_counts` counts them, and the other columns stay as saved. The new
+    land and home counts must equal the saved ones (same grid, same land cover, same
+    blocks); otherwise this raises and the county should be read in full.
+
+    Raises:
+        ValueError: The re-read land or home counts differ from the saved ones.
+    """
+    started = time.time()
+    grid, labels = _county_grid(shapes, rules)
+    reads = src.Reads()
+    year = int(rules["landcover"]["year"])
+    landcover = src.nlcd_grid(client, "landcover", year, grid, reads).values
+    flood = _read_flood(county, grid, client, rules, reads)
+    zeros = np.zeros((grid.rows, grid.cols), dtype=np.float64)
+    fresh = hz.tract_counts(
+        labels,
+        [t for t, _ in shapes],
+        landcover,
+        zeros,
+        zeros,
+        flood["sfha"],
+        flood["nfhl"],
+        rules,
+        blocks=_albers_blocks(blocks),
+        grid=grid,
+    ).set_index("geoid")
+    out = saved.copy()
+    out["geoid"] = out["geoid"].astype(str)
+    out = out.set_index("geoid")
+    for col in ("land_cells", "developed_cells", "homes"):
+        old = pd.to_numeric(out[col], errors="coerce").reindex(fresh.index)
+        if not np.array_equal(old.to_numpy(), fresh[col].to_numpy()):
+            raise ValueError(f"county {county}: re-read {col} differ from the saved counts")
+    for col in FLOOD_COUNT_COLUMNS:
+        out.loc[fresh.index, col] = fresh[col].to_numpy()
+    out = out.reset_index()[list(saved.columns)]
+    new_note = {
+        **note,
+        **flood["note"],
+        "read_on": time.strftime("%Y-%m-%d", time.gmtime()),
+        "flood_refresh_seconds": round(time.time() - started, 1),
+        "reads": [*note.get("reads", []), *reads.rows],
+    }
+    return out, new_note
+
+
 def _flood_allowed(county: str) -> None:
     """Raise the host policy's refusal (status 451) when the flood map host is not read here."""
     from urllib.parse import urlsplit
 
     from visionhousing.data.host_policy import refused_error
-    from visionhousing.data.sources import STATE_FIPS
 
-    state = next((k for k, v in STATE_FIPS.items() if v == str(county)[:2]), "")
-    err = refused_error(urlsplit(src.NFHL_URL).hostname or "", state)
+    err = refused_error(urlsplit(src.NFHL_URL).hostname or "", _state_of(county))
     if err is not None:
         raise err
 
@@ -205,24 +447,39 @@ def add_hazards(
     blocks["tract"] = blocks["tract"].astype(str)
     blocks["county"] = blocks["tract"].str[:5]
     fingerprint = rules_hash(rules)
+    want_flood = expected_flood_source(folder.name.upper())
 
     def one(county: str) -> tuple[pd.DataFrame, dict[str, Any]]:
         counts_path, note_path = _paths(cache, fips, county)
+        mine = blocks[blocks["county"] == county]
+        counts = None
         if counts_path.exists() and note_path.exists():
             note = json.loads(note_path.read_text(encoding="utf-8"))
             if note.get("rules") == fingerprint:
                 saved = pd.read_csv(counts_path, dtype={"geoid": str})
-                if set(hz.COUNT_COLUMNS) <= set(saved.columns):
-                    return saved, note
-        counts, note = county_counts(
-            county, by_county[county], blocks[blocks["county"] == county], client, rules
-        )
+                cut = short_read(saved) if set(hz.COUNT_COLUMNS) <= set(saved.columns) else ""
+                if cut:
+                    log(f"hazards {county}: saved answer looks cut off ({cut}); reading it again")
+                elif set(hz.COUNT_COLUMNS) <= set(saved.columns):
+                    if _saved_flood_source(note) == want_flood:
+                        return saved, note
+                    try:  # the flood map changed: read only the flood part again
+                        counts, note = refresh_flood(
+                            county, by_county[county], mine, client, rules, saved, note
+                        )
+                    except ValueError as err:
+                        log(f"hazards {county}: {err}; reading the county in full")
+        if counts is None:
+            counts, note = whole_county_counts(
+                county, by_county[county], mine, client, rules, log=log
+            )
         counts_path.parent.mkdir(parents=True, exist_ok=True)
         counts.to_csv(counts_path, index=False, lineterminator="\n")
         note_path.write_text(json.dumps(note, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        took = note.get("flood_refresh_seconds", note["seconds"])
         log(
             f"hazards {county}: {len(counts)} tracts, {note['sfha_polygons']} flood polygons, "
-            f"{note['seconds']} s"
+            f"{took} s"
         )
         return counts, note
 
@@ -244,11 +501,13 @@ def add_hazards(
     pd.DataFrame(rows, columns=columns).to_csv(index, index=False, lineterminator="\n")
     written = {"hazard_tract": tract, "hazard_county": county_tab}
     if write:
-        # FEMA's flood map is an input only where its host is read (hz.sources_for).
+        # The flood map is an input only where it is read (hz.sources_for): FEMA's service,
+        # or the state's own copy of it.
         read = set(hz.sources_for(folder.name))
-        new_inputs = [(s, index) for s in (src.SOURCE_NFHL, src.SOURCE_NLCD, src.SOURCE_DEM)
+        flood_ids = (src.SOURCE_NFHL, *hz.state_flood_sources())
+        new_inputs = [(s, index) for s in (*flood_ids, src.SOURCE_NLCD, src.SOURCE_DEM)
                       if s in read]  # fmt: skip
-        dropped = [] if src.SOURCE_NFHL in read else [src.SOURCE_NFHL]
+        dropped = [s for s in flood_ids if s not in read]
         pk._rewrite(folder, cache, written, new_inputs, dropped=dropped)
     return written
 

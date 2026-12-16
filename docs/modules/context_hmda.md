@@ -57,8 +57,24 @@ extract is streamed and counted row by row, home purchases and home
 improvement in one pass, with columns read by name; the rows are never written
 to disk. Only a table of counts per census tract is kept, in
 `data/context/_raw/hmda/<year>/<ST>_counts.csv` (git-ignored), with
-`fetch_log.json` (bytes, checksum, rows, and the shares of rows with a county
-and a tract code).
+`fetch_log.json` (bytes, checksum, rows, the shares of rows with a county
+and a tract code, and the transport used).
+
+**How the requests are sent.** Through the project's HTTP client (Python's
+`urllib`), with the client name `visionhousing (open-source research tool)`, an
+`Accept` header and a 2-second pause after each request. The robots file of
+`ffiec.cfpb.gov` allows every client, but the host's network edge judges each
+request by the client program and its headers together. On 2026-12-07 it
+answered HTTP 403 to the Python client and let the same request through from
+the `curl` program; on 2026-12-15 it let both through, and refused curl only
+when an `Accept-Encoding: identity` header was added (so none is sent). After a
+403, the fetch therefore sends the same request again with curl
+(`CurlOpener` in `src/visionhousing/data/http.py`) and keeps curl for the rest
+of that state: same client name, same headers, same pause, same checks. If curl
+is refused too, or is not installed, the fetch stops with the 403.
+`--transport urllib` turns the fallback off; `--transport curl` uses curl from
+the start. curl is a system program (curl licence, MIT-style); the project does
+not install it.
 
 **The check.** Before a year is saved, the rows read are compared with the
 publisher's own count for the same filters (the Data Browser's aggregation

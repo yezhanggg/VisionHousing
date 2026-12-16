@@ -111,6 +111,16 @@ def test_url_paths_pass_but_url_query_keys_are_caught():
     assert [h for h in ss.scan_text("a.yaml", with_query, []) if "entropy" in h.kind]
 
 
+def test_embedded_font_passes_but_other_data_and_keys_are_caught():
+    font = f'src: url("data:font/woff2;base64,d09GMgAB{RANDOM_TOKEN}{RANDOM_TOKEN}");'
+    assert ss.scan_text("deck/deck.html", font, []) == []
+    text = f'fetch("data:text/plain;base64,{RANDOM_TOKEN}")'
+    assert [h for h in ss.scan_text("deck/deck.html", text, []) if "entropy" in h.kind]
+    beside = f'{font} key = "{RANDOM_TOKEN}"'
+    assert [h for h in ss.scan_text("deck/deck.html", beside, []) if "entropy" in h.kind]
+    assert ss.scan_text("deck/deck.html", f"{font} {FAKE_CLOUD_KEY}", [])
+
+
 def test_compact_profile_index_columns_are_not_secrets():
     """A compact profile's index column looks random; only the randomness check is skipped."""
     column = "0123456789" + "abcdefghijklmnopqrstuvwxyz" + "ABCDEFGHIJKLMNOPQRSTUVWXYZ"

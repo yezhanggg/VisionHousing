@@ -41,7 +41,7 @@ from visionhousing.engine.records import Record
 from visionhousing.explain import wording as w
 from visionhousing.explain.ids import record_index
 from visionhousing.explain.limits import limits_for
-from visionhousing.explain.numbers import DISPLAY_SIG, Cite, Text, count, num, show
+from visionhousing.explain.numbers import DISPLAY_SIG, Cite, Text, about, count, num, show
 from visionhousing.ledger import Ledger
 
 __all__ = [
@@ -544,7 +544,7 @@ def near_tie(result: Any, band: tuple[float, float] | None = None) -> dict[str, 
     a, b = result.reforms[hi_key].added, result.reforms[lo_key].added
     if not (a.p10 <= b.p90 and b.p10 <= a.p90):
         return None
-    from visionhousing.engine.readouts import share_percent
+    from visionhousing.engine.readouts import SE_WORDS, share_percent
 
     share, se, n = pair_share(result, hi_key, lo_key)
     tie = in_near_tie_band(share, band)
@@ -558,8 +558,8 @@ def near_tie(result: Any, band: tuple[float, float] | None = None) -> dict[str, 
         if any(ch.isdigit() for ch in title):
             cites.append(_text_cite(f"reform_results.{k}", "title", title))
     share_words = (
-        f"{names[0]} adds more homes in {sh.shown}% of the modeled draws (Monte Carlo "
-        f"standard error {sec.shown} percentage points)"
+        f"{names[0]} adds more homes in {sh.shown}% of the modeled draws (give or take "
+        f"{sec.shown} percentage points {SE_WORDS})"
     )
     if tie:
         words = (
@@ -569,7 +569,7 @@ def near_tie(result: Any, band: tuple[float, float] | None = None) -> dict[str, 
     else:
         words = (
             f"{names[0]} adds more homes than {names[1]} in {sh.shown}% of the modeled draws "
-            f"(Monte Carlo standard error {sec.shown} percentage points); the likely ranges "
+            f"(give or take {sec.shown} percentage points {SE_WORDS}); the likely ranges "
             "overlap."
         )
     return {
@@ -789,16 +789,16 @@ def top_drivers(result: Any, key: str) -> dict[str, Any]:
         unit = str(row.unit)
         if unit.startswith("multiplier"):
             text = (
-                f"{label}: about {lo.shown} homes with permits at the low end of their "
-                f"range, about {hi.shown} at the high end."
+                f"{label}: {about(lo.shown)} homes with permits at the low end of their "
+                f"range, {about(hi.shown)} at the high end."
             )
         else:
             low_v = Cite(ref, "low", float(row.low), show(float(row.low), unit, DISPLAY_SIG))
             high_v = Cite(ref, "high", float(row.high), show(float(row.high), unit, DISPLAY_SIG))
             cites += [low_v, high_v]
             text = (
-                f"{label}: about {lo.shown} homes at its low value ({low_v.shown}), "
-                f"about {hi.shown} at its high value ({high_v.shown})."
+                f"{label}: {about(lo.shown)} homes at its low value ({low_v.shown}), "
+                f"{about(hi.shown)} at its high value ({high_v.shown})."
             )
         items.append(
             {

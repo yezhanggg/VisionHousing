@@ -19,11 +19,21 @@ them for one county's box at a time (see :mod:`visionhousing.features.hazards_bu
   service, resampled by the service to the same 30 m grid (bilinear), as 32-bit
   floats.
 
+Where FEMA's own service is not read (its host refuses scripts; see
+``assumptions/host_policy.yaml``), a state agency's public copy of the same
+effective flood map can stand in (``assumptions/flood_sources.yaml``):
+:func:`state_flood_zones` asks the state's map service for the polygon
+numbers in a county's box, then for the polygons themselves in chunks, and
+:func:`state_flood_coverage` marks where the state copy has a digital map
+(the effective FIRM panel outlines, or the whole county when the copy holds
+its countywide map).
+
 Nothing is saved but the answers' checksums: grids and polygons are used in
 memory and dropped, and only per-tract counts are kept
 (:func:`visionhousing.features.hazards.tract_counts`). Each answer is checked:
 a grid must sit exactly where it was asked for, and the polygon pages must add
-up to the count the server gives.
+up to the count the server gives (for a state copy: every polygon number the
+server listed must come back).
 """
 
 from __future__ import annotations
@@ -32,9 +42,12 @@ import hashlib
 import json
 import struct
 from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 import numpy as np
+import yaml
 
 from visionhousing.data.http import FetchError, HttpClient
 from visionhousing.data.sources.geotiff import GeoTiffError, Grid, read_geotiff
@@ -44,12 +57,17 @@ __all__ = [
     "DEM_URL",
     "NFHL_URL",
     "NLCD_COVERAGES",
+    "STATE_SOURCES_PATH",
     "WCS_URL",
     "Reads",
     "dem_grid",
     "flood_zones",
+    "load_state_sources",
     "nfhl_availability",
     "nlcd_grid",
+    "state_flood_coverage",
+    "state_flood_source",
+    "state_flood_zones",
 ]
 
 NFHL_URL = "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer"
@@ -68,6 +86,7 @@ PAGE = 1000
 SOURCE_NFHL = "fema_nfhl"
 SOURCE_NLCD = "usgs_annual_nlcd"
 SOURCE_DEM = "usgs_3dep_dem"
+STATE_SOURCES_PATH = Path(__file__).resolve().parents[4] / "assumptions" / "flood_sources.yaml"
 
 
 @dataclass
@@ -282,3 +301,174 @@ def nfhl_availability(
 ) -> list[list[list[list[float]]]]:
     """FEMA's "NFHL availability" polygons (where a digital flood map exists) touching the grid."""
     return _query(client, AVAILABILITY_LAYER, grid, "1=1", grid.cell, reads, "availability")
+
+
+# --------------------------------------------------------------------------- state copies
+
+
+@lru_cache(maxsize=4)
+def _state_sources(path: str) -> dict[str, Any]:
+    p = Path(path)
+    if not p.is_file():
+        return {}
+    return yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+
+
+def load_state_sources(path: Path | str | None = None) -> dict[str, dict[str, Any]]:
+    """``assumptions/flood_sources.yaml``: state code to its state-hosted flood map entry."""
+    doc = _state_sources(str(path or STATE_SOURCES_PATH))
+    return {str(k).upper(): dict(v) for k, v in (doc.get("states") or {}).items()}
+
+
+def state_flood_source(state: str, path: Path | str | None = None) -> dict[str, Any] | None:
+    """The state-hosted flood map registered for ``state``, or ``None``."""
+    return load_state_sources(path).get(str(state).upper())
+
+
+def _ids(
+    client: HttpClient, url: str, grid: GridSpec, where: str, label: str
+) -> tuple[list[int], str]:
+    """Polygon numbers (object ids) of the layer's features touching the grid's box."""
+    params = {
+        "where": where,
+        "geometry": _bbox_text(grid),
+        "geometryType": "esriGeometryEnvelope",
+        "inSR": "5070",
+        "spatialRel": "esriSpatialRelIntersects",
+        "returnIdsOnly": "true",
+        "f": "json",
+    }
+    doc = json.loads(client.get_bytes(f"{url}/query", params).decode("utf-8"))
+    if "error" in doc:
+        raise FetchError(f"{label} ({url}): {doc['error']}")
+    field_name = str(doc.get("objectIdFieldName") or "OBJECTID")
+    return sorted({int(i) for i in doc.get("objectIds") or []}), field_name
+
+
+def _state_polygons(
+    client: HttpClient,
+    url: str,
+    grid: GridSpec,
+    where: str,
+    offset_m: float,
+    chunk: int,
+    reads: Reads | None,
+    source: str,
+    label: str,
+) -> list[list[list[list[float]]]]:
+    """Every polygon of a state layer touching the grid's box, as Albers rings.
+
+    The server is asked first for the polygon numbers in the box, then for the
+    polygons in chunks of ``chunk`` numbers (in the national Albers projection,
+    thinned to ``offset_m``). This works on map services that cannot page
+    through a query. Every number listed must come back.
+    """
+    ids, field_name = _ids(client, url, grid, where, label)
+    found: dict[int, list[list[list[float]]]] = {}
+    size = max(1, int(chunk))
+    for k in range(0, len(ids), size):
+        part = ids[k : k + size]
+        params = {
+            "objectIds": ",".join(str(i) for i in part),
+            "outFields": field_name,
+            "returnGeometry": "true",
+            "outSR": "5070",
+            "maxAllowableOffset": f"{offset_m:g}",
+            "geometryPrecision": "1",
+            "f": "json",
+        }
+        data = client.get_bytes(f"{url}/query", params)
+        if reads is not None:
+            reads.add(
+                source, f"{label} ids {part[0]}-{part[-1]} ({len(part)}) {_bbox_text(grid)}", data
+            )
+        doc = json.loads(data.decode("utf-8"))
+        if "error" in doc:
+            raise FetchError(f"{label} ({url}): {doc['error']}")
+        for f in doc.get("features", []):
+            oid = (f.get("attributes") or {}).get(field_name)
+            if oid is not None:
+                found[int(oid)] = (f.get("geometry") or {}).get("rings", [])
+    missing = [i for i in ids if i not in found]
+    if missing:
+        raise FetchError(f"{label} ({url}): got {len(ids) - len(missing)} of {len(ids)} polygons")
+    return [found[i] for i in ids]
+
+
+def state_flood_zones(
+    client: HttpClient,
+    grid: GridSpec,
+    entry: dict[str, Any],
+    rules: dict[str, Any],
+    reads: Reads | None = None,
+) -> list[list[list[list[float]]]]:
+    """Special Flood Hazard Area polygons touching the grid, from a state's copy of the map.
+
+    Args:
+        client: HTTP client.
+        grid: The county's grid.
+        entry: The state's entry in ``assumptions/flood_sources.yaml``.
+        rules: ``assumptions/hazards.yaml`` (the thinning distance).
+        reads: Log of answers.
+    """
+    return _state_polygons(
+        client,
+        str(entry["zones_url"]),
+        grid,
+        str(entry["sfha_where"]),
+        float(rules["flood"]["max_offset_m"]),
+        int(entry.get("chunk", PAGE)),
+        reads,
+        str(entry["source"]),
+        "flood zones",
+    )
+
+
+def state_flood_coverage(
+    client: HttpClient,
+    grid: GridSpec,
+    entry: dict[str, Any],
+    county: str,
+    reads: Reads | None = None,
+) -> tuple[list[list[list[list[float]]]] | None, int]:
+    """Where the state's copy has a digital flood map, for one county's grid.
+
+    Returns:
+        ``(polygons, count)``. With ``coverage: panels``, the effective FIRM panel
+        outlines touching the grid and their number. With
+        ``coverage: countywide_dfirm``, ``None`` (meaning the whole grid) when the
+        layer holds polygons of the county's countywide map, else an empty list;
+        ``count`` is that number of polygons.
+
+    Raises:
+        ValueError: An unknown ``coverage`` rule.
+    """
+    rule = str(entry.get("coverage", ""))
+    source = str(entry["source"])
+    if rule == "panels":
+        panels = _state_polygons(
+            client,
+            str(entry["panels_url"]),
+            grid,
+            str(entry.get("panels_where", "1=1")),
+            grid.cell,
+            int(entry.get("chunk", PAGE)),
+            reads,
+            source,
+            "panels",
+        )
+        return panels, len(panels)
+    if rule == "countywide_dfirm":
+        dfirm = f"{str(county)[:5]}C"
+        params = {"where": f"{entry.get('dfirm_field', 'DFIRM_ID')} = '{dfirm}'",
+                  "returnCountOnly": "true", "f": "json"}  # fmt: skip
+        url = f"{entry['zones_url']}/query"
+        data = client.get_bytes(url, params)
+        if reads is not None:
+            reads.add(source, f"countywide map {dfirm} count", data)
+        doc = json.loads(data.decode("utf-8"))
+        if "error" in doc:
+            raise FetchError(f"countywide map {dfirm} ({url}): {doc['error']}")
+        count = int(doc.get("count", 0))
+        return (None if count > 0 else []), count
+    raise ValueError(f"unknown flood coverage rule {rule!r} for {source}")

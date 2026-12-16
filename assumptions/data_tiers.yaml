@@ -28,6 +28,11 @@
 #                         county's mean
 #   pay_national          a tract cost factor, if the pack has one, becomes 1
 #                         (national average)
+#
+# Not listed: inputs that feed only the optional practical-capacity screen, such as the
+# state agencies' copies of FEMA's flood map (registry tier 1: ncem_fris_flood,
+# dogami_fema_flood; assumptions/flood_sources.yaml). The ablation runs the reforms
+# without that screen, so masking them would change nothing it measures.
 
 version: 1
 id: data_tiers_2026_11
@@ -55,7 +60,7 @@ inputs:
     title: "Network walksheds around major stops"
     effect: walksheds_off
     fallback: "straight-line distance from major stops (the benchmark preset already uses it)"
-    sources: [osm_overpass_walk]
+    sources: [osm_overpass_walk, overture_transportation_walk]
   county_construction_pay:
     tier: 2
     title: "County construction pay (BLS QCEW)"

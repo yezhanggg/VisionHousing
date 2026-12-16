@@ -58,7 +58,8 @@ def test_every_verified_local_reading_counts_on_the_shipped_as_of_date():
     """Vermont and Wyoming: every verified, in-force reading is known on the run's date.
 
     Ohio, Maine and North Carolina were read on 2026-12-06, after the shipped as-of
-    date, and no variant reads them, so they are left out here.
+    date, so they are left out here (their variants equal the benchmark until the
+    as-of date moves; tests/test_law_local_variants.py).
     """
     on = inforce.run_as_of()
     places = [

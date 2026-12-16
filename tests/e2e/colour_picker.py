@@ -6,8 +6,7 @@ coverage, funnel, sun). The button's ``data-value`` is the colour shown; each op
 layer's own test id and ``data-value``. A greyed option has ``aria-disabled="true"`` and cannot
 be picked.
 
-The Over time reform pickers (web/js/ui/projection.js, ``proj-a`` and ``proj-b``) are the same
-list box: ``list_value`` and ``pick_from`` drive any of them by the button's test id (the list's
+``list_value`` and ``pick_from`` drive any such list box by the button's test id (the list's
 test id is the button's plus ``-list``, except "Colour by", whose list is ``map-colour-list``).
 """
 

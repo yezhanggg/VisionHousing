@@ -310,9 +310,13 @@ def walk_gap(variant: Any, ctx: Any, kinds: Mapping[str, Any] | None = None) -> 
     A variant that walks on the street network (option ``walk: network``) needs the
     pack's walkshed table; without it the engine falls back to straight-line distance
     (``engine.adapters``), so the row would repeat the benchmark's rule under another
-    name. The reason's words are ``kinds.no_walkshed.absent`` in the settings.
+    name. The reason's words are ``kinds.no_walkshed.absent`` in the settings, or
+    ``kinds.no_walkshed.failed_check`` for a state whose walkshed build failed the build
+    check (``network.check`` in ``assumptions/transit_walk.yaml``; ``{floor}`` is its
+    floor as a percentage).
     """
     from visionhousing.engine.adapters import has_walksheds
+    from visionhousing.features import transit_walk as walk_fx
 
     options = dict(getattr(variant, "options", None) or {})
     if str(options.get("walk", "")) != "network" or has_walksheds(ctx):
@@ -320,6 +324,10 @@ def walk_gap(variant: Any, ctx: Any, kinds: Mapping[str, Any] | None = None) -> 
     words = (kinds if kinds is not None else load_settings().get("kinds") or {}).get(
         "no_walkshed"
     ) or {}
+    rules = walk_fx.load_rules()
+    if words.get("failed_check") and walk_fx.failed_check(str(getattr(ctx, "state", "")), rules):
+        floor = float(rules["network"]["check"]["min_network_share"])
+        return _words(str(words["failed_check"]).replace("{floor}", f"{floor:.0%}"))
     return _words(words.get("absent") or "Not in this build: no walkshed table.")
 
 

@@ -168,7 +168,17 @@ export function updateScenario(patch, { auto = false } = {}) {
   }
   // The county open on the Answer stays open while the reforms change; another state closes it.
   const keep = next.state === scenario.value.state ? route.value.county : "";
-  replaceHash(hrefFor(route.value.name, route.value.param, next, keep));
+  // The last reform switched off on Compare or Why: those tabs hide, so the Answer shows.
+  const name = needsReform(route.value.name) && !next.reforms.length ? "state" : route.value.name;
+  replaceHash(hrefFor(name, name === route.value.name ? route.value.param : "", next, keep));
+}
+
+/**
+ * Compare and Why read the reforms switched on: with none on, their tabs are hidden
+ * (ui/controls.js `RESULT_TABS`) and an address that names one opens the Answer instead.
+ */
+export function needsReform(name) {
+  return name === "compare" || name === "reform";
 }
 
 /**
@@ -235,6 +245,8 @@ function canonical() {
   // The old Place screen's address (`#/place`, `#/place/<geoid>`) opens the Answer with that
   // county open: an old link, a bookmark or an old brief's link never breaks.
   if (route.value.name === "place") replaceHash(hrefFor("place", route.value.param));
+  // Compare or Why with no reform on (an old link, a bookmark): the Answer, same scenario.
+  if (needsReform(route.value.name) && !scenario.value.reforms.length) replaceHash(hrefFor("state"));
   const r = route.value;
   let param = r.name === "reform" && !r.param ? defaultReform() : r.param;
   if (r.name === "reform" && REFORM_ALIASES[param]) param = REFORM_ALIASES[param];

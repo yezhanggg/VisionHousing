@@ -54,6 +54,7 @@ from visionhousing.engine.adapters import (
 )
 from visionhousing.engine.registry import Draws, ReformResult, RunContext, register
 from visionhousing.engine.variants import expand_options
+from visionhousing.features.transit_walk import with_network_source
 from visionhousing.scenarios.commercial_land import commercial_land_funnel, reuse_funnel
 from visionhousing.scenarios.extra_common import pack_table, table_sources
 from visionhousing.scenarios.fee_affordability import fee_affordability
@@ -61,6 +62,7 @@ from visionhousing.scenarios.starter_lots import starter_lots_funnel
 from visionhousing.scenarios.tod import (
     DEFAULT_DISTANCE,
     NETWORK_DISTANCE,
+    NETWORK_SOURCES,
     TodScope,
     distance_words,
 )
@@ -122,7 +124,10 @@ def infrastructure_adapter(
     if walk == "network" and not has_walk:
         walk = "straight"
     default = NETWORK_DISTANCE if walk == "network" else DEFAULT_DISTANCE
-    scope = TodScope(name=KEY_INFRA, distance=options.get(OPTION_DISTANCE, default), walk=walk)
+    scope = TodScope(
+        name=KEY_INFRA, distance=options.get(OPTION_DISTANCE, default), walk=walk,
+        network_sources=with_network_source(NETWORK_SOURCES, state.state),
+    )  # fmt: skip
     tracts = _tod_tracts(context, ledger)
     infra = pack_table(state, "infra_tract")
     mf, scale = _mf_inputs(context, draws, tracts)

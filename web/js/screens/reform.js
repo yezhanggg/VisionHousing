@@ -37,7 +37,7 @@
  * comes second); GET /reforms/{id} for the ledger entries; GET /evidence for the cards;
  * GET /states/ST/comparisons?part=dials for the policy dial (static: only when exported).
  */
-import { BENCHMARK_IDS, EXTRA_IDS, offeredIn, reformById, reformsFor } from "../content/reforms.js";
+import { BENCHMARK_IDS, EXTRA_IDS, offeredIn, reformById } from "../content/reforms.js";
 import { stateName } from "../content/states.js";
 import { api, IS_STATIC, LOCAL_ONLY } from "../lib/api.js";
 import { learn, numberOf, useJson, useRun } from "../lib/data.js";
@@ -62,7 +62,7 @@ import "../../css/funnel.css";
 import "../../css/look.css";
 import { KeyPoints, LookMore, scrollInPanel, whyJump } from "../ui/preview.js";
 import { LimitsFold } from "../ui/limits.js";
-import { Explain, Num, Term } from "../ui/popover.js";
+import { Explain, Num } from "../ui/popover.js";
 import { PolicyDial } from "../ui/dials.js";
 import { ComparisonFold } from "../ui/comparisons.js";
 import { OutsideCount, overlapReason, RecordsCard, useCatalog } from "../ui/extras.js";
@@ -81,22 +81,6 @@ const CHOICES = [
   ["h", "High"],
 ];
 
-function ReformPicker({ current, state, catalog }) {
-  // A state bill's pill says what the bill is ("ADU bill"); its full name and line are its tooltip.
-  const pill = (r) => html`<a class="pill" href=${hrefFor("reform", r.id)} data-reform=${r.id}
-    title=${`${r.name}: ${r.line}`}
-    aria-current=${r.id === current ? "page" : undefined}>${r.short}${r.group === "bill" && html`<span class="pill-sub"> · ADU bill</span>`}</a>`;
-  const extras = catalog.extras;
-  return html`<nav class="pills" aria-label="Choose a reform">
-    ${reformsFor(state).map(pill)}
-  </nav>
-  ${extras.length > 0 &&
-  html`<details class="extra-group extra-pills" data-testid="extra-scenarios" open=${extras.some((x) => x.id === current)}>
-    <summary><span>Extra scenarios</span><span class="limit-count">${extras.length}</span></summary>
-    <nav class="pills" aria-label="Choose an extra scenario">${extras.map(pill)}</nav>
-  </details>`}`;
-}
-
 /**
  * The answer, short: what this reform alone adds as its likely range (the one place the short
  * view shows it), its middle (a number button: its formula, sources and assumption ids), and
@@ -113,21 +97,18 @@ function Headline({ run, id, map = null }) {
   // The transit status: a hidden statewide range shows the status instead (api/status_view.py).
   const hidden = hiddenView(run.data, id);
   if (hidden) {
-    return html`<${Card} id="headline" title="What it adds, alone"
-        sub=${html`Against the <${Term} id="baseline">baseline<//>, over ${e?.span || "the next five years"}.`}>
+    return html`<${Card} id="headline" title="What it adds, alone">
       <${HiddenRange} view=${hidden} />
       <p class="sentence" data-testid="tod-status-text">${viewText(hidden)}</p>
     <//>`;
   }
-  return html`<${Card} id="headline" title="What it adds, alone"
-      sub=${html`Against the <${Term} id="baseline">baseline<//>, over ${e?.span || "the next five years"}.`}>
+  return html`<${Card} id="headline" title="What it adds, alone">
     <${Status} state=${run} what="the results">Running the engine… A large state can take a minute.<//>
     ${added &&
     html`<div class="lead" data-testid="why-range"><p class="lead-label">Homes added, likely range</p>
       <p class="lead-number"><${Ticker} text=${`${added.shown.p10} to ${added.shown.p90}`} live=${true} /></p>
       <${EvidenceChip} map=${map} />
-      <p class="headline-sub" data-testid="why-middle">Middle estimate:
-        <${Num} of="Homes added, middle" n=${added} text=${added.shown.p50} /> homes.</p></div>`}
+      <p class="headline-sub" data-testid="why-middle">Middle estimate:${" "}<${Num} of="Homes added, middle" n=${added} text=${added.shown.p50} />.</p></div>`}
     <${PartialLabel} view=${statusView(run.data, id)} />
     ${run.data && html`<${LeverFlag} run=${run} id=${id} />`}
     <${OutsideCount} run=${run.data} id=${id} />
@@ -136,7 +117,8 @@ function Headline({ run, id, map = null }) {
 
 /**
  * The decision in a few bullets, each the engine's or the map reply's own words: the verdict and
- * why, a state law already in force, the county that gains most, and what to ask next. No
+ * why, a state law already in force and the county that gains most ("Ask next" stays in the
+ * Binding constraint card, under Expand). No
  * sentence here says the likely range again (the headline above holds it once).
  */
 function DecisionPoints({ run, id, map }) {
@@ -149,7 +131,6 @@ function DecisionPoints({ run, id, map }) {
     verdict && { key: "verdict", lead: verdict.word, text: verdict.why.text },
     d?.state_law && { key: "law", lead: "State law:", text: d.state_law },
     d?.top_county && !hidden && { key: "county", lead: "Most in", text: `${d.top_county.name}: ${d.top_county.added.shown.p50}, middle.` },
-    b?.question && { key: "ask", lead: "Ask next:", text: b.question },
   ];
   return html`<${KeyPoints} items=${items} testid="why-decision" />`;
 }
@@ -172,7 +153,6 @@ function WhyNumbers({ run, id }) {
   return html`<section class="card why-numbers" data-testid="why-numbers" aria-labelledby="why-numbers-title">
     <header class="card-head"><div>
       <h2 class="card-title" id="why-numbers-title">The numbers, with their sources</h2>
-      <p class="card-sub">Open a number for its formula, its sources and the assumptions it uses.</p>
     </div></header>
     <div class="card-body">
       ${hidden
@@ -184,9 +164,9 @@ function WhyNumbers({ run, id }) {
         : html`<p class="sentence">${e.headline.sentence.text}</p>
         <dl class="reform-numbers">
           <div><dt>Homes added</dt><dd><${Num} of="Homes added" n=${added} size="lg"
-            text=${added && `${added.shown.p10} to ${added.shown.p90}`} /><span class="headline-sub">middle ${added?.shown.p50}</span></dd></div>
+            text=${added && `${added.shown.p10} to ${added.shown.p90}`} /><span class="headline-sub">middle <b class="fig">${added?.shown.p50}</b></span></dd></div>
           <div><dt>Change from baseline</dt><dd><${Num} of="Change from baseline" n=${pct} size="lg"
-            text=${pct && `${pct.shown.p10} to ${pct.shown.p90}`} /><span class="headline-sub">middle ${pct?.shown.p50}</span></dd></div>
+            text=${pct && `${pct.shown.p10} to ${pct.shown.p90}`} /><span class="headline-sub">middle <b class="fig">${pct?.shown.p50}</b></span></dd></div>
           ${verdict && html`<div><dt>Verdict</dt><dd><strong class="verdict-word">${verdict.word}</strong>
             <span class="headline-sub">${verdict.why.text}</span></dd></div>`}
         </dl>`}
@@ -276,8 +256,7 @@ function Funnel({ run, id, sc, map = null }) {
   const bound = bindingRow(run.data, id, steps, binding);
   // The flash starts once the bars have built (the last one's delay and its own length).
   const built = dur("--dur-funnel-stagger", 90) * Math.min(steps.length, 8) + dur("--dur-slow", 320);
-  return html`<${Card} id="funnel" title="From eligible sites to homes built"
-      sub=${html`Each step keeps part of the one before. See <${Term} id="funnel">funnel<//>.`}>
+  return html`<${Card} id="funnel" title="From eligible sites to homes built">
     ${!run.data && html`<${Status} state=${run} what="the funnel" />`}
     ${run.data && !f && html`<${Empty} kind="not_applicable">This reform has no funnel in the engine's reply.<//>`}
     ${f?.central_only && html`<p class="card-sub">Steps show the central assumption values only.</p>`}
@@ -334,11 +313,11 @@ function Drivers({ run, id }) {
   // Percent of the track; bands are placed with transform (see RangeBar in ui/bits.js).
   const pc = (v) => ((100 * (v - lo)) / (hi - lo || 1)).toFixed(3);
   const [hot, setHot] = useState(-1);
-  return html`<${Card} id="drivers" title="Top drivers" sub="Which inputs move the result most, each moved alone from low to high.">
+  return html`<${Card} id="drivers" title="Top drivers">
     ${!run.data && html`<${Status} state=${run} what="the drivers">Ranking the drivers… This reruns the reform once per input; a large state can take a few minutes.<//>`}
     ${off && html`<${HiddenRange} view=${off} testid="tod-hidden-drivers" />`}
     ${run.data && !off && !items.length && html`<${Empty} kind="unknown">No drivers in the engine's reply for this reform.<//>`}
-    ${d && html`<${About} label="About this chart"><p>${d.lead.text}</p><p>Point at or focus a row to compare it.</p><//>`}
+    ${d && html`<${About} label="About this chart"><p>${d.lead.text}</p><//>`}
     ${items.length > 0 &&
     html`<ol class=${`tornado ${hot >= 0 ? "has-hot" : ""}`} onMouseLeave=${() => setHot(-1)}>
       ${items.map((x, i) => {
@@ -354,7 +333,6 @@ function Drivers({ run, id }) {
             <span class="tornado-mid is-tf" style=${`--x: ${pc(d.central_total)}`}></span>
           </div>
           <p class="tornado-ends"><span>At its low value: ${cited(x, "total_low")} homes</span><span>At its high value: ${cited(x, "total_high")} homes</span></p>
-          <p class="funnel-help">${x.text.text}</p>
         </li>`;
       })}
     </ol>`}
@@ -379,7 +357,7 @@ function Limits({ run, id }) {
   return html`<${Card} id="limits" title="What the model cannot tell you">
     ${!e && html`<${Status} state=${run} what="the limits" />`}
     ${e && html`<${LimitsFold} groups=${groups} testid="why-limits" label="Every limit of this reform and of the model" />`}
-    <p class="method-link"><a href=${hrefFor("method")}>How the method works: Methods & GitHub</a></p>
+    <p class="method-link"><a href=${hrefFor("method")}>Methods & GitHub</a></p>
   <//>`;
 }
 
@@ -449,12 +427,12 @@ function groupStatus(list) {
  * carries a chip only where it differs. The table keeps its roles (set explicitly, since the
  * rows are laid out as blocks) so a screen reader still reads it as a table.
  */
-function AssumptionTable({ kind, title, note, list, family, shown, overrides }) {
+function AssumptionTable({ kind, title, list, family, shown, overrides }) {
   const cap = `as-cap-${kind}`;
   const st = groupStatus(list);
   // The ranged group is open; the fixed values (read less often) wait in a closed fold.
   return html`<details class="as-group" data-group=${kind} open=${kind === "ranged"}>
-    <summary><span class="as-group-title" id=${cap}>${title} (${list.length})<span class="as-group-note">${note}</span></span></summary>
+    <summary><span class="as-group-title" id=${cap}>${title} (${list.length})</span></summary>
     <p class="as-status" data-testid="as-status">${st.line}</p>
     <table class="table as-table" role="table" aria-labelledby=${cap}>
       <caption class="visually-hidden">${title}: assumptions of ${family}, with low, central and high values</caption>
@@ -498,7 +476,7 @@ function TopAssumptions({ id, run, params, shown, overrides }) {
   const top = items.map((x) => byId.get(x.parameter)).filter(Boolean);
   if (!top.length) return null;
   return html`<section class="as-top" aria-labelledby="as-top-title" data-testid="assumptions-top">
-    <p class="as-group-title" id="as-top-title">What moves this result most (${top.length})<span class="as-group-note">each moved alone from low to high</span></p>
+    <p class="as-group-title" id="as-top-title">What moves this result most (${top.length})</p>
     <ol class="as-top-list">
       ${top.map((p, k) => {
         const sh = shown[p.id]?.shown;
@@ -531,20 +509,18 @@ function Assumptions({ id, run }) {
   const yours = Object.keys(overrides).length;
   const hasTop = (run.data?.explanation?.drivers?.[id]?.items || []).length > 0;
   return html`<${Card} id="assumptions" title="Assumptions"
-      sub=${html`Each has a low, central and high value in the <${Term} id="ledger">Assumption Ledger<//>.`}
       action=${yours > 0 &&
       html`<button type="button" class="btn btn-quiet" onClick=${() => updateScenario({ overrides: {} })}>Reset all (${yours})</button>`}>
     ${IS_STATIC &&
     (yours > 0 || (scenario.value.preset || "central") !== "central"
       ? html`<p class="static-inline" role="note" data-testid="assumptions-static-custom">${LOCAL_ONLY} This link changes the assumptions or the housing cycle, so this site shows no result for it; the table below lists the default ranges only.</p>`
-      : html`<p class="static-inline" role="note">${LOCAL_ONLY} This site shows the default assumptions.</p>`)}
+      : null)}
     <${CycleChoice} />
     <${Status} state=${detail} what="the assumptions" />
     <${TopAssumptions} id=${id} run=${run} params=${params} shown=${shown} overrides=${overrides} />
     ${params.length > 0 &&
     html`<details class="as-all" data-testid="assumptions-all" open=${!hasTop || yours > 0}>
-      <summary><span class="as-all-title">All assumptions (${params.length})</span><span class="as-all-note">names, values and where each comes from</span></summary>
-      <p class="card-sub as-about">The tag says where a range comes from: sourced (read from a cited publication), calibrated (fitted by a validation job), set by the Challenge, or judgement (the team's documented choice, with a wide range). By default the model draws each across its range.</p>
+      <summary><span class="as-all-title">All assumptions (${params.length})</span></summary>
       ${detail.data?.definition &&
       html`<div class="definition">
         <p>${detail.data.definition.handbook_text || detail.data.definition.description}</p>
@@ -552,10 +528,10 @@ function Assumptions({ id, run }) {
       </div>`}
       <div class="as-groups">
         ${[
-          ["ranged", "Drawn across a range", "the model draws a value between low and high", ranged],
-          ["fixed", "Fixed values", "one value, the same in every draw", params.filter((p) => p.low === p.high)],
-        ].map(([key, title, note, list]) => list.length > 0 && html`<${AssumptionTable} key=${key} kind=${key} title=${title}
-            note=${note} list=${list} family=${family} shown=${shown} overrides=${overrides} />`)}
+          ["ranged", "Drawn across a range", ranged],
+          ["fixed", "Fixed values", params.filter((p) => p.low === p.high)],
+        ].map(([key, title, list]) => list.length > 0 && html`<${AssumptionTable} key=${key} kind=${key} title=${title}
+            list=${list} family=${family} shown=${shown} overrides=${overrides} />`)}
       </div>
     </details>`}
   <//>`;
@@ -637,14 +613,29 @@ function jumpTo(part) {
 }
 
 /**
+ * Stages whose loss is set by an assumed yearly rate (assumptions/decision.yaml marks them
+ * `assumed_rate`): ADU take-up and missing-middle redevelopment. Their loss is the assumption,
+ * not a barrier anyone can act on, so they are never called the biggest loss. The id list
+ * covers replies saved before the server sent the `assumed_rate` field.
+ */
+const ASSUMED_RATE_STAGES = ["decision.stage.adu.takeup", "decision.stage.missing_middle.timing"];
+const isAssumedRate = (s) => Boolean(s?.assumed_rate) || ASSUMED_RATE_STAGES.includes(s?.id);
+
+/**
  * The biggest loss, in one line at the top of Why: the stage the decision block names as the
- * binding constraint, the share lost there and who can act on it (the map reply's own words),
- * with links to the steps and to what would move it (the Variants).
+ * binding constraint (or, if that stage is an assumed rate, the largest other loss), the share
+ * lost there and who can act on it (the map reply's own words), with links to the steps and to
+ * what would move it (the Variants).
  */
 function BiggestLoss({ map, id }) {
   const bc = decisionOf(map, id)?.binding;
-  const b = bc?.binding;
+  let b = bc?.binding;
   if (!b?.name) return null;
+  if (isAssumedRate(b)) {
+    const others = (bc.stages || []).filter((s) => s.kind === "loss" && !isAssumedRate(s));
+    if (!others.length) return null;
+    b = others.reduce((m, s) => (s.lost > m.lost ? s : m));
+  }
   const stage = (bc.stages || []).find((s) => s.name === b.name) || null;
   const lost = stage?.lost_text || "";
   const actor = stage?.actor_word || "";
@@ -697,7 +688,6 @@ function StageMaps({ sc, id }) {
           caption=${`${i + 1} ${name}`} label=${`Step ${i + 1}, ${name}: each county shaded by its ${unitWord(st.unit)} at this step, darker is more`} /></li>`;
       })}
     </ol>
-    <p class="why-stage-key">Darker: more at that step, in each map's own scale.</p>
   </section>`;
 }
 
@@ -737,10 +727,15 @@ function WhenNear({ children }) {
   return html`<div ref=${ref}>${near ? children : null}</div>`;
 }
 
-/** The assumptions are controls: they sit in the left panel. Open it and go to them. */
+/**
+ * The assumptions are controls: they sit in the left panel's closed Advanced fold. Open the
+ * panel and the fold, and go to them.
+ */
 function goToAssumptions() {
   if (prefs.peek().leftMin) setPref({ leftMin: false });
   requestAnimationFrame(() => {
+    const fold = document.querySelector('[data-zone="left"] [data-testid="ctl-advanced"]');
+    if (fold && "open" in fold) fold.open = true;
     const el = document.querySelector('[data-zone="left"] #assumptions');
     el?.scrollIntoView({ block: "start" });
     el?.querySelector("h2")?.setAttribute("tabindex", "-1");
@@ -813,7 +808,7 @@ function WhyParts({ run, withDrivers, best, id, map, lawOn = false, tableButton 
       <${Limits} run=${bestRun} id=${id} />
     </section>
     <${LookMore} id=${WHY_FULL} label="Steps, evidence and full detail"
-        what="The steps from lots to homes, the evidence, and every number with its sources">
+        what="Steps, evidence, sources">
       <section ...${part("funnel")}>
         ${head("funnel")}
         <${StageMaps} sc=${sc} id=${id} />
@@ -873,17 +868,13 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
   const tableButton = reform && html`<div class="pv-card-foot pv-table-foot"><${TableButton} open=${table} onToggle=${toggleTable}
     ready=${Boolean(map.data) || lawView.value.on} /></div>`;
   if (!reform) {
-    return html`<${Dock} side="left" mode="reform" title="Controls" ownTitle="We do not know that reform: pick one below">
-        <${ReformPicker} current="" state=${sc.state} catalog=${catalog} />
-      <//>
+    return html`<${Dock} side="left" mode="reform" title="Controls" ownTitle="We do not know that reform: pick one below" />
       <${Dock} side="right" mode="reform" title="Details" icon="chart" actions=${actions}>
         <${Empty} kind="none_picked">Pick a reform on the left.<//>
       <//>`;
   }
   if (!here) {
-    return html`<${Dock} side="left" mode="reform" title="Controls" ownTitle=${`Not available in ${stateName(sc.state)}: pick a reform below`}>
-        <${ReformPicker} current="" state=${sc.state} catalog=${catalog} />
-      <//>
+    return html`<${Dock} side="left" mode="reform" title="Controls" ownTitle=${`Not available in ${stateName(sc.state)}: pick a reform below`} />
       <${Dock} side="right" mode="reform" title="Results" icon="chart" sub=${`${reform.short || reform.name} · ${stateName(sc.state)}`}>
         <${NotOffered} reform=${reform} state=${sc.state} />
       <//>`;
@@ -894,20 +885,18 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
   const why = on ? "" : overlapReason(catalog.blockers(reform.id, sc.reforms));
   const best = withDrivers.data || run.data;
   const row = map.data?.counties.find((c) => c.fips === picked);
+  // "4 Why" in the left panel: the pills of the reforms on (ui/controls.js `WhyPicker`), then
+  // "Add to scenario" only for a reform a link opened while it is off, then the funnel stages
+  // for the map. The assumptions wait in the closed Advanced fold at the panel's end.
   return html`<${Dock} side="left" mode=${`reform-${reform.id}`} title="Controls" busy=${run.loading}
-      ownTitle=${`Why: ${reform.short || reform.name}, alone`}>
-      <${ReformPicker} current=${reform.id} state=${sc.state} catalog=${catalog} />
-      <p class="page-lead">${(reform.group === "extra" && catalog.description(reform.id)) || reform.line}</p>
-      <button type="button" class=${`btn btn-xs ${on || why ? "btn-quiet" : "btn-primary"}`}
-        aria-pressed=${on ? "true" : "false"} aria-disabled=${why ? "true" : undefined}
+      advanced=${html`<${Assumptions} id=${reform.id} run=${{ ...run, data: best }} />`}>
+      ${!on && html`<button type="button" class=${`btn btn-xs ${why ? "btn-quiet" : "btn-primary"}`}
+        aria-pressed="false" aria-disabled=${why ? "true" : undefined}
         aria-describedby=${why ? "add-why" : undefined} data-testid="add-to-scenario"
-        onClick=${why ? undefined : () => toggleReform(reform.id)}>
-        ${on ? "In the scenario" : "Add to scenario"}
-      </button>
+        onClick=${why ? undefined : () => toggleReform(reform.id)}>Add to scenario</button>`}
       ${why && html`<p class="switch-why" id="add-why">${why}</p>`}
       <${MapFunnelSteps} state=${sc.state} reform=${reform.id} overrides=${sc.overrides} fips=${picked}
         countyName=${row?.name || ""} />
-      <${Assumptions} id=${reform.id} run=${{ ...run, data: best }} />
     <//>
     <${Dock} side="right" mode=${picked ? "county" : table ? "table" : "reform"} title="Results" icon="chart"
       sub=${picked ? `${row?.name || "County"} · ${reform.name}, alone` : `Decision, and how sure · ${reform.short || reform.name}, alone`}

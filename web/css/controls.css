@@ -336,11 +336,6 @@
   }
 }
 
-/* The view's own settings: a lighter title, no number. */
-.ctl-own .ctl-title {
-  color: var(--text-muted);
-}
-
 /* The shell's Map section sits as one section among the others. */
 .controls > section.map-shows,
 .controls > details.map-shows {
@@ -348,7 +343,39 @@
   border-bottom: 1px solid var(--line);
 }
 
-/* More: folded; Current law, the bills and variants, Score a bill. */
+/* 1 State: the open county's tract pick sits under the county search. */
+.ctl-place {
+  margin-top: 10px;
+}
+
+/* 4 Why: the reforms on as pills, then (on the Why tab) the view's own part. */
+.ctl-why {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ctl-why .pills {
+  margin: 0;
+}
+
+.ctl-why-own {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.ctl-why-own > * {
+  align-self: stretch;
+}
+
+.ctl-why-own > .btn {
+  align-self: flex-start;
+}
+
+/* More and Advanced: folded; Current law, the bills and variants, Score a bill; the Why tab's
+   assumptions. */
 .ctl-more {
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
@@ -440,14 +467,6 @@
   }
 }
 
-/* ---------- One short line under each section title: what the section is for ---------- */
-.ctl-note {
-  margin: -6px 0 2px;
-  font-size: var(--text-xs);
-  line-height: 1.4;
-  color: var(--text-quiet);
-}
-
 /* The old Show list (`.show-nav`, not drawn now): two small groups, each a title with its
    few words, then its rows. Every row shows its hint (muted, at the right), so each says what
    it opens. */
@@ -486,12 +505,8 @@
   color: var(--text-muted);
 }
 
-/* The view's own settings, the Map section and More: the same title style as 1 to 3, so the
-   panel reads as one list of clear sections. */
-.ctl-own .ctl-title {
-  color: var(--text);
-}
-
+/* The Map section and More: the same title style as 1 to 3, so the panel reads as one list of
+   clear sections. */
 .controls .map-section-title {
   gap: 7px;
   font-size: var(--text-sm);
@@ -554,11 +569,6 @@
   font-weight: var(--weight-bold);
   line-height: 1.4;
   color: var(--text);
-}
-
-.as-group-note {
-  font-weight: var(--weight-regular);
-  color: var(--text-quiet);
 }
 
 .as-groups .as-table,
@@ -874,12 +884,6 @@
   color: var(--accent-strong);
 }
 
-.as-all-note {
-  font-size: var(--text-xs);
-  color: var(--text-quiet);
-}
-
-.as-all > .as-about,
 .as-all > .definition {
   margin: 0 0 10px;
 }
@@ -989,10 +993,10 @@
 
 .ri-title {
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--text-xl);
-  font-weight: 500;
-  letter-spacing: var(--track-serif);
+  font-weight: var(--weight-head);
+  letter-spacing: var(--track-head);
   line-height: 1.2;
 }
 

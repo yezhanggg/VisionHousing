@@ -3,10 +3,13 @@
  * engine's explanation layer from one run (`explanation.slides`).
  *   - Each slide is drawn on a 960 x 540 logical frame that scales to the window.
  *   - Left / Right arrows (and Page Up / Page Down, Home / End) move; Esc goes back.
- *   - "Read as a page" shows the same slides as plain text in one column.
+ *   - "Read as a page" shows the same slides as plain text in one column. A screen narrower
+ *     than 600 px opens that way; the button turns the slides on.
  *   - Printing gives one slide per page (css/slides.css), which is how the slide PDF is made.
- *   - Every footer carries the scenario and state, the frozen-at date (the run's `as_of`),
- *     the run id and the run's three fingerprints: code, data and assumptions.
+ *   - Every slide shows the scenario and state and the frozen-at date (the run's `as_of`) at
+ *     its top right, and the disclaimer in its footer. The run id and the run's three
+ *     fingerprints (code, data and assumptions) are not on screen: each printed slide's footer
+ *     carries them (`.slide-ids`), and "Read as page" ends with them.
  * A reform run alone also gets its top-drivers slide (the run asks for the drivers).
  *   - Moving to another slide crossfades with a short move in the direction of travel. A
  *     slide shown for the first time plays its entry (ui/slide-face.js `useEntry`: the big
@@ -24,7 +27,7 @@ import { Status } from "../ui/bits.js";
 import { Icon } from "../ui/icons.js";
 import { ScenarioActions } from "../ui/actions.js";
 import { dur, play, SPRING } from "../ui/motion.js";
-import { px, rangeOf, SlideFace, stampLine, stampFor, useEntry } from "../ui/slide-face.js";
+import { px, rangeOf, SlideFace, stampLine, stampFor, useEntry, withFigure } from "../ui/slide-face.js";
 
 /**
  * The crossfade of one slide: `dir` is the direction of travel (1 forward, -1 back, 0 none).
@@ -78,15 +81,21 @@ function TextVersion({ deck, stamp }) {
       (s, i) => html`<section class="slides-text-item">
         <p class="kicker">Slide ${i + 1} · ${s.kicker}</p>
         <h2>${s.title}</h2>
-        ${s.big && html`<dl class="slides-text-stats"><div><dt>${s.big.label}</dt><dd>${s.big.text} (${s.big.middle})</dd></div></dl>`}
+        ${s.big && html`<dl class="slides-text-stats"><div><dt>${s.big.label}</dt><dd><b class="fig">${s.big.text}</b>${s.big.middle ? html` (${withFigure(s.big.middle)})` : ""}</dd></div></dl>`}
         ${s.chart?.items?.length > 0 &&
-        html`<ul>${s.chart.items.map((x) => html`<li>${x.label.text}: ${x.shown?.total_low !== undefined ? `${x.shown.total_low} / ${x.shown.total_high}` : rangeOf(x.shown)}</li>`)}</ul>`}
+        html`<ul>${s.chart.items.map((x) => html`<li>${x.label.text}: <b class="fig">${x.shown?.total_low !== undefined ? `${x.shown.total_low} / ${x.shown.total_high}` : rangeOf(x.shown)}</b></li>`)}</ul>`}
         ${s.body.map((b) => html`<p>${b}</p>`)}
+        ${s.sources?.length > 0 &&
+        html`<details class="slides-text-sources"><summary>Sources (${s.sources.length})</summary>
+          <p>${s.sources.map((x) => x.citation).join("; ")}.</p></details>`}
       </section>`,
     )}
     <p class="slides-text-stamp">${stampLine(stamp)}</p>
   </article>`;
 }
+
+/** Narrower than this, the slides open as a page. */
+const NARROW = "(max-width: 599.98px)";
 
 export function SlidesScreen() {
   const sc = scenario.value;
@@ -102,7 +111,8 @@ export function SlidesScreen() {
     slideStart.value = 0;
     return start;
   });
-  const [asPage, setAsPage] = useState(false);
+  // A narrow screen (a phone) opens as a page: a slide face that small cannot be read.
+  const [asPage, setAsPage] = useState(() => window.matchMedia(NARROW).matches);
   const at = Math.max(0, Math.min(current, total - 1));
   // Slides shown before in this deck show their final state; the slide last on show gives the
   // direction of travel.
@@ -171,6 +181,6 @@ export function SlidesScreen() {
           ${deck.map((s, i) => html`<${Slide} slide=${s} index=${i} total=${total} current=${at} stamp=${stamp}
             deckKey=${deckKey} seen=${seen.current.slides.has(i)} dir=${dir} from=${dir ? before.at : -1} />`)}
         </div>
-        <p class="slides-hint">Use the Left and Right arrow keys to move, Esc to close.</p>`)}
+        <p class="slides-hint visually-hidden">Use the Left and Right arrow keys to move, Esc to close.</p>`)}
   </main>`;
 }

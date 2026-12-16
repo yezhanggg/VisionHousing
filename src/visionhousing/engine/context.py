@@ -507,9 +507,9 @@ LAZY_TABLES = ("incentives_county", "tract_places", "places_2020", "places_state
 breakdown's incentive table, the local-readings variants' tract-to-place
 table (``tract_places``: Wyoming cities are Census places), the places' 2020
 counts that place a state's city-size rights (``places_2020``: North Carolina), and
-the state population estimates the population-count variants read
-(``places_state_estimate``: North Carolina, Washington; never read by the benchmark). The extra
-scenarios' optional tables
+the state population estimates the city-size tests of North Carolina's and
+Washington's statutes read (``places_state_estimate``; the 2020 Census variants do not).
+The extra scenarios' optional tables
 (``scenarios.extra_common.OPTIONAL_TABLES``) and the state-only tables
 (``STATE_TABLES``) are added to these."""
 

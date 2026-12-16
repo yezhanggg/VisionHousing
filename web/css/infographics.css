@@ -52,6 +52,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The middle estimate itself: a result figure (tokens.css --figure); its word stays muted. */
+.ig-mid .tick {
+  font-weight: var(--weight-bold);
+  color: var(--figure);
+}
+
 .ig-chip {
   display: block;
   animation: ig-fade var(--dur-fade-in) var(--ease-out) var(--dur) backwards;
@@ -336,6 +342,12 @@
   text-align: right;
 }
 
+/* The facts the engine found (the middle change, the baseline, each year) are result figures;
+   the years counted and the last permit count stay in the text colour. */
+.pv-fact:is([data-fact="change"], [data-fact="baseline"], [data-fact="year"]) .pv-fact-value {
+  color: var(--figure);
+}
+
 /* Permits by year (grey) beside the years ahead (purple, with the likely range as a thin
    line). Labels live in the key below the columns. */
 .pv-years-chart {
@@ -549,7 +561,7 @@
 .pv-rank-value {
   font-size: var(--text-md);
   font-weight: var(--weight-bold);
-  color: var(--accent-strong);
+  color: var(--figure);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -750,12 +762,6 @@
   }
 }
 
-.pv-chart-key {
-  margin: 2px 0 0;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
 /* One plain link at the end of an Answer section, to the view that says more (ui/preview.js
    `NextLink`). A hover changes colour only. */
 .pv-next {
@@ -828,6 +834,40 @@
   min-height: 1.45em;
 }
 
+/* A short line whose detail sits behind a closed fold ("How"). */
+.al-fold > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.al-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.al-fold > summary:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: var(--focus-ring);
+}
+
+.al-fold[open] > summary .al-link svg {
+  transform: rotate(180deg);
+}
+
+.al-fold-body {
+  margin-top: 4px;
+}
+
+@media (max-width: 767px) {
+  .al-fold > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.3em;
+    min-height: 44px;
+  }
+}
+
 .pv-card .al-line {
   padding: 0;
   font-size: var(--text-sm);
@@ -855,6 +895,7 @@
 .al-chance dd {
   margin: 0;
   font-weight: var(--weight-bold);
+  color: var(--figure);
   font-variant-numeric: tabular-nums;
 }
 

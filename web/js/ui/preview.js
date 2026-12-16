@@ -35,7 +35,7 @@
  * inside a number: a full stop counts only before a space and a capital letter).
  */
 import "../../css/look.css";
-import { plain } from "../lib/format.js";
+import { plain, sharedTail } from "../lib/format.js";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { signal } from "@preact/signals";
 import { engage, lookMore, setLookMore } from "../state/store.js";
@@ -158,7 +158,7 @@ export function LookMore({ id, what = "", label = "Full detail", children }) {
         data-testid="look-expand" onClick=${() => setLookMore(!open)}>
       <span class="look-expand-text">
         <span class="look-expand-label">${open ? "Show less" : "Expand"}</span>
-        ${what && html`<span class="look-expand-what">${open ? "Back to the short view" : what}</span>`}
+        ${what && !open && html`<span class="look-expand-what">${what}</span>`}
       </span>
       <span class="look-expand-icon" aria-hidden="true"><${Icon} name=${open ? "chevronUp" : "chevronDown"} size=${16} /></span>
     </button>
@@ -253,11 +253,15 @@ export function MiniFunnel({ run, k }) {
   if (rows.length < 2) return null;
   const top = {};
   for (const s of rows) top[s.unit] = Math.max(top[s.unit] || 0, Number(s.p50));
+  // The engine's labels may all end in the same scope, "(tod, 1/2 mile (rail) or …)": it is
+  // said once, beside the card's title, instead of on every row.
+  const tail = sharedTail(rows.map((s) => s.label?.text || ""));
+  const scope = tail.replace(/^ \(/, "").replace(/\)$/, "").replace(/^[a-z_]+, /, "");
   return html`<section class="pv-card pv-funnel" data-testid="pv-funnel">
-    <p class="pv-label">From lots to homes</p>
+    <p class="pv-label">From lots to homes${scope && html`<span class="pv-funnel-scope" data-testid="pv-funnel-scope"> · ${scope}</span>`}</p>
     <ol class="pv-funnel-list">
       ${rows.map((s, i) => html`<li key=${s.ref || i} style=${`--i: ${i}`}>
-        <span class="pv-funnel-name">${s.label?.text || ""}</span>
+        <span class="pv-funnel-name">${(s.label?.text || "").slice(0, (s.label?.text || "").length - tail.length)}</span>
         <span class="pv-funnel-value">${s.shown.p50}</span>
         <span class="pv-row-bar" aria-hidden="true"><span style=${`--w: ${Math.max(0.01, Number(s.p50) / (top[s.unit] || 1)).toFixed(4)}`}></span></span>
       </li>`)}
@@ -361,7 +365,7 @@ export function addedFacts(run) {
   const recs = yearRecords(run, "package");
   return [
     pct?.p50 && { key: "change", value: pct.p50, label: "More homes than the baseline, middle" },
-    base?.p50 && { key: "baseline", value: base.p50, label: html`<${Term} id="baseline">Baseline<//> (no change), middle`, title: `Homes permitted under current law, likely ${base.p10} to ${base.p90}` },
+    base?.p50 && { key: "baseline", value: base.p50, label: html`<${Term} id="baseline">Baseline<//> (no change), middle`, title: `Homes permitted under current law, range ${base.p10} to ${base.p90}` },
     span && { key: "span", value: span, label: recs.length ? `The ${recs.length} years counted` : "The years counted" },
   ];
 }
@@ -407,7 +411,7 @@ export function PermitYears({ run, card }) {
       <li class="is-past"><span class="py-swatch" aria-hidden="true"></span>
         <span>Permitted, ${span(past)}: <strong>${plain(lo.v)} to ${plain(hi.v)}</strong> a year</span></li>
       <li class="is-ahead"><span class="py-swatch" aria-hidden="true"></span>
-        <span>Ahead, middle: <strong>${year.value}</strong> ${year.label.replace(", middle", "")}<span class="py-likely"> (likely ${ahead[0].shown.p10} to ${ahead[0].shown.p90})</span></span></li>
+        <span>Ahead, middle: <strong>${year.value}</strong> ${year.label.replace(", middle", "")}<span class="py-likely"> (range ${ahead[0].shown.p10} to ${ahead[0].shown.p90})</span></span></li>
       ${gap.length > 0 && html`<li class="is-gap"><span class="py-swatch" aria-hidden="true"></span><span>${gap.join(", ")}: no full count yet</span></li>`}
     </ul>
   </figure>`;
@@ -436,6 +440,7 @@ export function TopRanked({ map, onPick, n = 5, foot = null, state = "" }) {
   const rows = (list?.rows || []).filter((r) => r.value?.shown).slice(0, n);
   if (!rows.length) return null;
   const max = Math.max(...rows.map((r) => Number(r.value.p50) || 0)) || 1;
+  const rw = map?.reforms?.length ? "likely" : "range"; // the baseline's range is not called likely
   return html`<section class="pv-card pv-rank" data-testid="pv-top-counties" data-ranking=${list.id}>
     <div class="pv-rank-head">
       <div>
@@ -450,12 +455,12 @@ export function TopRanked({ map, onPick, n = 5, foot = null, state = "" }) {
         <button type="button" class="pv-rank-row" onClick=${() => onPick?.(r.fips)}
             onMouseEnter=${() => (hoveredCounty.value = r.fips)} onFocus=${() => (hoveredCounty.value = r.fips)}
             onBlur=${() => (hoveredCounty.value = "")}
-            aria-label=${`${r.name}: ${r.value.shown.p50}, likely ${r.value.shown.p10} to ${r.value.shown.p90}, ${r.rank_text}. Open the county`}>
+            aria-label=${`${r.name}: ${r.value.shown.p50}, ${rw} ${r.value.shown.p10} to ${r.value.shown.p90}, ${r.rank_text}. Open the county`}>
           <span class="pv-rank-n" aria-hidden="true">${r.rank}</span>
           <span class="pv-rank-name">${r.name}</span>
           <span class="pv-rank-value">${r.value.shown.p50}</span>
           <span class="pv-rank-bar" aria-hidden="true"><span style=${`--w: ${Math.max(0.02, (Number(r.value.p50) || 0) / max).toFixed(4)}`}></span></span>
-          ${r.value.shown.p10 !== r.value.shown.p90 && html`<span class="pv-rank-range">likely ${r.value.shown.p10} to ${r.value.shown.p90}</span>`}
+          ${r.value.shown.p10 !== r.value.shown.p90 && html`<span class="pv-rank-range">${rw} ${r.value.shown.p10} to ${r.value.shown.p90}</span>`}
         </button>
       </li>`)}
     </ol>

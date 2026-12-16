@@ -144,7 +144,6 @@
   margin: var(--space-1) 0;
   padding: 2px 0 2px var(--space-2);
   border-left: 3px solid var(--accent);
-  font-family: var(--font-serif);
   font-size: var(--text-md);
   overflow-wrap: anywhere;
 }

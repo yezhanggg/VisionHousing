@@ -47,8 +47,8 @@ WIDTHS = {1280: 800, 1440: 900, 1920: 1080, 2576: 1430}
 FORMS = ("open", "folded", "expanded")
 STATE = "#/state?v=1&s=TL&r=adu"
 # The State screen has one form; the wide form is checked on a screen that still has one.
-REFORM = "#/reform/adu?v=1&s=TL"
-COMPARE = "#/compare?v=1&s=TL"
+REFORM = "#/reform/adu?v=1&s=TL&r=adu"
+COMPARE = "#/compare?v=1&s=TL&r=adu"
 PREFS_KEY = "visionhousing.layout.v1"
 WIDE_KEY = "visionhousing.panel.wide"
 
@@ -223,8 +223,8 @@ HEADER_JS = """() => {
     "route,has_wide",
     [
         ("#/state?v=1&s=TL&r=adu", False),
-        ("#/reform/adu?v=1&s=TL", True),
-        ("#/compare?v=1&s=TL", True),
+        ("#/reform/adu?v=1&s=TL&r=adu", True),
+        ("#/compare?v=1&s=TL&r=adu", True),
         ("#/state?v=1&s=TL&c=99001", True),
     ],
 )
@@ -257,9 +257,9 @@ def test_results_header_is_one_ordered_row(browser, base_url, route, has_wide):
         assert max(b["h"] for b in buttons) <= 32 and min(b["h"] for b in buttons) >= 28, buttons
         assert buttons[0]["shown"], buttons
         expect(page.get_by_role("button", name="Share and export")).to_be_visible()
-        # Under the header, the three tabs.
+        # Under the header, the tabs: all three while a reform is on, else the Answer alone.
         expect(page.get_by_test_id("results-tabs").locator(".result-tab")).to_have_text(
-            ["Answer", "Compare", "Why"]
+            ["Answer", "Compare", "Why"] if "r=" in route else ["Answer"]
         )
         assert watch.problems == [], (route, wide, watch.problems)
         context.close()

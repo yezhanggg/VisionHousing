@@ -68,7 +68,7 @@ def open_compare_detail(page) -> None:
 def check_scope_button(browser, base_url, viewport, name, **kw):
     api(base_url, "states/TL/comparisons?part=ranking")  # the page then reads the kept part
     context, page, watch = open_route(
-        browser, base_url, "compare", viewport, query="v=1&s=TL", **kw
+        browser, base_url, "compare", viewport, query="v=1&s=TL&r=adu", **kw
     )
     expect(page.get_by_test_id("pair-line")).to_be_attached(timeout=SLOW)
     # The scope buttons sit in Compare's Expand.
@@ -107,7 +107,7 @@ def test_compare_other_scope_buttons_say_the_short_words(browser, base_url):
     rank = api(base_url, "states/TL/comparisons?part=ranking")["ranking"]
     scopes = {s: v for s, v in (rank.get("by_scope") or {}).items() if v.get("short")}
     assert scopes, "the ranking reply carries no short scope words"
-    context, page, watch = open_route(browser, base_url, "compare", WIDE, query="v=1&s=TL")
+    context, page, watch = open_route(browser, base_url, "compare", WIDE, query="v=1&s=TL&r=adu")
     expect(page.get_by_test_id("pair-line")).to_be_attached(timeout=SLOW)
     open_compare_detail(page)
     box = page.get_by_test_id("pair-detail")

@@ -62,9 +62,6 @@ function whyNot(sc) {
   return (sc.reforms || []).length === 1 ? SCENARIO_ONLY : COMBO_ONLY;
 }
 
-/** The note for a state whose export has no projection files (ST/projection/). */
-export const PROJECTION_MISSING = LOCAL_LINE;
-
 /** The note for a state exported before the tract columns existed. */
 const NO_TRACT_COLUMNS = LOCAL_LINE;
 
@@ -147,7 +144,7 @@ export async function engineSlot(ask) {
  * so ask again after a short wait too; if it is still full, the back end's own plain message
  * ("the tool is busy with other runs; try again in about N seconds") is the error shown.
  */
-async function retrying(ask, key = "") {
+async function retrying(ask, key = "", signal = null) {
   let slow = 0;
   let busy = 0;
   try {
@@ -155,6 +152,8 @@ async function retrying(ask, key = "") {
       try {
         return await engineSlot(ask);
       } catch (err) {
+        // A request the page stopped (a saved reply came first: `savedOr`) is not asked again.
+        if (signal?.aborted) throw err;
         if (err instanceof SlowRunError && slow < RETRIES) {
           slow += 1;
           if (key) setSlowTry(key, slow);
@@ -203,19 +202,21 @@ export function onSlowTry(fn) {
 /** The words for a request on its nth time-limit retry ("" for none). */
 export const slowWords = (n) => (n ? `Still running — retrying (${n} of ${RETRIES})` : "");
 
-function post(path, body) {
+function post(path, body, signal = null) {
   return retrying(
     () =>
       getJson(`${API_BASE}${path}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
+        ...(signal ? { signal } : {}),
       }),
     slowKey(path, body),
+    signal,
   );
 }
 
-const slowGet = (url) => retrying(() => getJson(url));
+const slowGet = (url, signal = null) => retrying(() => getJson(url, signal ? { signal } : {}), "", signal);
 
 /**
  * GET an address the engine answers (a run, or a reply made from one): one of the page's
@@ -238,11 +239,15 @@ async function file(path, missing = LOCAL_ONLY) {
 const pools = {};
 /** A state's shared pool (`ST/pool.json`), read once. */
 function sharedPool(st) {
-  pools[st] ||= (async () => {
-    const reply = await fetch(`${DATA_BASE}/${st}/pool.json`, { headers: { accept: "application/json" } });
-    if (!reply.ok) throw new Error(`the data file failed to load (${reply.status})`);
-    return makePool(await reply.json());
-  })();
+  if (!pools[st]) {
+    pools[st] = (async () => {
+      const reply = await fetch(`${DATA_BASE}/${st}/pool.json`, { headers: { accept: "application/json" } });
+      if (!reply.ok) throw new Error(`the data file failed to load (${reply.status})`);
+      return makePool(await reply.json());
+    })();
+    // A failed read is forgotten, so the next file that needs the pool asks again.
+    pools[st].catch(() => delete pools[st]);
+  }
   return pools[st];
 }
 
@@ -574,7 +579,7 @@ export const NO_BASELINE_CARD = LOCAL_LINE;
  */
 export async function baselineCard(st) {
   const s = code(st);
-  if (!IS_STATIC) return (await live.summary(s))?.baseline_card ?? null;
+  if (!IS_STATIC) return (await api.summary(s))?.baseline_card ?? null;
   const support = await staticSupport(s);
   if (support.newer) throw new LocalOnlyError(support.reason);
   if (support.index?.baseline_card) return file(`${s}/baseline-card.json`, NO_BASELINE_CARD);
@@ -677,13 +682,14 @@ function matchPlaces(places, q, limit) {
 
 const live = {
   states: () => getJson(`${API_BASE}/states`),
-  summary: (st) => slowGet(`${API_BASE}/states/${code(st)}/summary`),
-  county: (st, fips, query = "") => slowGet(`${API_BASE}/states/${code(st)}/counties/${fips}${query ? `?${query}` : ""}`),
+  summary: (st, signal) => slowGet(`${API_BASE}/states/${code(st)}/summary`, signal),
+  county: (st, fips, query = "", signal = null) =>
+    slowGet(`${API_BASE}/states/${code(st)}/counties/${fips}${query ? `?${query}` : ""}`, signal),
   reforms: () => getJson(`${API_BASE}/reforms`),
   /** Every scenario (benchmarks, bills, extra scenarios) with its description and exclusions. */
   scenarios: () => getJson(`${API_BASE}/scenarios`),
   reform: (key) => getJson(`${API_BASE}/reforms/${encodeURIComponent(key)}`),
-  run: (body) => post("/run", body),
+  run: (body, signal) => post("/run", body, signal),
   compare: (body) => post("/compare", body),
   ledger: ({ q = "", state = "" } = {}) => {
     const qs = new URLSearchParams();
@@ -692,8 +698,8 @@ const live = {
     return getJson(`${API_BASE}/ledger${qs.size ? `?${qs}` : ""}`);
   },
   provenance: (st) => getJson(`${API_BASE}/provenance${st ? `?state=${code(st)}` : ""}`),
-  validation: (st = "TL") => slowGet(`${API_BASE}/validation?state=${code(st)}`),
-  map: (sc) => slowGet(`${API_BASE}/states/${code(sc.state)}/map?${scenarioQuery(sc)}`),
+  validation: (st = "TL", signal = null) => slowGet(`${API_BASE}/validation?state=${code(st)}`, signal),
+  map: (sc, signal) => slowGet(`${API_BASE}/states/${code(sc.state)}/map?${scenarioQuery(sc)}`, signal),
   /** Every tract's id, county and interior point (GET /states/ST/tract-points); load once. */
   tractPoints: (st) => slowGet(`${API_BASE}/states/${code(st)}/tract-points`),
   /**
@@ -701,28 +707,22 @@ const live = {
    * (GET /states/ST/tracts): P10 / P50 / P90, each reform's P50, class, county and state
    * totals; reforms that work by county are in `county_only`.
    */
-  stateTracts: (st, reforms = [], overrides = {}) =>
-    slowGet(`${API_BASE}/states/${code(st)}/tracts?${scenarioQuery(tractScenario(st, reforms, overrides))}`),
+  stateTracts: (st, reforms = [], overrides = {}, signal = null) =>
+    slowGet(`${API_BASE}/states/${code(st)}/tracts?${scenarioQuery(tractScenario(st, reforms, overrides))}`, signal),
   /**
    * One tract-level reform's map funnel (lots in scope, fit, feasible, expected permits), per
    * tract, county and state (GET /states/ST/tract-funnel). The reform runs alone, so a
    * package's `funnels` entry asks for exactly this.
    */
-  tractFunnel: (st, reform, overrides = {}) =>
-    slowGet(`${API_BASE}/states/${code(st)}/tract-funnel?${scenarioQuery(tractScenario(st, [reform], overrides))}`),
+  tractFunnel: (st, reform, overrides = {}, signal = null) =>
+    slowGet(`${API_BASE}/states/${code(st)}/tract-funnel?${scenarioQuery(tractScenario(st, [reform], overrides))}`, signal),
   outlines: (st) => getJson(`${API_BASE}/states/${code(st)}/outlines`),
   /**
    * Homes permitted by county and year (GET /states/ST/permit-years): the past years from the
    * pack's permit table with the rate per 1,000 homes and its class worked out by the server,
    * and the baseline's projected years 2027-2031 on the same scale.
    */
-  permitYears: (st) => slowGet(`${API_BASE}/states/${code(st)}/permit-years`),
-  /**
-   * The Projection layer's files (PROJECTION_MAP.md §5): `name` is "index.json" (models, years,
-   * law ticks, classes, texts), a model's file named by the index ("adu.json") or the paired
-   * differences ("pairs.json"). The exporter writes every number and every shown text.
-   */
-  projection: (st, name) => slowGet(`${API_BASE}/states/${code(st)}/projection/${encodeURIComponent(name)}`),
+  permitYears: (st, signal) => slowGet(`${API_BASE}/states/${code(st)}/permit-years`, signal),
   /**
    * State legislative district outlines (GET /states/ST/district-outlines), when the state
    * has them; an empty collection or an error means "no district layer".
@@ -842,7 +842,6 @@ const fixed = {
     if (!(await stateIndex(s)).permit_years) throw new LocalOnlyError(LOCAL_LINE);
     return file(`${s}/permit-years.json`);
   },
-  projection: (st, name) => file(`${code(st)}/projection/${encodeURIComponent(name)}`, PROJECTION_MISSING),
   districtOutlines: async () => {
     throw new LocalOnlyError(LOCAL_LINE);
   },
@@ -929,8 +928,251 @@ const fixed = {
   },
 };
 
+/*
+ * Saved results in the local app.
+ *
+ * `make app` builds the page with the static site's files beside it (web/public/data, served
+ * at /data), so the default scenarios the export saved (the baseline, each reform alone, the
+ * package, the state's bills: default seed and draws, no changed assumptions, the typical
+ * housing cycle) are already on disk next to the page. When those files were made by the same
+ * engine the server runs now (the same code, data and assumptions fingerprints, at the same
+ * seed and draws), the screens read them instead of waiting for a fresh run: the numbers are
+ * the same by construction. Any other scenario, any difference, or a missing file asks the
+ * server, as before.
+ *
+ * The server's fingerprints come from the state's summary (GET /states/ST/summary, which the
+ * screens ask for anyway; it carries the hashes of the default runs). A reply the export does
+ * not hold is asked for at once. One it holds waits for that check, at most `SAVED_WAIT_MS`;
+ * then the server is asked too, and whichever answers first is shown (a saved reply that comes
+ * first stops the page waiting for the server's). After the first visit the server keeps the
+ * summary, so the check is quick.
+ */
+
+/** How long a saved reply waits for the "same engine?" check before the server is asked too (ms). */
+const SAVED_WAIT_MS = 10000;
+const FINGERPRINTS = ["code", "data", "assumptions"];
+
+/** True when two `hashes` records name the same engine: code, data and assumptions, all given. */
+export function sameEngine(a, b) {
+  return Boolean(a && b) && FINGERPRINTS.every((k) => typeof a[k] === "string" && a[k] !== "" && a[k] === b[k]);
+}
+
+/** The exported states listed beside the page (`/data/states.json`), read once; [] when none. */
+let savedList = null;
+function savedStates() {
+  savedList ||= file("states.json")
+    .then((d) => (d?.states || []).map((x) => x.code))
+    .catch(() => []);
+  return savedList;
+}
+
+const summaries = {};
+/**
+ * The server's summary of a state, asked once per page and shared by the screens and the
+ * check below (a failed ask is forgotten, so a later one asks again).
+ */
+function liveSummary(st) {
+  const s = code(st);
+  summaries[s] ||= live.summary(s).catch((err) => {
+    delete summaries[s];
+    throw err;
+  });
+  return summaries[s];
+}
+
+const savedGates = {};
+/**
+ * The state's check, made once per page. `index`: the saved index when the export holds the
+ * state (else null), known from two small files. `same`: true when the saved runs come from
+ * the engine the server runs now (the hashes, seed and draws of the saved summary and the
+ * server's own); it waits for the server's summary.
+ */
+function savedGate(st) {
+  if (!savedGates[st]) {
+    const listed = savedStates().then((list) => list.includes(st));
+    const index = listed.then(async (yes) => {
+      if (!yes) return null;
+      try {
+        const idx = await stateIndex(st);
+        const schema = Number.isInteger(idx.schema_version) ? idx.schema_version : 1;
+        return schema > STATIC_SCHEMA ? null : idx;
+      } catch {
+        return null;
+      }
+    });
+    // The two summaries and the state's shared pool are asked beside the index, not after it.
+    const same = listed.then(async (yes) => {
+      if (!yes) return false;
+      try {
+        const [idx, saved, now] = await Promise.all([index, file(`${st}/summary.json`), liveSummary(st)]);
+        if (!idx || !sameEngine(saved?.hashes, now?.hashes)) return false;
+        return idx.seed === now.seed && idx.draws === now.draws && saved.seed === now.seed && saved.draws === now.draws;
+      } catch {
+        return false;
+      }
+    });
+    index.then((idx) => idx && sharedPool(st)).catch(() => {});
+    savedGates[st] = { index, same };
+  }
+  return savedGates[st];
+}
+
+/** The live page asks for the list of exported states as it loads, before any screen asks. */
+if (!IS_STATIC && typeof window !== "undefined") savedStates();
+
+/**
+ * A saved single-reform run (saved with its top drivers) as the server sends it without them:
+ * no drivers, no drivers slide (the other slides numbered again) and no top inputs in the
+ * evidence mix. Checked against the server's own two replies in tests/test_saved_first.py.
+ */
+export function withoutDrivers(run) {
+  const e = run?.explanation;
+  if (e && typeof e === "object") {
+    if (e.drivers && typeof e.drivers === "object") e.drivers = {};
+    if (Array.isArray(e.slides)) {
+      const kept = e.slides.filter((x) => x?.kind !== "drivers");
+      if (e.slides.every((x, i) => x?.n === i + 1)) kept.forEach((x, i) => { x.n = i + 1; });
+      e.slides = kept;
+    }
+  }
+  for (const r of Object.values(run?.evidence?.reforms || {})) {
+    if (Array.isArray(r?.evidence_mix?.top_inputs)) r.evidence_mix.top_inputs = [];
+  }
+  return run;
+}
+
+const RUN_FIELDS = new Set(["state", "reforms", "overrides", "seed", "draws", "explain", "drivers", "preset"]);
+
+/**
+ * The saved run that is exactly the reply to `body`, as a loader, or null. The export saves
+ * each run with its explanation (`explanations` in the index) and a reform alone also with its
+ * top drivers; a request with drivers off gets that run without them (`withoutDrivers`).
+ */
+export function savedRun(body, idx) {
+  if (!body || Object.keys(body).some((k) => !RUN_FIELDS.has(k))) return null;
+  if ((body.seed ?? 0) !== idx.seed || (body.draws ?? idx.draws) !== idx.draws) return null;
+  const key = runKey(body, idx.package || []);
+  if (!key || !savedRuns(idx).includes(key)) return null;
+  const explain = body.explain ?? true;
+  if (explain !== (idx.explanations === true)) return null;
+  const alone = key !== "baseline" && key !== "package";
+  // An index that does not say whether a reform alone was saved with its drivers is not used.
+  if (explain && alone && typeof idx.drivers !== "boolean") return null;
+  const withDrivers = explain && alone && idx.drivers;
+  const drivers = body.drivers ?? false;
+  if (drivers && !withDrivers) return null;
+  const st = code(body.state);
+  return () => file(`${st}/runs/${key}.json`).then((run) => (withDrivers && !drivers ? withoutDrivers(run) : run));
+}
+
+/**
+ * Live: the saved reply (`pick(index)` gives its loader, or null when the export does not hold
+ * it) when the state's saved runs come from the server's own engine; else `ask(signal)`.
+ */
+async function savedOr(st, pick, ask) {
+  const gate = savedGate(code(st));
+  const load = await gate.index.then((idx) => (idx && pick(idx)) || null);
+  // A reply the export does not hold goes to the server at once.
+  if (!load) return ask();
+  const early = await Promise.race([gate.same, new Promise((ok) => setTimeout(() => ok(undefined), SAVED_WAIT_MS))]);
+  if (early === false) return ask();
+  if (early === true) return load().catch(() => ask());
+  // Not known yet: ask the server too, and show whichever answers first.
+  const stop = new AbortController();
+  const fresh = ask(stop.signal);
+  fresh.catch(() => {});
+  const saved = gate.same.then((ok) => (ok ? load() : Promise.reject(new Error("not the same engine"))));
+  try {
+    return await Promise.any([saved.then((v) => (stop.abort(), v)), fresh]);
+  } catch {
+    return fresh;
+  }
+}
+
+/**
+ * A saved map shown means the server has not run that scenario, and a county opened on it
+ * needs the run (the export saves county replies for the package only). So once a saved
+ * scenario has stayed on the map for `WARM_AFTER_MS`, the server is asked for its map in the
+ * background, which starts that run there; the reply is not used. Only the last such scenario
+ * is asked for, once per page.
+ */
+const WARM_AFTER_MS = 3000;
+let warmTimer = null;
+const warmed = new Set();
+function warmLater(sc) {
+  const key = `${code(sc.state)}?${scenarioQuery(sc)}`;
+  if (warmed.has(key)) return;
+  clearTimeout(warmTimer);
+  warmTimer = setTimeout(() => {
+    warmed.add(key);
+    live.map(sc).catch(() => warmed.delete(key));
+  }, WARM_AFTER_MS);
+}
+
+/** The live client, reading saved replies first where they are the same (see above). */
+const quick = {
+  ...live,
+  // The summary is the check itself (and the baseline run): one ask per page, shared.
+  summary: (st) => liveSummary(st),
+  run: (body) => savedOr(body.state, (idx) => savedRun(body, idx), (signal) => live.run(body, signal)),
+  map: (sc) =>
+    savedOr(
+      sc.state,
+      (idx) => {
+        const key = runKey(sc, idx.package || []);
+        if (!key || !(idx.maps || []).includes(key)) return null;
+        return () =>
+          file(`${code(sc.state)}/maps/${key}.json`).then((reply) => {
+            if (key !== "package") warmLater(sc);
+            return reply;
+          });
+      },
+      (signal) => live.map(sc, signal),
+    ),
+  stateTracts: (st, reforms = [], overrides = {}) =>
+    savedOr(
+      st,
+      (idx) => {
+        const key = runKey(tractScenario(st, reforms, overrides), idx.package || []);
+        return key && (idx.tracts || []).includes(key) ? () => file(`${code(st)}/tracts/${key}.json`) : null;
+      },
+      (signal) => live.stateTracts(st, reforms, overrides, signal),
+    ),
+  tractFunnel: (st, reform, overrides = {}) =>
+    savedOr(
+      st,
+      (idx) =>
+        !Object.keys(overrides || {}).length && (idx.tract_funnels || []).includes(reform)
+          ? () => file(`${code(st)}/tract-funnel/${encodeURIComponent(reform)}.json`)
+          : null,
+      (signal) => live.tractFunnel(st, reform, overrides, signal),
+    ),
+  validation: (st = "TL") =>
+    savedOr(st, () => () => file(`${code(st)}/validation.json`), (signal) => live.validation(st, signal)),
+  /** The export saves each county's reply for the package only (the five reforms together). */
+  county: (st, fips, query = "") =>
+    savedOr(
+      st,
+      (idx) => {
+        const q = new URLSearchParams(query);
+        if ([...q.keys()].some((k) => k !== "s" && k !== "r") || (q.has("s") && code(q.get("s")) !== code(st))) return null;
+        const reforms = (q.get("r") || "").split(",").filter(Boolean);
+        return runKey({ reforms }, idx.package || []) === "package" && (idx.counties || []).includes(fips)
+          ? () => file(`${code(st)}/counties/${fips}.json`)
+          : null;
+      },
+      (signal) => live.county(st, fips, query, signal),
+    ),
+  permitYears: (st) =>
+    savedOr(
+      st,
+      (idx) => (idx.permit_years ? () => file(`${code(st)}/permit-years.json`) : null),
+      (signal) => live.permitYears(st, signal),
+    ),
+};
+
 /** The client for this build. Every screen imports this, never `fetch` directly. */
-export const api = IS_STATIC ? fixed : live;
+export const api = IS_STATIC ? fixed : quick;
 
 /** Forget cached indexes (tests). */
 export function resetApiCache() {
@@ -1426,7 +1668,19 @@ export async function districtsReply(sc, chamber = "lower") {
     return file(`${code(sc.state)}/districts/${encodeURIComponent(chamber)}/${key}.json`, COMBO_ONLY);
   }
   const qs = scenarioQuery(sc);
-  return slowGet(`${API_BASE}/states/${code(sc.state)}/districts?chamber=${encodeURIComponent(chamber)}${qs ? `&${qs}` : ""}`);
+  // The local app reads a saved reply first when it is the server's own ("Saved results in the
+  // local app"): the export saves both chambers for every saved run.
+  return savedOr(
+    sc.state,
+    (idx) => {
+      const key = runKey(sc, idx.package || []);
+      return key && idx.districts && (idx.district_chambers || []).includes(chamber) && savedRuns(idx).includes(key)
+        ? () => file(`${code(sc.state)}/districts/${encodeURIComponent(chamber)}/${key}.json`)
+        : null;
+    },
+    (signal) =>
+      slowGet(`${API_BASE}/states/${code(sc.state)}/districts?chamber=${encodeURIComponent(chamber)}${qs ? `&${qs}` : ""}`, signal),
+  );
 }
 
 /** The note when the static site holds no ADU budget-and-target grid for a state. */

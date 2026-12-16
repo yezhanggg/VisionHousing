@@ -37,11 +37,9 @@ def explained(result):
 def _rule_forms(value: float) -> set[str]:
     """The ways the rule may write one record value (a count, a number, a percent)."""
     v = abs(float(value))
-    return {
-        normalise(num(v, DISPLAY_SIG)),
-        normalise(count(v, DISPLAY_SIG)),
-        normalise(num(100.0 * v, DISPLAY_SIG)),
-    }
+    written = (num(v, DISPLAY_SIG), count(v, DISPLAY_SIG), num(100.0 * v, DISPLAY_SIG))
+    # A count under one is written "under 1": its number token is "1".
+    return {normalise(tok) for w in written for tok in (numbers_in(w) or [w])}
 
 
 def _record_cites(texts):
@@ -178,7 +176,9 @@ def test_generated_tables_print_each_result_like_the_screens():
         (1235.0, "1,240"),
         (41903.9, "41,900"),
         (999.6, "1,000"),
-        (0.587, "0.587"),
+        (0.587, "under 1"),  # homes are written whole: under one is "under 1", never 0.587
+        (-0.587, "\u2212under 1"),
+        (0.0, "0"),
     ],
 )
 def test_count_rounds_the_exact_value_once_halves_away_from_zero(value, text):

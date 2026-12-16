@@ -39,8 +39,8 @@
 # Unknown stays unknown. Adoption, amendment and effective dates are kept
 # apart; with no effective date a reading counts from its reviewed_on date.
 # These readings enter only named variants (vt_missing_middle_town_bylaws,
-# vt_parking_town_bylaws, wy_parking_local in variants.yaml), never a benchmark
-# headline: the benchmarks read Vermont's state floor (statutory_rights.yaml)
+# vt_parking_town_bylaws, wy_parking_local, oh_parking_local, me_parking_local,
+# nc_parking_local in variants.yaml), never a benchmark headline: the benchmarks read Vermont's state floor (statutory_rights.yaml)
 # and the pack's mapped sewer share, not these rows. A variant places a reading
 # on tracts by 2020 housing units: a town (10-digit geoid) through the pack's
 # tract_municipalities, a Census place (7-digit geoid, Wyoming's cities)
@@ -48,13 +48,18 @@
 #
 # Ohio, Maine and North Carolina (read 2026-12-06): parking minimums only, from
 # each city's, town's or county's own site (never a commercial code host or a
-# vendor records service). No variant reads them yet: the verified places hold
-# too small a share of each state's 2020 housing units (well under 15% in each)
-# to say anything about the state. Ohio cities are
-# Census places (7-digit geoid, tract_places); Ohio's block assignment file has
-# no county subdivision member, so its townships are not listed. Maine towns
-# are county subdivisions (10-digit geoid, tract_municipalities). North Carolina
-# counties are listed by county code for their unincorporated area.
+# vendor records service). The verified places hold too small a share of each
+# state's 2020 housing units (well under 15% in each) to say anything about the
+# state, so they enter only the named variants oh_parking_local,
+# me_parking_local and nc_parking_local (off by default; each speaks for its
+# places, not the state; record parking_verified_share gives their share). Ohio
+# cities are Census places (7-digit geoid, tract_places); Ohio's block
+# assignment file has no county subdivision member, so its townships are not
+# listed. Maine towns are county subdivisions (10-digit geoid,
+# tract_municipalities). North Carolina counties are listed by county code
+# (5-digit geoid) for their unincorporated area: a variant places a county's
+# rule on the county's tract_places pieces outside every incorporated place
+# (places_2020; census-designated places count as unincorporated).
 
 version: 1
 

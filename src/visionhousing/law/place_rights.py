@@ -12,11 +12,15 @@ the inputs the benchmark funnels take.
 The settings are the ``or_application``, ``wa_application`` and ``me_application``
 blocks of ``assumptions/law/statutory_rights.yaml``. Each block names:
 
-- **place groups**: kinds of places a statute reaches, tested by script on the 2020
-  Census counts in the pack (``places_2020``: each place's population, kind and
-  counties; ``counties``: each county's 2020 population). For example "cities of more
-  than 2,500 people" or "the unincorporated part of counties of 50,000 or more". No
-  list of places is typed anywhere: the groups are rules, applied to the counts.
+- **place groups**: kinds of places a statute reaches, tested by script on the counts
+  in the pack (``places_2020``: each place's 2020 population, kind and counties;
+  ``counties``: each county's 2020 population). For example "cities of more than 2,500
+  people" or "the unincorporated part of counties of 50,000 or more". Where a block
+  names a state population estimate as its count (``population_count``; Washington:
+  the Office of Financial Management's April 1 estimates, the count its statutes
+  name), a city's size is that estimate (the engine joins it in); county sizes keep
+  the 2020 counts. No list of places is typed anywhere: the groups are rules,
+  applied to the counts.
 - **parts** (``adu``, ``missing_middle``, ``parking``, ``tod``): the provision, the
   areas it reaches (one or more place groups, each with the day it starts there), and
   for missing middle the homes it already allows on a lot (read from the provision's
@@ -37,6 +41,7 @@ pack, or a county that no county group names, stops with an error, never a guess
 
 from __future__ import annotations
 
+import calendar
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
 from typing import Any
@@ -50,9 +55,11 @@ from visionhousing.law.timeline import TimelineRecord
 __all__ = [
     "APPLICATION_KEYS",
     "TRACT_GROUPS",
+    "add_months",
     "application",
     "application_states",
     "area_masks",
+    "part_tests_sizes",
     "part_years",
     "place_rows",
     "read_dates",
@@ -166,6 +173,28 @@ def uses_place_tables(part: Mapping[str, Any]) -> bool:
     )
 
 
+SIZE_TESTS = frozenset(
+    {"more_than", "at_least", "less_than", "at_most", "county_has_place_at_least"}
+)
+"""Place-group keys that test a city's own size (the count a population-count rule sets);
+the ``county_population_*`` keys test county sizes, which keep the 2020 counts."""
+
+
+def part_tests_sizes(app: Mapping[str, Any], part: Mapping[str, Any]) -> bool:
+    """Whether a place group of the part (its ``areas`` or ``levels``) tests a city's size.
+
+    A part that tests only county sizes and place kinds (Washington's ADU and
+    station-area rules) reads no city count, so its population-count rule is not used.
+    """
+    groups = app.get("place_groups") or {}
+    names = {
+        str(g)
+        for area in [*(part.get("areas") or ()), *(part.get("levels") or ())]
+        for g in area.get("groups") or ()
+    }
+    return any(set(groups.get(g) or {}) & SIZE_TESTS for g in names)
+
+
 def _county_word(name: str) -> str:
     text = " ".join(str(name).split())
     return text[: -len(" County")] if text.endswith(" County") else text
@@ -184,8 +213,8 @@ def place_rows(
     places), ``county_pop`` (2020 count), ``county_name`` (without " County"),
     ``county_top_place_pop`` (2020 count of the county's largest incorporated place).
 
-    ``place_population`` (a named variant's state estimate, place code to count)
-    replaces the 2020 count of each place it names in ``place_pop`` and
+    ``place_population`` (the state estimate the run's population count reads, place
+    code to count) replaces the 2020 count of each place it names in ``place_pop`` and
     ``county_top_place_pop``; a place it does not name keeps its 2020 count. The
     homes and county counts stay the 2020 ones.
     """
@@ -284,6 +313,19 @@ def _county_group_dates(app: Mapping[str, Any], rows: pd.DataFrame, field: str) 
     return rows["county_name"].map(by_name).to_numpy(object)
 
 
+def add_months(day: date, months: int) -> date:
+    """``day`` moved by ``months`` whole months; a month's last day stays its last day."""
+    y, m = divmod(day.month - 1 + int(months), 12)
+    year, month = day.year + y, m + 1
+    last = calendar.monthrange(year, month)[1]
+    at_end = day.day == calendar.monthrange(day.year, day.month)[1]
+    return date(year, month, last if at_end else min(day.day, last))
+
+
+START_KEYS = frozenset({"county_group", "after_months"})
+"""Keys of a ``start`` given as a county group's date."""
+
+
 def area_masks(
     app: Mapping[str, Any],
     part: Mapping[str, Any],
@@ -294,7 +336,10 @@ def area_masks(
 
     An area's ``start`` is absent (reached whenever the provision is in force), a
     date, or ``{county_group: <field>}`` (the date of that field in the county's
-    group, ``county_groups`` of the block).
+    group, ``county_groups`` of the block), optionally ``after_months: <n>`` whole
+    months later (Washington: a city that passed a size line after 2020 takes the
+    new level 12 months after its next progress report, five years after its
+    county group's plan update, RCW 36.70A.635(11)(b)).
     """
     groups = app.get("place_groups") or {}
     out = []
@@ -310,7 +355,13 @@ def area_masks(
         if start is None:
             when = np.full(len(rows), date.min, dtype=object)
         elif isinstance(start, Mapping):
+            unknown_keys = sorted(set(start) - START_KEYS)
+            if unknown_keys:
+                raise ValueError(f"start {dict(start)}: unknown keys {unknown_keys}")
             when = _county_group_dates(app, rows, str(start["county_group"]))
+            if start.get("after_months"):
+                months = int(start["after_months"])
+                when = np.array([add_months(w, months) for w in when], dtype=object)
         else:
             d0 = start if isinstance(start, date) else date.fromisoformat(str(start))
             when = np.full(len(rows), d0, dtype=object)

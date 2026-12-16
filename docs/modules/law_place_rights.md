@@ -12,8 +12,9 @@ reaches. [`engine/place_rights.py`](engine_place_rights.md) turns that into benc
 `assumptions/law/statutory_rights.yaml`. Each block has:
 
 - `read_on`: the day of each window year the rights are read on (`07-01`);
-- `place_groups`: rules for kinds of places, tested by script on the pack's 2020 Census counts
-  (`places_2020` for places, `counties` for counties): `kind` (incorporated or unincorporated),
+- `place_groups`: rules for kinds of places, tested by script on the pack's counts
+  (`places_2020` for places, `counties` for counties; a city's size is the state estimate the
+  block's `population_count` names, where it names one): `kind` (incorporated or unincorporated),
   `more_than`, `at_least`, `less_than`, `at_most` (the place's count),
   `county_population_at_least` / `_less_than` / `_more_than`, `county_has_place_at_least`,
   `in_counties` / `not_in_counties` (county names). Any other key stops with an error;
@@ -26,9 +27,18 @@ reaches. [`engine/place_rights.py`](engine_place_rights.md) turns that into benc
   (urban growth boundaries, Oregon's Metro district and metropolitan areas, Washington's Growth
   Management Act counties, Maine's designated growth areas).
 
-No list of places is typed: every group is a rule applied to the counts. The statutes name other
-counts (Oregon's certified estimates, Washington's Office of Financial Management estimates);
-neither is a registered source, so the 2020 decennial count stands in and the notes say so.
+No list of places is typed: every group is a rule applied to the counts. Washington's statutes
+size cities by Office of Financial Management estimates (RCW 36.70A.635(1), RCW
+35.21.994(6)(a)), so `wa_application.population_count` names OFM's April 1 estimates (pack
+table `places_state_estimate`); the 2020 Census is the named variant `census_2020`, and a pack
+without the table falls back to it with a note. County sizes keep the 2020 counts. A
+middle-housing level may say `count: census_2020` (sized on the 2020 count whatever the
+block names), and a `start` may add `after_months` to a county group's date: Washington's
+levels bind from the county group's plan update for cities that met a line on the 2020 data,
+and 72 months later (the next progress report five years on, plus 12 months) for cities that
+passed it on a later estimate (RCW 36.70A.635(11)). Oregon's statutes name certified Portland
+State University estimates, which are not a registered source, so the 2020 decennial count
+stands in there and the notes say so.
 
 ## What it computes
 

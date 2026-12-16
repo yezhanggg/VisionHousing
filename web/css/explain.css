@@ -328,9 +328,8 @@
   height: 16px;
   border: 1.5px solid currentColor;
   border-radius: 50%;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 11px;
-  font-style: italic;
   font-weight: 700;
   line-height: 1;
 }
@@ -575,7 +574,6 @@
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text-muted);
-  font-family: var(--font-mono);
   font-size: 10.5px;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -732,7 +730,6 @@
 }
 
 .xs-id {
-  font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--text-quiet);
   overflow-wrap: anywhere;

@@ -125,7 +125,7 @@ export function StepChart({ title, items = [], note, xLabel = "", valueLabel = "
   // A new set of shares crossfades (old steps fade out over the new ones).
   const fade = useCrossfade(items.map((x) => `${x.label}=${x.text}`).join("|"));
   return html`<${ChartFrame} title=${title} summary=${chartSummary(title, items)} note=${note}
-      cols=${[xLabel || "At least", valueLabel, ...(se ? ["Monte Carlo standard error"] : [])]} rows=${rows} className="chart-step">
+      cols=${[xLabel || "At least", valueLabel, ...(se ? ["Give or take: simulation noise (Monte Carlo standard error)"] : [])]} rows=${rows} className="chart-step">
     <div class=${`step-chart ${fade.className}`} ref=${fade.ref}>
       <svg viewBox=${`0 0 ${W} ${H}`} preserveAspectRatio="none" class="step-svg" aria-hidden="true" focusable="false">
         ${items.map((x, i) => html`<rect class="step-col" x=${(i * step + 0.6).toFixed(2)} y=${y(x.value || 0).toFixed(2)}
@@ -133,7 +133,7 @@ export function StepChart({ title, items = [], note, xLabel = "", valueLabel = "
         <path class="step-line" d=${d.trim()} pathLength="1" />
       </svg>
       <ol class="step-labels" style=${`--n: ${n}`}>
-        ${items.map((x) => html`<li><strong>${x.text}</strong><span>${x.label}</span>${x.se && html`<span class="step-se" title=${`Monte Carlo standard error ${x.se}`}>${x.seShort || x.se}</span>`}</li>`)}
+        ${items.map((x) => html`<li><strong>${x.text}</strong><span>${x.label}</span>${x.se && html`<span class="step-se" title=${`Give or take ${x.se} of simulation noise (Monte Carlo standard error)`}>${x.seShort || x.se}</span>`}</li>`)}
       </ol>
     </div>
   <//>`;

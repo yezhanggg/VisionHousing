@@ -421,7 +421,7 @@ function districtFace(row, reply) {
     name: row.name,
     big: r?.shown ? splitNum(r.shown.p50).num : "—",
     unit: `${row.headline ? "homes added" : "baseline homes"}, middle`,
-    range: r?.shown ? { text: `likely ${r.shown.p10} to ${r.shown.p90}` } : null,
+    range: r?.shown ? { text: `${row.headline ? "likely" : "range"} ${r.shown.p10} to ${r.shown.p90}` } : null,
     cls: cls ? { colour: DISTRICT_COLOURS[row.class], text: per } : null,
     extra: row.caveat
       ? [{ className: "district-caveat-badge", node: html`<span class="key-swatch is-hatch"></span>Split-share caveat: ${row.split_share_shown} of its homes are in shared tracts` }]

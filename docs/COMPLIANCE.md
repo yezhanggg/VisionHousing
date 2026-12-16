@@ -14,7 +14,7 @@ Each pass/fail requirement of the Challenge, and where this repository meets it.
 | Permissive dependencies only | `scripts/licence_audit.py` (inside `make verify`), full table in [`DISCLOSURES.md`](../DISCLOSURES.md) | Done |
 | Software bill of materials | [`sbom/visionhousing.cdx.json`](../sbom/visionhousing.cdx.json) (CycloneDX), written by `scripts/sbom.py` (`make sbom`) from `uv.lock` and `web/package-lock.json`; `make sbom-check` (inside `make verify` and CI) fails if it is stale. The dependency table in [`DISCLOSURES.md`](../DISCLOSURES.md) lists every locked package with its version and licence | Done. GitHub's own export (Insights, Dependency graph, Export SBOM) can be attached to the submission as a second copy |
 | Data fetched by script, no large datasets in git | `make data` (`visionhousing fetch` and `build`), `src/visionhousing/data/`, `data/README.md`, `.gitignore` (`data/` is ignored). `web/public/data/` holds only the tool's own saved results for the no-server site, kept under the export's size limit; it holds no source data | Done |
-| Disclosures | [`DISCLOSURES.md`](../DISCLOSURES.md): AI tools, services, dependencies, datasets, and the optional Ask assistant (its model, its API, what is sent, nothing kept; off without a key) | Done. Generated tables are refreshed by `scripts/gen_docs_tables.py` |
+| Disclosures | [`DISCLOSURES.md`](../DISCLOSURES.md): tools, services, dependencies, datasets, and the optional Ask assistant (its model, its API, what is sent, nothing kept; off without a key) | Done. Generated tables are refreshed by `scripts/gen_docs_tables.py` |
 | Data provenance | [`DATA_PROVENANCE.md`](../DATA_PROVENANCE.md), built from the source registry | Done. Generated tables are refreshed by `scripts/gen_docs_tables.py` |
 | Every number in the documents comes from the engine | Results and assumption values sit in generated blocks written by `scripts/gen_docs_tables.py`; `make docs` fails if one is stale | Done. `make docs` runs inside `make verify` and in CI |
 | At least one entire state, results at the state level; the method runs for states with less complete data | Pennsylvania in depth; the other states on the same code and commands, with thinner data ([`MODEL_AND_ASSUMPTIONS.md`](MODEL_AND_ASSUMPTIONS.md), sections 3.4 and 3.5; [`TECHNICAL_APPENDIX.md`](TECHNICAL_APPENDIX.md), section G) | Done |
@@ -27,7 +27,7 @@ These are GitHub settings, not files, so no script in this repository can turn t
 **Dependabot.** Owner steps:
 
 1. On GitHub, open the repository, then **Settings → Advanced Security** (on some accounts: **Settings → Code security and analysis**).
-2. Under **Dependabot**, click **Enable** for **Dependabot alerts**, then for **Dependabot security updates**. Version updates are already configured by `.github/dependabot.yml`.
+2. If **Dependency graph** is off, click **Enable** for it first: Dependabot alerts and GitHub's SBOM export both need it. Then, under **Dependabot**, click **Enable** for **Dependabot alerts**, then for **Dependabot security updates**. Version updates are already configured by `.github/dependabot.yml`.
 3. Open **Security → Dependabot**. For each open alert: merge the fix pull request Dependabot opens, or dismiss it with a written reason. Merge or close the open version-update pull requests.
 4. Done when the Dependabot tab shows no open critical or high alert.
 
@@ -40,7 +40,7 @@ These are GitHub settings, not files, so no script in this repository can turn t
 
 ## Sources at a glance
 
-All data is public. Almost all of it is downloaded by script from its publisher, and none is stored in this repository. Three inputs are not scripted, and each is documented: four Massachusetts files the state serves only to a browser, the law readings a person read and cited, and the ADU fit table. The full list, with version, access date, licence, cleaning steps and limits, is in [`DATA_PROVENANCE.md`](../DATA_PROVENANCE.md).
+All data is public. Almost all of it is downloaded by script from its publisher, and none is stored in this repository. Four kinds of input are not scripted, and each is documented: four Massachusetts files the state serves only to a browser, two state population files (North Carolina and Washington) that only named variants read, the law readings a person read and cited, and the ADU fit table. The full list, with version, access date, licence, cleaning steps and limits, is in [`DATA_PROVENANCE.md`](../DATA_PROVENANCE.md).
 
 ## Limitations at a glance
 

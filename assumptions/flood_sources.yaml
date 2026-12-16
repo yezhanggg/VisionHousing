@@ -1,0 +1,59 @@
+# State-hosted copies of FEMA's flood map, for states where FEMA's own map service is not read.
+#
+# Read by visionhousing.data.sources.hazards (state_flood_source) and the hazards build
+# (features/hazards_build.py). Method: docs/modules/hazards.md. Words and choices only:
+# nothing here changes an estimate by itself; the flood share feeds the practical
+# capacity screen (assumptions/capacity.yaml) through hazard_tract.sfha_share.
+#
+# FEMA's own service (hazards.fema.gov) is read only for the states in its host-policy
+# exception (assumptions/host_policy.yaml). For a state listed here, the flood-zone
+# polygons come instead from the state agency's public copy of the effective flood map,
+# read the same way, one county box at a time. A state in neither list keeps blank flood
+# shares ("not read").
+#
+# Fields per state:
+#   source        registry id (src/visionhousing/data/sources.yaml)
+#   zones_url     ArcGIS REST layer with the flood-zone polygons
+#   sfha_where    the query that keeps only the Special Flood Hazard Area (zones A and V)
+#   chunk         polygons asked for per request (at most the layer's maxRecordCount)
+#   coverage      how "inside a digital flood map" is judged (FEMA's own service has an
+#                 "NFHL availability" layer; the state copies do not):
+#                   panels           the union of the effective FIRM panel outlines (panels_url)
+#                   countywide_dfirm the whole county, when the layer holds polygons of the
+#                                    county's countywide digital map (DFIRM_ID = state + county
+#                                    + "C"); otherwise none of it (flood shares blank)
+#   checked_on    the day the layer and its host's robots file were last read
+
+version: 1
+
+states:
+  NC:
+    source: ncem_fris_flood
+    zones_url: https://spartagis.ncem.org/arcgis/rest/services/Public/FRIS_FloodZones/MapServer/2
+    sfha_where: "SFHA_TF = 1"
+    chunk: 1000
+    coverage: panels
+    panels_url: https://spartagis.ncem.org/arcgis/rest/services/Public/FRIS_Panels/MapServer/0
+    panels_where: "1=1"
+    checked_on: 2026-12-15
+  OR:
+    source: dogami_fema_flood
+    zones_url: https://gis.dogami.oregon.gov/arcgis/rest/services/Public/FEMA_Flood/MapServer/2
+    sfha_where: "SFHA_TF = 'T'"
+    chunk: 500
+    coverage: countywide_dfirm
+    dfirm_field: DFIRM_ID
+    checked_on: 2026-12-15
+
+# Checked and not listed (2026-12-15), so these states keep blank flood shares:
+#   ME  gis.maine.gov (no robots file): the Floodplain Management Program's flood map service
+#       asks for a key ("Token Required"), so it is not public; the GeoLibrary's flood items
+#       sit on services1.arcgis.com, whose robots address answers 403, and none is the NFHL.
+#   MI  the state's map servers (gisagoegle, gisagocss and gisp.mcgi on state.mi.us, no robots
+#       files) hold no flood-zone layer; the state's open-data hub lists none.
+#   OH  gis.ohiodnr.gov, the Department of Natural Resources' floodplain map host, disallows
+#       every path in its robots file; the other state servers (geo.epa.ohio.gov,
+#       maps.ohio.gov, gis2.ohiodnr.gov, ODOT) hold no FEMA flood layer.
+#   WA  gis.ecology.wa.gov (no robots file) holds a Department of Ecology copy, but it covers
+#       20 of 39 counties as of about 2021, and Ecology's terms forbid commercial and political
+#       use of its material, including any lobbying effort.

@@ -8,6 +8,8 @@ picked, and its line gives the reason (no brackets).
 
 from __future__ import annotations
 
+import re
+
 import test_shell as shell
 from colour_picker import colour_button, colour_option, colour_options, expect_colour, pick_colour
 from playwright.sync_api import expect
@@ -23,7 +25,9 @@ def test_list_rows_and_aria(browser, base_url):
     button = colour_button(page)
     expect(button).to_have_attribute("aria-haspopup", "listbox")
     expect(button).to_have_attribute("aria-expanded", "false")
-    expect(button).to_have_attribute("aria-describedby", "map-now")
+    # No line under the section repeats what the map shows: the button names it.
+    expect(button).not_to_have_attribute("aria-describedby", re.compile(r"."))
+    expect(page.get_by_test_id("map-now")).to_have_count(0)
     expect(button).to_have_accessible_name("Colour by Homes added")
     expect_colour(page, "homes")
     # Closed: the list is in the page but hidden.
@@ -116,7 +120,7 @@ def test_keys_and_greyed_options(browser, base_url):
     expect(box).to_be_hidden()
     expect(button).to_be_focused()
     expect_colour(page, "coverage")
-    expect(page.get_by_test_id("map-now")).to_contain_text("evidence coverage")
+    expect(button).to_have_accessible_name("Colour by Evidence coverage")
     expect(colour_option(page, "coverage")).to_have_attribute("aria-selected", "true")
     # Space opens and picks too: back to Homes added.
     page.keyboard.press("Space")

@@ -43,14 +43,14 @@ async function save(url, name) {
   }
 }
 
-/** Download the engine's CSV of a scenario. */
 /** The line shown while an export is being made (a package run takes longest). */
 export function preparing(sc, what) {
   return (sc?.reforms || []).length > 1
-    ? `Preparing ${what} for all the reforms together… this can take a minute.`
+    ? `Preparing ${what} for the reforms together… this can take a minute.`
     : `Preparing ${what}…`;
 }
 
+/** Download the engine's CSV of a scenario. */
 export async function downloadCsv(sc) {
   const url = await api.exportUrl("csv", sc);
   if (!url) return showToast(why(sc), 3600);

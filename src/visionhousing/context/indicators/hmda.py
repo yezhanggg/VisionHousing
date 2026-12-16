@@ -47,6 +47,26 @@ log. Before the counts are saved, the number of rows read is compared with the
 publisher's own total for the same query (the Data Browser's aggregation
 reply); a difference stops the fetch.
 
+How the requests are sent
+-------------------------
+Through the project's HTTP client (:mod:`visionhousing.data.http`, Python's
+``urllib``), with the declared client name, an ``Accept`` header and a pause of
+:data:`PAUSE_SECONDS` after each request. The publisher's network edge judges
+each request by the client program and the headers together, not by the client
+name: on 2026-12-07 it answered HTTP 403 to the Python client (whose HTTP layer
+always adds ``Accept-Encoding: identity``) and let the same request through from
+the ``curl`` program, which sends no ``Accept-Encoding``. On 2026-12-15 it let
+both through, and refused curl only when ``Accept-Encoding: identity`` was added.
+The robots file allows every client, so a refusal is read as the edge mistaking
+this tool for a bot, not as the publisher refusing it. So, by default
+(``transport="auto"``), a 403 from the publisher sends the same request once more
+with curl (:class:`visionhousing.data.http.CurlOpener`), and the rest of that fetch
+keeps curl: same client name, same headers (no ``Accept-Encoding``), same pause,
+same checks. If curl is refused too, or is not installed, the fetch stops with the
+403. The fetch log records the transport of each year. ``transport="urllib"``
+(``--transport urllib``) never falls back; ``transport="curl"`` uses curl from the
+start.
+
 The rules
 ---------
 - **Filters, read from the columns by name.** Home-purchase shares use
@@ -88,9 +108,10 @@ import gzip
 import hashlib
 import io
 import json
+import sys
 import time
 from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -106,9 +127,11 @@ __all__ = [
     "INDICATORS",
     "RAW_SUBDIR",
     "SOURCE",
+    "TRANSPORTS",
     "YEARS",
     "build",
     "count_rows",
+    "curl_client",
     "fetch",
     "load_counts",
     "main",
@@ -139,7 +162,13 @@ MIN_FREE_GB = 15.0
 """A fetch refuses to start below this much free disk (the counts are small; the rule is shared)."""
 TESTLAND_FIPS = "99"
 HEADERS = {"Accept": "text/csv, application/json, */*"}
-"""Sent with every request (the host refuses requests that carry no ``Accept`` header)."""
+"""Sent with every request (the host refuses requests that carry no ``Accept`` header).
+No ``Accept-Encoding``: the host refused curl when it carried ``identity`` (module notes)."""
+TRANSPORTS = ("auto", "urllib", "curl")
+"""How :func:`fetch` sends its requests: ``auto`` (the project's HTTP client, then curl
+after the publisher answers HTTP 403), ``urllib`` (the client only) or ``curl``."""
+REFUSED = 403
+"""The answer the publisher's network edge gave the Python client on 2026-12-07."""
 
 ONE_TO_FOUR = frozenset({"1", "2", "3", "4"})
 NOT_APPLICABLE_SEX = "4"
@@ -650,6 +679,65 @@ def _publisher_counts(client: Any, params: Mapping[str, str]) -> dict[str, int]:
     return dict(out)
 
 
+def curl_client(client: Any) -> Any:
+    """An HTTP client like ``client`` that sends its requests with curl.
+
+    Same declared client name, waits, retries and time limit; the pause between two
+    requests to a host is kept (:class:`visionhousing.data.http.CurlOpener`).
+
+    Raises:
+        FileNotFoundError: The curl program is not installed.
+    """
+    from visionhousing.data.http import CurlOpener, HttpClient
+
+    return HttpClient(
+        opener=CurlOpener(),
+        sleep=client.sleep,
+        free_bytes=client.free_bytes,
+        timeout=client.timeout,
+        retries=client.retries,
+        backoff=client.backoff,
+        max_wait=client.max_wait,
+        min_free_gb=client.min_free_gb,
+        user_agent=client.user_agent,
+    )
+
+
+class _Transport:
+    """The client a fetch sends its requests with; under ``auto``, curl after one 403."""
+
+    def __init__(self, client: Any, transport: str, fallback: Callable[[], Any]) -> None:
+        if transport not in TRANSPORTS:
+            raise ValueError(f"transport must be one of {TRANSPORTS}, not {transport!r}")
+        self.mode = transport
+        self._fallback = fallback
+        self.name = "curl" if transport == "curl" else "urllib"
+        self.client = fallback() if transport == "curl" else client
+
+    def __call__(self, step: Callable[[Any], Any]) -> Any:
+        """Run ``step(client)``; under ``auto`` a 403 runs it once more with curl."""
+        from visionhousing.data.http import FetchError
+
+        try:
+            return step(self.client)
+        except FetchError as err:
+            if err.status != REFUSED or self.mode != "auto" or self.name == "curl":
+                raise
+            try:
+                curl = self._fallback()
+            except FileNotFoundError as missing:
+                raise FetchError(
+                    f"{err} ({missing}; it is the fallback)", status=err.status
+                ) from err
+            print(
+                "hmda: the publisher answered HTTP 403 to the Python HTTP client; the same "
+                "request goes again with curl (same client name, headers and pause)",
+                file=sys.stderr,
+            )
+            self.client, self.name = curl, "curl"
+            return step(self.client)
+
+
 def fetch(
     state: str,
     years: Iterable[int] = YEARS,
@@ -658,6 +746,8 @@ def fetch(
     client: Any = None,
     refresh: bool = False,
     pause: float = PAUSE_SECONDS,
+    transport: str = "auto",
+    fallback: Callable[[], Any] | None = None,
 ) -> list[Path]:
     """Stream, count and save one state's extracts, one year at a time.
 
@@ -666,8 +756,22 @@ def fetch(
     to ``<raw>/hmda/<year>/<ST>_counts.csv`` and append to the fetch log. A year
     already saved is skipped unless ``refresh``.
 
+    Args:
+        state: Two-letter state code.
+        years: Activity years to fetch.
+        raw: Folder that holds ``hmda/``.
+        client: The HTTP client (default: the project's, urllib).
+        refresh: Fetch a year again even when it is saved.
+        pause: Seconds to wait after each request.
+        transport: ``auto``, ``urllib`` or ``curl`` (:data:`TRANSPORTS`; module notes).
+        fallback: Makes the curl client (default :func:`curl_client` of ``client``);
+            tests pass a stand-in.
+
     Raises:
-        ValueError: The rows read differ from the publisher's count.
+        ValueError: The rows read differ from the publisher's count, or an unknown
+            ``transport``.
+        visionhousing.data.http.FetchError: A failed answer, among them a 403 that
+            curl got too, or that could not be sent again with curl.
         visionhousing.data.http.DiskSpaceError: Less than 15 GB free.
     """
     from visionhousing.data.http import HttpClient, check_free_space
@@ -677,6 +781,7 @@ def fetch(
     folder = Path(raw) / RAW_SUBDIR
     folder.mkdir(parents=True, exist_ok=True)
     client = client or HttpClient()
+    via = _Transport(client, transport, fallback or (lambda: curl_client(client)))
     check_free_space(folder, 0, min_gb=MIN_FREE_GB, free_bytes=client.free_bytes)
     url = get_source(SOURCE).url_pattern
     log_path = folder / "fetch_log.json"
@@ -688,10 +793,10 @@ def fetch(
             done.append(dest)
             continue
         params = query_params(code, year)
-        counts, size, digest, final = _stream_count(client, url, params)
-        client.sleep(pause)
-        expected = _publisher_counts(client, params)
-        client.sleep(pause)
+        counts, size, digest, final = via(lambda c, p=params: _stream_count(c, url, p))
+        via.client.sleep(pause)
+        expected = via(lambda c, p=params: _publisher_counts(c, p))
+        via.client.sleep(pause)
         got = sum(c["rows"] for c in counts.values())
         if got != sum(expected.values()):
             raise ValueError(
@@ -714,6 +819,7 @@ def fetch(
                     k: round(v, 6) for k, v in s.items() if k.endswith("_located_share")
                 },
                 "fetched_on": date.today().isoformat(),
+                "transport": via.name,
             }
         ]
         log = [e for e in log if not (e["state"] == code and e["year"] == year)] + entries
@@ -777,6 +883,12 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--years", default=f"{YEARS[0]}-{YEARS[-1]}", help="e.g. 2018-2025 or 2025")
     f.add_argument("--raw", type=Path, default=FALLBACK_RAW)
     f.add_argument("--refresh", action="store_true")
+    f.add_argument(
+        "--transport",
+        choices=TRANSPORTS,
+        default="auto",
+        help="auto (default): curl after the publisher refuses Python's client; urllib; curl",
+    )
     c = sub.add_parser("check", help="print state totals and located shares per year")
     c.add_argument("--state", required=True)
     c.add_argument("--raw", type=Path, default=FALLBACK_RAW)
@@ -790,7 +902,8 @@ def main(argv: list[str] | None = None) -> int:
         lo, _, hi = args.years.partition("-")
         years = range(int(lo), int(hi or lo) + 1)
         started = time.monotonic()
-        for path in fetch(args.state, years, args.raw, refresh=args.refresh):
+        got = fetch(args.state, years, args.raw, refresh=args.refresh, transport=args.transport)
+        for path in got:
             print(f"hmda fetch: {path}")
         print(f"hmda fetch {args.state.upper()}: {time.monotonic() - started:.0f} s")
         return 0

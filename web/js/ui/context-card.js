@@ -577,11 +577,10 @@ export function StateBasics({ state, name = "" }) {
     </section>`;
   }
   return html`<section class="pv-card sb" data-testid="state-basics" aria-busy=${st.loading ? "true" : "false"}>
-    <p class="pv-label">About ${name || state}</p>
+    <p class="pv-label">About ${name || state} <span class="sb-not">(not in the estimate)</span></p>
     ${BASICS.map((g) => html`<div class="sb-group" key=${g.id} data-group=${g.id}>
       <p class="sb-group-title">${g.title}</p>
       <ul class="sb-grid">${tiles(g)}</ul>
     </div>`)}
-    <p class="sb-foot">The dot: where the state sits among all states, low to high. Background facts, not used in the estimate.</p>
   </section>`;
 }

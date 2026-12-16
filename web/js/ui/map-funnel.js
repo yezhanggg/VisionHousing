@@ -30,7 +30,7 @@ import { plain } from "../lib/format.js";
 import { signal } from "@preact/signals";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { Icon } from "./icons.js";
-import { dialView, mainMap, mapFunnel, view3d, yearView } from "./map-state.js";
+import { dialView, mainMap, mapFunnel, view3d } from "./map-state.js";
 import { reducedMotion, Ticker } from "./motion.js";
 import { Tabs } from "./panel.js";
 import { LAW_REFORMS, lawView } from "./law-changes.js";
@@ -183,7 +183,7 @@ export function MapFunnelSteps({ state, reform, overrides = {}, fips = "", count
   // A layout effect: the stop keys listen from the moment Play shows as pressed.
   useLayoutEffect(() => {
     if (!playing || !steps.length) return undefined;
-    // Any key or press stops it, except on the Play button itself (see years.js).
+    // Any key or press stops it, except on the Play button itself.
     const stop = (e) => {
       const own = e.target?.closest?.(".map-funnel-play") && (e.key === " " || e.key === "Enter");
       if (!own) setPlaying(false);
@@ -232,16 +232,15 @@ export function MapFunnelSteps({ state, reform, overrides = {}, fips = "", count
           }} onPointerDown=${(e) => e.stopPropagation()}>
         <${Icon} name=${playing ? "pause" : "play"} size=${13} /><span>${playing ? "Pause" : "Play"}</span></button>`}
     </div>
-    <p class="map-funnel-how">Each lot must pass four checks: ${steps.map((x) => stageName(x).toLowerCase()).join(" → ")}. Pick one to colour the map by it.</p>
     <${Tabs} group=${`map-funnel-${fips || "state"}`} label="Funnel stage shown on the map" tabs=${tabs} current=${String(i)}
       onChange=${(id) => (mapFunnel.value = { ...mapFunnel.peek(), reform, step: Number(id) })} />
     ${step
       ? html`<dl class="map-funnel-counts">
-          <div><dt>${countyName || "County"}</dt><dd>${fips ? html`<${Ticker} text=${say(cty, ci)} />` : html`<span class="tick">Open a county to see its tracts</span>`}</dd></div>
+          ${fips && html`<div><dt>${countyName || "County"}</dt><dd><${Ticker} text=${say(cty, ci)} /></dd></div>`}
           <div><dt>State</dt><dd><${Ticker} text=${step.state?.shown ? `${step.state.shown.p10} to ${step.state.shown.p90}` : "—"} live=${true} /></dd></div>
         </dl>
-        <p class="card-sub map-funnel-label">${stageName(step)}: ${step.label}. Likely range (P10 to P90).${changed ? html` <strong class="map-funnel-unit">Scale changes: now ${unitWord(step.unit)}, not ${unitWord(steps[i - 1].unit)}.</strong>` : ""}</p>`
-      : html`<p class="card-sub map-funnel-label" data-testid="funnel-homes-added">The map shows the homes this reform adds, county by county. Press a stage to shade the map by it instead.</p>`}
+        <p class="card-sub map-funnel-label">${stageName(step)}: ${step.label}.${changed ? html` <strong class="map-funnel-unit">Scale changes: now ${unitWord(step.unit)}, not ${unitWord(steps[i - 1].unit)}.</strong>` : ""}</p>`
+      : null}
   </div>`;
 }
 
@@ -337,7 +336,7 @@ export function MapFunnelLayer({ sc, picked, outlines }) {
   // (ui/law-changes.js) have the map to themselves.
   const lawOn = lawView.value.on && LAW_REFORMS.includes(f.reform);
   const i = shownStage(f, steps);
-  const on = Boolean(map && f.reform && i >= 0) && !yearView.value.on && !dialView.value && !lawOn;
+  const on = Boolean(map && f.reform && i >= 0) && !dialView.value && !lawOn;
 
   // Layers once per map: county stage fill, tract stage fill and its outline.
   useEffect(() => {

@@ -27,16 +27,19 @@ What it fills (only the text between ``<!-- generated: NAME -->`` and
 - ``docs/TECHNICAL_APPENDIX.md``: the full assumption tables (every ledger entry), the
   inputs each thin-data state fell back on, the yearly split of the results, and the
   Massachusetts and Wyoming headline results (appendix G.3 and G.4), from their saved runs.
-- ``docs/POLICY_SCENARIO_COMPARISON.md``: the headline results per state, the package
-  arithmetic and the top inputs per reform, from the same saved runs.
+- ``docs/POLICY_SCENARIO_COMPARISON.md``: Pennsylvania's headline results, the package
+  arithmetic, the top input per reform and the ADU-or-fees ranking test, from the same saved
+  runs (other states: the Overview, section 3.4, and Technical Appendix G).
 - ``docs/methods/tod.md`` and Technical Appendix G: one line per state whose transit-oriented
   density result is not shown or adds no homes, from each saved TOD run's status view.
-- Overview section 2 and 3.5: the ledger's evidence counts (``assumptions/parameters.yaml``)
-  and the state input matrix (what kind of evidence stands behind each key input, per state).
+- Overview section 2 and Technical Appendix G: the ledger's evidence counts
+  (``assumptions/parameters.yaml``) and the state input matrix (what kind of evidence stands
+  behind each key input, per state). Appendix B also holds the baseline under each rule and
+  the reconciliation with each state's own yearly totals.
   Technical Appendix D and G: the existing fee and parking variants beside their benchmark
   (``PA/alternatives.json``) and every saved state's middle and likely range per reform.
 - ``docs/methods/county_model.md``, ``docs/modules/context_county_model.md``, appendix F.5,
-  Overview 4.9 and ``docs/USER_GUIDE.md``: the national county model's findings, tests and
+  Overview 4.8 and ``docs/USER_GUIDE.md``: the national county model's findings, tests and
   state comparison, from ``web/public/data/US/county_model.json``, its settings and its
   results file (``assumptions/context/``).
 - ``docs/methods/ask_assistant.md`` and ``docs/modules/ask.md``: the optional Ask
@@ -426,14 +429,41 @@ def feeds_without_terms(root: Path) -> str:
     )
 
 
+def _header_comment(path: Path) -> tuple[str, str]:
+    """A YAML file's opening comment as ``(title, the rest)``; empty strings when it has none.
+
+    The title is the first comment line up to any bracket; the rest is the remaining
+    comment lines joined. Used for generated calibration files that carry no provenance.
+    """
+    if not path.is_file():
+        return "", ""
+    lines = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("#"):
+            break
+        lines.append(line.lstrip("#").strip())
+    if not lines:
+        return "", ""
+    first = lines[0]
+    title = first.split(" (", 1)[0].rstrip(".")
+    after = first.split(")", 1)[1] if " (" in first and ")" in first else first[len(title) :]
+    rest = (after.strip(" .") + " " + " ".join(lines[1:])).strip()
+    return title, rest
+
+
 def calibration_provenance(root: Path) -> str:
     """One section per calibration file: what it is, its sources and their terms, its limits."""
     parts = []
     for file_name, data in load_calibrations(root):
         prov = data.get("provenance", {})
-        title = data.get("label") or f"Sets `{data.get('parameter', data.get('id', ''))}`"
+        sets = data.get("parameter", data.get("id", ""))
+        # A file with no label, id or provenance (an engine output such as the uncertainty
+        # structure) is described by its own header comment, never by an empty "Sets ``".
+        head = _header_comment(root / "assumptions" / "calibration" / file_name)
+        title = data.get("label") or (f"Sets `{sets}`" if sets else head[0] or file_name)
         lines = [f"#### `{file_name}`: {cell(title)}", ""]
-        lines.append(f"- File: `assumptions/calibration/{file_name}` (id `{data.get('id', '')}`)")
+        ident = f" (id `{data['id']}`)" if data.get("id") else ""
+        lines.append(f"- File: `assumptions/calibration/{file_name}`{ident}")
         if data.get("parameter"):
             lines.append(f"- Sets: ledger parameter `{data['parameter']}`")
         if data.get("also"):
@@ -444,7 +474,7 @@ def calibration_provenance(root: Path) -> str:
         when = prov.get("measured_on") or prov.get("read_between")
         if when:
             lines.append(f"- Measured or read: {when}")
-        lines.append(f"- What it is: {cell(prov.get('summary', ''))}")
+        lines.append(f"- What it is: {cell(prov.get('summary', '') or head[1] or '-')}")
         if prov.get("method"):
             lines.append(f"- Method: {cell(prov['method'])}")
         lines.append("")
@@ -456,7 +486,10 @@ def calibration_provenance(root: Path) -> str:
             ]
             for s in prov.get("sources", [])
         ]
-        lines.append(table(["Source id", "Source", "Licence or terms"], source_rows))
+        if source_rows:
+            lines.append(table(["Source id", "Source", "Licence or terms"], source_rows))
+        else:
+            lines.append("No outside source: it is computed from the tool's own runs and records.")
         samples = prov.get("samples", [])
         if samples:
             lines.append("")
@@ -960,11 +993,15 @@ def _scope_lines(found: list[tuple[str, str]]) -> list[str]:
     return [f"*{'; '.join(titles)}: {body}*" for body, titles in groups.items()]
 
 
-def headline_table(state: str, bills: bool = True, docs_link: str | None = None) -> Builder:
+def headline_table(
+    state: str, bills: bool = True, docs_link: str | None = None, bill_scope: bool = True
+) -> Builder:
     """Build the headline table for one state from its saved runs.
 
     ``bills`` adds the Pennsylvania bill rows; ``docs_link`` is the path from the
     document to the restatement note, which gets one link line when it exists.
+    ``bill_scope=False`` leaves out the bills' permit-scope lines (the ADU reform's line
+    stays), for the page-limited comparison.
     """
 
     def build(root: Path) -> str:
@@ -984,7 +1021,7 @@ def headline_table(state: str, bills: bool = True, docs_link: str | None = None)
                 continue
             o = run["reform_results"][key]
             line = _scope_line(o)
-            if line:
+            if line and (bill_scope or key not in BILLS):
                 scope_found.append((o["title"], line))
             net = (o.get("gross_net") or {}).get("net_stock")
             hidden = _not_measured(o)
@@ -1010,7 +1047,9 @@ def headline_table(state: str, bills: bool = True, docs_link: str | None = None)
         ]
         tail = (
             "\n\n*The baseline row counts all homes permitted with no reform. Every other row "
-            "counts the homes a reform adds to that, in the same simulated futures. Net added "
+            "counts the homes a reform adds to that, in the same simulated futures. The change "
+            "against the baseline is worked out in each future, so its middle need not equal "
+            "the middle homes divided by the middle baseline. Net added "
             "homes are shown where the saved run carries them (missing middle and transit-"
             "oriented density replace some existing homes); `-` means not in the saved run.*"
         )
@@ -1128,9 +1167,9 @@ def package_waterfall(state: str) -> Builder:
             rows = [[label, _span(p.get(k)), shown(means[k]["value"])]
                     for label, k in steps]  # fmt: skip
             note += (
-                " The means add up step by step (sum - overlap + interaction = all five "
-                "together); the middle values need not, because a middle of a sum is not the "
-                "sum of the middles.*"
+                " The means (averages) add up step by step: each alone, minus overlap, plus "
+                "interaction, equals all five together. The middles need not add up: the middle "
+                "of a sum is not the sum of the middles.*"
             )
         else:
             rows = [[label, _span(p.get(k))] for label, k in steps]
@@ -1143,8 +1182,25 @@ def package_waterfall(state: str) -> Builder:
     return build
 
 
+def _end_text(item: dict[str, Any], end: str) -> str:
+    """A tornado input's low or high value as the screens print it ("0.3% a year").
+
+    Read from the driver sentence's own cite for that end; :func:`plain` only when the saved
+    run has no such cite.
+    """
+    cites = ((item.get("text") or {}).get("cites")) or []
+    for c in cites:
+        if c.get("field") == end and c.get("shown"):
+            return str(c["shown"])
+    return plain(item[end])
+
+
 def top_drivers(state: str, per_reform: int = 3) -> Builder:
-    """Build the top inputs per reform from the tornado saved with each reform's run."""
+    """Build the top inputs per reform from the tornado saved with each reform's run.
+
+    Inputs are named by their ledger label (the plain name the screens use), and each end
+    is written with its unit as the driver sentence prints it.
+    """
 
     def build(root: Path) -> str:
         rows = []
@@ -1158,9 +1214,9 @@ def top_drivers(state: str, per_reform: int = 3) -> Builder:
                 rows.append(
                     [
                         entry.get("title", key),
-                        f"{item['label']} (`{item['parameter']}`)",
-                        f"{shown(item['total_low'])} at {plain(item['low'])}",
-                        f"{shown(item['total_high'])} at {plain(item['high'])}",
+                        item.get("label") or item["parameter"],
+                        f"{shown(item['total_low'])} at {_end_text(item, 'low')}",
+                        f"{shown(item['total_high'])} at {_end_text(item, 'high')}",
                     ]
                 )
         if not rows:
@@ -1177,62 +1233,11 @@ def top_drivers(state: str, per_reform: int = 3) -> Builder:
     return build
 
 
-def state_lines(states: tuple[str, ...]) -> Builder:
-    """One line per state: baseline, each reform's homes added (largest first), all five together.
-
-    Every figure is the saved run's own P10, P50 and P90, written by the display rule
-    (:func:`shown`). A reform whose statewide value is not measured is named as such and
-    given no number; a reform whose whole range is zero is written as adding none.
-    """
-
-    def build(root: Path) -> str:
-        lines = []
-        for st in states:
-            name = _STATE_NAMES.get(st, st)
-            base = _saved_run(root, st, "baseline")
-            if base is None:
-                lines.append(f"- **{name}.** No saved runs: run `make export-static STATE={st}`.")
-                continue
-            parts, unmeasured, none = [], [], []
-            for key in BENCHMARKS:
-                run = _saved_run(root, st, key)
-                if run is None or key not in run["reform_results"]:
-                    continue
-                o = run["reform_results"][key]
-                if _not_measured(o) is not None:
-                    unmeasured.append(o["title"])
-                    continue
-                a = o["added"]
-                if a.get("p90") == 0:
-                    none.append(o["title"])
-                    continue
-                parts.append((a["p50"], f"{o['title']} {shown(a['p50'])} "
-                              f"({shown(a['p10'])} to {shown(a['p90'])})"))  # fmt: skip
-            parts.sort(key=lambda t: -t[0])
-            b = base["baseline"]
-            text = (
-                f"- **{name}.** Baseline, homes permitted 2027-2031: {_span(b)}. "
-                "Homes added, middle (likely range), largest first: "
-                + "; ".join(t for _m, t in parts)
-            )
-            if none:
-                text += "; adds none: " + ", ".join(none)
-            if unmeasured:
-                text += "; not measured statewide: " + ", ".join(unmeasured)
-            pkg = _saved_run(root, st, "package")
-            if pkg is not None and pkg.get("package"):
-                c = pkg["package"]["combined"]
-                mid, lo, hi = shown(c["p50"]), shown(c["p10"]), shown(c["p90"])
-                text += f". All five together: {mid} ({lo} to {hi})"
-            lines.append(text + ".")
-        folders = ", ".join(f"`web/public/data/{st}/runs/`" for st in states)
-        note = (
-            f"*Generated from the default runs saved in {folders}. Each range is P10 to P90 of "
-            "the draws; the middle is P50.*"
-        )
-        return note + "\n\n" + "\n".join(lines)
-
-    return build
+SE_NOTE = (
+    "(The Monte Carlo standard error is simulation noise: how much that share could change in "
+    "a rerun with other random draws. It is not the range of the result.)"
+)
+"""Said once after a saved sentence that quotes a share of draws with its standard error."""
 
 
 def near_tie(
@@ -1241,10 +1246,13 @@ def near_tie(
     """The ranking card's own words on one pair of reforms, and the inputs that flip their order.
 
     Read from the saved ranking-stability card (``comparisons/ranking.json``): the pair's
-    sentence (share of paired draws, its Monte Carlo standard error) and every pinned input
-    end at which the pair's order differs from the default order, with both middles as the
-    card prints them. ``first`` puts one input's rows at the top (the input the review named);
-    ``limit`` keeps that many rows (the page limit), and the note says how many were left out.
+    sentence (share of paired draws, its Monte Carlo standard error), then one plain table of
+    the inputs that flip the pair's order: each flip point (the value, below or above which
+    the other reform adds more) and each pinned input end at which the order differs from
+    the default order. Each input is named by its ledger label (the card's ``inputs``), never
+    by its code id; the middles at each end stay in the saved card and on the Compare screen.
+    ``first`` puts one input's rows at the top (the input the review named); ``limit`` keeps
+    that many pinned-end rows (the page limit), and the note says how many were left out.
     """
 
     def build(root: Path) -> str:
@@ -1254,51 +1262,68 @@ def near_tie(
             return f"*No saved ranking card for {state}: run `make export-static STATE={state}`.*"
         a, b = pair
         titles = card.get("titles") or {}
+        names = {x.get("parameter"): x.get("label") for x in card.get("inputs") or []}
+
+        def name(pid: str | None) -> str:
+            return names.get(pid) or str(pid)
+
         out = []
         for p in card.get("pairs") or []:
             if {p.get("higher"), p.get("lower")} == {a, b} and p.get("text"):
                 out.append(p["text"])
         order = (card.get("benchmark") or {}).get("order") or []
         lead = a if a in order and b in order and order.index(a) < order.index(b) else b
+        # One plain table: each input that, moved on its own, flips which of the two adds
+        # more. Flip points first (the value where the order turns), then the pinned ends.
+        flips = []
+        for f in card.get("flip_points") or []:
+            if {f.get("leader"), f.get("other")} != {a, b} or not f.get("value_text"):
+                continue
+            side = "below" if f.get("end") == "low" else "above"
+            flips.append((f.get("parameter") != first, [
+                name(f.get("parameter")), f"{side} about {f['value_text']}",
+                titles.get(f.get("other"), f.get("other")),
+            ]))  # fmt: skip
+        flipped = {r[0] for _k, r in flips}
         rows = []
         for c in card.get("cases") or []:
             o = c.get("order") or []
             if a not in o or b not in o:
                 continue
             now = a if o.index(a) < o.index(b) else b
-            if now == lead:
-                continue
-            p50 = c.get("p50_text") or {}
+            if now == lead or name(c.get("parameter")) in flipped:
+                continue  # same order, or already a flip point above
+            at = f"at its {c.get('end', '')} end ({c.get('value_text', '')})"
             rows.append((c.get("parameter") != first, [
-                f"`{c.get('parameter')}`", c.get("end", ""), c.get("value_text", ""),
-                titles.get(now, now), p50.get(a, "-"), p50.get(b, "-"),
+                name(c.get("parameter")), at, titles.get(now, now),
             ]))  # fmt: skip
+        flips.sort(key=lambda t: t[0])
         rows.sort(key=lambda t: t[0])
-        for f in card.get("flip_points") or []:
-            if {f.get("leader"), f.get("other")} == {a, b} and f.get("text"):
-                out.append(f["text"])
         left_out = 0
         if limit is not None and len(rows) > limit:
             left_out = len(rows) - limit
             rows = rows[:limit]
-        if first and not any(not k for k, _r in rows):
+        pinned = any(not k for k, _r in flips + rows)
+        if first and not pinned:
             out.append(
-                f"The saved ranking test does not pin `{first}` yet; "
+                f"The saved ranking test does not pin {name(first).lower()} yet; "
                 "`make export-static` adds it once the ranking inputs include it."
             )
         note = (
             f"*Generated from `web/public/data/{rel}` (seed {card.get('seed')}, "
-            f"{number(card.get('draws') or 0)} draws). Each row pins one input at one end of its "
-            "range, the others central, and lists it only when the order of these two reforms "
-            "flips."
+            f"{number(card.get('draws') or 0)} draws). Each row is one input that, moved on its "
+            "own while the others stay central, changes which of these two reforms adds more."
             + (f" {left_out} more such rows are in the same saved file." if left_out else "")
             + "*"
         )
+        said = " ".join(out)
+        if "standard error" in said and "simulation noise" not in said:  # older saved words
+            out.append(SE_NOTE)
         body = note + "\n\n" + " ".join(out)
-        if rows:
-            header = ["Input", "End", "Value", "Adds more",
-                      f"{titles.get(a, a)}, middle", f"{titles.get(b, b)}, middle"]  # fmt: skip
-            body += "\n\n" + table(header, [r for _k, r in rows])
+        table_rows = [r for _k, r in flips] + [r for _k, r in rows]
+        if table_rows:
+            header = ["Input", "The order flips when the input is", "Then this adds more"]
+            body += "\n\n" + table(header, table_rows)
         return body
 
     return build
@@ -1700,6 +1725,14 @@ def law_readings(root: Path) -> str:
         f"Wyoming: {', '.join(wy_read) or 'none'}"
         + (f"; {', '.join(wy_old)} only in its former text (superseded)" if wy_old else ""),
     ]
+    # Parking minimums only (read 2026-12-06): each state's verified places, by name.
+    parking = [(st, names(st, "verified")) for st in _PARKING_READING_STATES]
+    parking = [(st, read) for st, read in parking if read]
+    if parking:
+        parts.append(
+            "parking minimums only: "
+            + "; ".join(f"{_READING_NAMES[st]}: {', '.join(read)}" for st, read in parking)
+        )
     note = (
         "*Generated from `assumptions/law/municipal_rules.yaml` and "
         "`assumptions/law/local_readings.yaml`.*"
@@ -1708,7 +1741,8 @@ def law_readings(root: Path) -> str:
         f"{note} Local zoning rules read and verified from each place's own published text "
         "(each reading cites a short quote and where it sits in the text): "
     )
-    return lead + "; ".join(parts) + ". " + _readings_use(root, ("VT", "WY"))
+    states = ("VT", "WY", *(st for st, _ in parking))
+    return lead + "; ".join(parts) + ". " + _readings_use(root, states)
 
 
 _READING_OPTIONS = {
@@ -1726,7 +1760,16 @@ _STATE_NAMES = {
     "OH": "Ohio",
     "NC": "North Carolina",
     "MI": "Michigan",
+    "OR": "Oregon",
+    "WA": "Washington",
+    "ME": "Maine",
 }
+
+_PARKING_READING_STATES = ("OH", "ME", "NC")
+"""States whose local readings (``assumptions/law/local_readings.yaml``) are parking only."""
+
+_READING_NAMES = {**_STATE_NAMES, "ME": "Maine"}
+"""State names for the local-readings lines (Maine added here only)."""
 
 
 def _reading_variants(root: Path, st: str) -> list[str]:
@@ -1764,7 +1807,7 @@ def _readings_use(root: Path, states: tuple[str, ...]) -> str:
     out = []
     for st in states:
         own = _reading_variants(root, st)
-        name = _STATE_NAMES.get(st, st)
+        name = _READING_NAMES.get(st, st)
         if own:
             out.append(
                 f"The {name} readings enter only named variants ("
@@ -1977,7 +2020,7 @@ def _cm_sentences(root: Path, d: dict[str, Any]) -> dict[str, str]:
         overlap = [_cm_state_name(d, b["state"]) for b in beside if b["overlap"]]
         inside = [_cm_state_name(d, b["state"]) for b in beside if b["middle_inside"]]
         if len(overlap) == len(names):
-            where = f"all {_cm_count(len(names))} states with saved runs"
+            where = f"all {_cm_count(len(names))} states compared"
         else:
             where = _cm_and(overlap) if overlap else "no state"
         text = f"Beside the shipped baseline, the two ranges overlap in {where}"
@@ -1995,6 +2038,20 @@ def _cm_sentences(root: Path, d: dict[str, Any]) -> dict[str, str]:
                 f"{side} the shipped range ({shown(sh['p10'])} to {shown(sh['p90'])}), and as the "
                 "county model is the less accurate of the two on past years, this is not a "
                 "correction of the estimate"
+            )
+        # States on the site whose runs came after the county model's comparison was saved.
+        listed = {str(b.get("state")) for b in every}
+        site = [
+            s
+            for s in (_saved_json(root, "states.json") or {}).get("states") or []
+            if not s.get("synthetic") and str(s.get("code")) not in listed
+        ]
+        if site:
+            later = _cm_and([str(s.get("name") or s.get("code")) for s in site])
+            text += (
+                f"; {later} {'is' if len(site) == 1 else 'are'} not compared yet (the county "
+                "model's saved comparison predates "
+                f"{'its' if len(site) == 1 else 'their'} runs)"
             )
         for b in apart:
             why = " ".join(b.get("sentences") or []).strip().rstrip(".")
@@ -2491,10 +2548,13 @@ def _law_words(root: Path, code: str, card: Mapping[str, Any] | None) -> str:
 
 
 def _local_words(root: Path, code: str) -> str:
-    """How many places have local zoning rules read and verified, from the law files.
+    """How many places have local zoning rules read and verified, and what uses them.
 
-    Readings that no run uses yet (:func:`_local_used`) say so, so a table never reads as if
-    they fed a number.
+    Pennsylvania's municipal rules feed its runs through the law hooks. Elsewhere a
+    reading feeds only the named variants that read it (:func:`_reading_variants`), so the
+    words name them; readings no variant reads say "not yet used", so a table never reads as
+    if they fed a number. Where only parking variants read them, the words also say how many
+    places give a minimum on the run's as-of date (:func:`_parking_places_used`).
     """
     from visionhousing.law.local_readings import load_local_readings
 
@@ -2507,29 +2567,97 @@ def _local_words(root: Path, code: str) -> str:
     if not n:
         return "none read"
     words = f"{number(n)} place" + ("" if n == 1 else "s")
-    return words if _local_used(root, code) else words + ", not yet used"
+    own = _reading_variants(root, code) if code != "PA" else []
+    if not own:
+        return words if _local_used(root, code) else words + ", not yet used"
+    which = ("named variant " if len(own) == 1 else "named variants ") + _and(
+        [f"`{v}`" for v in own]
+    )
+    used = _parking_places_used(root, code, own)
+    if used is None:
+        return f"{words}, used in {which}"
+    k, on = used
+    if not k:
+        return f"{words}, read for {which}; none counts on the as-of date ({on})"
+    return f"{words}, {'' if k == n else number(k) + ' '}used in {which}"
+
+
+def _run_as_of(root: Path) -> Any:
+    """The runs' as-of date (``assumptions/outcome.yaml`` of ``root``, else the repository's)."""
+    from visionhousing.law.inforce import run_as_of
+
+    path = root / "assumptions/outcome.yaml"
+    return run_as_of(path if path.is_file() else None)
+
+
+def _parking_places_used(root: Path, code: str, variants: list[str]) -> tuple[int, str] | None:
+    """Places whose verified parking minimum the state's parking variants read on the as-of date.
+
+    ``None`` unless every variant that reads the state's readings is a parking one (option
+    ``minimums: local_readings``). The count follows the engine's own rule
+    (:func:`visionhousing.engine.law_floor.local_parking_minimums`: verified, checked by and
+    in force on the as-of date, no open flag, a number), so the table and the runs agree.
+    Whether the pack can place each one on tracts is the run's to say (its notes).
+
+    Returns:
+        ``(places, as-of date in ISO form)``.
+    """
+    from visionhousing.engine.law_floor import load_local_settings, local_parking_minimums
+    from visionhousing.law.local_readings import load_local_readings
+
+    var = yaml.safe_load((root / "assumptions/variants.yaml").read_text("utf-8")) or {}
+    opts = [(((var.get("variants") or {}).get(v) or {}).get("options") or {}) for v in variants]
+    if not opts or any(o.get("minimums") != "local_readings" for o in opts):
+        return None
+    on = _run_as_of(root)
+    table, _ = local_parking_minimums(
+        code,
+        as_of=on,
+        readings=load_local_readings(root / "assumptions/law/local_readings.yaml"),
+        settings=load_local_settings(root / "assumptions/variants.yaml"),
+    )
+    return int(table["geoid"].astype(str).nunique()), on.isoformat()
+
+
+def _headline_local(root: Path, code: str) -> int:
+    """How many verified local readings feed the state's HEADLINE runs (0 when none does).
+
+    Only Pennsylvania's municipal rules do (through the law hooks); a reading that feeds only
+    a named variant (Vermont, Wyoming, Ohio, Maine, North Carolina) is not in a headline.
+    """
+    if code != "PA":
+        return 0
+    data = yaml.safe_load((root / "assumptions/law/municipal_rules.yaml").read_text("utf-8"))
+    return sum(r.get("status") == "verified" for r in data["rules"])
 
 
 def _local_used(root: Path, code: str) -> int:
     """How many verified local readings of the state a run uses (0 when none is used).
 
     Pennsylvania's municipal rules feed its runs through the law hooks; elsewhere a
-    reading counts only in a state some named variant reads (:func:`_reading_variants`).
+    reading counts only in a state some named variant reads (:func:`_reading_variants`),
+    and, where only parking variants read them, only the places that give a minimum on the
+    run's as-of date (:func:`_parking_places_used`).
     """
     from visionhousing.law.local_readings import load_local_readings
 
-    n = 0
-    if code == "PA":
-        data = yaml.safe_load((root / "assumptions/law/municipal_rules.yaml").read_text("utf-8"))
-        n = sum(r.get("status") == "verified" for r in data["rules"])
-    if _reading_variants(root, code):
+    n = _headline_local(root, code)
+    own = _reading_variants(root, code)
+    if own:
+        used = _parking_places_used(root, code, own) if code != "PA" else None
+        if used is not None:
+            return n + used[0]
         local = load_local_readings(root / "assumptions/law/local_readings.yaml")
         n += sum(p.state == code and p.status == "verified" for p in local.places)
     return n
 
 
 def _unused_readings(root: Path, code: str) -> str:
-    """``7 parking rules were read 2026-12-06, not yet used`` for read but unused readings."""
+    """``7 parking rules were read 2026-12-06, not yet used`` for read but unused readings.
+
+    When a named variant reads them but they were checked after the run's as-of date, the
+    words say so instead.
+    """
     from visionhousing.law.local_readings import load_local_readings
 
     if _local_used(root, code):
@@ -2542,6 +2670,10 @@ def _unused_readings(root: Path, code: str) -> str:
     kind = (topics[0] + " ") if len(topics) == 1 else ""
     when = max(str(p.reviewed_on) for p in places)
     rules = "rule was" if len(places) == 1 else "rules were"
+    on = _run_as_of(root).isoformat()
+    if _reading_variants(root, code) and when > on:
+        late = f"read {when}, after the as-of date {on}, so none is used yet"
+        return f"{number(len(places))} {kind}{rules} {late}"
     return f"{number(len(places))} {kind}{rules} read {when}, not yet used"
 
 
@@ -2598,7 +2730,11 @@ def states_at_a_glance(root: Path) -> str:
     ]
     note = (
         "*Generated from `web/public/data/states.json`, each state's `report-card.json` and "
-        "`alternatives.json`, `assumptions/law/` and `assumptions/calibration/`. An input is "
+        "`alternatives.json`, `assumptions/law/` and `assumptions/calibration/`. The four "
+        "counts sort the inputs on the state's data report card: used (in the state's data "
+        "and read by the model), available (in the state's data but not read by the "
+        "benchmark runs), assumed (not in the state's data, so a ledger range stands in) and "
+        "missing (not in the state's data, with no ledger range standing in). An input is "
         "listed as thin when it is missing, less than half filled, or its card says it was not "
         'read. "National default ranges" means the ADU and missing-middle runs use the ledger\'s '
         "national ranges for the already-legal shares (`adu.already_legal_share`, "
@@ -2637,9 +2773,11 @@ def states_list(root: Path) -> str:
     states = _saved_states(root)
     if not states:
         return "*No saved states: run `make export-static STATE=PA` first.*"
+    # Thin = the state's HEADLINE runs on the national default ranges: no state reform law and
+    # no local rule in a headline. A reading that feeds only a named variant does not count.
     thin = [(code, name) for code, name in states
             if "national default ranges" in _law_words(root, code, None)
-            and not _local_used(root, code)]  # fmt: skip
+            and not _headline_local(root, code)]  # fmt: skip
     names = [name for _, name in states]
     text = (
         f"The static site holds {number(len(states))} states: "
@@ -2658,7 +2796,7 @@ def states_list(root: Path) -> str:
             + _and([name for _, name in thin])
             + (" run" if len(thin) > 1 else " runs")
             + " on national data and the ledger's national default ranges: no state reform law "
-            "was found there and no local zoning rule is used"
+            "was found there and no local zoning rule enters a headline"
             + (f" ({'; '.join(unused)})" if unused else "")
             + (", so their results rest" if len(thin) > 1 else ", so its results rest")
             + " on the least state-specific information in the tool."
@@ -3243,14 +3381,11 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "ledger_summary": ledger_summary,
         "sparse_state_comparison": sparse_state_comparison,
         "baseline_contest_pa": baseline_contest("PA"),
-        "baseline_rule_table": baseline_rule_table,
         "baseline_reliability": baseline_reliability,
-        "baseline_reconciliation": baseline_reconciliation,
         "headline_table_pa": headline_table("PA", docs_link="restatement_2026-12.md"),
         "top_drivers_pa": top_drivers("PA"),
         "law_readings": law_readings,
         "states_at_a_glance": states_at_a_glance,
-        "state_input_matrix": state_input_matrix,
         "ledger_evidence_counts": ledger_evidence_counts,
         "county_model_overview": county_model_overview,
     },
@@ -3276,6 +3411,8 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "sparse_state_inputs": sparse_state_inputs,
         "annual_table_pa": annual_table("PA"),
         "baseline_calibration": baseline_calibration,
+        "baseline_rule_table": baseline_rule_table,  # moved from the Overview (plain-language pass)
+        "baseline_reconciliation": baseline_reconciliation,
         "headline_table_ma": headline_table("MA"),
         "headline_table_wy": headline_table("WY"),
         "county_model_scores": county_model_scores,
@@ -3286,8 +3423,18 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "headline_table_oh": headline_table("OH"),
         "headline_table_nc": headline_table("NC"),
         "headline_table_mi": headline_table("MI"),
+        "state_rights_notes_or": state_rights_notes("OR"),
+        "tod_status_or_appendix": tod_status("OR"),
+        "headline_table_or": headline_table("OR"),
+        "state_rights_notes_wa": state_rights_notes("WA"),
+        "tod_status_wa_appendix": tod_status("WA"),
+        "headline_table_wa": headline_table("WA"),
+        "state_rights_notes_me": state_rights_notes("ME"),
+        "tod_status_me_appendix": tod_status("ME"),
+        "headline_table_me": headline_table("ME"),
         "ten_state_medians": ten_state_medians,
         "tod_status_lines": tod_status_lines,
+        "state_input_matrix": state_input_matrix,
         "variants_fees_parking_pa": variants_fees_parking("PA"),
     },
     "docs/methods/county_model.md": {
@@ -3323,11 +3470,12 @@ DOCUMENTS: dict[str, dict[str, Builder]] = {
         "restatement_causes": restatement_causes,
     },
     "docs/POLICY_SCENARIO_COMPARISON.md": {
-        "headline_table_pa": headline_table("PA", docs_link="restatement_2026-12.md"),
+        "headline_table_pa": headline_table(
+            "PA", docs_link="restatement_2026-12.md", bill_scope=False
+        ),  # the bills' scope lines repeat the ADU line: 4-page limit
         "package_waterfall_pa": package_waterfall("PA"),
         "top_drivers_pa": top_drivers("PA", per_reform=1),  # one per reform: 4-page limit
-        "near_tie_pa": near_tie("PA", ("adu", "fees"), first="adu.already_legal_share", limit=2),
-        "state_lines": state_lines(("VT", "MA", "WY")),
+        "near_tie_pa": near_tie("PA", ("adu", "fees"), first="adu.already_legal_share", limit=0),
     },
 }
 

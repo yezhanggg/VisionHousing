@@ -7,7 +7,8 @@ Comparison at 4 pages. This script checks both the way a reader would print them
    dependency: headings, paragraphs, lists, tables, quotes, code, bold, italics and links;
    ``<!-- ... -->`` comments, including the generated-block markers, are left out).
 2. It prints the page with headless Chromium (Playwright, already used by the browser tests)
-   on US Letter paper, one-inch margins, 11 pt single-spaced text, tables in 8.5 pt.
+   on US Letter paper, one-inch margins, 11 pt single-spaced text, tables in 8.5 pt, one
+   font throughout; a heading stays with what follows it.
 3. It counts the PDF's pages with pypdf and fails when a document is over its limit.
 
 It reads only the documents and writes the PDFs to a folder of your choice (a temporary
@@ -51,27 +52,36 @@ blockquote { margin-left: 12pt; font-style: italic; }
 table { border-collapse: collapse; width: 100%; font-size: 8.5pt; margin: 0 0 6pt; }
 th, td { border: 0.5pt solid #888; padding: 1.5pt 3pt; vertical-align: top; text-align: left; }
 pre { font-size: 8.5pt; white-space: pre-wrap; margin: 0 0 6pt; }
-code { font-size: 9.5pt; }
+pre, code { font-family: inherit; }
+code { font-size: inherit; }
+h1, h2, h3, h4 { break-after: avoid; }
+pre { break-inside: avoid; }
 """
 
 
 def inline(text: str) -> str:
-    """Write one line of Markdown inline text as HTML (code, links, bold, italics)."""
-    link = re.search(r"\[([^\]]+)\]\(([^)\s]+)\)", text)
-    if link:
-        a = f'<a href="{html.escape(link.group(2))}">{inline(link.group(1))}</a>'
-        return inline(text[: link.start()]) + a + inline(text[link.end() :])
-    parts = re.split(r"(`[^`]*`)", text)
-    out = []
-    for part in parts:
-        if part.startswith("`") and part.endswith("`") and len(part) > 1:
-            out.append(f"<code>{html.escape(part[1:-1])}</code>")
-            continue
-        s = html.escape(part, quote=False)
-        s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
-        s = re.sub(r"(?<![\w*])\*([^*]+)\*(?![\w*])", r"<em>\1</em>", s)
-        out.append(s)
-    return "".join(out)
+    """Write one line of Markdown inline text as HTML (code, links, bold, italics).
+
+    Code spans and the link tags are set aside first (as numbered placeholders), so bold
+    and italics may run across them: ``*Generated from `file`.*`` prints in italics and
+    ``**[Appendix](a.md)**`` in bold, as a Markdown viewer shows them.
+    """
+    slots: list[str] = []
+
+    def keep(markup: str) -> str:
+        slots.append(markup)
+        return f"\x00{len(slots) - 1}\x00"
+
+    s = re.sub(r"`([^`]*)`", lambda m: keep(f"<code>{html.escape(m.group(1))}</code>"), text)
+    s = re.sub(
+        r"\[([^\]]+)\]\(([^)\s]+)\)",
+        lambda m: keep(f'<a href="{html.escape(m.group(2))}">') + m.group(1) + keep("</a>"),
+        s,
+    )
+    s = html.escape(s, quote=False)
+    s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+    s = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", s)
+    return re.sub("\x00(\\d+)\x00", lambda m: slots[int(m.group(1))], s)
 
 
 def _cells(line: str) -> list[str]:
@@ -81,7 +91,9 @@ def _cells(line: str) -> list[str]:
 
 def to_html(markdown: str) -> str:
     """Turn a Markdown document into the body of an HTML page (block structure only)."""
-    text = re.sub(r"<!--.*?-->", "", markdown, flags=re.S)
+    # Comments (the generated-block markers) are left out; a comment written inside a code
+    # span is text and stays.
+    text = re.sub(r"(`[^`\n]*`)|<!--.*?-->", lambda m: m.group(1) or "", markdown, flags=re.S)
     lines = text.splitlines()
     out: list[str] = []
     para: list[str] = []
@@ -107,6 +119,11 @@ def to_html(markdown: str) -> str:
                 block.append(lines[i])
                 i += 1
             out.append(f"<pre>{html.escape(chr(10).join(block))}</pre>")
+            i += 1
+            continue
+        if re.fullmatch(r"(-{3,}|\*{3,}|_{3,})", stripped):
+            flush()
+            out.append("<hr>")
             i += 1
             continue
         heading = re.match(r"^(#{1,6})\s+(.*)$", stripped)
@@ -165,6 +182,14 @@ def to_html(markdown: str) -> str:
     return "\n".join(out)
 
 
+def doc_title(markdown: str, fallback: str) -> str:
+    """The document's first top-level heading (the PDF's title), else ``fallback``."""
+    for line in markdown.splitlines():
+        if line.startswith("# "):
+            return line[2:].strip()
+    return fallback
+
+
 def page_html(markdown: str, title: str) -> str:
     """A whole printable HTML page for one document."""
     return (
@@ -193,7 +218,8 @@ def check(out_dir: Path, root: Path = ROOT) -> list[tuple[str, int, int]]:
             page = browser.new_page()
             for rel, limit in LIMITS.items():
                 src = root / rel
-                page.set_content(page_html(src.read_text(encoding="utf-8"), src.stem))
+                text = src.read_text(encoding="utf-8")
+                page.set_content(page_html(text, doc_title(text, src.stem)))
                 pdf = out_dir / f"{src.stem}.pdf"
                 page.pdf(path=str(pdf), format="Letter", prefer_css_page_size=True)
                 rows.append((rel, count_pages(pdf), limit))

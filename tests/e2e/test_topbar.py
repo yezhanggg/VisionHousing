@@ -169,6 +169,17 @@ PANELS_JS = """() => ['left', 'right'].map((z) => {
   return [r.x, r.y, r.width, r.height]; })"""
 
 
+# Notes every transition in the bar as it starts: its property and its delay.
+BAR_MOVES_JS = """() => {
+  window.__barMoves = [];
+  document.querySelector('.site-bar').addEventListener('transitionrun', (e) => {
+    const a = e.target.getAnimations()
+      .find((x) => x.transitionProperty === e.propertyName);
+    window.__barMoves.push([e.propertyName, a ? a.effect.getComputedTiming().delay : null]);
+  });
+}"""
+
+
 def _tucked_tool(browser, base_url, motion="no-preference"):
     context = browser.new_context(viewport=DESKTOP, reduced_motion=motion)
     context.add_init_script("localStorage.setItem('vh.tour.seen.v1', '1')")  # no tour offer
@@ -195,13 +206,12 @@ def test_tucked_bar_opens_smoothly_without_moving_the_page(browser, base_url):
     page.wait_for_timeout(700)
     assert ring.bounding_box()["width"] < 80
     expect(pill).to_have_css("opacity", "0")
-    # Pointing at it: the ring grows and the links fade in, one after another.
+    # Pointing at it: the ring grows and the links fade in, one after another. Each move is
+    # noted as it starts (a busy machine can finish the short ones before a later look).
+    page.evaluate(BAR_MOVES_JS)
     page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
     page.wait_for_timeout(160)
-    moving = page.evaluate(
-        "document.querySelector('.site-bar').getAnimations({subtree: true})"
-        ".map((a) => [a.transitionProperty, a.effect.getComputedTiming().delay])"
-    )
+    moving = page.evaluate("window.__barMoves")
     props = {p for p, _ in moving}
     assert {"width", "height", "opacity", "transform"} <= props, moving
     delays = sorted({d for p, d in moving if p == "transform"})

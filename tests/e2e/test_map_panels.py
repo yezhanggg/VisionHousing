@@ -336,7 +336,12 @@ def test_baseline_card_rows_print_no_stray_zero(browser, base_url):
 def test_compact_export_menu_is_aligned_by_css(browser, base_url):
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
-    button = page.locator('[data-zone="right"] .menu > button').first
+    # The header's menus: "Compare with other reforms", then Share and export (checked here).
+    menus = page.locator('[data-zone="right"] .menu > button')
+    expect(menus).to_have_count(2)
+    expect(menus.nth(0)).to_have_attribute("data-testid", "compare-button")
+    button = menus.nth(1)
+    expect(button).to_have_attribute("data-testid", "share-menu-button")
     button.click()
     panel = page.get_by_test_id("share-menu")
     expect(panel).to_be_visible()

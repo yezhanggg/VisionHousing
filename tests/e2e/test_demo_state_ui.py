@@ -5,9 +5,10 @@ the static exporter: once with the frozen law snapshot and once with the dated t
 applied (``scripts/make_demo_fixture.py``, ``apply_law_change``). Each export is served as
 plain files beside the static build. The checks:
 
-- the profile (on the Answer) of the tract whose sewer service area has unknown connection capacity
-  shows the exported "no official sewer record" share (100%), never a 0% "inside a sewer
-  service area" (the export itself holds the status "unknown");
+- the tract whose sewer service area has unknown connection capacity: its export holds the
+  status "unknown" (no "inside" share); its link opens its county on the Answer, whose facts
+  are the county's exported ones, its homes counted in the "no official sewer record" share
+  (never as "inside a sewer service area");
 - "What this law changes" for the parking reform shows Ridge city's original rule
   (a parking minimum of 2) in the first export and the revised rule (no minimum, effective
   2026-09-01) with the revised county result in the second, each exactly as exported.
@@ -31,6 +32,7 @@ from playwright.sync_api import expect
 from test_shell import DESKTOP, SHOTS, QuietHandler, open_route, static_file, vite_build
 
 import make_demo_fixture as demo
+from visionhousing.compact_profiles import assemble
 from visionhousing.export_static import export_static
 
 browser = shell.browser
@@ -79,24 +81,40 @@ def _facts(profile: dict) -> dict:
     return {f["id"].split(".", 1)[1]: f for f in sec["facts"]}
 
 
+def _county_profile(base: str, fips: str) -> dict:
+    """A county's exported profile as the browser reads it (whole, or rebuilt when compact)."""
+    index = static_file(base, f"{STATE}/index.json")
+    if index.get("county_profile_format") == "compact":
+        template = static_file(base, f"{STATE}/profiles/county-template.json")
+        values = static_file(base, f"{STATE}/profiles/county-values.json")
+        return assemble(template, values, fips)
+    return static_file(base, f"{STATE}/profiles/{fips}.json")
+
+
 def test_unknown_service_area_shows_as_unknown(browser, sites):
     base = sites["original"]
     profile = static_file(base, f"{STATE}/profiles/{UNKNOWN_TRACT}.json")
     facts = _facts(profile)
     assert "sewer_verified" not in facts
     assert facts["sewer_status"]["text"] == "unknown"
+    assert facts["sewer_unknown"]["text"] == "100%"
+    whole = _county_profile(base, UNKNOWN_TRACT[:5])
+    county = _facts(whole)
+    # The tract's homes count in its county's "no official record" share, not in "inside".
+    assert county["sewer_unknown"]["value"] > 0
+    assert county["sewer_verified"]["value"] < 1
     context, page, watch = open_route(
         browser, base, f"#/place/{UNKNOWN_TRACT}", DESKTOP, query=f"v=1&s={STATE}"
     )
-    # An old Place link opens the tract on the Answer; its facts are its full profile's.
-    expect(page.get_by_test_id("county-answer").locator(".county-answer-body")).to_be_visible(
-        timeout=30000
-    )
+    # A tract link opens its county on the Answer; its facts are the county's full profile's.
+    answer = page.get_by_test_id("county-answer")
+    expect(answer.locator(".county-answer-body")).to_be_visible(timeout=30000)
+    expect(answer.get_by_role("heading", level=2)).to_have_text(whole["name"])
     shell.open_expand(page)
     body = page.locator("main#main")
-    expect(body).to_contain_text(facts["sewer_unknown"]["label"], timeout=30000)
-    expect(body).to_contain_text(facts["sewer_unknown"]["text"])
-    expect(body).not_to_contain_text("Homes inside a mapped public sewer service area")
+    for key in ("sewer_unknown", "sewer_verified"):
+        expect(body).to_contain_text(county[key]["label"], timeout=30000)
+        expect(body).to_contain_text(county[key]["text"])
     shot(page, "unknown-service")
     assert watch.problems == []
     context.close()

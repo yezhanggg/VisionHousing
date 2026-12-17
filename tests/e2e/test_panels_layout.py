@@ -213,11 +213,17 @@ def test_map_section_is_in_the_left_panel(browser, base_url):
     settle_screen(page, "state")
     section = page.locator('[data-zone="left"] .map-section')
     expect(section).to_be_visible()
-    # 3 Map: "Colour by" (a button and a list of five colours) and the Districts switch; no
-    # Over time switch, no line on what the map shows; the floating bar is gone.
+    # 3 Map: "Colour by" (a button and a list of five colours), then two switches, Districts
+    # and Timeline (the year-by-year view, off at first); no line on what the map shows; the
+    # floating bar is gone.
     expect(section.get_by_test_id("map-colour")).to_have_attribute("aria-haspopup", "listbox")
     expect(colour_options(section)).to_have_count(5)
-    expect(section.locator("input[role=switch]")).to_have_count(1)
+    switches = section.locator("input[role=switch]")
+    expect(switches).to_have_count(2)
+    expect(switches.nth(0)).to_have_attribute("data-testid", "layer-districts")
+    expect(switches.nth(1)).to_have_attribute("data-testid", "layer-timeline")
+    expect(section.get_by_role("switch", name="Districts")).to_have_count(1)
+    expect(section.get_by_role("switch", name="Timeline")).not_to_be_checked()
     expect(section.get_by_test_id("map-now")).to_have_count(0)
     expect(page.locator(".map-shows")).to_have_count(0)
     key = page.locator(".map-legend")
@@ -717,6 +723,9 @@ def test_phone_sheet_reads_like_the_wide_panel(browser, base_url):
             expect(page.locator(".result-tabs")).to_have_count(1)
             cmp = row.get_by_test_id("compare-button")
             expect(cmp).to_have_attribute("title", re.compile("Compare"))
+            # Measure after the sheet's entrance (it grows from 98 %): a loaded machine is
+            # still running it when the row appears.
+            shell.settle(page)
             box = cmp.bounding_box()
             assert box and box["height"] >= 44 and box["width"] >= 44, (name, box)
         # The Results title shares the Change line's row; Story and Share sit at the tabs' end.

@@ -13,8 +13,9 @@ profile when one is open on the Answer (an old Place link opens it there).
   button opens the period, formula, caveat and source.
 - The words the context layer bans never appear in the panel (the cap-rate denial only in a
   caveat); the State, Reform and Compare screens show no context panel until it is asked for.
-- The static site reads ST/context.json and prints the same texts; a tract page says its
-  tract values are in the local app.
+- A tract link opens its county (no tract view): the panel reads the county's rows, live and
+  static, with no "tract values are in the local app" note.
+- The static site reads ST/context.json and prints the same texts.
 - At phone width nothing scrolls sideways and the panel's targets are at least 44 px.
 - Sun and shade: the four days in season order print the API's value and range texts (a
   county with no value prints a gap, never a zero), the tile count, the yardstick and the
@@ -211,17 +212,26 @@ def test_county_view_is_one_click_away_and_shows_withheld(browser, base_url):
     context.close()
 
 
-def test_tract_view_reads_tract_rows(browser, base_url):
-    reply = api(base_url, "states/TL/context?level=tract&county=99001")
-    cols = reply["values"]["tract"]["tl_investment_loan_share"]
+def test_tract_link_reads_its_county_rows(browser, base_url):
+    """A tract link opens its county: the panel shows the county's rows, not the tract's."""
+    tracts = api(base_url, "states/TL/context?level=tract&county=99001")
+    cols = tracts["values"]["tract"]["tl_investment_loan_share"]
     tract = cols["geoid"][cols["value_state"].index("suppressed")]
+    reply = api(base_url, "states/TL/context")
+    county = reply["values"]["county"]["tl_investment_loan_share"]
+    text = county["text"][county["geoid"].index("99001")]
+    assert text != "withheld by the publisher"  # the tract's withheld value is not the county's
     context, page, errors = open_page(browser, f"{base_url}#/place/{tract}?v=1&s=TL")
     page.get_by_test_id("open-context").click()
     panel = page.locator(PANEL)
-    expect(panel).to_have_attribute("data-level", "tract", timeout=30000)
+    expect(panel).to_have_attribute("data-level", "county", timeout=30000)
+    expect(panel.locator(".ctx-table").first).to_be_visible(timeout=15000)
+    assert rows_equal(page, reply, "county", "99001") >= 1
     panel.get_by_role("tab", name="Buyers").click()
     row = panel.locator("tr[data-indicator=tl_investment_loan_share]")
-    expect(row.locator("td").first).to_contain_text("withheld by the publisher")
+    expect(row.locator("td").first).to_contain_text(text)
+    expect(row.locator("td").first).not_to_contain_text("withheld by the publisher")
+    expect(panel.locator("[data-testid=ctx-gap][data-kind=local]")).to_have_count(0)
     assert errors == []
     context.close()
 
@@ -245,15 +255,15 @@ def test_static_site_prints_the_same_texts(browser, static_url):
     rows_equal(page, saved, "state", None)
     expect(panel.get_by_test_id("ctx-county-table")).to_be_visible()
     check_words(page)
-    # A tract page: the static site has no tract values, and says so.
+    # A tract link opens its county: the county's saved rows, no local-app note.
     tract = static_file(static_url, "TL/places/tracts-99001.json")["places"][0]["geoid"]
     page.goto(f"{static_url}#/place/{tract}?v=1&s=TL")
     page.get_by_test_id("open-context").click()
     expect(panel).to_have_attribute("data-level", "county", timeout=15000)
-    expect(panel.locator("[data-testid=ctx-gap][data-kind=local]")).to_contain_text(
-        saved["panel"]["words"]["local_only"]
-    )
-    rows_equal(page, saved, "county", "99001")
+    expect(panel.locator(".ctx-table").first).to_be_visible(timeout=15000)
+    expect(panel.locator("[data-testid=ctx-gap][data-kind=local]")).to_have_count(0)
+    expect(panel).not_to_contain_text(saved["panel"]["words"]["local_only"])
+    assert rows_equal(page, saved, "county", "99001") >= 1
     shoot(page, "static-context-tract")
     assert errors == []
     context.close()

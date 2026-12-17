@@ -151,7 +151,7 @@
 }
 
 /* On a phone the button is its icon (its name stays for screen readers and as its tooltip),
-   and every box in the menu is a 44 px target. */
+   and every box in the menu and the comparison's way back are 44 px targets. */
 @media (max-width: 767px) {
   .tabs-row .tabs-actions .ra-compare {
     gap: 2px;
@@ -178,6 +178,20 @@
   }
   .cmp-menu-foot .btn {
     min-height: 44px;
+  }
+  .cmp-back {
+    min-height: 44px;
+  }
+  /* The Why tab's reform pills stay one row (it scrolls sideways when they do not fit), so
+     switching more reforms on never pushes the funnel and the parts under it down. */
+  .why-controls .why-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .why-controls .why-pills .pill {
+    flex: none;
+    white-space: nowrap;
   }
 }
 

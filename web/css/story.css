@@ -41,9 +41,12 @@
   animation: story-rise var(--dur-panel) var(--spring-panel);
 }
 
+/* The row keeps its height (its padding and one 3 px bar) while another scenario's deck
+   loads and no bar is drawn, so the page under it does not jump up and back. */
 .story-bars {
   display: flex;
   gap: 4px;
+  min-height: 15px;
   padding: 12px 14px 0;
 }
 

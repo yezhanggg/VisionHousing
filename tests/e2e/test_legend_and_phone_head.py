@@ -303,7 +303,7 @@ def test_phone_keyboard_reaches_story_after_one_tab_stop(browser, base_url):
     """Story is reachable by keyboard right after the tabs.
 
     Tab from the handle: the peek (kept while it holds the focus), Change, the tab in view (one
-    stop for the four), then Story, then Share and export.
+    stop for the tabs), then Story, then "Compare with other reforms", then Share and export.
     """
     context, page, watch = open_route(
         browser, base_url, "state", PHONES["390"], is_mobile=True, has_touch=True
@@ -332,9 +332,14 @@ def test_phone_keyboard_reaches_story_after_one_tab_stop(browser, base_url):
     page.keyboard.press("Tab")
     expect(page.get_by_test_id("present-button")).to_be_focused()
     page.keyboard.press("Tab")
+    expect(page.get_by_test_id("compare-button")).to_be_focused()
+    page.keyboard.press("Tab")
     expect(page.get_by_test_id("share-menu-button")).to_be_focused()
     # Story opens from the tabs row; Esc gives the focus back to it.
     page.keyboard.press("Shift+Tab")
+    expect(page.get_by_test_id("compare-button")).to_be_focused()
+    page.keyboard.press("Shift+Tab")
+    expect(page.get_by_test_id("present-button")).to_be_focused()
     page.keyboard.press("Enter")
     expect(page.get_by_test_id("story")).to_be_visible(timeout=30000)
     page.keyboard.press("Escape")

@@ -252,7 +252,9 @@ def test_off_says_not_available_and_gives_no_other_answer(browser, server):
     expect(page.get_by_test_id("ask-off")).to_have_text(NOT_AVAILABLE)
     expect(page.get_by_test_id("ask-chat-notice")).to_have_text(NOTICE)
     shot(page, "off-open")
-    page.wait_for_load_state("networkidle")
+    # Every load request done (a fresh server computes the slow ranking check behind the
+    # Reforms rows; "networkidle" gives up after 30 s and also returns too early once idle).
+    watch.quiet()
     before = len(runs)
     # Asking still tries the server; it answers 503, so the same line, the question kept.
     with page.expect_response(re.compile(r".*/api/v1/ask$")) as asked:

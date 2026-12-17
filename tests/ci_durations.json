@@ -49,7 +49,7 @@
  "tests/e2e/test_context_ui.py::test_static_site_prints_the_same_texts": 181.6,
  "tests/e2e/test_context_ui.py::test_sun_county_view_and_gap": 24.4,
  "tests/e2e/test_context_ui.py::test_sun_view_equals_the_api": 12.6,
- "tests/e2e/test_context_ui.py::test_tract_view_reads_tract_rows": 10.1,
+ "tests/e2e/test_context_ui.py::test_tract_link_reads_its_county_rows": 10.1,
  "tests/e2e/test_county_atlas.py": 220.4,
  "tests/e2e/test_county_atlas.py::test_map_draws_and_a_county_shows_the_reply_values": 13.4,
  "tests/e2e/test_county_atlas.py::test_static_site_without_the_file_asks_for_nothing": 160.9,

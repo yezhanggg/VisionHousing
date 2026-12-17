@@ -1698,6 +1698,9 @@ def test_panels_fold_resize_and_the_map_stays(browser, base_url):
     page.get_by_role("button", name="Minimise Results").click()
     expect(page.locator(".dock-right .dock-chip")).to_be_visible()
     shoot(page, "desktop-panels-folded")
+    # The first load's requests (the ranking check behind the Reforms rows is slow on a cold
+    # server) may still be in flight; a reload would cut them off and Watch would list them.
+    watch.quiet()
     page.reload()
     # Folded stays folded in this browser.
     expect(page.locator(".dock-left .dock-chip")).to_be_visible()

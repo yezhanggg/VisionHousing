@@ -20,6 +20,7 @@ a thin state, for the button's absence with no reform on), this checks that:
 
 from __future__ import annotations
 
+import contextlib
 import itertools
 import re
 import threading
@@ -30,7 +31,7 @@ import pytest
 import test_shell as shell
 import uvicorn
 from playwright.sync_api import expect
-from test_shell import DESKTOP, Watch, free_port, vite_build
+from test_shell import DESKTOP, Watch, api, free_port, vite_build
 
 from visionhousing.api import create_app
 from visionhousing.engine.context import PACKS_DIR
@@ -50,10 +51,15 @@ def needs(*states: str) -> None:
 
 
 @pytest.fixture(scope="module")
-def real_url(tmp_path_factory) -> Iterator[str]:
-    """The live build, served by the FastAPI app on the built state packs."""
+def real_dist(tmp_path_factory):
+    """The live build, made once for the module."""
     needs("PA", "ME")
-    dist = vite_build("build", tmp_path_factory.mktemp("dist"))
+    return vite_build("build", tmp_path_factory.mktemp("dist"))
+
+
+@contextlib.contextmanager
+def serve(dist) -> Iterator[str]:
+    """The FastAPI app on the built state packs, serving ``dist``, on a free port."""
     app = create_app(web_dir=dist)
     port = free_port()
     server = uvicorn.Server(
@@ -71,7 +77,31 @@ def real_url(tmp_path_factory) -> Iterator[str]:
     thread.join(timeout=10)
 
 
+@pytest.fixture(scope="module")
+def real_url(real_dist) -> Iterator[str]:
+    """The live build, served by the FastAPI app on the built state packs."""
+    with serve(real_dist) as url:
+        yield url
+
+
+@pytest.fixture
+def fresh_url(real_dist) -> Iterator[str]:
+    """The same build on a server of its own: no engine work left over from another test.
+
+    The Pennsylvania check leaves its closed pages' engine jobs (comparison parts, map warm-ups)
+    running on the shared server; a first load waits for the server's summary to know its saved
+    results are its own, so on that busy server Maine's first screen would wait for them.
+    """
+    with serve(real_dist) as url:
+        yield url
+
+
 def open_state(browser, url: str, st: str):
+    # The server's summary first (it keeps it): with it the page knows at once that its saved
+    # results are the server's own, so it never asks the server for them too (on a loaded
+    # machine a cold summary can pass the page's 10 s wait; the page then asks the server as
+    # well and stops that request when the saved reply wins, which Watch lists as failed).
+    api(url, f"states/{st}/summary")
     context = browser.new_context(viewport=DESKTOP)
     page = context.new_page()
     watch = Watch(page, url)
@@ -178,10 +208,10 @@ def test_menu_picks_the_reforms_and_compare_reads_saved_results(browser, real_ur
     context.close()
 
 
-def test_no_reform_on_no_compare_button(browser, real_url):
+def test_no_reform_on_no_compare_button(browser, fresh_url):
     context = browser.new_context(viewport=DESKTOP)
     page = context.new_page()
-    page.goto(f"{real_url}#/state?v=1&s=ME")
+    page.goto(f"{fresh_url}#/state?v=1&s=ME")
     expect(page.locator(f"{RIGHT} [data-testid=pv-lead]")).to_be_visible(timeout=120000)
     expect(page.get_by_test_id("present-button")).to_be_visible()
     expect(page.get_by_test_id("compare-button")).to_have_count(0)

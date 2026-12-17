@@ -333,9 +333,10 @@
 
 /* Compare: one tiny map per reform, on one scale, with the scale's words under them. */
 .cmp-tiny {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-items: center;
+  gap: 12px 10px;
   margin: 0;
   padding: 0;
   list-style: none;

@@ -107,9 +107,16 @@
 /* The comparison's way back to the reform's results (screens/compare.js). */
 .cmp-back {
   display: inline-flex;
+  justify-self: start;
+  align-self: start;
+  width: max-content;
   align-items: center;
   gap: 4px;
   margin: 0 0 var(--space-2);
+  padding: 5px 12px 5px 8px;
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   color: var(--accent-strong);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -117,7 +124,7 @@
 }
 
 .cmp-back:hover {
-  text-decoration: underline;
+  border-color: var(--accent-strong);
 }
 
 /* The Why tab's own controls, at the top of the right panel (screens/reform.js). */

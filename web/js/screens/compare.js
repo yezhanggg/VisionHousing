@@ -9,7 +9,7 @@
  * shades the counties by all five reforms together.
  *   left panel   the shared left panel (ui/controls.js). The reforms switched on are marked in
  *                the bars.
- *   right panel  "Back to <the reforms on>" (the reform's results tab), one headline, "Which
+ *   right panel  "Back" (to the reform's results tab), one headline, "Which
  *                reform adds the most homes?", then one message per card:
  *                  - Each reform alone: likely-range bars on one scale (short names; a status
  *                    tag such as a bill that did not pass sits on its own line), with a key,
@@ -222,7 +222,7 @@ function ReformTiny({ sc, k, go = true, onDone = null }) {
   }, [done, asked]);
   const name = reformById(k)?.short || k;
   return html`<li class="cmp-tiny-item" data-key=${k} data-state=${m.error ? "failed" : m.data ? "ready" : "waiting"}>
-    <${TinyMap} state=${sc.state} classes=${classes} names=${names} w=${88} caption=${name} testid="tiny-map-reform"
+    <${TinyMap} state=${sc.state} classes=${classes} names=${names} w=${140} caption=${name} testid="tiny-map-reform"
       label=${`${reformById(k)?.name || k}, alone: each county coloured by the homes it adds as a share of its baseline, as on the map`} />
     ${m.error && !m.localOnly &&
     html`<p class="cmp-tiny-fail" role="note" data-testid="tiny-map-failed" title=${m.error}>Did not load
@@ -677,7 +677,7 @@ export function CompareMode({ map, mapScenario, picked, close }) {
       chip=${tie ? "Too close to call" : best ? `Most: ${reformById(best.key)?.short || best.key}` : total ? `${total.shown.p10} to ${total.shown.p90}` : ""} busy=${run.loading}
       actions=${html`<${ResultActions} />`}>
       ${!picked && html`<a class="cmp-back" href=${tabLink("answer", sc)} data-testid="compare-back">
-        <${Icon} name="chevronLeft" size=${15} /><span>Back to ${back.label}</span></a>`}
+        <${Icon} name="chevronLeft" size=${15} /><span>Back</span></a>`}
       ${!picked && html`<${Status} state=${run} what="the comparison" ghost=${more ? 0 : 2}>${pkgSlow
         ? html`<span data-testid="compare-slow">${slowWords(pkgSlow)}. All five reforms on a large state can take a few minutes.</span>`
         : "Running all five reforms… A large state can take a few minutes."}<//>`}

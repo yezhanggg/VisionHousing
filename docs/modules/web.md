@@ -947,7 +947,7 @@ the reforms on, by name, then Why. The row shows only while at least one reform 
 off on Compare or Why opens the results, and an address that names Compare or Why with no
 reform on opens the results with the same scenario (`needsReform` in `store.js`). Compare is
 not a tab: "Compare with other reforms" in the header opens it for the reforms on plus the
-ones picked (`js/ui/compare-menu.js`), with "Back to <the reforms on>" at its top; only when
+ones picked (`js/ui/compare-menu.js`), with a boxed "Back" at its top; only when
 all five are compared does it show their likely range together, how they add up, the
 engine's sentence and More comparisons. The Why tab's own controls (the reform pills, the
 funnel stages for the map, "Add to scenario") head that tab.

@@ -10,7 +10,7 @@ a thin state, for the button's absence with no reform on), this checks that:
   keyboard back;
 - "Compare" opens the comparison in the right panel for the reform on plus the ones ticked
   (the address names them, ``#/compare/<ids>``): the bars are exactly that set, the parts
-  about all five together stay away, and "Back to Accessory dwelling units" returns to the
+  about all five together stay away, and "Back" returns to the
   reform's results; "All reforms" opens the plain ``#/compare`` (every reform offered, the five
   together included), so older links keep their meaning;
 - every subset of the other reforms reads saved results only: from the moment the reform's
@@ -139,7 +139,7 @@ def test_menu_picks_the_reforms_and_compare_reads_saved_results(browser, real_ur
     page.keyboard.press("Escape")
     # The way back: the reform's results, under its own tab.
     back = page.get_by_test_id("compare-back")
-    expect(back).to_have_text("Back to Accessory dwelling units")
+    expect(back).to_have_text("Back")
     back.click()
     expect(page).to_have_url(re.compile(rf"#/state\?v=1&s={st}&r=adu$"))
     expect(page.locator(f"{RIGHT} .result-tab[aria-selected=true]")).to_have_text(

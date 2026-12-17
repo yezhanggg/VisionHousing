@@ -13,8 +13,8 @@ Where the answer comes from, first match wins:
    ``yes``/``no`` and ``true``/``false`` also work). Use it to start a server or build a site
    once without touching a file.
 2. The key ``assistant`` in ``assumptions/static_site.yaml`` (``"on"`` or ``"off"``).
-3. Neither set: ``on`` (the extras still need a model key to show; without one the page only
-   shows the fixed-rule question box, as before).
+3. Neither set: ``on`` (the extras still need a model key to answer; without one the Ask box
+   says in one line that the assistant is not available).
 
 When the setting is **off**:
 
@@ -22,11 +22,8 @@ When the setting is **off**:
   address added later through :func:`visionhousing.ask.routes.register`), so a request to one
   gets the plain JSON 404 every unknown address gets;
 - the web build (``web/vite.config.js`` reads the same two places) sets ``VITE_ASSISTANT=off``,
-  and the page never asks for the assistant and never shows the chat, its "AI" badge or its
-  "Use the AI assistant" button.
-
-The fixed-rule question box (``POST /answer``, :mod:`visionhousing.api.answers`) is not a model
-and stays in both cases.
+  and the page never asks for the assistant: its Ask box only says that the assistant is not
+  available, and no other model-backed extra shows.
 
 This file sits in the ``ask`` package, which is left out of the code fingerprint, so changing
 the setting or this file never changes a run id or a cached result.

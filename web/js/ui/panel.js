@@ -25,7 +25,8 @@
  *
  * The right panel reads in the left panel's order and style:
  *   - `PanelHead` is a section title in the left panel's title style (a small grey number,
- *     then the name): 1 The answer, 2 Where, 3 Why, 4 How sure (`ANSWER_HEADS`).
+ *     then the name): 1 Statewide, 2 Where, 3 Why, 4 How sure (`ANSWER_HEADS`). The first is a
+ *     plain heading, never the word of a tab or a button.
  *   - `UnitLine` says what a headline number counts: the record's own label, the span of
  *     years, and the measure (the glossary's term, its definition on focus and hover).
  */
@@ -37,7 +38,7 @@ import { Term } from "./popover.js";
 
 /** The right panel's sections, in order (the left panel numbers its own 1 to 3 the same way). */
 export const ANSWER_HEADS = {
-  answer: { n: "1", label: "The answer" },
+  answer: { n: "1", label: "Statewide" },
   where: { n: "2", label: "Where" },
   why: { n: "3", label: "Why" },
   sure: { n: "4", label: "How sure" },

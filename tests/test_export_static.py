@@ -377,7 +377,9 @@ import { readFileSync } from "node:fs";
 const [apiPath, dataDir, edgePath, ...geoids] = process.argv.slice(1);
 const env = { VITE_DATA_MODE: "static", BASE_URL: "/" };
 const src = readFileSync(apiPath, "utf8").replace("import.meta.env", JSON.stringify(env));
+const asked = [];
 globalThis.fetch = async (url) => {
+  asked.push(String(url));
   try {
     return new Response(readFileSync(`${dataDir}/${String(url).replace(/^\\/data\\//, "")}`));
   } catch {
@@ -387,7 +389,7 @@ globalThis.fetch = async (url) => {
 const mod = await import("data:text/javascript;base64," + Buffer.from(src).toString("base64"));
 const { api } = mod;
 const edge = JSON.parse(readFileSync(edgePath, "utf8"));
-const out = { edge: edge.geoids.map((g) => mod.assembleTract(edge.template, edge.data, g)) };
+const out = { edge: edge.geoids.map((g) => mod.assembleTract(edge.template, edge.data, g)), asked };
 for (const g of geoids) {
   try {
     out[g] = await api.profile("tl", g);
@@ -399,8 +401,13 @@ console.log(JSON.stringify(out));
 """
 
 
-def test_api_js_rebuilds_compact_tract_profiles(compact, client, tmp_path):
-    """The static client rebuilds each compact tract profile exactly as the live reply."""
+def test_api_js_rebuilds_compact_county_profiles_and_reads_no_tract(compact, client, tmp_path):
+    """The static client rebuilds a compact county profile exactly as the live reply.
+
+    A tract has no page of its own (an old tract link opens its county), so the client never
+    reads a tract profile: each tract code is refused at once, with no file asked for. The
+    shared rebuild (`assembleTract`, used by the county files) still handles every hard case.
+    """
     out, _ = compact
     profiles, builder, data = edge_case()
     edge = tmp_path / "edge.json"
@@ -420,9 +427,10 @@ def test_api_js_rebuilds_compact_tract_profiles(compact, client, tmp_path):
         capture_output=True, text=True, check=True, timeout=60,
     )  # fmt: skip
     got = json.loads(done.stdout)
+    assert geoids
     for geoid in geoids:
-        live = client.get(f"{API}/profile/TL/{geoid}").json()
-        assert js_canon(got[geoid]) == js_canon(live), geoid
+        assert got[geoid]["error"] == "LocalOnlyError", geoid
+    assert not [u for u in got["asked"] if "/profiles/tract" in u], got["asked"]
     # Counties come back from their own compact files.
     assert js_canon(got["99001"]) == js_canon(client.get(f"{API}/profile/TL/99001").json())
     assert got["99001999999"]["error"] == "LocalOnlyError"

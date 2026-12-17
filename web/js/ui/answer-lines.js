@@ -3,8 +3,9 @@
  * reader looks, one line each, with the detail one link away. Plain words; every figure is the
  * export's own text (`shown`, or a count the export states); nothing is worked out here.
  *
- *   `Chances`       under the headline: the chance of at least N homes (the run's readouts,
- *                   `explanation.readouts.<reform>.chances`: the engine's threshold and share)
+ *   `Chances`       in "4 How sure": the chance of at least N homes, one aligned row each (the
+ *                   run's readouts, `explanation.readouts.<reform>.chances`: the engine's
+ *                   threshold and share); `short` drops "Chance of" under a "Chances" heading
  *   `LawLine`       what the rule in force already allows, statewide: already allowed, allowed
  *                   with a changed condition, newly allowed, unknown (the law-changes reply's
  *                   `statewide` shares), with a tiny map of each county's answer. Where the
@@ -13,10 +14,12 @@
  *                   and no state law applies, it says so plainly.
  *                   Drawn once it comes near the screen (the reply is large)
  *   `DataLine`      "Data in <State>: N inputs used · N assumed · N missing" (the data report
- *                   card's counts) and, where few inputs have state data, a thin-data note
+ *                   card's counts) and, where few inputs have state data, a thin-data note;
+ *                   `row` draws it as a label and value row ("Inputs", then the counts)
  *   `BacktestLine`  next to the baseline: one short line (how many past cases the state range
  *                   caught, `validation.reliability.state_range`); the back-test's own sentences
- *                   (state, then the county ranges, labelled) behind "How"
+ *                   (state, then the county ranges, labelled) behind "How"; `row` draws it as a
+ *                   label and value row ("Past cases caught", "9 of 10")
  *   `PlausibilityLine`  is the reform's rate plausible: our likely rate beside the rates seen
  *                   elsewhere as a thin strip; the plausibility card's own sentence behind "Why"
  *   `WhenNear`      draw its children once the box comes near the screen
@@ -37,9 +40,9 @@ function cite(text, refEnd, field) {
   return (text?.cites || []).find((x) => x.ref.endsWith(refEnd) && x.field === field)?.shown || "";
 }
 
-/** The chance of at least N homes, for one reform (the run's readouts), as a short row. */
-export function Chances({ run, k }) {
-  const rows = (run?.explanation?.readouts?.[k]?.chances || [])
+/** The chances of one reform (the run's readouts): [{key, at, pct}], the export's own text. */
+export function chanceRows(run, k) {
+  return (run?.explanation?.readouts?.[k]?.chances || [])
     .map((c) => {
       const name = String(c.ref || "").split(".").pop();
       const at = cite(c.text, c.parameter, "central");
@@ -47,10 +50,15 @@ export function Chances({ run, k }) {
       return at && pct ? { key: c.ref, at, pct } : null;
     })
     .filter(Boolean);
+}
+
+/** The chance of at least N homes, for one reform (the run's readouts), one aligned row each. */
+export function Chances({ run, k, short = false }) {
+  const rows = chanceRows(run, k);
   if (!rows.length) return null;
   return html`<dl class="al-chances" data-testid="pv-chances">
     ${rows.map((r) => html`<div class="al-chance" key=${r.key}>
-      <dt>Chance of at least ${r.at} homes</dt>
+      <dt>${short ? "At least" : "Chance of at least"} ${r.at} homes</dt>
       <dd>${r.pct}%</dd>
     </div>`)}
   </dl>`;
@@ -127,11 +135,19 @@ export function LawLine({ state, reform, why = "" }) {
 }
 
 /** The data report card's counts for the state, in one line, and a thin-data note. */
-export function DataLine({ state }) {
+export function DataLine({ state, row = false }) {
   const card = useJson(`report-card:${state}`, () => api.reportCard(state));
   const n = card.data?.counts;
   if (!n) return null;
   const thin = Number.isFinite(n.available) && Number.isFinite(n.used) && n.available < n.used;
+  if (row) {
+    return html`<div class="al-row" data-testid="data-line">
+      <span class="al-row-label" title=${`Data in ${stateName(state)}`}>Inputs</span>
+      <span class="al-row-value">${n.used} used · ${n.assumed} assumed · ${n.missing} missing
+        <a class="al-link" href=${hrefFor("method")} onClick=${() => (methodJump.value = "report-card")}>Details<${Icon} name="chevronRight" size=${13} /></a></span>
+      ${thin && html`<span class="al-thin al-row-note" data-testid="thin-data">Thin data: ${n.available} of the ${n.used} inputs have data for this state.</span>`}
+    </div>`;
+  }
   return html`<${Line} lead=${`Data in ${stateName(state)}:`} testid="data-line" href=${hrefFor("method")} link="Details"
       onLink=${() => (methodJump.value = "report-card")}>
     ${n.used} inputs used · ${n.assumed} assumed · ${n.missing} missing.
@@ -155,7 +171,7 @@ function FoldLine({ lead, short, link = "How", testid = "", children }) {
  * is missing, and then labelled as county). The export's own sentences (state first, then the
  * county ranges, labelled) and the link to the Methods page sit behind "How".
  */
-export function BacktestLine({ state, data = undefined }) {
+export function BacktestLine({ state, data = undefined, row = false }) {
   // The caller may hand the reply in (it waits for it, so the line never lands late).
   const v = useJson(data === undefined ? `validation:${state}` : "", () => api.validation(state));
   const reply = data === undefined ? v.data : data;
@@ -168,6 +184,18 @@ export function BacktestLine({ state, data = undefined }) {
   const isCounty = lead === co;
   const short = has(lead) ? `${isCounty ? "county ranges caught" : "state range caught"} ${n(lead.covered)} of ${n(lead.cases)} past cases.` : "";
   const methods = html`<a class="al-link" href=${hrefFor("method")} onClick=${() => (methodJump.value = "validation")}>Methods<${Icon} name="chevronRight" size=${13} /></a>`;
+  if (row && has(lead)) {
+    return html`<details class="al-fold al-row-fold" data-testid="backtest-line">
+      <summary class="al-row"><span class="al-row-label">Past cases caught</span>
+        <span class="al-row-value">${isCounty ? "County ranges: " : ""}${n(lead.covered)} of ${n(lead.cases)}
+          <span class="al-link">How<${Icon} name="chevronDown" size=${13} /></span></span></summary>
+      <div class="al-fold-body">
+        <p class="al-line">${isCounty ? "County ranges: " : ""}${lead.sentence}</p>
+        ${!isCounty && co?.sentence && html`<p class="al-line" data-testid="backtest-county">County ranges: ${co.sentence}</p>`}
+        <p class="al-line">${methods}</p>
+      </div>
+    </details>`;
+  }
   if (!short) {
     return html`<${Line} lead="Checked against the past:" testid="backtest-line" href=${hrefFor("method")} link="How"
         onLink=${() => (methodJump.value = "validation")}>${isCounty ? "County ranges: " : ""}${lead.sentence}<//>`;

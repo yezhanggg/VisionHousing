@@ -129,7 +129,7 @@ SCREENS: tuple[Screen, ...] = (
         tries=10,
     ),
 )
-"""The six pictures follow the five-minute path of the Part C layout: all five reforms, the
+"""The six pictures follow the five-minute path through the tool: all five reforms, the
 decision, the law map, the drivers and limits, a place, and Compare. Compare and Why show only
 with a reform on, so every route names one."""
 

@@ -1,0 +1,258 @@
+/* The timeline's time bar (ui/projection.js): one slim bar over the bottom of the map's free
+   area, never under the panels, the legend or the camera (they sit in their own columns).
+   Play, the year, then the year columns with the slider over them and a few year labels.
+   Colours come from the tokens; reduced motion turns every transition off. */
+
+.hud-timebar {
+  grid-area: tools;
+  align-self: end;
+  justify-self: center;
+  width: min(100%, 560px);
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.tl-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 14px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  font-size: var(--text-sm);
+}
+
+.tl-bar.is-wait {
+  justify-content: center;
+  color: var(--text-quiet);
+}
+
+.tl-play {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.tl-play:hover,
+.tl-play[data-playing="true"] {
+  background: var(--accent-strong);
+}
+
+.tl-play:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.tl-year {
+  flex: none;
+  min-width: 3.2em;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-year.is-model {
+  color: var(--accent-strong);
+}
+
+/* The columns and the slider share one box. The slider's thumb is 12 px wide; the columns and
+   the labels keep 6 px at each end, so each column sits right under its stop. */
+.tl-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tl-cols {
+  position: relative;
+  height: 30px;
+  margin: 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tl-col {
+  position: absolute;
+  bottom: 0;
+  left: var(--x);
+  width: max(2px, calc(100% / var(--n) - 2px));
+  height: 100%;
+  transform: translateX(-50%);
+}
+
+.tl-fill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--h) * 100%);
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--line-strong) 34%, var(--surface));
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.tl-col.is-model .tl-fill {
+  background: color-mix(in srgb, var(--accent) 42%, var(--surface));
+}
+
+.tl-col.is-past.is-now .tl-fill {
+  background: var(--text-quiet);
+}
+
+.tl-col.is-model.is-now .tl-fill {
+  background: var(--accent);
+}
+
+/* A year with no value: no column, a short hatched mark on the axis. */
+.tl-col.is-gap .tl-fill {
+  height: 3px;
+  border-radius: 0;
+  background: repeating-linear-gradient(45deg, var(--line-strong) 0 1px, transparent 1px 3px);
+}
+
+/* A model year's likely range: a thin line through its column. */
+.tl-range {
+  position: absolute;
+  bottom: calc(var(--lo) * 100%);
+  left: 50%;
+  z-index: 1;
+  width: 2px;
+  height: calc((var(--hi) - var(--lo)) * 100%);
+  border-radius: 1px;
+  background: var(--accent-strong);
+  opacity: 0.5;
+  transform: translateX(-50%);
+}
+
+.tl-slider {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 30px;
+}
+
+.tl-slider input {
+  display: block;
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.tl-slider input::-webkit-slider-runnable-track {
+  height: 30px;
+  background: transparent;
+}
+
+.tl-slider input::-moz-range-track {
+  height: 30px;
+  background: transparent;
+}
+
+.tl-slider input::-webkit-slider-thumb {
+  width: 12px;
+  height: 34px;
+  margin-top: -2px;
+  border: 1.5px solid var(--accent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.tl-slider input::-moz-range-thumb {
+  width: 12px;
+  height: 34px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--accent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.tl-slider input:focus {
+  outline: none;
+}
+
+.tl-slider input:focus-visible::-webkit-slider-thumb {
+  box-shadow: var(--focus-ring);
+}
+
+.tl-slider input:focus-visible::-moz-range-thumb {
+  box-shadow: var(--focus-ring);
+}
+
+.tl-labels {
+  position: relative;
+  height: 14px;
+  margin: 3px 6px 0;
+  color: var(--text-quiet);
+  font-size: var(--text-xs);
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-labels > span {
+  position: absolute;
+  left: var(--x);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.tl-labels > span:first-child {
+  transform: translateX(-6px);
+}
+
+.tl-labels > .is-model {
+  color: var(--accent-strong);
+}
+
+/* Phone: the bar takes the row over the sheet; the legend, the camera row and the chat box step
+   up to the foot of the map, so nothing covers the slider. */
+@media (max-width: 767px) {
+  .hud-timebar {
+    grid-area: minis;
+    justify-self: stretch;
+    width: 100%;
+  }
+  .hud:has(.hud-timebar) .hud-keycol,
+  .hud:has(.hud-timebar) .hud-chat {
+    grid-area: centre;
+    align-self: end;
+  }
+  .hud.sheet-up .hud-timebar {
+    visibility: hidden;
+  }
+  .tl-bar {
+    gap: 8px;
+    padding: 6px 10px 4px 8px;
+  }
+  .tl-year {
+    min-width: 2.6em;
+    font-size: var(--text-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-bar * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -145,6 +145,32 @@ def test_known_questions_rank_first(corpus, settings, question, source_id, headi
     assert [h.rank for h in hits] == list(range(1, len(hits) + 1))
 
 
+def test_reader_pages_come_before_module_notes(tmp_path, settings) -> None:
+    """The same words in the user guide and in other pages: the guide comes first."""
+    text = "## Share link\n\nThe share link reopens this exact view with its reforms.\n"
+    write(tmp_path / "docs" / "AAA.md", f"# A page\n\n{text}")
+    write(tmp_path / "docs" / "USER_GUIDE.md", f"# User guide\n\n{text}")
+    write(tmp_path / "docs" / "modules" / "web.md", f"# Module: web\n\n{text}")
+    flat = dataclasses.replace(settings, weights=())
+    hits = ds.DocsIndex.build(tmp_path, flat).search("share link")
+    assert hits[0].passage.path == "docs/AAA.md"  # no weights: equal scores, path order
+    hits = ds.DocsIndex.build(tmp_path, settings).search("share link")
+    assert hits[0].passage.path == "docs/USER_GUIDE.md"
+    assert hits[0].score > hits[1].score
+    assert ds.weight_of("docs/USER_GUIDE.md", settings.weights) > 1
+    assert ds.weight_of("docs/methods/fees.md", settings.weights) > 1
+    assert ds.weight_of("docs/modules/web.md", settings.weights) == 1.0
+
+
+def test_a_weight_out_of_range_is_refused(tmp_path) -> None:
+    raw = (ds.SETTINGS_DIR / ds.SETTINGS_FILE).read_text(encoding="utf-8")
+    write(
+        tmp_path / ds.SETTINGS_FILE, raw.replace("docs/USER_GUIDE.md: 1.5", "docs/USER_GUIDE.md: 0")
+    )
+    with pytest.raises(ValueError, match="weight"):
+        ds.load_search_settings(tmp_path)
+
+
 def test_term_table_rows_are_their_own_passages(corpus, settings) -> None:
     rows = [p for p in ds.DocsIndex.build(corpus, settings).passages if "Glossary >" in p.heading]
     assert [p.heading.split(" > ")[1] for p in rows] == [
@@ -387,6 +413,41 @@ def test_real_documents_build_fast_and_answer(real_index) -> None:
         assert words.lower() in f"{top.heading}\n{top.text}".lower(), (question, top.source_id)
         if path:
             assert top.path == path, (question, top.source_id)
+
+
+# How to use the tool: each question finds the user guide among its first three passages.
+HOW_TO = (
+    "how do I share a link",
+    "pick a state",
+    "turn on a reform switch",
+    "county on the answer",
+    "compare reforms",
+    "story slides",
+    "export a table",
+)
+
+
+def test_real_documents_cover_the_tool(real_index) -> None:
+    """Every reader page the assistant must answer from is in the corpus; how-to finds the guide."""
+    index, _ = real_index
+    files = {p.path for p in index.passages}
+    reader = {
+        "README.md",
+        "DISCLOSURES.md",
+        "DATA_PROVENANCE.md",
+        "docs/USER_GUIDE.md",
+        "docs/MODEL_AND_ASSUMPTIONS.md",
+        "docs/POLICY_SCENARIO_COMPARISON.md",
+        "docs/glossary.md",
+    }
+    assert reader <= files
+    methods = {f"docs/methods/{p.name}" for p in (ds.ROOT / "docs" / "methods").glob("*.md")}
+    assert methods and methods <= files
+    for question in HOW_TO:
+        top = [h.passage.path for h in index.search(question, 3)]
+        assert "docs/USER_GUIDE.md" in top, (question, top)
+    top = [h.passage.path for h in index.search("run it on my own computer", 3)]
+    assert "README.md" in top, top
 
 
 def test_real_queries_are_fast(real_index) -> None:

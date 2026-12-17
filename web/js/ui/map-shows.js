@@ -13,17 +13,17 @@
  *   [switch]      Districts: the state's legislative districts (where they are exported; a
  *                 switch that cannot be used here is greyed, its reason the tooltip and its
  *                 description for screen readers, so the panel never changes height)
+ *   [switch]      Timeline: the map year by year, 2000 to 2031, with the time bar over the
+ *                 bottom of the map (ui/projection.js); off by default
  *   [x] Basemap: streets and place names (a background, so a check box)
  *
  * No line explains the section or repeats what the map shows: the controls and the legend
  * say it.
  *
- * The map has no year-by-year view: the years are charts in the results (the Answer's permits
- * by year and the years ahead).
- *
- * The layers are exclusive: a colour or Districts; picking one switches the others
- * off (a switch turned off goes back to the colour in the list). "Show as" is there only while
- * "Homes added" is on and the map reply has more than one unit.
+ * The layers are exclusive: a colour, Districts or the Timeline; picking one switches the others
+ * off (a switch turned off goes back to the colour in the list), and the 3D view switches the
+ * Timeline off. "Show as" is there only while "Homes added" is on and the map reply has more
+ * than one unit.
  * Layers not drawn by this build are listed in `MORE_LATER` only as a note for the next
  * build; none is offered.
  *
@@ -34,7 +34,7 @@
  * one of its four days (the reply's own day words).
  *
  * The state lives where it always did (no new state): `lawView` (ui/law-changes.js),
- * `districtView`, `mapFunnel`, `contextLayer` (ui/map-state.js), `mapMeasure` (ui/panel.js) and
+ * `districtView`, `mapFunnel`, `contextLayer`, `timelineView` (ui/map-state.js), `mapMeasure` (ui/panel.js) and
  * the basemap preference (ui/map.js). `layerOf()` reads them in the same order the shell
  * gives them priority, so the control always shows what the map draws.
  *
@@ -50,7 +50,7 @@ import { html, useId } from "../lib/html.js";
 import { Icon } from "./icons.js";
 import { ListBox } from "./list-box.js";
 import { basemapState, basemapWanted, camera, setBasemap } from "./map.js";
-import { bearing, contextLayer, contextView, dialView, districtView, mapFunnel, mapTilt, setMapTilt, showRange, view3d } from "./map-state.js";
+import { bearing, contextLayer, contextView, dialView, districtView, mapFunnel, mapTilt, setMapTilt, showRange, timelineView, view3d } from "./map-state.js";
 import { mapMeasure, measurePicked } from "./panel.js";
 import { openTour } from "./topbar.js";
 import { LAW_REFORMS, lawView } from "./law-changes.js";
@@ -74,6 +74,7 @@ export const MORE_LATER = ["context indicator"];
  * offered), "reform" on Why.
  */
 export function layerOf({ name, measure }) {
+  if (timelineView.value.on) return "timeline";
   if (name === "place" && contextLayer.value.on) return "sun";
   if (name === "reform" && lawView.value.on) return "law";
   if (districtView.value.on) return "districts";
@@ -89,10 +90,12 @@ export const LAYER_WORDS = {
   funnel: "Funnel stage",
   districts: "Districts",
   sun: "Sunny yard",
+  timeline: "Timeline",
 };
 
 /** Switch every layer off but `keep`; "homes" and "coverage" go back through the measure. */
 function switchTo(layer, { measure, opening }) {
+  if (layer !== "timeline" && timelineView.peek().on) timelineView.value = { ...timelineView.peek(), on: false };
   if (layer !== "sun" && contextLayer.peek().on) contextLayer.value = { ...contextLayer.peek(), on: false };
   if (layer !== "law" && lawView.peek().on) lawView.value = { ...lawView.peek(), on: false };
   if (layer !== "districts" && districtView.peek().on) setDistricts({ on: false, picked: "" });
@@ -110,6 +113,11 @@ function switchTo(layer, { measure, opening }) {
   }
   if (layer === "law") lawView.value = { ...lawView.peek(), on: true };
   if (layer === "districts") setDistricts({ on: true, picked: "" });
+  if (layer === "timeline") {
+    // A flat map: the 3D columns show the homes added, not a year.
+    view3d.value = false;
+    timelineView.value = { ...timelineView.peek(), on: true };
+  }
   if (layer === "funnel") mapFunnel.value = { ...mapFunnel.peek(), step: 0, preview: -1 };
   if (layer === "sun") {
     // A flat map: the 3D columns show homes, not the context.
@@ -218,6 +226,7 @@ export function MapSection({ name, param, map, measure, opening, state, override
   if (COLOURS.includes(layer)) lastColour = layer;
   const colour = COLOURS.includes(layer) ? layer : why[lastColour] ? "homes" : lastColour;
   const districtsOn = layer === "districts";
+  const timeOn = layer === "timeline";
   // Until the live app's check answers, the switch waits with a neutral line (never "no").
   const districtsWhy =
     districts === "yes" ? "" : districts === "checking" ? "Checking for district outlines…" : "No district outlines for this state";
@@ -229,7 +238,7 @@ export function MapSection({ name, param, map, measure, opening, state, override
       <h3 class="ctl-title" id="map-section-title"><span class="ctl-n" aria-hidden="true">3</span>Map</h3>
     </div>
     <${ColourPicker} value=${colour} layer=${layer} why=${why} testids=${testids} onPick=${(id) => switchTo(id, how)} />
-    ${colour === "homes" && !districtsOn && units.length > 1 && (held
+    ${colour === "homes" && !districtsOn && !timeOn && units.length > 1 && (held
       ? html`<fieldset class="ms-field ms-units is-held" disabled aria-hidden="true" data-testid="units-held">
         <legend class="ms-legend">Show as</legend>
         <div class="ms-chips">${units.map(([id, label]) => html`<label class="ms-chip" key=${id}><input type="radio" tabindex="-1" disabled /><span>${label}</span></label>`)}</div>
@@ -264,6 +273,12 @@ export function MapSection({ name, param, map, measure, opening, state, override
         <span class="ms-switch-track" aria-hidden="true"><span class="ms-switch-knob"></span></span>
         <span class="ms-option-text"><span class="ms-option-name">Districts</span>
           ${districtsWhy && html`<span class="visually-hidden" id="ms-districts-note">${districtsWhy}</span>`}</span>
+      </label>
+      <label class="ms-switch" data-layer="timeline">
+        <input type="checkbox" role="switch" checked=${timeOn} data-testid="layer-timeline"
+          onChange=${(e) => switchTo(e.currentTarget.checked ? "timeline" : lastColour || "homes", how)} />
+        <span class="ms-switch-track" aria-hidden="true"><span class="ms-switch-knob"></span></span>
+        <span class="ms-option-text"><span class="ms-option-name">Timeline</span></span>
       </label>
     </div>
     <label class="ms-option ms-check" title=${failed ? "The basemap did not load; the map shows the plain look." : "Streets and place names under the counties"}>

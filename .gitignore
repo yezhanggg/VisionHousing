@@ -2,7 +2,7 @@
 nopush/
 no-push/
 
-# --- Local assistant / editor configuration ---
+# --- Local editor configuration ---
 .claude/
 CLAUDE.local.md
 .mcp.json

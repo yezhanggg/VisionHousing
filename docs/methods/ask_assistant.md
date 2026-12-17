@@ -1,15 +1,16 @@
 # The Ask assistant: how it is built, checked and limited
 
-The Ask assistant is an optional chat in the live app. You type a question in plain words ("Why is the ADU range so wide in Vermont?") and get a short answer. A language model writes the words. Every number and every source in the answer comes from the tool's own results, read in the same chat.
+The Ask assistant is the chat box "Ask about this run". You type a question in plain words ("Why is the ADU range so wide in Vermont?") and get a short answer. A language model writes the words. Every number and every source in the answer comes from the tool's own results, read in the same chat.
 
-It is not part of the estimate. No result, range, chart or document number is made by it, and nothing it says is fed back into a run. With no model key it is off, and the question box works as before, by fixed rules.
+It answers any question about the tool: what it is, how to use each screen and control, the five reforms, the method and its assumptions, the data sources, the limits, how to run it, what a number means, and the run's own numbers. Questions about anything else get one polite line.
+
+It is not part of the estimate. No result, range, chart or document number is made by it, and nothing it says is fed back into a run. With no model key it is off, and the box says "The assistant is not available right now."
 
 Terms used here:
 
 - **Model**: a large language model, here an Anthropic Claude model reached over Anthropic's Messages API (a web address that takes a request and returns the model's reply).
 - **Model provider**: the company that runs the model, Anthropic.
 - **Tool**: a small Python function the model may ask the server to run. Each one reads one of the app's own addresses, the same data a screen shows, and returns it in one fixed shape.
-- **Fixed-rule box**: the question box that answers without any model. It matches a question to a fixed list of question types and fills a written template from the run's records ([question box](../modules/api.md#question-box)).
 
 ## What it does, step by step
 
@@ -63,9 +64,10 @@ The panel says this in one line before the first question: "This tool keeps noth
 
 ## When it is off
 
-- **No key.** The assistant runs only when the server was started with `ANTHROPIC_API_KEY` in its environment (`.env.example` names it; it has no value there). Without it, `GET /api/v1/ask/status` says `available: false`, `POST /api/v1/ask` answers 503 `ask_unavailable`, and the page shows the fixed-rule box, unchanged.
-- **The static site.** The no-server copy of the tool has no server to hold a key, so it never asks for the assistant and always shows the fixed-rule box. The static export is not changed by the assistant.
-- **Limits reached or a service failure.** The page says so in plain words and the fixed-rule box is one click away ("Fixed-rule answers"). The fixed-rule box is always there, and it keeps its "No AI" badge.
+- **No key.** The assistant runs only when the server was started with `ANTHROPIC_API_KEY` in its environment (`.env.example` names it; it has no value there). Without it, `GET /api/v1/ask/status` says `available: false`, `POST /api/v1/ask` answers 503 `ask_unavailable`, and the box says "The assistant is not available right now." and keeps the question to try again. It gives no other answer.
+- **The static site.** The static site asks its own hosted function (`/api/ask`); a static build without it never asks, and its box shows the same "not available" line. The static export is not changed by the assistant.
+- **No connection.** The same line, and the question stays in the text box.
+- **Limits reached or a service failure.** The page says so in plain words, with "Try again" where it helps.
 
 ## Limits
 
@@ -96,7 +98,7 @@ What the assistant cannot do:
 - It can still word a correct number badly or miss a caveat. The screens and their records are the reference; each answer links to them.
 - Answers can differ a little between two asks of the same question, because the model's wording varies. The numbers do not, because they are copied from the same run.
 - A slow tool (a cold run of a large state) can pass the time limit; the answer then says the run is still working.
-- The model id is checked only on the first live call. A wrong id gives a plain error and the fixed-rule box.
+- The model id is checked only on the first live call. A wrong id gives a plain error.
 
 <!-- scorer-limits -->
 **What the strict scorer cannot catch.** The scorer checks words, numbers, dates, names and citations against the tool results by fixed word rules. It catches a flipped direction, a range given to the wrong thing in the same sentence, a bill called a law, a made-up id and many more, but no rule can catch these:
@@ -119,7 +121,7 @@ On the public site the assistant runs as a small function beside the static page
 <!-- generated: ask_eval_score -->
 *Generated from `assumptions/ask/questions/`, the `targets` in `assumptions/ask/eval.yaml` and the latest live run saved in `docs/ask_eval/` (its `run.json` and `score.json`). No score is typed by hand.*
 
-The question set: 130 questions in 13 groups (reform_results 10, baseline 10, comparison 10, drivers 10, alternatives 10, limits 10, place 10, law 10, county_model 9, takeup_fit 8, data_sources 10, the_tool 10, traps 13). A question can expand to one copy per state.
+The question set: 140 questions in 13 groups (reform_results 10, baseline 10, comparison 10, drivers 10, alternatives 10, limits 10, place 10, law 10, county_model 9, takeup_fit 8, data_sources 10, the_tool 19, traps 14). A question can expand to one copy per state.
 | Target | Aim |
 |---|---|
 | Answers scored correct | at least 90% |
@@ -150,4 +152,4 @@ To publish a live score here, copy that run's `run.json` and `score.json` (not i
 - `tests/test_ask_docs_search.py`: the document search reads only public documents and ranks known questions to the right passage.
 - `tests/test_ask_eval.py`, `tests/test_ask_questions.py`: every question is valid and resolves on the test state with no model; the scripted dry run scores every question correct (a plumbing check, not a measure of answer quality); hand-made bad answers (an invented citation or number, a lone middle value, a bill called a law) each fail.
 - `tests/test_hashes.py`: the assistant's code and settings are left out of every run fingerprint and cache key, so adding or changing it moves no estimate.
-- `tests/e2e/test_ask_chat.py`: the panel in a headless browser with a scripted model: off keeps the fixed-rule box, answers show as plain text, links only to the page's own screens, keyboard use, phone widths.
+- `tests/e2e/test_ask_chat.py`: the panel in a headless browser with a scripted model: off shows the one "not available" line and no other answer, answers show as plain text, links only to the page's own screens, keyboard use, phone widths.

@@ -10,8 +10,8 @@ In a real browser (Chromium through Playwright, headless, Testland) it checks:
 - a profile section's limits (Place's "More detail") are the same, two bullets, each a
   sentence of the section's own text.
 
-(The Over time pickers this module also checked went with the map's year-by-year view; the map
-section's absence of it is checked in tests/e2e/test_left_panel.py and test_part_c.py.)
+(The Over time pickers this module also checked went with the old year-by-year view; the
+timeline that replaced it has no picker and is checked in tests/e2e/test_projection_map.py.)
 
 Screenshots (desktop and phone; limits folded and open) go to a git-ignored local folder, or
 to ``$VH_SHOTS`` when set.

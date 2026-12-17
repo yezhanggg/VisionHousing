@@ -367,7 +367,7 @@ def test_result_shape_matches_the_adu_module(ledger, scenarios, tracts):
     assert res.funnel()[-1] is res.records["net"]
 
 
-# ---------------------------------------------------------------- sanity against plan Part C
+# ---------------------------------------------------------------- sanity against the plan
 
 
 def test_testland_funnel_narrows_and_is_small(ledger, scenarios, tracts):

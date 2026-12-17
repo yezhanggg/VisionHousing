@@ -69,6 +69,7 @@ import { effect, useSignal } from "@preact/signals";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { plain } from "../lib/format.js";
 import { funnelFace, funnelHover } from "./map-funnel.js";
+import { tractHover } from "./tract-layer.js";
 import { reducedMotion } from "./motion.js";
 import { hoveredCounty, hoverPoint } from "./panel.js";
 import { route, storyOpen, tourOpen } from "../state/store.js";
@@ -381,6 +382,7 @@ const OBSTACLES = [
   '[data-zone="right"]',
   '[data-zone="legend"]',
   '[data-zone="camera"]',
+  '[data-zone="timebar"]',
   '[data-zone="chat"]',
   '[data-zone="nav"]',
   ".hud-top > *",
@@ -789,8 +791,10 @@ export function RingCard({ face, id = "", src = hoverPoint, space = "map", class
 
 /**
  * The county card: the county pointed at on the 2D map or in a list. ui/shell.js mounts it.
+ * `own` (the timeline, ui/projection.js `timelineFace`) gives the county's face for the year
+ * the map shows instead.
  */
-export function HoverRing({ map, measure = "change" }) {
+export function HoverRing({ map, measure = "change", own = null }) {
   // A county held by the search box (or a list) lets go when the reader moves on: another
   // screen or tab, or the story opening or closing. The circle never stays pinned over a view
   // it no longer belongs to. The guide keeps its own pointed county while it is open.
@@ -809,6 +813,7 @@ export function HoverRing({ map, measure = "change" }) {
   const hot = view3d.value ? "" : hoveredCounty.value;
   const dv = dialView.value;
   const fh = funnelHover.value;
+  const th = view3d.value ? null : tractHover.value;
   seen.map = map;
   seen.measure = measure;
   const row = hot && map?.counties?.find((c) => c.fips === hot);
@@ -816,13 +821,17 @@ export function HoverRing({ map, measure = "change" }) {
   // tract (or county) under the pointer at the stage shown; there is no second card.
   let face = null;
   let id = hot;
-  if (fh && fh.tract && !view3d.value) {
+  // A tract of the open county (ui/tract-layer.js): the same card shows the tract.
+  if (th) {
+    face = th.face;
+    id = `tr-${th.id}`;
+  } else if (fh && fh.tract && !view3d.value) {
     face = funnelFace(fh, "tracts", fh.tract, `Tract ${fh.tract}`, row?.name || "");
     id = `t-${fh.tract}`;
   } else if (fh && row) {
     face = funnelFace(fh, "counties", hot, row.name) || countyFace(row, map, measure, dv);
     id = `f-${hot}`;
-  } else if (row) face = countyFace(row, map, measure, dv);
+  } else if (row) face = (own && own(row)) || countyFace(row, map, measure, dv);
   return html`<${RingCard} face=${face} id=${id} />`;
 }
 

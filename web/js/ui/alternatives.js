@@ -30,7 +30,7 @@
  * Not measured: when the benchmark's statewide range is not shown (`headline.hidden`, the
  * transit status rule), the benchmark and every built row read "Not measured" (the gap mark,
  * no figure, no draw shares) and the caption names no swing: a not-measured reform shows no
- * number, here as on every other screen (Q17/Q31). This follows the export's flag, so an
+ * number, here as on every other screen. This follows the export's flag, so an
  * older file whose text still carries a middle shows the same. A benchmark measured as adding
  * none (middle "0", likely "0 to 0") reads "0 (measured)", so the two are never confused.
  */

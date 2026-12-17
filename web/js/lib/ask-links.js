@@ -228,30 +228,40 @@ export function waitWords(seconds) {
   return `about ${Math.round(s / 3600)} hours`;
 }
 
+/** The one line the box shows while the assistant is off or cannot be reached. */
+export const NOT_AVAILABLE = "The assistant is not available right now.";
+
 const ERROR_WORDS = {
   rate_limited: "Too many questions in a short time.",
   daily_cap: "The assistant reached today's limit.",
-  ask_unavailable: "The assistant is off on this server.",
+  ask_unavailable: NOT_AVAILABLE,
   ask_failed: "The AI service did not answer.",
   invalid_request: "That question could not be sent. Keep it under 500 characters.",
   network: "Could not reach the server. Check the connection.",
 };
 
+/** Error codes that mean the assistant is off or out of reach ("failed": a reply with no code). */
+const OFF_CODES = ["ask_unavailable", "network", "not_found", "failed"];
+
 /**
  * The plain words for a failed ask: `{text, wait, retry, off}`. `text` is the server's own
  * plain message when it sent one (never shown as HTML), else words from the list above;
  * `wait` is the Retry-After in words; `retry` says whether "Try again" makes sense now; `off`
- * says the assistant is off, so the fixed-rule box should come back.
+ * says the assistant is off or cannot be reached (switched off, no model key, no connection,
+ * or no assistant address at all: a 404 or 405, or a reply that is not the assistant's own,
+ * which always names its error), so the box shows its one "not available" line and gives the
+ * question back to try again.
  */
 export function errorWords(result) {
   const code = String(result?.error || "failed");
   const text = String(result?.message || "").trim().slice(0, 300) || ERROR_WORDS[code] || "Something went wrong.";
   const wait = waitWords(result?.retryAfter);
+  const status = Number(result?.status);
   return {
     code,
     text,
     wait: wait ? `Try again in ${wait}.` : "",
     retry: code !== "daily_cap" && code !== "ask_unavailable" && code !== "invalid_request",
-    off: code === "ask_unavailable",
+    off: OFF_CODES.includes(code) || status === 404 || status === 405,
   };
 }

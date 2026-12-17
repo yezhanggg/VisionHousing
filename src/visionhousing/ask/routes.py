@@ -5,8 +5,7 @@ Plain-language summary
 ``GET  /api/v1/ask/status``
     ``{"available": true|false, "model": id, "reason": null|"no_key"}``. The assistant is
     available only when the server's environment holds ``ANTHROPIC_API_KEY`` (the key itself
-    is never shown). The page shows the chat when it is available and the fixed-rule question
-    box otherwise.
+    is never shown). When it is not available, the page's Ask box says so in one line.
 ``POST /api/v1/ask``
     Body ``{"messages": [{"role": "user"|"assistant", "text": ...}], "context": {state,
     reforms, preset, overrides, route, param, county}}``. The context gets the same checks as
@@ -37,7 +36,8 @@ limit, daily cap and limit of asks at once.
 
 With the assistant setting off (``VISIONHOUSING_ASSISTANT=off`` or ``assistant: "off"`` in
 ``assumptions/static_site.yaml``; :mod:`visionhousing.ask.switch`) :func:`register` adds
-nothing, so neither address exists and the page shows only the fixed-rule question box.
+nothing, so neither address exists and the page's Ask box says the assistant is not
+available.
 """
 
 from __future__ import annotations

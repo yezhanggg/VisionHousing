@@ -170,6 +170,123 @@ button.ev-item[aria-pressed="true"] {
   font-size: var(--text-xs);
 }
 
+/* One reform: each class on its own aligned row, the mark and label, then the count at the
+   right edge (the rows read as a small list, not as pills). */
+.ev-strip:not(.is-table) .ev-chips {
+  display: grid;
+  width: 100%;
+  gap: 0;
+}
+
+.ev-strip:not(.is-table) .ev-chip {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  font-size: var(--text-sm);
+}
+
+.ev-strip:not(.is-table) .ev-chip:last-child {
+  border-bottom: 0;
+}
+
+.ev-strip:not(.is-table) .ev-chip .ev-n {
+  color: var(--text);
+  text-align: right;
+}
+
+.ev-strip:not(.is-table) .ev-chip:hover .ev-label {
+  text-decoration: underline;
+}
+
+/* Several reforms: one compact table, a column per class (its mark), counts right-aligned. */
+.ev-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-table th,
+.ev-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-align: left;
+  font-weight: var(--weight-regular, 400);
+}
+
+.ev-table thead th {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.ev-table tbody th {
+  font-weight: var(--weight-medium);
+}
+
+.ev-table .num {
+  width: 36px;
+  text-align: right;
+}
+
+.ev-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.ev-table .ev-chip {
+  display: inline-flex;
+  justify-content: flex-end;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+}
+
+.ev-table .ev-chip:hover .ev-n {
+  text-decoration: underline;
+}
+
+.ev-table .ev-chip .ev-n {
+  color: inherit;
+}
+
+.ev-none {
+  color: var(--text-quiet);
+}
+
+.ev-table .not-measured {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular, 400);
+}
+
+.ev-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.ev-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 /* ---------- Methods ledger: class column ---------- */
 .ev-cell {
   display: inline-flex;
@@ -180,8 +297,13 @@ button.ev-item[aria-pressed="true"] {
 
 @media (pointer: coarse) {
   .ev-chip,
+  .ev-strip:not(.is-table) .ev-chip,
   button.ev-item {
     min-height: 44px;
+  }
+  .ev-table .ev-chip {
+    min-width: 44px;
+    align-items: center;
   }
 }
 

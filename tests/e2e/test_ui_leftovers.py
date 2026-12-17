@@ -29,7 +29,7 @@ from playwright.sync_api import expect
 
 if __name__ != "__main__":
     import test_design_system as ds
-    import test_round6_a11y as r6
+    import test_maps_tabs_tour_a11y as tmaps
 
     from visionhousing.export_static import read_saved
 
@@ -88,11 +88,14 @@ def test_pa_bill_link_in_another_state_says_so_and_asks_nothing(browser, site_ur
     expect(note).to_contain_text("This is a Pennsylvania bill; it is not available in Maine.")
     back = note.get_by_role("link", name="Back to the results for Maine")
     expect(back).to_have_attribute("href", re.compile(r"^#/state\?v=1&s=ME&r=adu$"))
-    # The left panel's "4 Why" says the same and offers the reforms on in Maine.
-    expect(page.get_by_test_id("ctl-why-line")).to_have_text(
+    # The Why tab's own controls, at the top of the right panel, say the same and offer the
+    # reforms on in Maine (the left panel has no "4 Why").
+    own = page.locator(f"{RIGHT} [data-testid=why-controls]")
+    expect(own.get_by_test_id("why-line")).to_have_text(
         "Not available in Maine: pick a reform below"
     )
-    expect(page.get_by_test_id("why-picker").locator(".pill")).to_have_text(["ADUs"])
+    expect(own.get_by_test_id("why-picker").locator(".pill")).to_have_text(["ADUs"])
+    expect(page.get_by_test_id("ctl-why")).to_have_count(0)
     ds.quiet(page)
     right = page.locator(RIGHT)
     expect(right).not_to_contain_text("reform_not_available")
@@ -163,13 +166,13 @@ def test_pa_adu_law_line_has_its_tiny_map_named_from_the_reply(browser, site_url
     newly = ((sw.get("classes") or {}).get("newly_allowed") or {}).get("share", {}).get("shown")
     if newly:
         expect(line).to_contain_text(f"newly allowed on {newly}")
-    r6.wait_tiny(page, "tiny-map-law")
+    tmaps.wait_tiny(page, "tiny-map-law")
     figure = page.get_by_test_id("tiny-map-law")
     expect(figure).to_have_count(1)
     pic = figure.locator("svg[role=img]")
     expect(pic).to_have_count(1)
-    t = next(x for x in page.evaluate(r6.TINY_JS) if x["testid"] == "tiny-map-law")
-    r6.check_tiny(t)
+    t = next(x for x in page.evaluate(tmaps.TINY_JS) if x["testid"] == "tiny-map-law")
+    tmaps.check_tiny(t)
     name = t["name"]
     assert name.startswith("Each county by what its rule in force already allows for ADUs"), name
     # The counts in the name are the reply's own answers, county by county.
@@ -225,7 +228,7 @@ def test_state_chooser_squares_meet_aa_contrast(browser, site_url):
     expect(tiles).to_be_visible(timeout=60000)
     expect(tiles.locator(".sc-tile.is-now")).to_have_attribute("data-code", "PA")
     ds.quiet(page)
-    rows = page.evaluate(r6.CONTRAST_JS, "[data-testid=state-tiles]")
+    rows = page.evaluate(tmaps.CONTRAST_JS, "[data-testid=state-tiles]")
     assert any(r["text"] == "PA" for r in rows), rows
     assert [r for r in rows if r["ratio"] < r["need"]] == []
     assert watch.problems == []

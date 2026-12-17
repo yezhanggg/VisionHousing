@@ -1,12 +1,14 @@
 /**
  * Mode 2, Reform: one reform at a time, run alone against the baseline. The map shades the
  * counties by what this reform alone adds.
- *   left panel   the shared left panel (ui/controls.js; this screen is the Results panel's Why
- *                tab), with this screen's own part, "Why: <reform>, alone": the reform picker, "Add to scenario", the funnel stage
- *                stepper for the map (ui/map-funnel.js) and the assumptions (Range / Low /
- *                Central / High / Custom).
- *                What the map shows is picked in the panel's "Map" section (ui/map-shows.js).
- *   right panel  the results, short by default (`WhyParts`), with a row of jump links on top
+ *   left panel   the shared left panel (ui/controls.js), with this screen's assumptions in its
+ *                closed Advanced fold (Range / Low / Central / High / Custom). What the map
+ *                shows is picked in the panel's "Map" section (ui/map-shows.js).
+ *   right panel  the Results panel's Why tab. At its top, the tab's own controls
+ *                (`WhyControls`): the reforms on as pills (ui/controls.js `WhyPicker`), "Add to
+ *                scenario" for a reform a link opened while it is off, and the funnel stage
+ *                stepper for the map (ui/map-funnel.js). Then
+ *                the results, short by default (`WhyParts`), with a row of jump links on top
  *                (Decision · Drivers and limits · Steps · Evidence · Full detail; never a second
  *                row of tabs). Header: Story, Share and export. The short view: Decision (the
  *                headline with homes added as its likely range, said once, and its evidence-grade
@@ -66,6 +68,7 @@ import { Explain, Num } from "../ui/popover.js";
 import { PolicyDial } from "../ui/dials.js";
 import { ComparisonFold } from "../ui/comparisons.js";
 import { OutsideCount, overlapReason, RecordsCard, useCatalog } from "../ui/extras.js";
+import { WhyPicker } from "../ui/controls.js";
 import { LAW_REFORMS, LawCard, LawTable, lawView } from "../ui/law-changes.js";
 import { CurrentLawCard } from "../ui/current-law.js";
 import { EvidenceChip, SpineFold } from "../ui/spine.js";
@@ -849,6 +852,21 @@ function NotOffered({ reform, state }) {
     <a href=${hrefFor("state")} data-testid="bill-not-offered-back">Back to the results for ${place}</a><//>`;
 }
 
+/**
+ * The Why tab's own controls, at the top of the right panel: one short line when the address
+ * names a reform this state cannot show (`line`), the reforms on as pills (each opens the Why
+ * tab on that reform alone), then this view's own part (`children`: "Add to scenario", the
+ * funnel stages for the map).
+ */
+function WhyControls({ sc, current = "", line = "", children = null }) {
+  if (!sc.reforms.length && !children) return null;
+  return html`<div class="why-controls" data-testid="why-controls">
+    ${line && html`<p class="switch-why" data-testid="why-line">${line}</p>`}
+    <${WhyPicker} sc=${sc} current=${current} />
+    ${children}
+  </div>`;
+}
+
 export function ReformMode({ map, mapScenario, picked, pick, close, table, setTable, toggleTable }) {
   const id = route.value.param;
   const sc = scenario.value;
@@ -868,14 +886,16 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
   const tableButton = reform && html`<div class="pv-card-foot pv-table-foot"><${TableButton} open=${table} onToggle=${toggleTable}
     ready=${Boolean(map.data) || lawView.value.on} /></div>`;
   if (!reform) {
-    return html`<${Dock} side="left" mode="reform" title="Controls" ownTitle="We do not know that reform: pick one below" />
+    return html`<${Dock} side="left" mode="reform" title="Controls" />
       <${Dock} side="right" mode="reform" title="Details" icon="chart" actions=${actions}>
+        <${WhyControls} sc=${sc} line="We do not know that reform: pick one below" />
         <${Empty} kind="none_picked">Pick a reform on the left.<//>
       <//>`;
   }
   if (!here) {
-    return html`<${Dock} side="left" mode="reform" title="Controls" ownTitle=${`Not available in ${stateName(sc.state)}: pick a reform below`} />
+    return html`<${Dock} side="left" mode="reform" title="Controls" />
       <${Dock} side="right" mode="reform" title="Results" icon="chart" sub=${`${reform.short || reform.name} · ${stateName(sc.state)}`}>
+        <${WhyControls} sc=${sc} line=${`Not available in ${stateName(sc.state)}: pick a reform below`} />
         <${NotOffered} reform=${reform} state=${sc.state} />
       <//>`;
   }
@@ -885,22 +905,24 @@ export function ReformMode({ map, mapScenario, picked, pick, close, table, setTa
   const why = on ? "" : overlapReason(catalog.blockers(reform.id, sc.reforms));
   const best = withDrivers.data || run.data;
   const row = map.data?.counties.find((c) => c.fips === picked);
-  // "4 Why" in the left panel: the pills of the reforms on (ui/controls.js `WhyPicker`), then
-  // "Add to scenario" only for a reform a link opened while it is off, then the funnel stages
-  // for the map. The assumptions wait in the closed Advanced fold at the panel's end.
+  // The Why tab's own controls head the right panel: the pills of the reforms on
+  // (ui/controls.js `WhyPicker`), then "Add to scenario" only for a reform a link opened while
+  // it is off, then the funnel stages for the map. The assumptions wait in the left panel's
+  // closed Advanced fold.
   return html`<${Dock} side="left" mode=${`reform-${reform.id}`} title="Controls" busy=${run.loading}
-      advanced=${html`<${Assumptions} id=${reform.id} run=${{ ...run, data: best }} />`}>
-      ${!on && html`<button type="button" class=${`btn btn-xs ${why ? "btn-quiet" : "btn-primary"}`}
-        aria-pressed="false" aria-disabled=${why ? "true" : undefined}
-        aria-describedby=${why ? "add-why" : undefined} data-testid="add-to-scenario"
-        onClick=${why ? undefined : () => toggleReform(reform.id)}>Add to scenario</button>`}
-      ${why && html`<p class="switch-why" id="add-why">${why}</p>`}
-      <${MapFunnelSteps} state=${sc.state} reform=${reform.id} overrides=${sc.overrides} fips=${picked}
-        countyName=${row?.name || ""} />
-    <//>
+      advanced=${html`<${Assumptions} id=${reform.id} run=${{ ...run, data: best }} />`} />
     <${Dock} side="right" mode=${picked ? "county" : table ? "table" : "reform"} title="Results" icon="chart"
       sub=${picked ? `${row?.name || "County"} · ${reform.name}, alone` : `Decision, and how sure · ${reform.short || reform.name}, alone`}
       chip=${withDrivers.data ? "Drivers ready" : "Drivers"} busy=${withDrivers.loading} actions=${actions}>
+      <${WhyControls} sc=${sc} current=${reform.id}>
+        ${!on && html`<button type="button" class=${`btn btn-xs ${why ? "btn-quiet" : "btn-primary"}`}
+          aria-pressed="false" aria-disabled=${why ? "true" : undefined}
+          aria-describedby=${why ? "add-why" : undefined} data-testid="add-to-scenario"
+          onClick=${why ? undefined : () => toggleReform(reform.id)}>Add to scenario</button>`}
+        ${why && html`<p class="switch-why" id="add-why">${why}</p>`}
+        <${MapFunnelSteps} state=${sc.state} reform=${reform.id} overrides=${sc.overrides} fips=${picked}
+          countyName=${row?.name || ""} />
+      <//>
       ${picked && lawOn
         ? html`<${LawCard} key=${`law-${picked}`} state=${sc.state} reform=${reform.id} fips=${picked} onClose=${close} />`
         : table && lawOn

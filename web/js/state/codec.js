@@ -13,9 +13,10 @@
  *   preset  the baseline housing cycle preset: `low` (weak cycle) or `high` (strong cycle);
  *      `central` (typical) is the default and is not written. The back end reads the same
  *      `preset` field (src/visionhousing/api/models.py, PRESET_CYCLE)
- *   c  the county open on the Answer (#/state only): a 5-digit county or an 11-digit tract
- *      code. It is not part of the scenario (nothing is run for it): `parseRoute` reads it as
- *      the route's `county`, and a reload or a shared link reopens that county
+ *   c  the county open on the Answer (#/state only): a 5-digit county code. It is not part of
+ *      the scenario (nothing is run for it): `parseRoute` reads it as the route's `county`,
+ *      and a reload or a shared link reopens that county. An older link's 11-digit tract
+ *      code opens that tract's county (its first five digits): tracts have no page
  *
  * Older links may also carry `p`, a "view preset" that no screen ever read. It is no longer
  * written; a link that has it opens the same view without it, and `dropped` says so.
@@ -167,12 +168,19 @@ export function encodeScenario(scenario, known) {
  */
 export const ROUTES = ["state", "reform", "compare", "place", "method", "slides"];
 
-/** A place in the address: a 5-digit county or an 11-digit tract code, e.g. `c=42003`. */
+/**
+ * A place in the address: a 5-digit county code, e.g. `c=42003`, or an older link's 11-digit
+ * tract code, which `parseRoute` reads as its county.
+ */
 export const PLACE = /^(?:\d{5}|\d{11})$/;
+
+/** The reforms a comparison names in the address: ids joined by commas (`adu,parking`). */
+export const COMPARE_IDS = /^[a-z0-9_]{1,48}(?:,[a-z0-9_]{1,48}){0,15}$/;
 
 /**
  * Split an address hash such as `#/reform/adu?v=1&s=PA` into a route. `county` is the county
- * (or tract) open on the Answer (`c=` on #/state), else "".
+ * open on the Answer (`c=` on #/state; a tract code gives its county), else "". The old Place
+ * address keeps its county the same way (`#/place/42003020100` gives `param` "42003").
  * @returns {{name: string, param: string, county: string, query: string, known: boolean}}
  */
 export function parseRoute(hash) {
@@ -184,12 +192,14 @@ export function parseRoute(hash) {
   const known = ROUTES.includes(name);
   let kept = "";
   if (known && name === "reform") kept = param.slice(0, 32);
-  if (known && name === "place" && PLACE.test(param)) kept = param;
+  if (known && name === "place" && PLACE.test(param)) kept = param.slice(0, 5);
+  // Compare: the reforms compared, by id (`#/compare/adu,parking`); none = every reform offered.
+  if (known && name === "compare" && COMPARE_IDS.test(param)) kept = param;
   const c = /(?:^|&)c=([^&]*)/.exec(query)?.[1] || "";
   return {
     name: known ? name : "state",
     param: kept,
-    county: (!known || name === "state") && PLACE.test(c) ? c : "",
+    county: (!known || name === "state") && PLACE.test(c) ? c.slice(0, 5) : "",
     query,
     known,
   };

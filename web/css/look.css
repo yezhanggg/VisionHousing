@@ -507,10 +507,6 @@
   overflow-wrap: anywhere;
 }
 
-.county-answer-sub {
-  margin-top: calc(-1 * var(--space-2));
-}
-
 .county-answer-body {
   min-width: 0;
 }

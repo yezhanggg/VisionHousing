@@ -6,8 +6,8 @@ Plain-language summary
 optional assistant on or off (:mod:`visionhousing.ask.switch`). These tests check:
 
 - how the setting is read (the variable wins, then the file, else on; a wrong word is an error);
-- the server's address table: off has no assistant address, on has both, and the fixed-rule
-  question box (``POST /answer``) is there either way;
+- the server's address table: off has no assistant address, on has both (``POST /answer``,
+  unused by the page now, is there either way);
 - the web build: ``web/vite.config.js`` reads the same two places, and with the setting off the
   page's code never asks for the assistant and shows none of its entry points.
 
@@ -90,7 +90,7 @@ def test_off_adds_no_assistant_address(tmp_path, monkeypatch):
     paths = _paths(app)
     model_backed = (f"{API}/ask", f"{API}/bill", f"{API}/ai-brief")
     assert not [p for p in paths if p.startswith(model_backed)]
-    assert f"{API}/answer" in paths  # the fixed-rule question box stays
+    assert f"{API}/answer" in paths  # unused by the page now; still served
     assert f"{API}/run" in paths
     assert not hasattr(app.fastapi.state, "ask")
     client = AsgiClient(app)
@@ -120,23 +120,26 @@ def test_page_code_never_asks_or_shows_the_assistant_when_off():
     status = status[: status.index("\n}\n")]
     assert status.index("if (ASSISTANT_OFF) return") < status.index("fetch(")
 
-    chat = (WEB / "js" / "ui" / "ask-chat.js").read_text(encoding="utf-8")
-    hook = chat[chat.index("export function useAssistantOn") :]
-    hook = hook[: hook.index("\n}\n")]
-    assert "if (ASSISTANT_OFF || statusAsked) return;" in hook
-    assert 'return !ASSISTANT_OFF && assistant.value === "on";' in hook
+    # Off, or a static build without the hosted function, the page cannot ask: no ask is sent.
+    assert "export const CAN_ASK = !ASSISTANT_OFF && (!IS_STATIC || ASK_HOSTED);" in api
+    send = api[api.index("export async function askChat") :]
+    send = send[: send.index("\n}\n")]
+    assert send.index("if (!CAN_ASK) return") < send.index("fetch(")
 
-    # Every assistant entry point in the question box sits behind the hook's answer.
+    chat = (WEB / "js" / "ui" / "ask-chat.js").read_text(encoding="utf-8")
+    assert 'export const assistant = signal(CAN_ASK ? "pending" : "off");' in chat
+    hook = chat[chat.index("export function useAssistant") :]
+    hook = hook[: hook.index("\n}\n")]
+    assert "if (!CAN_ASK || statusAsked) return;" in hook
+    # The AI service notice shows only where an ask can be sent.
+    notice = next(ln for ln in chat.splitlines() if 'data-testid="ask-chat-notice"' in ln)
+    assert notice.lstrip().startswith("${CAN_ASK && html`")
+
+    # The box is the chat and nothing else: no rule-based answers, no switch, no suggestions.
     box = (WEB / "js" / "ui" / "ask.js").read_text(encoding="utf-8")
-    assert "const ai = useAssistantOn();" in box and "const chat = ai && !fixed;" in box
-    for text in ("Use the AI assistant", "ask-badge-ai", "<${ChatBody}"):
-        code = [
-            ln for ln in box.splitlines() if text in ln and not ln.lstrip().startswith(("*", "//"))
-        ]
-        assert code, text
-        for line in code:
-            before = box[: box.index(line)].rstrip().splitlines()[-1]
-            assert "ai &&" in line or "${chat" in before, text
+    assert "<${ChatBody}" in box
+    for gone in ("lib/answers.js", "answers.json", "Use the AI assistant", "fixed", "suggestions"):
+        assert gone not in box and gone not in chat, gone
 
 
 def _vite_setting(env: dict[str, str], site_text: str | None) -> str:

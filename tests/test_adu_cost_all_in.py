@@ -1,4 +1,4 @@
-"""The named variant ``adu_cost_all_in`` (Q55) on Testland.
+"""The named variant ``adu_cost_all_in`` on Testland.
 
 The California owner survey's cost per sq ft already includes design, labour,
 materials and permits, so the variant adds no soft-cost share and no permit fee

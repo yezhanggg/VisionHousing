@@ -77,7 +77,7 @@ export const lastScreen = signal({ name: "state", param: "", county: "" });
  */
 export const lastCounty = signal({ state: "", fips: "" });
 
-/** The county (or tract) open on the Answer: the address's `c=` on #/state, else "". */
+/** The county open on the Answer: the address's `c=` on #/state, else "". */
 export const openCounty = computed(() => (route.value.name === "state" ? route.value.county : ""));
 
 /** The slide the Slides view opens at (set by a card in the Brief preview, then reset to 0). */
@@ -88,14 +88,14 @@ export const tourOpen = signal(false);
 
 /**
  * Build an address for a route, keeping the current (or a given) scenario. `county` (the
- * Answer only) opens that county (or tract) on it: `#/state?…&c=42003`. The old Place
+ * Answer only) opens that county on it: `#/state?…&c=42003`. The old Place
  * screen's address is the Answer's now: `hrefFor("place", "42003")` is the Answer with
  * county 42003 open, and `hrefFor("place")` the Answer.
  */
 export function hrefFor(name, param = "", sc = scenario.value, county = "") {
   if (name === "place") return hrefFor("state", "", sc, param);
   const path = param ? `${name}/${param}` : name;
-  const c = name === "state" && PLACE.test(county || "") ? `&c=${county}` : "";
+  const c = name === "state" && PLACE.test(county || "") ? `&c=${county.slice(0, 5)}` : "";
   return `#/${path}?${encodeScenario(sc, KNOWN)}${c}`;
 }
 
@@ -105,14 +105,14 @@ export function navigate(name, param = "") {
 }
 
 /**
- * Open a county (or a tract, 11 digits) on the Answer, from any screen: the Results stay on
+ * Open a county on the Answer, from any screen: the Results stay on
  * the Answer and its county section shows it. Opened from the Answer with no county open, it
  * adds a history entry (Back closes it again); moving from one county to another replaces it,
  * so a walk over the map does not flood Back.
  */
 export function showCounty(geoid) {
   // Opened from a control (the map, a list, a search box; not a list box, whose arrow keys
-  // change the tract as they move): the county section takes the keyboard when it draws
+  // change the choice as they move): the county section takes the keyboard when it draws
   // (screens/place.js), even if that control is gone by then (the county table's row).
   const at = typeof document === "undefined" ? null : document.activeElement;
   countyFocus.wanted = Boolean(at && at !== document.body && at.tagName !== "SELECT");

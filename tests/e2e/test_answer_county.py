@@ -14,14 +14,19 @@ On Testland (the live build, the same server as tests/e2e/test_shell.py), this c
 - Expand shows the county's details and full profile (its key figures, districts, section
   cards and the "More detail" fold with its sources), the same Expand as on Compare and Why;
 - "Back to Testland" and the close button take the county off the Answer, give the keyboard
-  back and let the address go; a reload with ``c=`` reopens the county, and the Answer tab,
-  pressed on Compare, opens it again;
+  back and let the address go; a reload with ``c=`` reopens the county, and the reform's tab
+  (named by the reform: "Accessory dwelling units"), pressed on Compare, opens it again;
 - old Place links (``#/place/<fips>``, ``#/place``) open the Answer, with that county;
   Compare's own county panel links to the county on the Answer;
 - by keyboard alone: on the map, Right steps to a county and Enter opens it on the Answer with
   the keyboard on its name; Esc closes it and the keyboard goes back to the map;
 - on a phone (390 x 844) the county section fits: nothing scrolls sideways, the floating zones
-  do not overlap, and every target in it is 44 px or more.
+  do not overlap, and every target in it is 44 px or more;
+- the detail under Expand is formatted: each block has its short heading, the districts are
+  one small table per chamber (the first three, then "Show all N districts"), the ranks a
+  table, each section's facts aligned label and value rows with the numbers on the right (the
+  first eight, then "Show all N facts"), the sections with no data one closed row each, and
+  every number column right-aligned with nothing wider than the panel.
 
 Screenshots go to a git-ignored local folder.
 """
@@ -78,9 +83,12 @@ def check_figures(page: Page, row: dict, rank: dict) -> None:
     expect(section.get_by_test_id("place-result-value")).to_contain_text(added["p50"])
     span = section.get_by_test_id("place-result-range").locator(".num-btn")
     expect(span).to_have_text(f"{added['p10']} to {added['p90']}")
-    expect(section.get_by_test_id("place-result-rank")).to_have_text(
-        f"{rank['rank']['rank_text']} by {rank['label'].lower()}"
+    # The rank row: what it ranks by on the left, the rank itself on the right.
+    rank_row = section.get_by_test_id("county-numbers").locator(
+        ":scope > div:has([data-testid=place-result-rank])"
     )
+    expect(rank_row.locator("dt")).to_have_text(f"Rank by {rank['label'].lower()}")
+    expect(section.get_by_test_id("place-result-rank")).to_have_text(rank["rank"]["rank_text"])
     numbers = section.get_by_test_id("county-numbers").locator(".num-btn")
     base, change = row["baseline"]["shown"], row["change"]["shown"]
     expect(numbers).to_have_text(
@@ -110,7 +118,7 @@ def test_a_county_clicked_on_the_map_opens_on_the_answer(browser, base_url):
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query=QUERY)
     shell.wait_results(page)
     tabs = page.locator(f"{RIGHT} .result-tab")
-    expect(tabs).to_have_text(["Answer", "Compare", "Why"])
+    expect(tabs).to_have_text(["Accessory dwelling units", "Why"])
     reply = api(base_url, f"states/TL/map?{QUERY}")
     fips = reply["rankings"][0]["rows"][1]["fips"]
     row, rank = county_of(base_url, fips)
@@ -119,7 +127,9 @@ def test_a_county_clicked_on_the_map_opens_on_the_answer(browser, base_url):
     section = page.get_by_test_id("county-answer")
     expect(section).to_be_visible(timeout=SLOW)
     expect(page).to_have_url(re.compile(rf"#/state\?v=1&s=TL&r=adu&c={fips}$"))
-    expect(page.locator(f'{RIGHT} .result-tab[aria-selected="true"]')).to_have_text("Answer")
+    expect(page.locator(f'{RIGHT} .result-tab[aria-selected="true"]')).to_have_attribute(
+        "data-tab", "answer"
+    )
     expect(page.locator(".map-area")).to_have_attribute("data-selected", fips)
     expect(section.get_by_test_id("county-numbers")).to_be_visible(timeout=SLOW)
     # The short view is the headline and its few facts: the key figures, the districts and
@@ -148,9 +158,12 @@ def test_a_county_clicked_on_the_map_opens_on_the_answer(browser, base_url):
         row["name"], timeout=SLOW
     )
     expect(page.locator(".map-area")).to_have_attribute("data-selected", fips)
-    # The Answer tab, pressed on Compare, opens the county again.
+    # The reform's tab, pressed on Compare (opened from "Compare with other reforms"), opens
+    # the county again.
     watch.quiet()
-    page.locator(f'{RIGHT} .result-tab[data-tab="compare"]').click()
+    page.get_by_test_id("compare-button").click()
+    page.get_by_test_id("compare-all").check()
+    page.get_by_test_id("compare-go").click()
     expect(page).to_have_url(re.compile(r"#/compare\?"))
     page.locator(f'{RIGHT} .result-tab[data-tab="answer"]').click()
     expect(page).to_have_url(re.compile(rf"&c={fips}$"))
@@ -170,7 +183,9 @@ def test_old_place_links_open_the_answer(browser, base_url):
     expect(page).to_have_url(re.compile(r"#/state\?v=1&s=TL&r=adu&c=99005$"))
     section = page.get_by_test_id("county-answer")
     expect(section).to_be_visible(timeout=SLOW)
-    expect(page.locator(f'{RIGHT} .result-tab[aria-selected="true"]')).to_have_text("Answer")
+    expect(page.locator(f'{RIGHT} .result-tab[aria-selected="true"]')).to_have_attribute(
+        "data-tab", "answer"
+    )
     expect(page.locator(f'{RIGHT} .result-tab[data-tab="place"]')).to_have_count(0)
     row, rank = county_of(base_url, "99005")
     expect(section.get_by_test_id("county-numbers")).to_be_visible(timeout=SLOW)
@@ -279,7 +294,7 @@ def test_a_county_with_no_reform_reads_clearly(browser, base_url):
     """No reform on: one headline, at most four facts, then Expand (closed).
 
     The headline is the homes permitted under current law, a likely range and its middle. No
-    Compare or Why tab, no line explaining the screen.
+    tab row (no reform is on), no line explaining the screen.
     """
     context, page, watch = open_route(
         browser, base_url, "#/state", DESKTOP, query="v=1&s=TL&c=99001"
@@ -290,7 +305,8 @@ def test_a_county_with_no_reform_reads_clearly(browser, base_url):
     section = page.get_by_test_id("county-answer")
     facts = section.get_by_test_id("county-facts")
     expect(facts).to_be_visible(timeout=SLOW)
-    expect(page.locator(f"{RIGHT} .result-tab")).to_have_text(["Answer"])
+    # No reform on: no tab row at all.
+    expect(page.locator(f"{RIGHT} .result-tab")).to_have_count(0)
     base = row["baseline"]["shown"]
     expect(section.locator("#place-result-title")).to_have_text(
         re.compile(r"^Homes permitted under current law, \d{4}\u2013\d{4}$")
@@ -300,8 +316,10 @@ def test_a_county_with_no_reform_reads_clearly(browser, base_url):
     )
     expect(section.get_by_test_id("place-result-value")).to_have_text(f"middle {base['p50']}")
     # At most four facts: the rank first, then the profile's own facts, each with its source.
-    expect(facts.locator("dt").first).to_have_text("Rank")
-    expect(section.get_by_test_id("place-result-rank")).to_contain_text(rank["rank_text"])
+    expect(facts.locator("dt").first).to_have_text(
+        f"Rank by {reply['rankings'][0]['label'].lower()}"
+    )
+    expect(section.get_by_test_id("place-result-rank")).to_have_text(rank["rank_text"])
     n = facts.locator(":scope > div").count()
     assert 1 <= n <= 4, n
     for i in range(1, n):
@@ -313,6 +331,124 @@ def test_a_county_with_no_reform_reads_clearly(browser, base_url):
         expect(section.get_by_test_id(testid)).to_have_count(0)
     expect(section.locator(".key-grid, .county-answer-sub")).to_have_count(0)
     shoot(page, "answer-county-no-reform")
+    assert watch.problems == []
+    context.close()
+
+
+def chamber_rows(base: str, chamber: str, fips: str) -> list[tuple[dict, dict]]:
+    """The districts of one chamber that cover a county, most of its homes first."""
+    reply = api(base, f"states/TL/districts?chamber={chamber}&s=TL")
+    rows = [
+        (d, next((c for c in d.get("counties_touched") or [] if c["fips"] == fips), None))
+        for d in reply["districts"]
+    ]
+    return sorted([x for x in rows if x[1]], key=lambda x: -x[1]["weight"])
+
+
+ALIGN_JS = """(root) => [...root.querySelectorAll('.fx-table td.num, .fx-table th.num')]
+  .filter((el) => el.getClientRects().length)
+  .map((el) => getComputedStyle(el).textAlign)"""
+
+PLACE_JS = """(row) => {
+  const r = (sel) => row.querySelector(sel).getBoundingClientRect();
+  const [label, value, src] = [r('.fact-label'), r('.fact-value'), r('.fact-src')];
+  return { under: value.top >= label.bottom - 1, valueLeft: value.left, labelLeft: label.left,
+    labelRight: label.right, srcRight: src.right, rowRight: row.getBoundingClientRect().right };
+}"""
+
+WIDE_JS = """(root) => [...root.querySelectorAll('.fx-table-wrap, dl.facts, .place-card')]
+  .filter((el) => el.getClientRects().length && el.scrollWidth > el.clientWidth + 1)
+  .map((el) => el.className)"""
+
+
+def test_county_detail_is_formatted(browser, base_url):
+    """Expand's detail: short headings, small tables, aligned rows, the long lists cut short."""
+    fips = "99001"
+    profile = api(base_url, f"profile/TL/{fips}")
+    context, page, watch = open_route(
+        browser, base_url, "#/state", DESKTOP, query=f"v=1&s=TL&c={fips}"
+    )
+    section = page.get_by_test_id("county-answer")
+    expect(section.get_by_test_id("county-facts")).to_be_visible(timeout=SLOW)
+    section.get_by_test_id("look-expand").click()
+    expect(section.locator(".place-card").first).to_be_visible(timeout=SLOW)
+    # Each block of the detail has its short heading.
+    titles = section.locator(".fx-title, .place-card .card-title")
+    for title in ("State districts", "Key figures", "How it ranks among the state's counties"):
+        expect(titles.filter(has_text=re.compile(f"^{re.escape(title)}$"))).to_have_count(1)
+    # The districts: a table per chamber, its first rows the districts with most of the
+    # county's homes, their share and the homes permitted there (the reply's own text).
+    block = section.get_by_test_id("place-districts")
+    for chamber, word in (("lower", "House"), ("upper", "Senate")):
+        rows = chamber_rows(base_url, chamber, fips)
+        table = block.locator(f"[data-chamber={chamber}]")
+        if not rows:
+            expect(table).to_have_count(0)
+            continue
+        expect(table.locator("caption")).to_have_text(f"State {word} {len(rows)}")
+        body = table.locator("tbody tr")
+        expect(body).to_have_count(3 if len(rows) > 5 else len(rows))
+        d, c = rows[0]
+        first = body.first
+        expect(first.locator("th")).to_have_text(re.sub(rf"^.*?\b{word}\s+", "", d["name"]))
+        expect(first.locator("td").nth(0)).to_have_text(c["shown"].split(" ")[0])
+        expect(first.locator("td").nth(1)).to_have_text(d["baseline"]["shown"]["p50"])
+        more = table.get_by_test_id(f"districts-all-{chamber}")
+        if len(rows) > 5:
+            expect(more).to_have_text(f"Show all {len(rows)} districts")
+            more.click()
+            expect(body).to_have_count(len(rows))
+            expect(more).to_have_text("Show fewer")
+        else:
+            expect(more).to_have_count(0)
+    # The ranks: one row per measure, its value over its rank.
+    ranks = section.locator(".place-ranks tbody tr")
+    expect(ranks).to_have_count(len(profile["ranks"]))
+    r0 = profile["ranks"][0]
+    expect(ranks.first.locator("th")).to_have_text(r0["label"])
+    expect(ranks.first.locator(".rk-value")).to_have_text(r0["text"])
+    expect(ranks.first.locator(".rk-rank")).to_contain_text(r0["text_rank"])
+    # What is not measured here: one closed row each, named by its section.
+    empty = [
+        s for s in profile["sections"] if s["status"] != "ok" or not (s["facts"] or s["charts"])
+    ]
+    folds = section.get_by_test_id("not-measured").locator("details.coverage-fold")
+    expect(folds).to_have_count(len(empty))
+    expect(folds.locator("summary")).to_have_text([s["title"] for s in empty])
+    expect(section.get_by_test_id("not-measured").locator("details[open]")).to_have_count(0)
+    # More detail: each section's facts as rows, the first eight, then "Show all N facts".
+    section.get_by_test_id("place-detail").locator("summary").first.click()
+    long = None
+    for sec in profile["sections"]:
+        facts = sec.get("facts") or []
+        if sec["status"] != "ok" or not facts:
+            continue
+        group = section.locator(f"#facts-{sec['key']}")
+        shown = 8 if len(facts) > 10 else len(facts)
+        expect(group.locator("dl.facts > .fact")).to_have_count(shown)
+        expect(group.locator(".fx-meta")).to_have_text(str(len(facts)))
+        if len(facts) > 10:
+            long = (sec, group)
+    assert long, "Testland should have a section with more than ten facts"
+    sec, group = long
+    group.get_by_test_id(f"facts-all-{sec['key']}").click()
+    rows = group.locator("dl.facts > .fact")
+    expect(rows).to_have_count(len(sec["facts"]))
+    expect(rows.locator(".fact-label")).to_have_text([f["label"] for f in sec["facts"]])
+    expect(rows.locator(".fact-value")).to_have_text([f["text"] for f in sec["facts"]])
+    # A number sits on the right of its row; a value in words takes the row under its label.
+    for i, f in enumerate(sec["facts"]):
+        at = rows.nth(i).evaluate(PLACE_JS)
+        if len(f["text"]) > 22:
+            assert at["under"] and abs(at["valueLeft"] - at["labelLeft"]) <= 1, (f, at)
+        else:
+            assert not at["under"] and at["valueLeft"] > at["labelRight"], (f, at)
+            assert at["rowRight"] - at["srcRight"] <= 1, (f, at)
+    # Every number column is right-aligned, and nothing is wider than the panel.
+    aligns = section.evaluate(ALIGN_JS)
+    assert aligns and set(aligns) == {"right"}, aligns
+    assert section.evaluate(WIDE_JS) == []
+    shoot(page, "answer-county-formatted")
     assert watch.problems == []
     context.close()
 

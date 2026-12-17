@@ -22,9 +22,10 @@
  * Links, in order: Home ("#/"), Tool (the tool's screen last in view, with the scenario) and
  * Methods & GitHub ("#/method": one page with the method, the data and the project's code on
  * GitHub). The Slides screen is reached from the results (Share and export, the story). The tool's own
- * screens (State, Reform, Compare) are the Results panel's tabs (Answer, Why, Compare:
- * ui/controls.js `ResultTabs`; a county opens on the Answer) and the guided tour sits in the
- * left panel's foot, not in this bar.
+ * screens (State, Reform, Compare) are the Results panel's tabs (the reforms on, by name, and
+ * Why: ui/controls.js `ResultTabs`; a county opens at the top of the results) and its "Compare
+ * with other reforms" button (ui/compare-menu.js); the guided tour sits in the left panel's
+ * foot, not in this bar.
  *
  * On a phone the bar is compact, with short labels always shown (Home, Tool, Methods; the full
  * name stays for screen readers and as a tooltip), the same on every page.

@@ -171,7 +171,7 @@ def test_hidden_view_says_so_and_names_the_measured_contribution():
     v = view_of(reply(), "tod")
     assert v["shown"] is False and v["partial"] is True
     assert v["label"] == LABEL[0].upper() + LABEL[1:]
-    # The measured part in plain words, never a bare "0 units" (Q17/Q31).
+    # The measured part in plain words, never a bare "0 units".
     assert (
         v["measured"]["text"] == "Measured part only (135 of 349 bus stops): no homes added there"
     )

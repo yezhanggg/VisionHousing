@@ -128,7 +128,8 @@ def test_hover_circle_shows_one_number_and_one_plain_line(browser, base_url):
     context, page, watch = shell.open_route(
         browser, base_url, "reform", DESKTOP, query="v=1&s=TL&r=adu", reduced_motion="reduce"
     )
-    tabs = page.locator(f"{LEFT} .map-funnel").get_by_role("tab")
+    # The funnel stages are the Why tab's own controls, at the top of the right panel.
+    tabs = page.locator(f"{RIGHT} [data-testid=why-controls] .map-funnel").get_by_role("tab")
     expect(tabs.nth(2)).to_be_visible(timeout=30000)
     tabs.nth(2).click()
     got = circle_on_first_county(page)

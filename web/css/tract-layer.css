@@ -1,0 +1,76 @@
+/* ---------- The tract key (ui/tract-layer.js `TractKey`) ----------
+   One small bar at the top of the legend column while a picked county's tracts are drawn:
+   "Tracts", then each class as a swatch and its short words (the reply's own breaks), the
+   same look as the folded legend bar under it. The words are the engine's; nothing is
+   computed here. */
+
+.tract-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  color: var(--text);
+  font-size: var(--text-xs);
+  pointer-events: auto;
+}
+
+.tk-name {
+  flex: none;
+  font-weight: var(--weight-bold);
+}
+
+.tk-rows {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.tk-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.tk-swatch {
+  flex: none;
+  width: 14px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+/* The lightest classes keep a dark edge, as in the legend bar. */
+.tk-swatch.is-light {
+  box-shadow: inset 0 0 0 1px var(--seq-5);
+}
+
+/* No tract values: the tracts are outlines only, and so is the swatch. */
+.tk-swatch.is-outline {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--text-muted);
+}
+
+.tk-word,
+.tk-note {
+  color: var(--text-muted);
+}
+
+.tk-note {
+  flex-basis: 100%;
+}
+
+@media (max-width: 767px) {
+  .hud.sheet-up .tract-key,
+  .hud:has(.ask.is-open) .tract-key {
+    visibility: hidden;
+  }
+}

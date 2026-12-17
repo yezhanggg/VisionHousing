@@ -24,7 +24,7 @@ export const IS_STATIC = DATA_MODE === "static";
 /**
  * The assistant setting (VITE_ASSISTANT, set by vite.config.js from VISIONHOUSING_ASSISTANT or
  * `assistant:` in assumptions/static_site.yaml). True: the page never asks for the assistant
- * and shows no chat or other model-backed extra; the fixed-rule question box stays.
+ * and shows no model-backed extra; the Ask box only says the assistant is not available.
  */
 export const ASSISTANT_OFF = ENV.VITE_ASSISTANT === "off";
 /**
@@ -34,6 +34,8 @@ export const ASSISTANT_OFF = ENV.VITE_ASSISTANT === "off";
  * `connect-src 'self'` holds. False in every other build.
  */
 export const ASK_HOSTED = IS_STATIC && !ASSISTANT_OFF && ENV.VITE_ASK_HOSTED === "on";
+/** Whether this build can ask the assistant at all (the live server, or the hosted function). */
+export const CAN_ASK = !ASSISTANT_OFF && (!IS_STATIC || ASK_HOSTED);
 /** Where the hosted assistant answers (GET: status, POST: one ask). */
 const HOSTED_ASK_URL = `${(ENV.BASE_URL || "/").replace(/\/+$/, "")}/api/ask`;
 /** Where the live back end answers. */
@@ -467,19 +469,6 @@ function tractFile(path, missing = "No tract profiles for this county on this si
 }
 
 /**
- * One tract profile from the compact files (see src/visionhousing/compact_profiles.py):
- * walk the state's template and fill each slot from the county file. Values are copied
- * as the server wrote them; nothing is formatted or worked out here.
- */
-async function compactTract(st, geoid) {
-  const [template, data] = await Promise.all([
-    tractFile(`${st}/profiles/tract-template.json`),
-    tractFile(`${st}/profiles/tracts-${geoid.slice(0, 5)}.json`),
-  ]);
-  return assembleTract(template, data, geoid);
-}
-
-/**
  * One county profile from the compact county files (the same format, with every county of
  * the state in one values file): copied as the server wrote it, as for a tract.
  */
@@ -724,6 +713,12 @@ const live = {
    */
   permitYears: (st, signal) => slowGet(`${API_BASE}/states/${code(st)}/permit-years`, signal),
   /**
+   * The timeline's files (ui/projection.js): `name` is "index.json" (models, years, classes) or
+   * a model's file named by the index ("adu.json"), as the export saves them (ST/projection/).
+   */
+  projection: (st, name, signal = null) =>
+    slowGet(`${API_BASE}/states/${code(st)}/projection/${encodeURIComponent(name)}`, signal),
+  /**
    * State legislative district outlines (GET /states/ST/district-outlines), when the state
    * has them; an empty collection or an error means "no district layer".
    */
@@ -745,8 +740,6 @@ const live = {
   profile: (st, geoid) => getJson(`${API_BASE}/profile/${code(st)}/${geoid}`),
   /** Where to download the scenario as `csv` or `html` (the brief); "" if not available. */
   exportUrl: async (fmt, sc) => `${API_BASE}/export/${fmt}?${scenarioQuery(sc)}`,
-  tractsAvailable: async () => true,
-  tractLocalSections: async () => ({ sections: [], note: "" }),
   /**
    * The state context (GET /states/ST/context): definitions once, state and county values
    * column by column with the server's printed texts, ranks and bins, and the panel's
@@ -842,6 +835,11 @@ const fixed = {
     if (!(await stateIndex(s)).permit_years) throw new LocalOnlyError(LOCAL_LINE);
     return file(`${s}/permit-years.json`);
   },
+  projection: async (st, name) => {
+    const s = code(st);
+    if (!(await stateIndex(s)).projection) throw new LocalOnlyError(LOCAL_LINE);
+    return file(`${s}/projection/${encodeURIComponent(name)}`);
+  },
   districtOutlines: async () => {
     throw new LocalOnlyError(LOCAL_LINE);
   },
@@ -863,31 +861,17 @@ const fixed = {
   validation: (st = "TL") => file(`${code(st)}/validation.json`),
   places: async (st, { q = "", level = "county", limit = 25 } = {}) => {
     const s = code(st);
-    let list;
-    if (level === "tract") {
-      // Tract lists are stored per county; the Place screen asks with q = the county code.
-      const county = String(q).slice(0, 5);
-      if (!/^\d{5}$/.test(county)) throw new LocalOnlyError("Tract search needs a county code.");
-      list = await file(`${s}/places/tracts-${county}.json`, "No tract list for this county on this site");
-    } else {
-      list = await file(`${s}/places/counties.json`, `${s} is not in the static site`);
-    }
+    // Only counties are listed (a tract has no page); `level` is the live call's.
+    if (level !== "county") throw new LocalOnlyError(LOCAL_LINE);
+    const list = await file(`${s}/places/counties.json`, `${s} is not in the static site`);
     return { ...list, places: matchPlaces(list.places, q, limit) };
   },
   profile: async (st, geoid) => {
     const s = code(st);
-    // A tract profile is saved only when the export kept them (index.tract_profiles); asking
-    // for one that is not there would be a failed request, so say "local app" straight away.
-    if (String(geoid).length === 11) {
-      const idx = await stateIndex(s);
-      if (!idx.tract_profiles) {
-        throw new LocalOnlyError(LOCAL_LINE);
-      }
-      if (idx.tract_profile_format === "compact") return compactTract(s, String(geoid));
-    } else if (String(geoid).length === 5) {
-      const idx = await stateIndex(s);
-      if (idx.county_profile_format === "compact") return compactCounty(s, String(geoid));
-    }
+    // Counties only: a tract has no page, so its saved profile is never asked for here.
+    if (String(geoid).length !== 5) throw new LocalOnlyError(LOCAL_LINE);
+    const idx = await stateIndex(s);
+    if (idx.county_profile_format === "compact") return compactCounty(s, String(geoid));
     return file(`${s}/profiles/${geoid}.json`, `No profile for ${geoid} on this site`);
   },
   exportUrl: async (fmt, sc) => {
@@ -898,25 +882,6 @@ const fixed = {
       return key && (idx.exports || []).includes(key) ? `${DATA_BASE}/${st}/exports/${key}.${fmt}` : "";
     } catch {
       return "";
-    }
-  },
-  tractsAvailable: async (st) => {
-    try {
-      return Boolean((await stateIndex(code(st))).tract_profiles);
-    } catch {
-      return false;
-    }
-  },
-  /**
-   * The tract-profile sections this site leaves to the local app ({key, title} each, from
-   * the export's index) and the note printed beside them; the county page keeps them all.
-   */
-  tractLocalSections: async (st) => {
-    try {
-      const idx = await stateIndex(code(st));
-      return { sections: idx.tract_sections_local || [], note: idx.tract_sections_note || "" };
-    } catch {
-      return { sections: [], note: "" };
     }
   },
   /** The saved state context (state and county values only; tracts stay in the local app). */
@@ -1169,6 +1134,12 @@ const quick = {
       (idx) => (idx.permit_years ? () => file(`${code(st)}/permit-years.json`) : null),
       (signal) => live.permitYears(st, signal),
     ),
+  projection: (st, name) =>
+    savedOr(
+      st,
+      (idx) => (idx.projection ? () => file(`${code(st)}/projection/${encodeURIComponent(name)}`) : null),
+      (signal) => live.projection(st, name, signal),
+    ),
 };
 
 /** The client for this build. Every screen imports this, never `fetch` directly. */
@@ -1183,7 +1154,8 @@ export function resetApiCache() {
  * Whether the optional Ask assistant is on (GET /ask/status): `{available, model, reason}`.
  * The static site has no server, so it never asks and the answer is always "off", unless the
  * build has the hosted assistant (ASK_HOSTED): then it asks GET /api/ask. Any failure (an
- * older server, no function, no network) also means "off": the fixed-rule question box stays.
+ * older server, no function, no network) also means "off": the Ask box says the assistant is
+ * not available.
  */
 export async function askStatus() {
   if (ASSISTANT_OFF) return { available: false, model: "", reason: "off" };
@@ -1202,9 +1174,11 @@ export async function askStatus() {
  * One ask to the assistant (POST /ask, or the hosted POST /api/ask; body `{messages, context}`).
  * Resolves to
  * `{ok: true, reply}` or `{ok: false, status, error, message, retryAfter}`; it throws only when
- * `signal` aborts it. A network failure is `{ok: false, status: 0, error: "network"}`.
+ * `signal` aborts it. A network failure is `{ok: false, status: 0, error: "network"}`. A build
+ * that cannot ask (CAN_ASK false) sends nothing: `{ok: false, error: "ask_unavailable"}`.
  */
 export async function askChat(body, signal) {
+  if (!CAN_ASK) return { ok: false, status: 0, error: "ask_unavailable", message: "", retryAfter: 0 };
   let reply;
   try {
     reply = await fetch(ASK_HOSTED ? HOSTED_ASK_URL : `${API_BASE}/ask`, {
@@ -1269,6 +1243,36 @@ export async function countyModel({ county = "" } = {}) {
     if (err instanceof LocalOnlyError) return none;
     throw err;
   }
+}
+
+/**
+ * The states whose census tract outlines (scripts/gen_tract_outlines.py) were in
+ * web/public/data/tract-outlines/ when the site was built (`VITE_TRACT_OUTLINES`, set by vite.config.js), so
+ * a state without them is never asked for one and never gets a "not found" answer.
+ */
+const OUTLINE_STATES = new Set(String(ENV.VITE_TRACT_OUTLINES || "").split(",").filter(Boolean));
+const outlineLists = {};
+const outlineFiles = {};
+
+/**
+ * One county's census tract outline file (format "tract-outlines/1"; lib/tract-outlines.js
+ * turns it into GeoJSON), read from the saved files in both builds, once per county; null when
+ * the site has none for it.
+ */
+export async function tractOutlines(st, county) {
+  const s = code(st);
+  if (!OUTLINE_STATES.has(s) || !/^\d{5}$/.test(county || "")) return null;
+  outlineLists[s] ||= file(`tract-outlines/${s}/index.json`).catch((err) => {
+    delete outlineLists[s];
+    throw err;
+  });
+  if (!((await outlineLists[s]).counties || []).includes(county)) return null;
+  const key = `${s}/${county}`;
+  outlineFiles[key] ||= file(`tract-outlines/${s}/${county}.json`).catch((err) => {
+    delete outlineFiles[key];
+    throw err;
+  });
+  return outlineFiles[key];
 }
 
 /**

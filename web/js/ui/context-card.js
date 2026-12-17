@@ -29,9 +29,9 @@
  * never shown on the State, Reform or Compare screens and never read by the estimate.
  *
  * `StateBasics` is the one small exception, on the State screen's results: six of the state's
- * own values (homes, costs, people) as small tiles, each with a dot for where the state sits
- * among the states, under the server's own badge ("not used in the estimate"). Same reply,
- * same texts, same gap component; it adds no number.
+ * own values (homes, costs, people) as label and value rows, each with its rank among the
+ * states and a dot for where the state sits, under the server's own badge ("not used in the
+ * estimate"). Same reply, same texts, same gap component; it adds no number.
  */
 import { api, LocalOnlyError } from "../lib/api.js";
 import { html, useEffect, useId, useRef, useState } from "../lib/html.js";
@@ -527,9 +527,10 @@ export function ContextPanel({ state, level = "state", geoid = "", names = null,
 
 /**
  * The state's basics on the State screen's results: three pairs of the state's own values
- * (homes, costs, people). Each tile: a plain name, the server's text, and a short strip with a
- * dot for where the state sits among the states (the server's rank and fifth; drawing only),
- * the server's rank words under it. A value the reply does not hold reads as a gap, never 0.
+ * (homes, costs, people), each group a box of rows (css/context-card.css). Each row: a plain
+ * name on the left and the server's text on the right; under them the server's rank words and
+ * a short strip with a dot for where the state sits among the states (the server's rank and
+ * fifth; drawing only). A value the reply does not hold reads as a gap, never 0.
  */
 const BASICS = [
   { id: "homes", title: "Homes", items: [["acs_median_home_value", "Typical home value"], ["acs_median_gross_rent", "Typical rent"]] },

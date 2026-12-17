@@ -29,10 +29,11 @@ phone viewport, and checks that:
 - a keyboard-only path works from the State screen to an explained number on Compare;
 - no screen scrolls sideways on a phone;
 - a county opened on the Answer (and an old Place link, which opens it there) loads a
-  Testland county and tract profile from the API;
+  Testland county profile from the API; the left panel has no tract pick, and an old link to
+  a tract opens that tract's county;
 - the static build (``npm run build:static``) reads exported Testland files with no server,
   on every screen, and its numbers equal the exported files;
-- the Results panel's tabs work by keyboard, its Rankings tab lists the server's ranking and a
+- the Results panel's tabs work by keyboard, the top counties list the server's ranking and a
   row lights the county on the map, its Brief tab shows the live slide cards and a card opens
   the Slides view at that slide;
 - the place profile's charts (pie, bars, stack, ranks) draw from the API's chart schema, with
@@ -63,6 +64,7 @@ import re
 import shutil
 import socket
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.error
@@ -84,7 +86,9 @@ LOCAL_LINE = "Runs in the local app only (make app); not on this public site."
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "web"
-SHOTS = ROOT / "nopush" / "logs" / "shots"
+# Screenshots go to the folder VH_SHOTS names; with none set, to a throwaway temp folder.
+SHOTS_SET = bool(os.environ.get("VH_SHOTS"))
+SHOTS = Path(os.environ.get("VH_SHOTS") or Path(tempfile.gettempdir()) / "vh-shots")
 SCENARIO = "v=1&s=TL&r=adu,fees"
 PACKAGE = ["adu", "missing_middle", "tod", "parking", "fees"]
 ROUTES = {
@@ -94,9 +98,11 @@ ROUTES = {
     "method": "#/method",
     "slides": "#/slides",
 }
-# The results' tabs at the top of the Results panel (ui/controls.js RESULT_TABS), in order.
-TABS = ["Answer", "Compare", "Why"]
-SCREEN_ROW = {"state": "answer", "reform": "why", "compare": "compare"}
+# The results' tabs at the top of the Results panel (ui/controls.js RESULT_TABS), in order:
+# the reforms on, by name (two short names joined while they fit), then Why. Compare is not a
+# tab: it opens from the header's "Compare with other reforms" (no tab is in view there).
+TABS = ["ADUs + Fees", "Why"]
+SCREEN_ROW = {"state": "answer", "reform": "why"}
 BUTTONS = ["Share and export"]
 MENU_ITEMS = [
     "Share link",
@@ -421,7 +427,10 @@ def open_route(
     page.goto(f"{base}{ROUTES.get(route, route)}?{query}")
     expect(page.locator(".site-bar")).to_be_visible()
     if route not in ("slides", "method"):
-        expect(page.locator(".result-tabs")).to_be_attached()
+        # The results panel; its row of tabs only while a reform is on.
+        expect(page.locator('[data-zone="right"]')).to_be_attached()
+        if re.search(r"(?:^|&)r=", query):
+            expect(page.locator(".result-tabs")).to_be_attached()
     expect(page.locator("main#main")).to_be_visible()
     if route == "state":
         # The canvas comes with the map library's own chunk: on a busy runner (a test before
@@ -476,6 +485,9 @@ def camera(page: Page):
 
 
 def shoot(page: Page, name: str) -> None:
+    """A screenshot when VH_SHOTS names a folder (none by default)."""
+    if not SHOTS_SET:
+        return
     SHOTS.mkdir(parents=True, exist_ok=True)
     page.wait_for_timeout(250)
     page.screenshot(path=str(SHOTS / f"{name}.png"))
@@ -554,6 +566,9 @@ def test_route_loads_cleanly_on_desktop(browser, base_url, route):
         expect(page.locator('.result-tab[aria-current="page"]')).to_have_attribute(
             "data-tab", SCREEN_ROW[route]
         )
+    if route == "compare":
+        expect(page.locator('.result-tab[aria-current="page"]')).to_have_count(0)
+        expect(page.get_by_test_id("compare-button")).to_have_class(re.compile(r"\bis-on\b"))
     if route == "method":
         # Methods & GitHub is a plain page: no map, no panels; the bar marks it.
         expect(page.get_by_test_id("method-page")).to_be_visible()
@@ -649,8 +664,9 @@ def test_top_bar_is_keyboard_reachable_in_order(browser, base_url):
         " || document.activeElement.innerText).trim()"
     )
     # Skip link, the top menu bar's links (the page in view is not a link), then the left
-    # panel (1 State, 2 Reforms, 3 Map), then the right panel: its Share and export button,
-    # then its row of tabs, one Tab stop on the tab in view (a tablist: the arrows move along).
+    # panel (1 State, 2 Reforms, 3 Map), then the right panel: "Compare with other reforms",
+    # its Share and export button, then its row of tabs, one Tab stop (on Compare no tab is
+    # in view, so the first one; a tablist: the arrows move along).
     for _ in range(140):
         page.keyboard.press("Tab")
         seen.append(page.evaluate(name))
@@ -659,16 +675,18 @@ def test_top_bar_is_keyboard_reachable_in_order(browser, base_url):
     assert order[: len(bar)] == bar, seen
     later = [s for s in seen if s in BUTTONS]
     assert later[: len(BUTTONS)] == BUTTONS, seen
+    assert "Compare with other reforms" in seen, seen
+    assert seen.index("Compare with other reforms") < seen.index(BUTTONS[-1]), seen
     tabs = [s for s in seen[seen.index(BUTTONS[-1]) :] if s in TABS]
-    assert tabs and set(tabs) == {"Compare"}, seen
+    assert tabs and set(tabs) == {TABS[0]}, seen
     # Right / Left (round the ends), Home and End move along the row; only Enter opens.
     row = page.locator(".result-tabs")
-    row.get_by_role("tab", name="Compare", exact=True).focus()
+    row.get_by_role("tab", name=TABS[0], exact=True).focus()
     walked = []
     for _ in range(len(TABS)):
         page.keyboard.press("ArrowRight")
         walked.append(page.evaluate(name))
-    assert walked == ["Why", "Answer", "Compare"], walked
+    assert walked == ["Why", TABS[0]], walked
     page.keyboard.press("End")
     assert page.evaluate(name) == TABS[-1]
     page.keyboard.press("Home")
@@ -714,14 +732,25 @@ def test_keyboard_only_path(browser, base_url):
     expect(page.locator("#county-title")).to_be_focused()
     expect(page.get_by_test_id("place-result-value")).to_be_visible(timeout=30000)
     # Back up from the county section to the row of result tabs: one Tab stop, on the tab in
-    # view (Answer); Right moves to Compare.
+    # view (the reform's); Right moves to Why.
     for _ in range(80):
         page.keyboard.press("Shift+Tab")
         if page.evaluate("document.activeElement.matches('.result-tab')"):
             break
     expect(page.locator(".result-tab[data-tab=answer]")).to_be_focused()
     page.keyboard.press("ArrowRight")
-    expect(page.locator(".result-tab[data-tab=compare]")).to_be_focused()
+    expect(page.locator(".result-tab[data-tab=why]")).to_be_focused()
+    # Compare is the header's "Compare with other reforms": its menu's boxes, then Compare.
+    for _ in range(10):
+        page.keyboard.press("Shift+Tab")
+        if page.evaluate("document.activeElement.matches('[data-testid=compare-button]')"):
+            break
+    expect(page.get_by_test_id("compare-button")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.get_by_test_id("compare-all")).to_be_focused()
+    page.keyboard.press("Space")
+    expect(page.get_by_test_id("compare-all")).to_be_checked()
+    tab_to("el.matches('[data-testid=compare-go]')", 12)
     page.keyboard.press("Enter")
     expect(page).to_have_url(re.compile(r"#/compare\?"))
     wait_results(page)
@@ -797,10 +826,24 @@ def test_county_on_the_answer_shades_tracts(browser, base_url):
     expect(panel.locator(".tract-key .key-label")).to_have_text(
         ["None", *county["tract_results"]["labels"]]
     )
-    panel.get_by_text("Tract table").click()
-    expect(panel.locator(".tract-details tbody tr")).to_have_count(len(tracts))
+    # The tract table is in view: most homes first, the first ten rows of a long list, then
+    # "Show all N tracts"; each row its middle (the figure colour) over its likely range.
+    table = panel.get_by_test_id("tract-table")
+    rows = table.locator("tbody tr")
+    more = table.get_by_test_id("tract-show-all")
+    if len(tracts) > 12:
+        expect(rows).to_have_count(10)
+        expect(more).to_have_text(f"Show all {len(tracts)} tracts")
+        more.click()
+    else:
+        expect(more).to_have_count(0)
+    expect(rows).to_have_count(len(tracts))
     best = max(tracts, key=lambda t: t["p50"])
-    expect(panel.locator(".tract-details tbody tr").first.locator("th")).to_have_text(best["geoid"])
+    expect(rows.first.locator("th")).to_have_text(best["geoid"])
+    expect(rows.first.locator(".fig")).to_have_text(best["shown"]["p50"])
+    expect(rows.first.locator(".num-btn")).to_have_text(
+        f"{best['shown']['p10']} to {best['shown']['p90']}"
+    )
     shoot(page, "desktop-county-panel")
     # The way back to the state's results is first in the section and names the state.
     back = panel.get_by_test_id("county-back")
@@ -986,7 +1029,7 @@ def test_slides_move_with_arrow_keys(browser, base_url):
         slides[0]["big"]["text"]["text"]
     )
     stamp = run["explanation"]["stamp"]
-    # The fingerprints are not on screen (Ye, 15 Dec): the footer's `.slide-ids` holds them
+    # The fingerprints are not on screen: the footer's `.slide-ids` holds them
     # for print only.
     foot = page.locator(".slide-frame:not(.is-off) .slide-foot")
     ids = foot.locator(".slide-ids")
@@ -1246,7 +1289,8 @@ out.cycleCentral = c.encodeScenario(central, known);
 out.cycleBad = c.decodeScenario('v=1&s=NY&preset=extreme', known);
 out.county = [c.parseRoute('#/state?v=1&s=PA&c=42003').county,
   c.parseRoute('#/state?v=1&s=PA&c=42003020100').county, c.parseRoute('#/state?c=4200').county,
-  c.parseRoute('#/compare?v=1&c=42003').county, c.parseRoute('#/place/42003?v=1').param];
+  c.parseRoute('#/compare?v=1&c=42003').county, c.parseRoute('#/place/42003?v=1').param,
+  c.parseRoute('#/place/42003020100?v=1').param];
 out.countyKept = c.decodeScenario('v=1&s=PA&c=42003', known).dropped;
 out.countyBad = c.decodeScenario('v=1&s=PA&c=4200x', known).dropped;
 console.log(JSON.stringify(out));
@@ -1291,9 +1335,10 @@ def test_scenario_codec_keeps_good_input_and_drops_bad_input():
         "query": "v=1",
         "known": True,
     }
-    # The county open on the Answer (`c=`, #/state only): a county or a tract code, never part
-    # of the scenario; a bad code is dropped and said; the old Place address keeps its code.
-    assert out["county"] == ["42003", "42003020100", "", "", "42003"]
+    # The county open on the Answer (`c=`, #/state only): a county code, never part of the
+    # scenario; an older link's tract code opens its county (tracts have no page); a bad code
+    # is dropped and said; the old Place address keeps its county the same way.
+    assert out["county"] == ["42003", "42003", "", "", "42003", "42003"]
     assert out["countyKept"] == []
     assert out["countyBad"] == ["county 4200x"]
     assert out["unknown"] == "state"
@@ -1305,14 +1350,21 @@ def test_scenario_codec_keeps_good_input_and_drops_bad_input():
 
 
 def check_place(page: Page) -> None:
-    """A Testland county on the Answer, then one of its tracts, then the county search.
+    """A Testland county on the Answer, an old tract link, then the county search.
 
-    An old Place link opens it there.
+    An old Place link opens it there. The left panel has no tract pick; a link to a tract
+    opens that tract's county.
     """
     section = page.get_by_test_id("county-answer")
     expect(section).to_be_visible(timeout=30000)
     expect(page).to_have_url(re.compile(r"#/state\?.*&c=99001$"))
-    expect(page.locator('.result-tab[aria-selected="true"]')).to_have_text("Answer")
+    # No reform on here: no row of tabs (with one on, the county sits under the reform's tab).
+    if re.search(r"[?&]r=", page.evaluate("location.hash")):
+        expect(page.locator('.result-tab[aria-selected="true"]')).to_have_attribute(
+            "data-tab", "answer"
+        )
+    else:
+        expect(page.locator(".result-tabs")).to_have_count(0)
     title = section.locator("#county-title")
     expect(title).to_have_text(re.compile(r"\S"))
     open_expand(page)
@@ -1323,13 +1375,17 @@ def check_place(page: Page) -> None:
     expect(page.locator("link[data-screen=place]")).to_have_attribute("href", re.compile(r"\.css$"))
     expect(page.locator("link[data-screen=place]")).to_have_attribute("media", "print")
     county = title.inner_text()
-    # One census tract: the county's own control, in the left panel ("County: <name>").
-    tracts = page.locator("[data-zone=left] .place-tracts select")
-    expect(tracts.locator("option").nth(1)).to_be_attached()
-    tract = tracts.locator("option").nth(1).get_attribute("value")
-    tracts.select_option(tract)
-    expect(page).to_have_url(re.compile(rf"#/state\?.*&c={tract}$"))
-    expect(title).not_to_have_text(county)
+    # No tract pick: the county is the smallest place with a page (its tracts are on the map).
+    left = page.locator("[data-zone=left]")
+    expect(left.get_by_text(re.compile("census tract", re.I))).to_have_count(0)
+    expect(
+        left.locator(".place-tracts, [data-testid=ctl-place], [data-testid=no-tracts]")
+    ).to_have_count(0)
+    # An older link to one of its tracts opens the county itself, with the address rewritten.
+    page.evaluate("location.hash = '#/state?v=1&s=TL&c=99001000100'")
+    expect(page).to_have_url(re.compile(r"#/state\?.*&c=99001$"))
+    expect(section).to_have_attribute("data-geoid", "99001")
+    expect(title).to_have_text(county)
     # The left panel's "Find a county" (the same search as on every screen) is the only one;
     # a county found there opens on the Answer, in the county section.
     search = page.get_by_role("combobox", name=re.compile("^Find a county"))
@@ -1452,23 +1508,18 @@ def test_static_site_says_what_needs_the_local_app(browser, static_url):
     # profile files above were put back from it with no console error.
     shared = json.loads(urllib.request.urlopen(f"{static_url}data/TL/runs/adu.json").read())  # noqa: S310
     assert shared.get("$shared") == 1 and static_file(static_url, "TL/runs/adu.json")["reforms"]
-    # A tract page lists the sections this site leaves to the local app and opens its county.
-    index = static_file(static_url, "TL/index.json")
-    local = index["tract_sections_local"]
-    assert local and index["tract_sections_note"]
+    # An old link to a tract's page (tracts had pages once) opens its county, with every
+    # section of the county page and no tract card; no tract profile file is asked for.
+    asked: list[str] = []
+    page.on("request", lambda r: asked.append(r.url))
     tract = static_file(static_url, "TL/places/tracts-99001.json")["places"][0]["geoid"]
     page.goto(f"{static_url}#/place/{tract}?v=1&s=TL")
-    open_expand(page)
-    card = page.get_by_test_id("local-sections")
-    expect(card).to_be_visible(timeout=15000)
-    expect(card.get_by_role("heading", level=3)).to_have_text(f"On the county page ({len(local)})")
-    expect(card.locator(".coverage-item")).to_have_count(len(local))
-    expect(card.locator(".coverage-item").first).to_contain_text(index["tract_sections_note"])
-    for d in local:
-        expect(page.locator(f"#sec-{d['key']}")).to_have_count(0)
-    card.get_by_role("button", name=re.compile(r"^Open the page for ")).click()
     expect(page).to_have_url(re.compile(r"#/state\?.*&c=99001$"))
+    expect(page.get_by_test_id("county-answer")).to_have_attribute("data-geoid", "99001")
+    open_expand(page)
+    expect(page.locator(".place-card").first).to_be_visible(timeout=15000)
     expect(page.get_by_test_id("local-sections")).to_have_count(0)
+    assert not [u for u in asked if "/profiles/tract" in u or "/places/tracts-" in u], asked
     page.goto(f"{static_url}#/state?v=1&s=TL&a=adu.takeup~h")
     expect(page.locator(".static-note")).to_contain_text(LOCAL_LINE)
     page.goto(f"{static_url}#/state?v=1&s=TL&r=adu,fees")
@@ -1549,7 +1600,9 @@ def test_bare_address_shows_the_intro_and_opens_the_tool(browser, base_url):
     expect(page.locator(".result-tabs")).to_have_count(0)
     page.get_by_role("link", name="Open the tool").first.click()
     expect(page).to_have_url(re.compile(r"#/state\?"))
-    expect(page.locator(".result-tabs")).to_be_visible()
+    expect(page.locator('[data-zone="right"]')).to_be_visible()
+    # No reform on yet: no row of tabs.
+    expect(page.locator(".result-tabs")).to_have_count(0)
     # The address names a state (s=), so the state is picked: the results show at once,
     # never "Pick a state on the left" under a left panel that names the state.
     expect(page.get_by_test_id("results-wait")).to_have_count(0, timeout=30000)
@@ -1557,6 +1610,7 @@ def test_bare_address_shows_the_intro_and_opens_the_tool(browser, base_url):
     # A deep link skips the intro.
     page.goto(f"{base_url}#/compare?v=1&s=TL&r=adu")
     expect(page.locator("main.intro")).to_have_count(0)
+    expect(page.locator(".result-tabs")).to_be_visible()
     # The top menu bar's Home link goes back to the home page.
     expect(page.locator(".brand")).to_have_count(0)
     page.locator(".site-bar").get_by_role("link", name="Home").click()
@@ -1676,9 +1730,14 @@ def test_panels_fold_resize_and_the_map_stays(browser, base_url):
     page.keyboard.press("Escape")
     # Changing mode keeps the same map canvas (it is never drawn again from scratch).
     page.locator(".map-canvas canvas").evaluate("el => { el.dataset.kept = 'yes'; }")
-    for name in ["Why", "Compare", "Answer"]:
+    for name in ["Why", TABS[0]]:
         page.locator(".result-tabs").get_by_role("tab", name=name, exact=True).click()
         expect(page.locator(".map-canvas canvas")).to_have_attribute("data-kept", "yes")
+    page.get_by_test_id("compare-button").click()
+    page.get_by_test_id("compare-all").check()
+    page.get_by_test_id("compare-go").click()
+    expect(page).to_have_url(re.compile(r"#/compare\?"))
+    expect(page.locator(".map-canvas canvas")).to_have_attribute("data-kept", "yes")
     assert watch.problems == []
     context.close()
 
@@ -2169,7 +2228,7 @@ ZONE_OF_JS = """() => {
 }"""
 # The notes over the map (`.hud-top`) hold no control on the live app, so Tab goes from the bar
 # to the left panel. (The first-visit tour offer, when shown, is its own zone right after the
-# bar; an automated browser gets no offer here: tests/e2e/test_round6_a11y.py checks it.)
+# bar; an automated browser gets no offer here: tests/e2e/test_maps_tabs_tour_a11y.py checks it.)
 ZONE_ORDER = [
     "skip", "nav", "left", "map", "right", "legend", "camera", "chat",
 ]  # fmt: skip
@@ -2232,8 +2291,9 @@ def test_keyboard_path_through_the_zones_and_the_map_tools(browser, base_url):
     tab_until(page, "el.matches('.seg') && el.innerText.trim() === '2D'", key="Shift+Tab")
     page.keyboard.press("Space")
     page.wait_for_function(PITCH_UNDER, arg=1, timeout=15000)
-    # The map has no year-by-year view: no Over time switch and no time bar to reach.
+    # The Timeline is off at first: no time bar to reach (the old Over time switch is gone).
     expect(page.get_by_test_id("layer-years")).to_have_count(0)
+    expect(page.get_by_test_id("layer-timeline")).not_to_be_checked()
     expect(page.locator('[data-zone="timebar"]')).to_have_count(0)
     expect_colour(page, "homes")
     # The funnel on the map: open the county from the map by keyboard, then its stages.
@@ -2273,7 +2333,7 @@ SMALL_TARGETS_JS = """() => [...document.querySelectorAll(
     // Inline text buttons (a glossary word, a number in a sentence) keep their line height.
     if (el.matches('.term, .num-btn, .link-btn, .about-sum')) return false;
     // Small controls drawn small on purpose, each with a centred press at least 32 px tall
-    // (checked in test_a11y_audit.py::test_phone_small_controls_take_a_32px_press).
+    // (checked in test_a11y_controls.py::test_phone_small_controls_take_a_32px_press).
     if (el.matches('.grade-chip, .pv-toggle')) return false;
     if (el.closest('p, li > span')) return false;
     // A radio or check box inside its label: the whole label is the target.

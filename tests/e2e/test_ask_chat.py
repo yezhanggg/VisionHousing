@@ -1,4 +1,4 @@
-"""End-to-end: the Ask assistant's chat panel (ui/ask-chat.js) on Testland.
+"""End-to-end: the Ask box, the Ask assistant's chat (ui/ask.js, ui/ask-chat.js), on Testland.
 
 No real model and no network: the assistant's two addresses are answered either by the
 browser test itself (Playwright route mocking, for every reply shape: answers, cut-short
@@ -7,17 +7,20 @@ answers, each error) or by the real server with the scripted fake model
 
 Checked:
 
-- off (no key on the server): the box is the fixed-rule box, unchanged ("Fixed answers", its own
-  privacy line, no assistant switch); a static site built without the hosted assistant never
-  asks for the status at all;
+- the box is the chat only: no suggested questions, no rule-based answer card, no switch,
+  one "AI" badge that never changes;
+- off (no key on the server): one line, "The assistant is not available right now."; a question
+  sent then gets the same line, comes back to the text box and asks for no run; a static site
+  built without the hosted assistant never asks for the status or sends a question;
 - the hosted site (a static build with ``VISIONHOUSING_HOSTED_ASK=on``, its ``/api/ask``
   function mocked): an answer comes from ``/api/ask`` and says it is an AI answer; when the
-  function is off, missing or fails, the fixed-rule box answers with a one-line notice;
+  function is off, missing or unreachable, the same one line and no other answer; a limit or a
+  service failure is its own plain words;
 - on: an answer is plain text (HTML in it shows as text), its screens and sources are chips
   built from the tool steps, the request carries the view (state, reforms, screen) and the
   earlier turns, "Explain more" sends the history, the not-legal-advice line shows once,
-  a cut-short answer says so, every error is plain words, Stop gives the question back,
-  "Fixed-rule answers" switches back and forth;
+  a cut-short answer says so, every error is plain words, Stop gives the question back and
+  sends nothing again;
 - keyboard and screen reader: the toggle opens the box with focus in the text box, Enter
   asks, the live region reads the answer, chips are reachable by Tab, Escape closes;
 - reduced motion: nothing animates; widths 360 to 1440: no sideways scroll, no layout shift
@@ -54,7 +57,7 @@ QUERY = "v=1&s=TL&r=adu"
 RUN = "TL/adu/0123456789abcdef01234567.89abcdef0123.456789abcdef/seed-0/draws-2000"
 WIDTHS = [1440, 1024, 768, 390, 360]
 # Layout shifts without input whose moved nodes sit in the Ask box (the rest of the page has
-# its own load shifts, which this lane does not change).
+# its own load shifts, which these tests do not cover).
 SHIFT_WATCH = (
     "window.__askShift = []; new PerformanceObserver(l => { for (const e of l.getEntries()) {"
     " if (e.hadRecentInput) continue; for (const s of e.sources || []) {"
@@ -73,6 +76,7 @@ NOTICE = (
     "an AI service (Anthropic). Not legal advice."
 )
 OFF = {"available": False, "model": "claude-haiku-5-5", "reason": "no_key"}
+NOT_AVAILABLE = "The assistant is not available right now."
 
 
 def reply(
@@ -207,6 +211,17 @@ def answers(page):
     return page.get_by_test_id("ask-chat-answer")
 
 
+def no_fixed_box(page) -> None:
+    """The box is the chat only: no suggestions, no rule-based answer, no switch, one badge."""
+    box = page.locator(".ask")
+    expect(page.get_by_test_id("ask-chat")).to_have_count(1)
+    expect(box.locator(".ask-chip, .ask-offers, [data-testid=ask-answer]")).to_have_count(0)
+    expect(box.get_by_role("group", name="Suggested questions")).to_have_count(0)
+    expect(box.get_by_role("button", name=re.compile("fixed|AI assistant", re.I))).to_have_count(0)
+    expect(box.locator(".ask-badge")).to_have_count(1)
+    expect(box.locator(".ask-badge").first).to_have_text("AI")
+
+
 def problems(watch: Watch) -> list[str]:
     """Console lines other than the error replies a test asked for on purpose."""
     expected = ("the server responded with a status of", "/api/v1/ask", "net::ERR_FAILED")
@@ -216,12 +231,14 @@ def problems(watch: Watch) -> list[str]:
 # ------------------------------------------------------------------ off
 
 
-def test_off_keeps_the_fixed_box_unchanged(browser, server):
+def test_off_says_not_available_and_gives_no_other_answer(browser, server):
     base, app = server
     ask_routes.use_model(app, None)
     context = browser.new_context(viewport=DESKTOP)
     page = context.new_page()
     watch = Watch(page, base)
+    runs: list[str] = []
+    page.on("request", lambda r: "/api/v1/run" in r.url and runs.append(r.url))
     with page.expect_response(re.compile(r".*/api/v1/ask/status$")) as status:
         page.goto(f"{base}#/state?{QUERY}")
     assert status.value.json() == {
@@ -231,18 +248,28 @@ def test_off_keeps_the_fixed_box_unchanged(browser, server):
     }
     expect(page.locator("main#main")).to_be_visible()
     open_box(page)
-    expect(page.locator(".ask .ask-badge")).to_have_text("Fixed answers")
-    expect(page.locator(".ask .ask-badge-ai")).to_have_count(0)
-    expect(page.get_by_test_id("ask-chat")).to_have_count(0)
-    expect(page.get_by_test_id("ask-use-ai")).to_have_count(0)
-    expect(page.locator("#ask-privacy")).to_have_text(
-        "Answered in this page from this run's records by fixed rules (no AI). Your question "
-        "is not sent anywhere or kept. Enter asks; Shift+Enter starts a new line."
-    )
-    # The fixed-rule box still answers, in the page.
-    ask(page, "How many homes would ADUs add?")
-    expect(page.get_by_test_id("ask-answer")).to_be_visible(timeout=60000)
-    assert watch.problems == []
+    no_fixed_box(page)
+    expect(page.get_by_test_id("ask-off")).to_have_text(NOT_AVAILABLE)
+    expect(page.get_by_test_id("ask-chat-notice")).to_have_text(NOTICE)
+    shot(page, "off-open")
+    page.wait_for_load_state("networkidle")
+    before = len(runs)
+    # Asking still tries the server; it answers 503, so the same line, the question kept.
+    with page.expect_response(re.compile(r".*/api/v1/ask$")) as asked:
+        ask(page, "How many homes would ADUs add?")
+    assert asked.value.status == 503
+    assert asked.value.json()["error"] == "ask_unavailable"
+    expect(page.get_by_test_id("ask-off")).to_have_text(NOT_AVAILABLE)
+    expect(page.locator("#chat-input")).to_have_value("How many homes would ADUs add?")
+    expect(page.locator(".ask-send")).to_be_enabled()
+    expect(page.get_by_test_id("ask-question")).to_have_count(0)
+    expect(page.get_by_test_id("ask-chat-answer")).to_have_count(0)
+    expect(page.get_by_test_id("ask-chat-error")).to_have_count(0)
+    expect(page.get_by_test_id("ask-live")).to_have_text(NOT_AVAILABLE)
+    no_fixed_box(page)
+    page.wait_for_timeout(500)
+    assert len(runs) == before, "the Ask box asked for a run"
+    assert problems(watch) == []
     context.close()
 
 
@@ -255,9 +282,13 @@ def test_static_site_never_asks_for_the_assistant(browser, static_url):
     page.goto(f"{static_url}#/state?{QUERY}")
     expect(page.locator("main#main")).to_be_visible()
     open_box(page)
-    expect(page.locator(".ask .ask-badge")).to_have_text("Fixed answers")
-    expect(page.locator(".ask .ask-badge-ai")).to_have_count(0)
-    expect(page.get_by_test_id("ask-chat")).to_have_count(0)
+    no_fixed_box(page)
+    expect(page.get_by_test_id("ask-off")).to_have_text(NOT_AVAILABLE)
+    expect(page.get_by_test_id("ask-chat-notice")).to_have_count(0)  # nothing is sent here
+    ask(page, "How many homes would ADUs add?")
+    expect(page.locator("#chat-input")).to_have_value("How many homes would ADUs add?")
+    expect(page.get_by_test_id("ask-off")).to_have_text(NOT_AVAILABLE)
+    expect(page.get_by_test_id("ask-question")).to_have_count(0)
     page.wait_for_timeout(500)
     assert asked == []
     assert watch.problems == []
@@ -282,7 +313,8 @@ def test_real_server_with_the_fake_model(browser, server):
         context, page, watch = open_page(browser, base)
         open_box(page)
         expect(page.get_by_test_id("ask-chat")).to_be_visible()
-        expect(page.locator(".ask .ask-badge.ask-badge-ai")).to_have_count(1)
+        no_fixed_box(page)
+        expect(page.get_by_test_id("ask-off")).to_have_count(0)
         expect(page.get_by_test_id("ask-chat-notice")).to_have_text(NOTICE)
         ask(page, "What am I looking at?")
         answer = answers(page).first
@@ -440,21 +472,28 @@ def test_errors_are_plain_words(browser, server):
     err.get_by_role("button", name="Try again").click()
     expect(answers(page).last).to_contain_text("Back again.")
     assert mock.bodies[1]["messages"] == [{"role": "user", "text": "One"}]
+    # No connection: the one line, the question back in the text box, no error card.
+    errors = page.get_by_test_id("ask-chat-error").count()
     ask(page, "Two")
-    expect(page.get_by_test_id("ask-chat-error").last).to_contain_text("Could not reach the server")
+    expect(page.get_by_test_id("ask-off")).to_have_text(NOT_AVAILABLE)
+    expect(page.locator("#chat-input")).to_have_value("Two")
+    expect(page.get_by_test_id("ask-chat-error")).to_have_count(errors)
+    expect(page.get_by_test_id("ask-question").last).not_to_have_text("Two")
     ask(page, "Three")
     cap = page.get_by_test_id("ask-chat-error").last
     expect(cap).to_have_attribute("data-code", "daily_cap")
+    expect(page.get_by_test_id("ask-off")).to_have_count(0)  # it answered: it is reachable
     expect(cap.get_by_role("button", name="Try again")).to_have_count(0)
     ask(page, "Four")
     expect(page.get_by_test_id("ask-chat-error").last).to_contain_text(
         "The model service did not answer."
     )
-    # Off on the server: the fixed-rule box comes back.
+    # Off on the server: the one line; the question comes back; nothing else answers.
     ask(page, "Five")
-    expect(page.locator(".ask .ask-badge")).to_have_text("Fixed answers")
-    expect(page.locator(".ask .ask-badge-ai")).to_have_count(0)
-    expect(page.get_by_test_id("ask-chat")).to_have_count(0)
+    expect(page.get_by_test_id("ask-off")).to_have_text(NOT_AVAILABLE)
+    expect(page.locator("#chat-input")).to_have_value("Five")
+    no_fixed_box(page)
+    assert len(mock.bodies) == 6
     assert problems(watch) == []
     context.close()
 
@@ -484,21 +523,19 @@ def test_stop_gives_the_question_back(browser, server):
     context.close()
 
 
-def test_fixed_rule_switch_and_back_keeps_the_chat(browser, server):
+def test_no_suggestions_and_no_switch_before_or_after_an_answer(browser, server):
     base, _ = server
     mock = Mock(replies=[reply("Kept answer.")])
     context, page, watch = open_page(browser, base, mock=mock)
     open_box(page)
+    no_fixed_box(page)
+    expect(page.locator(".ask-thread")).to_be_hidden()  # empty until a question is asked
     ask(page, "Keep me")
     expect(answers(page)).to_have_count(1)
-    page.get_by_test_id("ask-fixed").click()
-    expect(page.locator(".ask .ask-badge")).to_have_text("Fixed answers")
-    expect(page.locator(".ask .ask-badge-ai")).to_have_count(0)
-    expect(page.locator("#chat-input")).to_be_focused()
-    use_ai = page.get_by_test_id("ask-use-ai")
-    expect(use_ai).to_be_visible()
-    use_ai.click()
-    expect(answers(page)).to_contain_text("Kept answer.")
+    no_fixed_box(page)
+    page.locator(".ask").get_by_role("button", name="Clear", exact=True).click()
+    expect(answers(page)).to_have_count(0)
+    no_fixed_box(page)
     expect(page.locator("#chat-input")).to_be_focused()
     assert problems(watch) == []
     context.close()
@@ -623,16 +660,16 @@ def test_widths_fit_without_shift(browser, server, width):
 
 @pytest.mark.parametrize("width", [390, 360])
 def test_ai_badge_shows_on_phones_when_the_chat_is_open(browser, server, width):
-    """On a phone the open chat keeps its "AI" badge; the closed toggle is the same off and on."""
+    """On a phone the open box shows its "AI" badge; closed it hides it, off and on alike."""
     base, _ = server
     viewport = {"width": width, "height": 800}
     mock = Mock(status=ON, replies=[reply()])
     context, page, watch = open_page(
         browser, base, viewport=viewport, mock=mock, has_touch=True, is_mobile=True
     )
-    badge = page.locator(".ask .ask-badge.ask-badge-ai")
+    badge = page.locator(".ask .ask-badge")
     expect(badge).to_have_count(1)
-    expect(badge).to_be_hidden()  # closed: as "Fixed answers" is today, so the status moves nothing
+    expect(badge).to_be_hidden()  # closed: the bar stays short
     page.locator(".ask .chat-toggle").click()
     expect(badge).to_be_visible()
     expect(page.get_by_test_id("ask-chat-notice")).to_have_text(NOTICE)
@@ -645,13 +682,16 @@ def test_ai_badge_shows_on_phones_when_the_chat_is_open(browser, server, width):
     shot(page, f"phone-badge-{width}")
     assert problems(watch) == []
     context.close()
-    # off: the fixed-rule box on a phone is unchanged (its "Fixed answers" badge stays hidden)
+    # off: the same box and badge, and the one "not available" line
     context, page, watch = open_page(
         browser, base, viewport=viewport, mock=Mock(status=OFF), has_touch=True, is_mobile=True
     )
-    page.locator(".ask .chat-toggle").click()
     expect(page.locator(".ask .ask-badge")).to_be_hidden()
-    expect(page.locator(".ask .ask-badge-ai")).to_have_count(0)
+    page.locator(".ask .chat-toggle").click()
+    expect(page.locator(".ask .ask-badge")).to_be_visible()
+    expect(page.get_by_test_id("ask-off")).to_have_text(NOT_AVAILABLE)
+    no_fixed_box(page)
+    shot(page, f"phone-off-{width}")
     context.close()
 
 
@@ -669,32 +709,19 @@ def test_phone_shot(browser, server):
     context.close()
 
 
-# ------------------------------------------------------------------ the fixed-rule box's Stop
+# ------------------------------------------------------------------ Stop sends nothing again
 
 
 @pytest.mark.parametrize("how", ["click", "enter"])
-def test_fixed_box_stop_does_not_ask_again(browser, server, how):
-    """A real click or Enter on the fixed box's Stop drops the answer; nothing is sent again."""
-    base, app = server
-    ask_routes.use_model(app, None)
-    context, page, _watch = open_page(browser, base)
-    runs: list = []
-    hold = {"on": True}
-
-    def on_run(route) -> None:
-        runs.append(route)
-        if not hold["on"]:
-            route.continue_()
-
-    page.route("**/api/v1/run", on_run)
-    page.route("**/api/v1/validation*", on_run)
+def test_stop_does_not_ask_again(browser, server, how):
+    """A real click or Enter on Stop drops the ask; the form sends nothing again."""
+    base, _ = server
+    mock = Mock(replies=["hold", reply("After stop.")])
+    context, page, _watch = open_page(browser, base, mock=mock)
     open_box(page)
     ask(page, "How sure is the baseline?")
     stop = page.locator(".ask .ask-send.is-stop")
     expect(stop).to_be_visible()
-    page.wait_for_timeout(300)
-    sent = len(runs)
-    assert sent >= 1
     if how == "click":
         stop.click()
     else:
@@ -703,18 +730,14 @@ def test_fixed_box_stop_does_not_ask_again(browser, server, how):
     expect(page.locator(".ask .ask-send.is-stop")).to_have_count(0)
     expect(page.locator("#chat-input")).to_have_value("How sure is the baseline?")
     page.wait_for_timeout(800)
-    assert len(runs) == sent, "Stop sent the question again"
-    hold["on"] = False
-    for route in runs:
+    assert len(mock.bodies) == 1, "Stop sent the question again"
+    for route in mock.held:
         with contextlib.suppress(Exception):  # the page dropped it already
             route.abort()
     context.close()
 
 
 # ------------------------------------------------------------------ the hosted site (/api/ask)
-
-HOSTED_OFF_LINE = "AI answers are off on this site right now; these answers use fixed rules."
-HOSTED_FAILED_LINE = "The AI assistant could not answer, so this answer uses fixed rules."
 
 
 @pytest.fixture(scope="module")
@@ -773,58 +796,87 @@ def test_hosted_answer_comes_from_the_function_and_says_ai(browser, hosted_url):
     asked: list[str] = []
     page.on("request", lambda r: "/ask" in r.url and asked.append(r.url))
     open_box(page)
-    expect(page.locator(".ask .ask-badge-ai")).to_be_visible()
+    no_fixed_box(page)
     ask(page, "How many homes would ADUs add?")
     expect(answers(page)).to_have_count(1, timeout=15000)
     expect(page.get_by_test_id("ask-chat-ai").first).to_contain_text("AI answer")
     assert mock.status_calls == 1 and len(mock.bodies) == 1
     assert mock.bodies[0]["context"]["state"] == "TL"
     assert asked and all(u.endswith("/api/ask") for u in asked)  # never /api/v1/ask
-    expect(page.get_by_test_id("ask-fallback")).to_have_count(0)
+    expect(page.get_by_test_id("ask-off")).to_have_count(0)
     assert _hosted_problems(watch) == []
     context.close()
 
 
 @pytest.mark.parametrize(
-    "failure",
+    ("failure", "off"),
     [
-        (429, {"error": "rate_limited", "message": "Too many questions."}, {"Retry-After": "60"}),
-        (429, {"error": "daily_cap", "message": "Today's limit."}, {"Retry-After": "600"}),
-        (503, {"error": "ask_unavailable", "message": "Off."}, {}),
-        (503, {"error": "ask_failed", "message": "Failed."}, {}),
-        "abort",
+        (
+            (
+                429,
+                {"error": "rate_limited", "message": "Too many questions."},
+                {"Retry-After": "60"},
+            ),
+            False,
+        ),
+        ((429, {"error": "daily_cap", "message": "Today's limit."}, {"Retry-After": "600"}), False),
+        ((503, {"error": "ask_unavailable", "message": "Off."}, {}), True),
+        ((503, {"error": "ask_failed", "message": "Failed."}, {}), False),
+        ("abort", True),
     ],
 )
-def test_hosted_failure_falls_back_to_fixed_rules(browser, hosted_url, failure):
+def test_hosted_failure_gives_no_other_answer(browser, hosted_url, failure, off):
     mock = HostedMock(replies=[failure])
     context, page, watch = open_page(browser, hosted_url, mock=mock)
     open_box(page)
     ask(page, "How many homes would ADUs add?")
-    notice = page.get_by_test_id("ask-fallback")
-    expect(notice).to_have_text(HOSTED_FAILED_LINE, timeout=15000)
-    expect(page.get_by_test_id("ask-chat")).to_have_count(0)
-    expect(page.locator(".ask .ask-badge")).to_have_text("Fixed answers")
-    # The fixed rules answer the question that failed, in the page.
-    expect(page.get_by_test_id("ask-question")).to_have_text(
-        re.compile("How many homes would ADUs add")
-    )
-    expect(page.get_by_test_id("ask-answer")).to_be_visible(timeout=60000)
-    assert len(mock.bodies) == 1  # no second try at the function
+    if off:
+        expect(page.get_by_test_id("ask-off")).to_have_text(NOT_AVAILABLE, timeout=15000)
+        expect(page.locator("#chat-input")).to_have_value("How many homes would ADUs add?")
+        expect(page.get_by_test_id("ask-chat-error")).to_have_count(0)
+    else:
+        err = page.get_by_test_id("ask-chat-error")
+        expect(err).to_have_attribute("data-code", failure[1]["error"], timeout=15000)
+        expect(err).to_contain_text(failure[1]["message"])
+        expect(page.get_by_test_id("ask-off")).to_have_count(0)
+    expect(page.get_by_test_id("ask-chat-answer")).to_have_count(0)
+    no_fixed_box(page)
+    page.wait_for_timeout(300)
+    assert len(mock.bodies) == 1  # one ask, nothing answered it another way
     assert [p for p in _hosted_problems(watch) if "net::ERR_FAILED" not in p] == []
     context.close()
 
 
 @pytest.mark.parametrize("status", ["off", "missing"])
-def test_hosted_off_or_missing_shows_fixed_rules_with_a_notice(browser, hosted_url, status):
+def test_hosted_off_or_missing_says_not_available(browser, hosted_url, status):
     off = {"available": False, "model": "claude-sonnet-5-5", "reason": "off"}
-    mock = HostedMock(status=off) if status == "off" else None
+    unavailable = (503, {"error": "ask_unavailable", "message": "Off."}, {})
+    mock = HostedMock(status=off, replies=[unavailable]) if status == "off" else None
     context, page, watch = open_page(browser, hosted_url, mock=mock)
     open_box(page)
-    expect(page.get_by_test_id("ask-fallback")).to_have_text(HOSTED_OFF_LINE)
-    expect(page.get_by_test_id("ask-chat")).to_have_count(0)
-    expect(page.locator(".ask .ask-badge")).to_have_text("Fixed answers")
+    expect(page.get_by_test_id("ask-off")).to_have_text(NOT_AVAILABLE)
+    no_fixed_box(page)
+    shot(page, f"hosted-{status}")
+    # A question still tries the function (it may be back); off or missing, the same line.
     ask(page, "How many homes would ADUs add?")
-    expect(page.get_by_test_id("ask-answer")).to_be_visible(timeout=60000)
-    assert mock is None or mock.bodies == []
+    expect(page.locator("#chat-input")).to_have_value("How many homes would ADUs add?")
+    expect(page.get_by_test_id("ask-off")).to_have_text(NOT_AVAILABLE)
+    expect(page.get_by_test_id("ask-chat-answer")).to_have_count(0)
+    no_fixed_box(page)
+    assert mock is None or len(mock.bodies) == 1
+    assert [p for p in _hosted_problems(watch) if "501" not in p] == []
+    context.close()
+
+
+def test_hosted_answer_after_off_clears_the_line(browser, hosted_url):
+    """The status said off, but the function answers now: the answer shows and the line goes."""
+    off = {"available": False, "model": "claude-sonnet-5-5", "reason": "off"}
+    mock = HostedMock(status=off, replies=[reply("Back on.")])
+    context, page, watch = open_page(browser, hosted_url, mock=mock)
+    open_box(page)
+    expect(page.get_by_test_id("ask-off")).to_have_text(NOT_AVAILABLE)
+    ask(page, "How many homes would ADUs add?")
+    expect(answers(page)).to_contain_text("Back on.", timeout=15000)
+    expect(page.get_by_test_id("ask-off")).to_have_count(0)
     assert _hosted_problems(watch) == []
     context.close()

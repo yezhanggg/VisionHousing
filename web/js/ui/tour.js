@@ -101,7 +101,7 @@ export const TOUR_STEPS = [
     selector: ['[data-zone="right"]'],
     phoneSelector: ['[data-zone="right"] .dock-head', '[data-zone="right"]'],
     title: "Results",
-    body: "The answer for what you picked. The tabs on top: Answer, Compare, Why. A county you click opens at the top of the Answer.",
+    body: "The results for what you picked. With a reform on, the tabs on top name it, then Why; Compare sits beside Story. A county you click opens at the top.",
     enter: (ctx) => (ctx.sheet(true), ctx.results()),
   },
   {

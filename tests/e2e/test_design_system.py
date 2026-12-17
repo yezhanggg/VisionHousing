@@ -2,8 +2,8 @@
 
 On the static build with the committed exports (Pennsylvania, Oregon, Maine), this checks:
 
-- the right panel's sections carry the left panel's title style ("1 The answer", "2 Where",
-  "3 Why", "4 How sure") on The answer, also under a county open on it, at 1440 x 900 and
+- the right panel's sections carry the left panel's title style ("1 Statewide", "2 Where",
+  "3 Why", "4 How sure") on the results, also under a county open on them, at 1440 x 900 and
   390 x 844; Compare leads with one plain headline instead, and Why with its parts in order
   (short: Decision,
   Drivers and limits; under Expand: Steps, Evidence, Full detail);
@@ -134,7 +134,7 @@ DESKTOP = {"width": 1440, "height": 900}
 PHONE = {"width": 390, "height": 844}
 PACKAGE = ["adu", "missing_middle", "tod", "parking", "fees"]
 FIVE = ",".join(PACKAGE)
-HEADS = ["The answer", "Where", "Why", "How sure"]
+HEADS = ["Statewide", "Where", "Why", "How sure"]
 SCREENS = {
     "answer": "#/state?v=1&s={st}&r=" + FIVE,
     "how": "#/reform/adu?v=1&s={st}&r=" + FIVE,
@@ -147,10 +147,10 @@ SCREENS = {
 # jump links (`.why-part-head`): two in the short view, three more under Expand; it has no
 # numbered sections either.
 WANT_HEADS = {
-    "answer": ["The answer", "Where", "Why", "How sure"],
+    "answer": ["Statewide", "Where", "Why", "How sure"],
     "how": [],
     "compare": [],
-    "county": ["The answer", "Where", "Why", "How sure"],
+    "county": ["Statewide", "Where", "Why", "How sure"],
 }
 WHY_PARTS = ["Decision", "Drivers and limits"]
 WHY_PARTS_EXPANDED = [*WHY_PARTS, "Steps", "Evidence", "Full detail"]
@@ -447,7 +447,11 @@ def test_reduced_motion_runs_nothing_and_lands_final(browser, site_url, st):
     for press in (
         lambda: page.get_by_role("button", name="Back to baseline").click(),
         lambda: page.locator(".ctl-reforms .switch").first.click(),
-        lambda: page.locator(".result-tab[data-show=compare]").click(),
+        lambda: (
+            page.get_by_test_id("compare-button").click(),
+            page.get_by_test_id("compare-all").check(),
+            page.get_by_test_id("compare-go").click(),
+        ),
         lambda: page.locator(".result-tab[data-show=how]").click(),
         lambda: page.locator(".result-tab[data-show=answer]").click(),
     ):

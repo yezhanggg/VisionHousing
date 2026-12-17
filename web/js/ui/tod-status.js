@@ -11,7 +11,7 @@
  *   hiddenOne(run, reforms)  the hidden view when the scenario is that one reform alone
  *   measuredLine(view) / viewText(view)  the measured-part line and the sentence; a view
  *                 older than version 2 (its line was a bare "middle 0 units") gives no
- *                 line, and its sentence without that clause (Q17/Q31: no figure)
+ *                 line, and its sentence without that clause (no figure)
  *   notMeasuredMap(map, view)  the map reply with every county's homes added, per 1,000
  *                 and change reading "Not measured" (rows, rankings, table, county page),
  *                 and no top county: a not-measured reform has no county figure either;

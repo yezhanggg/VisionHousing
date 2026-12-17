@@ -4,8 +4,9 @@ On Testland, live (the back end) and static (the exported files):
 
 - exports follow the screen: on the Reform screen of one reform, with another reform switched
   on in the address (the Why tab needs one on), the Share and export menu's Open slides link
-  and every export item, the decision view's "Use it" step and the question box all carry that
-  reform (``r=fees``), never the scenario's reform or the baseline; the menu names the
+  and every export item and the decision view's "Use it" step carry that reform (``r=fees``),
+  and the Ask box sends it as the view on screen with a question, never the scenario's reform
+  or the baseline; the menu names the
   scenario it exports; the download names hold the state and the reform; a moved input
   (``a=...``) comes along; on Compare they carry the five benchmark reforms together;
 - the static site's "What to change" step reads the saved switch ranges
@@ -20,7 +21,9 @@ from __future__ import annotations
 
 import functools
 import importlib
+import json
 import os
+import re
 import shutil
 import threading
 from collections.abc import Iterator
@@ -107,6 +110,29 @@ def slides_href(page) -> str:
     return href
 
 
+def ask_context(page) -> dict:
+    """Ask one question in the Ask box; return the view on screen it sent to the assistant.
+
+    The assistant's address is answered here (no model); the server has no key, so its status
+    says off, and the box still sends the question and shows the reply.
+    """
+    bodies: list[dict] = []
+
+    def answer(route) -> None:
+        bodies.append(json.loads(route.request.post_data or "{}"))
+        reply = {"answer": "From the run on screen.", "steps": [], "runs": [], "model": "test",
+                 "rounds": 1, "usage": {}, "stop": "end_turn"}  # fmt: skip
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(reply))
+
+    page.route(re.compile(r".*/api/v1/ask$"), answer)
+    page.locator(".chat-toggle").click()
+    page.locator("#chat-input").fill("Can I share this number?")
+    page.get_by_role("button", name="Ask", exact=True).click()
+    expect(page.get_by_test_id("ask-chat-answer")).to_contain_text("From the run on screen.")
+    assert len(bodies) == 1
+    return bodies[0]["context"]
+
+
 def range_text(record: dict) -> dict[str, str]:
     """The record's own text: ``shown``, else the values at the end of its formula (as api.js)."""
     if record.get("shown"):
@@ -152,15 +178,9 @@ def test_reform_screen_exports_the_reform_on_screen(browser, base_url):
         use.get_by_role("button", name="Full brief").click()
     assert got.value.suggested_filename == "visionhousing-TL-fees-seed0.html"
     assert "r=fees" in asked.value.url
-    # The question box answers for the reform on screen, not the baseline.
-    page.locator(".chat-toggle").click()
-    page.locator("#chat-input").fill("Can I share this number?")
-    page.get_by_role("button", name="Ask", exact=True).click()
-    answer = page.get_by_test_id("ask-answer")
-    expect(answer).to_be_visible(timeout=30000)
-    expect(answer).not_to_contain_text("The baseline")
-    link = answer.get_by_role("link", name="Open this exact view")
-    assert "r=fees" in (link.get_attribute("href") or "")
+    # The Ask box sends the reform on screen with the question, not the baseline.
+    ctx = ask_context(page)
+    assert (ctx["state"], ctx["reforms"], ctx["route"]) == ("TL", ["fees"], "reform")
     shot(page, "u1-ask-reform")
     assert watch.problems == []
     context.close()
@@ -192,12 +212,9 @@ def test_compare_exports_the_package(browser, base_url):
         "For: All five reforms together, Testland (synthetic)"
     )
     page.keyboard.press("Escape")
-    page.locator(".chat-toggle").click()
-    page.locator("#chat-input").fill("Can I share this number?")
-    page.get_by_role("button", name="Ask", exact=True).click()
-    answer = page.get_by_test_id("ask-answer")
-    expect(answer).to_be_visible(timeout=60000)
-    expect(answer).not_to_contain_text("The baseline")
+    ctx = ask_context(page)
+    assert (ctx["state"], ctx["route"]) == ("TL", "compare")
+    assert sorted(ctx["reforms"]) == sorted(PACKAGE)
     assert watch.problems == []
     context.close()
 

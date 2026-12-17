@@ -3,17 +3,20 @@
 On Testland, live (the back end) and static (the exported files):
 
 - baseline card: the State screen's folded card and the Method screen's card show the rows the
-  API sent (``baseline_card.view``), word for word. Testland has no card, so the test answers
-  the summary with a real state's card from ``api.baseline_view``; without it the screen says
-  plainly that the state has none;
+  API sent (``baseline_card.view``), word for word, in two groups ("Data", "Checks"); the
+  rule-table row shows its lead and closing sentences with its list of rules as a small table
+  from its own records (one row a rule, the shipped rule marked). Testland has no card, so the
+  test answers the summary with a real state's card from ``api.baseline_view``; without it the
+  screen says plainly that the state has none;
 - headline scope: with ADU on, the note says what the headline counts (the server's scope
   words) and each other scope's range from the run's own accounting records;
 - share links: a link with the retired ``p`` preset reopens the same scenario, says what was
   left out, and its canonical address round-trips; a link from a newer version says so instead
   of quietly opening the default view; on the static site a custom scenario gets its own
   "not on this site" status (no number) and one press switches to the default assumptions;
-- empty profile sections: each is listed with the coverage text the server generated
-  (``web/js/content/coverage.json``) instead of an empty block;
+- empty profile sections: each is one closed row named by its section, which opens to the
+  coverage text the server generated (``web/js/content/coverage.json``) instead of an empty
+  block;
 - hearing brief: the button opens a page that holds the run id of the same run and its
   headline numbers, live and static; printed, the brief is at most two pages and the appendix
   starts on its own labelled page after it. Every saved Pennsylvania brief (with a law section
@@ -76,9 +79,22 @@ def fetch_text(url: str) -> str:
         return reply.read().decode("utf-8")
 
 
+RULE_LIST = " State middle value (P10 to P90) and past county totals caught, by rule: "
+
+
+def shown_text(row: dict) -> str:
+    """A row's words on screen: the whole text, or the rule-table row's lead sentence."""
+    return row["text"].split(RULE_LIST)[0] if row.get("table") else row["text"]
+
+
 def test_baseline_card_rows_equal_the_api(browser, base_url):
     assert api(base_url, "states/TL/summary")["baseline_card"] is None
-    want = [r["text"] for r in CARD["view"]["rows"]]
+    rows = CARD["view"]["rows"]
+    # On screen the facts come first ("Data"), then the checks.
+    order = [r for r in rows if r["kind"] == "fact"] + [r for r in rows if r["kind"] != "fact"]
+    want = [shown_text(r) for r in order]
+    rule = next(r for r in rows if r.get("table"))
+    assert RULE_LIST in rule["text"]
     # The card is answered from the first load (no reload: the left panel's own engine
     # requests, the ranking among them, can take longer than a load-state wait on a cold
     # server, and a reload would cut them off).
@@ -92,8 +108,35 @@ def test_baseline_card_rows_equal_the_api(browser, base_url):
     expect(head).to_contain_text("Reconciliation: matched")
     head.click()
     expect(card.get_by_test_id("bc-text")).to_have_text(want)
+    expect(card.locator(".bc-group-title")).to_have_text(["Data", "Checks"])
+    expect(card.locator("[data-group=data] .bc-row")).to_have_count(
+        sum(r["kind"] == "fact" for r in rows)
+    )
     expect(card.locator("[data-row=baseline_pa_window_2022_2025] .bc-tag")).to_have_text(
         "disclosed sensitivity; record only"
+    )
+    # The rules as a table: one row a rule, in the record's order, the shipped one marked; the
+    # row's closing sentence follows the table.
+    table = card.locator(f"[data-row={rule['id']}]").get_by_test_id("bc-rule-table")
+    body = table.locator("tbody tr")
+    expect(body).to_have_count(len(rule["table"]))
+    expect(body.locator("th")).to_have_text(
+        [re.compile(rf"^{re.escape(r['name'])}\b") for r in rule["table"]]
+    )
+    chosen = [i for i, r in enumerate(rule["table"]) if r["chosen"]]
+    expect(table.locator("tr.is-shipped")).to_have_count(len(chosen))
+    first = rule["table"][0]
+    expect(body.first.locator(".bc-mid")).to_have_text(f"{round(first['state']['p50']):,}")
+    expect(body.first.locator(".bc-range")).to_have_text(
+        f"{round(first['state']['p10']):,} to {round(first['state']['p90']):,}"
+    )
+    expect(body.first.locator("td").last).to_have_text(
+        f"{first['covered_cases']:,} of {first['coverage_cases']:,}"
+    )
+    for r in rule["table"]:
+        assert f"{round(r['state']['p50']):,} ({round(r['state']['p10']):,} to " in rule["text"]
+    expect(card.locator(f"[data-row={rule['id']}] .bc-tail")).to_have_text(
+        rule["text"].split(RULE_LIST)[1].split(". ")[-1]
     )
     card.locator("[data-row=reconciliation]").scroll_into_view_if_needed()
     shot(page, "state-baseline-card")
@@ -336,6 +379,12 @@ def test_empty_profile_sections_show_coverage_text(browser, base_url):
     for i, key in enumerate(empty):
         item = items.nth(i)
         expect(item).to_have_attribute("data-section", key)
+        fold = item.locator("details.coverage-fold")
+        expect(fold).not_to_have_attribute("open", re.compile(".*"))
+        title = next(s["title"] for s in profile["sections"] if s["key"] == key)
+        expect(fold.locator("summary")).to_have_text(title)
+        fold.locator("summary").click()
+        expect(item.get_by_test_id("coverage-text")).to_be_visible()
         expect(item.get_by_test_id("coverage-text")).to_have_text(table[key]["text"])
     block.scroll_into_view_if_needed()
     shot(page, "place-coverage")

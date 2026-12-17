@@ -172,6 +172,9 @@ def open_site(browser, url: str, size: dict, motion: str = "no-preference", wide
 
 
 def shoot(page, name: str) -> None:
+    """A screenshot when VH_SHOTS names a folder (none by default)."""
+    if not shell.SHOTS_SET:
+        return
     SHOTS.mkdir(parents=True, exist_ok=True)
     page.screenshot(path=str(SHOTS / f"{name}.png"))
 
@@ -521,7 +524,7 @@ def test_slides_crossfade_stamp_and_engine_text(browser, site_url, size):
     expect_page(page, SLIDE, pages[0])
     # The scenario and the frozen date sit at the top right of the slide; the footer is one
     # line: the disclaimer and the slide number. The run id and the fingerprints are not on
-    # screen (Ye, 15 Dec): they are printed (`.slide-ids`) and listed under "Read as page".
+    # screen: they are printed (`.slide-ids`) and listed under "Read as page".
     stamp = rep["explanation"]["stamp"]
     meta = page.locator(f"{SLIDE} .slide-meta")
     for part in ("Pennsylvania", "All five reforms together", f"Frozen {rep['as_of']}"):
@@ -666,13 +669,15 @@ def test_printed_slides_are_static_one_per_page(browser, site_url):
         assert s["idsShown"], s
         for key in ("code", "data", "assumptions"):
             assert stamp[key][:12] in s["ids"], (key, s)
-    SHOTS.mkdir(parents=True, exist_ok=True)
-    frames = page.locator(".slide-frame")
-    for i in (0, 1, total - 1):
-        frames.nth(i).screenshot(path=str(SHOTS / f"print-slide-{i + 1}.png"))
+    if shell.SHOTS_SET:
+        SHOTS.mkdir(parents=True, exist_ok=True)
+        frames = page.locator(".slide-frame")
+        for i in (0, 1, total - 1):
+            frames.nth(i).screenshot(path=str(SHOTS / f"print-slide-{i + 1}.png"))
     page.wait_for_timeout(500)
     pdf = page.pdf(width="13.333in", height="7.5in", print_background=True)
-    (SHOTS / "print-slides.pdf").write_bytes(pdf)
+    if shell.SHOTS_SET:
+        (SHOTS / "print-slides.pdf").write_bytes(pdf)
     pages = len(re.findall(rb"/Type\s*/Page[^s]", pdf))
     assert pages == total, pages
     assert watch.problems == []

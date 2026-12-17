@@ -10,6 +10,12 @@
  *                    value). Rows come from `baseline_card.view` (src/visionhousing/api/
  *                    baseline_view.py); each opens to its formula, source ids and assumption ids.
  *                    `compact` folds it (State screen); the Method screen shows it open.
+ *                    The rows sit in two groups, "Data" (what it reads) and "Checks" (the
+ *                    diagnostics, the window sensitivity, the rule table and the
+ *                    reconciliation), as aligned rows. The rule-table row's list of rules is
+ *                    drawn as a small table from its own `table` records (the rule, the state
+ *                    total's middle and P10 to P90, the past county totals caught), with the
+ *                    row's lead and closing sentences above and under it.
  *                    A row of kind `warning` (the 2026 nowcast check, when the carried level
  *                    falls outside the nowcast range) carries a "Warning" tag, and the folded
  *                    summary shows the same tag so the warning is seen before opening.
@@ -46,15 +52,67 @@ function Ids({ label, ids }) {
   return html`<p class="bc-ids"><span>${label}:</span> ${ids.map((id, i) => html`${i ? ", " : ""}<code>${id}</code>`)}</p>`;
 }
 
+/** The words that open the rule-table row's list of rules (src/visionhousing/api/baseline_view.py). */
+const RULE_LIST = /\s*State middle value \(P10 to P90\) and past county totals caught, by rule: /;
+
+const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+/**
+ * The rule-table row split for a table: its lead sentence, its closing sentence, and one table
+ * row per rule (its own records; the counts printed in full, as the row's text prints them).
+ * Null when the row has no table or its text does not have the list's opening words.
+ */
+export function ruleRows(row) {
+  const list = Array.isArray(row?.table) ? row.table.filter((r) => r?.state && r.name) : [];
+  const m = RULE_LIST.exec(row?.text || "");
+  if (!list.length || !m) return null;
+  const rest = row.text.slice(m.index + m[0].length);
+  const end = /\.\s+(?=[A-Z])/.exec(rest);
+  return {
+    lead: row.text.slice(0, m.index).trim(),
+    tail: end ? rest.slice(end.index + 1).trim() : "",
+    rules: list.map((r) => ({
+      id: r.rule || r.name,
+      name: r.name,
+      tag: r.chosen ? "shipped" : r.alternative ? "prior pick" : "",
+      mid: whole.format(r.state.p50),
+      range: `${whole.format(r.state.p10)} to ${whole.format(r.state.p90)}`,
+      caught: r.coverage_cases ? `${whole.format(r.covered_cases)} of ${whole.format(r.coverage_cases)}` : "",
+    })),
+  };
+}
+
+function RuleTable({ rules }) {
+  return html`<div class="bc-table-wrap"><table class="bc-table" data-testid="bc-rule-table">
+    <caption class="visually-hidden">State total and past county totals caught, by rule</caption>
+    <thead><tr><th scope="col">Rule</th><th scope="col" class="num">State total, middle (P10 to P90)</th><th scope="col" class="num">Past totals caught</th></tr></thead>
+    <tbody>
+      ${rules.map((r) => html`<tr key=${r.id} class=${r.tag === "shipped" ? "is-shipped" : ""}>
+        <th scope="row">${r.name}${r.tag && html` <span class="bc-tag">${r.tag}</span>`}</th>
+        <td class="num"><span class="bc-mid">${r.mid}</span><span class="bc-range">${r.range}</span></td>
+        <td class="num">${r.caught}</td>
+      </tr>`)}
+    </tbody>
+  </table></div>`;
+}
+
 function Row({ row }) {
   // A boolean: `sources.length` of 0 would otherwise be rendered as the text "0".
   const more = Boolean(row.formula || row.sources?.length || row.assumption_ids?.length);
+  const split = ruleRows(row);
+  // A tag that only repeats the label's own words ("2026 nowcast (diagnostic only)") is left out;
+  // a warning always shows its tag.
+  const said = row.kind !== "warning" && row.status && String(row.label || "").toLowerCase().includes(row.status.toLowerCase());
   return html`<div class=${`bc-row is-${row.kind}`} data-row=${row.id}>
     <dt class="bc-label">${row.label}
-      ${TAGS[row.kind] && html`<span class=${`bc-tag is-${row.kind}`} data-testid=${`bc-tag-${row.kind}`}
+      ${TAGS[row.kind] && !said && html`<span class=${`bc-tag is-${row.kind}`} data-testid=${`bc-tag-${row.kind}`}
         title=${row.kind === "warning" ? row.status || "" : undefined}>${row.kind === "warning" ? TAGS.warning : row.status || TAGS[row.kind]}</span>`}</dt>
     <dd class="bc-text">
-      <span data-testid="bc-text">${row.text}</span>
+      ${split
+        ? html`<span data-testid="bc-text">${split.lead}</span>
+          <${RuleTable} rules=${split.rules} />
+          ${split.tail && html`<span class="bc-tail">${split.tail}</span>`}`
+        : html`<span data-testid="bc-text">${row.text}</span>`}
       ${more &&
       html`<details class="bc-more">
         <summary>How it is worked out</summary>
@@ -65,6 +123,12 @@ function Row({ row }) {
     </dd>
   </div>`;
 }
+
+/** The card's two groups of rows: what it reads, and the checks on it (any other kind). */
+const GROUPS = [
+  { id: "data", title: "Data", has: (k) => k === "fact" },
+  { id: "checks", title: "Checks", has: (k) => k !== "fact" },
+];
 
 /** The baseline card of a state. */
 export function BaselineCard({ state, compact = false, h = 2 }) {
@@ -77,9 +141,14 @@ export function BaselineCard({ state, compact = false, h = 2 }) {
     ${(reply.loading || reply.error) && html`<${Status} state=${reply} what="the baseline card" lines=${2} />`}
     ${!reply.loading && !reply.error && !view &&
     html`<${Empty} kind="not_applicable" title="No baseline card for this state">The synthetic test state has no Census permit history, so there is nothing to reconcile.<//>`}
-    ${view &&
-    html`<dl class="bc-rows">${view.rows.map((r) => html`<${Row} key=${r.id} row=${r} />`)}</dl>
-      <p class="bc-source">From <code>${view.source || reply.data.source}</code>; the hearing brief prints the same rows.</p>`}`;
+    ${view && GROUPS.map((g) => {
+      const rows = view.rows.filter((r) => g.has(r.kind));
+      return rows.length > 0 && html`<div class="bc-group" key=${g.id} data-group=${g.id}>
+        <p class="bc-group-title">${g.title}</p>
+        <dl class="bc-rows">${rows.map((r) => html`<${Row} key=${r.id} row=${r} />`)}</dl>
+      </div>`;
+    })}
+    ${view && html`<p class="bc-source">Source file: <code>${view.source || reply.data.source}</code></p>`}`;
   if (compact) {
     return html`<details class="bc bc-fold" data-testid="baseline-card">
       <summary><span class="bc-sum-title">What the baseline is built from</span>

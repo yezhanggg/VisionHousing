@@ -1,9 +1,16 @@
 /**
- * Mode 3, Compare (the Results panel's Compare tab). The map shades the counties by all five
- * reforms together.
+ * Mode 3, Compare: opened from "Compare with other reforms" beside Story (ui/compare-menu.js),
+ * not a tab. It compares the reforms the address names (`#/compare/<ids>`, the reforms switched
+ * on plus the ones ticked in that menu) or, with none named (`#/compare`, older links), every
+ * reform offered here: the five benchmarks and, in Pennsylvania, its bills. Every row is a saved
+ * result (each benchmark alone inside the five-reform run, each bill's own run), so no choice
+ * starts an engine run. The parts about all five together (their likely range, how they add up,
+ * the engine's sentence, More comparisons) show only while all five are compared. The map
+ * shades the counties by all five reforms together.
  *   left panel   the shared left panel (ui/controls.js). The reforms switched on are marked in
  *                the bars.
- *   right panel  one headline, "Which reform adds the most homes?", then one message per card:
+ *   right panel  "Back to <the reforms on>" (the reform's results tab), one headline, "Which
+ *                reform adds the most homes?", then one message per card:
  *                  - Each reform alone: likely-range bars on one scale (short names; a status
  *                    tag such as a bill that did not pass sits on its own line), with a key,
  *                    then the top two (`PairLine`): a split bar of how often the leader adds
@@ -49,7 +56,9 @@ import "../../css/compare.css";
 import { signal } from "@preact/signals";
 import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { useMemo } from "preact/hooks";
-import { lookMore, scenario, setLookMore } from "../state/store.js";
+import { lookMore, route, scenario, setLookMore } from "../state/store.js";
+import { compareSet } from "../ui/compare-menu.js";
+import { answerTab, tabLink } from "../ui/controls.js";
 import { RangeBar, scaleOf, Status } from "../ui/bits.js";
 import { CountyPanel } from "../ui/county-panel.js";
 import { Dock, ResultActions } from "../ui/dock.js";
@@ -316,6 +325,17 @@ export function leadingPair(rank, skip = {}) {
   return (rank.pairs || []).find((p) => p.higher === order[0] && p.lower === order[1]) || null;
 }
 
+/** The ranking's reforms left out of the comparison (`only`, the reforms compared; null = all). */
+function outside(rank, only) {
+  if (!only) return {};
+  return Object.fromEntries((rank?.benchmark?.order || []).filter((k) => !only.includes(k)).map((k) => [k, true]));
+}
+
+/** The entries of `marks` (reform id -> mark) for the reforms compared only. */
+function inSet(marks, only) {
+  return only ? Object.fromEntries(Object.entries(marks).filter(([k]) => only.includes(k))) : marks;
+}
+
 /** Tested input ends that swap the two reforms of a pair (the ranking part's `cases`). */
 function reversals(rank, pair) {
   const swaps = (rank.cases || []).filter((c) => {
@@ -416,11 +436,11 @@ function plainPair(pair, rec) {
  * one of the two; its mark is said here. The other ADU counts, what would reverse the order
  * and the ranking test sit in Expand (`PairDetail`).
  */
-export function PairLine({ state, run, compact = false }) {
+export function PairLine({ state, run, compact = false, only = null }) {
   const st = useComparison(state, "ranking");
   const rank = st.data?.ranking;
-  const skip = unmeasured(rank, run);
-  const pair = leadingPair(rank, skip);
+  const nm = inSet(unmeasured(rank, run), only);
+  const pair = leadingPair(rank, { ...nm, ...outside(rank, only) });
   if (st.localOnly) return null;
   if (st.loading || st.error) {
     return html`<p class="pair-line is-quiet pair-wait" data-testid="pair-line-wait" aria-live="polite">${st.loading
@@ -440,7 +460,7 @@ export function PairLine({ state, run, compact = false }) {
       higher=${reformById(pair.higher)?.short || pair.higher} lower=${reformById(pair.lower)?.short || pair.lower} />
     <ul class="look-points">
       <li data-testid="pair-plain">${plainPair(pair, rec)}</li>
-      ${Object.entries(skip).map(([k, u]) => html`<li class="pair-note" key=${k} data-testid="pair-not-measured" data-key=${k}>
+      ${Object.entries(nm).map(([k, u]) => html`<li class="pair-note" key=${k} data-testid="pair-not-measured" data-key=${k}>
         <span class="tod-badge">${u.label}</span> ${u.text}</li>`)}
     </ul>
   </section>`;
@@ -452,10 +472,10 @@ export function PairLine({ state, run, compact = false }) {
  * button, its long label as title and description), the tested inputs whose range end swaps
  * the two, where the order flips, and a button that opens the ranking test.
  */
-function PairDetail({ state, run }) {
+function PairDetail({ state, run, only = null }) {
   const st = useComparison(state, "ranking");
   const rank = st.data?.ranking;
-  const pair = leadingPair(rank, unmeasured(rank, run));
+  const pair = leadingPair(rank, { ...unmeasured(rank, run), ...outside(rank, only) });
   if (!pair) return null;
   const { others, shown, rec } = scopedPair(pair);
   const adu = [pair.higher, pair.lower].find((k) => run?.reform_results?.[k]?.accounting?.headline?.setting);
@@ -568,10 +588,14 @@ export function CompareMode({ map, mapScenario, picked, close }) {
   }, []);
   // Each state bill is its own run (it cannot join the package). The ids are fixed, so the
   // hooks are always called; a state without bills skips the requests.
+  // The reforms compared (the address's, with the ones switched on), all saved results.
+  const set = compareSet(sc, route.value.param);
+  const five = BENCHMARK_IDS.every((k) => set.includes(k));
+  const only = set.length === reformsFor(sc.state).length ? null : set;
   const offered = reformsFor(sc.state).some((r) => r.group === "bill");
   const billRuns = BILL_IDS.map((id) => {
     const one = { state: sc.state, reforms: [id], overrides: sc.overrides, preset: sc.preset };
-    const skip = !offered || !run.data;
+    const skip = !offered || !run.data || !set.includes(id);
     return [id, useRun(one, { skip, retry: billTries[id] || 0 }), useSlowTry(one, skip)];
   });
   // During the back end's time-limit retries (up to 6, 15 s apart) the wait line says which
@@ -579,38 +603,39 @@ export function CompareMode({ map, mapScenario, picked, close }) {
   const pkgSlow = useSlowTry(pkgScenario);
   useEffect(() => billRuns.forEach(([, r]) => learn(r.data)), billRuns.map(([, r]) => r.data));
   const bench = [
-    ...BENCHMARK_IDS.map((k) => rowOf(run.data, k)),
-    ...billRuns.map(([id, r]) => rowOf(r.data, id)),
+    ...BENCHMARK_IDS.filter((k) => set.includes(k)).map((k) => rowOf(run.data, k)),
+    ...billRuns.filter(([id]) => set.includes(id)).map(([id, r]) => rowOf(r.data, id)),
   ].filter(Boolean);
   // Offered bills whose own run is not in yet: a placeholder row each, under the bars.
   // Offered bills whose own run failed: a row that says so, with Retry (never a row that
   // quietly disappears or says "Running…" for ever).
   const pending = offered
-    ? billRuns.filter(([, r]) => !r.data && (!r.error || !r.localOnly)).map(([id, r, slow]) =>
+    ? billRuns.filter(([id, r]) => set.includes(id) && !r.data && (!r.error || !r.localOnly)).map(([id, r, slow]) =>
         r.error
           ? { key: id, failed: true, error: r.error, retry: () => setBillTries((t) => ({ ...t, [id]: (t[id] || 0) + 1 })) }
           : { key: id, pending: true, slow })
     : [];
-  const total = run.data?.explanation?.waterfall?.steps?.find((st) => st.kind === "total");
+  const total = five ? run.data?.explanation?.waterfall?.steps?.find((st) => st.kind === "total") : null;
   const span = run.data?.explanation?.span || "";
   // "Most" is read among measured reforms only: not measured is never a zero, nor a winner.
   const best = [...bench].filter((r) => !r.nm).sort((a, b) => (b.added.p50 ?? 0) - (a.added.p50 ?? 0))[0];
   // When the server's paired draws call the top two a near tie, the folded box says so
   // instead of naming one (the same record as the top-two line; asked once, cached).
   const ranking = useComparison(sc.state, "ranking").data?.ranking;
-  const tie = leadingPair(ranking, unmeasured(ranking, run.data))?.near_tie === true;
+  const tie = leadingPair(ranking, { ...unmeasured(ranking, run.data), ...outside(ranking, only) })?.near_tie === true;
   const row = map.data?.counties.find((c) => c.fips === picked);
   const more = lookMore.value;
   // One headline; one message per card: each alone (with the top two), then all five together
   // (the bars answer the question first, all five in view at 1280 x 720).
   // "Expand" opens all the rest under them, one level: how the five add up, then the detail.
+  const back = answerTab(sc);
   const view = run.data &&
-    html`<div class="look" data-view="compare">
+    html`<div class="look" data-view="compare" data-set=${set.join(",")}>
       <h3 class="look-head" data-testid="look-head">Which reform adds the most homes?</h3>
       <section class="look-card cmp-each" data-testid="cmp-each">
         <div class="cmp-each-head"><p class="look-kicker">Each reform alone</p><${BarsKey} /></div>
         <${Bars} rows=${[...bench, ...pending]} current=${sc.reforms} />
-        <${PairLine} state=${sc.state} run=${run.data} compact=${!more} />
+        <${PairLine} state=${sc.state} run=${run.data} compact=${!more} only=${only} />
       </section>
       ${total &&
       html`<section class="look-card cmp-total" data-testid="cmp-total">
@@ -618,8 +643,8 @@ export function CompareMode({ map, mapScenario, picked, close }) {
         <p class="lead-number cmp-lead"><${Ticker} text=${`${total.shown.p10} to ${total.shown.p90}`} /></p>
       </section>`}
       <${WhenNear} margin="200px"><${WhereEach} sc=${sc} keys=${bench.filter((r) => !r.hidden && !r.nm).map((r) => r.key)} /><//>
-      <${LookMore} id="cmp-full" what="How they add up, top two, table">
-        ${run.data.explanation?.waterfall &&
+      <${LookMore} id="cmp-full" what=${five ? "How they add up, top two, table" : "Top two, table"}>
+        ${five && run.data.explanation?.waterfall &&
         html`<section class="look-card cmp-sum" id="package" data-testid="cmp-sum">
           <p class="look-kicker">How the five add up</p>
           <ul class="look-points">
@@ -628,21 +653,21 @@ export function CompareMode({ map, mapScenario, picked, close }) {
           </ul>
           <${Waterfall} run=${run.data} />
         </section>`}
-        <${PairDetail} state=${sc.state} run=${run.data} />
-        <section class="look-sub" aria-labelledby="cmp-words-title">
+        <${PairDetail} state=${sc.state} run=${run.data} only=${only} />
+        ${five && html`<section class="look-sub" aria-labelledby="cmp-words-title">
           <h4 class="look-sub-title" id="cmp-words-title">In words</h4>
           <p class="sentence compare-sentence" data-testid="compare-sentence">${run.data.explanation?.headline?.sentence?.text}</p>
           <${WaterfallNotes} run=${run.data} />
           <${PackageNotes} run=${run.data} />
-        </section>
+        </section>`}
         <${CompareTable} bench=${bench} pkgScenario=${pkgScenario} />
-        <${ComparisonFold} id="cmp-more" title="More comparisons"
+        ${five && html`<${ComparisonFold} id="cmp-more" title="More comparisons"
             sub="How the reforms add up, and whether their order holds. Worked out when opened (up to a minute).">
           <${InteractionWaterfall} state=${sc.state} h=${3}
             hidden=${Object.fromEntries(bench.filter((r) => r.hidden).map((r) => [r.key, r.hidden]))} />
           <${RankingStability} state=${sc.state} h=${3} />
-        <//>
-        <${BudgetFold} state=${sc.state} />
+        <//>`}
+        ${set.includes("adu") && html`<${BudgetFold} state=${sc.state} />`}
       <//>
     </div>`;
   return html`<${Dock} side="left" mode="compare" title="Controls" />
@@ -651,6 +676,8 @@ export function CompareMode({ map, mapScenario, picked, close }) {
       sub=${picked ? `${row?.name || "County"} · all five reforms together` : `Compare reforms · ${stateName(sc.state)}`}
       chip=${tie ? "Too close to call" : best ? `Most: ${reformById(best.key)?.short || best.key}` : total ? `${total.shown.p10} to ${total.shown.p90}` : ""} busy=${run.loading}
       actions=${html`<${ResultActions} />`}>
+      ${!picked && html`<a class="cmp-back" href=${tabLink("answer", sc)} data-testid="compare-back">
+        <${Icon} name="chevronLeft" size=${15} /><span>Back to ${back.label}</span></a>`}
       ${!picked && html`<${Status} state=${run} what="the comparison" ghost=${more ? 0 : 2}>${pkgSlow
         ? html`<span data-testid="compare-slow">${slowWords(pkgSlow)}. All five reforms on a large state can take a few minutes.</span>`
         : "Running all five reforms… A large state can take a few minutes."}<//>`}

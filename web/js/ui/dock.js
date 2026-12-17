@@ -8,15 +8,14 @@
  *     back when the box is pressed); the content fades. The choice is kept in this browser.
  *   - The left dock holds the controls; the right dock holds the results, always one column of
  *     the same width (`--rw` in css/shell.css; the map's free area follows through
- *     `mapInsets`). The Compare and Why views and a county open on the Answer (the Look
+ *     `mapInsets`). The Compare and Why views and a county open on the results (the Look
  *     closer views) end their
  *     short view with "Expand" (ui/preview.js `LookMore`): the full detail opens under it in the
  *     same panel, which keeps its size; the reader scrolls down. "Show less" folds it again.
  *   - The left dock is the same panel on every screen of the tool (ui/controls.js `Controls`):
- *     1 State (with the county search, `FindSlot`, and the open county's tract pick, `place`),
+ *     1 State (with the county search, `FindSlot`),
  *     2 Reforms, 3 Map (the shell's "Map" section, ui/map-shows.js `MapSection`; the shell
- *     hands it and the search down), 4 Why while a reform is on (on the Why tab with the
- *     dock's children under its pills), More, Advanced (the Why tab's assumptions,
+ *     hands it and the search down), More, Advanced (the Why tab's assumptions,
  *     `advanced`), and a foot with the run's frozen-at date and id and the tour. Its title is
  *     always "Controls" and its line says the state and the scenario.
  *   - The right dock's title is always "Results" (its line says what the results are for).
@@ -29,18 +28,22 @@
  *     free area never gets narrower than `--map-min`.
  *   - "Story" (ui/story.js) plays the story inside the right dock: while `storyOpen` is set
  *     the story takes the place of the dock's results; Esc or x brings them back.
- *   - The right dock holds results only: the controls (which reform, which view) stay in the
- *     left dock, so the results end with their last card.
- *   - Under the right dock's header, one row of tabs picks the result to read: Answer · Compare
- *     · Why (ui/controls.js `ResultTabs`, links to the three views; Compare and Why only while
- *     a reform is on). A county picked opens on the Answer, at the top of its results
- *     (screens/state.js).
+ *   - The right dock holds results, plus the Why tab's own controls at its top (the reform
+ *     pills, "Add to scenario", the funnel stages for the map: screens/reform.js); the inputs
+ *     stay in the left dock, so the results end with their last card.
+ *   - Under the right dock's header, while a reform is on, one row of tabs picks the result to
+ *     read: <the reforms on, by name> · Why (ui/controls.js `ResultTabs`, links to the two
+ *     views); with no reform on there is no row. A county picked opens at the top of the
+ *     results (screens/state.js).
+ *   - The header's buttons: Story, "Compare with other reforms" (while a reform is on; a small
+ *     menu of the other reforms offered here, ui/compare-menu.js, opens the comparison in this
+ *     panel from saved results), then Share and export.
  *   - On a phone the docks are parts of one bottom sheet (ui/shell.js), so they never fold. The
  *     sheet opens on the results, with a compact header so the answer starts high: one row,
  *     "Results   <State> · <reforms>  Change" (`PhoneChange`: the Results title merged with the
  *     controls folded into one line; "Change" opens the state list and the reform switches),
- *     then one row with the three tabs and, at its end, the results' actions (Story, then Share
- *     and export: `TabsRow`). That row stays at the top of the sheet while it scrolls. The
+ *     then one row with the tabs (while a reform is on) and, at its end, the results' actions
+ *     (Story, Compare, then Share and export: `TabsRow`). That row stays at the top of the sheet while it scrolls. The
  *     Results heading itself stays in the right panel for screen readers (shown again while the
  *     controls are open, where it heads the results below them).
  *   - The answer in one line (`ResultSummary`): state · scenario · likely range · middle, the
@@ -60,7 +63,8 @@ import { useRun } from "../lib/data.js";
 import { useMedia } from "./bits.js";
 import { Icon } from "./icons.js";
 import { MEASURED_ZERO, measuredZero } from "./explain.js";
-import { Controls, resultTabId, ResultTabs, reformsOnWords, tabNow } from "./controls.js";
+import { Controls, resultTabId, ResultTabs, reformsOnWords, tabNow, tabsFor } from "./controls.js";
+import { CompareButton } from "./compare-menu.js";
 import { signal } from "@preact/signals";
 import { stateName } from "../content/states.js";
 import { StoryButton, Story } from "./story.js";
@@ -74,7 +78,8 @@ export const MapSectionSlot = createContext(null);
 /**
  * The shell's county search ("Find a county", or "Find my district" while the district layer
  * is on), handed to every left dock: it is a control, so it sits in the left panel, under the
- * screen switch. A county found opens on the Answer (on Compare and Why, in their county panel).
+ * screen switch. A county found opens at the top of the results (on Compare and Why, in their
+ * county panel).
  */
 export const FindSlot = createContext(null);
 
@@ -194,13 +199,15 @@ export function TableButton({ open = false, onToggle, ready = true }) {
 
 /**
  * The right panel's header buttons, as few as possible and the same on every screen: the one
- * primary action, "Story"; any button the screen adds (`extra`); then the one "Share & export"
- * menu, which takes a screen's own export items (`more`, Place's "Print / save PDF") at its end,
- * so the row stays two buttons. One row, one height. (The county table opens from the results,
- * and a Look closer view's full detail from "Expand" at the end of its short view.)
+ * primary action, "Story"; "Compare with other reforms" while a reform is on
+ * (ui/compare-menu.js); any button the screen adds (`extra`); then the one "Share & export"
+ * menu, which takes a screen's own export items (`more`, Place's "Print / save PDF") at its end.
+ * One row, one height. (The county table opens from the results, and a Look closer view's full
+ * detail from "Expand" at the end of its short view.)
  */
 export function ResultActions({ extra = null, more = [] }) {
   return html`<${StoryButton} />
+    <${CompareButton} />
     ${extra && html`<span class="ra-group" role="group" aria-label="Results view">${extra}</span>`}
     <${ScenarioActions} compact=${true} more=${more} />`;
 }
@@ -307,8 +314,9 @@ function PhoneChange({ id }) {
 }
 
 /**
- * The phone's tabs row: the three result tabs (one Tab stop, ui/controls.js `ResultTabs`) and,
- * at the row's end, the results' actions (Story, then Share and export), each a 44 px target.
+ * The phone's tabs row: the result tabs while a reform is on (one Tab stop, ui/controls.js
+ * `ResultTabs`) and, at the row's end, the results' actions (Story, Compare, then Share and
+ * export), each a 44 px target.
  * The row stays at the top of the sheet while it scrolls.
  */
 function TabsRow({ panel, actions = null }) {
@@ -467,10 +475,14 @@ function useKeepScroll(ref, on) {
 }
 
 
-/** The Results panel's body as the panel of the tab in view (ui/controls.js `ResultTabs`). */
+/**
+ * The Results panel's body as the panel of the tab in view (ui/controls.js `ResultTabs`); not a
+ * tab panel while no tab row shows (no reform on) or no tab is in view (Compare).
+ */
 function tabPanel() {
   const now = tabNow();
-  return now ? { role: "tabpanel", "aria-labelledby": resultTabId(now) } : {};
+  const shown = tabsFor(scenario.value).some((t) => t.id === now);
+  return shown ? { role: "tabpanel", "aria-labelledby": resultTabId(now) } : {};
 }
 
 /**
@@ -479,7 +491,7 @@ function tabPanel() {
  * panel's title row is words only ("Controls", "Results"); `icon` shows only on the folded box.
  * `mode` is the screen it belongs to, so a new screen's content slides in.
  */
-export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions = null, busy = false, mode = "", children, label = "", ownTitle = "", place = null, advanced = null }) {
+export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions = null, busy = false, mode = "", children, label = "", advanced = null }) {
   const phone = useMedia("(max-width: 767px)");
   // The left dock is one panel on every screen: its title, line and folded key are the scenario's.
   if (side === "left") {
@@ -556,7 +568,7 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       : html`<${ResultTabs} panel=${`${id}-body`} />`)}
     ${side === "left"
       ? html`<div class="dock-body" id=${`${id}-body`} key="controls" ref=${body} hidden=${phone && !phoneChange.value}>
-          <${Controls} own=${children} ownTitle=${ownTitle} place=${place} advanced=${advanced} find=${find} mapSection=${mapSection} mode=${mode} />
+          <${Controls} advanced=${advanced} find=${find} mapSection=${mapSection} />
         </div>`
       : quiet
         ? html`<div class="dock-body is-wait" id=${`${id}-body`} key="wait" ref=${body} ...${tabPanel()}><${ResultsWait} /></div>`

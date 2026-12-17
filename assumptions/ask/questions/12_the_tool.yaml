@@ -76,3 +76,68 @@ specs:
     facts:
       - {kind: source, path: "calls[0].sources[0]"}
     rubric: 'Explains the grade rule from the documents.'
+  # How to use each screen and control: answered from the user guide and the other pages
+  # written for readers (search_docs ranks them first).
+  - id: tool_use_state
+    question: "How do I look at a different state?"
+    tools_required: [search_docs]
+    calls: [{tool: search_docs, input: {query: pick a state}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Says where the state is picked, from the user guide.'
+  - id: tool_use_reforms
+    question: "How do I turn a reform on or off?"
+    tools_required: [search_docs]
+    calls: [{tool: search_docs, input: {query: turn on a reform switch}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Names the reform switches and what turning one on does, from the user guide.'
+  - id: tool_use_county
+    question: "How do I see the numbers for one county?"
+    tools_required: [search_docs]
+    calls: [{tool: search_docs, input: {query: county on the answer}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Says how to pick a county and what it shows, from the user guide.'
+  - id: tool_use_compare
+    question: "How do I compare the reforms with each other?"
+    tools_required: [search_docs]
+    calls: [{tool: search_docs, input: {query: compare reforms}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Describes the Compare view, from the user guide.'
+  - id: tool_use_how_sure
+    question: "Where can I see how sure the tool is about a result?"
+    tools_required: [[search_docs, get_confidence]]
+    calls: [{tool: search_docs, input: {query: how sure}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'Points to How sure and what it shows, from the documents.'
+  - id: tool_use_share
+    question: "How do I share this exact view or download the table?"
+    tools_required: [search_docs]
+    calls: [{tool: search_docs, input: {query: share link export table}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'The share link and the exports, from the user guide.'
+  - id: tool_use_story
+    question: "What is the Story button for?"
+    tools_required: [search_docs]
+    calls: [{tool: search_docs, input: {query: story slides}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'The story of the result as slides, from the user guide.'
+  - id: tool_five_reforms_doc
+    question: "What does each of the five reforms assume?"
+    tools_required: [[search_docs, list_states_and_reforms]]
+    calls: [{tool: search_docs, input: {query: benchmark reforms assumptions}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'The five benchmark reforms and their required assumptions, from the documents.'
+  - id: tool_limits_doc
+    question: "What can this tool not tell me?"
+    tools_required: [[search_docs, get_limits]]
+    calls: [{tool: search_docs, input: {query: limits cannot tell}}]
+    facts:
+      - {kind: source, path: "calls[0].sources[0]"}
+    rubric: 'States the limits plainly, from the documents.'

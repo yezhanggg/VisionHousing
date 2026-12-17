@@ -33,7 +33,7 @@ loop:
   max_result_chars: 6000
 
 request:
-  # A question is 1 to this many characters (the same limit as the fixed-rule question box).
+  # A question is 1 to this many characters (the Ask box's text box holds no more).
   max_question_chars: 500
   # Earlier answers sent back with a new question may be up to this long.
   max_answer_chars: 4000

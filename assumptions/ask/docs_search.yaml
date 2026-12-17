@@ -38,6 +38,19 @@ ranking:
   # A passage counts only if it holds at least this share of the question's distinct words
   # (after the common words below are dropped).
   min_matched_share: 0.5
+  # Weights by document (path patterns, first match wins; 1 when no pattern matches). A
+  # passage's score is multiplied by its document's weight, so the pages written for readers
+  # of the tool (how to use each screen, the method, the words, the data and the limits) come
+  # before the code's module notes when both match the question as well.
+  weights:
+    docs/USER_GUIDE.md: 1.5
+    README.md: 1.3
+    docs/glossary.md: 1.3
+    docs/MODEL_AND_ASSUMPTIONS.md: 1.3
+    docs/POLICY_SCENARIO_COMPARISON.md: 1.3
+    DISCLOSURES.md: 1.2
+    DATA_PROVENANCE.md: 1.2
+    docs/methods/*.md: 1.2
 
 # Common words dropped from questions and passages before counting.
 stopwords: >-

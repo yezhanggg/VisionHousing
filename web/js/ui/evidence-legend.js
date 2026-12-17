@@ -10,7 +10,10 @@
  *                    drivers by name with the homes at each one's low and high value (the run's
  *                    drivers, when it carries them; else each driver's class), and the kind of
  *                    its likely range; a press on a count
- *                    opens the Methods ledger filtered to that class
+ *                    opens the Methods ledger filtered to that class. One reform: one aligned
+ *                    row per class (the mark and label, the count right-aligned). Several (with
+ *                    no drivers to list): one compact table, a row per reform and a column per
+ *                    class (`StripTable`), with the marks' key under it
  *   EvidencePortal   draws the strip into the right panel's evidence slot (`data-slot="evidence"`)
  *
  * Every label, meaning and count is the export's: the ledger rows carry `evidence_class` and
@@ -145,6 +148,40 @@ function StripRow({ k, ev, run, named, words }) {
 }
 
 /**
+ * Several reforms as one compact table: a row per reform (its short name; "not measured" where
+ * the run says so), a column per class any of them uses (its mark; the label for screen
+ * readers and as the column's tooltip), the counts right-aligned (each a link to the ledger at
+ * that class, as in the rows), and the marks' key under the table.
+ */
+function StripTable({ keys, ev, words }) {
+  const used = IDS.filter((cls) => cls !== "not_measured" && keys.some((k) => (ev[k]?.evidence_mix?.counts?.[cls] || 0) > 0));
+  return html`<div class="ev-table-wrap">
+    <table class="ev-table" data-testid="evidence-table">
+      <caption class="visually-hidden">Inputs of each reform by evidence class</caption>
+      <thead><tr><th scope="col">Reform</th>${used.map((cls) => html`<th scope="col" class="num" key=${cls} title=${words[cls]?.label || cls}>
+        <${EvidenceMark} cls=${cls} /><span class="visually-hidden">${words[cls]?.label || cls}</span></th>`)}</tr></thead>
+      <tbody>${keys.map((k) => {
+        const mix = ev[k].evidence_mix;
+        const off = mix.result_class === "not_measured";
+        return html`<tr key=${k} data-reform=${k} data-testid="evidence-row">
+          <th scope="row" title=${reformById(k)?.name || k}>${reformById(k)?.short || k}
+            ${off && html`<span class="not-measured" data-testid="ev-not-measured" title=${words.not_measured.meaning || undefined}>${words.not_measured.label}</span>`}</th>
+          ${used.map((cls) => {
+            const n = mix.counts?.[cls] || 0;
+            return html`<td class="num" key=${cls}>${n > 0
+              ? html`<a class="ev-chip" href=${hrefFor("method")} data-class=${cls} data-testid="ev-chip"
+                  title=${`${words[cls]?.label || cls}: ${n}. Open the Assumption Ledger at this class.`} onClick=${() => openLedger(cls)}>
+                  <span class="ev-n">${n}</span></a>`
+              : html`<span class="ev-none" aria-label="None">–</span>`}</td>`;
+          })}
+        </tr>`;
+      })}</tbody>
+    </table>
+    <ul class="ev-key" aria-hidden="true">${used.map((cls) => html`<li key=${cls}><${EvidenceMark} cls=${cls} />${words[cls]?.label || cls}</li>`)}</ul>
+  </div>`;
+}
+
+/**
  * The strip for the run on screen: each reform's evidence mix, then the kind of its likely
  * range (`range_tag`, small). Nothing when the reply has no `evidence` block (older export).
  */
@@ -155,8 +192,11 @@ export function EvidenceStrip({ run, reforms, words = null }) {
   const keys = reforms.filter((k) => ev.reforms[k]);
   if (!keys.length) return null;
   const tag = (reforms.length > 1 ? ev.package : null) || ev.reforms[keys[0]];
-  return html`<div class="ev-strip" data-testid="evidence-strip">
-    <ul class="ev-rows">${keys.map((k) => html`<${StripRow} key=${k} k=${k} ev=${ev.reforms[k]} run=${run} named=${keys.length > 1} words=${w} />`)}</ul>
+  const table = keys.length > 1 && keys.every((k) => ev.reforms[k]?.evidence_mix && !ev.reforms[k].evidence_mix.top_inputs?.length);
+  return html`<div class=${`ev-strip ${table ? "is-table" : ""}`} data-testid="evidence-strip">
+    ${table
+      ? html`<${StripTable} keys=${keys} ev=${ev.reforms} words=${w} />`
+      : html`<ul class="ev-rows">${keys.map((k) => html`<${StripRow} key=${k} k=${k} ev=${ev.reforms[k]} run=${run} named=${keys.length > 1} words=${w} />`)}</ul>`}
     ${tag?.range_tag && html`<p class="ev-kind" data-testid="range-kind" title=${tag.range_words || undefined}>Likely range: ${tag.range_tag}</p>`}
   </div>`;
 }

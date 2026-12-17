@@ -1,0 +1,183 @@
+/*
+ * "Compare with other reforms" (ui/compare-menu.js): the header button beside Story and its
+ * small menu of checkboxes; the comparison's way back (screens/compare.js); the Why tab's own
+ * controls at the top of the right panel (screens/reform.js `WhyControls`).
+ */
+
+/* The button sits between Story and Share and export, in words only on a wide screen (its
+   icon shows on a phone, where the words leave); the row's gaps and paddings tighten a little
+   so "Compare with other reforms" fits whole at the panel's own width. Narrower, the words
+   end in an ellipsis (the whole name stays its tooltip), never wrap. */
+.dock-right .dock-actions:has(.ra-compare) {
+  gap: 4px;
+}
+
+.dock-right .dock-actions:has(.ra-compare) .ra-present {
+  padding: 0 8px;
+}
+
+.dock-right .dock-actions:has(.ra-compare) .share-menu > .btn {
+  padding: 0 7px;
+}
+
+.dock-right .dock-actions .cmp-pick {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.dock-right .dock-actions .ra-compare {
+  max-width: 100%;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.ra-compare > svg {
+  display: none;
+}
+
+.ra-compare .btn-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ra-compare.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.cmp-menu {
+  padding: var(--space-2) 0 0;
+}
+
+/* On a wide screen the menu hangs from the button's right edge, inside the panel (on a phone it
+   is the sheet at the bottom of the screen, as the Share and export menu: css/layout.css). */
+@media (min-width: 768px) {
+  .dock-right .dock-actions .cmp-menu.is-compact {
+    left: auto;
+    right: 0;
+    width: 260px;
+  }
+}
+
+.cmp-menu-head {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.cmp-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 4px var(--space-3);
+  color: var(--text);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.cmp-opt:hover {
+  background: var(--surface-2);
+}
+
+.cmp-opt.is-all {
+  font-weight: var(--weight-medium);
+}
+
+.cmp-opt input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent-strong);
+}
+
+.cmp-menu-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+/* The comparison's way back to the reform's results (screens/compare.js). */
+.cmp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 var(--space-2);
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.cmp-back:hover {
+  text-decoration: underline;
+}
+
+/* The Why tab's own controls, at the top of the right panel (screens/reform.js). */
+.why-controls {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.why-controls .map-funnel {
+  margin: 0;
+}
+
+.why-controls .why-pills {
+  margin: 0;
+}
+
+.why-controls .switch-why {
+  margin: 0;
+}
+
+.why-controls > .btn {
+  justify-self: start;
+}
+
+/* On a phone the button is its icon (its name stays for screen readers and as its tooltip),
+   and every box in the menu is a 44 px target. */
+@media (max-width: 767px) {
+  .tabs-row .tabs-actions .ra-compare {
+    gap: 2px;
+    padding: 0 6px;
+  }
+  .tabs-row .tabs-actions .ra-compare > svg {
+    display: inline-block;
+  }
+  .tabs-row .tabs-actions .ra-compare .btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .hud .dock-right .tabs-row .tabs-actions .cmp-menu.is-compact {
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+  .cmp-opt {
+    min-height: 44px;
+  }
+  .cmp-menu-foot .btn {
+    min-height: 44px;
+  }
+}
+
+/* The first result tab carries the reforms' name: it takes two thirds of the row, Why the rest. */
+.result-tab[data-tab="answer"] {
+  flex-grow: 2;
+  overflow: hidden;
+  padding-inline: 8px;
+  text-overflow: ellipsis;
+}

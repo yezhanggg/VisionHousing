@@ -460,6 +460,22 @@ def test_hosted_module_names_the_switches():
 # ------------------------------------------------------------------ host settings and the page
 
 
+def test_the_function_bundle_keeps_every_document_the_search_reads():
+    """The hosted assistant searches the same documents as the local one: none is left out."""
+    import fnmatch
+
+    from visionhousing.ask import docs_search as ds
+
+    cfg = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+    left_out = cfg["functions"]["api/ask.py"]["excludeFiles"].strip("{}").split(",")
+    files = ds.corpus_files(ROOT, ds.load_search_settings().include)
+    assert "docs/USER_GUIDE.md" in files and "README.md" in files
+    for rel in files:
+        assert not any(fnmatch.fnmatchcase(rel, pat) for pat in left_out), rel
+    for rel in ("assumptions/ask/docs_search.yaml", "src/visionhousing/ask/docs_search.py"):
+        assert not any(fnmatch.fnmatchcase(rel, pat) for pat in left_out), rel
+
+
 def test_vercel_runs_the_function_on_the_same_address():
     cfg = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
     fn = cfg["functions"]["api/ask.py"]

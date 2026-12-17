@@ -23,8 +23,11 @@ glossary). This module does that search. There is no model and no saved index.
 5. **Rank.** BM25, the standard word-match score: a passage scores higher when it holds the
    question's rarer words, holds them more often, and is not much longer than the average
    passage. Its two settings (``k1``, ``b``) live in the settings file. A passage counts only
-   when it holds at least half of the question's distinct words. Ties go to the file path,
-   then to the passage's place in the file, so the order never changes between runs.
+   when it holds at least half of the question's distinct words. The documents written for
+   readers of the tool (the user guide, the README, the model and method pages) carry a
+   weight above 1 in the settings file, so when they match as well as a code module's note
+   they come first. Ties go to the file path, then to the passage's place in the file, so the
+   order never changes between runs.
 
 The passages are built in memory the first time a question needs them and rebuilt whenever a
 document is added or removed or its change time or size moves (the files are looked at again
@@ -66,6 +69,7 @@ __all__ = [
     "search",
     "split_passages",
     "tokenize",
+    "weight_of",
 ]
 
 SETTINGS_FILE = "docs_search.yaml"
@@ -94,6 +98,7 @@ class SearchSettings:
     max_k: int
     min_matched_share: float
     stopwords: frozenset[str]
+    weights: tuple[tuple[str, float], ...]
     say_exactly: str
     no_query: str
     how_to_answer: tuple[str, ...]
@@ -122,6 +127,7 @@ def load_search_settings(folder: Path | str | None = None) -> SearchSettings:
             max_k=int(ranking["max_k"]),
             min_matched_share=float(ranking["min_matched_share"]),
             stopwords=frozenset(str(data.get("stopwords") or "").split()),
+            weights=tuple((str(k), float(v)) for k, v in (ranking.get("weights") or {}).items()),
             say_exactly=str(words["say_exactly"]),
             no_query=str(words["no_query"]),
             how_to_answer=tuple(str(x) for x in words["how_to_answer"]),
@@ -133,7 +139,17 @@ def load_search_settings(folder: Path | str | None = None) -> SearchSettings:
         raise ValueError(f"{SETTINGS_FILE}: max_chars, k1 or b out of range")
     if not 1 <= out.default_k <= out.max_k or not 0 <= out.min_matched_share <= 1:
         raise ValueError(f"{SETTINGS_FILE}: default_k, max_k or min_matched_share out of range")
+    if any(not 0 < w <= 3 for _, w in out.weights):
+        raise ValueError(f"{SETTINGS_FILE}: a weight is out of range (above 0, at most 3)")
     return out
+
+
+def weight_of(path: str, weights: Iterable[tuple[str, float]]) -> float:
+    """A document's weight: the first pattern in ``weights`` its path matches, else 1."""
+    for pattern, weight in weights:
+        if fnmatch.fnmatchcase(path, pattern):
+            return weight
+    return 1.0
 
 
 # --------------------------------------------------------------------------- which files
@@ -529,6 +545,7 @@ class DocsIndex:
             for word in counts:
                 self._postings.setdefault(word, []).append(i)
         n = len(self.passages)
+        self._weight = [weight_of(p.path, settings.weights) for p in self.passages]
         self._avg = (sum(self._len) / n) if n else 0.0
         self._idf = {
             w: math.log(1.0 + (n - len(ids) + 0.5) / (len(ids) + 0.5))
@@ -568,6 +585,7 @@ class DocsIndex:
                 scores[i] = scores.get(i, 0.0) + idf * tf * (s.k1 + 1.0) / (tf + norm)
                 if " " not in term:
                     matched[i] += 1
+        scores = {i: v * self._weight[i] for i, v in scores.items()}
         ranked = sorted(
             (i for i, v in scores.items() if v > 0 and matched[i] >= need),
             key=lambda i: (

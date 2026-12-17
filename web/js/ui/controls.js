@@ -1,15 +1,16 @@
 /**
  * The left panel ("Controls"): every control of the tool, one panel shared by every tool screen,
- * holding the inputs only, read top to bottom as numbered steps: 1 State → 2 Reforms → 3 Map
- * → 4 Why. Each numbered section sits in its own rounded card with a light border
+ * holding the inputs only, read top to bottom as numbered steps: 1 State → 2 Reforms → 3 Map.
+ * Each numbered section sits in its own rounded card with a light border
  * (css/controls.css `.ctl-card`); no section carries a line explaining itself. Which result to
- * read (Answer, Compare, Why) is a row of tabs at the top of the Results panel (`ResultTabs`,
- * drawn by ui/dock.js), not a control here.
+ * read is a row of tabs at the top of the Results panel (`ResultTabs`, drawn by ui/dock.js:
+ * the reform's own name, then Why, only while a reform is on), not a control here; the Why
+ * tab's own controls (the reform pills, "Add to scenario", the funnel stages for the map) sit
+ * at the top of that tab, in the Results panel (screens/reform.js).
  *
  *   1 State     the US as small squares beside the turning wheel of every covered state
- *               (ui/state-chooser.js), then the county search (a county found opens on the
- *               Answer, in its county section) and, while a county is open there, the pick of
- *               one of its census tracts (the screen's `place` part).
+ *               (ui/state-chooser.js), then the county search (a county found opens at the
+ *               top of the results, in its county section; its census tracts show on the map).
  *   2 Reforms   the five benchmark reforms as one-line switch rows: the name, the switch and a
  *               small "i" that opens the reform's short card (`ReformInfo`). No figures here:
  *               the homes a reform adds are results, at the top of the Results panel. Each
@@ -19,11 +20,6 @@
  *               the title line.
  *   3 Map       the shell's "Map" section (ui/map-shows.js): Colour by, Show as, the
  *               Districts switch, the basemap.
- *   4 Why       only while at least one reform is on (the Why tab needs one, like Compare):
- *               the reforms on as pills (`WhyPicker`), each opening the Why tab on that reform
- *               alone; on the Why tab itself, the screen's own part under them ("Add to
- *               scenario" for a reform opened by a link while it is off, and the funnel stage
- *               stepper for the map, ui/map-funnel.js).
  *   More        folded: Current law (the baseline), the state's bills and extra scenarios
  *               (never the headline), Score a bill (live app with the assistant on).
  *   Advanced    folded, on the Why tab only: the reform's assumptions (low, central, high and,
@@ -49,7 +45,6 @@ import {
   engage,
   hrefFor,
   lastCounty,
-  needsReform,
   prefs,
   route,
   scenario,
@@ -57,7 +52,7 @@ import {
   setReforms,
   toggleReform,
 } from "../state/store.js";
-import { Switch } from "./bits.js";
+import { Switch, useMedia } from "./bits.js";
 import { BillScore } from "./bill-score.js";
 import { useComparison } from "./comparisons.js";
 import { CurrentLawNote } from "./current-law.js";
@@ -297,33 +292,58 @@ function MoreFold({ sc, catalog, unsaved }) {
 }
 
 /**
- * The results' three views, in order: the tabs at the top of the Results panel (ui/dock.js).
+ * The results' views, in order: the tabs at the top of the Results panel (ui/dock.js).
  * `screen` is the route; `show` the old row id (kept as `data-show`, so saved paths still hold);
- * `hint` the tab's tooltip. One county's result and profile are part of the Answer: a county
- * picked on the map, in a list or by search opens there (screens/state.js), so there is no
- * Place tab. Compare and Why read the reforms switched on, so they show only while at least
- * one is on (`tabsFor`); with none on, the Answer is the only tab, and an address that names
- * Compare or Why opens the Answer (state/store.js `needsReform`).
+ * `hint` the tab's tooltip. The first tab is the results of the reforms switched on, named by
+ * them (`answerTab`); one county's result and profile open at its top (screens/state.js), so
+ * there is no Place tab. Why reads the reforms switched on, so the row shows only while at
+ * least one is on (`tabsFor`); with none on there is no row at all, and an address that names
+ * Why (or Compare) opens the results (state/store.js `needsReform`). Comparing reforms is not
+ * a tab: "Compare with other reforms" beside Story opens it (ui/compare-menu.js).
  */
 export const RESULT_TABS = [
-  { id: "answer", screen: "state", label: "Answer", show: "answer", hint: "The state's homes added, and where; a county you pick" },
-  { id: "compare", screen: "compare", label: "Compare", show: "compare", hint: "Which reform adds the most" },
+  { id: "answer", screen: "state", label: "Results", show: "answer", hint: "The state's homes added, and where; a county you pick" },
   { id: "why", screen: "reform", label: "Why", show: "how", hint: "Every step, the drivers, the evidence" },
 ];
 
-/** The tabs to show: all three while a reform is on, else the Answer alone. */
-export function tabsFor(sc = scenario.value) {
-  return sc.reforms.length ? RESULT_TABS : RESULT_TABS.filter((t) => !needsReform(t.screen));
+/** A name this long or shorter fits the first tab whole; a longer one uses the reform's short name. */
+const TAB_NAME_MAX = 26;
+
+/**
+ * The first tab's words for the reforms switched on: one reform by its own name ("Accessory
+ * dwelling units"; a long name, or any name on a phone (`short`), by its short name); two by
+ * their short names when they fit ("ADUs + Parking"); the five benchmarks alone "All five
+ * reforms"; else "<n> reforms together". `title` is every full name, for the tooltip.
+ */
+export function answerTab(sc = scenario.value, short = false) {
+  const list = sc.reforms.map((id) => reformById(id)).filter(Boolean);
+  const title = list.map((r) => r.name).join(", ");
+  if (list.length === 1) {
+    const r = list[0];
+    return { label: short || r.name.length > TAB_NAME_MAX ? r.short || r.name : r.name, title };
+  }
+  const five = list.length === BENCHMARK_IDS.length && list.every((r) => BENCHMARK_IDS.includes(r.id));
+  if (five) return { label: "All five reforms", title };
+  if (list.length === 2) {
+    const two = `${list[0].short || list[0].name} + ${list[1].short || list[1].name}`;
+    if (two.length <= (short ? 16 : TAB_NAME_MAX)) return { label: two, title };
+  }
+  return { label: list.length ? `${list.length} reforms together` : "Results", title };
 }
 
-/** The tab in view: the screen's (the Answer holds an open county too). */
+/** The tabs to show: the reform's tab and Why while a reform is on, else none. */
+export function tabsFor(sc = scenario.value) {
+  return sc.reforms.length ? RESULT_TABS : [];
+}
+
+/** The tab in view: the screen's (the reform's tab holds an open county too); none on Compare. */
 export function tabNow(name = route.value.name) {
-  return { state: "answer", compare: "compare", reform: "why" }[name] || "";
+  return { state: "answer", reform: "why" }[name] || "";
 }
 
 /**
- * A tab's address: Why opens the first reform on (else ADU); the Answer keeps its open county
- * and, pressed on another view, opens on the county last opened on it in this state.
+ * A tab's address: Why opens the first reform on (else ADU); the reform's tab keeps its open
+ * county and, pressed on another view, opens on the county last opened on it in this state.
  */
 export function tabLink(id, sc = scenario.value) {
   const t = RESULT_TABS.find((x) => x.id === id);
@@ -332,13 +352,10 @@ export function tabLink(id, sc = scenario.value) {
     const first = sc.reforms.find((k) => BENCHMARK_IDS.includes(k)) || defaultReform();
     return hrefFor("reform", first);
   }
-  if (t.screen === "state") {
-    const r = route.value;
-    const last = lastCounty.value;
-    const fips = r.name === "state" ? r.county : last.state === sc.state ? last.fips : "";
-    return hrefFor("state", "", sc, fips);
-  }
-  return hrefFor(t.screen);
+  const r = route.value;
+  const last = lastCounty.value;
+  const fips = r.name === "state" ? r.county : last.state === sc.state ? last.fips : "";
+  return hrefFor("state", "", sc, fips);
 }
 
 /** The tab pressed with the keyboard on it: a new screen mounts a new panel, so it takes the focus back. */
@@ -348,19 +365,21 @@ let refocusTab = "";
 export const resultTabId = (id) => `result-tab-${id}`;
 
 /**
- * The row of tabs at the top of the Results panel: Answer · Compare · Why (the Answer alone
- * while no reform is on: `tabsFor`). They are
+ * The row of tabs at the top of the Results panel: <the reforms on> · Why, only while a reform
+ * is on (`tabsFor`; with none on, no row). They are
  * tabs to a screen reader (a tablist; the one in view is selected and labels the panel under
  * it, `panel` the id of the Results panel's body) and to the keyboard: Tab reaches the row
  * once, on the tab in view; Left / Right (round the ends), Home and End move along it; Enter
  * or Space opens the tab with the keyboard on it (each one is an engine run, so the arrows
  * only move). Each is still a link to its view's address (Back, a new tab and a shared link
- * work). One row, never a second row under it.
+ * work). One row, never a second row under it. On a phone the first tab uses short names.
  */
 export function ResultTabs({ panel = "" }) {
   const sc = scenario.value;
   const now = tabNow();
   const tabs = tabsFor(sc);
+  const phone = useMedia("(max-width: 767px)");
+  const first = answerTab(sc, phone);
   const nav = useRef(null);
   useLayoutEffect(() => {
     if (!refocusTab) return;
@@ -368,7 +387,8 @@ export function ResultTabs({ panel = "" }) {
     refocusTab = "";
     el?.focus({ preventScroll: true });
   }, [now]);
-  // With no tab in view (not a results screen), the first one takes the Tab stop.
+  if (!tabs.length) return null;
+  // With no tab in view (Compare, or not a results screen), the first one takes the Tab stop.
   const stop = tabs.some((t) => t.id === now) ? now : tabs[0].id;
   const move = (e) => {
     const tabs = [...(nav.current?.querySelectorAll("[role=tab]") || [])];
@@ -390,14 +410,15 @@ export function ResultTabs({ panel = "" }) {
       onKeyDown=${move}>
     ${tabs.map((t) => {
       const on = t.id === now;
+      const named = t.id === "answer";
       return html`<a key=${t.id} id=${resultTabId(t.id)} role="tab" class=${`result-tab ${on ? "is-now" : ""}`}
-          href=${tabLink(t.id, sc)} data-tab=${t.id} data-show=${t.show} data-screen=${t.screen} title=${t.hint}
+          href=${tabLink(t.id, sc)} data-tab=${t.id} data-show=${t.show} data-screen=${t.screen} title=${named ? first.title : t.hint}
           aria-selected=${on ? "true" : "false"} aria-current=${on ? "page" : undefined}
           aria-controls=${panel || undefined} tabindex=${t.id === stop ? "0" : "-1"}
           onClick=${(e) => {
             if (e.currentTarget.contains(document.activeElement)) refocusTab = t.id;
             engage();
-          }}>${t.label}</a>`;
+          }}>${named ? first.label : t.label}</a>`;
     })}
   </div></nav>`;
 }
@@ -435,10 +456,12 @@ function Foot({ shown, run }) {
 }
 
 /**
- * The reforms "4 Why" offers, as pills: the reforms switched on, in the order they were
- * switched on, and the reform the Why tab shows (`current`) when a link opened it while it is
- * off (only where this state offers it: a Pennsylvania bill in Maine gets no pill). Each pill opens the Why tab on that reform alone; the one in view is marked. A state
- * bill's pill says what the bill is ("ADU bill"); its full name and line are its tooltip.
+ * The reforms the Why tab offers, as pills at its top (in the Results panel): the reforms
+ * switched on, in the order they were switched on, and the reform the Why tab shows
+ * (`current`) when a link opened it while it is off (only where this state offers it: a
+ * Pennsylvania bill in Maine gets no pill). Each pill opens the Why tab on that reform alone;
+ * the one in view is marked. A state bill's pill says what the bill is ("ADU bill"); its full
+ * name and line are its tooltip.
  */
 export function WhyPicker({ sc, current = "" }) {
   const extra = current && !sc.reforms.includes(current) && offeredIn(current, sc.state);
@@ -452,37 +475,25 @@ export function WhyPicker({ sc, current = "" }) {
 }
 
 /**
- * The whole left panel. `own` is the Why tab's own part (under the pills of "4 Why"; with
- * `ownTitle`, one short line, when the address names a reform this state cannot show);
- * `place` the open county's own control (in 1 State, under the search); `advanced` the Why
- * tab's assumptions (the closed Advanced fold at the end); `find` the shell's county search;
- * `mapSection` the shell's "Map" section; `mode` keys the screen's own part, so a new screen's
- * controls slide in while the rest stays put.
+ * The whole left panel. `advanced` is the Why tab's assumptions (the closed Advanced fold at
+ * the end); `find` the shell's county search; `mapSection` the shell's "Map" section. (The Why
+ * tab's own controls sit at the top of that tab, in the Results panel: screens/reform.js.)
  */
-export function Controls({ own = null, ownTitle = "", place = null, advanced = null, find = null, mapSection = null, mode = "" }) {
+export function Controls({ advanced = null, find = null, mapSection = null }) {
   const sc = scenario.value;
   const catalog = useCatalog(sc.state);
   const unsaved = useUnsaved(sc, reformsFor(sc.state).map((r) => r.id));
   const { shown, run } = useShownRun(sc);
   // The run's own evidence words for this state (older exports: none).
   const baseWords = run.data?.state === sc.state ? run.data?.evidence?.baseline?.range_words || "" : "";
-  const r = route.value;
-  const why = r.name === "reform";
   return html`<div class="controls" data-testid="controls">
     <section class="ctl-sec ctl-card ctl-state" aria-labelledby="ctl-state">
       <${Head} n="1" id="ctl-state">State<//>
       <${StateChooser} state=${sc.state} words=${baseWords} />
       ${find}
-      ${place && html`<div class="ctl-place" key=${mode} data-testid="ctl-place">${place}</div>`}
     </section>
     <${ReformSwitches} sc=${sc} catalog=${catalog} unsaved=${unsaved} />
     ${mapSection}
-    ${sc.reforms.length > 0 && html`<section class="ctl-sec ctl-card ctl-why" aria-labelledby="ctl-why" data-testid="ctl-why">
-      <${Head} n="4" id="ctl-why">Why<//>
-      ${why && ownTitle && html`<p class="switch-why" data-testid="ctl-why-line">${ownTitle}</p>`}
-      <${WhyPicker} sc=${sc} current=${why ? r.param : ""} />
-      ${why && own && html`<div class="ctl-why-own" key=${mode} data-testid="ctl-own">${own}</div>`}
-    </section>`}
     <${MoreFold} sc=${sc} catalog=${catalog} unsaved=${unsaved} />
     ${advanced && html`<details class="ctl-more ctl-advanced" data-testid="ctl-advanced">
       <summary><span class="ctl-title">Advanced</span><span class="ctl-more-tag">assumptions</span></summary>

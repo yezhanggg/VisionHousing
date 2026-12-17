@@ -12,6 +12,8 @@
  *   HowSureLink   the matching entry under "4 How sure" in the right panel: one static link
  *                 that opens the Methods page at this card (`methodJump`). It reads no reply,
  *                 so it never changes size.
+ *   SureGroup     one group of "4 How sure" in the right panel (screens/state.js): a small
+ *                 sub-heading (Chances, Evidence, Checks, Not counted), then its rows.
  *
  * The card draws once, with both replies in (screens/method.js holds the cards after it until
  * then), so it never grows under the reader. Nothing in it moves; a hover only changes colour.
@@ -64,6 +66,14 @@ export function HowSureCard({ validation, file, onJump = null }) {
     </ul>
     <${Status} state=${file} what="the summary of the studies" lines=${0} />
     ${note && html`<p class="hs-note" data-testid="hs-r2-note">${note}</p>`}
+  </section>`;
+}
+
+/** One group of "4 How sure" in the right panel: a small sub-heading, then its rows. */
+export function SureGroup({ id, title, children }) {
+  return html`<section class="sure-group" data-group=${id} data-testid=${`sure-${id}`} aria-labelledby=${`sure-h-${id}`}>
+    <h4 class="sure-sub" id=${`sure-h-${id}`}>${title}</h4>
+    ${children}
   </section>`;
 }
 

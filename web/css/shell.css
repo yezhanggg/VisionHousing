@@ -1495,8 +1495,7 @@ button.hbar-btn:hover .hbar-fill {
   margin: 0;
 }
 
-.dock .place-search,
-.dock .place-tracts {
+.dock .place-search {
   width: 100%;
   max-width: none;
 }
@@ -2742,7 +2741,7 @@ button.hbar-btn:hover .hbar-fill {
   }
 }
 
-/* ---------- The right column (wave 7): results, then the legend, then the camera row ----------
+/* ---------- The right column: results, then the legend, then the camera row ----------
    On a desktop or tablet the legend and the camera row sit at the bottom of the RIGHT column,
    flush with the right gutter, in every panel state: under the open panel (the same width as
    the Preview panel), under the folded box, and under the wide Expanded panel (bottom right).
@@ -2906,7 +2905,7 @@ button.hbar-btn:hover .hbar-fill {
   }
 }
 
-/* ---------- The left panel, concise (wave 7) ----------
+/* ---------- The left panel, concise ----------
    Reform switches are compact rows: the name and one short line (the whole description is the
    row's tooltip); the group's quick buttons sit on its title line; bills and extra scenarios
    wait in the closed "More scenarios" fold. */
@@ -3023,7 +3022,7 @@ button.hbar-btn:hover .hbar-fill {
   padding: 0;
 }
 
-/* ---------- Preview, concise (wave 7) ----------
+/* ---------- Preview, concise ----------
    Each card: a short label, one big number line, at most one short line; "Why" and "Limits"
    show one sentence held to three lines, "More" opens the rest in place. */
 .pv {
@@ -3332,7 +3331,7 @@ button.hbar-btn:hover .hbar-fill {
 }
 
 .map-funnel .seg-tab {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   padding-left: 6px;
   padding-right: 6px;
   font-size: var(--text-xs);

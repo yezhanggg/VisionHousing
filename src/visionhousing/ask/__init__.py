@@ -15,8 +15,8 @@ results back, and returns the final answer with the list of steps. The browser n
 tool and never sees the key.
 
 The assistant is **off** unless the server was started with ``ANTHROPIC_API_KEY`` in its
-environment; then the fixed-rule question box (:mod:`visionhousing.api.answers`) is all a
-person sees. It never feeds the estimate: nothing that makes a number imports this package,
+environment; then the page's Ask box says in one line that the assistant is not available
+right now. It never feeds the estimate: nothing that makes a number imports this package,
 and this package and ``assumptions/ask/`` are left out of every run fingerprint and cache
 key (:mod:`visionhousing.engine.hashes`), like the state context layer.
 

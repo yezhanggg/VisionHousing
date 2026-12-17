@@ -12,17 +12,20 @@
  *   (the browser tests use it so they never reach the internet); readers can still turn it on.
  * - The assistant setting: `VISIONHOUSING_ASSISTANT=off`, or `assistant: "off"` in
  *   assumptions/static_site.yaml, builds the page with `VITE_ASSISTANT=off`: it never asks for
- *   the assistant and never shows the chat or any other model-backed extra (the fixed-rule
- *   question box stays). The server reads the same two places (src/visionhousing/ask/switch.py).
+ *   the assistant and shows no model-backed extra (the Ask box only says the assistant is not
+ *   available). The server reads the same two places (src/visionhousing/ask/switch.py).
+ * - `VITE_TRACT_OUTLINES` lists the states whose census tract outlines are in
+ *   web/public/data/tract-outlines/<ST>/ (scripts/gen_tract_outlines.py) when the site is
+ *   built; the page asks for a county's outlines only in those states (lib/api.js).
  * - The hosted assistant: a static build (`--mode static`) with the assistant on and
  *   `hosted_ask: "on"` in assumptions/static_site.yaml (or `VISIONHOUSING_HOSTED_ASK=on`) sets
  *   `VITE_ASK_HOSTED=on`: the Ask box then asks the site's own `/api/ask` function
- *   (api/ask.py) and falls back to the fixed-rule answers when it is off or fails. Any other
+ *   (api/ask.py); when it is off or cannot be reached, the box says so in one line. Any other
  *   build sets it off. The model key never reaches the page: it is not a `VITE_` variable.
  *
  * No plugins: the screens use htm templates in plain JavaScript, so nothing needs compiling.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 
 const SITE_FILE = new URL("../assumptions/static_site.yaml", import.meta.url);
@@ -67,6 +70,20 @@ export function hostedAskSetting(env = process.env, siteText = null) {
   return m && ON.includes(m[1].toLowerCase()) ? "on" : "off";
 }
 
+/** The states with census tract outline files in `dir` ("PA,VT", sorted; "" for none). */
+export function tractOutlineStates(dir = new URL("./public/data/tract-outlines/", import.meta.url)) {
+  let names = [];
+  try {
+    names = readdirSync(dir);
+  } catch {
+    return "";
+  }
+  return names
+    .filter((st) => /^[A-Z]{2}$/.test(st) && existsSync(new URL(`${st}/index.json`, dir)))
+    .sort()
+    .join(",");
+}
+
 const API_TARGET = process.env.VISIONHOUSING_API || "http://127.0.0.1:8000";
 
 export default defineConfig(({ mode }) => {
@@ -76,6 +93,8 @@ export default defineConfig(({ mode }) => {
   // The assistant setting, for every build: "off" leaves the chat and every model-backed
   // extra out of the page (lib/api.js ASSISTANT_OFF).
   process.env.VITE_ASSISTANT ||= assistantSetting();
+  // The states whose tract outlines this build carries (a county's are read when it is picked).
+  process.env.VITE_TRACT_OUTLINES ||= tractOutlineStates();
   // The hosted assistant (/api/ask beside the static site): only a static build with the
   // assistant on asks it; every other build leaves it out.
   const hosted = mode === "static" && process.env.VITE_ASSISTANT !== "off" && hostedAskSetting() === "on";

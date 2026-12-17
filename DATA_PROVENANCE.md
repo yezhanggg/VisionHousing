@@ -37,7 +37,7 @@ The tables below are **generated**. Do not edit them by hand. Run `uv run python
 | American Community Survey 5-year summary files, the geography list and the table shells (Census Bureau) | Housing stock, home values, rents and households by tract. The geography list names each row. The shells give each cell its label |
 | American Community Survey through the Census Data API | The same estimates by a faster path, used only when a free key is set |
 | TIGER/Line 2020 blocks, attribute table only (Census Bureau) | Housing density and a lot-size proxy by tract. Block shapes are never downloaded |
-| Cartographic boundary files for tracts and counties (Census Bureau) | The map outlines |
+| Cartographic boundary files for tracts and counties (Census Bureau) | The map outlines. A picked county's census tracts come from the pack's tract files, written by `scripts/gen_tract_outlines.py` as one small file per county in `web/public/data/tract-outlines/<ST>/` (shared borders kept once, about 5 m of extra simplification). With no reform on, the map shades those tracts by homes today per square km: the pack's tract table (ACS housing units, land area from the 2020 blocks), divided and classed by the same script; background only |
 | FHFA House Price Index, county and tract | Price trends |
 | Freddie Mac Primary Mortgage Market Survey | Mortgage rates |
 | BLS Quarterly Census of Employment and Wages, construction | A county index of building costs, from construction pay |

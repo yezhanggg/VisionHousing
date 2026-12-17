@@ -29,3 +29,135 @@
     min-height: 44px;
   }
 }
+
+/*
+ * "4 How sure" in the right panel (screens/state.js): small groups, each a card with a
+ * sub-heading (js/ui/how-sure.js `SureGroup`): Chances, Evidence, Checks, Not counted. Inside,
+ * label and value rows line up (the label left, the value right-aligned); no group carries a
+ * line explaining itself.
+ */
+.sure {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sure-group {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-card, 18px);
+  background: var(--surface-2);
+}
+
+.sure-sub {
+  margin: 0;
+  color: var(--text-quiet);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* A group's inner cards lie flat in it (one card per group). */
+.sure-group > .pv-card,
+.sure-group .bc-fold {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.sure-group .pv-point-list {
+  margin: 0;
+}
+
+/* The evidence strip's slot keeps its reserved height only until the strip is in. */
+.sure-group .ig-evidence:has(.ev-strip) {
+  min-height: 0;
+}
+
+.sure-group .ev-strip {
+  gap: 6px;
+}
+
+/* Label and value rows: the data counts, the back-test. */
+.sure .al-row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.sure .al-row-label {
+  color: var(--text-muted);
+}
+
+.sure .al-row-value {
+  display: inline-flex;
+  justify-self: end;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 2px 8px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sure .al-row-note {
+  grid-column: 1 / -1;
+  font-size: var(--text-xs);
+}
+
+.sure .al-row-fold:first-child > .al-row {
+  border-top: 0;
+}
+
+.sure .al-row-fold .al-fold-body {
+  padding-bottom: 6px;
+  font-size: var(--text-sm);
+}
+
+.sure .al-row-fold .al-fold-body .al-line {
+  font-size: var(--text-sm);
+}
+
+.sure .al-plaus {
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+/* The plausibility strip's lead reads as a row label, like the rows above it. */
+.sure .al-plaus .al-line {
+  font-size: var(--text-sm);
+}
+
+.sure .al-plaus .al-line strong {
+  color: var(--text-muted);
+  font-weight: var(--weight-regular);
+}
+
+/* Chances: one aligned row each, the share right-aligned in the result colour. */
+.sure .al-chances {
+  margin: 0;
+  gap: 0;
+}
+
+.sure .al-chance {
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.sure .al-chance:first-child {
+  border-top: 0;
+}
+
+.sure .hs-link {
+  justify-self: start;
+}

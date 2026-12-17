@@ -1,0 +1,729 @@
+/* The county's facts, formatted the same way everywhere (js/ui/county-panel.js, the county
+   section of the Answer in js/screens/place.js, Compare's and Why's county panel):
+
+   - every block of the county's detail is one card (the results' card look: the second
+     surface, the card radius), headed by a short title in the body size, bold, with a count or
+     a few words in small type beside it (`.fx-meta`);
+   - facts are label and value rows on the plain surface inside the card, a hairline between
+     rows: the words on the left, the value on the right in tabular figures; a value in words
+     takes the whole row under its label (`.fact.is-words`);
+   - long lists are small tables (`.fx-table`) with their numbers right-aligned, the first few
+     rows first and "Show all N" under them (`.fx-more`);
+   - result figures (the engine's homes) are in the figure colour; counts and shares stay in
+     the text colour; a missing value reads in words, in the quiet colour (`.fx-none`).
+   One font, tokens only. */
+
+/* ---------- One card look for the blocks of the county's detail ---------- */
+.county-answer .look-full > :is(.fx-block, .tract-block, .county-alone),
+.county-answer :is(.place-profile, .place-grid, .look-more-body) > :is(.place-card, .fx-block, .place-fact-group),
+.county-answer .look-full > .tod-ladder,
+.county-panel .county-alone,
+.county-panel .tract-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) 14px 14px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+
+/* Cards in the dock are usually sections parted by a hairline; these are cards (a hairline on
+   a rounded card would cut its corners). */
+.county-answer .place-card.card + .place-card.card,
+.county-answer .look-more-body > .card + .card {
+  padding-top: var(--space-3);
+  border-top: 0 !important;
+}
+
+.county-answer .place-card.card > .card-head {
+  align-items: baseline;
+  padding: 0;
+}
+
+.county-answer .place-card.card > .card-body {
+  gap: var(--space-2);
+  padding: 0;
+}
+
+.county-answer .place-profile,
+.county-answer .look-more-body,
+.county-answer .dock .place-grid,
+.county-answer .place-grid {
+  gap: var(--space-3);
+}
+
+/* ---------- Headings: one size, one weight ---------- */
+.fx-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.fx-title,
+.county-answer .place-card .card-title,
+.county-answer .look-sub-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.fx-meta {
+  flex: none;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.6;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-caption {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+caption.fx-caption {
+  padding: 0 0 4px;
+  caption-side: top;
+  text-align: left;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--text);
+}
+
+.fx-none {
+  font-weight: var(--weight-regular);
+  color: var(--text-quiet);
+}
+
+/* ---------- Label and value rows ---------- */
+dl.county-numbers,
+.county-answer dl.facts,
+.fx-list,
+.fx-table-wrap,
+.county-answer .place-sources,
+.county-answer .coverage-list,
+.fx-notes {
+  min-width: 0;
+  margin: 0;
+  padding: 2px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+dl.county-numbers {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* The label on the left, the value on the right; a value too long for the rest of the line
+   (a likely range on a phone) moves under its label, still on the right, still on one line. */
+dl.county-numbers > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--space-3);
+  padding: 7px 0;
+}
+
+dl.county-numbers > div > dt {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+
+dl.county-numbers > div > dd {
+  margin-left: auto;
+  max-width: 100%;
+}
+
+dl.county-numbers > div + div {
+  border-top: 1px solid var(--line);
+}
+
+dl.county-numbers dt {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+dl.county-numbers dd {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The short view's few facts sit straight in the panel: a card of their own. */
+.county-answer-body > dl.county-numbers {
+  padding: 2px 14px;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+
+/* A profile fact: label, value and its source number on one line; the comparison and the survey
+   range under the value in small type. */
+.county-answer dl.facts {
+  display: flex;
+  flex-direction: column;
+}
+
+.county-answer .facts .fact {
+  grid-template-columns: minmax(40%, 1fr) minmax(0, max-content);
+  align-items: baseline;
+  gap: 2px var(--space-3);
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+
+.county-answer .facts .fact:first-child {
+  border-top: 0;
+}
+
+.county-answer .fact-label {
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+
+.county-answer .fact-body {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.county-answer .fact-value {
+  font-size: var(--text-md);
+  line-height: 1.3;
+}
+
+.county-answer .fact-src {
+  color: var(--text-quiet);
+}
+
+.county-answer :is(.fact-compare, .fact-range) {
+  text-align: right;
+}
+
+.county-answer .fact-note {
+  text-align: left;
+}
+
+/* A value in words: under its label, across the row. */
+.county-answer .facts .fact.is-words {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.county-answer .fact.is-words .fact-body {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.county-answer .fact.is-words :is(.fact-compare, .fact-range) {
+  text-align: left;
+}
+
+.county-answer .fact.is-words .fact-value {
+  font-weight: var(--weight-medium);
+}
+
+/* Each reform alone: the reform, then its likely range in the figure colour. */
+.fx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  list-style: none;
+}
+
+.fx-list > .verdict {
+  flex-wrap: wrap;
+  align-items: baseline;
+  padding: 7px 0;
+  border: 0;
+  font-size: var(--text-sm);
+}
+
+.fx-list > .verdict + .verdict {
+  border-top: 1px solid var(--line);
+}
+
+.fx-list > .verdict > :last-child {
+  flex: none;
+  margin-left: auto;
+  text-align: right;
+}
+
+/* A likely range keeps its two ends on one line; the words beside it wrap instead. */
+:is(dl.county-numbers dd, .fx-list > .verdict) .num-btn {
+  white-space: nowrap;
+}
+
+/* ---------- Small tables ---------- */
+.fx-table-wrap {
+  overflow-x: auto;
+}
+
+.fx-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+
+.fx-table :is(th, td) {
+  padding: 7px 6px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.fx-table :is(th, td):first-child {
+  padding-left: 0;
+}
+
+.fx-table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.fx-table thead th {
+  padding-top: 6px;
+  padding-bottom: 5px;
+  border-top: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+
+.fx-table tbody th {
+  font-weight: var(--weight-medium);
+  color: var(--text);
+}
+
+.fx-table .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-table thead .num {
+  white-space: normal;
+}
+
+.fx-table td.num {
+  font-weight: var(--weight-bold);
+}
+
+.fx-table .fig,
+.fx-table td.fig {
+  color: var(--figure);
+}
+
+.fx-code {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The districts: one table per chamber. */
+.place-districts .pd-chamber + .pd-chamber {
+  margin-top: var(--space-2);
+}
+
+.place-districts .pd-chamber {
+  padding-top: 6px;
+}
+
+/* ---------- "Show all N" ---------- */
+.fx-more-row {
+  display: flex;
+}
+
+.fx-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.fx-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fx-more:focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .fx-more {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Notes: closed folds, one row each ---------- */
+.fx-notes {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.fx-notes details.county-note {
+  margin: 0;
+  padding: 0;
+}
+
+.fx-notes details.county-note + details.county-note {
+  border-top: 1px solid var(--line);
+}
+
+.fx-notes details.county-note > summary,
+.county-answer details.look-more > summary.look-more-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 38px;
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.fx-notes details.county-note > summary::-webkit-details-marker,
+.county-answer details.look-more > summary.look-more-head::-webkit-details-marker {
+  display: none;
+}
+
+/* A fold's chevron, as in the left panel's folds: down while closed, up while open. */
+.fx-notes details.county-note > summary::after,
+.county-answer details.look-more > summary.look-more-head::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  margin-right: 4px;
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform var(--dur) var(--ease);
+}
+
+.fx-notes details.county-note[open] > summary::after,
+.county-answer details.look-more[open] > summary.look-more-head::after {
+  transform: rotate(225deg) translateY(-2px);
+}
+
+/* "More detail": one full-width row in the blocks' card look; open, its groups follow as cards. */
+.county-answer .place-profile > details.look-more {
+  padding: 0;
+  border: 0;
+}
+
+.county-answer .place-profile > details.look-more > summary.look-more-head {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  font-size: var(--text-md);
+}
+
+.county-answer .place-profile > details.look-more[open] > summary.look-more-head {
+  margin-bottom: var(--space-3);
+}
+
+.county-answer details.look-more > .look-more-body {
+  padding-top: 0;
+}
+
+.fx-notes details.county-note > summary .fx-meta {
+  background: var(--surface-2);
+}
+
+.fx-notes details.county-note[open] {
+  padding-bottom: var(--space-2);
+}
+
+.fx-notes .card-sub {
+  margin: 0 0 var(--space-2);
+}
+
+.fx-cites {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* ---------- The county's sources and what is not measured ---------- */
+.county-answer .place-sources {
+  gap: 0;
+  padding-left: calc(10px + 1.8em);
+  list-style: decimal;
+  font-size: var(--text-sm);
+  color: var(--text-quiet);
+}
+
+.county-answer .place-sources li {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.county-answer .place-sources li:first-child {
+  border-top: 0;
+}
+
+.src-name {
+  display: block;
+  color: var(--text);
+}
+
+.src-meta {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.county-answer .coverage-list {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+.county-answer .coverage-item {
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+
+.county-answer .coverage-item:first-child {
+  border-top: 0;
+}
+
+.county-answer .coverage-item h4 {
+  margin: 0 0 2px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.county-answer .coverage-item p {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* Not measured here: one row a section, its sources behind its chevron. */
+.county-answer .coverage-list {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.county-answer .coverage-item:has(> .coverage-fold) {
+  padding: 0;
+}
+
+.coverage-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text);
+  list-style: none;
+  cursor: pointer;
+}
+
+.coverage-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.coverage-fold > summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  margin-right: 4px;
+  border-right: 1.5px solid var(--text-quiet);
+  border-bottom: 1.5px solid var(--text-quiet);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform var(--dur) var(--ease);
+}
+
+.coverage-fold[open] > summary::after {
+  transform: rotate(225deg) translateY(-2px);
+}
+
+.coverage-fold[open] {
+  padding-bottom: var(--space-2);
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .coverage-fold > summary,
+  .fx-notes details.county-note > summary {
+    min-height: 44px;
+  }
+}
+
+/* ---------- A section's card: its headline in the figure colour, its points, its charts ---------- */
+.county-answer .place-card .place-headline {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+}
+
+.county-answer .place-points {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.county-answer .place-charts {
+  gap: var(--space-3);
+  margin: var(--space-1) 0 0;
+}
+
+.county-answer .place-charts > .chart {
+  padding: 10px 10px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+/* A donut in a narrow column: the ring above, its key under it across the width, so a part's
+   name never runs into its share. */
+.county-answer .chart-donut .chart-draw {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--space-2);
+}
+
+.county-answer .chart-donut .donut {
+  width: min(150px, 60%);
+}
+
+.county-answer .chart-donut .chart-draw > .chart-legend {
+  justify-self: stretch;
+}
+
+/* A stacked bar's key: one row a part, the share on the right. */
+.county-answer .chart-legend.is-inline {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+
+.county-answer .chart-legend.is-inline .legend-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.county-answer .legend-value {
+  text-align: right;
+}
+
+/* The facts' "What this cannot tell you" sits in small type at the end of a group. */
+.county-answer .place-fact-group .place-limits {
+  padding-top: 2px;
+}
+
+/* The way to the background facts: last before "More detail". */
+.county-answer .place-context-open {
+  align-self: flex-start;
+}
+
+/* The key figures: the tiles sit on the plain surface inside the card. */
+.county-answer .place-key .key-grid {
+  margin: 0;
+}
+
+/* The tract table and its caption. */
+.tract-block .fx-caption + .tract-details,
+.tract-block .tract-details {
+  margin-top: 2px;
+}
+
+/* The ranks: the measure, then its value over its rank on the right. */
+.place-ranks .rk-cell {
+  white-space: normal;
+}
+
+.place-ranks .rk-value {
+  display: block;
+  color: var(--text);
+}
+
+.place-ranks .rk-rank {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.place-districts .pd-name {
+  white-space: nowrap;
+}
+
+.county-answer .place-key .key-tile-btn {
+  background: var(--surface);
+}
+
+.county-answer .hbar-value {
+  text-align: right;
+}
+
+/* A cell with two lines: the middle in the figure colour, the likely range under it. */
+.fx-stack > span {
+  display: block;
+}
+
+.fx-sub {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+/* The funnel's stage tabs keep their own widths in a narrow column (the row scrolls). */
+.county-answer .map-funnel .seg-tab {
+  flex: none;
+}
+
+/* A fact with no value ("not available"): its words in the quiet colour, never bold. */
+.county-answer .fact-value.is-none {
+  font-weight: var(--weight-regular);
+  color: var(--text-quiet);
+}
+
+/* Compare's and Why's county panel: its numbers and its notes sit straight in the panel, so
+   they take the card's surface. */
+.county-panel .card-body > dl.county-numbers,
+.county-panel .card-body > .fx-notes {
+  padding-right: 14px;
+  padding-left: 14px;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}

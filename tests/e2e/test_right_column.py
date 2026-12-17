@@ -15,9 +15,10 @@ On the built front end (the same Testland server as tests/e2e/test_shell.py), th
   range: the map reply's own labels) and, below a hairline, the special classes ("Unknown";
   "Nothing picked" with no reform on); the long notes open from its "i";
 - the results header is one short row of equal-height buttons on every screen: Story first
-  (the only primary action), then the Share & export menu; no Expand, no Collapse and no
-  county table (the table opens from the results, the full detail from "Expand" in them);
-  under it, one row of tabs (Answer, Compare, Why);
+  (the only primary action), then "Compare with other reforms" (whole, while a reform is on),
+  then the Share & export menu; no Expand, no Collapse and no county table (the table opens
+  from the results, the full detail from "Expand" in them); under it, while a reform is on,
+  one row of tabs (the reform's name, Why), and no row with none on;
 - the left panel's glitches stay fixed: a screen switch no longer plays the panels' entrance
   again and the screen switch does not move (the pressed tab keeps the focus); unfolding does
   not slide in on top of its glide; a fold glides from the panel's real size; the folded box
@@ -257,10 +258,21 @@ def test_results_header_is_one_ordered_row(browser, base_url, route, has_wide):
         assert max(b["h"] for b in buttons) <= 32 and min(b["h"] for b in buttons) >= 28, buttons
         assert buttons[0]["shown"], buttons
         expect(page.get_by_role("button", name="Share and export")).to_be_visible()
-        # Under the header, the tabs: all three while a reform is on, else the Answer alone.
-        expect(page.get_by_test_id("results-tabs").locator(".result-tab")).to_have_text(
-            ["Answer", "Compare", "Why"] if "r=" in route else ["Answer"]
-        )
+        # "Compare with other reforms" second, its words whole, only while a reform is on.
+        if "r=" in route:
+            assert ids[1] == "compare-button", buttons
+            assert buttons[1]["name"] == "Compare with other reforms", buttons
+            label = page.locator("[data-zone=right] [data-testid=compare-button] .btn-label")
+            assert label.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), route
+        else:
+            assert "compare-button" not in ids, buttons
+        # Under the header, the tabs: the reform's name and Why while a reform is on, else none.
+        if "r=" in route:
+            expect(page.get_by_test_id("results-tabs").locator(".result-tab")).to_have_text(
+                ["Accessory dwelling units", "Why"]
+            )
+        else:
+            expect(page.get_by_test_id("results-tabs")).to_have_count(0)
         assert watch.problems == [], (route, wide, watch.problems)
         context.close()
 
@@ -302,12 +314,12 @@ def test_left_panel_glitches_stay_fixed(browser, base_url):
     before = nav.bounding_box()
     # 1. A screen switch keeps the panels still: no entrance replay, no fade, the switch stays.
     start_sampling(page, left)
-    page.locator(f'{tabs} .result-tab[data-show="compare"]').click()
+    page.locator(f'{tabs} .result-tab[data-show="how"]').click()
     got = samples(page)
     assert got and all(s["o"] == 1 for s in got), got
     assert all("slide-from-left" not in s["anims"] for s in got), got
     assert all(abs(s["x"] - 16) <= 1 for s in got), got
-    expect(page.locator(f'{tabs} .result-tab[aria-current="page"]')).to_have_text("Compare")
+    expect(page.locator(f'{tabs} .result-tab[aria-current="page"]')).to_have_text("Why")
     after = nav.bounding_box()
     assert abs(after["y"] - before["y"]) <= 1 and abs(after["x"] - before["x"]) <= 1, (
         before,
@@ -315,10 +327,12 @@ def test_left_panel_glitches_stay_fixed(browser, base_url):
     )
     # The pressed tab keeps the focus (the new panel's tab).
     focused = page.evaluate("document.activeElement && document.activeElement.dataset.show")
-    assert focused == "compare", focused
+    assert focused == "how", focused
     # The panel's one-line header keeps one height on both screens.
     page.locator(f'{tabs} .result-tab[data-show="answer"]').click()
-    expect(page.locator(f'{tabs} .result-tab[aria-current="page"]')).to_have_text("Answer")
+    expect(page.locator(f'{tabs} .result-tab[aria-current="page"]')).to_have_text(
+        "Accessory dwelling units"
+    )
     assert abs(nav.bounding_box()["y"] - before["y"]) <= 1
     # 2. Fold: the glide starts from the panel's real size (no jump at the start).
     full = page.locator(left).evaluate("el => [el.offsetWidth, el.offsetHeight]")

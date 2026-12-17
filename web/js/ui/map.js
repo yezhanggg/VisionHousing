@@ -34,7 +34,8 @@
  * counties stands in and fades out when the map has drawn; the library itself is fetched
  * ahead when the browser is idle. Clicking a county (or pressing Enter on its row in the table) opens the
  * county panel: a ring ripples out from the click, the rest of the state dims, and the view
- * eases to the county (and back to the whole state when the panel closes).
+ * eases to the county (and back to the whole state when the panel closes). Its census tracts
+ * are then drawn inside it, under its outline (ui/tract-layer.js, `TRACT_COLOURS` below).
  * The state is the map's subject (ui/map-motion.js builds the data and runs the motion):
  * everything outside it sits under a veil (the basemap's places stay faintly legible; with no
  * basemap the plain background is veiled the same way), and its outline is drawn over the
@@ -170,6 +171,25 @@ export const MEASURE_COLOURS = {
 
 /** Every class id the map can show, in one palette (the ids never clash). */
 export const MAP_COLOURS = { ...CLASS_COLOURS, ...ERROR_COLOURS, ...MEASURE_COLOURS };
+
+/**
+ * The census tract classes of a picked county (ui/tract-layer.js), from the same palette: the
+ * same tokens as the 3D tract columns (ui/columns.js), lighter is fewer homes added.
+ */
+export const TRACT_COLOURS = {
+  none: MAP_COLOURS.none,
+  few: MAP_COLOURS.little,
+  some: MAP_COLOURS.some,
+  many: MAP_COLOURS.q3,
+  most: MAP_COLOURS.a_lot,
+  nodata: MAP_COLOURS.nodata,
+  // Homes today per square km, no reform on: five classes, lighter is fewer.
+  h0: MAP_COLOURS.no_base,
+  h1: MAP_COLOURS.little,
+  h2: MAP_COLOURS.some,
+  h3: MAP_COLOURS.q3,
+  h4: MAP_COLOURS.a_lot,
+};
 
 /** The measures offered in the legend: id and short label. */
 /** The legend's grey rows: the gap kind each old swatch class stands for (ui/gap.js). */
@@ -738,7 +758,7 @@ warmMapLibrary();
  * accessible name; `outlinesFailed` says the outlines request failed (until then a map with no
  * outlines yet says "Loading the map…", not "No county outlines").
  */
-export function MapView({ stateName, outlines, outlinesFailed = false, classes = {}, selected = "", onSelect, palette = CLASS_COLOURS, compact = false, label = "", focusPoint = null }) {
+export function MapView({ stateName, outlines, outlinesFailed = false, classes = {}, selected = "", onSelect, palette = CLASS_COLOURS, compact = false, label = "" }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const pick = useRef(onSelect);
@@ -788,8 +808,6 @@ export function MapView({ stateName, outlines, outlinesFailed = false, classes =
   const base = useRef({ ids: null, on: false });
   // True once the reader pans or zooms by hand (the view is then theirs until the next pick).
   const moved = useRef(false);
-  const focusRef = useRef(focusPoint);
-  focusRef.current = focusPoint;
   const sel = useRef(selected);
   sel.current = selected;
   // The motion controller (ui/map-motion.js), once the map has loaded.
@@ -1236,27 +1254,8 @@ export function MapView({ stateName, outlines, outlinesFailed = false, classes =
     const was = lastPicked.current;
     lastPicked.current = selected;
     if (compact || status !== "ready" || !map || was === selected) return;
-    if (!selected && focusPoint) return;
     frame(map, 900);
   }, [status, selected]);
-  // A tract (a point) to look at: it eases to the middle of the screen.
-  const pointKey = focusPoint ? focusPoint.join(",") : "";
-  useEffect(() => {
-    const map = mapRef.current;
-    if (compact || status !== "ready" || !map || !focusPoint) return;
-    try {
-      map.easeTo({
-        center: focusPoint,
-        zoom: Math.max(map.getZoom(), 10.5),
-        padding: fitPadding(box.current, compact, true),
-        duration: reducedMotion() ? 0 : 900,
-        essential: true,
-      });
-      moved.current = false;
-    } catch {
-      // The map is going away.
-    }
-  }, [status, pointKey]);
   // The panels moved (folded, opened, resized, a new screen): fit the view again, unless the
   // reader has moved the map by hand since the last fit.
   useEffect(() => {
@@ -1269,17 +1268,9 @@ export function MapView({ stateName, outlines, outlinesFailed = false, classes =
         const map = mapRef.current;
         // The first state's push-in has not started yet: it fits the panels as they are then.
         if (!map || moved.current || intro.current) return;
-        if (focusRef.current) {
-          try {
-            map.easeTo({ center: focusRef.current, padding: fitPadding(box.current, compact, true), duration: reducedMotion() ? 0 : 600 });
-          } catch {
-            // The map is going away.
-          }
-        } else {
-          // A flight still on its way is re-aimed at the new free area in the time it has left.
-          const left = flight.current ? flight.current.until - performance.now() : 0;
-          frame(map, left > 150 ? Math.max(450, left) : 600);
-        }
+        // A flight still on its way is re-aimed at the new free area in the time it has left.
+        const left = flight.current ? flight.current.until - performance.now() : 0;
+        frame(map, left > 150 ? Math.max(450, left) : 600);
       }, 140);
     });
     return () => {

@@ -50,6 +50,11 @@ def panel_checks(page, current: str) -> None:
     expect(page.get_by_test_id("spine-strip")).to_have_count(0)
     # The panel's line: the state's display name and the scenario.
     expect(left.locator(".dock-sub")).to_have_text(re.compile(r"^Testland \(synthetic\) · "))
+    if current == "compare":
+        # Compare is no tab: the header's "Compare with other reforms" is marked instead.
+        expect(tabs.locator('.result-tab[aria-current="page"]')).to_have_count(0)
+        expect(page.get_by_test_id("compare-button")).to_have_class(re.compile(r"\bis-on\b"))
+        return
     expect(tabs.locator('.result-tab[aria-current="page"]')).to_have_count(1)
     expect(tabs.locator('.result-tab[aria-current="page"]')).to_have_attribute("data-show", current)
 

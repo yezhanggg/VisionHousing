@@ -147,11 +147,17 @@ def test_controls_left_results_right_on_every_screen(browser, base_url):
                 expect(right.get_by_test_id("county-table-button")).to_contain_text(
                     "All counties (table)"
                 )
-            # The views are the Results panel's tabs (Compare and Why only while a reform is
-            # on; the county here has none); the tour sits in the left panel's foot.
-            expect(right.locator(".result-tabs .result-tab")).to_have_text(
-                ["Answer"] if name == "county" else ["Answer", "Compare", "Why"]
-            )
+            # The views are the Results panel's tabs (the reform's name and Why, only while a
+            # reform is on: the county here has none, so no row); Compare is the header's
+            # "Compare with other reforms"; the tour sits in the left panel's foot.
+            if name == "county":
+                expect(right.locator(".result-tabs")).to_have_count(0)
+                expect(head.get_by_test_id("compare-button")).to_have_count(0)
+            else:
+                expect(right.locator(".result-tabs .result-tab")).to_have_text(
+                    ["Accessory dwelling units", "Why"]
+                )
+                expect(head.get_by_test_id("compare-button")).to_be_visible()
             expect(left.locator(".ctl-foot .tour-btn")).to_be_attached()
             shoot(page, f"layout-{name}-{'expanded' if form else 'preview'}")
             assert watch.problems == [], (name, form, watch.problems)
@@ -161,9 +167,9 @@ def test_controls_left_results_right_on_every_screen(browser, base_url):
 def test_left_panel_order_search_first_map_folded(browser, base_url):
     """The same panel on every screen, inputs only.
 
-    Order: 1 State (the chooser, then the search, and an open county's tract pick), 2 Reforms,
-    3 Map (open), then 4 Why while a reform is on (on Why, with that view's own settings). No
-    "Show" rows: the views are the Results panel's tabs.
+    Order: 1 State (the chooser, then the search; no tract pick, a county open or not), 2 Reforms,
+    3 Map (open). No "4 Why" (the Why tab's own controls head the right panel) and no "Show"
+    rows: the views are the Results panel's tabs.
     """
     for name, route in SCREENS.items():
         context, page, watch = open_page(browser, base_url, route)
@@ -181,7 +187,7 @@ def test_left_panel_order_search_first_map_folded(browser, base_url):
               return { nav: y('.map-section'), find: y('input[type=search]'),
                 state: y('[data-testid=state-chooser]'),
                 switches: y('[data-testid=ctl-reforms] .switch'),
-                own: y('[data-testid=ctl-own]'), why: y('[data-testid=ctl-why]'),
+                why: y('[data-testid=ctl-why]'), picker: y('[data-testid=why-picker]'),
                 map: y('.map-section') };
             }"""
         )
@@ -190,10 +196,11 @@ def test_left_panel_order_search_first_map_folded(browser, base_url):
         expect(left.locator(".result-tabs")).to_have_count(0)
         expect(left.locator('[data-testid="panel-find"] input[type="search"]')).to_have_count(1)
         assert tops["state"] < tops["find"] < tops["switches"], (name, tops)
-        if tops["own"] is not None:
-            assert tops["map"] < tops["why"] < tops["own"], (name, tops)
-        # 4 Why only while a reform is on (the county screen has none).
-        assert (tops["why"] is None) == (name == "county"), (name, tops)
+        # No 4 Why on any screen: its pills and the funnel stages are on the right.
+        assert tops["why"] is None and tops["picker"] is None, (name, tops)
+        expect(page.locator('[data-zone="right"] [data-testid=why-controls]')).to_have_count(
+            1 if name == "reform" else 0
+        )
         # 3 Map is open: "Colour by" says what the map shows.
         expect(left.get_by_test_id("map-colour")).to_be_visible()
         expect_colour(left, "homes")
@@ -691,23 +698,30 @@ def test_phone_sheet_reads_like_the_wide_panel(browser, base_url):
     """On a phone the sheet opens on the results.
 
     Order: one row, "Results" and the "<State> · <reforms>  Change" button (the controls
-    folded behind it), then the results with their three tabs and, at the end of that row,
-    Story and Share and export; one row of tabs on the page; "Change" opens the controls.
+    folded behind it), then the results with their tabs (the reform's short name and Why,
+    while a reform is on) and, at the end of that row, Story, Compare (its icon) and Share and
+    export; one row of tabs on the page (none with no reform on); "Change" opens the controls.
     """
     for name in ("state", "reform", "compare", "county"):
         context, page, watch = open_page(
             browser, base_url, SCREENS[name], viewport=PHONE, is_mobile=True, has_touch=True
         )
-        nav = page.locator(".hud-sheet .result-tabs")
-        expect(nav).to_be_attached(timeout=30000)
-        expect(nav.locator(".result-tab")).to_have_text(
-            ["Answer"] if name == "county" else ["Answer", "Compare", "Why"]
-        )
-        expect(page.locator(".result-tabs")).to_have_count(1)
+        row = page.get_by_test_id("tabs-row")
+        expect(row).to_be_attached(timeout=30000)
+        if name == "county":
+            expect(page.locator(".result-tabs")).to_have_count(0)
+            expect(row.get_by_test_id("compare-button")).to_have_count(0)
+        else:
+            nav = page.locator(".hud-sheet .result-tabs")
+            expect(nav.locator(".result-tab")).to_have_text(["ADUs", "Why"])
+            expect(page.locator(".result-tabs")).to_have_count(1)
+            cmp = row.get_by_test_id("compare-button")
+            expect(cmp).to_have_attribute("title", re.compile("Compare"))
+            box = cmp.bounding_box()
+            assert box and box["height"] >= 44 and box["width"] >= 44, (name, box)
         # The Results title shares the Change line's row; Story and Share sit at the tabs' end.
         change = page.get_by_test_id("phone-change")
         expect(page.get_by_test_id("phone-head").locator(".ph-title")).to_have_text("Results")
-        row = page.get_by_test_id("tabs-row")
         expect(row.get_by_test_id("present-button")).to_be_attached()
         expect(row.get_by_test_id("share-menu-button")).to_be_attached()
         expect(page.locator('[data-zone="right"] > .dock-head .dock-actions')).to_have_count(0)
@@ -739,8 +753,8 @@ FONTS_JS = """async (head) => {
            body: first('body'), head: first(head) };
 }"""
 
-# Each page's title: the home, tool and Methods titles are all in the one face (Ye, 15 Dec:
-# every word in the tool shares one font).
+# Each page's title: the home, tool and Methods titles are all in the one face (every
+# word in the tool shares one font).
 FONT_HEADS = {
     "#/": ".intro-title",
     "tool": ".dock-title",
@@ -826,7 +840,7 @@ FIGURES_JS = """(sels) => {
   return { figure, out };
 }"""
 
-# Result figures (Ye, 15 Dec: "use some purple color for the number"): each must be drawn in
+# Result figures (drawn in the tool's purple): each must be drawn in
 # the figure colour; the ones marked False must be on screen there.
 FIGURE_PARTS = {
     SCREENS["state"]: {

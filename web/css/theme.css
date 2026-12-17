@@ -1,5 +1,5 @@
 /*
- * The site's look (Ye's design guide), loaded last so it sets the shared parts once:
+ * The site's look, loaded last so it sets the shared parts once:
  * DM Sans for every word (-1% letter spacing for text; headlines heavier, -2%), full-pill
  * buttons, big rounded panels and the violet focus ring (the tokens are in tokens.css).
  * The map's data colours are not touched.
@@ -323,7 +323,7 @@ span.pv-row:hover {
 /* Phone and touch: small text-sized controls (the evidence-grade chip, a card's More/Less,
    a pressable number, a glossary term) get an invisible hit area at least 32 px each way,
    centred on them (not 44: it would reach over the next control), so a finger finds them;
-   nothing they show moves (A11Y-AUDIT, WCAG 2.5.8). */
+   nothing they show moves (WCAG 2.5.8). */
 @media (max-width: 767px), (pointer: coarse) {
   .grade-chip,
   .pv-toggle,

@@ -204,6 +204,35 @@ def test_reform_result_is_the_run_the_screen_reads(registry, call, settings):
     assert any("P10 to P90" in h for h in result["how_to_answer"])
 
 
+def test_a_reform_not_measured_statewide_is_said_so(registry, call, settings):
+    """The run's "not measured" mark reaches the assistant as a rule, with the run's own words.
+
+    (The Ask box has no rule-based answer of its own any more; this is the assistant's side of
+    what the screens show for such a reform.)
+    """
+    mark = {"label": "Not measured", "reason": "no_stops", "text": "No major transit stop here."}
+    seen = {}
+
+    def marked(method, path, body):
+        status, raw = call(method, path, body)
+        if path == "/api/v1/run" and status == 200:
+            run = json.loads(raw)
+            rr = run["reform_results"]["tod"]
+            rr["not_measured"] = mark
+            seen["title"] = rr.get("title") or "tod"
+            raw = json.dumps(run).encode("utf-8")
+        return status, raw
+
+    tc = ToolContext(
+        call=marked, api="/api/v1", context={**CTX, "reforms": ["tod"]}, settings=settings
+    )
+    _, result = registry.run("get_reform_result", {"reform": "tod"}, tc)
+    assert result["status"] == "ok" and check_envelope(result) == []
+    rule = c.word("not_measured", title=seen["title"], text=mark["text"])
+    assert rule in result["how_to_answer"]
+    assert "Do not give it as a statewide number." in rule
+
+
 def test_package_and_baseline_keys(registry, call, settings):
     pkg = _ask(registry, call, settings, "get_reform_result", {"reform": "package"})
     run = _get(

@@ -12,8 +12,9 @@ On the built front end (the same Testland server as tests/e2e/test_shell.py), th
 - on the tool the bar is tucked into a dash: pointing at it opens it smoothly after a short
   pause (the ring grows into the pill, the links fade in one after another) with nothing under
   it moving; passing by does not open it; with reduced motion it opens at once;
-- the tool's screen switch (Answer, Compare, Why) and the tour button sit at the top
-  of the left panel, and the tour button opens the tour;
+- the tool's screen switch (the reform's name, Why) sits at the top of the Results panel,
+  "Compare with other reforms" in its header, and the tour button in the left panel's foot
+  opens the tour;
 - on a phone the bar shows short labels (Home, Tool, Methods), each a 44 px target, and
   nothing scrolls sideways;
 - Tab goes from the skip link to the bar, then to the left panel's screen switch.
@@ -248,12 +249,16 @@ def test_screen_switch_and_tour_sit_in_the_left_panel(browser, base_url):
     watch = Watch(page, base_url)
     page.goto(f"{base_url}#/reform/adu?v=1&s=TL&r=adu")
     nav = page.locator('[data-zone="right"] .result-tabs')
-    expect(nav.locator(".result-tab")).to_have_text(["Answer", "Compare", "Why"])
+    expect(nav.locator(".result-tab")).to_have_text(["Accessory dwelling units", "Why"])
     expect(nav.locator('[aria-current="page"]')).to_have_attribute("data-show", "how")
     # The bar does not list the screens, and nothing sits over the top of the map (no strip).
     expect(page.locator(".site-bar").get_by_role("link", name="Compare reforms")).to_have_count(0)
     expect(page.get_by_test_id("spine-strip")).to_have_count(0)
-    nav.get_by_role("tab", name="Compare", exact=True).click()
+    # Compare is the header's "Compare with other reforms", not a tab.
+    expect(nav.get_by_role("tab", name="Compare", exact=True)).to_have_count(0)
+    page.get_by_test_id("compare-button").click()
+    page.get_by_test_id("compare-all").check()
+    page.get_by_test_id("compare-go").click()
     expect(page).to_have_url(re.compile(r"#/compare\?"))
     # The guide starts on the screen in view (it no longer jumps to State).
     page.locator('[data-zone="left"] .tour-btn').click()
@@ -303,7 +308,7 @@ def test_tab_goes_from_skip_link_to_the_bar_then_the_screens(browser, base_url):
     page.locator(".skip-link").focus()
     seen = []
     # The bar, then the left panel (1 State, 2 Reforms, 3 Map), then the Results panel's row
-    # of three tabs: one Tab stop, on the tab in view (a tablist; the arrows move along it).
+    # of two tabs: one Tab stop, on the tab in view (a tablist; the arrows move along it).
     for _ in range(160):
         page.keyboard.press("Tab")
         seen.append(
@@ -318,9 +323,9 @@ def test_tab_goes_from_skip_link_to_the_bar_then_the_screens(browser, base_url):
     # Right moves along the row in order (round the end); the tab in view stays in view.
     page.locator(".result-tab[data-tab=answer]").focus()
     order = []
-    for _ in range(3):
+    for _ in range(2):
         page.keyboard.press("ArrowRight")
         order.append(page.evaluate("document.activeElement.dataset.show || ''"))
-    assert order == ["compare", "how", "answer"], order
+    assert order == ["how", "answer"], order
     expect(page).to_have_url(re.compile(r"#/state\?"))
     context.close()

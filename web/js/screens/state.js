@@ -2,11 +2,12 @@
  * Mode 1, State (home). The map shades each county by the homes the scenario adds there.
  *   left panel   the shared left panel (ui/controls.js): 1 State (with, while a county is
  *                open, the pick of one of its census tracts), 2 Reforms (the five switches),
- *                3 Map, 4 Why (while a reform is on: the reforms on, each opening the Why
- *                tab), More (Current law, the state's bills and variants, Score a bill).
- *   right panel  "Results" on its Answer tab (ui/controls.js `ResultTabs`): one column with
- *                everything in view (no Expand; ui/dock.js).
- *                Its header holds Story (the results as a short story) and the Share and
+ *                3 Map, More (Current law, the state's bills and variants, Score a bill).
+ *   right panel  "Results": with a reform on, on its first tab, named by the reforms on
+ *                (ui/controls.js `ResultTabs`: "Accessory dwelling units" · Why); with none
+ *                on, no tab row. One column with everything in view (no Expand; ui/dock.js).
+ *                Its header holds Story (the results as a short story), "Compare with other
+ *                reforms" while a reform is on (ui/compare-menu.js) and the Share and
  *                export menu, with a loading bar while the engine runs. Top to bottom
  *                (`StateResults`): the headline (the baseline's middle estimate, or homes
  *                added's likely range) with its range bar, a row of facts under it and its
@@ -23,7 +24,7 @@
  *                A county picked (on the map, in a list, by "Find a county" or with the keys
  *                on the map) heads the results as the county section (screens/place.js
  *                `CountyAnswer`: its result, its key facts, Expand for its full profile); the
- *                Results stay on the Answer and the state's results follow under it. The
+ *                Results stay on this view and the state's results follow under it. The
  *                county is in the address (`c=`), so a reload or a shared link reopens it;
  *                "Back to <state>", the close button or Esc take it off. With no county
  *                open, the closed Background drawer ("Background facts (not in the
@@ -56,17 +57,17 @@ import {
   addedFacts, baselineFacts, Facts, KeyPoints, MiniFunnel, NextLink, PermitYears, splitFirst, TopRanked, yearRecords,
 } from "../ui/preview.js";
 import { tabLink } from "../ui/controls.js";
-import { BacktestLine, Chances, DataLine, LawLine, PlausibilityLine } from "../ui/answer-lines.js";
+import { BacktestLine, chanceRows, Chances, DataLine, LawLine, PlausibilityLine } from "../ui/answer-lines.js";
 import { Icon } from "../ui/icons.js";
 import { EvidenceSlot, GrossNet, Headline, PackageSteps, ReformBars } from "../ui/infographics.js";
 import { BaselineChain, Explainer, PackageChain, ReformChain } from "../ui/explain.js";
 import { PanelHead } from "../ui/panel.js";
-import { HowSureLink } from "../ui/how-sure.js";
+import { HowSureLink, SureGroup } from "../ui/how-sure.js";
 import { useCatalog } from "../ui/extras.js";
 import { BillCard } from "../ui/bill-score.js";
 import { AiBrief } from "../ui/ai-brief.js";
 import { ContextPanel } from "../ui/context-card.js";
-import { Background, COUNTY_PRINT_ITEM, CountyAnswer, TractPicker } from "./place.js";
+import { Background, COUNTY_PRINT_ITEM, CountyAnswer } from "./place.js";
 
 // The scenario switches moved to the shared left panel (ui/controls.js); kept here by name for
 // the modules and tests that import them from this screen.
@@ -105,33 +106,37 @@ function verdictPoint(run, id, named = false) {
   return { key: `verdict-${id}`, lead: `${who}${v.word}.`, text: named ? splitFirst(v.why.text)[0] : v.why.text };
 }
 
-/** The first limit the engine lists for one reform, else the general one. */
+/** The first limit the engine lists for one reform, else the general one (under "Not counted"). */
 function limitPoint(e, id = "") {
   const l = e?.limits || {};
   const text = (id ? l.reforms?.[id] : null)?.items?.[0]?.text || l.general?.items?.[0]?.text || "";
-  return text ? { key: "limit", lead: "Not counted:", text } : null;
+  return text ? { key: "limit", lead: "", text } : null;
 }
 
 /**
  * The State screen's results, one column, everything in view at once (no Expand):
  *
- *   nothing on   1 The answer: the baseline's middle estimate and likely range, then three
+ *   nothing on   1 Statewide: the baseline's middle estimate and likely range, then three
  *                facts (the years, the middle a year, the last full year's permits) and the
  *                permits by year beside the years ahead (`PermitYears`); 2 Where: the top
  *                counties by baseline homes, all in view, and "All counties (table)"; then
  *                the state's basics (homes, costs, people; ui/context-card.js `StateBasics`).
- *   reforms on   1 The answer: homes added (likely range, middle), three facts (the change
+ *   reforms on   1 Statewide: homes added (likely range, middle), three facts (the change
  *                from the baseline, the baseline, the years); with two or more on, each reform
  *                alone as bars and how they add up (ui/infographics.js); homes removed where a
  *                reform removes any; homes added each year as tall columns; 2 Where: the top
  *                counties by homes added and "All counties (table)"; 3 Why: one reform's
  *                funnel (lots to homes), the verdict as a bullet and "See every step" (the Why
- *                tab); 4 How sure: the first limit as a bullet (the headline already shows the
- *                range, so the "in eight of ten runs" line is not repeated), the evidence
- *                strip (ui/evidence-legend.js) and the link to what has been checked. A reform
- *                that removes homes adds its homes permitted / after homes removed strip.
+ *                tab); 4 How sure, in small groups under sub-headings (ui/how-sure.js
+ *                `SureGroup`): Chances (one reform: the chance of at least N homes, one
+ *                aligned row each), Evidence (the evidence strip, ui/evidence-legend.js: one
+ *                reform's classes as aligned rows, several as one compact table; the data
+ *                report card's counts as one row), Checks (the baseline back-test as one short
+ *                row, one reform's plausibility strip, the folded baseline card) and Not counted
+ *                (the first limit as a bullet), then the link to what has been checked. A
+ *                reform that removes homes adds its homes permitted / after homes removed strip.
  *                The baseline card ("What the baseline is built from") sits folded, with its
- *                tags (a nowcast "Warning", the reconciliation), in 1 The answer (nothing on)
+ *                tags (a nowcast "Warning", the reconciliation), in 1 Statewide (nothing on)
  *                or 4 How sure (reforms on); the full card is on the Methods page. The last
  *                line opens the two-page hearing brief (or says why it cannot here).
  *
@@ -196,7 +201,6 @@ function StateResults({ run, map, sc, onPick, table }) {
       : added && html`<${Headline} lead=${lead} state=${sc.state} span=${e.span} card=${true}
           chip=${html`<${EvidenceChip} map=${map} reforms=${sc.reforms} />`}>
           <${Facts} items=${addedFacts(run.data)} testid="pv-facts" />
-          ${one && html`<${Chances} run=${run.data} k=${one} />`}
           <${Explainer} id="lead" title=${leadTitle} render=${leadChain} /><//>`}
     ${sc.reforms.length > 1 && html`<${ReformBars} run=${run.data} reforms=${sc.reforms} state=${sc.state} />`}
     ${sc.reforms.length > 1 && html`<div class="pv-card pv-chart"><${PackageSteps} run=${run.data} /></div>`}
@@ -216,12 +220,23 @@ function StateResults({ run, map, sc, onPick, table }) {
     ${one && html`<${LawLine} state=${sc.state} reform=${one} why=${tabLink("why", sc)} />`}
     <${NextLink} href=${tabLink("why", sc)} testid="next-why">See every step<//>
     <${PanelHead} of="sure" />
-    <${KeyPoints} testid="pv-limits" items=${[limitPoint(e, one)]} />
-    <${EvidenceSlot} />
-    <${BaselineCard} state=${sc.state} compact=${true} />
-    ${one && html`<${PlausibilityLine} state=${sc.state} reform=${one} />`}
-    <${DataLine} state=${sc.state} />
-    <${HowSureLink} />
+    <div class="sure" data-testid="pv-sure">
+      ${one && !hidden && chanceRows(run.data, one).length > 0 &&
+      html`<${SureGroup} id="chances" title="Chances"><${Chances} run=${run.data} k=${one} short=${true} /><//>`}
+      <${SureGroup} id="evidence" title="Evidence">
+        <${EvidenceSlot} />
+        <${DataLine} state=${sc.state} row=${true} />
+      <//>
+      <${SureGroup} id="checks" title="Checks">
+        <${BacktestLine} state=${sc.state} row=${true} />
+        ${one && html`<${PlausibilityLine} state=${sc.state} reform=${one} />`}
+        <${BaselineCard} state=${sc.state} compact=${true} />
+      <//>
+      ${limitPoint(e, one) && html`<${SureGroup} id="limits" title="Not counted">
+        <${KeyPoints} testid="pv-limits" items=${[limitPoint(e, one)]} />
+      <//>`}
+      <${HowSureLink} />
+    </div>
     <div class="pv-card-foot" data-testid="pv-hearing"><${HearingButton} sc=${sc} /></div>
   </div>`;
 }
@@ -253,12 +268,12 @@ export function StateMode({ map: given, picked, pick, close, table, setTable, to
   const run = useRun(sc);
   // One reform on whose statewide range is not measured (transit status): every county figure
   // in this panel (top counties, rankings, table, county page, decision view) reads "Not
-  // measured", never a zero (Q17/Q31). The map's own shading is the shell's.
+  // measured", never a zero. The map's own shading is the shell's.
   const off = hiddenOne(run.data, sc.reforms);
   const masked = useMemo(() => (off && given.data ? notMeasuredMap(given.data, off) : null), [given.data, off]);
   const map = masked ? { ...given, data: masked } : given;
   useEffect(() => learn(run.data), [run.data]);
-  // The county open here is the one the Answer tab opens on again from Compare or Why
+  // The county open here is the one the reform's tab opens on again from Compare or Why
   // (ui/controls.js `tabLink`); closing it here lets it go.
   const wasPicked = useRef("");
   const bgState = useRef("");
@@ -309,11 +324,8 @@ export function StateMode({ map: given, picked, pick, close, table, setTable, to
   right = html`${countyOpen && html`<${CountyAnswer} map=${map} sc=${sc} geoid=${picked} run=${run.data} onClose=${close} />`}
     ${countyOpen && html`<p class="county-answer-then" data-testid="county-then">${stateName(sc.state)}, the whole state</p>`}
     ${right}`;
-  // The open county's own control (the left panel holds every input): one of its census
-  // tracts, in 1 State under the county search.
-  const countyWord = countyOpen ? (picked.length === 11 ? "Census tract" : row?.name || "County") : "";
-  return html`<${Dock} side="left" mode="state" title="Controls" label=${onWords}
-      place=${countyOpen ? html`<${TractPicker} key=${picked.slice(0, 5)} state=${sc.state} county=${picked.slice(0, 5)} current=${picked} />` : null} />
+  const countyWord = countyOpen ? row?.name || "County" : "";
+  return html`<${Dock} side="left" mode="state" title="Controls" label=${onWords} />
     <${Dock} side="right" mode=${table ? "table" : "state"} title="Results" icon="chart"
       sub=${countyOpen ? `${countyWord} · ${stateName(sc.state)} · ${span}` : `${stateName(sc.state)} · ${span}`} chip=${chip}
       busy=${run.loading || map.loading} actions=${html`<${ResultActions} more=${countyOpen ? [COUNTY_PRINT_ITEM] : []} />`}>

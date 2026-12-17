@@ -1,26 +1,26 @@
 /**
- * The Ask assistant's chat panel: the body of the "Ask" box when the live server says the
- * assistant is on (GET /api/v1/ask/status `available`). Otherwise, and always on the static
- * site, or when the assistant setting is off (lib/api.js ASSISTANT_OFF), the box keeps its
- * fixed-rule body (ui/ask.js) exactly as it was.
+ * The Ask assistant's chat panel: the body of the "Ask" box (ui/ask.js). There is no other
+ * form of the box and no list of ready-made questions: the reader types a question.
  *
  * What it does: the reader types a question; the panel sends it with the earlier turns of this
- * chat and the view on screen (state, reforms, overrides, preset, screen, county: the same
- * context the fixed-rule box reads, `contextOf` in ui/ask.js) to POST /api/v1/ask. The server
- * runs the model and its tools; the panel shows the answer as plain text, the screens and
- * sources its tool steps cite as chips, a note when the answer was cut short (`stop`), and
- * "Explain more" under the last answer. "How it was answered" lists the steps (tool, sources,
- * run id). Errors (too many questions, today's limit, the service down, no connection) are
- * plain words with "Try again" where it helps; "Fixed-rule answers" switches back to the
- * fixed-rule box at any time.
+ * chat and the view on screen (state, reforms, overrides, preset, screen, county: `contextOf`
+ * in ui/ask.js) to POST /api/v1/ask. The server runs the model and its tools; the panel shows
+ * the answer as plain text, the screens and sources its tool steps cite as chips, a note when
+ * the answer was cut short (`stop`), and "Explain more" under the last answer. "How it was
+ * answered" lists the steps (tool, sources, run id). Errors with a meaning of their own (too
+ * many questions, today's limit, the model service) are plain words with "Try again" where it
+ * helps.
  *
- * The hosted site (lib/api.js ASK_HOSTED): the static site asks its own /api/ask function, which
- * runs the same assistant over the run files the site serves. When that function is off (its
- * status says so) or an ask fails for any reason (a limit, the daily cap, the service, the
- * network), the box goes back to the fixed-rule body with one line saying so (`fallback`), and
- * the fixed rules answer the question that failed.
+ * Off or out of reach: when the status says the assistant is off (no model key, the hosted
+ * function's ASK_LIVE=off, the assistant setting off, a static build without the hosted
+ * function) or an ask cannot reach it (no assistant address, no connection), the panel shows
+ * one line, "The assistant is not available right now." (lib/ask-links.js NOT_AVAILABLE), and
+ * gives the question back to the text box, so Enter tries again. There is no other answer.
  *
- * Every answer carries the line "AI answer", so a reader never mistakes it for a fixed-rule one.
+ * The hosted site (lib/api.js ASK_HOSTED): the static site asks its own /api/ask function,
+ * which runs the same assistant over the run files the site serves.
+ *
+ * Every answer carries the line "AI answer".
  *
  * Safety: the answer is never read as HTML. Every link is built by lib/ask-links.js from the
  * steps the server reports (tool name, checked input, source ids), and only to a screen of
@@ -32,50 +32,44 @@
  * address or in browser storage, and a reload clears it.
  *
  * Accessibility: the text box has a label; Enter asks, Shift+Enter starts a new line; the
- * answer (or the error) is read out through a polite live region; chips are links, steps a
- * disclosure; "Explain more" and "Try again" put focus back in the text box. Reduced motion:
- * nothing fades or pulses.
+ * answer (or the error, or the "not available" line) is read out through a polite live
+ * region; chips are links, steps a disclosure; "Explain more" and "Try again" put focus back
+ * in the text box. Reduced motion: nothing fades or pulses.
  */
 import { signal } from "@preact/signals";
-import table from "../content/answers.json";
 import { reformById, REFORM_IDS } from "../content/reforms.js";
 import { STATE_CODES } from "../content/states.js";
-import { ASK_HOSTED, ASSISTANT_OFF, askChat, askStatus } from "../lib/api.js";
-import { cutWords, errorWords, messagesFor, paragraphs, screenLinks, shortRun, sourceChips, toolWords } from "../lib/ask-links.js";
+import { CAN_ASK, askChat, askStatus } from "../lib/api.js";
+import {
+  NOT_AVAILABLE, cutWords, errorWords, messagesFor, paragraphs, screenLinks, shortRun, sourceChips, toolWords,
+} from "../lib/ask-links.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { hrefFor } from "../state/store.js";
 import { reducedMotion } from "./motion.js";
 import { Icon } from "./icons.js";
 import "../../css/ask-chat.css";
 
-/** "pending" until the status reply, then "on" or "off". */
-export const assistant = signal("pending");
+/**
+ * "pending" until the status reply, then "on" or "off"; always "off" in a build that cannot
+ * ask (CAN_ASK false). An answered ask makes it "on"; an ask that cannot reach the assistant
+ * makes it "off".
+ */
+export const assistant = signal(CAN_ASK ? "pending" : "off");
 let statusAsked = false;
 
-/** Hosted site: the assistant is off there now (its status said so, or it is not deployed). */
-export const HOSTED_OFF_LINE = "AI answers are off on this site right now; these answers use fixed rules.";
-/** Hosted site: one ask failed (a limit, the service, the network). */
-export const HOSTED_FAILED_LINE = "The AI assistant could not answer, so this answer uses fixed rules.";
 /**
- * Hosted site only: the one line the fixed-rule body shows after falling back, and the question
- * it should answer by fixed rules ("" when none is waiting).
+ * Ask the server once whether the assistant is on, and return "pending", "on" or "off"
+ * (re-renders on change). A build that cannot ask never asks.
  */
-export const fallback = signal({ notice: "", question: "" });
-
-/**
- * Ask the server once whether the assistant is on; true when it is (re-renders on change).
- * With the assistant setting off (ASSISTANT_OFF) it never asks and is always false.
- */
-export function useAssistantOn() {
+export function useAssistant() {
   useEffect(() => {
-    if (ASSISTANT_OFF || statusAsked) return;
+    if (!CAN_ASK || statusAsked) return;
     statusAsked = true;
     askStatus().then((s) => {
-      assistant.value = s.available ? "on" : "off";
-      if (ASK_HOSTED && !s.available) fallback.value = { notice: HOSTED_OFF_LINE, question: "" };
+      if (assistant.value === "pending") assistant.value = s.available ? "on" : "off";
     });
   }, []);
-  return !ASSISTANT_OFF && assistant.value === "on";
+  return assistant.value;
 }
 
 /** This page's chat: [{id, q, ctx, reply, error, pending}], oldest first. Never stored. */
@@ -162,30 +156,28 @@ function Answer({ turn, last, busy, onMore }) {
   </article>`;
 }
 
-function Failure({ turn, last, busy, onRetry, onFixed }) {
+function Failure({ turn, last, busy, onRetry }) {
   const w = errorWords(turn.error);
   return html`<div class="ask-chat-error" data-testid="ask-chat-error" data-code=${w.code}>
     <p>${w.text}${w.wait ? ` ${w.wait}` : ""}</p>
-    <div class="ask-chat-foot">
-      ${last && w.retry && html`<button type="button" class="btn btn-quiet btn-xs" disabled=${busy} onClick=${onRetry}>Try again</button>`}
-      <button type="button" class="btn btn-quiet btn-xs" onClick=${onFixed}>Fixed-rule answers</button>
-    </div>
+    ${last && w.retry && html`<div class="ask-chat-foot">
+      <button type="button" class="btn btn-quiet btn-xs" disabled=${busy} onClick=${onRetry}>Try again</button>
+    </div>`}
   </div>`;
 }
 
 /**
  * The chat body. `inputRef` is the box's text-box ref (the toggle focuses it on open);
- * `context()` returns the view on screen; `onFixed` switches to the fixed-rule body.
+ * `context()` returns the view on screen.
  */
-export function ChatBody({ open, inputRef, context, onFixed }) {
+export function ChatBody({ open, inputRef, context }) {
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState("");
   const thread = useRef(null);
   const asking = useRef(null);
   const list = turns.value;
-  const st = context().state;
-  const suggestions = table.suggestions[st] || table.suggestions.default;
+  const state = useAssistant();
 
   // The text box grows with its text, from two lines to five (64 to 120 px, as in css/ask.css).
   useLayoutEffect(() => {
@@ -201,7 +193,7 @@ export function ChatBody({ open, inputRef, context, onFixed }) {
     const q = all[all.length - 1];
     if (box && q) box.scrollTop = Math.max(0, q.offsetTop - box.offsetTop - 4);
   }, [list.length, open]);
-  // Leaving the panel (another screen, or the fixed-rule switch) drops an ask in flight.
+  // Leaving the panel (another screen) drops an ask in flight.
   useEffect(() => () => asking.current?.abort(), []);
 
   const send = async (text) => {
@@ -222,20 +214,23 @@ export function ChatBody({ open, inputRef, context, onFixed }) {
     try {
       const out = await askChat({ messages: messagesFor(earlier, q), context: ctx }, ctl.signal);
       if (ctl.signal.aborted) return;
+      const w = out.ok ? null : errorWords(out);
       if (out.ok) {
         settle({ reply: out.reply });
+        assistant.value = "on";
         const cut = cutWords(out.reply.stop);
         setSaid(`Answer: ${paragraphs(out.reply.answer).join(" ")}${cut ? ` ${cut}` : ""}`);
-      } else if (ASK_HOSTED) {
-        // The hosted site falls back at once: the fixed rules answer this question instead.
+      } else if (w.off) {
+        // Off or out of reach: no answer at all. The question goes back to the text box.
         turns.value = turns.value.filter((t) => t.id !== id);
-        fallback.value = { notice: HOSTED_FAILED_LINE, question: q };
         assistant.value = "off";
+        setQuestion((now) => now || q);
+        setSaid(NOT_AVAILABLE);
       } else {
+        // The assistant answered with a reason (a limit, the model service): it is reachable.
         settle({ error: out });
-        const w = errorWords(out);
+        assistant.value = "on";
         setSaid(`${w.text}${w.wait ? ` ${w.wait}` : ""}`);
-        if (w.off) assistant.value = "off";
       }
     } catch {
       // Stopped by the reader: `stop` already took the turn away.
@@ -292,11 +287,9 @@ export function ChatBody({ open, inputRef, context, onFixed }) {
         ${t.pending && html`<p class="ask-busy ask-chat-busy" data-testid="ask-chat-busy">
           <span class="ask-chat-dots" aria-hidden="true"><i></i><i></i><i></i></span>Looking it up…</p>`}
         ${t.reply && html`<${Answer} turn=${t} last=${t === lastDone} busy=${busy} onMore=${() => again("Explain more.")} />`}
-        ${t.error && html`<${Failure} turn=${t} last=${t === lastDone} busy=${busy} onRetry=${() => retry(t)} onFixed=${onFixed} />`}
+        ${t.error && html`<${Failure} turn=${t} last=${t === lastDone} busy=${busy} onRetry=${() => retry(t)} />`}
       </div>`)}
-      ${list.length === 0 && html`<div class="ask-offers" role="group" aria-label="Suggested questions">
-        ${suggestions.map((s) => html`<button type="button" class="btn btn-quiet btn-xs ask-chip" onClick=${() => again(s)}>${s}</button>`)}
-      </div>`}
+      ${state === "off" && !busy && html`<p class="ask-off" data-testid="ask-off">${NOT_AVAILABLE}</p>`}
     </div>
     <form class="ask-form" role="search" aria-label="Ask the assistant" onSubmit=${(e) => {
       e.preventDefault();
@@ -305,7 +298,7 @@ export function ChatBody({ open, inputRef, context, onFixed }) {
       <label class="visually-hidden" for="chat-input">Your question for the assistant</label>
       <textarea id="chat-input" ref=${inputRef} class="chat-input ask-input" rows="2" maxlength="500" autocomplete="off"
         placeholder="Ask about this run" value=${question} onInput=${(e) => setQuestion(e.currentTarget.value)}
-        onKeyDown=${onEnter} aria-describedby="ask-privacy"></textarea>
+        onKeyDown=${onEnter} aria-describedby=${CAN_ASK ? "ask-privacy" : undefined}></textarea>
       ${busy
         ? html`<button type="button" key="stop" class="ask-go ask-send is-stop" aria-label="Stop" title="Stop" onClick=${stop}>
             <span class="ask-stop" aria-hidden="true"></span></button>`
@@ -313,11 +306,10 @@ export function ChatBody({ open, inputRef, context, onFixed }) {
             <${Icon} name="arrowUp" size=${16} /></button>`}
     </form>
     <div class="ask-chat-bar">
-      <p class="ask-privacy" id="ask-privacy" data-testid="ask-chat-notice">This tool keeps nothing. Your question, the screen you are on and the tool results go to an AI service (Anthropic). Not legal advice.</p>
-      <span class="ask-chat-actions">
-        ${list.length > 0 && html`<button type="button" class="ask-chat-link" onClick=${clear}>Clear</button>`}
-        <button type="button" class="ask-chat-link" data-testid="ask-fixed" onClick=${onFixed}>Fixed-rule answers</button>
-      </span>
+      ${CAN_ASK && html`<p class="ask-privacy" id="ask-privacy" data-testid="ask-chat-notice">This tool keeps nothing. Your question, the screen you are on and the tool results go to an AI service (Anthropic). Not legal advice.</p>`}
+      ${list.length > 0 && html`<span class="ask-chat-actions">
+        <button type="button" class="ask-chat-link" onClick=${clear}>Clear</button>
+      </span>`}
     </div>
     <p class="visually-hidden" role="status" aria-live="polite" data-testid="ask-live">${said}</p>
   </div>`;

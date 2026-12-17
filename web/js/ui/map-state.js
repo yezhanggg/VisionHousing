@@ -1,11 +1,11 @@
 /**
  * Signals the map's extra layers share with the panels and the legend: the 2D / 3D view, the
- * range caps, the tract pointed at and the map funnel step.
+ * range caps, the tract pointed at, the map funnel step and the timeline's year.
  *
  * They are per visit (never in the address) and make no numbers: every value the layers draw
  * comes from an API reply (`dialView` carries a dial level's county values as the server sent
  * them). The main map itself is in `mainMap` once it has loaded, so the
- * layer controllers (ui/columns.js, ui/map-funnel.js) can add their sources to it
+ * layer controllers (ui/columns.js, ui/map-funnel.js, ui/projection.js) can add their sources to it
  * without the map view drawing again.
  */
 import { signal } from "@preact/signals";
@@ -56,6 +56,15 @@ export const mapZoom = signal(0);
 export const hoveredTract = signal(null);
 /** Where the 3D hover card sits (the column's top on screen): {x, y} or null. */
 export const columnPoint = signal(null);
+
+/**
+ * The timeline (ui/projection.js, the "Timeline" switch in 3 Map): off, or {on: true, year}
+ * with the year the map shades (a past year 2000-2025 or a model year 2027-2031; 0 until the
+ * files are in, then the latest past year). Per visit, like the other layer signals. Other
+ * layers that draw over the counties (the tract outlines of a picked county) leave their fill
+ * out while it is on.
+ */
+export const timelineView = signal({ on: false, year: 0 });
 
 /**
  * The map funnel: which reform's stages the map shows and which stage. `step` is an index

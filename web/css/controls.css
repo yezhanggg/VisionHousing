@@ -343,37 +343,6 @@
   border-bottom: 1px solid var(--line);
 }
 
-/* 1 State: the open county's tract pick sits under the county search. */
-.ctl-place {
-  margin-top: 10px;
-}
-
-/* 4 Why: the reforms on as pills, then (on the Why tab) the view's own part. */
-.ctl-why {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ctl-why .pills {
-  margin: 0;
-}
-
-.ctl-why-own {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: flex-start;
-}
-
-.ctl-why-own > * {
-  align-self: stretch;
-}
-
-.ctl-why-own > .btn {
-  align-self: flex-start;
-}
-
 /* More and Advanced: folded; Current law, the bills and variants, Score a bill; the Why tab's
    assumptions. */
 .ctl-more {
@@ -732,7 +701,7 @@
   transform: rotate(225deg) translateY(-2px);
 }
 
-/* ---------- Assumptions, short view first (round 2) ----------
+/* ---------- Assumptions, short view first ----------
    The few assumptions that move the result most, each a name and a small low – central – high
    range; everything else behind one "All assumptions (n)" fold. In the fold, one plain status
    line per group says where the ranges come from; the ledger ids show on hover or focus. */

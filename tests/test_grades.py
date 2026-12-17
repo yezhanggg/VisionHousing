@@ -224,7 +224,7 @@ def test_trace_endpoint(client):
     assert status == 200, body
     assert body["check"]["matches"] and body["state"] == "TL"
     receipt = body["reproduce"]
-    if receipt is not None:  # the intake lane's lookup is installed
+    if receipt is not None:  # the receipt lookup is installed
         assert receipt["path"] == "reform_results.adu.added"
         assert receipt["record"]["p50"] == pytest.approx(body["reported"]["p50"])
     status, short = _get(client, f"{API}/trace/TL?r=adu&id=state&{q}")

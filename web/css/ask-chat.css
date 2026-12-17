@@ -4,21 +4,6 @@
    (css/tokens.css); light only, as the rest of the page. Motion: opacity and transform only,
    none at all with reduced motion. */
 
-/* The toggle's "AI" badge keeps the width of the "No AI" badge it replaces (the hidden copy
-   holds the room), so the status reply moves nothing on the page. */
-.ask-badge-ai {
-  display: inline-grid;
-  justify-items: center;
-}
-
-.ask-badge-ai > span {
-  grid-area: 1 / 1;
-}
-
-.ask-badge-room {
-  visibility: hidden;
-}
-
 .ask-chat-turn {
   display: flex;
   flex-direction: column;
@@ -170,7 +155,7 @@ a.ask-chat-chip:focus-visible,
   animation-delay: 0.3s;
 }
 
-/* The footer: the one privacy and not-legal-advice line, and the two small switches. */
+/* The footer: the one privacy and not-legal-advice line, and "Clear". */
 .ask-chat-bar {
   display: flex;
   flex-wrap: wrap;
@@ -208,11 +193,6 @@ a.ask-chat-chip:focus-visible,
   color: var(--text);
 }
 
-.ask-use-ai {
-  align-self: flex-start;
-  margin: 0 4px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ask-chat-error,
   .ask-chat-dots i {
@@ -234,18 +214,5 @@ a.ask-chat-chip:focus-visible,
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-  }
-}
-
-/* Phones hide the closed toggle's badge, as css/ask.css does for "Fixed answers", so the status
-   reply moves nothing. Open, the box takes the whole row, and the "AI" badge shows again:
-   on a phone too, answers say they come from a model. */
-@media (max-width: 767px) {
-  .ask-badge.ask-badge-ai {
-    display: none;
-  }
-
-  .ask.is-open .ask-badge.ask-badge-ai {
-    display: inline-grid;
   }
 }

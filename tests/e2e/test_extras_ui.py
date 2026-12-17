@@ -131,8 +131,14 @@ def test_adaptive_reuse_shows_its_homes_outside_the_permit_count(browser, base_u
     expect(box.locator(".outside-name")).to_have_text(rec["name"])
     expect(box.locator(".num-btn")).to_have_text(f"{rec['shown']['p10']} to {rec['shown']['p90']}")
     expect(page.get_by_test_id("extra-records").locator(".records-row")).to_have_count(len(records))
-    # The left panel's "4 Why" offers the reforms on: the extra scenario is the one in view.
-    pills = page.get_by_test_id("ctl-why").get_by_test_id("why-picker").locator(".pill")
+    # The Why tab's own controls (at the top of the right panel) offer the reforms on: the
+    # extra scenario is the one in view; the left panel has no "4 Why".
+    expect(page.get_by_test_id("ctl-why")).to_have_count(0)
+    pills = (
+        page.locator('[data-zone="right"] [data-testid=why-controls]')
+        .get_by_test_id("why-picker")
+        .locator(".pill")
+    )
     expect(pills).to_have_count(1)
     expect(pills.first).to_have_attribute("data-reform", "adaptive_reuse")
     expect(pills.first).to_have_attribute("aria-current", "page")

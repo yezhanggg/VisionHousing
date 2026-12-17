@@ -144,7 +144,7 @@ def test_messages_keep_the_server_limits():
 
 
 def test_cut_short_and_error_words():
-    cut, whole, rounds, rate, cap, net, off, bad = call(
+    cut, whole, rounds, rate, cap, net, off, bad, gone, failed, plain_off, foreign = call(
         ("cutWords", ["max_tokens"]),
         ("cutWords", ["end_turn"]),
         ("cutWords", ["round_limit"]),
@@ -156,14 +156,24 @@ def test_cut_short_and_error_words():
         ("errorWords", [{"error": "network", "status": 0}]),
         ("errorWords", [{"error": "ask_unavailable", "message": "Off."}]),
         ("errorWords", [{"error": "invalid_request"}]),
+        ("errorWords", [{"error": "not_found", "status": 404}]),
+        ("errorWords", [{"error": "ask_failed", "status": 503}]),
+        ("errorWords", [{"error": "ask_unavailable", "status": 503}]),
+        ("errorWords", [{"error": "failed", "status": 501}]),
     )
     assert cut.startswith("Cut short") and whole == "" and rounds.startswith("Cut short")
     assert rate["text"] == "Too many questions." and rate["wait"] == "Try again in about 4 minutes."
-    assert rate["retry"] is True
+    assert rate["retry"] is True and rate["off"] is False
     assert cap["retry"] is False and cap["wait"] == "Try again in about 8 hours."
-    assert net["text"].startswith("Could not reach the server") and net["retry"] is True
+    assert cap["off"] is False
+    # Off or out of reach (switched off, no connection, no assistant address): the box shows
+    # its one "not available" line instead of an error card.
+    assert net["text"].startswith("Could not reach the server") and net["off"] is True
     assert off["off"] is True and off["text"] == "Off."
-    assert bad["retry"] is False and "500 characters" in bad["text"]
+    assert gone["off"] is True and foreign["off"] is True  # a 404, or a reply with no code
+    assert plain_off["text"] == "The assistant is not available right now."
+    assert failed["off"] is False and failed["retry"] is True
+    assert bad["retry"] is False and bad["off"] is False and "500 characters" in bad["text"]
 
 
 def test_short_run_and_tool_words():

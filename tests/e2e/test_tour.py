@@ -247,7 +247,7 @@ def test_guide_puts_the_empty_results_back(browser, base_url):
     expect(page.get_by_test_id("results-wait")).to_be_visible(timeout=30000)
     # The address first names the default state and moves to Testland once the state list has
     # come (the only state this build has); note it after that, not in between.
-    page.wait_for_function("location.hash.includes('s=TL')", timeout=30000)
+    page.wait_for_function("() => location.hash.includes('s=TL')", timeout=30000)
     before = page.evaluate("location.hash")
     page.get_by_test_id("guide-button").click()
     for _ in range(STEP_IDS.index("results") + 1):

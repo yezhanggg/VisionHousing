@@ -12,6 +12,11 @@
  * The tract map is plain SVG drawn from the county reply's outlines: no map library, so it
  * also prints. Class breaks come with the reply and stay the same while the reform shown
  * changes.
+ *
+ * Long lists (the tracts, a note's citations; on the Answer the districts, a section's facts
+ * and the sources) show their first few rows and a "Show all N" button (`useShowAll`); every
+ * block of facts sits under a short heading (`FactBlock`), its rows as aligned label and value
+ * pairs with the numbers right-aligned (css/facts.css).
  */
 import { stateName } from "../content/states.js";
 import { BENCHMARK_IDS, reformById } from "../content/reforms.js";
@@ -27,8 +32,47 @@ import { ImplementationRows } from "./implementation.js";
 import { LeverCard } from "./lever.js";
 import { Num } from "./popover.js";
 import { Ladder, statusView } from "./tod-status.js";
+import "../../css/facts.css";
 
 const TRACT_SWATCHES = ["--seq-2", "--seq-3", "--seq-4", "--seq-5", "--seq-6"];
+
+/** Rows a long tract table shows before "Show all". */
+const TRACTS_FIRST = 10;
+
+/**
+ * A long list's first `n` items and its "Show all N <noun>" button ("Show fewer" once open).
+ * A list only a row or two longer than `n` shows whole: hiding one row saves nothing.
+ * Returns [the items to draw, the button or null].
+ */
+export function useShowAll(items, n, noun = "", testid = "show-all") {
+  const [all, setAll] = useState(false);
+  const list = items || [];
+  const long = list.length > n + 2;
+  const rows = long && !all ? list.slice(0, n) : list;
+  const button = long
+    ? html`<div class="fx-more-row"><button type="button" class="fx-more" data-testid=${testid}
+          aria-expanded=${all ? "true" : "false"} onClick=${() => setAll(!all)}>
+          <span>${all ? "Show fewer" : `Show all ${list.length}${noun ? ` ${noun}` : ""}`}</span>
+          <${Icon} name=${all ? "chevronUp" : "chevronDown"} size=${14} /></button></div>`
+    : null;
+  return [rows, button];
+}
+
+/**
+ * One block of facts under a short heading (`title`, an h3 unless `level` says otherwise),
+ * with an optional count or few words beside it (`meta`). The look every block of the
+ * county's detail shares: one card, one heading style, the same spacing.
+ */
+export function FactBlock({ title, id, meta = null, level = 3, testid = "", className = "", children }) {
+  const H = `h${level}`;
+  return html`<section class=${`fx-block ${className}`} aria-labelledby=${id} data-testid=${testid || undefined}>
+    <header class="fx-head">
+      <${H} class="fx-title" id=${id}>${title}<//>
+      ${meta != null && meta !== "" && html`<span class="fx-meta">${meta}</span>`}
+    </header>
+    ${children}
+  </section>`;
+}
 
 /** SVG path text for outlines (tracts, or a state's counties), projected to fit a `w` wide box. */
 export function project(features, w = 320) {
@@ -92,26 +136,27 @@ export function TractMap({ county, reformKey }) {
 }
 
 function TractTable({ res, formula }) {
-  const rows = [...(res?.tracts || [])].sort((a, b) => b.p50 - a.p50);
-  return html`<details class="tract-details">
-    <summary>Tract table (${rows.length} tracts)</summary>
-    <div class="table-wrap">
-      <table class="table">
-        <caption class="visually-hidden">Homes added per census tract by ${res?.title}</caption>
-        <thead><tr><th scope="col">Tract</th><th scope="col" class="num">Likely range</th><th scope="col" class="num">Middle</th></tr></thead>
-        <tbody>
-          ${rows.map(
-            (t) => html`<tr>
-              <th scope="row">${t.geoid}</th>
-              <td class="num"><${Num} of=${`Tract ${t.geoid}, homes added`} text=${`${t.shown.p10} to ${t.shown.p90}`}
-                n=${{ ...t, name: `Homes added in tract ${t.geoid} by ${res.title}, run alone`, formula, assumption_ids: res.assumption_ids, source_ids: res.source_ids }} /></td>
-              <td class="num">${t.shown.p50}</td>
-            </tr>`,
-          )}
-        </tbody>
-      </table>
-    </div>
-  </details>`;
+  const sorted = [...(res?.tracts || [])].sort((a, b) => b.p50 - a.p50);
+  const [rows, more] = useShowAll(sorted, TRACTS_FIRST, "tracts", "tract-show-all");
+  return html`<div class="tract-details fx-table-wrap" data-testid="tract-table">
+    <table class="fx-table">
+      <caption class="visually-hidden">Homes added per census tract by ${res?.title}, most first</caption>
+      <thead><tr><th scope="col">Tract</th><th scope="col" class="num">Middle, then likely range</th></tr></thead>
+      <tbody>
+        ${rows.map(
+          (t) => html`<tr key=${t.geoid}>
+            <th scope="row" class="fx-code">${t.geoid}</th>
+            <td class="num fx-stack">
+              <span class="fig">${t.shown.p50}</span>
+              <span class="fx-sub"><${Num} of=${`Tract ${t.geoid}, homes added`} text=${`${t.shown.p10} to ${t.shown.p90}`}
+                n=${{ ...t, name: `Homes added in tract ${t.geoid} by ${res.title}, run alone`, formula, assumption_ids: res.assumption_ids, source_ids: res.source_ids }} /></span>
+            </td>
+          </tr>`,
+        )}
+      </tbody>
+    </table>
+    ${more}
+  </div>`;
 }
 
 /** The county reply (GET /states/{st}/counties/{fips}, tract results and notes), read once per scenario. */
@@ -160,9 +205,9 @@ export function CountyNumbers({ sc, fips, row, ids, run, name, skipLead = false,
         title=${`${v.title}: transit status in ${name}`} walk=${true} />`;
     })}
     ${sc.reforms.length > 1 &&
-    html`<div class="county-alone" data-testid="county-alone">
-      <p class="field-label">Each reform alone in this county</p>
-      <ul class="verdict-list">
+    html`<div class="county-alone fx-block" data-testid="county-alone">
+      <p class="fx-title">Each reform alone in this county</p>
+      <ul class="verdict-list fx-list">
         ${sc.reforms.map((k) => {
           const n = numberOf(run, `reform_results.${k}.counties.${fips}`);
           const r = reformById(k);
@@ -175,20 +220,33 @@ export function CountyNumbers({ sc, fips, row, ids, run, name, skipLead = false,
 
 /**
  * The county reply's notes, each a closed fold with a short title: its past accuracy and the
- * local rules read (with the rules' citations), when it sends them.
+ * local rules read (with the rules' citations, the first few, then "Show all N rules"), when it
+ * sends them. With `title`, they sit in a block under that heading.
  */
-export function CountyNotes({ data }) {
-  return html`${data?.notes?.backtest &&
+export function CountyNotes({ data, title = "" }) {
+  const back = data?.notes?.backtest;
+  const law = data?.notes?.local_law;
+  if (!back && !law) return null;
+  const folds = html`<div class="county-notes fx-notes" data-testid="county-notes">
+    ${back &&
     html`<details class="county-note" data-testid="county-note-backtest">
       <summary>Past accuracy</summary>
-      <p class="card-sub">${data.notes.backtest}</p>
+      <p class="card-sub">${back}</p>
     </details>`}
-    ${data?.notes?.local_law &&
-    html`<details class="county-note" data-testid="county-note-law">
-      <summary>Local rules read (${data.notes.local_law.citations.length})</summary>
-      <p class="card-sub">${data.notes.local_law.text}</p>
-      <ul>${data.notes.local_law.citations.map((c) => html`<li>${c}</li>`)}</ul>
-    </details>`}`;
+    ${law && html`<${LawNote} law=${law} />`}
+  </div>`;
+  return title ? html`<${FactBlock} title=${title} id="county-notes-title" className="county-notes-block">${folds}<//>` : folds;
+}
+
+/** "Local rules read": the note and its citations, the first few with "Show all N". */
+function LawNote({ law }) {
+  const [cites, more] = useShowAll(law.citations, 5, "rules", "law-show-all");
+  return html`<details class="county-note" data-testid="county-note-law">
+    <summary>Local rules read <span class="fx-meta">${law.citations.length}</span></summary>
+    <p class="card-sub">${law.text}</p>
+    <ul class="fx-cites">${cites.map((c) => html`<li>${c}</li>`)}</ul>
+    ${more}
+  </details>`;
 }
 
 /**
@@ -207,7 +265,7 @@ export function CountyTracts({ sc, fips, name, county, funnel = true }) {
     ${data &&
     (withTracts.length
       ? html`<div class="tract-block" data-testid="county-tracts">
-          <p class="field-label">Homes added in each census tract</p>
+          <p class="fx-title">Homes added in each census tract</p>
           ${withTracts.length > 1 &&
           html`<div class="pills" role="group" aria-label="Reform shown on the tract map">
             ${withTracts.map(
@@ -217,7 +275,7 @@ export function CountyTracts({ sc, fips, name, county, funnel = true }) {
           </div>`}
           ${funnel && html`<${MapFunnelSteps} state=${sc.state} reform=${shown} overrides=${sc.overrides} fips=${fips} countyName=${name} />`}
           <${TractMap} county=${data} reformKey=${shown} />
-          <p class="card-sub">${res.title}, alone · middle per tract</p>
+          <p class="fx-caption">${res.title}, alone · most homes first</p>
           <${TractTable} res=${res} formula=${res.formula} />
         </div>`
       : html`${funnel && sc.reforms.length > 0 && html`<${MapFunnelSteps} state=${sc.state} reform=${sc.reforms[0]} overrides=${sc.overrides} fips=${fips} countyName=${name} />`}

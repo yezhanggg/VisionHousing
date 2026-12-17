@@ -11,7 +11,7 @@ TRACT_BUDGET_MB ?= 4
 
 .DEFAULT_GOAL := help
 .PHONY: help setup data test test-realdata lint format licence secrets verify app all clean-clone \
-	web web-static dev export-static site warm context context-sun county-model
+	web web-static dev export-static site warm context context-sun county-model tract-outlines
 
 help:  ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -104,6 +104,12 @@ dev:  ## Live-reload interface at http://127.0.0.1:5173 plus the engine on :8000
 
 export-static:  ## Save a state's default results as JSON for the static site (STATE=PA; tract profiles kept under TRACT_BUDGET_MB)
 	$(RUN) visionhousing export-static --state $(STATE) --out $(DATA_OUT) --tract-budget-mb $(TRACT_BUDGET_MB)
+	$(RUN) python scripts/gen_tract_outlines.py --state $(STATE) --out $(DATA_OUT)
+
+# The census tract outlines the map draws inside a picked county, one small file per county
+# (web/public/data/tract-outlines/ST/), made from the pack's tract shapes (make data first).
+tract-outlines:  ## Write the map's census tract outlines for every state pack (needs make data)
+	$(RUN) python scripts/gen_tract_outlines.py --out $(DATA_OUT)
 
 # The live app works out its slower cards (comparisons, switch ranges, alternatives, read next,
 # budget grid) the first time each is asked for. `make warm` does that work in advance and keeps

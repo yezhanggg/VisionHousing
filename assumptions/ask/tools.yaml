@@ -274,12 +274,15 @@ tools:
   search_docs:
     order: 190
     description: >-
-      Search the project's own public documents (README, disclosures, data provenance, the
-      user guide, glossary, method and module pages) by plain word match. Use it for
-      questions about the tool itself, its method, its words (for example "what is a likely
-      range?", "what does thin data mean?") or its data sources. Returns up to five passages,
-      each with its document path and heading; cite a passage by its source id. Quote the
-      passages; do not extend them. It holds no run results: for a number from a run, use the
+      Search the project's own public documents (the user guide, README, glossary, model and
+      assumptions overview, policy scenario comparison, method pages, disclosures, data
+      provenance and module pages) by plain word match; the pages written for readers come
+      first. Use it for any question about the tool itself: how to use a screen or control
+      (for example "how do I share this view?", "what does the Why tab show?"), how to run it,
+      the five reforms and their assumptions, its method, its words (for example "what is a
+      likely range?", "what does thin data mean?"), its data sources and its limits. Returns
+      up to five passages, each with its document path and heading; cite a passage by its
+      source id. Quote the passages; do not extend them. It holds no run results: for a number from a run, use the
       result tools. When nothing matches it says "Not found in the project documents."
     input_schema:
       type: object

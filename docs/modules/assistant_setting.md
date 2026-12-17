@@ -4,16 +4,15 @@ One switch decides whether the product has any part that uses a language model.
 
 ## What it does
 
-- **On** (the setting the product has always had): the live app may show the Ask chat, but only
-  when the server has a model key. Without a key the page shows the fixed-rule question box.
+- **On** (the setting the product has always had): the Ask box asks the assistant, which
+  answers only when the server has a model key. Without a key the box says "The assistant is
+  not available right now."
 - **Off**: the product has no model-backed part at all.
   - The server does not add the assistant's addresses (`/api/v1/ask`, `/api/v1/ask/status`, and
     any later model-backed address added through the same `register` call). A request to one
     gets the plain 404 every unknown address gets.
-  - The web build never asks for the assistant and never shows the chat, its "AI" badge or the
-    "Use the AI assistant" button.
-  - The fixed-rule question box stays. It is a lookup table plus the engine's own records, not a
-    model.
+  - The web build never asks for the assistant and sends no question (`CAN_ASK` is false in
+    `web/js/lib/api.js`); the Ask box only says that the assistant is not available.
 
 The estimate never uses a model, whatever the setting: the engine, the reforms, a run, a
 comparison and every export import nothing from the assistant and open no network connection
@@ -52,7 +51,7 @@ with a plain error, so a typo never leaves the assistant on by mistake.
 | Web build | `web/vite.config.js` (`assistantSetting`) sets `VITE_ASSISTANT` | the same two places |
 | Hosted function | `api/ask.py`, `src/visionhousing/ask/hosted.py` | the variable, then the file, then `ASK_LIVE` |
 | Web build (hosted) | `web/vite.config.js` (`hostedAskSetting`) sets `VITE_ASK_HOSTED` for a static build with the assistant on | `VISIONHOUSING_HOSTED_ASK`, then `hosted_ask:` |
-| Page | `web/js/lib/api.js` (`ASSISTANT_OFF`), `web/js/ui/ask-chat.js` (`useAssistantOn`) | `VITE_ASSISTANT` |
+| Page | `web/js/lib/api.js` (`ASSISTANT_OFF`, `CAN_ASK`), `web/js/ui/ask-chat.js` (`useAssistant`) | `VITE_ASSISTANT` |
 
 ## Fingerprints
 

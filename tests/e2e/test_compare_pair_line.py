@@ -13,8 +13,8 @@ On Testland, live (the back end), in a headless browser:
   its button opens "More comparisons" on the ranking card;
 - a reform the replies mark not measured (``reform_results.<k>.not_measured``,
   ``comparisons.ranking.not_measured``) carries the label "not measured" in the bars and the
-  table, is never one of the pair, has its mark said under the line, and a question about it
-  gets the mark, never the top two reforms' pair;
+  table, is never one of the pair, and has its mark said under the line (the Ask assistant's
+  side of the mark: ``tests/test_ask_tools.py``);
 - the State screen's folded baseline card shows a "Warning" tag on the summary and on the
   row when the server's view has a row of kind `warning` (the reply is given a warning row
   by the test, because Testland has no permit history and so no baseline card).
@@ -288,19 +288,6 @@ def test_not_measured_reform_is_labelled_and_never_paired(browser, base_url):
     expect(note).to_contain_text(NOT_MEASURED["text"])
     box.scroll_into_view_if_needed()
     shot(page, "compare-not-measured")
-    # The question box over the same replies: the mark, never the top two reforms' pair.
-    toggle = page.locator(".ask .chat-toggle")
-    toggle.focus()
-    page.keyboard.press("Enter")
-    ask = page.locator("#chat-input")
-    ask.fill("Does transit-oriented density add more than ADUs?")
-    ask.press("Enter")
-    card = page.get_by_test_id("ask-answer")
-    expect(card).to_be_visible(timeout=SLOW)
-    expect(card).to_have_attribute("data-status", "unknown")
-    expect(card).to_contain_text(NOT_MEASURED["text"])
-    expect(card).not_to_contain_text("adds more homes than")
-    shot(page, "ask-not-measured")
     assert watch.problems == []
     context.close()
 

@@ -249,24 +249,29 @@ def test_phone_results_header_is_compact(browser, base_url, size):
     expect(page.locator("#dock-right-title")).to_have_text("Results")
     expect(page.locator(f"{RIGHT}")).to_have_attribute("aria-labelledby", "dock-right-title")
     assert page.evaluate(BOX_JS, f"{RIGHT} > .dock-head") is None
-    # Row 2: the four tabs, then Story, then Share and export, in one row.
+    # Row 2: the tabs (the reforms on, by short name, and Why), then Story, then "Compare with
+    # other reforms" (its icon), then Share and export, in one row.
     row = page.get_by_test_id("tabs-row")
     tabs = row.get_by_role("tablist")
     expect(tabs.get_by_role("tab")).to_have_text(shell.TABS)
     present = row.get_by_test_id("present-button")
+    compare = row.get_by_test_id("compare-button")
     share = row.get_by_test_id("share-menu-button")
+    expect(compare).to_have_accessible_name("Compare with other reforms")
     expect(present).to_be_visible()
     expect(present).to_have_accessible_name("Story")
     expect(share).to_have_accessible_name("Share and export")
     tb, pb, sb = tabs.bounding_box(), present.bounding_box(), share.bounding_box()
+    cb = compare.bounding_box()
     mid = tb["y"] + tb["height"] / 2
-    for b in (pb, sb):
+    for b in (pb, cb, sb):
         assert abs(b["y"] + b["height"] / 2 - mid) <= 2, (tb, b)
-    assert tb["x"] + tb["width"] <= pb["x"] + 1 and pb["x"] + pb["width"] <= sb["x"] + 1, (
+    assert tb["x"] + tb["width"] <= pb["x"] + 1 and pb["x"] + pb["width"] <= cb["x"] + 1, (
         tb,
         pb,
-        sb,
+        cb,
     )
+    assert cb["x"] + cb["width"] <= sb["x"] + 1, (cb, sb)
     assert sb["x"] + sb["width"] <= vp["width"], sb
     # One Tab stop in the tabs; every tab shows its whole word inside the row.
     assert tabs.locator('[role=tab][tabindex="0"]').count() == 1
@@ -275,7 +280,7 @@ def test_phone_results_header_is_compact(browser, base_url, size):
     top = page.evaluate(ANSWER_TOP_JS)
     assert top is not None and top <= OLD_ANSWER_TOP - GAIN, top
     # Every header control is a 44 px target (and no other control on screen is smaller).
-    for el in (change, present, share, *tabs.get_by_role("tab").all()):
+    for el in (change, present, compare, share, *tabs.get_by_role("tab").all()):
         b = el.bounding_box()
         assert b["width"] >= 43.5 and b["height"] >= 43.5, b
     assert page.evaluate(SMALL_TARGETS_JS) == []

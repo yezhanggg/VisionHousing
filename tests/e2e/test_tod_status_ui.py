@@ -16,7 +16,8 @@ changed reply.
   the lever, plausibility and dial cards give way to the rule;
 - Compare: the TOD row and bar show no range, and the package total carries the package
   note;
-- question box: the answer to "how many homes would TOD add" is the status text;
+- the Ask assistant gets the status text as a rule from its result tool (checked in
+  ``tests/test_ask_tools.py``, with no browser);
 - Pennsylvania (partial but shown, the real pack): the range is shown with the
   partial-footprint label. This one needs the built Pennsylvania pack (``make data
   STATE=PA``).
@@ -287,24 +288,6 @@ def test_not_measured_compare_hides_the_tod_range(browser, base_url):
     assert not RANGE.search(row.inner_text())
     expect(row).not_to_contain_text(v["measured"]["text"])
     shot(page, "nm-compare")
-    assert watch.problems == []
-    close(context)
-
-
-def test_not_measured_question_box_gives_the_status_text(browser, base_url):
-    v = view_of(base_url, ["tod"])
-    context, page, watch = open_not_measured(browser, base_url, "state", "v=1&s=TL&r=tod")
-    toggle = page.locator(".ask .chat-toggle")
-    toggle.focus()
-    page.keyboard.press("Enter")
-    box = page.locator("#chat-input")
-    box.fill("How many homes would transit-oriented density add?")
-    box.press("Enter")
-    card = page.get_by_test_id("ask-answer")
-    expect(card).to_be_visible(timeout=SLOW)
-    lines = card.get_by_test_id("ask-answer-text").locator("p").all_inner_texts()
-    assert lines == [v["text"]]
-    shot(page, "nm-question-box")
     assert watch.problems == []
     close(context)
 

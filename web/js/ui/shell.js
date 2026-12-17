@@ -16,15 +16,18 @@
  * Methods & GitHub). The left column holds the left panel and,
  * under it, the question box (ui/ask.js). The left panel holds every control, the same panel
  * on every screen (ui/controls.js): 1 State with the county search (`FindSlot`), 2 Reforms,
- * 3 Map (what the map colours the counties by: ui/map-shows.js `MapSection`, handed to every
- * left dock through `MapSectionSlot`), 4 Why while a reform is on, the folded More (and, on
+ * 3 Map (what the map colours the counties by, with the Timeline switch: ui/map-shows.js
+ * `MapSection`, handed to every left dock through `MapSectionSlot`), the folded More (and, on
  * Why, Advanced), and a foot with the run's frozen-at date and id and the tour.
  * The right column holds the right panel, which holds every result in one column of one
- * width, under one row of tabs that picks the view (Answer · Compare · Why:
- * ui/controls.js `ResultTabs`); Compare, Why and a county open on the Answer end their short
+ * width, under one row of tabs while a reform is on (the reforms on, by name · Why:
+ * ui/controls.js `ResultTabs`; no row with none on; the Why tab's own controls head that
+ * tab); Compare, Why and a county open on the results end their short
  * view with "Expand", which opens the full detail under it in the same panel (`lookMore`,
  * ui/preview.js `LookMore`): the panel keeps its size and the reader scrolls. Its header holds the buttons
- * that act on the results: Story (played inside the panel, ui/story.js) and Share and export.
+ * that act on the results: Story (played inside the panel, ui/story.js), "Compare with other
+ * reforms" while a reform is on (ui/compare-menu.js: the comparison, from saved results) and
+ * Share and export.
  * The right column stacks the results panel, then the legend
  * (`useKeyColumn` sets `--keycol-h`; on a wide screen it starts folded into one line,
  * ui/legend-bar.js, so the results get the column's height), then the camera row (zoom, fit, 2D / 3D, north), flush
@@ -57,9 +60,17 @@
  * in one of its classes; then it opens on per 1,000 homes (or homes added) and the key says
  * why (`openingMeasure` in ui/map.js).
  *
+ * The Timeline (ui/projection.js, off by default) shades the counties year by year, 2000 to
+ * 2031, from saved files it loads only once it is on, with its time bar (Play, the year, the
+ * year columns, the slider) over the bottom of the map's free area; a picked county stays
+ * outlined, and other layers that draw over the counties leave their fill out while it is on.
+ *
  * Clicking a county centres it and opens it in the right panel: on the Answer as the county
  * section at the top of the results (its result, its key facts, Expand for its profile); on
- * Compare and Why as their county panel. Esc closes it.
+ * Compare and Why as their county panel. Esc closes it. The open county's census tracts are
+ * drawn inside it, shaded by the scenario's tract classes, with a small key at the top of the
+ * legend column (ui/tract-layer.js); a tract has no panel of its own, and an old link to one
+ * opens its county (state/codec.js `parseRoute`).
  *
  * With the district layer on (ui/districts-layer.js), the districts answer the pointer
  * instead of the counties, "Find my district" takes the county search's place, the legend
@@ -92,10 +103,12 @@ import { DistrictFind, DistrictKey, DistrictLayer } from "./districts-layer.js";
 import { DistrictPanel } from "./district-panel.js";
 import { classesFor, ERROR_COLOURS, MAP_COLOURS, MapLegend, mapInsets, MapView, openingMeasure, stateFrame } from "./map.js";
 import { FunnelKey, MapFunnelLayer, useFunnelShown } from "./map-funnel.js";
-import { contextLayer, contextView, dialView, districtView, mapFunnel, mapZoom, view3d } from "./map-state.js";
+import { TractKey, TractLayer } from "./tract-layer.js";
+import { contextLayer, contextView, dialView, districtView, mapFunnel, mapZoom, timelineView, view3d } from "./map-state.js";
 import { keySwatches, LEGEND_PANEL_ID, LegendBar } from "./legend-bar.js";
 import { focusClass, hoveredCounty, hoverPoint, mapMeasure, measurePicked } from "./panel.js";
 import { HoverRing, ringSentence } from "./hover-ring.js";
+import { TimeBar, timelineClasses, timelineFace, timelineKey, useTimeline } from "./projection.js";
 import { CameraStack, LAYER_WORDS, layerOf, MapSection, UNITS } from "./map-shows.js";
 import { FindSlot, MapSectionSlot, phoneChange } from "./dock.js";
 import { StaticNote } from "./static-note.js";
@@ -218,11 +231,14 @@ function useInsets(hud) {
       const rbox = laidOf(right);
       const folded = Boolean(right?.classList.contains("is-min"));
       const cam = laid('[data-zone="camera"]');
+      // The timeline's bar (while it is on) sits over the bottom of the free area: the state is
+      // fitted above it.
+      const tbar = laid('[data-zone="timebar"]');
       const next = {
         left: left.length ? Math.round(Math.max(...left.map((r) => r.right))) : 0,
         right: rbox ? Math.round(W - rbox.left) : 0,
         top: Math.round(barBottom),
-        bottom: folded && cam ? Math.round(H - cam.top) : 0,
+        bottom: Math.max(folded && cam ? Math.round(H - cam.top) : 0, tbar ? Math.round(H - tbar.top) : 0),
         // The window's own size too: a resize (or a browser zoom) with the panels unchanged
         // still changes the free area, so the map fits the state again (the map's `mapInsets`
         // effect; never after the reader has moved the map by hand).
@@ -485,7 +501,7 @@ function useRankKeys(map, pick, say) {
  * order alone cannot give this, because the map stays mounted outside the panels. Phones
  * keep the DOM order (the panels are one sheet there).
  */
-const ZONES = [".site-bar", ".tour-offer", ".hud-top", '[data-zone="left"]', ".map-canvas", '[data-zone="right"]', ".hud-legend", ".hud-camera", ".hud-chat"];
+const ZONES = [".site-bar", ".tour-offer", ".hud-top", '[data-zone="left"]', ".map-canvas", ".hud-timebar", '[data-zone="right"]', ".hud-legend", ".hud-camera", ".hud-chat"];
 const TABBABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]';
 
 function tabbables(zone) {
@@ -634,7 +650,7 @@ export function Shell({ modes, hidden = false }) {
   const given = useMap(mapSc);
   // One reform on that its run says is not measured in this state (`status_views.<key>.shown`
   // false): every county is hatched "Not measured" and reads it in the key, the hover card and
-  // the lists, never shaded or ranked by its zeros (Q17/Q31). The run is the one the screen
+  // the lists, never shaded or ranked by its zeros. The run is the one the screen
   // already asks for (same request, cached); with no reform or several, none is asked here.
   const one = name !== "method" && (mapSc.reforms?.length || 0) === 1;
   const mapRun = useRun(mapSc, { skip: !one });
@@ -646,20 +662,10 @@ export function Shell({ modes, hidden = false }) {
   // GitHub page is a plain document now, screens/method.js, and does not mount the shell.)
   const val = useJson(name === "method" ? `validation:${sc.state}` : "", () => api.validation(sc.state));
   const bp = name === "method" ? val.data?.by_place : null;
-  // The Answer: the county (or tract) in the address (`c=`) is the one open; a tract eases to
-  // its own point. Compare and Why keep their own pick (`picked`), not in the address.
+  // The Answer: the county in the address (`c=`) is the one open. Compare and Why keep their
+  // own pick (`picked`), not in the address.
   const placeId = name === "state" ? r.county : "";
-  const points = useJson(placeId.length === 11 ? `tract-points:${sc.state}` : "", () => api.tractPoints(sc.state));
-  const focusPoint = (() => {
-    const p = points.data;
-    if (!p || placeId.length !== 11) return null;
-    const i = (p.geoids || []).indexOf(placeId);
-    if (i < 0) return null;
-    const lon = p.lon?.[i] ?? p.points?.[i]?.[0];
-    const lat = p.lat?.[i] ?? p.points?.[i]?.[1];
-    return Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] : null;
-  })();
-  const selected = name === "state" ? placeId.slice(0, 5) : picked;
+  const selected = name === "state" ? placeId : picked;
   // The county open in the right panel: the address's on the Answer, the pick elsewhere.
   const open = name === "state" ? placeId : picked;
   const closeOpen = () => (name === "state" ? closeCounty() : setPicked(""));
@@ -669,6 +675,11 @@ export function Shell({ modes, hidden = false }) {
   const tractsOn = three && (mapSc.reforms?.length || 0) > 0;
   const tr3 = useJson(tractsOn ? `tracts:${sc.state}:${JSON.stringify(mapSc.reforms)}:${JSON.stringify(mapSc.overrides || {})}` : "",
     () => api.stateTracts(sc.state, mapSc.reforms, mapSc.overrides));
+
+  // The Timeline (ui/projection.js): its files load only while it is on.
+  const timeOn = timelineView.value.on && !bp;
+  const tl = useTimeline(sc.state, mapSc.reforms || [], timeOn);
+  const tlOk = timeOn && tl.status === "ok";
 
   useEffect(() => setPicked(""), [sc.state, name]);
   useEffect(() => setTable(false), [name]);
@@ -751,7 +762,9 @@ export function Shell({ modes, hidden = false }) {
   const law = useLawChanges(sc.state, shownReform, lawOn);
   const classes = bp
     ? Object.fromEntries(bp.counties.map((c) => [c.county, c.cls]))
-    : lawOn
+    : tlOk
+      ? timelineClasses(tl)
+      : lawOn
       ? lawClasses(law.data)
       : classesFor(map.data, measure === "coverage" || any ? measure : "change");
   // The funnel's key only while a funnel stage is on the map; otherwise (fees, parking, or no
@@ -786,9 +799,12 @@ export function Shell({ modes, hidden = false }) {
   // not "No reform on".
   const offSite = !any && !mapPending && (mapSc.reforms || []).length > 0;
   const Mode = modes[name];
+  const tlKey = tlOk ? timelineKey(tl) : null;
   const legend = bp
     ? html`<${MapLegend} title="Back-test: the baseline's typical error by county" classes=${bp.map_classes}
         palette=${ERROR_COLOURS} grey=${[["is-nodata", "No back-test case"]]} />`
+    : tlKey
+    ? html`<${MapLegend} title=${tlKey.title} classes=${tlKey.classes} palette=${MAP_COLOURS} layer=${tlKey.layer} />`
     : html`<${MapLegend} map=${map.data} measure=${measure} autoNote=${!measurePicked.value && opening.auto}
         layer=${legendLayer} pending=${mapPending} offSite=${offSite}
         grey=${lawOn ? [] : null}
@@ -804,6 +820,8 @@ export function Shell({ modes, hidden = false }) {
     || (contextLayer.value.on && contextView.value?.status === "ok");
   const barSwatches = bp
     ? keySwatches({ classes: bp.map_classes, palette: ERROR_COLOURS })
+    : tlKey
+    ? keySwatches({ classes: tlKey.classes, palette: MAP_COLOURS })
     : ownKey ? [] : keySwatches({ map: map.data, measure });
   const legendFolded = legendMin.value ?? !phone;
   const place = stateName(sc.state);
@@ -825,12 +843,13 @@ export function Shell({ modes, hidden = false }) {
   }, [districtOpen]);
   return html`<div class=${`shell mode-${name}`} hidden=${hidden}>
     <${MapView} stateName=${place} outlines=${outlines.data} classes=${classes} palette=${MAP_COLOURS}
-      selected=${selected} onSelect=${pick} focusPoint=${focusPoint} outlinesFailed=${Boolean(outlines.error)}
+      selected=${selected} onSelect=${pick} outlinesFailed=${Boolean(outlines.error)}
       label=${bp ? `Back-test error map of ${place}. The county error table in the right panel has the same values.` : lawOn ? `Map of what this law changes in ${place}. The table in the right panel (open it from the legend) has the same values.` : ""} />
-    ${!bp && html`<${HoverRing} map=${map.data} measure=${measure} />`}
+    ${!bp && html`<${HoverRing} map=${map.data} measure=${measure} own=${tlOk ? timelineFace(tl) : null} />`}
     ${!bp && html`<${MapColumns} state=${sc.state} outlines=${outlines.data} mapReply=${map.data} classes=${classesFor(map.data, measure === "coverage" || any ? measure : "change")}
       tracts=${tractsOn ? tr3.data : null} points=${pts3.data} onPick=${(f) => !districtView.peek().on && pick(f)} frameState=${() => (selected ? null : stateFrame(outlines.data))} />`}
     ${!bp && html`<${MapFunnelLayer} sc=${mapSc} picked=${selected} outlines=${outlines.data} />`}
+    ${!bp && html`<${TractLayer} sc=${mapSc} picked=${selected} map=${map.data} off=${funnelOn || lawOn || timeOn} />`}
     ${!bp && html`<${DistrictLayer} sc=${mapSc} />`}
     <main id=${hidden ? undefined : "main"} tabindex="-1" class=${`hud ${sheet ? "sheet-up" : ""} ${districtOpen ? "has-district" : ""}`} ref=${hud}
         data-entered=${entered ? "" : undefined}>
@@ -855,9 +874,11 @@ export function Shell({ modes, hidden = false }) {
         <//>
       </div>
       <div class="hud-tools">
+        ${timeOn && html`<div class="hud-timebar" data-zone="timebar"><${TimeBar} t=${tl} /></div>`}
         <div class="hud-keycol">
+          <${TractKey} />
           <div class="hud-legend">
-            ${legendFolded && html`<${LegendBar} swatches=${barSwatches} layer=${bp ? "Back-test: the baseline's typical error by county" : legendLayer || (offSite ? "No map for this mix here" : "")} />`}
+            ${legendFolded && html`<${LegendBar} swatches=${barSwatches} layer=${bp ? "Back-test: the baseline's typical error by county" : tlKey ? tlKey.layer : legendLayer || (offSite ? "No map for this mix here" : "")} />`}
             <div class="legend-panel" id=${LEGEND_PANEL_ID} hidden=${legendFolded}>${legend}</div>
           </div>
           <div class="hud-camera"><${CameraStack} /></div>

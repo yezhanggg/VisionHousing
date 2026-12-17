@@ -27,8 +27,8 @@ What is different:
 - **The switches.** ``ASK_LIVE=off`` in the host's environment turns it off at once; so does
   ``VISIONHOUSING_ASSISTANT=off`` (:mod:`visionhousing.ask.switch`); no ``ANTHROPIC_API_KEY``
   or no address for the run files also means off. Off, ``GET /api/ask`` says so and
-  ``POST /api/ask`` answers 503 ``ask_unavailable``; the page then shows the fixed-rule
-  answers with a one-line notice.
+  ``POST /api/ask`` answers 503 ``ask_unavailable``; the page's Ask box then says in one
+  line that the assistant is not available and keeps the question to try again.
 
 Limits, honestly: the counters live in the memory of one running copy of the function. The
 host may run several copies at once and starts fresh ones, so "10 questions in 10 minutes"

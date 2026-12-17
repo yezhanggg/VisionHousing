@@ -97,8 +97,8 @@ def http_reader(base: str, *, timeout: float = 10.0, opener: Any = None) -> Read
     """Read the saved files from ``base`` (``https://host/data``) over https.
 
     Only an ``https://`` address is used and no redirect is followed. A 404 is "no such
-    file"; any other failure raises ``OSError`` (the ask then fails and the page falls back
-    to the fixed-rule answers).
+    file"; any other failure raises ``OSError`` (the ask then fails and the page shows the
+    error in plain words).
     """
     parts = urllib.parse.urlsplit(base)
     if parts.scheme != "https" or not parts.netloc:

@@ -55,4 +55,4 @@ Two groups need no place table: `statewide` (every tract) and `growth_area_stand
 worked out per tract by the engine). Unknown stays unknown: a county name that matches no county
 of the pack, a county in no county group, or an unknown group key stops with an error.
 
-Tests: `tests/test_place_rights.py`, `tests/test_w7_state_law.py`.
+Tests: `tests/test_place_rights.py`, `tests/test_state_law_or_wa_me.py`.

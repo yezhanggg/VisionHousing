@@ -54,7 +54,7 @@ def test_hidden_rows_write_no_range():
     row = alt.paired_row(np.arange(10.0), np.zeros(10), hidden=True)
     assert row["added"]["range"] == "not shown"
     assert row["diff"]["range"] == "not shown"
-    # Not measured: no figure in the text either (Q17/Q31), only the word.
+    # Not measured: no figure in the text either, only the word.
     assert row["added"]["mid"] == row["diff"]["mid"] == "Not measured"
 
 

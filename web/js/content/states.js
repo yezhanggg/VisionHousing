@@ -17,7 +17,8 @@ export const STATES = [
 
 /**
  * Testland: the small synthetic state the engine ships for tests and offline demos. A link
- * may name it (`s=TL`); it is offered in the State picker only while it is chosen.
+ * may name it (`s=TL`); the State picker lists it only while it is the state in view, or when
+ * the build has no real state.
  */
 export const TESTLAND = ["TL", "Testland (synthetic)"];
 

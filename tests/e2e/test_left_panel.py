@@ -151,7 +151,14 @@ def test_state_chooser_picks_by_row_square_and_wheel(browser, base_url):
     page.wait_for_function("() => location.hash.includes('s=OR')")
     expect(chooser.locator('.sc-row[data-code="OR"]')).to_have_attribute("aria-selected", "true")
     expect(chooser.locator(".sc-row.is-band")).to_have_attribute("data-code", "OR", timeout=5000)
-    chooser.locator('.sc-row[data-code="TL"]').click()
+    # With a real state in view, Testland is not offered: only the real states are rows.
+    expect(chooser.locator('.sc-row[data-code="TL"]')).to_have_count(0)
+    expect(chooser.locator(".sc-row")).to_have_count(len(states) - 1)
+    chooser.locator('.sc-row[data-code="PA"]').click()
+    page.wait_for_function("() => location.hash.includes('s=PA')")
+    expect(chooser.locator('.sc-row[data-code="PA"]')).to_have_attribute("aria-selected", "true")
+    # A link can still name Testland; then it is listed again, as the state in view.
+    page.evaluate("location.hash = location.hash.replace('s=PA', 's=TL')")
     page.wait_for_function("() => location.hash.includes('s=TL')")
     expect(chooser.locator('.sc-row[data-code="TL"]')).to_have_attribute("aria-selected", "true")
     # Turn the wheel up two rows in ticks: the address changes once, to the row in the band.

@@ -222,7 +222,7 @@ function ReformTiny({ sc, k, go = true, onDone = null }) {
   }, [done, asked]);
   const name = reformById(k)?.short || k;
   return html`<li class="cmp-tiny-item" data-key=${k} data-state=${m.error ? "failed" : m.data ? "ready" : "waiting"}>
-    <${TinyMap} state=${sc.state} classes=${classes} names=${names} w=${140} caption=${name} testid="tiny-map-reform"
+    <${TinyMap} state=${sc.state} classes=${classes} names=${names} w=${320} caption=${name} testid="tiny-map-reform"
       label=${`${reformById(k)?.name || k}, alone: each county coloured by the homes it adds as a share of its baseline, as on the map`} />
     ${m.error && !m.localOnly &&
     html`<p class="cmp-tiny-fail" role="note" data-testid="tiny-map-failed" title=${m.error}>Did not load

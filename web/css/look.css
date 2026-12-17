@@ -331,19 +331,37 @@
   }
 }
 
-/* Compare: one tiny map per reform, on one scale, with the scale's words under them. */
+/* Compare: one map per reform, on one scale, with the scale's words under them. Each map takes
+   the panel's width (two side by side once the panel is wide enough). */
 .cmp-tiny {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  justify-items: center;
-  gap: 12px 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 16px 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .cmp-tiny-item {
-  flex: none;
+  min-width: 0;
+}
+
+.cmp-tiny .tiny-map {
+  width: 100%;
+  gap: 4px;
+}
+
+.cmp-tiny .tiny-map svg {
+  height: auto;
+}
+
+.cmp-tiny .tiny-map-wait {
+  height: auto;
+  aspect-ratio: 1 / 0.62;
+}
+
+.cmp-tiny .tiny-map figcaption {
+  font-size: var(--text-sm);
 }
 
 .cmp-tiny-key {

@@ -12,8 +12,9 @@
  *
  * - The covered states are exactly the server's state list (GET /api/v1/states, or
  *   states.json on the static site), so a state added there appears here by itself: coloured on
- *   the tiles and as a wheel row. A state with no tile (Testland, the demo state) is a row only,
- *   at the end of the wheel ("Testland (demo)").
+ *   the tiles and as a wheel row. Testland and the demo state are listed only while one of them
+ *   is the state in view (or the build has no real state); then it is a row only, at the end of
+ *   the wheel ("Testland (demo)").
  * - The wheel is a short list that scrolls and snaps one row at a time; the row in the band is
  *   the state in view. Scrolling picks the state in the band only once the scrolling has stopped
  *   for a moment (a short pause after the last scroll, a shorter one after `scrollend`), so
@@ -112,7 +113,10 @@ export function thinTip(s, state, words = "") {
 export function StateChooser({ state, words = "" }) {
   const list = useJson("states", () => api.states());
   const got = list.data?.states || [];
-  const covered = got.map(entryOf);
+  const entries = got.map(entryOf);
+  // Testland and the demo state are for tests and offline demos: listed only while one is the
+  // state in view, or when the build has no real state at all.
+  const covered = entries.some((s) => !s.demo) ? entries.filter((s) => !s.demo || s.code === state) : entries;
   // The state in the address is always offered, even if the list has not come (or lacks it).
   const all = covered.some((s) => s.code === state)
     ? covered

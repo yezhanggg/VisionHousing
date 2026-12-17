@@ -94,6 +94,31 @@ function TextVersion({ deck, stamp }) {
   </article>`;
 }
 
+/**
+ * Where the slides bar sits: "is-up" puts it in the top menu bar's row, its two groups left and
+ * right of the bar's pill; "is-up is-compact" does the same with Read as page and Print as
+ * icons; "" keeps it in a row of its own under the top bar (a narrow window, a phone). It goes
+ * up only when both groups fit beside the pill, measured, so nothing ever covers the pill.
+ */
+function barMode(el) {
+  const pill = document.querySelector(".site-bar .site-pill");
+  if (!el || !pill || window.innerWidth < 768) return "";
+  const side = document.documentElement.clientWidth / 2 - pill.offsetWidth / 2 - 16;
+  let pick = "";
+  for (const mode of ["is-up", "is-up is-compact"]) {
+    el.className = `slides-bar ${mode}`;
+    const pad = parseFloat(getComputedStyle(el).paddingLeft) || 0;
+    const nav = el.querySelector(".slides-nav")?.offsetWidth || 0;
+    const tools = el.querySelector(".slides-tools")?.offsetWidth || 0;
+    if (pad + nav <= side && pad + tools <= side) {
+      pick = mode;
+      break;
+    }
+  }
+  el.className = `slides-bar ${pick}`.trim();
+  return pick;
+}
+
 /** Narrower than this, the slides open as a page. */
 const NARROW = "(max-width: 599.98px)";
 
@@ -127,6 +152,21 @@ export function SlidesScreen() {
     if (view) seen.current.slides.add(at);
   }, [at, deckKey, view]);
 
+  // The bar's place (`barMode`), measured again when the window, the fonts or the words change.
+  const bar = useRef(null);
+  const [up, setUp] = useState("");
+  useLayoutEffect(() => {
+    const fit = () => {
+      if (!bar.current) return;
+      const mode = barMode(bar.current);
+      setUp((m) => (m === mode ? m : mode));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    document.fonts?.ready?.then(fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [asPage, total]);
+
   const back = () => {
     const s = lastScreen.value;
     location.hash = hrefFor(s.name, s.param, undefined, s.county);
@@ -153,9 +193,9 @@ export function SlidesScreen() {
     return () => document.removeEventListener("keydown", onKey);
   }, [asPage, total]);
 
-  return html`<main id="main" class="screen screen-slides" tabindex="-1">
+  return html`<main id="main" class=${`screen screen-slides${up ? " bar-up" : ""}`} tabindex="-1">
     <h1 class="visually-hidden">Slides: ${stateName(sc.state)}</h1>
-    <div class="slides-bar" role="toolbar" aria-label="Slides">
+    <div class=${`slides-bar ${up}`.trim()} ref=${bar} role="toolbar" aria-label="Slides">
       <div class="slides-nav">
         <button type="button" class="btn btn-quiet" onClick=${() => setCurrent(Math.max(0, at - 1))}
           disabled=${asPage || at === 0}><${Icon} name="chevronLeft" /><span>Previous</span></button>
@@ -165,9 +205,9 @@ export function SlidesScreen() {
       </div>
       <div class="slides-tools">
         <button type="button" class="btn btn-quiet" aria-pressed=${asPage ? "true" : "false"}
-          onClick=${() => setAsPage(!asPage)}><${Icon} name="page" /><span>Read as page</span></button>
-        <button type="button" class="btn btn-quiet" onClick=${() => window.print()}>
-          <${Icon} name="print" /><span>Print or PDF</span></button>
+          title="Read as page" onClick=${() => setAsPage(!asPage)}><${Icon} name="page" /><span class="slides-word">Read as page</span></button>
+        <button type="button" class="btn btn-quiet" title="Print or PDF" onClick=${() => window.print()}>
+          <${Icon} name="print" /><span class="slides-word">Print or PDF</span></button>
         <${ScenarioActions} slides=${false} />
         <button type="button" class="btn btn-quiet" onClick=${back}>
           <${Icon} name="close" /><span>Close</span><kbd>Esc</kbd></button>

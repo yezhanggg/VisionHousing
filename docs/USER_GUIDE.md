@@ -30,7 +30,8 @@ Washington and Maine) are saved in county form.
   Changing assumptions there shows a note: "Changing assumptions needs the local app (make app)."
 - Before any state's data is built, `make app` opens Testland, the small made-up test state,
   and says so in one line at the top of the screen, with the commands that show the real state.
-  Every control works on Testland. One of its counties on the Answer:
+  Every control works on Testland. Once a real state is built, the State list shows only the
+  real states; a link that names Testland (`s=TL`) still opens it. One of its counties:
   `http://localhost:8000/#/state?v=1&s=TL&c=99001`.
 - Without `make warm`, the first visit to each comparison, switch-range, alternatives,
   read-next or budget card on a large state waits while the engine works it out (one to three
@@ -821,7 +822,7 @@ chip and is never ranked as a zero: where part of it was measured, its row gives
 measured contribution, labelled so; otherwise it is listed after the measured reforms, with no
 bar. For the two reforms that add most ("Top two"), a split bar shows how often the first adds
 more across the paired draws, with one plain line beside it. **Where each one adds homes**
-shows one tiny map per measured reform, each from that reform run alone, all on one scale (the
+shows one map per measured reform, as wide as the panel, each from that reform run alone, all on one scale (the
 homes added as a share of each county's baseline, as on the map), with the scale's words under
 them; a screen reader hears each map as one picture with the number of counties in each colour.
 
@@ -1082,7 +1083,10 @@ End) move between slides; the next slide fades in with a small move in the direc
 and its range and charts build in the first time only. "Read as page" shows the same content as
 plain text. On a phone (a screen narrower than 600 px) the slides open as a page; the same
 button shows the slides. "Print or PDF" prints one slide per page, each in its final state. With reduced
-motion, slides change at once.
+motion, slides change at once. On a wide screen the slide buttons (Previous, Next, Read as page,
+Print or PDF, Share and export, Close) sit in the top menu bar's row, left and right of it; when
+they do not fit there, Read as page and Print show as icons, and on a narrower screen they take
+a row of their own under the bar.
 
 ## Explanation cards
 

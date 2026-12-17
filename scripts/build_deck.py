@@ -94,7 +94,7 @@ class Screen:
     names an extra action after the page settles: ``"3d"`` presses the camera's 3D switch,
     ``"law"`` picks "What the law changes" in the Map section's "Colour by", ``"why"``
     presses the Why view's "Drivers and limits" jump link in the Results panel, ``"people"``
-    opens the county section's full detail ("Expand") on the Answer and scrolls it to its
+    opens the picked county's full detail ("Expand") on the reform tab and scrolls it to its
     People section.
     ``tries`` is how many times the view is opened before giving up: the tool stops waiting
     for a long run after a set time but keeps working on it, so asking again picks the
@@ -112,19 +112,19 @@ FIVE = ",".join(BENCHMARKS)
 """All five reforms in one link (``r=adu,missing_middle,tod,parking,fees``)."""
 
 SCREENS: tuple[Screen, ...] = (
-    Screen("state-five", "state?v=1&s={st}&r=" + FIVE, "Answer: all five reforms together"),
+    Screen("state-five", "state?v=1&s={st}&r=" + FIVE, "All five reforms together"),
     Screen("reform-decision", "reform/adu?v=1&s={st}&r=adu", "Why: the decision, step by step"),
     Screen("reform-law", "reform/adu?v=1&s={st}&r=adu", "Map: what the law changes", "law"),
     Screen("reform-why", "reform/adu?v=1&s={st}&r=adu", "Why: the drivers and limits", "why"),
     Screen(
         "place-profile",
         "state?v=1&s={st}&r=adu&c={county}",
-        "Answer: one county's profile",
+        "A county: its census tracts and facts",
         "people",
     ),
     Screen(
         "compare",
-        "compare?v=1&s={st}&r=" + FIVE,
+        "compare/" + FIVE + "?v=1&s={st}&r=" + FIVE,
         "Compare: each reform alone and together",
         tries=10,
     ),
@@ -711,7 +711,7 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
     deck.use(base_got)
     answer_rows = [
         ("Which rule, which state, and what is counted", "Left panel: 1 State, 2 Reforms"),
-        ("How many more homes: a likely range and a middle estimate", "Answer tab"),
+        ("How many more homes: a likely range and a middle estimate", "Reform tab"),
         ("Which counties gain, and what drives the number", "Map; Why tab"),
         ("How much evidence stands behind it, and how often past ranges were right", "Grade "
          "chip; Methods & GitHub page"),
@@ -1846,13 +1846,13 @@ def _usability_body(screens: Path | None) -> str:
         )
     return (
         '<div class="grid5">'
-        '<div class="card"><h3>Answer</h3><p>One reform or all five; the baseline and its '
+        '<div class="card"><h3>Result</h3><p>One reform or all five; the baseline and its '
         "likely range.</p></div>"
         '<div class="card"><h3>Why</h3><p>The decision step by step, what the law changes '
         "on the map, the drivers and limits.</p></div>"
-        '<div class="card"><h3>Compare</h3><p>Reforms side by side and together.</p></div>'
-        '<div class="card"><h3>A county</h3><p>Click one on the map: its result and profile '
-        "open on the Answer, printable on one page.</p></div>"
+        '<div class="card"><h3>Compare</h3><p>Pick reforms: side by side and together.</p></div>'
+        '<div class="card"><h3>A county</h3><p>Click one on the map: its census tracts, its '
+        "result and its facts.</p></div>"
         '<div class="card"><h3>Methods &amp; GitHub</h3><p>Back-test, data report card, '
         "assumptions and sources.</p></div></div>" + _ul(USABILITY_LINES)
     )
@@ -2603,7 +2603,7 @@ def _study_cell(col: str, text: str) -> str:
 INTERFACE: tuple[tuple[str, str], ...] = (
     (
         "interface-desktop",
-        "Desktop: the scenario on the left; on the right the answer, where, why and how sure",
+        "Desktop: the scenario on the left, the result on the right, a county's tracts on the map",
     ),
     ("interface-phone", "Phone: the same run, its range first, the controls below"),
 )
@@ -2641,8 +2641,9 @@ def _interface_body(shots: list[tuple[str, Path]]) -> str:
         "<div><h3>Two panels, one order</h3>"
         + _ul(
             [
-                "Left: 1 State, 2 Reforms, 3 Map, 4 Why. Assumptions sit under Advanced.",
-                "Right: the Answer. Compare and Why show once a reform is on.",
+                "Left: 1 State, 2 Reforms, 3 Map. Assumptions sit under Advanced.",
+                "Right: the reform's result, then Why. Compare with other reforms sits by Story.",
+                "Click a county: its census tracts light up on the map.",
                 "On a phone the result comes first, the controls below.",
                 "Every screen can share and export the same run.",
             ]
@@ -2889,12 +2890,13 @@ INTERFACE_VIEWS: dict[str, dict[str, Any]] = {
 
 
 def capture_interface(
-    base: str, folder: Path, state: str = "PA", timeout_s: int = 1200
+    base: str, folder: Path, state: str = "PA", county: str = "42003", timeout_s: int = 1200
 ) -> list[Path]:
     """Photograph the interface slide's two pictures; return the files written.
 
-    The Answer with all five reforms on, at a laptop width and at a phone width (reduced
-    motion), saved as PNG under the names in ``INTERFACE``.
+    All five reforms on, at a laptop width with ``county`` picked (its census tracts coloured
+    on the map) and at a phone width (reduced motion), saved as PNG under the names in
+    ``INTERFACE``.
     """
     from playwright.sync_api import sync_playwright
 
@@ -2906,7 +2908,7 @@ def capture_interface(
         for name, _caption in INTERFACE:
             ctx = browser.new_context(reduced_motion="reduce", **INTERFACE_VIEWS[name])
             page = ctx.new_page()
-            page.goto(url)
+            page.goto(url + (f"&c={county}" if name == "interface-desktop" else ""))
             _settle(page, timeout_s)
             path = folder / f"{name}.png"
             page.screenshot(path=str(path))
@@ -3008,12 +3010,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--app", default="", help="address of the tool to photograph (default: --api or :8000)"
     )
-    ap.add_argument("--county", default="42101", help="county opened on the Answer picture")
+    ap.add_argument("--county", default="42101", help="county opened on the county picture")
+    ap.add_argument(
+        "--ui-county", default="42003", help="county picked on the desktop interface picture"
+    )
     args = ap.parse_args(argv)
     if args.screens:
         app = args.app or args.api or "http://127.0.0.1:8000"
         capture_screens(app, args.out / SCREENS_NAME, args.state.upper(), args.county)
-        capture_interface(app, args.out / SCREENS_NAME, args.state.upper())
+        capture_interface(app, args.out / SCREENS_NAME, args.state.upper(), args.ui_county)
     api = http_caller(args.api) if args.api else None
     rep = build(args.data, args.state, args.out, api, pdf=not args.no_pdf, heavy=args.comparisons)
     print(f"deck: {rep['slides']} slides -> {rep['html']}")

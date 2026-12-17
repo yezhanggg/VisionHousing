@@ -67,11 +67,11 @@ running tool (`make app`) answers them. `--comparisons` also asks for the policy
 data-ablation test, which is a long job on a large state.
 
 `--screens` first photographs the tool (`make app`, the static site, or the address in
-`--app`) with headless Chromium, along the path a first-time reader takes: the Answer tab with
-all five reforms on, the Why tab's decision view, its law map (the Map section's "Colour
-by: What the law changes"), its "Drivers and limits" part (the jump link at the top of the Results panel), the
-Philadelphia County profile with its full detail open ("Expand"; `--county` picks another) and
-Compare (all five). Compare runs every reform, so on the live tool it can take minutes. The pictures are the tool's own
+`--app`) with headless Chromium, along the path a first-time reader takes: all five reforms
+on, the Why tab's decision view, its law map (the Map section's "Colour by: What the law
+changes"), its "Drivers and limits" part (the jump link at the top of the Why tab), Philadelphia
+County with its census tracts on the map and its full detail open ("Expand"; `--county` picks
+another) and the comparison of all five (`#/compare/<ids>`). Compare runs every reform, so on the live tool it can take minutes. The pictures are the tool's own
 screens, so every number in them is the tool's own text, as of the run the tool was serving.
 Take them again after the final export:
 
@@ -80,8 +80,9 @@ uv run python scripts/build_deck.py --screens --api http://127.0.0.1:8000
 ```
 
 The interface slide shows `screens/interface-desktop.png` and `screens/interface-phone.png`
-(the Answer with all five reforms on, at a laptop width and at a phone width); `--screens`
-takes them too. Without both it shows the six views, and without those short text cards.
+(all five reforms on: at a laptop width with Allegheny County picked, its census tracts
+coloured on the map, `--ui-county` picks another; and at a phone width); `--screens` takes
+them too. Without both it shows the six views, and without those short text cards.
 
 A slide whose numbers come from a saved run made before the final export says so in its
 footer. The build stops if the deck has more than 30 slides or the PDF more than 30 pages.

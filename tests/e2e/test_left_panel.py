@@ -122,9 +122,22 @@ def test_state_chooser_lists_every_state_on_the_list(browser, base_url):
     expect(wheel).to_have_attribute("tabindex", "0")
     assert chooser.locator(".sc-row[tabindex]").count() == 0
     wheel.focus()
-    page.keyboard.press("ArrowUp")
-    expect(wheel).not_to_have_attribute("aria-activedescendant", "sc-opt-TL")
-    page.keyboard.press("ArrowDown")
+    # The two presses go in one browser task, two frames apart, well inside the pause: a slow
+    # test machine's gap between two separate presses could let the pause run out between them.
+    between = wheel.evaluate(
+        """async (el) => {
+          const key = (k) =>
+            el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+          const raf = () => new Promise((r) => requestAnimationFrame(r));
+          const frame = async () => { await raf(); await raf(); };
+          key('ArrowUp');
+          await frame();
+          const mid = el.getAttribute('aria-activedescendant');
+          key('ArrowDown');
+          return mid;
+        }"""
+    )
+    assert between != "sc-opt-TL", between
     expect(wheel).to_have_attribute("aria-activedescendant", "sc-opt-TL")
     page.wait_for_timeout(900)
     assert "s=TL" in page.evaluate("location.hash")

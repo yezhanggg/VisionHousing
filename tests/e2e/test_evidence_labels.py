@@ -464,7 +464,8 @@ def test_pa_missing_middle_authorized_and_net(browser, site_url):
     strip = page.locator('[data-part=gross-net][data-reform="missing_middle"]')
     expect(strip).to_be_visible(timeout=60000)
     quiet(page)
-    expect(page.locator(".ig-head [data-testid=unit-line]")).to_contain_text("authorized")
+    # The unit line sits in the headline's Details.
+    expect(shell.lead_details(page).get_by_test_id("unit-line")).to_contain_text("authorized")
     want = {
         "authorized": nums["reform_results.missing_middle.added"]["shown"]["p50"],
         "net": nums["reform_results.missing_middle.gross_net.net_stock"]["shown"]["p50"],

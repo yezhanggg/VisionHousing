@@ -38,24 +38,33 @@ def test_list_rows_and_aria(browser, base_url):
     expect(box).to_have_attribute("role", "listbox")
     expect(box).to_be_focused()
     opts = colour_options(page)
-    expect(opts).to_have_count(5)
-    # Each row: a swatch, the name and its plain line; the shown colour has the check.
+    expect(opts).to_have_count(3)
+    # Exactly three colours, each a row: a swatch, the name and its plain line; the shown
+    # colour has the check. No funnel stage and no sunny yard in the list.
     expect(opts.locator(".ms-option-name")).to_have_text(
-        ["Homes added", "What the law changes", "Evidence coverage", "Funnel stage", "Sunny yard"]
+        ["Homes added", "What the law changes", "Evidence coverage"]
     )
-    expect(opts.locator(".mc-swatch")).to_have_count(5)
+    expect(opts.locator(".mc-swatch")).to_have_count(3)
+    expect(box.locator('[data-value="funnel"], [data-value="sun"]')).to_have_count(0)
+    expect(page.get_by_test_id("layer-funnel")).to_have_count(0)
+    expect(page.get_by_test_id("layer-sun")).to_have_count(0)
+    expect(box).not_to_contain_text("Funnel stage")
+    expect(box).not_to_contain_text("Sunny yard")
     homes = colour_option(page, "homes")
     expect(homes).to_have_attribute("aria-selected", "true")
     expect(homes.locator(".ms-why")).to_have_text("Homes each county adds with the reforms on")
     expect(homes.locator(".mc-check svg")).to_have_count(1)
     expect(box.locator("[role=option][aria-selected=true]")).to_have_count(1)
-    # Greyed here (the State screen): the law map, the funnel and the sunny yard, with reasons.
-    for layer, why in (("law", "open Why for one reform"), ("sun", "open a county on the Answer")):
-        row = colour_option(page, layer)
-        expect(row).to_have_attribute("aria-disabled", "true")
-        expect(row).to_be_disabled()
-        expect(row.locator(".ms-why")).to_have_text(why)
-        assert "(" not in row.inner_text(), row.inner_text()
+    # Greyed here (the State screen): the law map, with its reason.
+    row = colour_option(page, "law")
+    expect(row).to_have_attribute("aria-disabled", "true")
+    expect(row).to_be_disabled()
+    expect(row.locator(".ms-why")).to_have_text("open Why for one reform")
+    assert "(" not in row.inner_text(), row.inner_text()
+    # A greyed option: a click does nothing and the list stays open.
+    row.click(force=True)
+    expect(box).to_be_visible()
+    expect_colour(page, "homes")
     # The list stays in the screen and in the left panel.
     at = box.bounding_box()
     panel = page.locator('[data-zone="left"]').bounding_box()
@@ -94,14 +103,10 @@ def test_keys_and_greyed_options(browser, base_url):
     on(page, "homes")
     page.keyboard.press("ArrowDown")
     on(page, "law")
-    # End skips the greyed "Sunny yard" (only with a county open on the Answer): the last colour
-    # that can be picked.
-    sun = colour_option(page, "sun")
-    expect(sun).to_have_attribute("aria-disabled", "true")
-    expect(sun.locator(".ms-why")).to_have_text("open a county on the Answer")
+    # End goes to the last colour, Evidence coverage; there is nothing after it.
     page.keyboard.press("End")
+    on(page, "coverage")
     last = active()
-    assert last != sun.get_attribute("id"), last
     page.keyboard.press("ArrowDown")
     assert active() == last
     page.keyboard.press("Home")
@@ -128,14 +133,6 @@ def test_keys_and_greyed_options(browser, base_url):
     page.keyboard.press("Home")
     page.keyboard.press("Space")
     expect_colour(page, "homes")
-    # A greyed option: a click does nothing and the list stays open.
-    button.click()
-    expect(box).to_be_visible()
-    sun.click(force=True)
-    expect(box).to_be_visible()
-    expect_colour(page, "homes")
-    expect(page.get_by_test_id("ctx-key")).to_have_count(0)
-    page.keyboard.press("Escape")
     # By the shared helper (the same path the other tests take).
     pick_colour(page, "law")
     expect(page.get_by_test_id("law-key")).to_be_visible(timeout=60000)

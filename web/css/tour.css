@@ -303,3 +303,19 @@
     transition: none;
   }
 }
+
+/* On the tool the top menu is tucked into a small dash (css/topbar.css): the offer sits just
+   under the dash, and moves down under the full bar while the bar is open. */
+.tour-offer {
+  transition: top var(--dur-base, 220ms) var(--ease-out, ease-out);
+}
+
+:root:has(.site-bar.is-tucked:not(.is-open):not(:focus-within):not(:hover)) .tour-offer {
+  top: calc(var(--site-bar-top) + 28px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-offer {
+    transition: none;
+  }
+}

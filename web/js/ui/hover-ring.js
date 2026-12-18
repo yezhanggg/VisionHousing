@@ -8,8 +8,8 @@
  *   No reform on      the homes expected there under current law over the period
  *                     ("2,030" / "homes expected in 2027–2031 under current law").
  *   Reform(s) on      the homes the reform adds there ("85" / "homes added by this reform in
- *                     2027–2031"), whatever the map shades (% of baseline, per 1,000 homes or
- *                     homes added); the ring keeps the map's colours for the county.
+ *                     2027–2031"), whatever the map shades (% of baseline or the number of
+ *                     homes); the ring keeps the map's colours for the county.
  *   Other views       evidence coverage, a policy dial level and a funnel stage (ui/map-funnel.js) each show their one value the same way.
  *   Special cases     "Not measured" and "No permit records" are the large words, with one
  *                     plain line; a county with a figure that also has no permit records gets
@@ -25,7 +25,7 @@
  *       reply's `thresholds`: "Little effect" / "Adds some" / "Adds a lot"), one third of the
  *       ring each, with a tick at each break; a thin inner arc spans its P10 to P90. The last
  *       third runs from the top break to the highest P90 of any county in the reply.
- *   Reform on, "per 1,000 homes" or "homes added"   the map's four classes for that measure
+ *   Reform on, "Number of homes"   the map's four classes for homes added
  *       (the reply carries only their labels, no breaks): the parts up to the county's class
  *       are filled.
  *   Evidence coverage   one part per check; the checks the county meets are filled.
@@ -59,8 +59,8 @@
  * (`ringSentence`, used by ui/shell.js). All the card's words are real text.
  *
  *   HoverRing    the county card (ui/shell.js mounts it over the map)
- *   RingCard     the round card itself, for any face: ui/context-layer.js (sunny yard) and
- *                ui/districts-layer.js (districts) use it too
+ *   RingCard     the round card itself, for any face: ui/districts-layer.js (districts) uses
+ *                it too
  *   ColumnRing   the same card on the 3D columns (ui/columns.js), placed at the column's top
  *   ringSentence the ring's meaning in words for a county, for the keyboard announcement
  */
@@ -276,7 +276,7 @@ export function countyFace(row, map, measure = "change", dv = null) {
     note,
   };
   if (!any) return { ...face, ...rankRing(row, map) };
-  if (measure === "per_1000" || measure === "added") return { ...face, ...measureRing(row, map, measure) };
+  if (measure === "added") return { ...face, ...measureRing(row, map, measure) };
   // The default: added homes as a share of the county's own baseline, on the verdict classes.
   const word = map.classes?.find((c) => c.id === row.class)?.word || "";
   if (row.no_base) {
@@ -312,16 +312,15 @@ function rankRing(row, map) {
   };
 }
 
-/** Reform on, per 1,000 homes or homes added: the map's four classes for that measure. */
+/** Reform on, number of homes: the map's four classes for homes added. */
 function measureRing(row, map, measure) {
   const spec = (map.measures || []).find((m) => m.id === measure);
   const cls = row.measure_class?.[measure];
   const steps = spec && classSteps(spec.classes, cls, MEASURE_COLOURS);
   if (!steps) return { ring: EMPTY };
-  const unit = measure === "per_1000" ? "per 1,000 homes" : "homes added";
   return {
     ring: steps,
-    said: `Ring: the map's class ${steps.label} ${unit}, ${steps.at + 1} of ${steps.of}.`,
+    said: `Ring: the map's class ${steps.label} homes added, ${steps.at + 1} of ${steps.of}.`,
   };
 }
 
@@ -739,8 +738,8 @@ function keepYears(text) {
  * next opening sweeps in). `className`, `testid` and `fips` are for the card's own users.
  *
  * A face with a `line` is the simple card (the county card, the funnel, the 3D columns): the
- * name, one number and one plain line (and a small `note` in rare cases). Older faces (the
- * sunny-yard and district layers) still use `unit`, `range`, `cls`, `extra` and `cap`.
+ * name, one number and one plain line (and a small `note` in rare cases). The district
+ * layer's face still uses `unit`, `range`, `cls`, `extra` and `cap`.
  */
 export function RingCard({ face, id = "", src = hoverPoint, space = "map", className = "map-hover", testid = undefined, fips = undefined, middleOf = hoveredMiddle, children = null }) {
   const card = useRef(null);

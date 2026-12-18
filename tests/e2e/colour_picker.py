@@ -1,8 +1,8 @@
 """Drive the panel's list boxes in browser tests (web/js/ui/list-box.js).
 
 "Colour by" in the Map section (web/js/ui/map-shows.js) is a button
-(``data-testid="map-colour"``) that opens a list box of the five colours (homes, law,
-coverage, funnel, sun). The button's ``data-value`` is the colour shown; each option has the
+(``data-testid="map-colour"``) that opens a list box of the three colours (homes, law,
+coverage). The button's ``data-value`` is the colour shown; each option has the
 layer's own test id and ``data-value``. A greyed option has ``aria-disabled="true"`` and cannot
 be picked.
 
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from playwright.sync_api import Locator, Page, expect
 
-COLOURS = ["homes", "law", "coverage", "funnel", "sun"]
+COLOURS = ["homes", "law", "coverage"]
 
 
 def colour_button(scope: Page | Locator) -> Locator:

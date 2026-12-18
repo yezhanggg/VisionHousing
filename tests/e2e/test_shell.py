@@ -384,6 +384,29 @@ def open_expand(page: Page) -> None:
     expect(btn).to_have_attribute("aria-expanded", "true")
 
 
+def lead_details(page: Page):
+    """Open the State headline card's "Details" (closed by default) and return its panel.
+
+    The card shows its label, number, range, bar and key rows only; Details holds the rest (the
+    unit line and grade chip with a reform on, how it was got, then the checks: the back-test,
+    one reform's plausibility strip and the folded baseline card with its tags).
+    """
+    lead = page.locator('[data-zone="right"]').get_by_test_id("pv-lead")
+    toggle = lead.get_by_test_id("xp-toggle").first
+    expect(toggle).to_contain_text("Details", timeout=60000)
+    if toggle.get_attribute("aria-expanded") != "true":
+        toggle.click()
+    expect(toggle).to_have_attribute("aria-expanded", "true")
+    return lead.locator(".xp-panel").first
+
+
+def county_detail(page: Page) -> None:
+    """The open county's detail: shown at once under its facts, with no Expand to press."""
+    section = page.get_by_test_id("county-answer")
+    expect(section.get_by_test_id("county-detail")).to_be_visible(timeout=120000)
+    expect(section.get_by_test_id("look-expand")).to_have_count(0)
+
+
 def wait_screen(page: Page, route: str) -> None:
     """Wait until a route has drawn what it loads from the engine."""
     if route == "slides":
@@ -448,8 +471,6 @@ COLOUR_VALUES = {
     "Homes added": "homes",
     "What the law changes": "law",
     "Evidence coverage": "coverage",
-    "Funnel stage": "funnel",
-    "Sunny yard": "sun",
 }
 SWITCH_LAYERS = {
     "Districts": "layer-districts",
@@ -796,10 +817,11 @@ def test_state_numbers_equal_the_api(browser, base_url):
             [
                 f"{b['p10']} to {b['p90']}",
                 f"{a['p10']} to {a['p90']}",
-                c["per_1000"]["shown"]["p50"],
                 c["change"]["shown"]["p50"],
             ]
         )
+    # No per-1,000 column: the table follows the map's two units.
+    expect(page.locator(".county-table thead")).not_to_contain_text("Per 1,000")
     # Sorting by the change puts the largest first (a number column sorts high to low first).
     page.get_by_role("button", name=re.compile("^Change, middle")).click()
     top = max(reply["counties"], key=lambda c: c["change"]["p50"])
@@ -818,8 +840,8 @@ def test_county_on_the_answer_shades_tracts(browser, base_url):
     expect(panel).to_be_visible()
     fips = panel.get_attribute("data-geoid")
     expect(page).to_have_url(re.compile(rf"#/state\?.*&c={fips}$"))
-    # The tracts are part of the county's full profile, under its Expand.
-    open_expand(page)
+    # The tracts are part of the county's full profile, shown at once.
+    county_detail(page)
     county = api(base_url, f"states/TL/counties/{fips}?s=TL&r=adu,fees")
     tracts = county["tract_results"]["reforms"]["adu"]["tracts"]
     expect(panel.locator(".tract-map path")).to_have_count(len(county["tracts"]), timeout=30000)
@@ -1367,7 +1389,7 @@ def check_place(page: Page) -> None:
         expect(page.locator(".result-tabs")).to_have_count(0)
     title = section.locator("#county-title")
     expect(title).to_have_text(re.compile(r"\S"))
-    open_expand(page)
+    county_detail(page)
     expect(section.locator(".place-card").first).to_be_visible(timeout=15000)
     # The sources sit in the profile's one "More detail" fold.
     page.get_by_test_id("place-detail").locator("summary").first.click()
@@ -1390,12 +1412,18 @@ def check_place(page: Page) -> None:
     # a county found there opens on the Answer, in the county section.
     search = page.get_by_role("combobox", name=re.compile("^Find a county"))
     expect(page.locator("[data-zone=left] input[type=search]")).to_have_count(1)
-    other = page.locator("#map-find-list option").last
-    expect(other).to_be_attached(timeout=15000)
-    search.fill(other.get_attribute("value"))
-    search.press("Enter")
+    # Typing shows a short list of matching counties under the field (no browser list);
+    # a click on one opens it.
+    expect(page.locator("#map-find-list, [data-zone=left] datalist")).to_have_count(0)
+    search.fill("county")
+    options = page.get_by_test_id("county-find-list").get_by_role("option")
+    expect(options.first).to_be_visible(timeout=15000)
+    assert 1 <= options.count() <= 8
+    other = options.last
+    name = other.inner_text()
+    other.click()
     expect(page).to_have_url(re.compile(r"#/state\?.*&c=990\d\d$"))
-    expect(title).to_contain_text(other.get_attribute("value"))
+    expect(title).to_contain_text(name)
 
 
 def test_place_route_loads_a_testland_profile(browser, base_url):
@@ -1516,7 +1544,7 @@ def test_static_site_says_what_needs_the_local_app(browser, static_url):
     page.goto(f"{static_url}#/place/{tract}?v=1&s=TL")
     expect(page).to_have_url(re.compile(r"#/state\?.*&c=99001$"))
     expect(page.get_by_test_id("county-answer")).to_have_attribute("data-geoid", "99001")
-    open_expand(page)
+    county_detail(page)
     expect(page.locator(".place-card").first).to_be_visible(timeout=15000)
     expect(page.get_by_test_id("local-sections")).to_have_count(0)
     assert not [u for u in asked if "/profiles/tract" in u or "/places/tracts-" in u], asked
@@ -1792,8 +1820,8 @@ def test_place_charts_draw_from_the_api_schema(browser, base_url):
 
     page.route("**/api/v1/profile/TL/99001", answer)
     page.goto(f"{base_url}#/state?v=1&s=TL&c=99001")
-    # The section cards are the county's full profile, under its Expand.
-    open_expand(page)
+    # The section cards are the county's full profile, shown at once.
+    county_detail(page)
     sec = page.locator(f"#sec-{people['key']}")
     expect(sec.locator(".place-headline")).to_have_text("Fixture: headline")
     expect(sec.locator(".place-points li")).to_have_text(["Point one", "Point two"])
@@ -1894,13 +1922,18 @@ def test_legend_switches_to_evidence_coverage(browser, base_url):
     for c in reply["counties"]:
         cell = page.locator(f'.county-table tr[data-fips="{c["fips"]}"] .cov-cell .class-chip')
         expect(cell).to_have_text(c["coverage"]["word"])
-    per = next(m for m in reply["measures"] if m["id"] == "per_1000")
+    added = next(m for m in reply["measures"] if m["id"] == "added")
     map_layer(page, "Homes added")
-    page.locator(".map-section").get_by_role("radio", name="Per 1,000 homes").check()
-    expect(key.locator(".key-title")).to_have_text(per["title"])
+    units = page.locator(".map-section").get_by_test_id("map-units")
+    # Two units only: % of baseline and the number of homes (no per 1,000).
+    expect(units.get_by_role("radio")).to_have_count(2)
+    expect(units.locator(".ms-chip")).to_have_text(["% of baseline", "Number of homes"])
+    units.get_by_role("radio", name="Number of homes").check()
+    expect(key.locator(".key-title")).to_have_text(added["title"])
     expect(key.get_by_test_id("key-layer")).to_have_text(
-        "Homes added · Per 1,000 homes · by county"
+        "Homes added · Number of homes · by county"
     )
+    expect(key).not_to_contain_text("per 1,000")
     shoot(page, "desktop-coverage-map")
     assert watch.problems == []
     context.close()
@@ -2025,22 +2058,23 @@ def test_map_funnel_step_changes_the_counts(browser, base_url):
     page.keyboard.press("Enter")
     panel = page.get_by_test_id("county-answer")
     expect(panel.locator("#county-title")).to_have_text(county["name"])
-    # The funnel's stages sit with the county's tracts, under its Expand.
-    open_expand(page)
+    # The funnel's stages sit with the county's tracts, in its detail.
+    county_detail(page)
     funnel = panel.locator(".map-funnel")
     expect(funnel).to_be_visible(timeout=30000)
     steps = api(base_url, "states/TL/tract-funnel?s=TL&r=adu")["funnel"]["adu"]["steps"]
     tabs = funnel.get_by_role("tab")
-    # "Homes added" first, then one tab per stage; the map opens on the homes added.
+    # One tab per stage in order ("1. Covered" ...), then "N. Homes added", which the map
+    # opens on.
     expect(tabs).to_have_count(len(steps) + 1)
-    expect(tabs.first).to_have_text("Homes added")
-    expect(tabs.first).to_have_attribute("aria-selected", "true")
+    expect(tabs.last).to_have_text(f"{len(steps) + 1}. Homes added")
+    expect(tabs.last).to_have_attribute("aria-selected", "true")
     # No line explains the stepper: the selected tab says what the map shows.
     expect(funnel.get_by_test_id("funnel-homes-added")).to_have_count(0)
     expect(funnel.locator(".map-funnel-how")).to_have_count(0)
     expect(page.locator(".map-legend .funnel-key")).to_have_count(0)
     expect(page.locator(".map-legend .key-ramp")).to_be_visible()
-    tabs.nth(1).click()
+    tabs.nth(0).click()
     state = funnel.locator(".map-funnel-counts > div").nth(1).locator("dd")
     here = funnel.locator(".map-funnel-counts > div").first.locator("dd")
 
@@ -2050,16 +2084,16 @@ def test_map_funnel_step_changes_the_counts(browser, base_url):
     expect(state).to_have_text(say(steps[0]))
     first = here.inner_text()
     last = len(steps) - 1
-    tabs.nth(last + 1).click()
-    expect(tabs.nth(last + 1)).to_have_attribute("aria-selected", "true")
+    tabs.nth(last).click()
+    expect(tabs.nth(last)).to_have_attribute("aria-selected", "true")
     expect(state).to_have_text(say(steps[last]))
     expect(here).not_to_have_text(first)
     if steps[last]["unit"] != steps[last - 1]["unit"]:
         expect(funnel.locator(".map-funnel-unit")).to_contain_text("Scale changes: now")
     # Left / Right move between stages.
-    tabs.nth(last + 1).focus()
+    tabs.nth(last).focus()
     page.keyboard.press("ArrowLeft")
-    expect(tabs.nth(last)).to_have_attribute("aria-selected", "true")
+    expect(tabs.nth(last - 1)).to_have_attribute("aria-selected", "true")
     expect(state).to_have_text(say(steps[last - 1]))
     legend = page.locator(".map-legend .funnel-key .key-title")
     expect(legend).to_contain_text(steps[last - 1]["words"])
@@ -2198,7 +2232,7 @@ def test_card_headings_are_unique_and_levelled(browser, base_url):
         browser, base_url, "#/place/99001", DESKTOP, query="v=1&s=TL&r=adu,fees"
     )
     wait_screen(page, "place")
-    open_expand(page)
+    county_detail(page)
     expect(page.get_by_test_id("implementation")).to_have_count(2, timeout=30000)
     # These cards sit in the profile's one "More detail" fold.
     page.get_by_test_id("place-detail").locator("summary").first.click()
@@ -2303,18 +2337,16 @@ def test_keyboard_path_through_the_zones_and_the_map_tools(browser, base_url):
     tab_until(page, "el.matches('.map-canvas canvas')", key="Shift+Tab")
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Enter")
-    # The county opens on the Answer; its funnel stages sit under its Expand.
+    # The county opens on the Answer; its funnel stages sit in its detail, shown at once.
     expect(page.locator("#county-title")).to_be_focused(timeout=30000)
-    expand = page.get_by_test_id("county-answer").get_by_test_id("look-expand")
-    if expand.get_attribute("aria-expanded") != "true":
-        tab_until(page, "el.matches('.county-answer .look-expand')")
-        page.keyboard.press("Enter")
+    expect(page.get_by_test_id("county-answer").get_by_test_id("look-expand")).to_have_count(0)
     funnel = page.locator(".county-answer .map-funnel")
     expect(funnel).to_be_visible(timeout=30000)
     tabs = funnel.get_by_role("tab")
     tab_until(page, "el.closest('.map-funnel') && el.getAttribute('role') === 'tab'")
+    # Focus lands on the shown tab ("N. Homes added", the last); Right wraps to step 1.
     page.keyboard.press("ArrowRight")
-    expect(tabs.nth(1)).to_have_attribute("aria-selected", "true")
+    expect(tabs.nth(0)).to_have_attribute("aria-selected", "true")
     fplay = funnel.locator(".map-funnel-play")
     tab_until(page, "el.matches('.map-funnel-play')", key="Shift+Tab")
     page.keyboard.press("Space")

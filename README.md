@@ -128,7 +128,7 @@ For another state, use its two-letter code: `VT`, `MA`, `WY`, `OH`, `NC`, `MI`, 
 
 **Keys.** Copy `.env.example` to `.env` and fill in only what you want; the file explains each key. A free `CENSUS_API_KEY` makes the survey download of `make data` faster (the numbers are the same). An `API_DATA_GOV_KEY` adds FBI crime counts to the place profile.
 
-**Background facts.** The facts in the Background drawer never feed the estimate. `make context STATE=PA` builds them; it needs `make data` for that state first. Its American Community Survey facts need a free `CENSUS_API_KEY` in `.env`; without it those facts show as "not in this build" and the rest still runs. `make context-sun STATE=PA` adds the *Sunny yard* map layer; it takes hours per state and resumes where it stopped.
+**Background facts.** The facts in the Background drawer never feed the estimate. `make context STATE=PA` builds them; it needs `make data` for that state first. Its American Community Survey facts need a free `CENSUS_API_KEY` in `.env`; without it those facts show as "not in this build" and the rest still runs. `make context-sun STATE=PA` adds the sunny-yard facts; it takes hours per state and resumes where it stopped.
 
 **Files saved by hand (Massachusetts, North Carolina).** A few state files refuse scripted downloads, and the build respects that. Pennsylvania and Vermont need none. Without them `make data` still finishes and its build notes say what is missing.
 

@@ -110,7 +110,7 @@ def test_unknown_service_area_shows_as_unknown(browser, sites):
     answer = page.get_by_test_id("county-answer")
     expect(answer.locator(".county-answer-body")).to_be_visible(timeout=30000)
     expect(answer.get_by_role("heading", level=2)).to_have_text(whole["name"])
-    shell.open_expand(page)
+    shell.county_detail(page)
     body = page.locator("main#main")
     for key in ("sewer_unknown", "sewer_verified"):
         expect(body).to_contain_text(county[key]["label"], timeout=30000)

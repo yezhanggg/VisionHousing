@@ -47,7 +47,9 @@ def test_switching_to_a_package_drops_the_old_range_at_once(browser, base_url):
 def test_package_headline_has_a_grade_chip(browser, base_url):
     context, page, watch = open_route(browser, base_url, "state", DESKTOP, query=MANY)
     wait_results(page)
-    chip = page.get_by_test_id("grade-chip").first
+    # The chip sits in the headline's Details, closed by default.
+    expect(page.get_by_test_id("grade-chip")).to_have_count(0)
+    chip = shell.lead_details(page).get_by_test_id("grade-chip").first
     expect(chip).to_be_visible(timeout=30000)
     expect(chip).to_contain_text("Evidence grade")
     chip.click()

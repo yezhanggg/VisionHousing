@@ -209,8 +209,9 @@ OLD_ANSWER_TOP = 373
 GAIN = 150
 
 ANSWER_TOP_JS = """() => { const body = document.querySelector('#dock-right-body');
-  const kids = [...body.children].filter((el) => !el.matches('.rs-sticky')
-    && el.getBoundingClientRect().height > 0);
+  const kids = [...body.children]
+    .flatMap((el) => (el.matches('.state-answer') ? [...el.children] : [el]))
+    .filter((el) => !el.matches('.rs-sticky') && el.getBoundingClientRect().height > 0);
   return kids.length ? kids[0].getBoundingClientRect().top : null; }"""
 
 

@@ -3,8 +3,8 @@
 One layer control, fewer tabs, one gap component:
 
 - The left panel's "Map" section is the only control that picks what the map shades: one
-  radio group with every layer in view (Homes added, What the law changes, Evidence coverage,
-  Funnel stage, Districts, Sunny yard, the Timeline switch), its layers exclusive; the legend
+  list of three colours (Homes added, What the law changes, Evidence coverage) and the
+  Districts and Timeline switches, its layers exclusive; a funnel stage comes from Why; the legend
   only explains (no buttons but its classes); the camera (zoom, fit, 2D / 3D) is one row
   under the key and the search is alone at the bottom.
 - The Reform screen (Why) is short by default with one row of jump links (Decision, Drivers
@@ -91,10 +91,10 @@ def test_one_map_layer_control(browser, base_url):
     wait_results(page)
     shows = page.locator('[data-zone="left"] .map-section')
     expect(shows).to_have_count(1)
-    # "Colour by" (a list of five colours), the Districts switch and the Timeline switch (off
-    # at first; the old Over time switch is gone) and no line that says what the section or
-    # the map shows.
-    expect(colour_options(shows)).to_have_count(5)
+    # "Colour by" (a list of three colours: no funnel stage, no sunny yard), the Districts
+    # switch and the Timeline switch (off at first; the old Over time switch is gone) and no
+    # line that says what the section or the map shows.
+    expect(colour_options(shows)).to_have_count(3)
     expect(shows.locator("input[role=switch]")).to_have_count(2)
     expect(shows.get_by_test_id("layer-districts")).to_have_count(1)
     expect(shows.get_by_test_id("layer-timeline")).not_to_be_checked()
@@ -142,14 +142,20 @@ def test_one_map_layer_control(browser, base_url):
     expect_colour(shows, "coverage")
     expect(page.get_by_test_id("law-key")).to_have_count(0)
     expect(key.get_by_test_id("key-layer")).to_have_text("Evidence coverage · by county")
-    # The funnel stage is a colour too; the left panel's stage tabs follow it.
-    shell.map_layer(page, "Funnel stage")
-    expect_colour(shows, "funnel")
-    expect(page.locator(".map-funnel").get_by_role("tab").nth(1)).to_have_attribute(
-        "aria-selected", "true"
-    )
+    # The funnel stage is not a colour: it comes from Why's stage tabs, which still colour the
+    # map; picking a colour takes the stage off.
+    page.get_by_test_id("map-colour").click()
+    expect(page.locator("[data-testid=map-colour-list] [role=option]")).to_have_count(3)
+    expect(page.locator("[data-testid=map-colour-list]")).not_to_contain_text("Funnel stage")
+    page.keyboard.press("Escape")
+    stage = page.locator(".map-funnel").get_by_role("tab").nth(1)
+    stage.click()
+    expect(stage).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_test_id("map-fold")).to_have_attribute("data-layer", "funnel")
+    expect(key.get_by_test_id("key-layer")).to_have_text("Funnel stage · by county")
     shell.map_layer(page, "Homes added")
     expect_colour(shows, "homes")
+    expect(page.get_by_test_id("map-fold")).to_have_attribute("data-layer", "homes")
     shoot(page, "part-c-map-shows")
     # On State the law map is offered but greyed, with its reason.
     page.goto(f"{base_url}#/state?v=1&s=TL&r=adu")
@@ -234,13 +240,26 @@ def test_reform_has_four_tabs_and_state_none(browser, base_url):
     freq = run["explanation"]["readouts"]["adu"]["frequency"]["text"]
     expect(right.get_by_test_id("pv-limits")).not_to_contain_text(freq)
     expect(right.get_by_test_id("pv-limits").locator("li")).to_have_count(1)
-    # "4 How sure" in groups under sub-headings: Chances (one reform), Evidence, Checks, Not
-    # counted. The chances are the run's own rows, one aligned row each ("At least N homes"),
-    # and the headline card holds none; the first limit is the Not counted group's bullet.
+    # "4 How sure" in groups under sub-headings: Chances (one reform), Evidence, Not counted.
+    # The chances are the run's own rows, one aligned row each ("At least N homes"), and the
+    # headline card holds none; the first limit is the Not counted group's bullet. The checks
+    # (the back-test, the plausibility strip, the baseline card) sit in the headline's Details.
     sure = right.get_by_test_id("pv-sure")
     chances = run["explanation"]["readouts"]["adu"].get("chances") or []
-    heads = (["Chances"] if chances else []) + ["Evidence", "Checks", "Not counted"]
+    heads = (["Chances"] if chances else []) + ["Evidence", "Not counted"]
     expect(sure.locator(".sure-sub")).to_have_text(heads)
+    for testid in ("backtest-line", "baseline-card", "plausibility-line", "sure-checks"):
+        expect(sure.get_by_test_id(testid)).to_have_count(0)
+    lead = right.get_by_test_id("pv-lead")
+    for testid in ("unit-line", "grade-chip", "lead-checks"):
+        expect(lead.get_by_test_id(testid)).to_have_count(0)
+    checks = shell.lead_details(page).get_by_test_id("lead-checks")
+    rel = api(base_url, "validation?state=TL").get("reliability") or {}
+    if any((rel.get(k) or {}).get("sentence") for k in ("state_range", "county_ranges")):
+        expect(checks.get_by_test_id("backtest-line")).to_be_visible()
+    expect(checks.get_by_test_id("baseline-card")).to_be_visible()
+    expect(lead.get_by_test_id("unit-line")).to_be_visible()
+    expect(lead.get_by_test_id("grade-chip")).to_be_visible()
     expect(right.get_by_test_id("pv-lead").get_by_test_id("pv-chances")).to_have_count(0)
     if chances:
         rows = sure.get_by_test_id("sure-chances").locator(".al-chance")
@@ -277,8 +296,19 @@ def test_state_with_nothing_on_shows_the_baseline_and_basics(browser, base_url):
     state_r = rel.get("state_range") or {}
     county = rel.get("county_ranges") or {}
     said, who = (state_r, "state range") if state_r.get("sentence") else (county, "county ranges")
+    # The card shows its label, number, range, bar and key rows only: the back-test and the
+    # baseline card (with its tags) wait in its Details, closed by default.
+    for testid in ("backtest-line", "baseline-card", "bc-fold-warning", "unit-line"):
+        expect(lead.get_by_test_id(testid)).to_have_count(0)
+    toggle = lead.get_by_test_id("xp-toggle")
+    expect(toggle).to_have_count(1)
+    expect(toggle).to_have_text(re.compile(r"Details$"))
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    expect(lead).not_to_contain_text("How we got this")
+    details = shell.lead_details(page)
+    expect(details.get_by_test_id("baseline-card")).to_be_visible()
     if said.get("sentence") and said.get("cases"):
-        line = lead.get_by_test_id("backtest-line")
+        line = details.get_by_test_id("backtest-line")
         expect(line).not_to_have_attribute("open", re.compile(".*"))
         expect(line.locator("summary")).to_have_text(
             f"Checked against the past: {who} caught {said['covered']:,} of {said['cases']:,}"

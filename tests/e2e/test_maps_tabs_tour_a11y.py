@@ -11,9 +11,10 @@ On the static build with the committed exports (Pennsylvania), this checks:
   body, which is the tabpanel labelled by the selected tab; Left / Right (round the ends),
   Home and End move the keyboard along the row without opening anything; Enter and Space open
   the tab with the keyboard on it, which is then selected and keeps the keyboard;
-- "Expand" at the end of a Look closer view's short view says whether it is open
-  (aria-expanded) and which part it opens (aria-controls), the part is hidden while closed and
-  shown once open; "Show less" puts the keyboard back on the button;
+- "Expand" at the end of a Look closer view's short view (Compare, Why) says whether it is
+  open (aria-expanded) and which part it opens (aria-controls), the part is hidden while closed
+  and shown once open; "Show less" puts the keyboard back on the button; a county on the
+  Answer has no Expand: its detail is a named region, shown at once;
 - the time bar waits for the Timeline switch (off at first; the old Over time switch is gone),
   and once on its slider names its year;
 - the first-visit tour offer: a named dialog, the next Tab stop after the top bar, Esc inside
@@ -247,14 +248,28 @@ def test_results_tabs_are_a_tablist_with_arrow_keys(browser, site_url):
 # ----------------------------------------------------------------------------- Expand
 
 
+def test_county_detail_shows_at_once_with_no_expand(browser, site_url):
+    context, page, watch = open_pa(browser, site_url, COUNTY)
+    section = page.get_by_test_id("county-answer")
+    part = section.get_by_test_id("county-detail")
+    expect(part).to_be_visible(timeout=60000)
+    ds.quiet(page)
+    expect(page.get_by_test_id("look-expand")).to_have_count(0)
+    expect(page.get_by_test_id("look-less")).to_have_count(0)
+    assert part.get_attribute("role") == "region"
+    assert (part.get_attribute("aria-label") or "").endswith(": details")
+    expect(page.get_by_test_id("state-answer")).to_be_hidden()
+    assert watch.problems == []
+    context.close()
+
+
 @pytest.mark.parametrize(
     "route",
     [
         f"#/compare?v=1&s=PA&r={FIVE}",
-        COUNTY,
         f"#/reform/adu?v=1&s=PA&r={FIVE}",
     ],
-    ids=["compare", "county", "why"],
+    ids=["compare", "why"],
 )
 def test_expand_says_open_and_what_it_controls(browser, site_url, route):
     context, page, watch = open_pa(browser, site_url, route)
@@ -408,9 +423,9 @@ def test_hover_menu_closes_on_escape_and_opens_for_the_keyboard(browser, site_ur
     [
         (f"#/state?v=1&s=PA&r={FIVE}", "[data-testid=pv-top-counties]", False),
         (f"#/compare?v=1&s=PA&r={FIVE}", "[data-testid=tiny-map-reform]", True),
-        (COUNTY, "[data-testid=look-more]", False),
+        (COUNTY, "[data-testid=county-detail]", False),
     ],
-    ids=["top-counties", "compare-tiny", "county-expand"],
+    ids=["top-counties", "compare-tiny", "county-detail"],
 )
 def test_maps_tabs_tour_meet_aa_contrast(browser, site_url, route, sel, expand):
     context, page, watch = open_pa(browser, site_url, route)

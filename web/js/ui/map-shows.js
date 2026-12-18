@@ -5,11 +5,10 @@
  * (the left panel holds the inputs only):
  *
  *   Colour by     [Homes added ▾]  a list box (ColourPicker, drawn by the shared ListBox of
- *                 ui/list-box.js): Homes added, What the law changes, Evidence coverage, Funnel
- *                 stage, Sunny yard, each a row with its legend's swatch, its name and one plain
- *                 line on what it shows (a layer that does not apply here is greyed, with its
- *                 reason as that line)
- *   Show as       ( ) % of baseline  ( ) Per 1,000 homes  ( ) Number of homes
+ *                 ui/list-box.js): Homes added, What the law changes, Evidence coverage, each a
+ *                 row with its legend's swatch, its name and one plain line on what it shows (a
+ *                 layer that does not apply here is greyed, with its reason as that line)
+ *   Show as       ( ) % of baseline  ( ) Number of homes
  *   [switch]      Districts: the state's legislative districts (where they are exported; a
  *                 switch that cannot be used here is greyed, its reason the tooltip and its
  *                 description for screen readers, so the panel never changes height)
@@ -27,14 +26,11 @@
  * Layers not drawn by this build are listed in `MORE_LATER` only as a note for the next
  * build; none is offered.
  *
- * "Sunny yard" (ui/context-layer.js) is a context layer: background facts, never read by the
- * estimate. It is offered only while a county is open on the Answer (the shell then passes the
- * route name "place"), and greyed with its reason elsewhere ("open a county on the Answer") and
- * in a state whose context reply has no sunny-yard records. While it is on, a "Day" row picks
- * one of its four days (the reply's own day words).
+ * A funnel stage is put on the map from the Why tab (ui/map-funnel.js), not from this list;
+ * while one is on, the list names the last colour and picking a colour takes the stage off.
  *
  * The state lives where it always did (no new state): `lawView` (ui/law-changes.js),
- * `districtView`, `mapFunnel`, `contextLayer`, `timelineView` (ui/map-state.js), `mapMeasure` (ui/panel.js) and
+ * `districtView`, `mapFunnel`, `timelineView` (ui/map-state.js), `mapMeasure` (ui/panel.js) and
  * the basemap preference (ui/map.js). `layerOf()` reads them in the same order the shell
  * gives them priority, so the control always shows what the map draws.
  *
@@ -45,23 +41,19 @@
  * No number is made here: these are switches.
  */
 import "../../css/map-shows.css";
-import { reformById } from "../content/reforms.js";
 import { html, useId } from "../lib/html.js";
 import { Icon } from "./icons.js";
 import { ListBox } from "./list-box.js";
 import { basemapState, basemapWanted, camera, setBasemap } from "./map.js";
-import { bearing, contextLayer, contextView, dialView, districtView, mapFunnel, mapTilt, setMapTilt, showRange, timelineView, view3d } from "./map-state.js";
+import { bearing, dialView, districtView, mapFunnel, mapTilt, setMapTilt, showRange, timelineView, view3d } from "./map-state.js";
 import { mapMeasure, measurePicked } from "./panel.js";
 import { openTour } from "./topbar.js";
 import { LAW_REFORMS, lawView } from "./law-changes.js";
 import { setDistricts, useDistrictsCheck } from "./districts-layer.js";
-import { stagesOf, useTractFunnel } from "./map-funnel.js";
-import { useContextLayer } from "./context-layer.js";
 
 /** The units of "Homes added" (ids of the map reply's measures) and their words. */
 export const UNITS = [
   ["change", "% of baseline"],
-  ["per_1000", "Per 1,000 homes"],
   ["added", "Number of homes"],
 ];
 
@@ -70,12 +62,10 @@ export const MORE_LATER = ["context indicator"];
 
 /**
  * The layer the map shows now, in the shell's order of priority. `name` is the route name the
- * shell passes: "place" while a county is open on the Answer (the only place the sunny yard is
- * offered), "reform" on Why.
+ * shell passes ("reform" on Why). "funnel" is a stage put on the map from the Why tab.
  */
 export function layerOf({ name, measure }) {
   if (timelineView.value.on) return "timeline";
-  if (name === "place" && contextLayer.value.on) return "sun";
   if (name === "reform" && lawView.value.on) return "law";
   if (districtView.value.on) return "districts";
   if (name === "reform" && mapFunnel.value.reform && mapFunnel.value.step >= 0) return "funnel";
@@ -89,14 +79,12 @@ export const LAYER_WORDS = {
   coverage: "Evidence coverage",
   funnel: "Funnel stage",
   districts: "Districts",
-  sun: "Sunny yard",
   timeline: "Timeline",
 };
 
 /** Switch every layer off but `keep`; "homes" and "coverage" go back through the measure. */
 function switchTo(layer, { measure, opening }) {
   if (layer !== "timeline" && timelineView.peek().on) timelineView.value = { ...timelineView.peek(), on: false };
-  if (layer !== "sun" && contextLayer.peek().on) contextLayer.value = { ...contextLayer.peek(), on: false };
   if (layer !== "law" && lawView.peek().on) lawView.value = { ...lawView.peek(), on: false };
   if (layer !== "districts" && districtView.peek().on) setDistricts({ on: false, picked: "" });
   if (layer !== "funnel" && mapFunnel.peek().reform && mapFunnel.peek().step >= 0) {
@@ -118,24 +106,10 @@ function switchTo(layer, { measure, opening }) {
     view3d.value = false;
     timelineView.value = { ...timelineView.peek(), on: true };
   }
-  if (layer === "funnel") mapFunnel.value = { ...mapFunnel.peek(), step: 0, preview: -1 };
-  if (layer === "sun") {
-    // A flat map: the 3D columns show homes, not the context.
-    contextLayer.value = { ...contextLayer.peek(), on: true };
-    view3d.value = false;
-  }
   if (layer === "coverage") {
     mapMeasure.value = "coverage";
     measurePicked.value = true;
   }
-}
-
-/** County names by geoid from the map reply (for the context layer's hover card), kept per reply. */
-const namesOf = new WeakMap();
-function countyNames(map) {
-  if (!map?.counties) return {};
-  if (!namesOf.has(map)) namesOf.set(map, Object.fromEntries(map.counties.map((c) => [c.fips, c.name])));
-  return namesOf.get(map);
 }
 
 /** The reader's last unit of "Homes added" (kept while evidence coverage is shown). */
@@ -149,15 +123,13 @@ function pickUnit(id) {
 }
 
 /** The colours the list offers (the Districts map mode is a switch). */
-const COLOURS = ["homes", "law", "coverage", "funnel", "sun"];
+export const COLOURS = ["homes", "law", "coverage"];
 
 /** One plain line per colour: what the map shows with it on (the option's second line). */
 export const COLOUR_NOTES = {
   homes: "Homes each county adds with the reforms on",
   law: "Where the reform is already or newly allowed",
   coverage: "How much local data backs each county",
-  funnel: "Each county at one step, lots to permits",
-  sun: "Yard sun on one day; background only",
 };
 
 /** Each colour's swatch: the legend's own fill tokens (ui/map.js MEASURE_COLOURS, CLASS_COLOURS). */
@@ -165,13 +137,11 @@ const SWATCHES = {
   homes: ["--seq-2", "--seq-4", "--seq-6"],
   law: ["--no-data", "--seq-2", "--seq-5", "--seq-6"],
   coverage: ["--seq-1", "--seq-3", "--seq-5"],
-  funnel: ["--seq-1", "--seq-2", "--seq-3", "--seq-4", "--seq-5", "--seq-6"],
-  sun: ["--seq-2", "--seq-3", "--seq-4", "--seq-5", "--seq-6"],
 };
 
 /**
  * "Colour by": the shared list box (ui/list-box.js) in the panel's own look, a button that shows
- * the colour on and a list of the five colours, each a row with its legend swatch, its name and
+ * the colour on and a list of the three colours, each a row with its legend swatch, its name and
  * one plain line. Keys: arrows, Home and End move; Enter or Space picks; Escape closes and gives
  * focus back to the button; a letter jumps to the next colour that starts with it. A greyed
  * colour cannot be picked; its line says why.
@@ -195,12 +165,12 @@ let lastColour = "homes";
 /**
  * "3 Map", in every screen's left panel (the shell hands it to the left dock through
  * `MapSectionSlot`, ui/dock.js). `name`/`param` the route; `map` the map reply; `measure` the
- * measure the map shades now; `opening` the measure it opens on; `state`, `overrides` the
- * scenario; `pending` true while a reform is on and its map reply is still on its way: the
+ * measure the map shades now; `opening` the measure it opens on; `state` the state;
+ * `pending` true while a reform is on and its map reply is still on its way: the
  * "Show as" row is then held, greyed, at its size, so nothing under it moves when the reply
  * lands (no layout shift on load).
  */
-export function MapSection({ name, param, map, measure, opening, state, overrides = {}, pending = false }) {
+export function MapSection({ name, param, map, measure, opening, state, pending = false }) {
   const layer = layerOf({ name, measure });
   const any = (map?.reforms?.length || 0) > 0;
   const have = new Set((map?.measures || []).map((m) => m.id));
@@ -210,19 +180,10 @@ export function MapSection({ name, param, map, measure, opening, state, override
   const lawWhy = lawHere ? "" : name === "reform" ? "this reform has no law map" : "open Why for one reform";
   // While the reply is on its way no reason is written (it would vanish when the reply lands).
   const covWhy = have.has("coverage") || held ? "" : any ? "not in this map reply" : "switch a reform on first";
-  const stages = stagesOf(useTractFunnel(state, name === "reform" ? param : "", overrides).data, param).length;
-  const funnelWhy = name !== "reform" ? "open Why for one reform" : stages ? "" : `${reformById(param)?.short || "this reform"} works by county`;
   const districts = useDistrictsCheck(state);
-  useContextLayer(name === "place" ? state : "", countyNames(map));
-  const ctx = contextView.value;
-  const sunWhy = name !== "place"
-    ? "open a county on the Answer"
-    : !ctx || ctx.state !== state || ctx.status === "loading"
-      ? "loading the state context"
-      : ctx.status !== "ok" ? ctx.why : "";
   const how = { measure, opening };
-  const why = { homes: "", law: lawWhy, coverage: covWhy, funnel: funnelWhy, sun: sunWhy };
-  const testids = { homes: "layer-homes", law: "law-mode", coverage: "layer-coverage", funnel: "layer-funnel", sun: "layer-sun" };
+  const why = { homes: "", law: lawWhy, coverage: covWhy };
+  const testids = { homes: "layer-homes", law: "law-mode", coverage: "layer-coverage" };
   if (COLOURS.includes(layer)) lastColour = layer;
   const colour = COLOURS.includes(layer) ? layer : why[lastColour] ? "homes" : lastColour;
   const districtsOn = layer === "districts";
@@ -252,19 +213,6 @@ export function MapSection({ name, param, map, measure, opening, state, override
           </label>`)}
         </div>
       </fieldset>`)}
-    ${layer === "sun" && ctx?.status === "ok" && html`<fieldset class="ms-field ms-days" data-testid="sun-days">
-      <legend class="ms-legend">Day of the sunny yard</legend>
-      <div class="ms-chips">
-        ${ctx.days.map((d) => {
-          const on = (contextLayer.value.day || ctx.days[0].id) === d.id;
-          return html`<label class="ms-chip" data-day=${d.id} key=${d.id}>
-            <input type="radio" name="map-sun-day" value=${d.id} checked=${on}
-              onChange=${() => (contextLayer.value = { ...contextLayer.peek(), day: d.id })} />
-            <span>${d.label}</span>
-          </label>`;
-        })}
-      </div>
-    </fieldset>`}
     <div class="ms-switches">
       <label class=${`ms-switch ${districtsWhy ? "is-off" : ""}`} data-layer="districts" data-check=${districts}
           title=${districtsWhy || undefined}>
@@ -298,7 +246,6 @@ export function MapSection({ name, param, map, measure, opening, state, override
 /** The camera: one row directly under the legend, at the bottom right of the map. */
 export function CameraStack() {
   const three = view3d.value;
-  const sun = contextLayer.value.on;
   const tilted = three && Math.abs(bearing.value) > 3;
   return html`<div class="camera-stack" role="group" aria-label="Map camera" data-zone="camera">
     <button type="button" class="btn btn-quiet btn-icon cam-btn" onClick=${() => camera.zoomIn()} title="Zoom in">
@@ -318,8 +265,8 @@ export function CameraStack() {
           view3d.value = false;
           setMapTilt(false);
         }}>2D</button>
-      <button type="button" class="seg cam-btn" aria-pressed=${three ? "true" : "false"} disabled=${sun}
-        title=${sun ? "The 3D view shows the scenario; switch Sunny yard off first" : "Each county raised as its own shape by the homes it adds (tracts as columns close in)"}
+      <button type="button" class="seg cam-btn" aria-pressed=${three ? "true" : "false"}
+        title="Each county raised as its own shape by the homes it adds (tracts as columns close in)"
         onClick=${() => {
           view3d.value = true;
         }}>3D</button>

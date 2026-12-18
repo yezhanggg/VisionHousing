@@ -191,7 +191,7 @@
   border-radius: 0;
 }
 
-/* "Show as" and the sunny-yard day: small chips in one row. */
+/* "Show as": small chips in one row. */
 .ms-chips {
   display: flex;
   flex-wrap: wrap;
@@ -242,19 +242,6 @@
    but shows nothing, so nothing under it moves when the reply lands. */
 .ms-units.is-held {
   visibility: hidden;
-}
-
-/* While the context layer is on, its own hover card (ui/context-layer.js) replaces the homes one. */
-.shell:has(.ctx-hover) .map-hover:not(.ctx-hover) {
-  display: none;
-}
-
-/* The context layer's key (ui/context-layer.js, drawn by MapLegend in ui/map.js). */
-.ctx-key-badge {
-  margin: 0;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  color: var(--text-muted);
 }
 
 /* ---------- The camera row (under the legend) ---------- */

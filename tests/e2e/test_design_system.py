@@ -139,7 +139,7 @@ SCREENS = {
     "answer": "#/state?v=1&s={st}&r=" + FIVE,
     "how": "#/reform/adu?v=1&s={st}&r=" + FIVE,
     "compare": "#/compare?v=1&s={st}&r=" + FIVE,
-    # A county open on the Answer (the old Place screen): the state's sections follow it.
+    # A county open on the Answer (the old Place screen): the state's sections are hidden.
     "county": "#/state?v=1&s={st}&r=" + FIVE + "&c=42003",
 }
 # Each screen's sections. Compare leads with one headline (`.look-head`) and no
@@ -150,11 +150,12 @@ WANT_HEADS = {
     "answer": ["Statewide", "Where", "Why", "How sure"],
     "how": [],
     "compare": [],
-    "county": ["Statewide", "Where", "Why", "How sure"],
+    # A county takes the results: the state's numbered sections wait, hidden, until it closes.
+    "county": [],
 }
 WHY_PARTS = ["Decision", "Drivers and limits"]
 WHY_PARTS_EXPANDED = [*WHY_PARTS, "Steps", "Evidence", "Full detail"]
-LEAD = {"how": ".why-part-head"}
+LEAD = {"how": ".why-part-head", "county": ".county-answer-title"}
 
 
 def wait_heads(page, screen: str) -> None:
@@ -349,11 +350,8 @@ def test_phone_peek_unit_lines_and_tap_targets(browser, site_url, st):
     assert box["y"] + box["height"] <= reforms["y"], (box, reforms)
     # The sheet, folded, shows the peek whole.
     assert box["y"] + box["height"] <= PHONE["height"], box
-    # Unit line under the headline: the record's label, the years, the measure.
-    unit = page.locator("[data-testid=pv-lead] [data-testid=unit-line]")
-    expect(unit).to_contain_text(rec["added"]["label"]["text"])
-    expect(unit).to_contain_text(rec["_span"])
-    expect(unit).to_contain_text("Units authorized by permits")
+    # The unit line sits in the headline's Details, closed by default (checked below).
+    expect(page.locator("[data-testid=pv-lead] [data-testid=unit-line]")).to_have_count(0)
     # Folded, a tap on the peek brings the results into the sheet's view.
     assert page.evaluate(shell.SMALL_TARGETS_JS) == []
     expect(peek).to_be_visible()
@@ -376,6 +374,12 @@ def test_phone_peek_unit_lines_and_tap_targets(browser, site_url, st):
     sheet = page.locator(".hud-sheet").bounding_box()
     assert abs(sheet["y"] + sheet["height"] - PHONE["height"]) <= 1, sheet
     assert abs(sheet["y"] - 64) <= 1, sheet
+    # The headline's Details opens with the unit line: the record's label, the years, the
+    # measure; its targets stay 44 px too.
+    unit = shell.lead_details(page).get_by_test_id("unit-line")
+    expect(unit).to_contain_text(rec["added"]["label"]["text"])
+    expect(unit).to_contain_text(rec["_span"])
+    expect(unit).to_contain_text("Units authorized by permits")
     assert watch.problems == []
     context.close()
 

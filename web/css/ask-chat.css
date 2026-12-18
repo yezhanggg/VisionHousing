@@ -216,3 +216,30 @@ a.ask-chat-chip:focus-visible,
     min-height: 44px;
   }
 }
+
+/* The answer: a chat bubble on the left, the question's twin (css/ask.css `.ask-q`). */
+.ask-chat-answer .ask-bubble {
+  align-self: flex-start;
+  max-width: 92%;
+  padding: 10px 14px;
+  border-radius: 18px 18px 18px 6px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+.ask-chat-answer .ask-bubble ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.ask-chat-answer .ask-bubble li {
+  margin: 0;
+}
+
+.ask-chat-answer > .ask-chat-ai {
+  padding-left: 6px;
+  font-size: 11px;
+}

@@ -8,10 +8,10 @@
  *     back when the box is pressed); the content fades. The choice is kept in this browser.
  *   - The left dock holds the controls; the right dock holds the results, always one column of
  *     the same width (`--rw` in css/shell.css; the map's free area follows through
- *     `mapInsets`). The Compare and Why views and a county open on the results (the Look
- *     closer views) end their
+ *     `mapInsets`). The Compare and Why views end their
  *     short view with "Expand" (ui/preview.js `LookMore`): the full detail opens under it in the
- *     same panel, which keeps its size; the reader scrolls down. "Show less" folds it again.
+ *     same panel, which keeps its size; the reader scrolls down. "Show less" folds it again. A
+ *     county open on the results shows its full detail at once (no Expand).
  *   - The left dock is the same panel on every screen of the tool (ui/controls.js `Controls`):
  *     1 State (with the county search, `FindSlot`),
  *     2 Reforms, 3 Map (the shell's "Map" section, ui/map-shows.js `MapSection`; the shell
@@ -49,7 +49,8 @@
  *   - The answer in one line (`ResultSummary`): state · scenario · likely range · middle, the
  *     same engine text as the screen's headline (the same run, so no second request). In the
  *     right panel it stays at the top while the results scroll (sticky; it takes no room and
- *     only shows once the panel has scrolled, so nothing moves). On a phone it heads the
+ *     only shows once the panel has scrolled, so nothing moves); not while a county is open on
+ *     the results (the state's numbers are left out then). On a phone it heads the
  *     sheet as a 72 px results peek above the controls; a press scrolls to the results.
  *   - The county table opens from the results themselves ("All counties (table)", under the
  *     top counties: `TableButton`), not from the header.
@@ -57,7 +58,7 @@
  * With reduced motion every change is instant.
  */
 import { createContext, html, useContext, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
-import { engaged, prefs, route, scenario, setPanelSize, setPref, storyOpen } from "../state/store.js";
+import { engaged, openCounty, prefs, route, scenario, setPanelSize, setPref, storyOpen } from "../state/store.js";
 import { BENCHMARK_IDS, offeredIn } from "../content/reforms.js";
 import { useRun } from "../lib/data.js";
 import { useMedia } from "./bits.js";
@@ -573,7 +574,7 @@ export function Dock({ side, title, sub = "", icon = "panel", chip = "", actions
       : quiet
         ? html`<div class="dock-body is-wait" id=${`${id}-body`} key="wait" ref=${body} ...${tabPanel()}><${ResultsWait} /></div>`
         : html`<div class=${`dock-body ${storyOpen.value ? "has-story" : ""}`} id=${`${id}-body`} key=${mode} ref=${body} ...${tabPanel()}>
-          ${!storyOpen.value && html`<${StickySummary} />`}
+          ${!storyOpen.value && !(mode === "state" && openCounty.value) && html`<${StickySummary} />`}
           ${storyOpen.value ? html`<${Story} />` : children}
         </div>`}
   </section>`;

@@ -209,7 +209,11 @@ def test_baseline_card_warning_tag(browser, base_url):
     watch.quiet()
     page.reload()
     wait_results(page)
+    # The card and its tags wait in the headline's Details, closed by default.
     card = page.get_by_test_id("baseline-card")
+    expect(card).to_have_count(0)
+    expect(page.get_by_test_id("bc-fold-warning")).to_have_count(0)
+    card = shell.lead_details(page).get_by_test_id("baseline-card")
     expect(card).to_be_visible(timeout=60000)
     expect(card.get_by_test_id("bc-fold-warning")).to_have_text("Warning")
     card.locator("summary").first.click()

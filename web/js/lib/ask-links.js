@@ -184,6 +184,26 @@ export function shortRun(runId) {
  * The answer's text as paragraphs of plain text. Light markdown marks a model may write (bold
  * stars, heading hashes) are dropped; nothing is ever read as HTML.
  */
+/**
+ * An answer as blocks to draw: its paragraphs, with each run of lines that start with "- ", "• "
+ * or "1." drawn as one list (a model writes lists one item per line).
+ */
+export function blocks(text) {
+  return paragraphs(text).flatMap((p) => {
+    const out = [];
+    for (const line of p.split("\n").map((l) => l.trim()).filter(Boolean)) {
+      const item = line.match(/^(?:[-•*]|\d+[.)])\s+(.*)$/);
+      const last = out[out.length - 1];
+      if (item) {
+        if (last?.list) last.items.push(item[1]);
+        else out.push({ list: true, items: [item[1]] });
+      } else if (last && !last.list) last.text += ` ${line}`;
+      else out.push({ list: false, text: line });
+    }
+    return out;
+  });
+}
+
 export function paragraphs(text, maxChars = 8000) {
   const clean = String(text || "")
     .slice(0, maxChars)

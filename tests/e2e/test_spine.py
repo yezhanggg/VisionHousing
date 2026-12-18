@@ -171,8 +171,8 @@ def test_place_background_drawer_is_closed_and_off_the_tour(browser, base_url):
     context, page, _watch = open_route(
         browser, base_url, "#/place/99001", DESKTOP, query="v=1&s=TL"
     )
-    # The county's drawer is at the end of its full profile, under Expand.
-    shell.open_expand(page)
+    # The county's drawer is at the end of its full profile, shown at once.
+    shell.county_detail(page)
     drawer = page.get_by_test_id("background")
     expect(drawer).to_be_attached(timeout=60000)
     expect(drawer.locator("summary")).to_contain_text("Background facts (not in the estimate)")

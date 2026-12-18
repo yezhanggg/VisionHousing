@@ -12,7 +12,8 @@
  *                  Rows keep the benchmark order (the order of the left panel's switches), so a
  *                  row never jumps when the state changes and no rank is implied where the
  *                  ranges overlap; the shared scale already shows which reaches furthest.
- *   `Explainer`    "How we got this": a button (closed by default; Enter or Space opens it) and
+ *   `Explainer`    "How we got this" (or the caller's `label`: the State headline's "Details"): a
+ *                  button (closed by default; Enter or Space opens it) and
  *                  a panel whose height glides open and shut (motion.js `useHeightMorph`). One is
  *                  open at a time in the column; a new state or set of reforms closes it.
  *   `ReformChain`  a reform's own funnel from the run reply (`explanation.funnels.<key>`): each

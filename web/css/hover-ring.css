@@ -1,7 +1,7 @@
 /* ---------- The map's hover card as a circle: the hover ring (ui/hover-ring.js) ----------
    One round card, 248 px across on a wide screen, kept simple: the place's name, ONE number in
    large type and one plain line saying what it is (`.is-simple`; all text 14 px or more). The
-   sunny-yard and district layers' cards still add their range, class and caption lines. The
+   district layer's card still adds their range, class and caption lines. The
    ring is an SVG gauge drawn from the map's own reply.
    The card is placed by transform only (ui/hover-ring.js useRingPlace); it shows and hides
    with opacity and scale. The selectors repeat `.hover-ring` so they win over the older

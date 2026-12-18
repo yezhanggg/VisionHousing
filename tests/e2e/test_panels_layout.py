@@ -104,7 +104,7 @@ def settle_screen(page: Page, name: str) -> None:
             ).first
         ).to_be_visible(timeout=60000)
     elif name == "county":
-        # No reform on: the county's headline and its few key facts (the rest under Expand).
+        # No reform on: the county's headline and its few key facts (its detail follows).
         expect(page.get_by_test_id("county-answer").get_by_test_id("county-facts")).to_be_visible(
             timeout=60000
         )
@@ -666,10 +666,11 @@ def test_expanded_panels_keep_the_bar_row(browser, base_url):
         context.close()
 
 
-def test_expand_refits_the_picked_place(browser, base_url):
-    """With a county open on the Answer, Expand (in place) does not move the county.
+def test_county_detail_keeps_the_picked_place(browser, base_url):
+    """With a county open on the Answer, its detail opening in place does not move the county.
 
-    The county stays in the middle of the map's free area; the panel keeps its width.
+    The county has no Expand: its detail is there at once, and its "More detail" fold opens in
+    place. The county stays in the middle of the map's free area; the panel keeps its width.
     """
     context, page, watch = open_page(browser, base_url, SCREENS["county"], wide=False)
     settle_screen(page, "county")
@@ -685,8 +686,12 @@ def test_expand_refits_the_picked_place(browser, base_url):
 
     page.wait_for_timeout(1500)
     before = county_x()
-    page.get_by_test_id("county-answer").get_by_test_id("look-expand").click()
+    section = page.get_by_test_id("county-answer")
+    expect(section.get_by_test_id("look-expand")).to_have_count(0)
+    width = page.locator('[data-zone="right"]').bounding_box()["width"]
+    section.get_by_test_id("place-detail").locator("summary").first.click()
     page.wait_for_timeout(2000)
+    assert abs(page.locator('[data-zone="right"]').bounding_box()["width"] - width) <= 1
     left = page.locator('[data-zone="left"]').bounding_box()
     right = page.locator('[data-zone="right"]').bounding_box()
     x = county_x()
@@ -695,7 +700,7 @@ def test_expand_refits_the_picked_place(browser, base_url):
     # Middle of the free area, give or take a little.
     mid = (left["x"] + left["width"] + right["x"]) / 2
     assert abs(x - mid) <= 40, (x, mid)
-    shoot(page, "place-expanded-refit")
+    shoot(page, "place-detail-refit")
     assert watch.problems == []
     context.close()
 

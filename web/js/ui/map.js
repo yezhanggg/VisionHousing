@@ -49,9 +49,6 @@
  * fades the others.
  * Every movement is skipped when the reader asks for less motion: the view jumps and the veil
  * and the outline are drawn at once.
- * On the Place screen "Map shows" can switch on the context layer ("Sunny yard",
- * ui/context-layer.js): the counties are then shaded by the server's fifth for the day picked,
- * the key and the hover card are the layer's own, and a county with no value is hatched.
  * If the browser cannot draw WebGL, the page says so and the table still works.
  */
 import { effect, signal } from "@preact/signals";
@@ -60,11 +57,10 @@ import { html, useEffect, useRef, useState } from "../lib/html.js";
 import { Gap, GapMark } from "./gap.js";
 import { Icon } from "./icons.js";
 import { reducedMotion, useHeightMorph } from "./motion.js";
-import { contextLayer, contextView, districtView, mainMap, mapTilt, TILT, view3d } from "./map-state.js";
+import { districtView, mainMap, mapTilt, TILT, view3d } from "./map-state.js";
 import { setLegendMin } from "../state/store.js";
 import { changesOf, drawnTo, EMPTY_FC, flightMs, motionFor, pulledBack, SIL_FILL, stateShape, WAVE, withAlpha } from "./map-motion.js";
 import "../../css/map-motion.css";
-import { CONTEXT_COLOURS, contextClasses, ContextHover, ContextKey } from "./context-layer.js";
 import { focusClass, hoveredCounty, hoverPoint } from "./panel.js";
 
 /** The one basemap host; the Content Security Policy names it (connect-src, img-src). */
@@ -147,9 +143,8 @@ export const ERROR_COLOURS = {
 };
 
 /**
- * The map's other measures (api/decision.py): four fixed classes for homes added per 1,000
- * existing homes and for homes added (`q1`..`q4`, the sequential ramp), and three for
- * evidence coverage (lighter is thinner).
+ * The map's other measures (api/decision.py): four fixed classes for homes added (`q1`..`q4`,
+ * the sequential ramp), and three for evidence coverage (lighter is thinner).
  */
 export const MEASURE_COLOURS = {
   q1: "--seq-2",
@@ -165,8 +160,6 @@ export const MEASURE_COLOURS = {
   law_newly_allowed: "--seq-6",
   law_unresolved: "--no-data",
   law_outside: "--not-modelled",
-  // The context layer (ui/context-layer.js): a county's fifth within the state.
-  ...CONTEXT_COLOURS,
 };
 
 /** Every class id the map can show, in one palette (the ids never clash). */
@@ -200,7 +193,6 @@ export const GAP_CLASSES = ["nodata", "law_unresolved", "not_measured"];
 
 const MEASURE_LABELS = [
   ["change", "% of baseline"],
-  ["per_1000", "Per 1,000 homes"],
   ["added", "Homes added"],
   ["coverage", "Coverage"],
 ];
@@ -213,7 +205,7 @@ export function classesFor(map, measure) {
   const out = {};
   for (const c of map?.counties || []) {
     if (measure === "coverage") out[c.fips] = c.coverage?.class || "nodata";
-    else if (measure === "per_1000" || measure === "added") out[c.fips] = c.measure_class?.[measure] || "nodata";
+    else if (measure === "added") out[c.fips] = c.measure_class?.[measure] || "nodata";
     else out[c.fips] = c.class;
   }
   return out;
@@ -240,7 +232,7 @@ function topClassShare(map, measure) {
 
 /**
  * The measure the map opens on: the share of the baseline ("change"), unless nearly every
- * county is in one of its classes; then the first of "per_1000" and "added" that spreads the
+ * county is in one of its classes; then the number of homes ("added") when that spreads the
  * counties over more than one colour. Returns `{measure, auto}`; `auto` is true when the
  * opening measure is not "change" because of this rule.
  */
@@ -249,10 +241,16 @@ export function openingMeasure(map) {
   const top = topClassShare(map, "change");
   if (top < ONE_CLASS_SHARE) return { measure: "change", auto: false };
   const have = new Set((map.measures || []).map((m) => m.id));
-  for (const id of ["per_1000", "added"]) {
-    if (have.has(id) && topClassShare(map, id) < ONE_CLASS_SHARE) return { measure: id, auto: true };
-  }
+  if (have.has("added") && topClassShare(map, "added") < ONE_CLASS_SHARE) return { measure: "added", auto: true };
   return { measure: "change", auto: false };
+}
+
+/**
+ * A measure the reader picked, as the map can show it now: a measure the map no longer offers
+ * (an old "per_1000") goes back to the share of the baseline.
+ */
+export function knownMeasure(measure) {
+  return MEASURE_LABELS.some(([id]) => id === measure) ? measure : "change";
 }
 
 /** The measures this map reply can show (with no reform on: the effect prompt and coverage). */
@@ -782,17 +780,6 @@ export function MapView({ stateName, outlines, outlinesFailed = false, classes =
   const wanted = basemapWanted.value;
   const baseState = basemapState.value;
   const focus = compact ? "" : focusClass.value;
-  // The context layer ("Sunny yard", Place only) shades the counties by the server's fifth
-  // instead; a county the reply has no value for is "nodata" (hatched, never a zero).
-  const ctx = contextView.value;
-  const ctxOn = !compact && contextLayer.value.on && ctx?.status === "ok";
-  if (ctxOn) {
-    classes = contextClasses(ctx, contextLayer.value.day);
-    for (const f of outlines?.features || []) {
-      const id = String(f.properties?.geoid);
-      if (!classes[id]) classes[id] = "nodata";
-    }
-  }
   // The latest values, read when the map starts.
   const now = useRef({});
   now.current = { classes, selected, palette, focus, outlines };
@@ -1317,13 +1304,11 @@ export function MapView({ stateName, outlines, outlinesFailed = false, classes =
   );
   const shown = status === "ready" && !hasShapes ? (outlinesPending ? "loading" : "noshapes") : status;
   const message = shown === "ready" || (shown === "loading" && hasShapes) ? "" : MESSAGES[shown];
-  // For the browser checks: the context layer's day and each county's class while it is on.
   // The ground is the basemap's from the start when the basemap is wanted, so it does not
   // change colour when the map takes over from the still drawing (css/app.css).
   const ground = wanted && baseState !== "failed" ? " is-base-ground" : "";
   return html`<div class=${`${compact ? "map-area is-compact" : "map-area"}${ground}`} data-map-status=${shown} data-basemap=${baseState}
-      data-drawn=${drawn ? "true" : "false"} data-ctx-day=${ctxOn ? contextLayer.value.day || ctx.days[0].id : undefined}
-      data-ctx-classes=${ctxOn ? JSON.stringify(classes) : undefined} data-selected=${selected || undefined}>
+      data-drawn=${drawn ? "true" : "false"} data-selected=${selected || undefined}>
     ${hasShapes && drawn < 2 && (shown === "loading" || shown === "ready") &&
     html`<${MapSilhouette} shape=${sil.current.shape} classes=${classes} palette=${palette}
       pad=${fitPadding(box.current, compact)} gone=${drawn === 1} unlit=${!compact && !selected} />`}
@@ -1332,7 +1317,6 @@ export function MapView({ stateName, outlines, outlinesFailed = false, classes =
     ${message &&
     html`<div class="map-empty" role="note"><p class="map-empty-title">${message}</p></div>`}
     ${baseState === "on" && html`<${BasemapCredit} />`}
-    ${ctxOn && html`<${ContextHover} />`}
   </div>`;
 }
 
@@ -1401,11 +1385,7 @@ export function MapLegend({ map, onTable = null, tableOpen = false, title = "", 
   const focus = focusClass.value;
   const ref = useRef(null);
   const [info, setInfo] = useState(false);
-  // (Only the Place screen can switch it on; leaving Place switches it off.)
-  const ctxOn = contextLayer.value.on && contextView.value?.status === "ok";
-  useHeightMorph(ref, `${any}|${title}|${m}|${body ? "own" : ""}|${ctxOn ? contextLayer.value.day || "ctx" : ""}`);
-  // The context layer ("Sunny yard") has its own key: its unit, its fifths, its limits.
-  if (ctxOn) return html`<${ContextKey} keyRef=${ref} />`;
+  useHeightMorph(ref, `${any}|${title}|${m}|${body ? "own" : ""}`);
   const list = custom ? classes : map?.classes || [];
   const pick = spec || !custom;
   // A prompt key with nothing but its title, hint and grey rows: a phone hides those three, so

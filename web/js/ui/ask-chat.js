@@ -41,7 +41,7 @@ import { reformById, REFORM_IDS } from "../content/reforms.js";
 import { STATE_CODES } from "../content/states.js";
 import { CAN_ASK, askChat, askStatus } from "../lib/api.js";
 import {
-  NOT_AVAILABLE, cutWords, errorWords, messagesFor, paragraphs, screenLinks, shortRun, sourceChips, toolWords,
+  NOT_AVAILABLE, blocks, cutWords, errorWords, messagesFor, paragraphs, screenLinks, shortRun, sourceChips, toolWords,
 } from "../lib/ask-links.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "../lib/html.js";
 import { hrefFor } from "../state/store.js";
@@ -145,8 +145,9 @@ function Answer({ turn, last, busy, onMore }) {
   const reply = turn.reply;
   const cut = cutWords(reply.stop);
   return html`<article class="ask-answer ask-chat-answer" data-testid="ask-chat-answer" data-stop=${reply.stop || "end_turn"}>
-    <div class="ask-answer-text">${paragraphs(reply.answer).map((p) => html`<p>${p}</p>`)}</div>
-    <p class="ask-meta ask-chat-ai" data-testid="ask-chat-ai">AI answer, written by a model from the records it looked up. Check the cited record.</p>
+    <div class="ask-answer-text ask-bubble">${blocks(reply.answer).map((b) =>
+      b.list ? html`<ul>${b.items.map((i) => html`<li>${i}</li>`)}</ul>` : html`<p>${b.text}</p>`)}</div>
+    <p class="ask-meta ask-chat-ai" data-testid="ask-chat-ai">AI answer. Check the cited record.</p>
     ${cut && html`<p class="ask-chat-cut" data-testid="ask-chat-cut">${cut}</p>`}
     <${Chips} reply=${reply} ctx=${turn.ctx} />
     <div class="ask-chat-foot">

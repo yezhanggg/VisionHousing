@@ -2273,7 +2273,8 @@ button.hbar-btn:hover .hbar-fill {
   position: relative;
   top: 0;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  gap: 2px;
   margin: 0;
   padding: 3px;
   border-radius: var(--radius-sm);
@@ -3321,7 +3322,8 @@ button.hbar-btn:hover .hbar-fill {
 
 /* ---------- The funnel on the map, in plain words (ui/map-funnel.js `MapFunnelSteps`) ----------
    A title that says what the stages are, one line naming the four checks in order, and short
-   stage names on the tabs ("1 In scope", "2 Fits", "3 Pays off", "4 Permit") that fit one row. */
+   numbered stage names on the tabs ("1. Covered" to "5. Homes added"); the tabs wrap to a second row
+   when the box is narrow, so every step stays in view. */
 .map-funnel-title {
   margin: 0;
   font-size: var(--text-sm);

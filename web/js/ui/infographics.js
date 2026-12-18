@@ -57,9 +57,10 @@ const headHeight = new Map();
  * The headline: label, the likely range (live region), its middle, the range bar and the
  * evidence chip. `lead` is the engine's headline record ({key, shown, p10, p50, p90}). The
  * State screen's results draw it as their first card (`card`: the card's look and its test
- * hook, `pv-lead`), with the facts and "How we got this" under it (`children`).
+ * hook, `pv-lead`), with the facts and "Details" under it (`children`); `unit` false leaves
+ * the unit line out (the State screen keeps it in the card's Details).
  */
-export function Headline({ lead, state, chip = null, span = "", card = false, children = null }) {
+export function Headline({ lead, state, chip = null, span = "", card = false, unit = true, children = null }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const h = ref.current?.getBoundingClientRect().height;
@@ -76,7 +77,7 @@ export function Headline({ lead, state, chip = null, span = "", card = false, ch
     <p class=${`lead-number ${card ? "pv-value" : ""}`}><${Ticker} text=${added ? (zero ? MEASURED_ZERO : rangeText(sh)) : sh.p50} live=${true} /></p>
     <p class="ig-mid" data-testid="headline-middle">${added ? "middle " : "range "}<${Ticker} text=${added ? sh.p50 : rangeText(sh)} /></p>
     <${RangeBar} label=${label} n=${lead} lo=${lo} hi=${hi} grow=${true} />
-    ${added && html`<${UnitLine} label=${lead.label?.text} span=${span} />`}
+    ${added && unit && html`<${UnitLine} label=${lead.label?.text} span=${span} />`}
     ${chip && html`<span class="ig-chip">${chip}</span>`}
     ${children}
   </div>`;

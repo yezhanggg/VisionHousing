@@ -21,7 +21,7 @@
  *     outlined over the county with no fill, and the key says so (`county_only`).
  *   - The layers sit under the picked county's own outline, so it still frames them. Closing
  *     the county, another state, the 3D view, the district layer, a dial level, a funnel stage
- *     or "What this law changes" (`off`) and the sunny-yard layer take the tracts away.
+ *     or "What this law changes" (`off`) take the tracts away.
  *
  * Pointing at a tract shows it in the map's one hover card (ui/hover-ring.js reads
  * `tractHover`): its name, its middle value and its likely range. A tract has no panel of its
@@ -38,7 +38,7 @@ import { plain } from "../lib/format.js";
 import { decodeOutlines } from "../lib/tract-outlines.js";
 import { html } from "../lib/html.js";
 import { LIGHT_FILLS, token, TRACT_COLOURS } from "./map.js";
-import { contextLayer, dialView, districtView, mainMap, view3d } from "./map-state.js";
+import { dialView, districtView, mainMap, view3d } from "./map-state.js";
 import "../../css/tract-layer.css";
 
 /** The tract classes with homes added, low to high (the hover card's ring). */
@@ -146,7 +146,7 @@ function fillColour() {
  */
 export function TractLayer({ sc, picked, map: reply = null, off = false }) {
   const map = mainMap.value;
-  const hidden = off || view3d.value || districtView.value.on || Boolean(dialView.value) || contextLayer.value.on;
+  const hidden = off || view3d.value || districtView.value.on || Boolean(dialView.value);
   const want = Boolean(map && picked && !hidden);
   const outlines = useJson(want ? `tract-outlines:${sc.state}:${picked}` : "", async () => {
     const doc = await tractOutlines(sc.state, picked);

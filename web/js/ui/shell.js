@@ -22,7 +22,7 @@
  * The right column holds the right panel, which holds every result in one column of one
  * width, under one row of tabs while a reform is on (the reforms on, by name · Why:
  * ui/controls.js `ResultTabs`; no row with none on; the Why tab's own controls head that
- * tab); Compare, Why and a county open on the results end their short
+ * tab); Compare and Why end their short
  * view with "Expand", which opens the full detail under it in the same panel (`lookMore`,
  * ui/preview.js `LookMore`): the panel keeps its size and the reader scrolls. Its header holds the buttons
  * that act on the results: Story (played inside the panel, ui/story.js), "Compare with other
@@ -53,11 +53,11 @@
  * (#/place/<geoid>) opens the Answer with that county.
  *
  * The "Map" section switches what the counties are shaded by (`mapMeasure`): the homes added as a
- * share of each county's baseline (the default), per 1,000 existing homes, the homes added,
+ * share of each county's baseline (the default), the number of homes added,
  * or evidence coverage (api/decision.py puts each county in its class; the county table in
  * State and Reform is the twin). One palette holds every class (`MAP_COLOURS`). Until the
  * reader picks one, the map opens on the share of the baseline unless nearly every county is
- * in one of its classes; then it opens on per 1,000 homes (or homes added) and the key says
+ * in one of its classes; then it opens on the number of homes and the key says
  * why (`openingMeasure` in ui/map.js).
  *
  * The Timeline (ui/projection.js, off by default) shades the counties year by year, 2000 to
@@ -66,7 +66,7 @@
  * outlined, and other layers that draw over the counties leave their fill out while it is on.
  *
  * Clicking a county centres it and opens it in the right panel: on the Answer as the county
- * section at the top of the results (its result, its key facts, Expand for its profile); on
+ * section in place of the state's results (its result, its key facts, then its profile); on
  * Compare and Why as their county panel. Esc closes it. The open county's census tracts are
  * drawn inside it, shaded by the scenario's tract classes, with a small key at the top of the
  * legend column (ui/tract-layer.js); a tract has no panel of its own, and an old link to one
@@ -101,10 +101,10 @@ import { Icon } from "./icons.js";
 import { ColumnPatch, columnScale, DialKey, levelValues, MapColumns, TRACT_LEGEND_ZOOM } from "./columns.js";
 import { DistrictFind, DistrictKey, DistrictLayer } from "./districts-layer.js";
 import { DistrictPanel } from "./district-panel.js";
-import { classesFor, ERROR_COLOURS, MAP_COLOURS, MapLegend, mapInsets, MapView, openingMeasure, stateFrame } from "./map.js";
+import { classesFor, ERROR_COLOURS, knownMeasure, MAP_COLOURS, MapLegend, mapInsets, MapView, openingMeasure, stateFrame } from "./map.js";
 import { FunnelKey, MapFunnelLayer, useFunnelShown } from "./map-funnel.js";
 import { TractKey, TractLayer } from "./tract-layer.js";
-import { contextLayer, contextView, dialView, districtView, mapFunnel, mapZoom, timelineView, view3d } from "./map-state.js";
+import { dialView, districtView, mapFunnel, mapZoom, timelineView, view3d } from "./map-state.js";
 import { keySwatches, LEGEND_PANEL_ID, LegendBar } from "./legend-bar.js";
 import { focusClass, hoveredCounty, hoverPoint, mapMeasure, measurePicked } from "./panel.js";
 import { HoverRing, ringSentence } from "./hover-ring.js";
@@ -386,10 +386,37 @@ export function findCounty(counties, text) {
   );
 }
 
+/** The counties whose names match the text: exact first, then starts-with, then contains. */
+export function countyMatches(counties, text, max = 8) {
+  const want = String(text || "").trim().toLowerCase();
+  if (!want) return [];
+  const named = counties.map((c) => [c, String(c.name || "").toLowerCase()]);
+  const seen = new Set();
+  const out = [];
+  for (const test of [(n) => n === want, (n) => n.startsWith(want), (n) => n.includes(want)]) {
+    for (const [c, n] of named) {
+      if (out.length >= max) return out;
+      if (!seen.has(c.fips) && test(n)) {
+        seen.add(c.fips);
+        out.push(c);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The search box: typing shows a short list of matching counties under it (at most eight,
+ * inside the panel); Up / Down move, Enter or a click opens one, Esc closes the list.
+ */
 function MapFind({ counties = [], onFind }) {
   const box = useRef(null);
   const id = useId();
   const [none, setNone] = useState("");
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState(0);
+  const closing = useRef(0);
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== "/" || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -400,29 +427,66 @@ function MapFind({ counties = [], onFind }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  // `loose`: Enter takes the first partial match; a pick from the list (change) needs the name.
-  const go = (text, loose) => {
-    const want = String(text || "").trim();
-    const exact = counties.find((c) => String(c.name || "").toLowerCase() === want.toLowerCase() || c.fips === want);
-    const hit = loose ? findCounty(counties, want) : exact;
-    if (hit) {
-      setNone("");
-      onFind(hit.fips);
-      if (box.current) box.current.value = "";
-    } else if (loose && want) setNone(`No county matches "${want}"`);
+  const list = countyMatches(counties, q);
+  const pick = (hit) => {
+    setNone("");
+    setQ("");
+    setOpen(false);
+    onFind(hit.fips);
   };
+  const go = (text) => {
+    const want = String(text || "").trim();
+    const hit = list[at] || findCounty(counties, want);
+    if (hit) pick(hit);
+    else if (want) {
+      setOpen(false);
+      setNone(`No county matches "${want}"`);
+    }
+  };
+  const shown = open && q.trim() && list.length > 0;
+  const optId = (i) => `${id}-opt-${i}`;
   return html`<div class="map-find">
     <${Icon} name="search" size=${14} />
     <label class="visually-hidden" for=${id}>Find a county (press / to jump here)</label>
-    <input ref=${box} id=${id} type="search" class="map-find-input" list="map-find-list" placeholder="Find a county  /"
-      aria-describedby=${none ? `${id}-none` : undefined}
-      onInput=${() => none && setNone("")}
-      onChange=${(e) => go(e.currentTarget.value, false)}
+    <input ref=${box} id=${id} type="search" class="map-find-input" placeholder="Find a county  /" autocomplete="off"
+      role="combobox" aria-autocomplete="list" aria-expanded=${shown ? "true" : "false"} aria-controls=${`${id}-list`}
+      aria-activedescendant=${shown ? optId(at) : undefined}
+      aria-describedby=${none ? `${id}-none` : undefined} value=${q}
+      onInput=${(e) => {
+        setQ(e.currentTarget.value);
+        setAt(0);
+        setOpen(true);
+        if (none) setNone("");
+      }}
+      onFocus=${() => setOpen(true)}
+      onBlur=${() => {
+        clearTimeout(closing.current);
+        closing.current = setTimeout(() => setOpen(false), 150);
+      }}
       onKeyDown=${(e) => {
-        if (e.key === "Enter") go(e.currentTarget.value, true);
-        if (e.key === "Escape") e.currentTarget.blur();
+        if (e.key === "ArrowDown" && list.length) {
+          e.preventDefault();
+          setOpen(true);
+          setAt((i) => Math.min(list.length - 1, i + 1));
+        } else if (e.key === "ArrowUp" && list.length) {
+          e.preventDefault();
+          setAt((i) => Math.max(0, i - 1));
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          go(e.currentTarget.value);
+        } else if (e.key === "Escape") {
+          if (shown) setOpen(false);
+          else e.currentTarget.blur();
+        }
       }} />
-    <datalist id="map-find-list">${counties.map((c) => html`<option value=${c.name} />`)}</datalist>
+    ${shown &&
+    html`<ul class="county-find-list" id=${`${id}-list`} role="listbox" aria-label="Matching counties" data-testid="county-find-list">
+      ${list.map((c, i) => html`<li id=${optId(i)} role="option" aria-selected=${i === at ? "true" : "false"}
+          class=${`county-find-opt ${i === at ? "is-on" : ""}`} onMouseDown=${(e) => {
+            e.preventDefault();
+            pick(c);
+          }} onMouseEnter=${() => setAt(i)}>${c.name}</li>`)}
+    </ul>`}
     <span class="map-find-none" id=${`${id}-none`} role="status" data-testid="map-find-none">${none}</span>
   </div>`;
 }
@@ -754,7 +818,7 @@ export function Shell({ modes, hidden = false }) {
   // The reader's pick wins; until then the map opens on the share of the baseline unless that
   // map would be one colour (`openingMeasure` in ui/map.js).
   const opening = openingMeasure(map.data);
-  const measure = measurePicked.value ? mapMeasure.value : opening.measure;
+  const measure = measurePicked.value ? knownMeasure(mapMeasure.value) : opening.measure;
   // "What this law changes" (Reform screen, ui/law-changes.js) shades the four answers.
   // The Reform screen's reform, when this state offers it ("" for a state bill elsewhere).
   const shownReform = name === "reform" && offeredIn(r.param, sc.state) ? r.param : "";
@@ -779,11 +843,8 @@ export function Shell({ modes, hidden = false }) {
     closeOpen();
     if (phone) setSheet(true);
   };
-  // The "Map" section's view of the screen: a county open on the Answer is what the Place
-  // screen was, so its own layer (the context layer, "Sunny yard") can be picked there.
-  const layerName = name === "state" && placeId ? "place" : name;
   // The key's first line: what the map shows, in what unit, at what level.
-  const shows = layerOf({ name: layerName, measure });
+  const shows = layerOf({ name, measure });
   const unitWord = shows === "homes" && any ? UNITS.find(([id]) => id === measure)?.[1] || "" : "";
   const level = view3d.value && any ? "county and tract columns" : shows === "districts" ? "by district" : "by county";
   // On Compare the map asks for all five reforms together. The key says so only when the map
@@ -813,11 +874,9 @@ export function Shell({ modes, hidden = false }) {
         ${view3d.value && !districtView.value.on && !dialView.value && html`<${ColumnLegend} map=${map.data} classes=${classes} tracts=${tr3.data} />`}
       <//>`;
   // The folded legend's one line (ui/legend-bar.js): the plain key's colour classes, or, for a
-  // key of its own (the law view, the dial, districts, a funnel stage, the context
-  // layer), its line of what the map shades. A wide screen starts folded; a phone shows the
+  // key of its own (the law view, the dial, districts, a funnel stage), its line of what the map shades. A wide screen starts folded; a phone shows the
   // legend's compact row until the reader folds it (state/store.js `legendMin`).
-  const ownKey = lawOn || Boolean(dialView.value) || districtView.value.on || (funnelOn && !view3d.value)
-    || (contextLayer.value.on && contextView.value?.status === "ok");
+  const ownKey = lawOn || Boolean(dialView.value) || districtView.value.on || (funnelOn && !view3d.value);
   const barSwatches = bp
     ? keySwatches({ classes: bp.map_classes, palette: ERROR_COLOURS })
     : tlKey
@@ -827,8 +886,8 @@ export function Shell({ modes, hidden = false }) {
   const place = stateName(sc.state);
   // The "Map" section, 3 Map in every left panel (ui/map-shows.js); the Methods & GitHub page
   // shades the back-test error instead, so it has none.
-  const mapSection = bp ? null : html`<${MapSection} name=${layerName} param=${name === "reform" ? shownReform : r.param} map=${map.data} measure=${measure}
-    opening=${opening.measure} state=${sc.state} overrides=${mapSc.overrides} pending=${mapPending} />`;
+  const mapSection = bp ? null : html`<${MapSection} name=${name} param=${name === "reform" ? shownReform : r.param} map=${map.data} measure=${measure}
+    opening=${opening.measure} state=${sc.state} pending=${mapPending} />`;
   // The county search, in the left panel on every screen (a county found opens on the Answer
   // there, and in the screen's own county panel on Compare and Why).
   const find = bp ? null : html`<${PanelFind} sc=${mapSc} counties=${map.data?.counties || []} onFind=${(f) => {

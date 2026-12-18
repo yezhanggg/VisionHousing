@@ -1,7 +1,7 @@
 /**
  * The county table: the map's values as a sortable table (its twin for keyboard and screen
  * reader users), opened from the legend in State and Reform. One row per county: the
- * baseline, the homes added, per 1,000 existing homes, the change, the map class and the
+ * baseline, the homes added, the change, the map class and the
  * evidence coverage (with its three checks). Every value is the map reply's own text.
  */
 import { Gap } from "./gap.js";
@@ -15,7 +15,6 @@ const SORTS = {
   baseline: (r) => r.baseline?.p50 ?? -Infinity,
   added: (r) => r.added?.p50 ?? -Infinity,
   change: (r) => r.change?.p50 ?? -Infinity,
-  per_1000: (r) => r.per_1000?.p50 ?? -Infinity,
   coverage: (r) => r.coverage?.met ?? -Infinity,
 };
 
@@ -68,7 +67,6 @@ export function CountyTable({ map, onOpen, selected }) {
             ${cov && first && head("coverage", "Evidence coverage", false)}
             ${head("baseline", "Baseline homes")}
             ${any && head("added", "Homes added")}
-            ${any && head("per_1000", "Per 1,000 homes")}
             ${any && head("change", "Change, middle")}
             <th scope="col">Class</th>
             ${cov && !first && head("coverage", "Evidence coverage", false)}
@@ -86,13 +84,10 @@ export function CountyTable({ map, onOpen, selected }) {
                   text=${r.baseline && `${r.baseline.shown.p10} to ${r.baseline.shown.p90}`} />`}</td>
                 ${any && r.added?.not_measured &&
                 html`<td class="num"><${Gap} kind="unknown" word=${false} testid="table-not-measured">${r.added.shown.p50}<//></td>
-                  <td class="num"><${Gap} kind="unknown" word=${false}>${r.added.shown.p50}<//></td>
                   <td class="num"><${Gap} kind="unknown" word=${false}>${r.added.shown.p50}<//></td>`}
                 ${any && !r.added?.not_measured &&
                 html`<td class="num"><${Num} of=${`${r.name}: homes added`} n=${r.added && { ...r.added, ...ids.added }}
                     text=${r.added && `${r.added.shown.p10} to ${r.added.shown.p90}`} /></td>
-                  <td class="num"><${Num} of=${`${r.name}: homes added per 1,000 existing homes`} n=${r.per_1000 && { ...r.per_1000, ...ids.added }}
-                    text=${r.per_1000?.shown.p50} /></td>
                   <td class="num">${r.no_base
                     ? html`<span class="no-base" title=${r.no_base.rule}>${r.no_base.text}</span>`
                     : html`<${Num} of=${`${r.name}: change from baseline`} n=${r.change && { ...r.change, ...ids.change }}

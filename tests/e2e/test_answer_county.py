@@ -3,16 +3,18 @@
 On Testland (the live build, the same server as tests/e2e/test_shell.py), this checks that:
 
 - clicking a county on the State map keeps the Results on the Answer tab (there is no Place
-  tab) and heads the Answer with the county section, whose figures equal the map reply's
+  tab) and gives the Answer to the county section, whose figures equal the map reply's
   county record: its middle, its likely range (a number button that opens the formula), its
-  rank among the counties, its baseline and the change from it; the state's results follow
-  under it; the county is in the address (``c=``) and stays selected on the map;
-- the short view is the headline and at most four key facts (with a reform on: the baseline,
-  the change and the rank); with no reform on, the headline is the homes permitted under
-  current law as a likely range with its middle, then the rank and three profile facts
+  rank among the counties, its baseline and the change from it; the state's results are
+  hidden (no "<state>, the whole state" part under the county) until it closes; the county is
+  in the address (``c=``) and stays selected on the map;
+- the county's top is the headline and at most four key facts (with a reform on: the
+  baseline, the change and the rank); with no reform on, the headline is the homes permitted
+  under current law as a likely range with its middle, then the rank and three profile facts
   (homes, permits, people), and no notes;
-- Expand shows the county's details and full profile (its key figures, districts, section
-  cards and the "More detail" fold with its sources), the same Expand as on Compare and Why;
+- the county's details and full profile (its key figures, districts, section cards and the
+  "More detail" fold with its sources) follow at once: there is no Expand button and no
+  "Show less";
 - "Back to Testland" and the close button take the county off the Answer, give the keyboard
   back and let the address go; a reload with ``c=`` reopens the county, and the reform's tab
   (named by the reform: "Accessory dwelling units"), pressed on Compare, opens it again;
@@ -22,7 +24,7 @@ On Testland (the live build, the same server as tests/e2e/test_shell.py), this c
   the keyboard on its name; Esc closes it and the keyboard goes back to the map;
 - on a phone (390 x 844) the county section fits: nothing scrolls sideways, the floating zones
   do not overlap, and every target in it is 44 px or more;
-- the detail under Expand is formatted: each block has its short heading, the districts are
+- the county's detail is formatted: each block has its short heading, the districts are
   one small table per chamber (the first three, then "Show all N districts"), the ranks a
   table, each section's facts aligned label and value rows with the numbers on the right (the
   first eight, then "Show all N facts"), the sections with no data one closed row each, and
@@ -42,7 +44,8 @@ from test_shell import DESKTOP, PHONE, api, no_overlaps, no_sideways_scroll, ope
 base_url = shell.base_url
 browser = shell.browser
 
-# The county's short view is the default here (conftest.py opens every Expand otherwise).
+# The panel's own default (conftest.py opens Compare's and Why's Expand otherwise; a county has
+# no Expand, so its detail shows either way).
 PREVIEW_PANEL = True
 
 QUERY = "v=1&s=TL&r=adu"
@@ -132,25 +135,29 @@ def test_a_county_clicked_on_the_map_opens_on_the_answer(browser, base_url):
     )
     expect(page.locator(".map-area")).to_have_attribute("data-selected", fips)
     expect(section.get_by_test_id("county-numbers")).to_be_visible(timeout=SLOW)
-    # The short view is the headline and its few facts: the key figures, the districts and
-    # the rest wait under Expand.
-    expect(section.locator(".key-grid")).to_have_count(0)
-    expect(section.get_by_test_id("place-districts")).to_have_count(0)
     check_figures(page, row, rank)
-    # The state's results follow under the county, as before.
-    expect(page.get_by_test_id("county-then")).to_have_text("Testland (synthetic), the whole state")
-    expect(page.locator(f"{RIGHT} [data-testid=pv-lead]")).to_be_attached()
-    # The short view stops at Expand; Expand shows the full profile under it.
-    expect(section.locator(".place-card")).to_have_count(0)
-    shoot(page, "answer-county-short")
-    section.get_by_test_id("look-expand").click()
+    # The state's results are left out while the county is open: no "the whole state" part,
+    # and the state's headline, top counties and How sure are hidden (kept, not redrawn).
+    expect(page.get_by_test_id("county-then")).to_have_count(0)
+    expect(page.get_by_test_id("state-answer")).to_be_hidden()
+    for testid in ("pv-lead", "pv-top-counties", "pv-sure", "state-background"):
+        expect(page.locator(f"{RIGHT} [data-testid={testid}]")).to_be_hidden()
+    # Nor does the panel's sticky line repeat the state's numbers while the county is open.
+    expect(page.locator(f"{RIGHT} .rs-sticky")).to_have_count(0)
+    # The county's detail follows its facts at once: no Expand button, no "Show less".
+    detail = section.get_by_test_id("county-detail")
+    expect(detail).to_be_visible(timeout=SLOW)
+    for testid in ("look-more", "look-expand", "look-less"):
+        expect(section.get_by_test_id(testid)).to_have_count(0)
+    expect(section.locator(".key-grid")).to_be_visible(timeout=SLOW)
+    expect(section.get_by_test_id("place-districts")).to_be_visible()
     expect(section.locator(".place-card").first).to_be_visible(timeout=SLOW)
     expect(section.get_by_test_id("county-tracts")).to_be_visible(timeout=SLOW)
+    # "More detail" stays one closed fold inside it.
+    expect(section.get_by_test_id("place-detail")).not_to_have_attribute("open", re.compile(".*"))
     section.get_by_test_id("place-detail").locator("summary").first.click()
     expect(section.locator(".place-sources li").first).to_be_visible()
-    shoot(page, "answer-county-expanded")
-    section.get_by_test_id("look-less").click()
-    expect(section.locator(".place-card")).to_have_count(0)
+    shoot(page, "answer-county-detail")
     # A reload reopens the county (the address holds it).
     watch.quiet()
     page.reload()
@@ -168,12 +175,15 @@ def test_a_county_clicked_on_the_map_opens_on_the_answer(browser, base_url):
     page.locator(f'{RIGHT} .result-tab[data-tab="answer"]').click()
     expect(page).to_have_url(re.compile(rf"&c={fips}$"))
     expect(page.get_by_test_id("county-answer")).to_be_visible(timeout=SLOW)
-    # The close button takes the county off and lets the address go.
+    # The close button takes the county off, lets the address go and brings the state's
+    # results back.
     page.get_by_test_id("county-close").click()
     expect(page.get_by_test_id("county-answer")).to_have_count(0)
     expect(page).not_to_have_url(re.compile(r"[?&]c="))
     expect(page.locator(".map-area")).not_to_have_attribute("data-selected", re.compile("."))
+    expect(page.get_by_test_id("state-answer")).to_be_visible()
     expect(page.locator(f"{RIGHT} [data-testid=pv-lead]")).to_be_visible()
+    expect(page.locator(f"{RIGHT} .rs-sticky")).to_have_count(1)
     assert watch.problems == []
     context.close()
 
@@ -190,11 +200,13 @@ def test_old_place_links_open_the_answer(browser, base_url):
     row, rank = county_of(base_url, "99005")
     expect(section.get_by_test_id("county-numbers")).to_be_visible(timeout=SLOW)
     check_figures(page, row, rank)
-    # "Back to Testland" takes it off.
+    # "Back to Testland" takes it off and shows the state's results again.
+    expect(page.locator(f"{RIGHT} [data-testid=pv-lead]")).to_be_hidden()
     back = section.get_by_test_id("county-back")
     expect(back).to_have_text(re.compile(r"^Back to Testland"))
     back.click()
     expect(page.get_by_test_id("county-answer")).to_have_count(0)
+    expect(page.locator(f"{RIGHT} [data-testid=pv-lead]")).to_be_visible(timeout=SLOW)
     # The bare old address opens the Answer with no county.
     watch.quiet()
     page.goto(f"{base_url}#/place?{QUERY}")
@@ -275,9 +287,11 @@ def test_county_section_fits_a_phone(browser, base_url):
     no_sideways_scroll(page, PHONE["width"])
     page.wait_for_timeout(600)
     assert page.evaluate(SMALL_JS) == []
-    shoot(page, "phone-answer-county-short")
-    section.get_by_test_id("look-expand").click()
+    # The detail is there at once (no Expand), the state's results hidden.
+    expect(section.get_by_test_id("look-expand")).to_have_count(0)
+    expect(page.get_by_test_id("state-answer")).to_be_hidden()
     expect(section.locator(".place-card").first).to_be_visible(timeout=SLOW)
+    shoot(page, "phone-answer-county")
     no_sideways_scroll(page, PHONE["width"])
     # Every target in the full profile too, as the reader scrolls to it.
     for el in section.locator(":is(button, summary, select, a[href])").all()[:40]:
@@ -285,16 +299,16 @@ def test_county_section_fits_a_phone(browser, base_url):
             el.scroll_into_view_if_needed()
             small = page.evaluate(SMALL_JS)
             assert small == [], small
-    shoot(page, "phone-answer-county-expanded")
+    shoot(page, "phone-answer-county-detail")
     assert watch.problems == []
     context.close()
 
 
 def test_a_county_with_no_reform_reads_clearly(browser, base_url):
-    """No reform on: one headline, at most four facts, then Expand (closed).
+    """No reform on: one headline, at most four facts, then the county's detail at once.
 
     The headline is the homes permitted under current law, a likely range and its middle. No
-    tab row (no reform is on), no line explaining the screen.
+    tab row (no reform is on), no line explaining the screen, no Expand button.
     """
     context, page, watch = open_route(
         browser, base_url, "#/state", DESKTOP, query="v=1&s=TL&c=99001"
@@ -324,12 +338,17 @@ def test_a_county_with_no_reform_reads_clearly(browser, base_url):
     assert 1 <= n <= 4, n
     for i in range(1, n):
         assert (facts.locator("dd").nth(i).get_attribute("title") or "").startswith("Source: ")
-    # The rest is under Expand, closed: no districts, key figures or background button.
-    expand = section.get_by_test_id("look-expand")
-    expect(expand).to_have_attribute("aria-expanded", "false")
-    for testid in ("place-districts", "open-context", "county-numbers"):
-        expect(section.get_by_test_id(testid)).to_have_count(0)
-    expect(section.locator(".key-grid, .county-answer-sub")).to_have_count(0)
+    # The rest follows at once, with no Expand button: the districts, the key figures (the
+    # facts above not repeated) and the background button; with no reform on there are no
+    # baseline and change rows.
+    expect(section.get_by_test_id("look-expand")).to_have_count(0)
+    expect(section.get_by_test_id("county-detail")).to_be_visible()
+    for testid in ("place-districts", "open-context"):
+        expect(section.get_by_test_id(testid)).to_be_visible(timeout=SLOW)
+    expect(section.locator(".key-grid")).to_be_visible()
+    expect(section.get_by_test_id("county-numbers")).to_have_count(0)
+    expect(section.locator(".county-answer-sub")).to_have_count(0)
+    expect(page.get_by_test_id("state-answer")).to_be_hidden()
     shoot(page, "answer-county-no-reform")
     assert watch.problems == []
     context.close()
@@ -362,7 +381,7 @@ WIDE_JS = """(root) => [...root.querySelectorAll('.fx-table-wrap, dl.facts, .pla
 
 
 def test_county_detail_is_formatted(browser, base_url):
-    """Expand's detail: short headings, small tables, aligned rows, the long lists cut short."""
+    """The county's detail: short headings, small tables, aligned rows, long lists cut short."""
     fips = "99001"
     profile = api(base_url, f"profile/TL/{fips}")
     context, page, watch = open_route(
@@ -370,7 +389,6 @@ def test_county_detail_is_formatted(browser, base_url):
     )
     section = page.get_by_test_id("county-answer")
     expect(section.get_by_test_id("county-facts")).to_be_visible(timeout=SLOW)
-    section.get_by_test_id("look-expand").click()
     expect(section.locator(".place-card").first).to_be_visible(timeout=SLOW)
     # Each block of the detail has its short heading.
     titles = section.locator(".fx-title, .place-card .card-title")

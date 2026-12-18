@@ -75,11 +75,11 @@ export const unitWord = (u) => UNIT_WORDS[u] || u;
  * on its way to a permit. A stage the list does not know keeps the reply's words.
  */
 const STAGE_NAMES = {
-  "lots in scope": "In scope",
-  "acres in scope": "In scope",
-  "physically fit": "Fits",
+  "lots in scope": "Covered",
+  "acres in scope": "Covered",
+  "physically fit": "Has room",
   "financially feasible": "Pays off",
-  "expected permits": "Permit",
+  "expected permits": "Permitted",
 };
 export const stageName = (s) => STAGE_NAMES[String(s?.words || "").toLowerCase()] || s?.words || "";
 
@@ -215,14 +215,15 @@ export function MapFunnelSteps({ state, reform, overrides = {}, fips = "", count
   if (!steps.length) return html`<p class="card-sub map-funnel-wait" role="status">Loading the funnel on the map…</p>`;
   const i = Math.min(f.reform === reform ? f.step : -1, steps.length - 1);
   const step = i >= 0 ? steps[i] : null;
-  const tabs = [{ id: "-1", label: "Homes added" }, ...steps.map((s, k) => ({ id: String(k), label: `${k + 1} ${stageName(s)}` }))];
+  // The steps in their order, then the result they lead to: "1. Covered" ... "5. Homes added".
+  const tabs = [...steps.map((s, k) => ({ id: String(k), label: `${k + 1}. ${stageName(s)}` })), { id: "-1", label: `${steps.length + 1}. Homes added` }];
   const ci = fips ? (reply.data.counties || []).indexOf(fips) : -1;
   const cty = ci >= 0 && step ? step.counties : null;
   const say = (r, k) => (r ? `${plain(r.p10[k])} to ${plain(r.p90[k])} ${unitWord(step.unit)}` : "—");
   const changed = i > 0 && steps[i - 1].unit !== step.unit;
   return html`<div class="map-funnel" data-step=${i}>
     <div class="map-funnel-head">
-      <p class="map-funnel-title">${reformById(reform)?.short || reform}: how a lot becomes a home</p>
+      <p class="map-funnel-title">${reformById(reform)?.short || reform}: from lots to new homes</p>
       ${!reducedMotion() &&
       html`<button type="button" class="btn btn-quiet btn-xs map-funnel-play" aria-pressed=${playing ? "true" : "false"}
           onClick=${(e) => {

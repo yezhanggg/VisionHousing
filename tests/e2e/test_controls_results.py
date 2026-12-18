@@ -130,8 +130,9 @@ def test_hover_circle_shows_one_number_and_one_plain_line(browser, base_url):
     )
     # The funnel stages are the Why tab's own controls, at the top of the right panel.
     tabs = page.locator(f"{RIGHT} [data-testid=why-controls] .map-funnel").get_by_role("tab")
-    expect(tabs.nth(2)).to_be_visible(timeout=30000)
-    tabs.nth(2).click()
+    # The steps come first ("1. Covered", "2. Has room", ...), the result last.
+    expect(tabs.nth(1)).to_be_visible(timeout=30000)
+    tabs.nth(1).click()
     got = circle_on_first_county(page)
     assert got["line"].endswith(f"(step 2 of {len(steps)})"), got
     assert got["extra"] == 0 and got["smallest"] >= 14, got

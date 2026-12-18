@@ -95,8 +95,8 @@ export const hoverPoint = signal(null);
 export const focusClass = signal("");
 /**
  * What the county map shades (picked in the legend): "change" (the homes added as a share of
- * each county's baseline, the default), "per_1000" (homes added per 1,000 existing homes),
- * "added" (homes added) or "coverage" (evidence coverage). Per visit, never in the address.
+ * each county's baseline, the default), "added" (the number of homes added) or "coverage"
+ * (evidence coverage). Per visit, never in the address.
  */
 export const mapMeasure = signal("change");
 /** True once the reader has picked a measure in the legend this visit (then it is kept). */

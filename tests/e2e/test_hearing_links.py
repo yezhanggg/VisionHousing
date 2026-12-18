@@ -102,7 +102,8 @@ def test_baseline_card_rows_equal_the_api(browser, base_url):
         browser, base_url, "state", DESKTOP, query="v=1&s=TL&r=adu", before=answer_with_card
     )
     wait_results(page)
-    card = page.get_by_test_id("baseline-card")
+    # The folded card sits in the headline's Details.
+    card = shell.lead_details(page).get_by_test_id("baseline-card")
     expect(card).to_be_visible(timeout=30000)
     head = card.locator(":scope > summary")
     expect(head).to_contain_text("Reconciliation: matched")
@@ -370,8 +371,8 @@ def test_empty_profile_sections_show_coverage_text(browser, base_url):
     table = coverage_table()["sections"]
     context, page, watch = open_route(browser, base_url, "#/place/99001", DESKTOP, query="v=1&s=TL")
     # An old Place link opens the county on the Answer; "Not measured here" is in its full
-    # profile, under Expand.
-    shell.open_expand(page)
+    # profile, shown at once.
+    shell.county_detail(page)
     block = page.get_by_test_id("not-measured")
     expect(block).to_be_visible(timeout=30000)
     items = block.locator(".coverage-item")

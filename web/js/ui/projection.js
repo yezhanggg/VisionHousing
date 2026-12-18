@@ -38,7 +38,7 @@ import { Icon } from "./icons.js";
 import { splitNum } from "./hover-ring.js";
 import { lawView } from "./law-changes.js";
 import { MAP_COLOURS } from "./map.js";
-import { contextLayer, dialView, districtView, mapFunnel, timelineView, view3d } from "./map-state.js";
+import { dialView, districtView, mapFunnel, timelineView, view3d } from "./map-state.js";
 import { reducedMotion } from "./motion.js";
 import { pastCell, pastClasses, pastTotal, usePermitYears } from "./years.js";
 
@@ -82,7 +82,7 @@ export function modelOf(index, reforms = []) {
  */
 function useTimelineYields() {
   const fn = mapFunnel.value;
-  const others = [lawView.value.on, districtView.value.on, Boolean(dialView.value), contextLayer.value.on, Boolean(fn.reform) && fn.step >= 0, view3d.value];
+  const others = [lawView.value.on, districtView.value.on, Boolean(dialView.value), Boolean(fn.reform) && fn.step >= 0, view3d.value];
   const key = others.join(",");
   useEffect(() => {
     if (timelineView.peek().on && others.some(Boolean)) timelineView.value = { ...timelineView.peek(), on: false };

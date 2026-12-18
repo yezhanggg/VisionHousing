@@ -22,11 +22,11 @@
  *                draft of the brief and story (ui/ai-brief.js, every number checked against
  *                the engine) sits below them; both only in the live app with the assistant on.
  *                A county picked (on the map, in a list, by "Find a county" or with the keys
- *                on the map) heads the results as the county section (screens/place.js
- *                `CountyAnswer`: its result, its key facts, Expand for its full profile); the
- *                Results stay on this view and the state's results follow under it. The
- *                county is in the address (`c=`), so a reload or a shared link reopens it;
- *                "Back to <state>", the close button or Esc take it off. With no county
+ *                on the map) takes the results as the county section (screens/place.js
+ *                `CountyAnswer`: its result, its key facts, then its full detail at once); the
+ *                Results stay on this view and the state's results wait, hidden, until the
+ *                county closes. The county is in the address (`c=`), so a reload or a shared
+ *                link reopens it; "Back to <state>", the close button or Esc take it off. With no county
  *                open, the closed Background drawer ("Background facts (not in the
  *                estimate)", the state's context) ends the results.
  *                The deeper detail (drivers, assumptions, limits, verdicts) lives on the Why
@@ -61,7 +61,7 @@ import { BacktestLine, chanceRows, Chances, DataLine, LawLine, PlausibilityLine 
 import { Icon } from "../ui/icons.js";
 import { EvidenceSlot, GrossNet, Headline, PackageSteps, ReformBars } from "../ui/infographics.js";
 import { BaselineChain, Explainer, PackageChain, ReformChain } from "../ui/explain.js";
-import { PanelHead } from "../ui/panel.js";
+import { PanelHead, UnitLine } from "../ui/panel.js";
 import { HowSureLink, SureGroup } from "../ui/how-sure.js";
 import { useCatalog } from "../ui/extras.js";
 import { BillCard } from "../ui/bill-score.js";
@@ -131,29 +131,31 @@ function limitPoint(e, id = "") {
  *                `SureGroup`): Chances (one reform: the chance of at least N homes, one
  *                aligned row each), Evidence (the evidence strip, ui/evidence-legend.js: one
  *                reform's classes as aligned rows, several as one compact table; the data
- *                report card's counts as one row), Checks (the baseline back-test as one short
- *                row, one reform's plausibility strip, the folded baseline card) and Not counted
- *                (the first limit as a bullet), then the link to what has been checked. A
- *                reform that removes homes adds its homes permitted / after homes removed strip.
- *                The baseline card ("What the baseline is built from") sits folded, with its
- *                tags (a nowcast "Warning", the reconciliation), in 1 Statewide (nothing on)
- *                or 4 How sure (reforms on); the full card is on the Methods page. The last
- *                line opens the two-page hearing brief (or says why it cannot here).
+ *                report card's counts as one row) and Not counted (the first limit as a
+ *                bullet), then the link to what has been checked. A reform that removes homes
+ *                adds its homes permitted / after homes removed strip.
+ *                The last line opens the two-page hearing brief (or says why it cannot here).
+ *
+ * The headline card shows its label, the number, its range, the range bar and its few key
+ * rows, then "Details" (ui/explain.js `Explainer`, closed by default). Details holds the rest:
+ * what the number counts (the unit line) and its evidence grade (reforms on), how the engine got
+ * it, and the checks: the back-test ("Checked against the past"), one reform's plausibility
+ * strip and the folded baseline card ("What the baseline is built from", with its tags: a
+ * nowcast "Warning", the reconciliation; the full card is on the Methods page).
  *
  * Every number is the engine's text, the map reply's text or the baseline card's count (shown
- * with `plain`, 3 significant figures). The headline card keeps its range bar and its "How we
- * got this". While a reply is on its way the cards keep their outlines (no layout shift).
+ * with `plain`, 3 significant figures). While a reply is on its way the cards keep their
+ * outlines (no layout shift).
  */
 function StateResults({ run, map, sc, onPick, table }) {
   const e = run.data?.explanation;
   const card = useBaselineCard(sc.state);
-  // With nothing on, the back-test line sits in the baseline card: its reply is waited for.
-  const val = useJson(sc.reforms.length ? "" : `validation:${sc.state}`, () => api.validation(sc.state));
+  // The back-test, read ahead so the headline's Details opens with it (it waits there, folded).
+  const val = useJson(`validation:${sc.state}`, () => api.validation(sc.state));
   // The map reply (the top counties) or, with nothing on, the baseline card (the permit
-  // counts) and the back-test still on their way on a first load: the cards wait for them, so
-  // nothing pushes the others down under the reader (no load shift).
-  const held = (Boolean(map?.loading) && !map?.data) ||
-    (!sc.reforms.length && ((card.loading && !card.data) || (val.loading && !val.data)));
+  // counts) still on their way on a first load: the cards wait for them, so nothing pushes the
+  // others down under the reader (no load shift).
+  const held = (Boolean(map?.loading) && !map?.data) || (!sc.reforms.length && card.loading && !card.data);
   if (!run.data || run.error || held) {
     const st = held && run.data && !run.error ? { ...run, data: null, loading: true } : run;
     // While it loads: the section head and two card outlines where the cards will land.
@@ -168,15 +170,21 @@ function StateResults({ run, map, sc, onPick, table }) {
   const hidden = sc.reforms.length === 1 ? hiddenView(run.data, sc.reforms[0]) : null;
   const tableButton = html`<div class="pv-card-foot"><${TableButton} ...${table} /></div>`;
   const name = stateName(sc.state);
+  // The checks, at the end of the headline's Details: the back-test, one reform's plausibility
+  // strip and the folded baseline card with its tags.
+  const checks = (reform = "") => html`<div class="xp-checks" data-testid="lead-checks">
+    <${BacktestLine} state=${sc.state} data=${val.data || undefined} />
+    ${reform && html`<${PlausibilityLine} state=${sc.state} reform=${reform} />`}
+    <${BaselineCard} state=${sc.state} compact=${true} />
+  </div>`;
   if (!sc.reforms.length) {
     const base = rec("baseline");
     return html`<div class="pv pv-results" data-view="baseline">
       <${PanelHead} of="answer" />
       ${base && html`<${Headline} lead=${base} state=${sc.state} span=${e.span} card=${true}>
         <${Facts} items=${baselineFacts(run.data, card.data)} testid="pv-facts" />
-        <${BacktestLine} state=${sc.state} data=${val.data || null} />
-        <${BaselineCard} state=${sc.state} compact=${true} />
-        <${Explainer} id="baseline" title="Baseline homes" render=${() => html`<${BaselineChain} run=${run.data} state=${sc.state} />`} /><//>`}
+        <${Explainer} id="baseline" title="Baseline homes" label="Details" render=${() => html`
+          <${BaselineChain} run=${run.data} state=${sc.state} />${checks()}`} /><//>`}
       <${PermitYears} run=${run.data} card=${card.data} />
       ${map.data?.rankings?.length > 0 && html`<${PanelHead} of="where" />`}
       <${TopRanked} map=${map.data} onPick=${onPick} foot=${tableButton} state=${sc.state} />
@@ -192,16 +200,22 @@ function StateResults({ run, map, sc, onPick, table }) {
   const leadChain = () =>
     one ? html`<${ReformChain} run=${run.data} k=${one} state=${sc.state} />` : html`<${PackageChain} run=${run.data} />`;
   const leadTitle = one ? reformById(one)?.name || one : "All reforms together";
+  // The headline's Details: what the number counts and its evidence grade, how it was got, then
+  // the checks (the back-test, one reform's plausibility, the baseline card).
+  const leadDetails = () => html`${!hidden && html`<div class="xp-defs" data-testid="lead-defs">
+      <${UnitLine} label=${lead?.label?.text} span=${e.span} />
+      <span class="ig-chip"><${EvidenceChip} map=${map} reforms=${sc.reforms} /></span>
+    </div>`}
+    ${leadChain()}${checks(one)}`;
   const years = yearRecords(run.data, "package");
   return html`<div class="pv pv-results" data-view="reforms">
     <${PanelHead} of="answer" />
     ${hidden
       ? html`<${HiddenRange} view=${hidden} />
-        <${Explainer} id="lead" title=${leadTitle} render=${leadChain} />`
-      : added && html`<${Headline} lead=${lead} state=${sc.state} span=${e.span} card=${true}
-          chip=${html`<${EvidenceChip} map=${map} reforms=${sc.reforms} />`}>
+        <${Explainer} id="lead" title=${leadTitle} label="Details" render=${leadDetails} />`
+      : added && html`<${Headline} lead=${lead} state=${sc.state} span=${e.span} card=${true} unit=${false}>
           <${Facts} items=${addedFacts(run.data)} testid="pv-facts" />
-          <${Explainer} id="lead" title=${leadTitle} render=${leadChain} /><//>`}
+          <${Explainer} id="lead" title=${leadTitle} label="Details" render=${leadDetails} /><//>`}
     ${sc.reforms.length > 1 && html`<${ReformBars} run=${run.data} reforms=${sc.reforms} state=${sc.state} />`}
     ${sc.reforms.length > 1 && html`<div class="pv-card pv-chart"><${PackageSteps} run=${run.data} /></div>`}
     <${GrossNet} run=${run.data} reforms=${sc.reforms} />
@@ -226,11 +240,6 @@ function StateResults({ run, map, sc, onPick, table }) {
       <${SureGroup} id="evidence" title="Evidence">
         <${EvidenceSlot} />
         <${DataLine} state=${sc.state} row=${true} />
-      <//>
-      <${SureGroup} id="checks" title="Checks">
-        <${BacktestLine} state=${sc.state} row=${true} />
-        ${one && html`<${PlausibilityLine} state=${sc.state} reform=${one} />`}
-        <${BaselineCard} state=${sc.state} compact=${true} />
       <//>
       ${limitPoint(e, one) && html`<${SureGroup} id="limits" title="Not counted">
         <${KeyPoints} testid="pv-limits" items=${[limitPoint(e, one)]} />
@@ -313,17 +322,19 @@ export function StateMode({ map: given, picked, pick, close, table, setTable, to
   // brief. Both are absent when the assistant setting is off.
   // The Background drawer stays once shown for this state, also while the next run loads, so
   // the page under it does not jump when a run starts (the layout-shift budget, test_load_shift).
-  if (run.data) bgState.current = sc.state;
-  const showBg = !picked && (Boolean(run.data) || bgState.current === sc.state);
+  // It first shows with the results themselves (the run in, the map reply no longer awaited), never under
+  // the loading outlines, which the results then push it down from (a load shift).
+  if (run.data && !(map.loading && !map.data)) bgState.current = sc.state;
+  const showBg = !picked && bgState.current === sc.state;
   if (!table) right = html`<${BillCard} sc=${sc} />${right}<${AiBrief} sc=${sc} />
     ${showBg && html`<${StateBackground} state=${sc.state} map=${map.data} />`}`;
-  // The open county heads the Answer; the state's results follow under a plain line.
-  // The slots stay the same whether a county is open or not, so opening one never redraws the
-  // state's results under it (the control that opened it keeps its place and the keyboard).
+  // The open county takes the Answer: the state's results wait, hidden, until it closes
+  // ("Back to <state>", the close button or Esc). They stay drawn in the same slot, so opening
+  // a county never redraws them, and closing it gives the keyboard back to the control that
+  // opened it (a top county's row, say).
   const countyOpen = Boolean(picked) && !table;
   right = html`${countyOpen && html`<${CountyAnswer} map=${map} sc=${sc} geoid=${picked} run=${run.data} onClose=${close} />`}
-    ${countyOpen && html`<p class="county-answer-then" data-testid="county-then">${stateName(sc.state)}, the whole state</p>`}
-    ${right}`;
+    <div class="state-answer" data-testid="state-answer" hidden=${countyOpen}>${right}</div>`;
   const countyWord = countyOpen ? row?.name || "County" : "";
   return html`<${Dock} side="left" mode="state" title="Controls" label=${onWords} />
     <${Dock} side="right" mode=${table ? "table" : "state"} title="Results" icon="chart"

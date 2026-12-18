@@ -492,9 +492,9 @@
   list-style: none;
 }
 
-/* One county on the Answer (js/screens/place.js `CountyAnswer`): it heads the results while a
+/* One county on the Answer (js/screens/place.js `CountyAnswer`): it takes the results while a
    county is open; the way back and the close button first, then its name, its result, its key
-   facts and Expand. The state's results follow under a plain line (`.county-answer-then`). */
+   facts and its detail. The state's results wait, hidden (`.state-answer`), until it closes. */
 .county-answer {
   display: flex;
   flex-direction: column;
@@ -556,13 +556,17 @@
   font-size: inherit;
 }
 
-.county-answer-then {
-  margin: var(--space-2) 0 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-quiet);
+/* The county's detail, shown at once under its key facts (no Expand button). */
+.county-answer-body > .county-detail {
+  margin-top: var(--space-3);
+}
+
+/* The state's results (js/screens/state.js): laid out as if the box were not there, and hidden
+   while a county is open. */
+.state-answer {
+  display: contents;
+}
+
+.state-answer[hidden] {
+  display: none;
 }

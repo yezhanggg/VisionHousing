@@ -31,8 +31,6 @@
   [data-zone="right"] .panel-grip,
   .county-answer-bar,
   .county-answer ~ *,
-  .look-expand,
-  .look-less,
   .toast-region {
     display: none !important;
   }

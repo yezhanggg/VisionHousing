@@ -157,9 +157,13 @@ def test_desktop_story_lets_tab_move_on(browser, site_url):
 def test_phone_small_controls_take_a_32px_press(browser, site_url, st):
     ds.need(st)
     context, page, watch = ds.open_page(browser, site_url, PHONE, f"#/state?v=1&s={st}&r={FIVE}")
-    expect(page.locator(".grade-chip").first).to_be_attached(timeout=60000)
+    expect(page.get_by_test_id("pv-lead")).to_be_attached(timeout=60000)
     ds.quiet(page)
     page.locator(".sheet-handle").click()
+    page.wait_for_timeout(600)
+    # The grade chip and the unit line's term sit in the headline's Details.
+    ds.shell.lead_details(page)
+    expect(page.locator(".grade-chip").first).to_be_visible(timeout=60000)
     page.wait_for_timeout(600)
     checked = 0
     # The unit line's term sits just above the grade chip: there the chip's own area wins below

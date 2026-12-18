@@ -95,8 +95,10 @@ def test_reform_map_opens_on_homes_added(browser, base_url):
     funnel = page.locator(".map-funnel").first
     expect(funnel).to_be_visible(timeout=30000)
     tabs = funnel.get_by_role("tab")
-    expect(tabs.first).to_have_text("Homes added")
-    expect(tabs.first).to_have_attribute("aria-selected", "true")
+    # The steps in order, the result last and shown first: "N. Homes added".
+    expect(tabs.first).to_have_text(re.compile(r"^1\. "))
+    expect(tabs.last).to_have_text(re.compile(r"^\d\. Homes added$"))
+    expect(tabs.last).to_have_attribute("aria-selected", "true")
     # The usual key: the run's classes in the API's words, no funnel stage.
     expect(key.locator(".funnel-key")).to_have_count(0)
     expect(key.locator(".key-title")).to_have_text(
@@ -105,10 +107,10 @@ def test_reform_map_opens_on_homes_added(browser, base_url):
     expect(key.locator(".key-range")).to_have_text([c["label"] for c in reply["classes"]])
     shot(page, "reform-adu-opens-on-homes-added")
     # Pressing a stage shades the map by it and the funnel's key takes over.
-    tabs.nth(1).click()
+    tabs.nth(0).click()
     steps = api(base_url, "states/TL/tract-funnel?s=TL&r=adu")["funnel"]["adu"]["steps"]
     expect(key.locator(".funnel-key .key-title")).to_contain_text(f"Stage 1 of {len(steps)}")
-    tabs.first.click()
+    tabs.last.click()
     expect(key.locator(".funnel-key")).to_have_count(0)
     assert watch.problems == []
     context.close()
@@ -147,8 +149,8 @@ def opening(reply: dict) -> str:
     if top("change") < ONE_CLASS_SHARE:
         return "change"
     have = {m["id"] for m in reply["measures"]}
-    spread = [m for m in ("per_1000", "added") if m in have and top(m) < ONE_CLASS_SHARE]
-    return spread[0] if spread else "change"
+    # Only the number of homes is tried: the map has no per-1,000 unit any more.
+    return "added" if "added" in have and top("added") < ONE_CLASS_SHARE else "change"
 
 
 def test_one_colour_map_opens_on_another_measure(browser, base_url):
@@ -171,16 +173,25 @@ def test_one_colour_map_opens_on_another_measure(browser, base_url):
     page.reload()
     wait_results(page)
     key = page.locator(".map-legend")
+    units = page.get_by_test_id("map-units")
+    expect(units.get_by_role("radio")).to_have_count(2)
+    expect(units.get_by_role("radio", name="Per 1,000 homes")).to_have_count(0)
     if want == "change":
         expect(key.get_by_test_id("key-auto-note")).to_have_count(0)
+        expect(units.get_by_role("radio", name="% of baseline")).to_be_checked()
     else:
+        assert want == "added", want
+        expect(units.get_by_role("radio", name="Number of homes")).to_be_checked()
+        expect(key.get_by_test_id("key-layer")).to_have_text(
+            "Homes added · Number of homes · by county"
+        )
         spec = next(m for m in reply["measures"] if m["id"] == want)
         expect(key.locator(".key-title")).to_have_text(spec["title"], timeout=30000)
         # The key is compact: its long words and the note sit behind its small "i".
         expect(key.get_by_test_id("key-auto-note")).to_be_hidden()
         key.get_by_test_id("key-info").click()
         expect(key.get_by_test_id("key-auto-note")).to_be_visible()
-        shot(page, "state-one-colour-opens-per-1000")
+        shot(page, "state-one-colour-opens-number")
         # The reader's own pick wins and the note goes.
         page.get_by_test_id("map-units").get_by_role("radio", name="% of baseline").check()
         expect(key.get_by_test_id("key-auto-note")).to_have_count(0)
@@ -323,7 +334,7 @@ def test_baseline_card_rows_print_no_stray_zero(browser, base_url):
     watch.quiet()
     page.reload()
     wait_results(page)
-    card = page.get_by_test_id("baseline-card")
+    card = shell.lead_details(page).get_by_test_id("baseline-card")
     expect(card).to_be_visible(timeout=60000)
     card.locator("summary").first.click()
     for row in ROWS_VIEW["rows"]:

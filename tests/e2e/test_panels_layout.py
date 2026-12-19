@@ -213,11 +213,11 @@ def test_map_section_is_in_the_left_panel(browser, base_url):
     settle_screen(page, "state")
     section = page.locator('[data-zone="left"] .map-section')
     expect(section).to_be_visible()
-    # 3 Map: "Colour by" (a button and a list of five colours), then two switches, Districts
+    # 3 Map: "Colour by" (a button and a list of three colours), then two switches, Districts
     # and Timeline (the year-by-year view, off at first); no line on what the map shows; the
     # floating bar is gone.
     expect(section.get_by_test_id("map-colour")).to_have_attribute("aria-haspopup", "listbox")
-    expect(colour_options(section)).to_have_count(5)
+    expect(colour_options(section)).to_have_count(3)
     switches = section.locator("input[role=switch]")
     expect(switches).to_have_count(2)
     expect(switches.nth(0)).to_have_attribute("data-testid", "layer-districts")

@@ -32,6 +32,9 @@ export function Popover({ trigger, triggerClass, title, label, children, wide = 
   const button = useRef(null);
   const panel = useRef(null);
   const hoverTimer = useRef(0);
+  // Closed by Esc while the pointer still rests on it: no hover reopens it until the pointer
+  // has left (a click still opens it).
+  const held = useRef(false);
   // A closing panel stays for its short exit, hidden from assistive technology.
   const [shown, closing] = usePresence(open);
 
@@ -40,6 +43,8 @@ export function Popover({ trigger, triggerClass, title, label, children, wide = 
     const onKey = (e) => {
       if (e.key === "Escape") {
         e.stopPropagation();
+        clearTimeout(hoverTimer.current);
+        held.current = true;
         setOpen(false);
         button.current?.focus();
       }
@@ -102,7 +107,7 @@ export function Popover({ trigger, triggerClass, title, label, children, wide = 
   }, [open]);
 
   const enter = (e) => {
-    if (e.pointerType !== "mouse") return;
+    if (e.pointerType !== "mouse" || held.current) return;
     clearTimeout(hoverTimer.current);
     if (open) return;
     hoverTimer.current = setTimeout(() => {
@@ -112,6 +117,7 @@ export function Popover({ trigger, triggerClass, title, label, children, wide = 
   };
   const leave = (e) => {
     if (e.pointerType !== "mouse") return;
+    held.current = false;
     clearTimeout(hoverTimer.current);
     if (byHover) hoverTimer.current = setTimeout(() => setOpen(false), 200);
   };

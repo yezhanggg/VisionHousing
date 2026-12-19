@@ -111,8 +111,12 @@ def test_first_visit_offer_waits_under_the_bar_and_is_asked_once(browser, base_u
     page.wait_for_timeout(1200)
     expect(page.locator(".tour")).to_have_count(0)
     assert page.evaluate("document.activeElement.closest('.tour-offer') === null")
-    # Just under the bar (the bar's open box), in the window, centred.
-    bar = page.locator(".site-pill").bounding_box()
+    # Just under the bar, in the window, centred. On the tool the bar is tucked into a small
+    # dash, and the offer sits just under the dash's ring; with the bar open, under its pill.
+    tucked = page.evaluate(
+        "!!document.querySelector('.site-bar.is-tucked:not(.is-open):not(:focus-within)')"
+    )
+    bar = page.locator(".bar-ring" if tucked else ".site-pill").bounding_box()
     box = offer.bounding_box()
     assert box["y"] >= bar["y"] + bar["height"], (box, bar)
     assert box["y"] < bar["y"] + bar["height"] + 40, (box, bar)

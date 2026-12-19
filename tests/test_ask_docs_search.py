@@ -420,7 +420,7 @@ HOW_TO = (
     "how do I share a link",
     "pick a state",
     "turn on a reform switch",
-    "county on the answer",
+    "open a county in the results",
     "compare reforms",
     "story slides",
     "export a table",

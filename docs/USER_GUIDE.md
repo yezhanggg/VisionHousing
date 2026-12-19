@@ -71,7 +71,7 @@ twelve clicks. Esc closes anything that opens on top.
    Background drawer opens at the end of the county's **More detail**; none of its facts
    feeds the estimate.
 8. Press its **Sun and shade** tab: homes with a sunny yard in each season, and how high the
-   sun stands (see [A county on the Answer](#a-county-on-the-answer)).
+   sun stands (see [A county in the results](#a-county-in-the-results)).
 9. Press **Share and export** in the right panel's header,
 10. then **Share link**. The link reopens the same state, reforms and place, with your changed
     assumptions. It does not keep the map layer or the open tab: pick those again.
@@ -91,7 +91,7 @@ The tool gives the answer in five parts, in the same order and with the same wor
 |---|---|---|
 | 1 | **Question**: which rule, which state, what is counted, what current law already allows, the frozen-at date | the left panel (1 State, 2 Reforms, **More** for current law, the foot for the date); the **Current law card** on the Why tab |
 | 2 | **Answer**: homes added, as a likely range and a middle, against the baseline | the right panel's **1 Statewide**, first on every screen |
-| 3 | **Where and why**: which counties gain; the funnel step that binds; the top driver | the right panel's **2 Where** and **3 Why**; a county opened on the **Answer** (where); the **Why** tab's Steps and Drivers and limits (why) |
+| 3 | **Where and why**: which counties gain; the funnel step that binds; the top driver | the right panel's **2 Where** and **3 Why**; a county opened in the results (where); the **Why** tab's Steps and Drivers and limits (why) |
 | 4 | **How sure**: the evidence grade, the back-test, what is judgement, what would flip it | the right panel's **4 How sure**, the **grade chip** beside each headline number, and Methods |
 | 5 | **Use it**: brief, table, slides, link, all from the same dated run | **Share and export** in every right panel |
 
@@ -112,7 +112,7 @@ The tool gives the answer in five parts, in the same order and with the same wor
   closed **Variants · More scenarios** fold inside **More**.
 - **Background.** Sun and shade, migration, the patterns and the rest of the state context sit
   in the closed **Background drawer**, "Background facts (not in the estimate)", at the end of
-  the Answer (a county open on the Answer has its own, in its full profile): off the default
+  the state's results (an open county has its own, in its full profile): off the default
   path and off the tour.
 - **One vocabulary.** likely range, middle, homes added, baseline, current law, evidence grade.
   The glossary is the one list; a word check (`node web/scripts/word-check.mjs`, also in
@@ -202,7 +202,7 @@ nothing covers anything else. **Every control is on the left; every result is on
   right panel (each alone, from the saved results, so nothing runs again), with **Back to**
   the reform's results at its top. The parts about all five together show only when all five
   are compared. A county you click on the map, find with **Find a county** or pick in a list
-  opens at the top of the results: see [A county on the Answer](#a-county-on-the-answer).
+  opens at the top of the results: see [A county in the results](#a-county-in-the-results).
   The results read as numbered parts:
   **1 Statewide**, **2 Where**, **3 Why** and **4 How sure** (a screen shows only the parts it
   has: Compare has no "Where"). **4 How sure** is a few small groups, each under its own
@@ -307,14 +307,14 @@ hidden.
 
 One **Share and export** button sits in the right panel's header in every mode, and in the
 Slides view's toolbar. It opens a menu: **Share link**, **Open slides** (not in the Slides view
-itself), then the four exports below; with a county open on the Answer, **Print / save PDF**
+itself), then the four exports below; with a county open, **Print / save PDF**
 comes last and prints the county's full profile. By keyboard: Enter, Space or Down opens it on the first
 item (Up on the last), the arrow keys and Home / End move, Enter runs an item, Esc closes it and
 puts you back on the button, Tab leaves it. The top of the menu names the scenario it shares.
 
 Clicking a county centres it in the middle of the screen and opens it in the right panel (on
-the Answer, at the top of the results; on Compare and Why, in their county panel, which links
-to the county on the Answer). Esc closes it.
+the first tab, at the top of the results; on Compare and Why, in their county panel, which links
+to the county in the results). Esc closes it.
 
 The bare address (`#/`) shows a short introduction with an "Open the tool" button; a link to a
 mode (`#/state`, `#/reform/adu`, ...) opens the tool directly. The first screen holds only the
@@ -361,7 +361,7 @@ right panel (its buttons, then its tabs, then the results), the legend, the map 
 goes back the same way. Every control shows the same violet focus ring. After a
 view change the pressed tab keeps the focus, and nothing that moves ever takes the focus.
 On the map, Left and Right step through the counties from the most homes added down, and
-Enter opens the one named (on the Answer, with the keyboard on its name; Esc closes it and
+Enter opens the one named (in the results, with the keyboard on its name; Esc closes it and
 puts the keyboard back where it was). The result tabs (the reforms on, Why) are one Tab stop:
 Left and Right (round the ends), Home and End move along them without opening anything, and
 Enter or Space opens the one you are on. In another row of tabs, Left, Right, Home and End
@@ -885,16 +885,16 @@ target, and at what net cost?" Open **Budget and target (ADUs)** on the Compare 
 
 On the website the panel needs the grid file; without it, it says it needs the local app.
 
-### A county on the Answer
+### A county in the results
 
 One county (or census tract) under your scenario. There is no Place tab: click a county on the
 map, find it with **Find a county** at the top of the left panel, pick it in the top counties
 or the county table, or step to it on the map with Left and Right and press Enter. The Results
-stay on the **Answer**, and the county takes it: the state's results are left out until you go
+stay on the first tab (named for the reforms on), and the county takes it: the state's results are left out until you go
 back to them with **Back to <state>**, the close button or Esc. The
 county is in the address (`c=`), so a reload or a shared link opens it again, and the
-**Answer** tab, pressed on Compare or Why, opens the county you last opened in this state. An
-old link to the Place screen (`#/place/<county>`) opens the Answer with that county.
+first tab, pressed on Why, opens the county you last opened in this state. An
+old link to the Place screen (`#/place/<county>`) opens the results with that county.
 
 At the top: **Back to <state>** and a close button (Esc does the same, and puts the
 keyboard back where it was), the county's name, then one headline and a few facts, with no
@@ -944,7 +944,7 @@ a closed drawer holds facts about the state and its counties: sun and shade (a
 pilot for backyard homes), migration, jobs at large employers, investor-financed home
 purchases, a county screen and the pre-declared patterns. Each value carries the badge
 "Context — not used in the estimate": none of it feeds the estimate, and it is off the tour.
-With no county open it ends the Answer and holds the state; with a county open,
+With no county open it ends the state's results and holds the state; with a county open,
 **Background facts (not in the estimate)** in the county's detail opens the county's.
 
 - **Top five moves.** In a county, the **Migration** tab ends with "Top five moves, tax filers":
@@ -1118,7 +1118,7 @@ Where they appear: on the **Why** tab's Decision part (what would move it, is th
 plausible, is the rule in force; for a Pennsylvania bill, only "is the rule in force", under the
 ADU reform); on **Methods & GitHub**, under the back-test (how sure); in the **county panel** when
 exactly one reform is on (what would move it there, is the rule in force there; local app only);
-and for a county open on the **Answer** (is the rule in force, in its short view with one
+and for a county open in the results (is the rule in force, in its short view with one
 reform on; for each reform switched on, or all five, and how sure, in its full profile).
 
 ## How much reform?

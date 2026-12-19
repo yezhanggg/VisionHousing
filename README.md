@@ -7,8 +7,8 @@ Every screen, export and document gives the same five answers, in this order:
 | # | Answer | What you learn | Where it lives in the tool |
 |---|---|---|---|
 | 1 | **The question** | Which rule, which state, what is counted (homes authorized by building permits, 2027–2031), what current law already allows, and the date the law and data were frozen | The left panel: **1 State**, **2 Reforms**, and the run line at its foot |
-| 2 | **The answer** | Homes added: the likely range, the middle, the share of the baseline, and each year | The right panel's **1 The answer**, first on every screen |
-| 3 | **Where and why** | Which counties gain, the step that stops most homes, and the input that moves the answer most | The right panel's **2 Where** and **3 Why**; the map, and a county clicked on it, which opens at the top of the **Answer** (where); the **Why** tab's steps and drivers (why) |
+| 2 | **The answer** | Homes added: the likely range, the middle, the share of the baseline, and each year | The right panel's **1 Statewide**, first on every screen |
+| 3 | **Where and why** | Which counties gain, the step that stops most homes, and the input that moves the answer most | The right panel's **2 Where** and **3 Why**; the map, and a county clicked on it, which opens at the top of the results (where); the **Why** tab's steps and drivers (why) |
 | 4 | **How sure** | The evidence grade, how often past ranges caught the real result, what is team judgement, and which input could flip the order of the reforms | The right panel's **4 How sure**; the grade chip beside each headline range; the Methods & GitHub page |
 | 5 | **Use it** | A brief, a hearing brief, a CSV table, slides and a share link, all from the same dated run | **Share and export**, on every screen; **Story** plays the answer as short pages in the right panel |
 
@@ -20,7 +20,7 @@ VisionHousing is open source. Pennsylvania is the main state. The other states r
 *Generated from `web/public/data/states.json` and `assumptions/law/`.* The static site holds 10 states: Massachusetts, Maine, Michigan, North Carolina, Ohio, Oregon, Pennsylvania, Vermont, Washington and Wyoming. Michigan, Ohio and Wyoming run on national data and the ledger's national default ranges: no state reform law was found there and no local zoning rule enters a headline, so their results rest on the least state-specific information in the tool.
 <!-- /generated: states_list -->
 
-Background facts about a place (who lives there, homes and costs, jobs, zoning, water and sewer, flood risk, migration, sun and shade) sit in a separate Background drawer: at the end of the Answer for the state, and in a county's full profile once a county is open on the Answer. They never feed the estimate. `make context STATE=PA` builds them.
+Background facts about a place (who lives there, homes and costs, jobs, zoning, water and sewer, flood risk, migration, sun and shade) sit in a separate Background drawer: at the end of the state's results, and in a county's full profile once a county is open. They never feed the estimate. `make context STATE=PA` builds them.
 
 Every answer is a likely range, not a single guess. Every number shows where it came from, and each headline range carries its evidence grade.
 

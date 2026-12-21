@@ -775,13 +775,9 @@ def build_slides(data: Data, deck: Deck, screens: Path | None = None) -> None:
 
     # 1. Title
     deck.add(
+        "",
         "VisionHousing",
-        "How many more homes would a rule change get permitted?",
-        '<p class="lead">A tool for state housing analysts: how many more homes five rule '
-        "changes would likely get permitted in five years, where, and how sure we are.</p>"
-        '<p class="sub">Open source. Public data. Every number traceable.</p>'
-        '<p class="sub">Built for the Housing Data and Technology Innovation Challenge. Team '
-        "lead: Ye Zhang. Code under Apache-2.0.</p>",
+        '<p class="byline">Ye Zhang</p>',
         kind="title",
     )
 
@@ -2993,7 +2989,7 @@ def render_html(deck: Deck, state: str) -> str:
         notes = f'<aside class="notes">{said}{s.detail}</aside>' if s.notes or s.detail else ""
         parts.append(
             f'<section class="slide slide--{s.kind}"><p class="kicker">{esc(s.kicker)}</p>'
-            f"<h2>{esc(s.title)}</h2>{s.body}"
+            f'<h2>{esc(s.title)}</h2><div class="slide-body">{s.body}</div>'
             f'<div class="foot"><span class="src">{stamp}{esc(src)} {pend}</span>'
             f"<span>{i} / {total}</span></div>{notes}</section>"
         )

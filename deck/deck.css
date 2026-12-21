@@ -190,3 +190,69 @@ h3 { font-size: 24px; margin: 0 0 14px; }
 .chart-cm svg { max-height: 150px; width: auto; max-width: 100%; }
 .ui-1 figcaption { max-width: none; white-space: nowrap; }
 .hero-row { margin-bottom: 28px; }
+
+/* Calmer type (final pass): smaller sizes everywhere and more room between a headline and
+   what it introduces. These rules come last so they win. */
+.kicker { font-size: 14px; margin: 0 0 12px; }
+h2 { font-size: 34px; line-height: 1.2; margin: 0 0 48px; }
+h3 { font-size: 18px; margin: 0 0 12px; }
+p, li, td { font-size: 17px; line-height: 1.45; }
+th { font-size: 15px; }
+.lead { font-size: 22px; line-height: 1.45; margin: 0 0 24px; }
+.lead-sm { font-size: 20px; line-height: 1.45; }
+.sub { font-size: 18px; }
+.key, .note { font-size: 15px; }
+.hero { font-size: 64px; }
+.big { font-size: 52px; } .big-sm { font-size: 40px; }
+.hero-label, .stat-label { font-size: 18px; margin: 12px 0 26px; }
+.verdict { font-size: 20px; }
+.points li { font-size: 19px; line-height: 1.45; margin: 0 0 16px; padding-left: 22px; }
+.points li::before { width: 8px; height: 8px; top: .6em; }
+.steps li, .big-steps li { font-size: 20px; line-height: 1.45; margin: 0 0 16px; }
+.reforms li { font-size: 19px; margin-bottom: 14px; }
+.big-bullets li { font-size: 19px; }
+.answers li { font-size: 17px; padding: 16px; } .answers li b { font-size: 30px; }
+.c-label { font-size: 17px; } .c-label-sm { font-size: 15px; }
+.c-value { font-size: 16px; } .c-value-sm { font-size: 15px; }
+.legend li, .t-label { font-size: 15px; } .t-ends { font-size: 13px; }
+.callout { font-size: 17px; }
+.links li { font-size: 18px; } .links a { font-size: 30px; }
+/* Title slide: just the name and the author. */
+.slide--title { padding-top: 0; display: flex; flex-direction: column; justify-content: center; }
+.slide--title h2 { font-size: 72px; margin: 0 0 18px; letter-spacing: -.02em; }
+.slide--title .byline { font-size: 28px; color: var(--seq-2); margin: 0; }
+.slide--title .kicker:empty { display: none; }
+
+/* Layout (final): the content sits in the space between the headline and the footer,
+   centred top to bottom, so a slide reads as one block, not a top-heavy page. */
+.slide--content { display: flex; flex-direction: column; padding-bottom: 72px; }
+.slide--content .slide-body { flex: 1; display: flex; flex-direction: column; justify-content: center;
+  min-height: 0; padding-bottom: 12px; }
+.slide--content h2 { margin-bottom: 28px; }
+.slide--content .slide-body > :last-child { margin-bottom: 0; }
+.slide--title .slide-body { display: block; }
+/* A touch larger figures and charts, now that they have the room. */
+.hero { font-size: 72px; } .big { font-size: 60px; } .big-sm { font-size: 46px; }
+.hero-label { font-size: 19px; }
+.points li, .steps li, .big-steps li, .reforms li { font-size: 20px; margin-bottom: 18px; }
+.t-track { height: 24px; } .tornado .t-row { margin-bottom: 14px; }
+.slide--content p, .slide--content li, .slide--content td { font-size: 18px; }
+.points li, .steps li, .big-steps li, .reforms li { font-size: 22px; }
+.hero-label { font-size: 20px; } .lead { font-size: 23px; } .key, .note { font-size: 16px; }
+.answers li { font-size: 19px; }
+/* Keep the big figures big: the general text size above must not reach them. */
+.slide--content p.hero, .slide--content .hero { font-size: 72px; }
+.slide--content p.big, .slide--content .big { font-size: 60px; }
+.slide--content p.big-sm, .slide--content .big-sm { font-size: 46px; }
+.slide--content p.hero-label, .slide--content p.stat-label { font-size: 20px; }
+.slide--content p.verdict { font-size: 21px; }
+.slide--content p.lead { font-size: 23px; }
+.slide--content p.lead-sm { font-size: 21px; }
+.slide--content p.key, .slide--content p.note { font-size: 16px; }
+.slide--content p.sub { font-size: 19px; }
+.slide--content .points li, .slide--content .steps li, .slide--content .big-steps li,
+.slide--content .reforms li { font-size: 22px; }
+.slide--content .answers li { font-size: 19px; }
+.slide--content .answers li b { font-size: 30px; }
+.slide--content td.grade { font-size: 26px; }
+.slide--content .tight td, .slide--content .thin td { font-size: 17px; }

@@ -244,9 +244,11 @@ def test_deck_summary_slide_reads_the_saved_table(tmp_path, table):
         bd._reform_slide(data, deck, key, run, "2026-2030", saved)
         slide = deck.slides[-1]
         s = table["reforms"][key]["summary"]
-        assert "<b>Variants:</b>" in slide.body, key
-        assert bd.esc(s["count_text"]) in slide.body, key
-        assert bd.esc(s["widest_text"]) in slide.body, key
+        # The Variants note sits in the slide's detail (its speaker notes), not on its face.
+        text = slide.body + slide.detail
+        assert "<b>Variants:</b>" in text, key
+        assert bd.esc(s["count_text"]) in text, key
+        assert bd.esc(s["widest_text"]) in text, key
         assert saved.source in slide.sources, key
         assert all(n.source for n in deck.numbers)
     empty = bd.Deck()

@@ -26,6 +26,8 @@ Every answer is a likely range, not a single guess. Every number shows where it 
 
 **Try it online, no account:** <https://visionhousing.vercel.app>. `make setup && make site` shows the same site on your computer (see [Run it](#run-it)).
 
+**Watch the demo (under 5 minutes):** <https://youtu.be/1mFJZAAsyh4>
+
 ```mermaid
 flowchart LR
     A[Public data and current law] --> B[One engine run<br/>baseline + reforms, dated]
@@ -157,13 +159,16 @@ Run the tests: `make test` (offline, on small built-in synthetic states; no down
 | Read | For |
 |---|---|
 | [User guide](docs/USER_GUIDE.md) | Using the screens, sharing and exporting |
-| [Model and assumptions](docs/MODEL_AND_ASSUMPTIONS.md) | How the numbers are made, and what the model cannot tell you |
+| [Model and Assumptions Overview (Word)](docs/VisionHousing_Model_and_Assumptions_Overview.docx) | The model in plain words: purpose, assumptions, data, method, limits, sensitivity and who it is for |
+| [Policy Scenario Comparison (Word)](docs/VisionHousing_Policy_Scenario_Comparison.docx) | The five reforms compared, for readers who are not modellers |
+| [Model and assumptions (full)](docs/MODEL_AND_ASSUMPTIONS.md) | How the numbers are made, and what the model cannot tell you, in full |
 | [Technical appendix](docs/TECHNICAL_APPENDIX.md) | The full assumption tables, validation work and notes for each state |
-| [Reform comparison](docs/POLICY_SCENARIO_COMPARISON.md) | A short, non-technical comparison of the five reforms |
+| [Reform comparison (full)](docs/POLICY_SCENARIO_COMPARISON.md) | The same comparison with every table |
 | [Restatement](docs/restatement_2026-12.md) | What changed since the first published results, and why |
 | [Data provenance](DATA_PROVENANCE.md) | Every dataset, its publisher and licence |
 | [Disclosures](DISCLOSURES.md) | Every tool, model, service, dependency and dataset used, with its licence |
-| [Slide deck (PDF)](deck/VisionHousing_deck.pdf) | The approach, the findings and what they mean for policy, as slides |
+| [Slide deck (PDF)](deck/VisionHousing_deck.pdf) | The approach, the findings and what they mean for policy, as slides (also on the site: <https://visionhousing.vercel.app/VisionHousing_deck.pdf>) |
+| [Demo video](https://youtu.be/1mFJZAAsyh4) | A walk through the tool, under 5 minutes |
 | [Software bill of materials](sbom/visionhousing.cdx.json) | Every dependency and its licence (CycloneDX) |
 | [Challenge checklist](docs/COMPLIANCE.md) | Each requirement and where it is met |
 | [Code notes](docs/modules/README.md) | One plain-language note per module |

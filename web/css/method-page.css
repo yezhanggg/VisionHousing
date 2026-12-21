@@ -107,6 +107,26 @@ body.is-method-page {
   outline-offset: 3px;
 }
 
+.method-page .mp-deck-btn {
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--text);
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.method-page .mp-deck-btn:hover {
+  background: var(--surface-2);
+}
+
+.method-page .mp-deck-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .mp-gh-note {
   margin: 0;
   color: var(--text-muted);

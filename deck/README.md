@@ -18,9 +18,13 @@ The words live in `scripts/build_deck.py`, one block per slide, in order. The sl
 Each slide makes one point. Its headline says the point in plain words; on the answer slides
 the headline carries the run's own likely range (the baseline, all five together, each reform,
 the county that gains most, the fee money per extra home), written from the record like every
-other number. Numbers are shown as a likely range with the middle estimate. The second-to-last
-slide, "What this means for a state", puts the main findings in one place, each line read from
-a record an earlier slide shows; the last slide lists the next steps.
+other number. Under the headline sits one visual or a few short lines, in large type. The detail
+behind a slide (tables, the longer sentences, the other drivers, the variants) is in its speaker
+notes: hidden in the HTML and listed in `numbers.json` (`notes` and `detail`), every number in
+them read from a record like the rest. Numbers are shown as a likely range with the middle
+estimate. "What this means for a state" puts the main findings in one place, each line read
+from a record an earlier slide shows; then come the next steps and a closing slide with the
+links to the live tool and the code.
 
 Numbers on the slides follow the tool's one display rule: three significant figures for homes,
 dollars and percents of the baseline, homes written whole (the same writer the screens and the
@@ -29,11 +33,12 @@ keep whole percents.
 
 Two slides read published documents. The evidence slide ("Two reviewers confirmed ...") counts
 the rows of the public evidence register (`docs/evidence/register.csv`): facts confirmed by two
-independent reviewers, the corrected readings, what is not yet confirmed and what could not be
+independent reviewers on the slide and, in its notes, the corrected readings, what is not yet confirmed and what could not be
 read, and the confirmed rows by kind of source, each kind kept apart. The model-comparison slide
 reads the second study's section of `docs/methods/robust_forecast_study.md`: the pass test, the
 test origins and permit years, the number of independent periods, the county and state n, the
-outcome and decision, and the county table's typical error and coverage (as a whole percent).
+outcome and decision on the slide with a chart of the county table's typical error and coverage
+(as a whole percent); the pass test, origins and n are in its notes.
 R² is not shown; the page's own statement that it says nothing about calibration is quoted
 instead. Without either document the slide shows a pending note.
 
@@ -47,8 +52,9 @@ assumptions hashes. A reform the run marks as not shown (for example transit-ori
 in a state where too few stops have measured service) prints "Not measured", never a range of
 zeros. The back-test lines say which check they are: the state range or the county ranges.
 
-One slide sets the first edition against this one, row by row, with the three causes the table
-names most often (the others are counted and named in the table). It reads
+One slide sets the first edition against this one: the baseline and all five together, with the
+three causes the table names most often (the others are counted and named in the table); every
+row is in its notes. It reads
 `docs/restatement_2026-12.json`. The new column is taken from the export's own records and
 checked against the table: if the two differ, the slide says which rows and its footer says the
 numbers are not final. A state the table does not hold gets a short note instead.

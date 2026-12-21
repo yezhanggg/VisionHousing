@@ -119,3 +119,74 @@ td.grade { font-size: 26px; font-weight: 680; color: var(--accent-strong); }
    middle estimate inside a line of words. */
 .c-value, .c-value-sm { fill: var(--figure, var(--accent-strong)); }
 .fig { color: var(--figure, var(--accent-strong)); font-weight: 600; }
+
+/* Paced layout: one point a slide, big type, room to breathe. The rules below come last so
+   they win over the denser rules above. */
+.slide { padding: 56px 88px 64px; }
+.kicker { font-size: 18px; margin: 0 0 14px; }
+h2 { font-size: 44px; line-height: 1.15; margin: 0 0 36px; max-width: 1100px; letter-spacing: -.01em; }
+h3 { font-size: 24px; margin: 0 0 14px; }
+.lead { font-size: 30px; line-height: 1.38; max-width: 1040px; margin: 0 0 28px; }
+.lead-sm { font-size: 26px; line-height: 1.38; margin: 0 0 18px; }
+.sub { font-size: 24px; }
+.key { font-size: 20px; color: var(--text-muted); margin: 18px 0 0; max-width: 1040px; }
+.hero { font-size: 96px; font-weight: 680; color: var(--accent-strong); margin: 0; line-height: 1.02;
+  letter-spacing: -.02em; }
+.big { font-size: 72px; letter-spacing: -.02em; }
+.hero-label { font-size: 24px; line-height: 1.4; color: var(--text-muted); margin: 14px 0 30px; max-width: 760px; }
+.hero-two { grid-template-columns: 1.05fr 1fr; gap: 64px; align-items: start; }
+.verdict { font-size: 28px; margin: 0; }
+.points { list-style: none; padding: 0; margin: 0; max-width: 1040px; }
+.points li { font-size: 26px; line-height: 1.38; margin: 0 0 20px; padding-left: 26px; position: relative; }
+.points li::before { content: ""; position: absolute; left: 0; top: .55em; width: 10px; height: 10px;
+  border-radius: 50%; background: var(--accent); }
+.steps li, .big-steps li { font-size: 28px; line-height: 1.38; margin: 0 0 22px; padding-left: 8px; }
+.steps { padding-left: 36px; margin: 0; max-width: 1060px; }
+.reforms li { font-size: 26px; margin-bottom: 18px; }
+.answers { list-style: none; padding: 0; margin: 8px 0 34px; display: grid;
+  grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.answers li { background: var(--accent-soft); border-radius: 14px; padding: 18px 18px 20px;
+  font-size: 24px; font-weight: 600; line-height: 1.25; }
+.answers li b { display: block; font-size: 40px; color: var(--accent-strong); margin-bottom: 8px; }
+.chart-wide { margin: 6px 0 8px; }
+.grades { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin: 0 0 36px; }
+.grade-tile { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px;
+  padding: 18px 12px; text-align: center; font-size: 21px; line-height: 1.25; }
+.grade-tile .g { display: block; font-size: 64px; font-weight: 680; color: var(--accent-strong); line-height: 1.1; }
+.big-table td { font-size: 26px; padding: 12px 10px; } .big-table th { font-size: 20px; padding: 8px 10px; }
+.restated h3 { margin-top: 30px; }
+.formula { font-size: 19px; line-height: 1.5; padding: 16px 20px; margin: 0 0 28px; max-width: 1080px; }
+.backtest { grid-template-columns: .8fr 1.2fr; gap: 56px; }
+.map-two { grid-template-columns: 1.25fr 1fr; gap: 48px; }
+.map-two .map { max-height: 420px; }
+.legend li { font-size: 19px; }
+.legend-c { justify-content: center; margin-top: 18px; }
+.proj3 .map { max-height: 260px; }
+.proj3 figcaption { font-size: 24px; font-weight: 600; color: var(--text); margin-top: 6px; }
+.tornado .t-label { font-size: 22px; margin-bottom: 8px; }
+.tornado .t-track { height: 28px; } .tornado .t-ends { font-size: 19px; margin-top: 8px; }
+.next h3 { font-size: 24px; margin: 0 0 4px; }
+.next p { font-size: 22px; line-height: 1.35; margin: 0 0 22px; color: var(--text-muted); }
+.ui-shots { display: flex; gap: 32px; justify-content: center; align-items: flex-start; margin-top: 0; }
+.ui-shot img { height: 460px; width: auto; }
+.ui-shot figcaption { font-size: 19px; margin-top: 10px; }
+.ui-1 figcaption { max-width: 213px; }
+.links { list-style: none; padding: 0; margin: 10px 0 40px; }
+.links li { margin: 0 0 26px; } .links span { display: block; font-size: 22px; color: var(--seq-3); }
+.links a { font-size: 40px; font-weight: 650; color: var(--on-accent); text-decoration: none; }
+.slide--title h2 { font-size: 60px; line-height: 1.1; margin-bottom: 36px; }
+.slide--title .lead { font-size: 30px; }
+.slide--title .sub { font-size: 22px; margin: 10px 0; }
+.foot { font-size: 11px; bottom: 18px; left: 88px; right: 88px; opacity: .85; }
+.reforms li { font-size: 29px; margin-bottom: 22px; }
+.hero-row { display: flex; align-items: baseline; gap: 32px; margin-bottom: 10px; }
+.hero-row .hero-label { margin: 0; max-width: 520px; }
+.chart-bt svg { max-height: 270px; width: auto; max-width: 100%; }
+.chart-study svg { max-height: 300px; width: auto; max-width: 100%; }
+.chart-study h3 { margin-bottom: 8px; }
+.ui-shot img { height: 430px; }
+.formula { font-size: 21px; }
+.chart-study svg { max-height: 350px; }
+.chart-cm svg { max-height: 150px; width: auto; max-width: 100%; }
+.ui-1 figcaption { max-width: none; white-space: nowrap; }
+.hero-row { margin-bottom: 28px; }

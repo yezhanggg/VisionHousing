@@ -510,7 +510,7 @@ def test_variants_note_of_a_not_measured_table_names_no_swing(tmp_path):
     run = bd.Got({"reform_results": {"tod": {"title": "TOD", "added": rec}}}, "run tod")
     deck = bd.Deck()
     bd._reform_slide(data, deck, "tod", run, "2026-2030", saved)
-    body = deck.slides[-1].body
+    body = deck.slides[-1].body + deck.slides[-1].detail  # the variants sit in the notes
     assert (
         "<b>Variants:</b> 5 built, 3 not built. Not measured statewide, so no swing is named."
         in body
@@ -544,14 +544,19 @@ def test_maine_transit_cell_follows_the_saved_run(real_deck):
 
 
 def test_next_slide_holds_the_twelve_steps(real_deck):
+    """The slide shows one line per group; its notes hold the twelve steps."""
     page, _ = real_deck
     slide = _slide(page, "Where the tool goes from here")
-    items = re.findall(r"<li>(.*?)</li>", slide)
+    shown, notes = slide.split('<aside class="notes">')
+    items = re.findall(r"<li>(.*?)</li>", notes)
     assert len(items) == 12 == sum(len(v) for v in bd.NEXT_STEPS.values())
     assert len(bd.NEXT_STEPS) == 6 and all(len(v) == 2 for v in bd.NEXT_STEPS.values())
+    assert set(bd.NEXT_SHORT) == set(bd.NEXT_STEPS)
     for heading in bd.NEXT_STEPS:
-        assert f"<h3>{heading}</h3>" in slide
-    assert not any(re.search(r"\d", t) for v in bd.NEXT_STEPS.values() for t in v)
+        assert f"<h3>{heading}</h3>" in shown and f"<h3>{heading}</h3>" in notes
+        assert bd.esc(bd.NEXT_SHORT[heading]) in shown
+    for text in [*bd.NEXT_SHORT.values(), *(t for v in bd.NEXT_STEPS.values() for t in v)]:
+        assert not re.search(r"\d", text), text
 
 
 def test_states_with_applied_law_are_never_called_national_defaults(real_deck):
@@ -684,7 +689,8 @@ def test_study_slide_reads_n_test_and_period_from_the_page(tmp_path):
     bd._study_slide(data, deck)
     s = deck.slides[0]
     assert s.title == "A registered model comparison: no candidate passed"
-    text = re.sub(r"<[^>]+>", "", s.body)
+    assert "No candidate passed." in re.sub(r"<[^>]+>", "", s.body)  # the verdict on the slide
+    text = re.sub(r"<[^>]+>", "", s.body + s.detail)  # the rest in the notes
     for part in (
         "nine-part",
         "18 parts",
@@ -827,4 +833,5 @@ def test_policy_slide_reads_the_records_shown_earlier(real_deck):
     assert slide.rstrip().endswith("not the middle estimate alone.")
     policy = next(s for s in ledger["slides"] if s["title"] == "What this means for a state")
     assert policy["notes"] == (bd.ADU_FEES_NOTE if k in ("adu", "fees") else "")
-    assert policy["n"] == bd.MAX_SLIDES - 1  # before the next steps, which close the deck
+    # Before the next steps and the closing slide with the links.
+    assert policy["n"] == len(ledger["slides"]) - 2

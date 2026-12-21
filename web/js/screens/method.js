@@ -573,13 +573,17 @@ export const METHOD_LEAD =
   "Every number comes from public data and open code. Estimates, not a forecast.";
 
 /**
- * The button to the project's public code on GitHub (new tab), with one quiet line. The top
- * bar's "Methods & GitHub" link opens this page, so the method and the code sit together.
+ * The button to the project's public code on GitHub (new tab), the slide deck (the PDF the
+ * repository holds, copied beside the built pages) and one quiet line. The top bar's
+ * "Methods & GitHub" link opens this page, so the method and the code sit together.
  */
 function GitHubButton() {
   return html`<div class="mp-gh" data-testid="code-card">
     <a class="btn btn-primary mp-gh-btn" href=${GITHUB_HREF} target="_blank" rel="noopener noreferrer" data-testid="github-button">
       <${Icon} name="code" size=${16} /><span>View the code on GitHub</span><span class="visually-hidden"> (opens in a new tab)</span>
+    </a>
+    <a class="btn mp-deck-btn" href="/VisionHousing_deck.pdf" target="_blank" rel="noopener noreferrer" data-testid="deck-button">
+      <${Icon} name="slides" size=${16} /><span>Slide deck (PDF)</span><span class="visually-hidden"> (opens in a new tab)</span>
     </a>
     <p class="mp-gh-note">The code, the tests and every document are public.</p>
   </div>`;

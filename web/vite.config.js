@@ -23,9 +23,16 @@
  *   (api/ask.py); when it is off or cannot be reached, the box says so in one line. Any other
  *   build sets it off. The model key never reaches the page: it is not a `VITE_` variable.
  *
- * No plugins: the screens use htm templates in plain JavaScript, so nothing needs compiling.
+ * - The slide deck: `deck/VisionHousing_deck.pdf` (built by scripts/build_deck.py) is copied
+ *   into dist/ as /VisionHousing_deck.pdf, so the site and the app serve the same file the
+ *   repository holds. The Methods & GitHub page links to it.
+ *
+ * One small plugin (that copy); the screens use htm templates in plain JavaScript, so
+ * nothing needs compiling.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
 const SITE_FILE = new URL("../assumptions/static_site.yaml", import.meta.url);
@@ -102,8 +109,26 @@ export default defineConfig(({ mode }) => {
   return config;
 });
 
+/** The submission slide deck, copied beside the built pages (skipped when it is not built). */
+export const DECK_FILE = "VisionHousing_deck.pdf";
+function copyDeck() {
+  let outDir = "";
+  return {
+    name: "visionhousing-deck",
+    apply: "build",
+    configResolved(c) {
+      outDir = resolve(c.root, c.build.outDir);
+    },
+    closeBundle() {
+      const from = fileURLToPath(new URL(`../deck/${DECK_FILE}`, import.meta.url));
+      if (existsSync(from)) copyFileSync(from, resolve(outDir, DECK_FILE));
+    },
+  };
+}
+
 const config = {
   root: ".",
+  plugins: [copyDeck()],
   base: "/",
   publicDir: "public",
   build: {

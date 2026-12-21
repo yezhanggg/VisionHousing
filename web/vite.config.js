@@ -23,9 +23,11 @@
  *   (api/ask.py); when it is off or cannot be reached, the box says so in one line. Any other
  *   build sets it off. The model key never reaches the page: it is not a `VITE_` variable.
  *
- * - The slide deck: `deck/VisionHousing_deck.pdf` (built by scripts/build_deck.py) is copied
- *   into dist/ as /VisionHousing_deck.pdf, so the site and the app serve the same file the
- *   repository holds. The Methods & GitHub page links to it.
+ * - The submission documents: the slide deck (`deck/VisionHousing_deck.pdf`, built by
+ *   scripts/build_deck.py) and the PDF copies of the Model and Assumptions Overview and the
+ *   Policy Scenario Comparison (`docs/*.pdf`) are copied into dist/ under their own names
+ *   (/VisionHousing_deck.pdf and so on), so the site and the app serve the same files the
+ *   repository holds. The Methods & GitHub page links to them.
  *
  * One small plugin (that copy); the screens use htm templates in plain JavaScript, so
  * nothing needs compiling.
@@ -109,26 +111,33 @@ export default defineConfig(({ mode }) => {
   return config;
 });
 
-/** The submission slide deck, copied beside the built pages (skipped when it is not built). */
+/** The submission documents, copied beside the built pages (each skipped when it is not there). */
 export const DECK_FILE = "VisionHousing_deck.pdf";
-function copyDeck() {
+export const SITE_DOCS = [
+  ["deck", DECK_FILE],
+  ["docs", "VisionHousing_Model_and_Assumptions_Overview.pdf"],
+  ["docs", "VisionHousing_Policy_Scenario_Comparison.pdf"],
+];
+function copyDocs() {
   let outDir = "";
   return {
-    name: "visionhousing-deck",
+    name: "visionhousing-docs",
     apply: "build",
     configResolved(c) {
       outDir = resolve(c.root, c.build.outDir);
     },
     closeBundle() {
-      const from = fileURLToPath(new URL(`../deck/${DECK_FILE}`, import.meta.url));
-      if (existsSync(from)) copyFileSync(from, resolve(outDir, DECK_FILE));
+      for (const [folder, name] of SITE_DOCS) {
+        const from = fileURLToPath(new URL(`../${folder}/${name}`, import.meta.url));
+        if (existsSync(from)) copyFileSync(from, resolve(outDir, name));
+      }
     },
   };
 }
 
 const config = {
   root: ".",
-  plugins: [copyDeck()],
+  plugins: [copyDocs()],
   base: "/",
   publicDir: "public",
   build: {

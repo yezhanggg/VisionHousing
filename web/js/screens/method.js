@@ -573,8 +573,9 @@ export const METHOD_LEAD =
   "Every number comes from public data and open code. Estimates, not a forecast.";
 
 /**
- * The button to the project's public code on GitHub (new tab), the slide deck (the PDF the
- * repository holds, copied beside the built pages) and one quiet line. The top bar's
+ * The button to the project's public code on GitHub (new tab), the slide deck and the two
+ * written documents (the PDFs the repository holds, copied beside the built pages) and one
+ * quiet line. The top bar's
  * "Methods & GitHub" link opens this page, so the method and the code sit together.
  */
 function GitHubButton() {
@@ -584,6 +585,12 @@ function GitHubButton() {
     </a>
     <a class="btn mp-deck-btn" href="/VisionHousing_deck.pdf" target="_blank" rel="noopener noreferrer" data-testid="deck-button">
       <${Icon} name="slides" size=${16} /><span>Slide deck (PDF)</span><span class="visually-hidden"> (opens in a new tab)</span>
+    </a>
+    <a class="btn mp-deck-btn" href="/VisionHousing_Model_and_Assumptions_Overview.pdf" target="_blank" rel="noopener noreferrer" data-testid="overview-button">
+      <${Icon} name="page" size=${16} /><span>Model and Assumptions (PDF)</span><span class="visually-hidden"> (opens in a new tab)</span>
+    </a>
+    <a class="btn mp-deck-btn" href="/VisionHousing_Policy_Scenario_Comparison.pdf" target="_blank" rel="noopener noreferrer" data-testid="comparison-button">
+      <${Icon} name="page" size=${16} /><span>Scenario Comparison (PDF)</span><span class="visually-hidden"> (opens in a new tab)</span>
     </a>
     <p class="mp-gh-note">The code, the tests and every document are public.</p>
   </div>`;

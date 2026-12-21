@@ -1,6 +1,6 @@
 # VisionHousing
 
-**[Try the tool](https://visionhousing.vercel.app)** · **[Watch the demo video](https://youtu.be/1mFJZAAsyh4)** · **[Open the slides (PDF)](https://visionhousing.vercel.app/VisionHousing_deck.pdf)** · **[Model & Assumptions Overview](docs/VisionHousing_Model_and_Assumptions_Overview.docx)** · **[Policy Scenario Comparison](docs/VisionHousing_Policy_Scenario_Comparison.docx)**
+**[Try the tool](https://visionhousing.vercel.app)** · **[Watch the demo video](https://youtu.be/1mFJZAAsyh4)** · **[Open the slides (PDF)](https://visionhousing.vercel.app/VisionHousing_deck.pdf)** · **[Model & Assumptions Overview (PDF)](https://visionhousing.vercel.app/VisionHousing_Model_and_Assumptions_Overview.pdf)** · **[Policy Scenario Comparison (PDF)](https://visionhousing.vercel.app/VisionHousing_Policy_Scenario_Comparison.pdf)**
 
 **VisionHousing tells a state housing analyst how many more homes a rule change would likely get permitted over five years, where, why, how sure we are, and what would change that answer.**
 
@@ -159,8 +159,8 @@ Run the tests: `make test` (offline, on small built-in synthetic states; no down
 | Read | For |
 |---|---|
 | [User guide](docs/USER_GUIDE.md) | Using the screens, sharing and exporting |
-| [Model and Assumptions Overview (Word)](docs/VisionHousing_Model_and_Assumptions_Overview.docx) | The model in plain words: purpose, assumptions, data, method, limits, sensitivity and who it is for |
-| [Policy Scenario Comparison (Word)](docs/VisionHousing_Policy_Scenario_Comparison.docx) | The five reforms compared, for readers who are not modellers |
+| Model and Assumptions Overview: [PDF](docs/VisionHousing_Model_and_Assumptions_Overview.pdf) · [Word](docs/VisionHousing_Model_and_Assumptions_Overview.docx) | The model in plain words: purpose, assumptions, data, method with its equations, limits, sensitivity and who it is for |
+| Policy Scenario Comparison: [PDF](docs/VisionHousing_Policy_Scenario_Comparison.pdf) · [Word](docs/VisionHousing_Policy_Scenario_Comparison.docx) | The five reforms compared, for readers who are not modellers |
 | [Model and assumptions (full)](docs/MODEL_AND_ASSUMPTIONS.md) | How the numbers are made, and what the model cannot tell you, in full |
 | [Technical appendix](docs/TECHNICAL_APPENDIX.md) | The full assumption tables, validation work and notes for each state |
 | [Reform comparison (full)](docs/POLICY_SCENARIO_COMPARISON.md) | The same comparison with every table |

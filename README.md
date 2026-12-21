@@ -1,5 +1,7 @@
 # VisionHousing
 
+**[Try the tool](https://visionhousing.vercel.app)** · **[Watch the demo video](https://youtu.be/1mFJZAAsyh4)** · **[Open the slides (PDF)](https://visionhousing.vercel.app/VisionHousing_deck.pdf)**
+
 **VisionHousing tells a state housing analyst how many more homes a rule change would likely get permitted over five years, where, why, how sure we are, and what would change that answer.**
 
 Every screen, export and document gives the same five answers, in this order:
@@ -25,8 +27,6 @@ Background facts about a place (who lives there, homes and costs, jobs, zoning, 
 Every answer is a likely range, not a single guess. Every number shows where it came from, and each headline range carries its evidence grade.
 
 **Try it online, no account:** <https://visionhousing.vercel.app>. `make setup && make site` shows the same site on your computer (see [Run it](#run-it)).
-
-**Watch the demo (under 5 minutes):** <https://youtu.be/1mFJZAAsyh4>
 
 ```mermaid
 flowchart LR

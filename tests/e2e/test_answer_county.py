@@ -471,16 +471,39 @@ def test_county_detail_is_formatted(browser, base_url):
     context.close()
 
 
+# Every text a `.toast` shows, from the page's first script on (the toast leaves by itself).
+TOAST_LOG_JS = """
+window.__toasts = [];
+new MutationObserver(() => {
+  for (const t of document.querySelectorAll('.toast')) {
+    const text = t.textContent;
+    if (text && !window.__toasts.includes(text)) window.__toasts.push(text);
+  }
+}).observe(document, { subtree: true, childList: true, characterData: true });
+"""
+
+
 def test_link_to_a_county_not_in_the_state_closes_with_a_note(browser, base_url):
     """A shared link whose county code is not one of the state's: no empty county page.
 
     The Answer shows the state, the address loses the code, and a short note says why. (The
     county's own requests fail on the way, so the page's request log is not checked here.)
     """
+    # The note is a toast that leaves after 3.6 s, and `open_route` waits for the map (up to a
+    # minute on a busy runner) before it returns: note every toast from the first paint.
     context, page, _watch = open_route(
-        browser, base_url, "state", DESKTOP, query="v=1&s=TL&c=99999"
+        browser,
+        base_url,
+        "state",
+        DESKTOP,
+        query="v=1&s=TL&c=99999",
+        before=lambda p: p.add_init_script(TOAST_LOG_JS),
     )
-    expect(page.locator(".toast")).to_contain_text("No county 99999 in", timeout=30000)
+    page.wait_for_function(
+        "(want) => window.__toasts.some((t) => t.includes(want))",
+        arg="No county 99999 in",
+        timeout=30000,
+    )
     expect(page.get_by_test_id("county-answer")).to_have_count(0)
     expect(page).not_to_have_url(re.compile(r"[?&]c="))
     expect(page.get_by_test_id("pv-lead")).to_be_visible(timeout=30000)

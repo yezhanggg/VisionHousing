@@ -321,6 +321,9 @@ def test_no_baseline_class_joins_the_row_of_the_legend(browser, base_url):
         route.fulfill(response=reply, body=json.dumps(data))
 
     page.route(re.compile(r".*/api/v1/states/TL/map\?.*"), with_no_base)
+    # The first load's requests (the district outlines, deferred) may still be in flight; a
+    # reload would cut them off and Watch would list them as failed.
+    watch.quiet()
     page.reload()
     wait_results(page)
     key = page.locator(".map-legend")

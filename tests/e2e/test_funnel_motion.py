@@ -233,7 +233,14 @@ def test_funnel_rows_are_the_engine_text_and_build_in_order(browser, site_url, s
     flash = [d for c, d in page.evaluate("window.__played") if "funnel-flash" in c]
     assert flash == [600], flash
     page.wait_for_timeout(2000)
+    # The flash waits for the build (its delay) and a busy runner can start it late: wait for
+    # every funnel animation to end, then check none is left and the flash played only once.
+    page.wait_for_function(
+        f"(sel) => ({ANIMS_JS})(sel).length === 0", arg="#funnel *", timeout=15000
+    )
     assert page.evaluate(ANIMS_JS, "#funnel *") == []
+    flash = [d for c, d in page.evaluate("window.__played") if "funnel-flash" in c]
+    assert flash == [600], flash
     if size == "phone":
         assert min(r["bar"] for r, s in zip(rows, steps, strict=True) if s["kind"] == "range") >= 28
     shoot(page, f"funnel-{st}-{SIZES[size]['width']}")

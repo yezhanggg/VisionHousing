@@ -141,7 +141,15 @@ jobs:
         run: npm ci
         working-directory: web
       - name: Install the Playwright browser (Chromium and its system libraries)
-        run: uv run --locked playwright install --with-deps chromium
+        # apt mirrors fail now and then (a 403 or a half-synced index exits with code 100):
+        # three tries, a short pause between them.
+        run: |
+          for try in 1 2 3; do
+            uv run --locked playwright install --with-deps chromium && exit 0
+            echo "Playwright install failed (try $try of 3)"
+            sleep 15
+          done
+          exit 1
       - name: Browser checks, this shard (perf_budget checks run on a laptop, not here)
         run: make test-browser BROWSER_MARK="not realdata and not perf_budget"
         env:

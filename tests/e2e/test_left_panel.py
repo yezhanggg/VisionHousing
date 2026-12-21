@@ -184,6 +184,17 @@ def test_state_chooser_picks_by_row_square_and_wheel(browser, base_url):
         page.mouse.wheel(0, -14)
         page.wait_for_timeout(60)
     page.wait_for_timeout(1500)
+    # The pick follows a pause after the wheel stops (ui/state-chooser.js SETTLE_MS); a busy
+    # runner can hold those timers back past the fixed wait, so wait for the address to name
+    # the row in the band (or fail after 15 s), then check it changed only once.
+    page.wait_for_function(
+        """(sel) => {
+          const b = document.querySelector(sel);
+          return Boolean(b) && location.hash.includes(`s=${b.dataset.code}`);
+        }""",
+        arg=f"{LEFT} [data-testid=state-chooser] .sc-row.is-band",
+        timeout=15000,
+    )
     band = chooser.locator(".sc-row.is-band").get_attribute("data-code")
     assert len(hashes) <= 1, hashes
     assert f"s={band}" in page.evaluate("location.hash"), (band, hashes)

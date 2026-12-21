@@ -298,6 +298,15 @@ def test_story_pages_move_and_show_the_engine_text(browser, site_url, st, size):
         assert f["running"] <= MAX_RUNNING, f
     assert frames[-1]["face"] == pages[1]
     expect(count).to_have_text(f"Page 2 of {total}")
+    # Page 2's own entry may still run on a busy machine, and the motion budget (12 at once,
+    # ui/motion.js) only frees a slot once a finished animation's event has fired: let it end
+    # (and two frames pass) before the next page, whose entry is checked as it starts.
+    page.wait_for_function(
+        "() => document.querySelector('[data-testid=story]').getAnimations({ subtree: true })"
+        ".every((a) => a.playState === 'finished' || a.playState === 'idle')",
+        timeout=15000,
+    )
+    page.evaluate("() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
     # Forward again, and look at the motion as it starts.
     page.evaluate(
         "document.querySelector('[data-testid=story]').dispatchEvent(new KeyboardEvent("

@@ -65,6 +65,10 @@ def swaps(rank: dict, pair: dict) -> list[str]:
 def test_pair_line_on_the_first_view_equals_the_api(browser, base_url):
     rank = api(base_url, "states/TL/comparisons?part=ranking")["ranking"]
     pair = leading_pair(rank)
+    # "More comparisons" draws the interactions card above the ranking card. On a cold server
+    # it is worked out only when the fold opens and grows after the button has scrolled to the
+    # ranking card, which can push that card out of view: have the server work it out first.
+    api(base_url, "states/TL/comparisons?part=interactions")
     context, page, watch = open_route(browser, base_url, "compare", DESKTOP, query="v=1&s=TL&r=adu")
     wait_results(page)
     box = page.get_by_test_id("pair-line")

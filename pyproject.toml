@@ -7,7 +7,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12,<3.13"
 authors = [{ name = "VisionHousing team" }]
-# Run-time dependencies (ULTIMATE_PLAN 6.4 "Run time"). Core installs only, no extras.
+# Run-time dependencies. Core installs only, no extras.
 dependencies = [
     "numpy>=2.1",
     "pandas>=2.2",

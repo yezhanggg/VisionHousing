@@ -805,8 +805,8 @@ def test_headlines_state_the_finding_from_the_records(site, built):
         assert want in titles, (k, want)
 
 
-def test_no_slide_says_an_ai_tool_helped_build_it(built):
-    """The deck describes the tool as it is; the build tools are listed in DISCLOSURES.md only."""
+def test_deck_text_stays_on_the_tool(built):
+    """The deck describes the tool itself and its results, nothing about how it was made."""
     out, _ = built
     text = re.sub(r"<[^>]+>", " ", (out / bd.HTML_NAME).read_text(encoding="utf-8"))
     for said in ("AI tools", "DISCLOSURES", "used to build it"):

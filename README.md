@@ -1,6 +1,6 @@
 # VisionHousing
 
-**[Try the tool](https://visionhousing.vercel.app)** · **[Watch the demo video](https://youtu.be/1mFJZAAsyh4)** · **[Open the slides (PDF)](https://visionhousing.vercel.app/VisionHousing_deck.pdf)**
+**[Try the tool](https://visionhousing.vercel.app)** · **[Watch the demo video](https://youtu.be/1mFJZAAsyh4)** · **[Open the slides (PDF)](https://visionhousing.vercel.app/VisionHousing_deck.pdf)** · **[Model & Assumptions Overview](docs/VisionHousing_Model_and_Assumptions_Overview.docx)** · **[Policy Scenario Comparison](docs/VisionHousing_Policy_Scenario_Comparison.docx)**
 
 **VisionHousing tells a state housing analyst how many more homes a rule change would likely get permitted over five years, where, why, how sure we are, and what would change that answer.**
 

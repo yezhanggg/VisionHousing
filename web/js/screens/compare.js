@@ -358,9 +358,9 @@ function openRanking(state) {
   const go = () => {
     const card = document.getElementById(id) || document.querySelector(`[id="cmp-ranking-${state}"]`);
     if (card) {
-      // Twice: once now, once after the card's body has drawn (its height moves the page).
-      scrollInPanel(card, { offset: 48 });
-      setTimeout(() => scrollInPanel(card, { offset: 48 }), 120);
+      // Follow the card while the parts above it finish drawing (their height moves it), until
+      // the reader scrolls or a short while passes (ui/preview.js `follow`).
+      scrollInPanel(card, { offset: 48, follow: true });
       const head = card.querySelector(".card-title");
       if (head) {
         head.setAttribute("tabindex", "-1");
